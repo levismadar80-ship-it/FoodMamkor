@@ -44,6 +44,7 @@ from app.services import (
     chat_db_tools,
     chat_intent_router,
     chat_site_knowledge,
+    product_order_menu,  # MEH-4000: the one takes_site_orders
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
 from app.site_pages import pages_prompt_section
@@ -365,7 +366,7 @@ def _business_context(
         data = chat_business_context.facts(
             producer,
             questions[0],
-            takes_site_orders=chat_business_context.takes_site_orders(db, producer),
+            takes_site_orders=product_order_menu.takes_site_orders(db, producer),
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
             on_its_page=page_producer_id is not None

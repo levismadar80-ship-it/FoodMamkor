@@ -11,6 +11,7 @@ import uuid
 import pytest
 
 from app.config import settings
+from app.models.catalog import Product
 from app.models.product_orders import ProducerOrderSettings
 from tests.conftest import make_producer
 
@@ -26,8 +27,14 @@ def flag_off(monkeypatch):
 
 
 def _business(
-    db, *, enabled: bool | None, business_id_number: str | None = "512345678"
+    db,
+    *,
+    enabled: bool | None,
+    business_id_number: str | None = "512345678",
+    on_menu: bool = True,
 ):
+    """`on_menu`: one product the order menu lists (MEH-4000 follow-up 29/11:
+    takes_site_orders also needs one)."""
     producer = make_producer(db, name=f"מאפייה {uuid.uuid4().hex[:6]}")
     producer.slug = f"bakery-{uuid.uuid4().hex[:8]}"
     if enabled is not None:
@@ -38,6 +45,8 @@ def _business(
                 business_id_number=business_id_number,
             )
         )
+    if on_menu:
+        db.add(Product(producer_id=producer.id, name="חלה", price_min=28))
     db.commit()
     return producer
 
@@ -52,6 +61,12 @@ def _both_reads(client, producer) -> tuple[bool, bool]:
 def test_a_business_taking_orders_says_so_on_both_reads(client, db, flag_on):
     producer = _business(db, enabled=True)
     assert _both_reads(client, producer) == (True, True)
+
+
+def test_switched_on_with_nothing_on_the_menu_reads_false(client, db, flag_on):
+    """MEH-4000 follow-up: no product the menu lists → no «להזמנה», no menu read."""
+    producer = _business(db, enabled=True, on_menu=False)
+    assert _both_reads(client, producer) == (False, False)
 
 
 def test_switched_on_without_a_business_id_number_reads_false(client, db, flag_on):
