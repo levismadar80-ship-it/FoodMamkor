@@ -59,7 +59,7 @@ _TIMEOUT_SECONDS = 4.0
 # MEH-1506: Places Text Search (New) — admin place_id lookup. The FieldMask
 # lands on the ENTERPRISE SKU exactly as the ticket assumes: id + displayName +
 # formattedAddress = Pro, and userRatingCount (load-bearing — it drives the
-# "N ביקורות" line + the "< 20" transparency note in ProducerForm) tips it to
+# "N ביקורות" line + the "< 10" transparency note in ProducerForm) tips it to
 # Enterprise. No field dropped. userRatingCount is DISPLAYED to the admin and
 # never stored (only the chosen place_id is persisted — ToS §3.2.3(b)).
 _TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"

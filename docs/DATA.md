@@ -1597,8 +1597,8 @@ GET    /producers/{producer_id}/google-rating     public — MEH-1490: live Goog
                                                server-side proxy to Places API (New) (X-Goog-FieldMask:
                                                rating,userRatingCount,googleMapsUri). NEVER persists any value
                                                (ToS §3.2.3(b) No Caching). 200 → { rating, user_rating_count,
-                                               google_maps_uri } only when a place_id is mapped AND count ≥ 20;
-                                               204 (fail-quiet) on no place_id / count<20 / API error / no
+                                               google_maps_uri } only when a place_id is mapped AND count ≥ 10;
+                                               204 (fail-quiet) on no place_id / count<10 / API error / no
                                                GOOGLE_PLACES_API_KEY; 404 only for an unknown producer. 60/min.
 PUT    /admin/producers/{producer_id}/google-place-id  admin — MEH-2582: body { google_place_id: str|null }
                                                (blank/null clears; bare place_id only, a Maps URL → 422).

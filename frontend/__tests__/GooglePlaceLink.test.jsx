@@ -21,7 +21,7 @@ vi.mock("@/lib/api", () => ({
 const CANDIDATES = [
   { place_id: "ChIJ_a", display_name: "מאפיית הכפר", formatted_address: "בנימינה", user_rating_count: 57 },
   { place_id: "ChIJ_b", display_name: "מאפיית הכפר 2", formatted_address: null, user_rating_count: 4 },
-  { place_id: "ChIJ_c", display_name: "כפר אחר", formatted_address: "חדרה", user_rating_count: 12 },
+  { place_id: "ChIJ_c", display_name: "כפר אחר", formatted_address: "חדרה", user_rating_count: 10 },
 ];
 
 function mockSearch(candidates) {
