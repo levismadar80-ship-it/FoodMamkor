@@ -7,7 +7,9 @@
  * 5 rows for a business, 4 for an organizer (no orders guide). No reveal.
  *
  * DISCRIMINATION: against origin/staging every case fails — there is no
- * OwnerGuidesCard, no asking-for-reviews page, and neither card links a guide.
+ * OwnerGuidesCard and no asking-for-reviews page. The two inline links (images
+ * card, request-review card) are held in EditTabImagesCard.test.jsx and
+ * RequestReviewCard.test.jsx.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
