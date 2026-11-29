@@ -3141,6 +3141,57 @@
         "title": "CourseMeetingOut",
         "type": "object"
       },
+      "CustomerMessageOut": {
+        "description": "«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034).",
+        "properties": {
+          "channel": {
+            "enum": [
+              "whatsapp",
+              "email"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "confirmed",
+              "day_before",
+              "change_proposed",
+              "closed",
+              "review_request"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "channel",
+          "text"
+        ],
+        "title": "CustomerMessageOut",
+        "type": "object"
+      },
+      "CustomerMessagesOut": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "CustomerMessagesOut",
+        "type": "object"
+      },
       "DeliveryAreaCreate": {
         "properties": {
           "city": {
@@ -37776,6 +37827,33 @@
           }
         ],
         "summary": "List Business Orders",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/customer-messages": {
+      "get": {
+        "description": "MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an\norder, filled in with a sample order. Owner only, like /customers.",
+        "operationId": "list_customer_messages_producers_me_product_orders_customer_messages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerMessagesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Customer Messages",
         "tags": [
           "product-orders"
         ]

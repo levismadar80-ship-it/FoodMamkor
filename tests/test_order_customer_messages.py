@@ -1,0 +1,87 @@
+"""«מה הלקוחות מקבלים»: GET /producers/me/product-orders/customer-messages.
+
+The messages a customer gets about an order, rendered from the same template
+bodies the sender uses (whatsapp_template_bodies.META_BODIES and
+product_order_outbox.REVIEW_REQUEST_BODY), filled in with a sample order.
+
+Discrimination: a placeholder left unfilled → the no-«{{» case goes red; a body
+copied instead of read from META_BODIES → the source case goes red when the
+body is patched; the real review link → the token case goes red; another
+business's name → the name case goes red; no ownership check → the no-business
+case goes 200.
+"""
+
+from app.services import whatsapp_template_bodies
+from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixtures
+    Shop,
+    flag_on,
+)
+from tests.conftest import auth_header, make_user
+
+URL = "/producers/me/product-orders/customer-messages"
+
+
+def test_the_owner_sees_the_five_messages_in_order(client, db, flag_on):
+    shop = Shop(db)
+    res = client.get(URL, headers=shop.headers)
+    assert res.status_code == 200
+    assert res.headers["cache-control"] == "no-store"
+    rows = res.json()["messages"]
+    assert [(r["kind"], r["channel"]) for r in rows] == [
+        ("confirmed", "whatsapp"),
+        ("day_before", "whatsapp"),
+        ("change_proposed", "whatsapp"),
+        ("closed", "whatsapp"),
+        ("review_request", "email"),
+    ]
+
+
+def test_every_message_is_filled_in_with_this_business(client, db, flag_on):
+    shop = Shop(db)
+    other = Shop(db)
+    rows = client.get(URL, headers=shop.headers).json()["messages"]
+    for row in rows:
+        assert "{{" not in row["text"], row["kind"]
+        assert shop.producer.name in row["text"], row["kind"]
+        assert other.producer.name not in row["text"], row["kind"]
+
+
+def test_the_sample_order_is_tomorrow_ten_to_twelve(client, db, flag_on):
+    shop = Shop(db)
+    rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
+    assert "בין השעות 10:00 ל-12:00" in rows["confirmed"]
+    assert "120 ₪" in rows["confirmed"]
+    assert "בשעות 10:00 עד 12:00" in rows["day_before"]
+
+
+def test_the_text_comes_from_the_bodies_the_sender_uses(client, db, flag_on, monkeypatch):
+    shop = Shop(db)
+    patched = dict(whatsapp_template_bodies.META_BODIES)
+    patched["product_order_closed_v1"] = "גוף חדש {{1}} {{2}}"
+    monkeypatch.setattr(
+        "app.services.product_order_customer_messages.META_BODIES", patched
+    )
+    rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
+    assert rows["closed"].startswith(f"גוף חדש {shop.producer.name} ")
+
+
+def test_the_review_link_carries_no_invite_token(client, db, flag_on):
+    shop = Shop(db)
+    rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
+    assert "לכתיבת ביקורת: " in rows["review_request"]
+    assert "rt=" not in rows["review_request"]
+    assert "?" not in rows["review_request"].split("לכתיבת ביקורת: ", 1)[1]
+
+
+def test_a_business_account_with_no_business_gets_404(client, db, flag_on):
+    user = make_user(db, role="producer", email="nobiz-msgs@example.com")
+    user.is_producer = True
+    db.commit()
+    res = client.get(URL, headers=auth_header(user))
+    assert res.status_code == 404
+
+
+def test_a_buyer_account_is_refused(client, db, flag_on):
+    user = make_user(db, email="buyer-msgs@example.com")
+    res = client.get(URL, headers=auth_header(user))
+    assert res.status_code == 403

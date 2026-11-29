@@ -278,6 +278,18 @@ class BusinessCustomersOut(BaseModel):
     customers: list[BusinessCustomerOut]
 
 
+class CustomerMessageOut(BaseModel):
+    """«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034)."""
+
+    kind: Literal["confirmed", "day_before", "change_proposed", "closed", "review_request"]
+    channel: Literal["whatsapp", "email"]
+    text: str
+
+
+class CustomerMessagesOut(BaseModel):
+    messages: list[CustomerMessageOut]
+
+
 class ConfirmIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

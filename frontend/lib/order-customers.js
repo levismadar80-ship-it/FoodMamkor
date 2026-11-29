@@ -7,12 +7,15 @@
  * Does NOT: decide who counts as a customer (the server does:
  *           backend/app/services/product_order_customers.py), or render.
  * Related:  components/dashboard/orders/OrderCustomersCard.jsx
- * History:  MEH-3561 (creation)
+ * History:  MEH-3561 (creation); MEH-4034 (loadCustomerMessages)
  */
 
 import api from "@/lib/api";
 import { localPhone } from "@/lib/product-orders";
-import { ListBusinessCustomersProducersMeProductOrdersCustomersGetResponse } from "@/lib/generated/api.zod";
+import {
+  ListBusinessCustomersProducersMeProductOrdersCustomersGetResponse,
+  ListCustomerMessagesProducersMeProductOrdersCustomerMessagesGetResponse,
+} from "@/lib/generated/api.zod";
 
 /** @typedef {{ name: string, phone: string, order_count: number, last_order_at: string }} Customer */
 
@@ -22,6 +25,18 @@ export async function loadCustomers() {
   return /** @type {Customer[]} */ (
     ListBusinessCustomersProducersMeProductOrdersCustomersGetResponse.parse(data).customers
   );
+}
+
+/** @typedef {{ kind: string, channel: string, text: string }} CustomerMessage */
+
+/**
+ * MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an
+ * order, rendered by the server from the bodies it sends, for a sample order.
+ * @returns {Promise<CustomerMessage[]>}
+ */
+export async function loadCustomerMessages() {
+  const { data } = await api.get("/producers/me/product-orders/customer-messages");
+  return ListCustomerMessagesProducersMeProductOrdersCustomerMessagesGetResponse.parse(data).messages;
 }
 
 export const REPEAT_FROM = 2;
