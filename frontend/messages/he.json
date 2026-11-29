@@ -8600,7 +8600,12 @@
     "failed": "הפעולה לא הצליחה. נסו שוב.",
     "write_review": "כתבו ביקורת",
     "calendar_pickup": "איסוף הזמנה: {business_name}",
-    "calendar_delivery": "משלוח הזמנה: {business_name}"
+    "calendar_delivery": "משלוח הזמנה: {business_name}",
+    "account_offer": {
+      "title": "בפעם הבאה, מהר יותר",
+      "body": "עם חשבון במהמקור ההזמנות הבאות שלכם מחכות במקום אחד, ואפשר להזמין את אותו הדבר כל שבוע.",
+      "cta": "פתיחת חשבון"
+    }
   },
   "order_again": {
     "button": "להזמין שוב",
