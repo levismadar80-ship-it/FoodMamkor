@@ -246,9 +246,10 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
       {/* MEH-4002: the send row sticks to the bottom of the sheet's scroll, so
           «שליחת הבקשה · סכום» shows without scrolling past the form. The
-          negative margins reach the panel's p-6 edges; its bg hides what
-          scrolls under it. */}
-      <div className="sticky bottom-0 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle" data-testid="order-sheet-footer">
+          negative margins reach the panel's p-6 edges, and -bottom-6 pins it
+          to the panel's edge, not 24px above it (sticky measures from the
+          padding edge, so at bottom-0 the form showed through underneath). */}
+      <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle" data-testid="order-sheet-footer">
         <div className="flex gap-3">
           <Button type="submit" disabled={preview || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
