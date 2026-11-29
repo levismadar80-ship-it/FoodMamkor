@@ -64,6 +64,22 @@ describe("RestockControl", () => {
     expect(screen.getByTestId("restock-ask")).toBeTruthy();
   });
 
+  it("in the product sheet: the wide «לעדכן אותי כשיחזור» button", async () => {
+    render(<RestockControl producerId={PRODUCER} productId={PRODUCT} productName="עוגה" wide />);
+    const button = await screen.findByTestId("restock-ask");
+    expect(button.textContent).toContain("ask_wide");
+  });
+
+  it("a refused ask (unverified email, 403) keeps the button and says so", async () => {
+    const { showToast } = await import("@/lib/toast");
+    api.put.mockRejectedValue({ response: { status: 403 } });
+    control();
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    await act(async () => fireEvent.click(screen.getByTestId("restock-ask")));
+    expect(showToast.error).toHaveBeenCalledWith("error");
+    expect(screen.getByTestId("restock-ask")).toBeTruthy();
+  });
+
   it("two rows of one business read the list once", async () => {
     render(
       <>
