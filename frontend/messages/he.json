@@ -5839,7 +5839,7 @@
         "field_phone": "טלפון",
         "phone_field_helper": "המספר הזה משמש גם לוואטסאפ וגם לשיחות",
         "field_instagram": "אינסטגרם (שם משתמש)",
-        "field_website": "אתר (קישור)",
+        "field_website": "אתר משלכם (מחוץ למהמקור)",
         "field_whatsapp_group": "עדכונים בוואטסאפ",
         "whatsapp_group_helper": "מומלץ ערוץ וואטסאפ: הלקוחות לא רואים זה את המספר של זה, ואין הגבלה על מספר המצטרפים.",
         "field_email": "מייל",
@@ -5850,12 +5850,10 @@
         "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
         "email_placeholder": "hello@example.co.il",
         "facebook_placeholder": "https://facebook.com/hasade",
-        "primary_legend": "הערוץ הראשי",
-        "primary_whatsapp": "וואטסאפ — הלקוחות שולחים הודעה",
-        "primary_phone": "טלפון — הלקוחות מתקשרים",
+        "primary_legend": "לאן הלקוחות יגיעו כשילחצו על הכפתור הגדול?",
         "primary_instagram": "אינסטגרם",
         "primary_email": "מייל",
-        "primary_website": "אתר",
+        "primary_website": "אתר משלכם",
         "primary_facebook": "פייסבוק",
         "primary_external_order": "חנות או טופס הזמנות",
         "hint_empty": "מלאו את השדה הזה כדי שישמש כערוץ הראשי",
@@ -5867,7 +5865,19 @@
         "field_secondary_phone": "טלפון נוסף (לא חובה)",
         "field_secondary_phone_label": "למה המספר הזה? (למשל: להזמנות)",
         "secondary_phone_placeholder": "050-1234567",
-        "secondary_phone_where": "מופיע בעמוד העסק"
+        "secondary_phone_where": "מופיע בעמוד העסק",
+        "website_helper": "אם אין לכם אתר, השאירו ריק. עמוד העסק במהמקור כבר קיים, לא צריך לקשר אליו.",
+        "preview_heading": "ככה זה ייראה בעמוד העסק שלכם",
+        "preview_live": "מתעדכן בזמן אמת",
+        "preview_note": "הכפתור הגדול הוא הערוץ הראשי. העיגולים הקטנים הם שאר הערוצים שמילאתם.",
+        "own_link_warning": "זה הקישור לעמוד שלכם במהמקור. לקוחות שילחצו עליו יחזרו לאותו עמוד. כאן שמים אתר חיצוני שלכם, או משאירים ריק.",
+        "primary_whatsapp_desc": "נפתחת שיחת וואטסאפ עם המספר שלכם",
+        "primary_phone_desc": "הלקוחות מתקשרים אליכם",
+        "primary_instagram_desc": "נפתח הפרופיל שלכם באינסטגרם, שם שולחים הודעה",
+        "primary_email_desc": "נפתח מייל חדש אליכם",
+        "primary_website_desc": "הלקוחות יוצאים מהמקור לאתר שלכם",
+        "primary_facebook_desc": "נפתח העמוד שלכם בפייסבוק",
+        "primary_external_order_desc": "הלקוחות ממלאים הזמנה בטופס או בחנות שלכם"
       },
       "categories": {
         "heading": "קטגוריות",
@@ -7987,6 +7997,10 @@
     "on_site": {
       "label": "קנייה במקום",
       "subtext": "חנות פיזית עם שעות פתיחה קבועות"
+    },
+    "site_orders": {
+      "label": "הזמנה במהמקור",
+      "subtext": "בתי עסק שאפשר לשלוח להם הזמנה ישירות מהדף"
     },
     "verified": {
       "label": "מאומת"

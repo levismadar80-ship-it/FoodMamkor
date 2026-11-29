@@ -11,7 +11,8 @@ Related:  app/routers/product_order_offer.py (the menu),
 History:  MEH-3263 (creation: lifted out of routers/product_order_offer.py so
           the order route offers exactly the slots the menu shows); MEH-3216
           gaps (the per-slot cap hides a full slot, manual or automatic);
-          MEH-3970 (no delivery slot when no city can be priced)
+          MEH-3970 (no delivery slot when no city can be priced); MEH-4000
+          (attach_takes_site_orders_list: the listing's per-card answer)
 """
 
 from datetime import date, datetime
@@ -90,7 +91,8 @@ def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> No
 
     The same answer as the menu route, so the page never offers «הוספה» on a
     business whose menu would 404. With the site flag off (its default) no
-    query runs at all.
+    query runs at all. Its batch twin for the listing is
+    attach_takes_site_orders_list below; both call takes_orders.
     """
     if not getattr(settings, "product_orders_enabled", False):
         return
@@ -100,6 +102,30 @@ def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> No
         .first()
     )
     result.takes_site_orders = takes_orders(producer, row)
+
+
+def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:
+    """MEH-4000: batch-set `takes_site_orders` on one page of the listing.
+
+    The same `takes_orders` answer the business page gets, one query for the
+    page, so a card and the «הזמנה במהמקור» filter (producer_listing.
+    site_orders_condition) agree about every business. None while the site
+    flag is off.
+    """
+    for p in producers:
+        p.takes_site_orders = False
+    if not producers or not getattr(settings, "product_orders_enabled", False):
+        return producers
+    ids = [p.id for p in producers]
+    rows = (
+        db.query(ProducerOrderSettings)
+        .filter(ProducerOrderSettings.producer_id.in_(ids))
+        .all()
+    )
+    by_producer = {row.producer_id: row for row in rows}
+    for p in producers:
+        p.takes_site_orders = takes_orders(p, by_producer.get(p.id))
+    return producers
 
 
 def offered_slots(
