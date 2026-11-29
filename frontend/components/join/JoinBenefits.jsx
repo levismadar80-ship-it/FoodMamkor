@@ -1,0 +1,62 @@
+// @ts-check
+/**
+ * Module:   JoinBenefits
+ * Purpose:  The «מה מקבלים» section of /join: three plain benefits and one
+ *           link to the full tool list, so a business owner who is not
+ *           technical sees what she gets without a list of every tool.
+ * Touches:  nothing — a static server component.
+ * Does NOT: list tools. The full list is JoinFeatures, on /join/tools
+ *           (app/[locale]/join/tools/page.js), fed by lib/business-features.js.
+ * Related:  app/[locale]/join/page.js · components/join/JoinFeatures.jsx.
+ * History:  MEH-4024 (creation — /join shortened from about seven phone
+ *           screens to five).
+ */
+import { useTranslations } from "next-intl";
+import { ArrowLeft, ChatCircleText, MagnifyingGlass, SquaresFour } from "@phosphor-icons/react/ssr";
+import { Link } from "@/i18n/navigation";
+import Heading from "@/components/ui/Heading";
+import SectionHeading from "@/components/ui/SectionHeading";
+
+export const JOIN_TOOLS_PATH = "/join/tools";
+
+const BENEFITS = [
+  { key: "found", Icon: MagnifyingGlass },
+  { key: "direct", Icon: ChatCircleText },
+  { key: "one_place", Icon: SquaresFour },
+];
+
+export default function JoinBenefits() {
+  // Sync on purpose: useTranslations renders from a server parent and keeps
+  // the page testable in jsdom (an async child is not, MEH-4024).
+  const t = useTranslations("join");
+  const tPricing = useTranslations("pricing.page");
+  return (
+    <section className="mb-14 sm:mb-20" data-testid="join-benefits">
+      <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("features.eyebrow")}</p>
+      <SectionHeading className="text-center mb-8">{t("features.heading")}</SectionHeading>
+      <ul className="flex flex-col gap-6">
+        {BENEFITS.map(({ key, Icon }) => (
+          <li key={key} className="flex items-start gap-4" data-testid="join-benefit">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Icon size={24} aria-hidden="true" />
+            </span>
+            <div>
+              <Heading level={3} className="mb-1">{t(`benefits.${key}_title`)}</Heading>
+              <p className="text-text/85 leading-relaxed">{t(`benefits.${key}_text`)}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-8 text-center">
+        <Link
+          href={JOIN_TOOLS_PATH}
+          data-testid="join-tools-link"
+          className="inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {tPricing("tools_link")}
+          <ArrowLeft size={16} aria-hidden="true" />
+        </Link>
+      </p>
+    </section>
+  );
+}
