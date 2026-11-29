@@ -31,7 +31,7 @@ describe("PromotedServiceChips (MEH-2598)", () => {
   });
 
   it("orders by SERVICE_CHIP_KEYS, not by input order, and skips non-service axes", () => {
-    const input = [CHIP("on_site"), CHIP("verified"), CHIP("pickup_points"), CHIP("has_delivery")];
+    const input = [CHIP("site_orders"), CHIP("on_site"), CHIP("verified"), CHIP("pickup_points"), CHIP("has_delivery")];
     render(<PromotedServiceChips chips={input} onToggle={() => {}} testIdPrefix="t" />);
     expect(ids()).toEqual(SERVICE_CHIP_KEYS.map((k) => `t-${k}`));
   });
