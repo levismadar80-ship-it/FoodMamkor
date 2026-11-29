@@ -16,6 +16,7 @@
  *           MEH-3755 (business link, contact, nav — OrderBusinessLinks.jsx);
  *           MEH-3764 («להזמין שוב» once finished); MEH-3933 (the weekly repeat);
  *           MEH-4008 (the seller's details behind «פרטי המוכר»)
+ *           MEH-4005 (an account offer for a guest, OrderAccountOffer.jsx)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +41,7 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderBusinessLinks from "./OrderBusinessLinks";  // MEH-3755
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
+import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -211,6 +213,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
         </Button>
       )}
       {canOrderAgain(order) && <OrderAgain order={order} primary={!(order.status === "handed" && order.review_url)} />}
+      {/* MEH-4005: a guest is offered an account, last, once the order is in hand. */}
+      <OrderAccountOffer producerId={order.producer_id} />
       {state.asking && (
         <CancelDialog
           busy={Boolean(state.busy)}
