@@ -786,7 +786,7 @@ export default function ProducerSections({
           reviews block above (its own border-t + margin, ToS visual separation
           + cannibalization guard). Mount is gated on a mapped place_id so
           unmapped producers make zero requests; the component itself renders
-          nothing on a 204 (< 20 reviews / API error / no key). */}
+          nothing on a 204 (< 10 reviews / API error / no key). */}
       {producer.google_place_id && (
         // MEH-2581: keyed so a client-side move to another business starts
         // fresh (no previous business's rating, no carried-over inView).

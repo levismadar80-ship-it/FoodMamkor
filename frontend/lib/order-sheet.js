@@ -71,6 +71,27 @@ export function cancelDeadline(slotStart, cutoffHours) {
   return new Date(start - cutoffHours * HOUR_MS).toISOString();
 }
 
+/** How close an order-by time must be before the sheet names it (MEH-4004). */
+const ORDER_BY_WINDOW_HOURS = 24;
+
+/**
+ * The last moment to send a request for a slot: the slot start minus the
+ * business's lead time, which is when the slot leaves the menu
+ * (backend/app/services/product_order_slots.py). Null when the business needs
+ * no lead time, or the moment is past or more than a day away — then there is
+ * nothing to hurry for. MEH-4004.
+ * @param {string} slotStart
+ * @param {{ leadHours: number, now?: number }} opts `now` in epoch ms
+ * @returns {string | null}
+ */
+export function orderByDeadline(slotStart, { leadHours, now = Date.now() }) {
+  const start = Date.parse(slotStart);
+  if (!leadHours || Number.isNaN(start)) return null;
+  const by = start - leadHours * HOUR_MS;
+  if (by <= now || by - now > ORDER_BY_WINDOW_HOURS * HOUR_MS) return null;
+  return new Date(by).toISOString();
+}
+
 /**
  * The picks as order lines, in the order she added them.
  * @param {Record<string, number>} picks

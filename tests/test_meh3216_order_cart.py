@@ -100,3 +100,29 @@ def test_a_test_business_never_takes_orders(client, db, flag_on):
     res = client.get(f"/producers/{producer.id}", headers=auth_header(admin))
     assert res.status_code == 200
     assert res.json()["takes_site_orders"] is False
+
+
+# MEH-3999 follow-up: the owner's own read carries the same answer, so the
+# contact-card preview in «עריכה» shows the order button only when the public
+# page would.
+def _my_read(client, db, producer) -> bool:
+    from tests.conftest import auth_header, make_user
+
+    owner = make_user(db, role="producer")
+    owner.producer_id = producer.id
+    db.commit()
+    res = client.get("/producers/me", headers=auth_header(owner))
+    assert res.status_code == 200, res.text
+    return res.json()["takes_site_orders"]
+
+
+def test_the_owner_read_says_she_takes_orders(client, db, flag_on):
+    assert _my_read(client, db, _business(db, enabled=True)) is True
+
+
+def test_the_owner_read_says_no_when_ordering_is_off(client, db, flag_on):
+    assert _my_read(client, db, _business(db, enabled=False)) is False
+
+
+def test_the_owner_read_says_no_while_the_site_flag_is_off(client, db, flag_off):
+    assert _my_read(client, db, _business(db, enabled=True)) is False
