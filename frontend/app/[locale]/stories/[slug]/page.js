@@ -20,6 +20,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { GuideBlocks } from "@/components/GuideArticle";
 import ProducerCard from "@/components/ProducerCard";
+import Heading from "@/components/ui/Heading";
 import { Link } from "@/i18n/navigation";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
@@ -96,9 +97,9 @@ export default async function StoryPage({ params }) {
             {t("eyebrow")}
             <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
           </span>
-          <h1 className="font-headline-lg mb-3 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
+          <Heading level={1} className="mb-3 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
             {t("title")}
-          </h1>
+          </Heading>
           <p className="text-lg leading-relaxed text-fg-muted">{t("preview")}</p>
         </header>
 
