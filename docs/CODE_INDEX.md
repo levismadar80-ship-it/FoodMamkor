@@ -853,7 +853,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminLicenceExpiry.jsx` | On /admin, the approved businesses whose producer licence runs out within 30 days, so the admin can chase it before it lapses. |
 | `admin/AdminLinkPanel.jsx` | — אין כותרת — |
 | `admin/AdminLoadError.jsx` | — אין כותרת — |
-| `admin/AdminOrdersOnBehalfPanel.jsx` | — אין כותרת — |
+| `admin/AdminOrdersOnBehalfPanel.jsx` | «הזמנות מהאתר בשם בית העסק» on the admin edit page: after the owner agreed, the admin turns site orders on (or off) for her, with the pickup days and hours … |
 | `admin/AdminOwnerStoryFields.jsx` | The «מאחורי העסק» fields on the admin producer form — the owner's one-line bio and her photo — for a page an admin builds on the owner's behalf. |
 | `admin/AdminPhotoGrid.jsx` | The admin business form's photo grid. Marks the first photo as the main one (it is the card photo everywhere on the site) and lets the admin promote any other … |
 | `admin/AdminProductImageButton.jsx` | Next to one product on the admin edit page: its current photo (if any) and «העלאת תמונה» / «החלפת תמונה». … |

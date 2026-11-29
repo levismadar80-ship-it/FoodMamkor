@@ -21,7 +21,7 @@ const HHMM_LENGTH = 5;
 /** @typedef {{ days: number[], from: string, to: string }} PickupRange */
 
 /** "09:00:00" → "09:00". @param {string} time */
-const hhmm = (time) => time.slice(0, HHMM_LENGTH);
+const clockOf = (time) => time.slice(0, HHMM_LENGTH);
 
 /**
  * The saved pickup windows as one range: their days, and the first window's
@@ -33,7 +33,7 @@ export function pickupRange(windows) {
   const pickup = windows.filter((w) => w.fulfilment === PICKUP);
   if (pickup.length === 0) return { days: [], from: DEFAULT_FROM, to: DEFAULT_TO };
   const days = [...new Set(pickup.map((w) => w.weekday))].sort((a, b) => a - b);
-  return { days, from: hhmm(pickup[0].start_time), to: hhmm(pickup[0].end_time) };
+  return { days, from: clockOf(pickup[0].start_time), to: clockOf(pickup[0].end_time) };
 }
 
 /**
@@ -46,7 +46,7 @@ export function pickupRange(windows) {
 export function weekWithPickup(windows, range) {
   const kept = windows
     .filter((w) => w.fulfilment !== PICKUP)
-    .map((w) => ({ ...w, start_time: hhmm(w.start_time), end_time: hhmm(w.end_time) }));
+    .map((w) => ({ ...w, start_time: clockOf(w.start_time), end_time: clockOf(w.end_time) }));
   const pickup = [...range.days]
     .sort((a, b) => a - b)
     .map((weekday) => ({ weekday, start_time: range.from, end_time: range.to, fulfilment: PICKUP }));

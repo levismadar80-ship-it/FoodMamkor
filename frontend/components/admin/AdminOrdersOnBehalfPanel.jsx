@@ -1,4 +1,20 @@
 // @ts-check
+/**
+ * Module:   AdminOrdersOnBehalfPanel
+ * Purpose:  «הזמנות מהאתר בשם בית העסק» on the admin edit page: after the
+ *           owner agreed, the admin turns site orders on (or off) for her, with
+ *           the pickup days and hours and every priced product opened, in one
+ *           save. The consent box is required on every save.
+ * Touches:  GET/PUT /admin/producers/{id}/orders-on-behalf
+ *           (backend/app/routers/admin_order_on_behalf.py).
+ * Does NOT: set the business number, lead time or any other setting — the
+ *           owner's tab (OrderSettingsCard.jsx) owns those; or change a
+ *           delivery window (lib/orders-on-behalf.js carries them over). Renders
+ *           nothing while site ordering is off (the routes answer 404).
+ * Related:  AdminAlcoholPanel.jsx (the sibling panel, same load/hide shape),
+ *           EventForm.jsx (the MEH-3873 consent box).
+ * History:  MEH-4022 (creation — Irit Avivi, 29/11).
+ */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -19,24 +35,7 @@ import {
   PutOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfPutResponse as SavedSchema,
 } from "@/lib/generated/api.zod";
 
-/**
- * Module:   AdminOrdersOnBehalfPanel
- * Purpose:  «הזמנות מהאתר בשם בית העסק» on the admin edit page: after the
- *           owner agreed, the admin turns site orders on (or off) for her, with
- *           the pickup days and hours and every priced product opened, in one
- *           save. The consent box is required on every save.
- * Touches:  GET/PUT /admin/producers/{id}/orders-on-behalf
- *           (backend/app/routers/admin_order_on_behalf.py).
- * Does NOT: set the business number, lead time or any other setting — the
- *           owner's tab (OrderSettingsCard.jsx) owns those; or change a
- *           delivery window (lib/orders-on-behalf.js carries them over). Renders
- *           nothing while site ordering is off (the routes answer 404).
- * Related:  AdminAlcoholPanel.jsx (the sibling panel, same load/hide shape),
- *           EventForm.jsx (the MEH-3873 consent box).
- * History:  MEH-4022 (creation — Irit Avivi, 29/11).
- */
 
-const PATH = (/** @type {string} */ id) => `/admin/producers/${id}/orders-on-behalf`;
 const NOT_FOUND = 404;
 
 /** @typedef {import("@/lib/orders-on-behalf").PickupRange} PickupRange */
@@ -48,7 +47,7 @@ function useOrdersOnBehalf(producerId) {
   const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    api.get(PATH(producerId))
+    api.get(`/admin/producers/${producerId}/orders-on-behalf`)
       .then((r) => {
         if (!live) return;
         const parsed = StateSchema.safeParse(r.data); // rule 19
@@ -146,7 +145,7 @@ function OrdersForm({ producerId, state, onSaved }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await api.put(PATH(producerId), bodyOf(enabled, { state, range, openPriced }));
+      const r = await api.put(`/admin/producers/${producerId}/orders-on-behalf`, bodyOf(enabled, { state, range, openPriced }));
       const parsed = SavedSchema.safeParse(r.data); // rule 19
       if (!parsed.success) throw new Error("unexpected response");
       onSaved(parsed.data);
