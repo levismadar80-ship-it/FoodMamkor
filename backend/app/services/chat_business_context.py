@@ -37,7 +37,6 @@ from app.models import Producer
 from app.schemas.catalog import ProductOut
 from app.services import chat_business_extras as extras
 from app.services.producer_listing import is_business
-from app.services import product_order_menu
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -522,13 +521,6 @@ def facts(
         data["asked_city"] = city
         data["delivers_to_asked_city"] = _delivers_to(producer, city)
     return data
-
-
-def takes_site_orders(db: Session, producer: Any) -> bool:
-    """The page's «להזמנה» answer, from its one owner (MEH-4000 follow-up 29/11:
-    it also needs a product on the menu, so the chat never says «אפשר להזמין
-    באתר» about an empty menu)."""
-    return product_order_menu.takes_site_orders(db, producer)
 
 
 PREAMBLE = (
