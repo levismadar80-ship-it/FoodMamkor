@@ -97,9 +97,10 @@ test.describe("manual › Hebrew typography (MEH-2488)", () => {
   test("a guide headline at 375 wraps without a one-word last line", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     // MEH-3812: business-story's title lost «שלך» and now fits one line at 375,
-    // which leaves balance nothing to do. product-photography wraps to 2 lines;
-    // measured locally 24/11: last line 60% with balance, 12% («נכון») without.
-    await page.goto("/about/for-businesses/guides/product-photography");
+    // which leaves balance nothing to do. 29/11 (Refs MEH-3429) the shortened
+    // photo guide's title fits one line too. customer-messages wraps to 2 lines;
+    // measured locally 29/11: last line 49% with balance, 20% («אליכם») without.
+    await page.goto("/about/for-businesses/guides/customer-messages");
     const h1 = "main h1";
     await page.locator(h1).first().waitFor({ state: "visible", ...FIRST_PAINT });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));

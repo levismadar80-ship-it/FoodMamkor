@@ -264,17 +264,18 @@ export default function ProducerDashboardToolsPage() {
             </Link>
           </div>
         </section>
-        {/* 29/11/2026: the business guides in one place (Sapir chose this
-            placement; Wolt / DoorDash / Airbnb keep a learning library beside
-            the tips at the point of action). Open before approval: the guides
-            are public pages. Refs MEH-3429. */}
-        <section data-testid="tools-group-guides" className="mt-8 max-w-xl">
-          <OwnerGuidesCard isOrganizer={isOrganizer} />
-        </section>
         {/* MEH-3526: who handles the orders. One-time setup, so «כלים», last;
             the card hides itself while on-site ordering is off. */}
         {!isOrganizer && <StaffCard />}
       </div>
+      {/* 29/11/2026: the business guides in one place (Sapir chose this
+          placement; Wolt / DoorDash / Airbnb keep a learning library beside
+          the tips at the point of action). Open before approval: the guides
+          are public pages. Outside «tools-grid» on purpose: they are reading,
+          not tools, and the grid's link count is the tools count. Refs MEH-3429. */}
+      <section data-testid="tools-group-guides" className="mt-8 max-w-xl">
+        <OwnerGuidesCard isOrganizer={isOrganizer} />
+      </section>
 
     </div>
   );

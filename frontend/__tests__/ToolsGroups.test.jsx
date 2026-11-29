@@ -105,6 +105,9 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     const content = screen.getByTestId("tools-group-content");
     expect(content.compareDocumentPosition(guides) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(guides).getByText("dashboard.producer.guides.heading")).toBeTruthy();
+    // Reading, not tools: outside the grid whose link count is the tools count
+    // (dashboard-shell.spec.ts «the grid links five tools»).
+    expect(screen.getByTestId("tools-grid").contains(guides)).toBe(false);
   });
 
   it("a pending business has no «להביא לקוחות» group and no heading for it", async () => {
@@ -234,8 +237,8 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     const { unmount } = render(<ToolsPage />);
     await screen.findByTestId("tools-grid");
     for (const btn of within(screen.getByTestId("tools-grid")).queryAllByRole("button")) fireEvent.click(btn);
-    // The guides group links public pages (/about/…, /join/orders): they leave
-    // the dashboard on purpose, so only dashboard spokes keep the tab lit.
+    // Only dashboard spokes keep the tab lit (the guides card sits outside
+    // the grid and links public pages).
     const spokes = [...new Set(hrefs(screen.getByTestId("tools-grid")))].filter((h) => h.startsWith("/producer/dashboard"));
     unmount();
     expect(spokes).toEqual(expect.arrayContaining([
