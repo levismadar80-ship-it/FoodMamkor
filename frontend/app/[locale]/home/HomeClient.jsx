@@ -308,6 +308,11 @@ export default function HomeClient({
           ========================= */}
       <HomeFeaturedProducer featured={featuredProducer} />
 
+      {/* MEH-3994: while a holiday is up and a published story is tied to it,
+          one story card (lib/stories.js). No story → renders nothing.
+          Above the shelf: the story first, then its businesses. */}
+      <HomeHolidayStory />
+
       {/* MEH-3993: the holiday shelf — around a holiday, 3–5 businesses for
           the holiday's search, with the other editorial rows. Self-hides below
           3 businesses, like «עכשיו בעונה» right after it. */}
@@ -317,10 +322,6 @@ export default function HomeClient({
           editorial content — after the single "meet a producer" pick and before
           the explanatory blocks — rather than above the producer grid, which is
           the browse path. Self-hides below 3 businesses (ADDENDUM-4). */}
-      {/* MEH-3994: while a holiday is up and a published story is tied to it,
-          one story card (lib/stories.js). No story → renders nothing. */}
-      <HomeHolidayStory />
-
       <HomeSeasonalNow producers={initialInSeason} />
 
       {/* MEH-2441 (Sapir 27/10): "איך זה עובד" and the comparison teaser left

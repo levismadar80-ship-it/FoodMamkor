@@ -7,9 +7,9 @@
  * Touches:  GET /holiday-mode (through useApi; a failed read falls back to
  *           the date).
  * Does NOT: decide the holiday table or the date window (lib/holidays.js).
- * History:  MEH-3994 (creation, for HomeHolidayStory). The holiday shelf of
- *           MEH-3993 (PR #5494) reads the same two sources itself; it moves
- *           onto this hook once both are on staging (follow-up card).
+ * History:  MEH-3994 (creation, for HomeHolidayStory). HomeHolidayShelf
+ *           (PR #5494) reads the same two sources in its own effect, tied to
+ *           its race handling; moving it here is a separate change.
  */
 "use client";
 
