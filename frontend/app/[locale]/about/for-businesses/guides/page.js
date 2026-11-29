@@ -54,6 +54,9 @@ export default async function GuidesIndexPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "guides" });
   const ti = await getTranslations({ locale, namespace: "guides.index" });
+  // MEH-4039: the reading-time label lives once, under the dashboard's guides
+  // card (client components can't read the server-only `guides` namespace).
+  const tm = await getTranslations({ locale, namespace: "dashboard.producer.guides" });
   return (
     // MEH-2827 (FinalGuides): no min-h-screen and a short bottom pad, so no
     // empty band is left between the last card and the site footer.
@@ -79,13 +82,13 @@ export default async function GuidesIndexPage({ params }) {
                 className="block rounded-lg border border-border bg-surface-card p-5 sm:p-6 transition focus-visible:outline-none focus-visible:ring-2"
               >
                 <p className="text-2xs sm:text-xs mb-2 text-accent">
-                  {ti("minutes_label", { minutes: g.readMinutes })}
+                  {tm("minutes", { minutes: g.readMinutes })}
                 </p>
                 <h2 className="font-headline-md mb-2 text-primary-dark text-xl font-bold">
                   {t(`${g.nsKey}.title`)}
                 </h2>
                 <p className="text-base sm:text-base leading-relaxed mb-3 text-text/90">
-                  {ti(`card_previews.${g.nsKey}`)}
+                  {t(g.cardKey)}
                 </p>
                 <span className="inline-flex items-center gap-2 text-sm text-primary font-semibold">
                   {ti("cta")}

@@ -70,13 +70,14 @@ it("renders every string from the messages the dashboard actually ships", () => 
 });
 
 describe("every guide the dashboard links is a real page with copy in both languages", () => {
-  it.each(BUSINESS_GUIDES.map((g) => [g.slug, g.nsKey]))("%s", (slug, nsKey) => {
+  it.each(BUSINESS_GUIDES.map((g) => [g.slug, g.nsKey, g.cardKey]))("%s", (slug, nsKey, cardKey) => {
     const page = path.join(ROOT, "app/[locale]/about/for-businesses/guides", slug, "page.js");
     expect(fs.existsSync(page)).toBe(true);
     for (const msgs of [he, en]) {
       expect(msgs.guides[nsKey].title).toBeTruthy();
       expect(msgs.guides[nsKey].preview).toBeTruthy();
-      expect(msgs.guides.index.card_previews[nsKey]).toBeTruthy();
+      // The index card text resolves (a cardKey naming a deleted key would render the raw key).
+      expect(cardKey.split(".").reduce((o, k) => o?.[k], msgs.guides)).toBeTruthy();
       expect(msgs.dashboard.producer.guides.rows[nsKey]).toBeTruthy();
     }
   });

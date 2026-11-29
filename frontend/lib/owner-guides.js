@@ -13,12 +13,17 @@ import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 
 const GUIDES_INDEX_PATH = "/about/for-businesses/guides";
 
-/** The guides with a page under GUIDES_INDEX_PATH, in index order. */
+/**
+ * The guides with a page under GUIDES_INDEX_PATH, in index order.
+ * `cardKey` (under `guides`) is the index card's text: its own card_previews
+ * entry, or the page preview when the two would say the same thing (MEH-4039,
+ * messages-hygiene: one string, one key).
+ */
 export const BUSINESS_GUIDES = Object.freeze([
-  { slug: "business-story", nsKey: "business_story", readMinutes: 4 },
-  { slug: "product-photography", nsKey: "product_photography", readMinutes: 3 },
-  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6 },
-  { slug: "asking-for-reviews", nsKey: "asking_for_reviews", readMinutes: 3 },
+  { slug: "business-story", nsKey: "business_story", readMinutes: 4, cardKey: "index.card_previews.business_story" },
+  { slug: "product-photography", nsKey: "product_photography", readMinutes: 3, cardKey: "product_photography.preview" },
+  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6, cardKey: "index.card_previews.customer_messages" },
+  { slug: "asking-for-reviews", nsKey: "asking_for_reviews", readMinutes: 3, cardKey: "index.card_previews.asking_for_reviews" },
 ]);
 
 /** @param {string} slug */

@@ -5054,12 +5054,10 @@
       "eyebrow": "Guides for business owners",
       "heading": "Four guides for your first month",
       "intro": "Joined recently? These are the guides we recommend to every new business owner on Mehamakor. Short, direct, no big promises — just what works.",
-      "minutes_label": "About {minutes} min read",
       "cta": "Read the guide →",
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
       "card_previews": {
         "business_story": "The one field that changes everything on your profile — how to write it once, right, without it reading like an ad.",
-        "product_photography": "Six tips for product photos, three ideas for photos of your business, and twenty minutes with the phone you already have.",
         "customer_messages": "Response time, tone, and 5 ready-made templates. The small things that decide whether a conversation closes in an order.",
         "asking_for_reviews": "Why your first reviews matter most, when to ask, and a WhatsApp message ready to send."
       }
