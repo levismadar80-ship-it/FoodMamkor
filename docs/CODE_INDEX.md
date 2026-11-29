@@ -657,6 +657,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 |---|---|
 | `useDialogFocus.js` | The focus half of a modal dialog's contract, in one place: focus moves into the dialog when it opens, Tab and Shift+Tab stay inside it, and focus returns to … |
 | `useFirstMoment.js` | The «רגע ראשון» due on the dashboard home right now, if any (MEH-3200 part 2). Wraps lib/first-moments.js with storage. |
+| `useNearViewport.js` | True once an element comes within 'margin' of the viewport, and true from then on — so a below-the-fold section sends its request only when the reader is … |
 | `useScrollAffordance.js` | — אין כותרת — |
 | `useTabsKeyboard.js` | The W3C APG Tabs keyboard layer, in one place, for every tablist on the site. Returns the 'onKeyDown' a 'role="tablist"' element wears. |
 | `useUnsavedGuard.js` | Warns before an owner leaves a dashboard form with unsaved edits: the browser's own prompt on refresh / tab close, and a confirm on any in-app link that … |
@@ -741,7 +742,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `Header.jsx` | — אין כותרת — |
 | `HeroSearch.jsx` | — אין כותרת — |
 | `HistoryBackLink.jsx` | MEH-2857 — «→ חזרה» on an item page (group buy, event, experience, recipe) that returns to the exact page the visitor came from, with its scroll and filters … |
-| `HolidayBanner.jsx` | — אין כותרת — |
 | `HolidayIcon.jsx` | — אין כותרת — |
 | `HomeWhatsOn.jsx` | MEH-2859 — one home strip for everything date-bound at the businesses: events, experiences, group buys and surprise baskets. … |
 | `HomepageMiniMap.jsx` | Lazy-loaded mini-map preview on the homepage — discovery prominence per MEH-538. Click anywhere → /map. |
@@ -1061,6 +1061,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/home/HomeCategoryGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeClient.jsx` | — אין כותרת — |
 | `[locale]/home/HomeHero.jsx` | — אין כותרת — |
+| `[locale]/home/HomeHolidayShelf.jsx` | The homepage holiday shelf (MEH-3993): around a holiday, an editorial row of 3–5 businesses that match the holiday's search (chanuka → «שמן זית»), with an … |
 | `[locale]/home/HomeHolidayStory.jsx` | The home page's story card (MEH-3994): while a holiday is up and a published story is tied to it, one editorial card — cover, eyebrow, serif heading, one-line … |
 | `[locale]/home/HomeProducersGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeSeasonalNow.jsx` | The "עכשיו בעונה" homepage module — an editorially curated strip of businesses whose seasonal mark has not expired. … |

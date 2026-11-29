@@ -2,7 +2,9 @@
 /**
  * MEH-55: Israel food holiday calendar.
  * Holidays include advance window (7 days before) and active period.
- * Used by: HolidayBanner (homepage), producer dashboard hint.
+ * Used by: HomeHolidayShelf (homepage), producer dashboard hint.
+ * `color` is read by the dashboard hint only (dashboard/page.js:741); the
+ * homepage shelf uses brand tokens (MEH-3993).
  *
  * MEH-1988: "today" comes from lib/israel-date, not the browser clock — see
  * todayMs below. Do NOT reintroduce a local date primitive here.
