@@ -816,6 +816,12 @@
     },
     "staff_invite": {
       "description": "Handling a business's orders on Mehamakor"
+    },
+    "join_tools": {
+      "title": "All the tools for businesses",
+      "description": "Everything a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch.",
+      "og_title": "All the tools for businesses",
+      "og_description": "What a business gets on Mehamakor, tool by tool."
     }
   },
   "producer": {
@@ -1541,7 +1547,8 @@
         "placeholder": "Type a city",
         "yes_nationwide": "Yes! Nationwide delivery — including {city}",
         "yes": "Yes, we deliver to {city}",
-        "no": "Not delivering to {city} yet"
+        "no": "Not delivering to {city} yet",
+        "my_location": "My location"
       },
       "coverage_cta": {
         "known_city": "Ask on WhatsApp",
@@ -4611,8 +4618,7 @@
       "step3_text": "In the dashboard you add a photo, one product and phone verification, then press «Submit for review». Within 3 business days your business is on the site.",
       "step4_title": "Customers reach you directly",
       "step4_text": "The contact button on the page opens a direct conversation with you — WhatsApp, phone, or another channel. Contact and payment stay strictly between you and your customers.",
-      "process_link": "The full acceptance process",
-      "signup_video_aria": "Video: how to sign up"
+      "process_link": "The full acceptance process"
     },
     "prepare": {
       "title": "Good to have ready",
@@ -4671,7 +4677,15 @@
       "question": "A question first?"
     },
     "meta_line": "Free to join · about 3 minutes · live within 3 business days",
-    "guide_link": "How orders work"
+    "guide_link": "How orders work",
+    "benefits": {
+      "found_title": "Get found",
+      "found_text": "Local customers reach your page from the site's map and search.",
+      "direct_title": "Customers contact you directly",
+      "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
+      "one_place_title": "Everything in one place",
+      "one_place_text": "Orders, delivery and reviews, managed from one dashboard. Everything is free during the launch."
+    }
   },
   "about_business": {
     "meta_title": "FAQ for businesses",

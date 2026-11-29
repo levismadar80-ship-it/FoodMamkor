@@ -613,7 +613,8 @@ def site_orders_condition() -> ColumnElement[bool]:
     SQL twin of product_order_menu.takes_orders, the answer the business page
     uses to offer «הוספה»: a live business (is_business: approved, kind
     'producer', not a test row) whose order settings are switched on and carry
-    a business number. With the site flag off (PRODUCT_ORDERS_ENABLED, its
+    a business number, and with at least one product the order menu lists
+    (follow-up 29/11). With the site flag off (PRODUCT_ORDERS_ENABLED, its
     default) no business takes orders, so the filter matches none.
 
     Python twin: product_order_menu.attach_takes_site_orders_list, held
@@ -621,6 +622,9 @@ def site_orders_condition() -> ColumnElement[bool]:
     """
     if not getattr(settings, "product_orders_enabled", False):
         return false()
+    # Imported here: product_order_menu → indexnow → this module at import time.
+    from app.services.product_order_menu import menu_product_clause  # noqa: PLC0415
+
     takes = (
         select(ProducerOrderSettings.producer_id)
         .where(
@@ -628,6 +632,14 @@ def site_orders_condition() -> ColumnElement[bool]:
             ProducerOrderSettings.enabled.is_(True),
             ProducerOrderSettings.business_id_number.isnot(None),
             ProducerOrderSettings.business_id_number != "",
+            # Follow-up 29/11: and one product the order menu lists, with the
+            # licence of this same settings row (menu_product_clause).
+            select(Product.id)
+            .where(
+                Product.producer_id == ProducerOrderSettings.producer_id,
+                menu_product_clause(ProducerOrderSettings.alcohol_licensed),
+            )
+            .exists(),
         )
         .exists()
     )
