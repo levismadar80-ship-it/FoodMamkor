@@ -588,6 +588,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `rescue-sort.js` | The /rescue list's sort orders (MEH-3704): by pickup time (the server's order, the default), closest, cheapest, highest rated. |
 | `rescue.js` | The one place the rescue-bags pilot's flag, its fetches and its unit formatting live, so no component re-derives any of them. |
 | `resolved-questions.js` | Resolve WHICH ready-made questions a producer's public page shows right now, and how each one is served (answered in-page vs opens a channel). … |
+| `restock-requests.js` | «לעדכן אותי» on a business page (MEH-4000 follow-up, Sapir 29/11): which sold-out products the signed-in buyer waits for, shared by every row and the product … |
 | `review-invite.js` | Keep the owner's "request a review" token ('?rt=' on the shared link) for the producer it was minted for, so ReviewsSection can unlock the form and forward it … |
 | `reviews-page.js` | One read of a business's reviews page 1 shared by the two parts of the business page that need it: the quote under the header (ReviewExcerpt) and the reviews … |
 | `route-memory.js` | Small facts about client-side navigation that the page components cannot learn on their own, and one use of them: 1. … |
@@ -972,6 +973,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `public/RecipeCard.jsx` | RecipeCard — one recipe on the business page (MEH-591), linking to /[slug]/recipes/[recipe_id]. |
 | `public/RecipeDetail.jsx` | RecipeDetail — MEH-591 chunk 4/4 of the producer-recipes epic. |
 | `public/RecipeJsonLd.jsx` | RecipeJsonLd — MEH-591 chunk 4/4 of the producer-recipes epic. |
+| `public/RestockControl.jsx` | «לעדכן אותי» where «הוספה» would be, on a product the business marked «אזל כרגע» (MEH-4000 follow-up, Sapir 29/11, placement A): compact in the product row, … |
 | `public/RowOrderControl.jsx` | What sits at the inline end of a product row on a business page that takes orders: the «הוספה» stepper, or — for a product with two or more sizes or flavours … |
 | `rescue/BagRow.jsx` | — אין כותרת — |
 | `rescue/RescueConfirmation.jsx` | — אין כותרת — |
