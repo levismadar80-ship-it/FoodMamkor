@@ -86,6 +86,7 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 /** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null } }} props */
 export default function EventsPage({ initialTab = "events", initialRows = undefined }) {
   const t = useTranslations("events.list");
+  const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tCat = useTranslations("events.categories");
   const tExpCat = useTranslations("events.experience_categories");
@@ -307,7 +308,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const events = useMemo(
     () => {
       if (!when) return rows;
-      return rows.filter((row) => matchesWhen(row.event_date, when, today));
+      // MEH-4020: a by-arrangement workshop has no date to match.
+      return rows.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, when, today));
     },
     [rows, when, today],
   );
@@ -367,8 +369,11 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     const groups = [];
     const index = {};
     for (const row of events) {
-      const monthLabel = formatEventDate(row.event_date, locale, { month: "long" });
-      const yearLabel = formatEventDate(row.event_date, locale, { year: "numeric" });
+      // MEH-4020: by-arrangement workshops get one group of their own, last
+      // (the API sorts them after the dated ones).
+      const arranged = Boolean(row.by_arrangement);
+      const monthLabel = arranged ? tWhen("when_by_arrangement") : formatEventDate(row.event_date, locale, { month: "long" });
+      const yearLabel = arranged ? "" : formatEventDate(row.event_date, locale, { year: "numeric" });
       const key = `${yearLabel}-${monthLabel}`;
       if (index[key] == null) {
         index[key] = groups.length;
@@ -377,7 +382,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       groups[index[key]].items.push(row);
     }
     return groups;
-  }, [events, locale]);
+  }, [events, locale, tWhen]);
 
   const resetFilters = () => {
     setCity("");
@@ -422,7 +427,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     return Object.fromEntries(
       WHEN_KEYS.map((k) => [
         `${WHEN_CHIP_PREFIX}${k}`,
-        rows.filter((row) => matchesWhen(row.event_date, k, today)).length,
+        rows.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, k, today)).length,
       ]),
     );
   }, [rows, busy, loadError, today]);

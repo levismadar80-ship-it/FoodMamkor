@@ -22,12 +22,16 @@ const BTN =
 
 export default function CancelRegistrationClient({ token }) {
   const t = useTranslations("registration.cancel");
+  const tDetail = useTranslations("experiences.detail"); // MEH-4020
   const locale = useLocale();
   const [info, setInfo] = useState(null);
   const [state, setState] = useState("loading"); // loading | ready | missing | cancelling | error
   const [failed, setFailed] = useState(false);
   // MEH-3314: what she cancelled — a waitlist place reads differently once gone.
   const [leftWaitlist, setLeftWaitlist] = useState(false);
+  // MEH-4020: an «interested» row (a by-arrangement workshop) has no date —
+  // event_date is the API's placeholder — and its link removes the details.
+  const [leftInterest, setLeftInterest] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -50,6 +54,7 @@ export default function CancelRegistrationClient({ token }) {
     try {
       const r = await api.post(`/registrations/${encodeURIComponent(token)}/cancel`);
       setLeftWaitlist(info?.status === "waitlisted");
+      setLeftInterest(info?.status === "interested");
       setInfo(r.data);
     } catch {
       setFailed(true);
@@ -72,12 +77,14 @@ export default function CancelRegistrationClient({ token }) {
       {info && (state === "ready" || state === "cancelling") && (
         <div className="space-y-5">
           <h1 className="font-headline-lg text-2xl font-bold text-text">{t("title", { title: info.title })}</h1>
-          <p className="text-fg-muted numeric">
-            {formatEventDate(info.event_date, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          <p className="text-fg-muted numeric" data-testid="registration-cancel-when">
+            {info.status === "interested" || leftInterest
+              ? tDetail("by_arrangement")
+              : formatEventDate(info.event_date, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           </p>
           {info.status === "cancelled" ? (
             <p role="status" className="font-semibold text-text" data-testid="registration-cancel-done">
-              {leftWaitlist ? t("done_waitlist") : t("done")}
+              {leftWaitlist ? t("done_waitlist") : leftInterest ? t("done_interest") : t("done")}
             </p>
           ) : (
             <>
@@ -99,7 +106,13 @@ export default function CancelRegistrationClient({ token }) {
                 className={BTN}
                 data-testid="registration-cancel-confirm"
               >
-                {state === "cancelling" ? t("cancelling") : info.status === "waitlisted" ? t("confirm_waitlist") : t("confirm")}
+                {state === "cancelling"
+                  ? t("cancelling")
+                  : info.status === "waitlisted"
+                    ? t("confirm_waitlist")
+                    : info.status === "interested"
+                      ? t("confirm_interest")
+                      : t("confirm")}
               </button>
             </>
           )}

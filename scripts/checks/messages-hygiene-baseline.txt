@@ -344,7 +344,6 @@ duplicate	3	אוכל מבתי עסק מקומיים שבחרנו אישית — 
 duplicate	3	אזורי משלוח
 duplicate	3	אירוע חדש
 duplicate	3	בטלו
-duplicate	3	בתיאום מראש
 duplicate	3	גלו בתי עסק במפה
 duplicate	3	דגים
 duplicate	3	דחייה
@@ -436,6 +435,7 @@ duplicate	4	בחירת העורכות
 duplicate	4	ביקורות
 duplicate	4	בית עסק
 duplicate	4	בתוקף עד {date}
+duplicate	4	בתיאום מראש
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
@@ -465,7 +465,6 @@ duplicate	4	צמחוני
 duplicate	4	רכיבים
 duplicate	4	שאלות נפוצות
 duplicate	4	שומרת…
-duplicate	4	שליחה
 duplicate	4	תהליך הקבלה
 duplicate	4	תוכן
 duplicate	4	תנאי שימוש
@@ -483,6 +482,7 @@ duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
 duplicate	5	שולחים…
 duplicate	5	שומרים…
+duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
