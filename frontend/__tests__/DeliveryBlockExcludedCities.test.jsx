@@ -22,7 +22,7 @@ vi.mock("@phosphor-icons/react", () => {
   };
 });
 
-import DeliveryBlock from "@/components/DeliveryBlock";
+import DeliveryBlock, { labelNamesCity } from "@/components/DeliveryBlock";
 
 const producer = { id: 1, name: "חוות", phone: "0501234567" };
 const cityNames = (n) => Array.from({ length: n }, (_, i) => `עיר${i + 1}`);
@@ -49,6 +49,13 @@ describe("nationwide «למעט» list (MEH-4016)", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("nine excluded cities (the first collapsed count): six names and «הצגת עוד 3 ערים»", () => {
+    renderBlock({ nationwide: true, excluded: cityNames(9) });
+    expect(badgeText()).toBe(`משלוחים לכל הארץ (למעט ${cityNames(6).join(", ")}…)`);
+    expect(screen.getByRole("button", { name: "הצגת עוד 3 ערים" })).toBeInTheDocument();
+  });
+
+  // 1 × open and 8 × open are not cells: below nine there is no toggle to open.
   it("74 excluded cities: six names, then «הצגת עוד 68 ערים», which opens and closes the rest", () => {
     renderBlock({ nationwide: true, excluded: cityNames(74) });
     expect(badgeText()).toBe(`משלוחים לכל הארץ (למעט ${cityNames(6).join(", ")}…)`);
@@ -79,5 +86,30 @@ describe("pickup row city (MEH-4016)", () => {
   it("label without the city: the city still follows it", () => {
     withPickup({ label: "דוכן השוק", city: "חיפה" });
     expect(screen.getByTestId("pickup-city").textContent).toBe(" · חיפה");
+  });
+
+  it("a label that contains the city only as part of a longer name keeps the city", () => {
+    withPickup({ label: "יהוד-מונוסון · נקודת איסוף", city: "יהוד" });
+    expect(screen.getByTestId("pickup-city").textContent).toBe(" · יהוד");
+  });
+
+  it("no label: the city is the heading, once", () => {
+    withPickup({ label: null, city: "חיפה" });
+    expect(screen.getByText("חיפה")).toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-city")).toBeNull();
+  });
+});
+
+describe("labelNamesCity (MEH-4016)", () => {
+  it.each([
+    ["באר שבע · איסוף בתיאום מראש", "באר שבע", true],
+    ["דוכן חיפה", "חיפה", true],
+    ["חיפה - נמל", "חיפה", true],
+    ["יהוד-מונוסון", "יהוד", false],
+    ["עכוז", "עכו", false],
+    ["דוכן השוק", "חיפה", false],
+    ["קריית  שמונה · שוק", "קריית שמונה", true],
+  ])("%s / %s → %s", (label, city, expected) => {
+    expect(labelNamesCity(label, city)).toBe(expected);
   });
 });

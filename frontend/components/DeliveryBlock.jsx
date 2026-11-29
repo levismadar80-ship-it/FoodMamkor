@@ -124,7 +124,7 @@ function NationwideExcept({ excluded, t }) {
   const shown = collapsible && !expanded ? excluded.slice(0, EXCLUDED_PREVIEW_LIMIT) : excluded;
   const cities = shown.join(", ") + (shown.length < excluded.length ? "…" : "");
   return (
-    <div className="mb-4" data-testid="nationwide-except">
+    <div className="mb-4 flex flex-col items-start gap-1" data-testid="nationwide-except">
       <span className={NATIONWIDE_BADGE_CLASS}>
         {t("nationwide_except", { cities })}
       </span>
@@ -319,6 +319,20 @@ function CompactCities({ areas, t }) {
 // producer's locations[] — label (falls back to city) · city · opening_hours ·
 // phone as tel: (MEH-2477) · an outbound Waze nav link built from lat/lng (lib/nav-links.js coordsNavLinks; no
 // second in-page map — NN/g scroll-trap). Street address stays off (MEH-829).
+// MEH-4016: does the owner's label already name the city? Whole segments only
+// (split on «·», commas, slashes, parentheses, dashes with spaces), so «יהוד»
+// does not match «יהוד-מונוסון» and «עכו» does not match «עכוז». A segment that
+// starts or ends with the city as its own word counts too («דוכן חיפה»).
+const LABEL_SEGMENT_SPLIT = /\s*(?:[·,|/()]|\s[-–]\s)\s*/;
+export function labelNamesCity(label, city) {
+  const target = city.trim().replace(/\s+/g, " ");
+  if (!target) return false;
+  return label
+    .split(LABEL_SEGMENT_SPLIT)
+    .map((seg) => seg.trim().replace(/\s+/g, " "))
+    .some((seg) => seg === target || seg.startsWith(`${target} `) || seg.endsWith(` ${target}`));
+}
+
 function PickupRow({ loc, t, tMap, producer = null }) {
   // MEH-2592 C: Google Maps beside Waze. MEH-2994: both from lib/nav-links.js,
   // the builder MiniMap uses — null when the point is missing.
@@ -336,7 +350,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
             names the city («באר שבע · איסוף בתיאום מראש · באר שבע»). */}
         <p className="font-medium text-text">
           {heading}
-          {loc.city && loc.label && !loc.label.includes(loc.city) && (
+          {loc.city && loc.label && !labelNamesCity(loc.label, loc.city) && (
             <span className="font-normal text-fg-muted" data-testid="pickup-city">
               {" · "}
               {loc.city}
