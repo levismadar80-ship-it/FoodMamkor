@@ -65,6 +65,24 @@ def test_the_text_comes_from_the_bodies_the_sender_uses(client, db, flag_on, mon
     assert rows["closed"].startswith(f"גוף חדש {shop.producer.name} ")
 
 
+def test_the_review_text_comes_from_the_body_the_email_uses(client, db, flag_on, monkeypatch):
+    shop = Shop(db)
+    monkeypatch.setattr(
+        "app.services.product_order_outbox.REVIEW_REQUEST_BODY", "מייל חדש {business_name} {link}"
+    )
+    rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
+    assert rows["review_request"].startswith(f"מייל חדש {shop.producer.name} ")
+
+
+def test_a_name_with_a_line_break_is_flattened_as_the_sender_does(client, db, flag_on):
+    shop = Shop(db)
+    shop.producer.name = "מאפיית\nהכפר"
+    db.commit()
+    rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
+    assert "מאפיית הכפר" in rows["confirmed"]
+    assert "מאפיית\nהכפר" not in rows["confirmed"]
+
+
 def test_the_review_link_carries_no_invite_token(client, db, flag_on):
     shop = Shop(db)
     rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}

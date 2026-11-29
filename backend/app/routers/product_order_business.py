@@ -35,10 +35,10 @@ from app.routers.product_orders import (
 )
 from app.schemas.product_order_buy import (
     BusinessCustomersOut,
-    CustomerMessagesOut,
     BusinessOrderOut,
     BusinessOrdersOut,
     ConfirmIn,
+    CustomerMessagesOut,
     HandedIn,
     NoteIn,
     ProposeChangeIn,

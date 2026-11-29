@@ -70,7 +70,8 @@ def _render(template: wt.WhatsAppTemplate) -> str:
 
 def customer_messages(producer: Producer) -> list[CustomerMessage]:
     order = _sample_order()
-    name = str(producer.name)
+    # MEH-4034: the same flattening the sender applies (product_order_outbox.wa_param)
+    name = outbox.wa_param(str(producer.name))
     link = outbox.buyer_link(order) or ""
     rows: list[CustomerMessage] = [
         {
@@ -84,6 +85,7 @@ def customer_messages(producer: Producer) -> list[CustomerMessage]:
     # review of this business, and the reader here is the business itself
     # (MEH-4034). The page part of the link is the same; the token is dropped.
     page = review_invite_url(producer).split("?", 1)[0]
+    # The email subject (REVIEW_REQUEST_SUBJECT) is not shown: the row is the body only.
     review = outbox.REVIEW_REQUEST_BODY.format(business_name=name, link=page)
     rows.append({"kind": "review_request", "channel": "email", "text": review})
     return rows
