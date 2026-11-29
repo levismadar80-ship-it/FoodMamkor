@@ -1,10 +1,4 @@
 // @ts-check
-import { useTranslations } from "next-intl";
-import { ArrowLeft, ChatCircleText, MagnifyingGlass, SquaresFour } from "@phosphor-icons/react/ssr";
-import { Link } from "@/i18n/navigation";
-import Heading from "@/components/ui/Heading";
-import SectionHeading from "@/components/ui/SectionHeading";
-
 /**
  * Module:   JoinBenefits
  * Purpose:  The «מה מקבלים» section of /join: three plain benefits and one
@@ -17,6 +11,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
  * History:  MEH-4024 (creation — /join shortened from about seven phone
  *           screens to five).
  */
+import { useTranslations } from "next-intl";
+import { ArrowLeft, ChatCircleText, MagnifyingGlass, SquaresFour } from "@phosphor-icons/react/ssr";
+import { Link } from "@/i18n/navigation";
+import Heading from "@/components/ui/Heading";
+import SectionHeading from "@/components/ui/SectionHeading";
 
 export const JOIN_TOOLS_PATH = "/join/tools";
 

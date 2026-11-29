@@ -73,6 +73,8 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(screen.getByTestId("join-faq")).toBeTruthy(); // control: the page rendered
     expect(screen.queryByTestId("join-testimonial")).toBeNull();
     expect(screen.queryByTestId("join-card")).toBeNull();
+    // MEH-4024: the tool list moved to /join/tools.
+    expect(screen.queryByTestId("join-features")).toBeNull();
   });
 
   it("only the closing band meets the footer, and it is the sticky bar's stop marker", async () => {

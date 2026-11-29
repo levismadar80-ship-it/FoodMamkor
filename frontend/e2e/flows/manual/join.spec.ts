@@ -388,6 +388,20 @@ test.describe("manual › /join (MEH-995)", () => {
     });
   }
 
+  // MEH-4024: the tool list (the wide, shelf-based part) now lives on /join/tools.
+  for (const width of [390, 768, 1024, 1280]) {
+    test(`/join/tools: no horizontal overflow — ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await gotoTools(page);
+      const [scrollWidth, clientWidth] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.clientWidth,
+      ]);
+      expect(scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(clientWidth + 1);
+      await noHorizontalOverflow(scope(page).getByTestId("join-features"));
+    });
+  }
+
   // Zero video bytes before the features are seen; then only the selected clip.
   // Runs with motion on. The suite default is reducedMotion: "reduce", and under
   // it the clip is paused on purpose (JoinFeatures.jsx, `if (reducedMotion)
