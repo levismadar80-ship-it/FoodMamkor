@@ -11,7 +11,7 @@
  * History:  MEH-4021 (creation: «אחר» for the lead time and the cancel cutoff).
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Input from "@/components/ui/Input";
@@ -40,10 +40,14 @@ export default function HoursChoice({ id, value, choices, optionLabel, onChange,
   const other = picked || !choices.includes(value);
   // What is in the field, kept apart from the value: an empty or half-typed
   // field is not saved as 0 (0 = «בלי מינימום» / «בכל זמן»).
+  // A new value from outside (the setup draft) replaces the field, during
+  // render (React's "adjust state on a prop change"), not in an effect.
   const [typed, setTyped] = useState(String(value));
-  useEffect(() => {
-    setTyped((current) => (hoursFromInput(current) === value ? current : String(value)));
-  }, [value]);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (hoursFromInput(typed) !== value) setTyped(String(value));
+  }
   const pick = (/** @type {string} */ choice) => {
     setPicked(choice === OTHER);
     if (choice !== OTHER) onChange(Number(choice));
