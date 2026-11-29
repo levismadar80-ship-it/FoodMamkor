@@ -14,7 +14,8 @@
  *           per-slot cap is always shown and holds for manual confirm too);
  *           MEH-3216 «מספר עוסק או ח״פ» (needed to switch ordering on);
  *           MEH-3752 (a «?» on the five numbers; an order-setup draft fills
- *           them, never the on/off switches or the business ID)
+ *           them, never the on/off switches or the business ID); MEH-4021
+ *           (both hour lists up to a week, plus «אחר» — HoursChoice.jsx)
  */
 
 import { useId, useState } from "react";
@@ -32,6 +33,7 @@ import Switch from "@/components/ui/Switch";
 import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
+import HoursChoice from "./HoursChoice";
 
 const SLOT_MINUTES = [30, 60, 120];
 // MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS = 168).
@@ -50,11 +52,6 @@ export function businessIdFromInput(typed) {
   if (!digits) return null;
   if (!/^[0-9]+$/.test(digits) || digits.length < BUSINESS_ID_SHORT || digits.length > BUSINESS_ID_DIGITS) return Number.NaN;
   return digits.padStart(BUSINESS_ID_DIGITS, "0");
-}
-
-/** The choices, plus the stored value when it is not one of them. */
-function withCurrent(choices, current) {
-  return choices.includes(current) ? choices : [...choices, current].sort((a, b) => a - b);
 }
 
 /** @param {{ id: string, label: string, checked: boolean, onChange: (value: boolean) => void }} props */
@@ -123,11 +120,8 @@ function TimingFields({ form, set }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
       <Helped id={`${uid}cutoff`} field="cancel_cutoff_hours" label={t("cutoff_label")}>
-        <Select id={`${uid}cutoff`} value={form.cancel_cutoff_hours} onChange={(e) => set("cancel_cutoff_hours", number(e))}>
-          {withCurrent(HOUR_CHOICES, form.cancel_cutoff_hours).map((hours) => (
-            <option key={hours} value={hours}>{t("cutoff", { hours })}</option>
-          ))}
-        </Select>
+        <HoursChoice id={`${uid}cutoff`} value={form.cancel_cutoff_hours} choices={HOUR_CHOICES}
+          optionLabel={(hours) => t("cutoff", { hours })} onChange={(hours) => set("cancel_cutoff_hours", hours)} testId="orders-cutoff" />
       </Helped>
       <Helped id={`${uid}slot`} field="slot_minutes" label={t("slot_minutes")}>
         <Select id={`${uid}slot`} value={form.slot_minutes} onChange={(e) => set("slot_minutes", number(e))}>
@@ -137,11 +131,8 @@ function TimingFields({ form, set }) {
         </Select>
       </Helped>
       <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
-        <Select id={`${uid}lead`} value={form.lead_time_hours} onChange={(e) => set("lead_time_hours", number(e))}>
-          {withCurrent(HOUR_CHOICES, form.lead_time_hours).map((hours) => (
-            <option key={hours} value={hours}>{t("lead_hours", { hours })}</option>
-          ))}
-        </Select>
+        <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
+          optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
       </Helped>
     </div>
   );

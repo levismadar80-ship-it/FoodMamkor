@@ -6379,6 +6379,8 @@
           "slot_120": "Two hours",
           "lead_time": "How far ahead customers must order",
           "lead_hours": "{hours, plural, =0 {No minimum} =72 {3 days ahead} =96 {4 days ahead} =120 {5 days ahead} =168 {A week ahead} one {An hour ahead} other {# hours ahead}}",
+          "other_option": "Other…",
+          "other_hours_label": "Number of hours (up to {max})",
           "save": "Save",
           "saved": "Saved",
           "cap_required": "To confirm automatically, choose how many orders per slot",

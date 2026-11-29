@@ -3,7 +3,7 @@
  * server's cap for both (PRODUCT_ORDER_MAX_LEAD_HOURS / _CUTOFF_HOURS = 168),
  * and the day values read in days, not «168 שעות».
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -37,12 +37,14 @@ const show = (settings = SETTINGS, { locale = "he", messages = he } = {}) =>
 
 const leadSelect = () => screen.getByLabelText("כמה זמן מראש לקוחות צריכים להזמין");
 const cutoffSelect = () => screen.getByLabelText("ביטול על ידי לקוחות");
-const values = (select) => [...select.querySelectorAll("option")].map((o) => Number(o.value));
+const values = (select) => [...select.querySelectorAll("option")].filter((o) => o.value !== "other").map((o) => Number(o.value));
 const labelOf = (select, value) => select.querySelector(`option[value="${value}"]`)?.textContent;
 
 const WEEK = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168];
 
 describe("MEH-4021 — lead time and cancel cutoff up to a week", () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it("both lists offer every choice up to 168 hours", () => {
     show();
     expect(values(leadSelect())).toEqual(WEEK);
@@ -72,10 +74,38 @@ describe("MEH-4021 — lead time and cancel cutoff up to a week", () => {
     expect(labelOf(cutoff, 72)).toBe("Customers can cancel up to 3 days before the slot");
   });
 
-  it("a stored value that is not a choice still shows, in place", () => {
+  it("closed: «אחר…» is the last choice and no hours field shows", () => {
+    show();
+    expect(leadSelect().querySelector("option:last-child").textContent).toBe("אחר…");
+    expect(cutoffSelect().querySelector("option:last-child").textContent).toBe("אחר…");
+    expect(screen.queryByTestId("orders-lead-other")).toBeNull();
+    expect(screen.queryByTestId("orders-cutoff-other")).toBeNull();
+  });
+
+  it("a stored value off the list opens in «אחר», with the number in the field", () => {
     show({ ...SETTINGS, lead_time_hours: 36 });
-    expect(values(leadSelect())).toEqual([0, 1, 2, 3, 6, 12, 24, 36, 48, 72, 96, 120, 168]);
-    expect(leadSelect().value).toBe("36");
+    expect(leadSelect().value).toBe("other");
+    expect(screen.getByTestId("orders-lead-other").value).toBe("36");
+    expect(values(leadSelect())).not.toContain(36);
+  });
+
+  it("«אחר» → 36 hours is saved; a number over 168 is held at 168", async () => {
+    api.put.mockResolvedValue({ data: {} });
+    show();
+    fireEvent.change(leadSelect(), { target: { value: "other" } });
+    fireEvent.change(screen.getByTestId("orders-lead-other"), { target: { value: "36" } });
+    fireEvent.change(cutoffSelect(), { target: { value: "other" } });
+    fireEvent.change(screen.getByTestId("orders-cutoff-other"), { target: { value: "500" } });
+    expect(screen.getByLabelText("מספר שעות (עד 168)", { selector: "[data-testid=orders-cutoff-other]" }).value).toBe("168");
+    await act(async () => fireEvent.click(screen.getByTestId("orders-settings-save")));
+    expect(api.put.mock.calls[0][1]).toMatchObject({ lead_time_hours: 36, cancel_cutoff_hours: 168 });
+  });
+
+  it("picking a listed value again closes «אחר»", () => {
+    show({ ...SETTINGS, lead_time_hours: 36 });
+    fireEvent.change(leadSelect(), { target: { value: "48" } });
+    expect(screen.queryByTestId("orders-lead-other")).toBeNull();
+    expect(leadSelect().value).toBe("48");
   });
 
   it("picking «שבוע מראש» saves 168 hours", async () => {
