@@ -116,6 +116,12 @@ class ProducerListOut(BaseModel):
     has_open_group_buy: bool = False
     has_upcoming_event: bool = False
     has_listed_experience: bool = False
+    # MEH-4000: the business takes orders on the site — the «הזמנה במהמקור»
+    # filter is gated on it. The listing sets it per page
+    # (product_order_menu.attach_takes_site_orders_list); the business page
+    # sets it in its route (attach_takes_site_orders). Never read off the row:
+    # it folds in the site flag and the business's own switch.
+    takes_site_orders: bool = False
     has_delivery: bool = False
     # MEH-2060: no longer the raw column value. attach_badge_fields overwrites
     # this attribute with `offers_pickup` before serialization (same mechanism
@@ -452,11 +458,6 @@ class ProducerDetailOut(ProducerListOut):
 
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
-    # MEH-3216 stage 5b: whether the page may offer «הוספה» on its products.
-    # Set by the route (services/product_order_menu.attach_takes_site_orders),
-    # never read off the row: it folds in the site flag and the business's own
-    # switch, so the page asks for the order menu only when it exists.
-    takes_site_orders: bool = False
     created_at: datetime | None = None
     # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
     # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
