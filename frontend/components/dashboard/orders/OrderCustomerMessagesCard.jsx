@@ -18,6 +18,7 @@
 import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import InlineMessage from "@/components/ui/InlineMessage";
 import ShowMore from "@/components/ui/ShowMore";
 import { loadCustomerMessages } from "@/lib/order-customers";
 
@@ -81,9 +82,9 @@ export default function OrderCustomerMessagesCard() {
       <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />
       <div id={panelId} className="pt-2 space-y-3" hidden={!open}>
         {open && <p className="text-sm text-fg-muted">{t("intro")}</p>}
-        {open && state.failed && <p className="text-sm text-danger" role="alert">{t("failed")}</p>}
+        {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
         {open && !state.failed && !state.messages && (
-          <p className="text-sm text-fg-muted" role="status">{tA11y("loading")}</p>
+          <InlineMessage tone="info">{tA11y("loading")}</InlineMessage>
         )}
         {open && state.messages && <MessageRows messages={state.messages} />}
       </div>
