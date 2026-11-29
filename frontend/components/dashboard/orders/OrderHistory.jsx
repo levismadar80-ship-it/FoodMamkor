@@ -15,6 +15,7 @@
 import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import InlineMessage from "@/components/ui/InlineMessage";
 import ShowMore from "@/components/ui/ShowMore";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, loadOrderHistory } from "@/lib/product-orders";
@@ -75,9 +76,9 @@ export default function OrderHistory({ orderId }) {
     <div data-testid="order-history">
       <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />
       <div id={panelId} className="pt-1" hidden={!open}>
-        {open && state.failed && <p className="text-sm text-danger" role="alert">{t("failed")}</p>}
+        {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
         {open && !state.failed && !state.events && (
-          <p className="text-sm text-fg-muted" role="status">{tA11y("loading")}</p>
+          <InlineMessage tone="info">{tA11y("loading")}</InlineMessage>
         )}
         {open && state.events && <HistoryRows events={state.events} />}
       </div>
