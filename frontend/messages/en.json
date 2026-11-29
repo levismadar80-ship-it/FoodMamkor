@@ -1039,6 +1039,7 @@
       },
       "order_sheet": {
         "title": "Your order",
+        "line_price": "₪{price}",
         "how": "How would you like to get it?",
         "pickup": "Pickup",
         "delivery": "Delivery",
