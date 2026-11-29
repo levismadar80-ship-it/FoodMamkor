@@ -181,6 +181,9 @@ def list_producers(
     # Absent → the listing is untouched, so no business is ever hidden by a
     # filter nobody asked for.
     open_for_orders_now: bool | None = None,
+    # MEH-4000: «הזמנה במהמקור» — the business takes orders on the site (the
+    # business page's «הוספה»). Not the WhatsApp order window above.
+    site_orders: bool | None = None,
     # Producer city filter (producer's own city, not delivery area).
     city: str | None = None,
     # MEH-2790: OR over several cities — ?cities=a&cities=b. A region is 7 to
@@ -275,6 +278,7 @@ def list_producers(
         verified=verified,
         kosher=kosher,
         open_for_orders_now=open_for_orders_now,  # MEH-1881
+        site_orders=site_orders,  # MEH-4000
         city=city,
         cities=cities,  # MEH-2790
         near_city=near_city,  # MEH-2602

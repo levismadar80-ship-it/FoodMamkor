@@ -5852,7 +5852,7 @@
         "field_phone": "Phone",
         "phone_field_helper": "This number is used for both WhatsApp and calls",
         "field_instagram": "Instagram (username)",
-        "field_website": "Website (link)",
+        "field_website": "Your own website (outside Mehamakor)",
         "field_whatsapp_group": "WhatsApp updates",
         "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
         "field_email": "Email",
@@ -5863,12 +5863,10 @@
         "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
         "email_placeholder": "hello@example.co.il",
         "facebook_placeholder": "https://facebook.com/hasade",
-        "primary_legend": "Primary channel",
-        "primary_whatsapp": "WhatsApp — customers message you",
-        "primary_phone": "Phone — customers call you",
+        "primary_legend": "Where do customers go when they tap the big button?",
         "primary_instagram": "Instagram",
         "primary_email": "Email",
-        "primary_website": "Website",
+        "primary_website": "Your own website",
         "primary_facebook": "Facebook",
         "primary_external_order": "Shop or order form",
         "hint_empty": "Fill in this field to use it as your primary channel",
@@ -5880,7 +5878,19 @@
         "field_secondary_phone": "Second phone (optional)",
         "field_secondary_phone_label": "What is this number for? (e.g. orders)",
         "secondary_phone_placeholder": "050-1234567",
-        "secondary_phone_where": "Shown on your business page"
+        "secondary_phone_where": "Shown on your business page",
+        "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
+        "preview_heading": "This is how it will look on your business page",
+        "preview_live": "Updates live",
+        "preview_note": "The big button is your primary channel. The small circles are the other channels you filled in.",
+        "own_link_warning": "This is the link to your own Mehamakor page. Customers who tap it will land back on the same page. Put your own external website here, or leave it empty.",
+        "primary_whatsapp_desc": "Opens a WhatsApp chat with your number",
+        "primary_phone_desc": "Customers call you",
+        "primary_instagram_desc": "Opens your Instagram profile, where customers send a message",
+        "primary_email_desc": "Opens a new email to you",
+        "primary_website_desc": "Customers leave Mehamakor for your website",
+        "primary_facebook_desc": "Opens your Facebook page",
+        "primary_external_order_desc": "Customers place an order in your form or shop"
       },
       "categories": {
         "heading": "Categories",
@@ -8000,6 +8010,10 @@
     "on_site": {
       "label": "Buy in person",
       "subtext": "A physical shop with regular opening hours"
+    },
+    "site_orders": {
+      "label": "Order on Mehamakor",
+      "subtext": "Businesses you can send an order to straight from their page"
     },
     "verified": {
       "label": "Verified"
