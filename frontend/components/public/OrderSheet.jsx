@@ -40,7 +40,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
-import { NoteField, WayChoice } from "@/components/public/OrderSheetChoices";
+import { NoteField, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
@@ -199,7 +199,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // order still needs a slot (letting it go without one is MEH-4012).
   const askOtherTime = () => {
     const opener = t("other_time_note");
-    if (!form.note.startsWith(opener)) set({ note: form.note ? `${opener}${form.note}` : opener });
+    // MEH-4010: the opener goes first, and the note stays within the server's cap.
+    if (!form.note.startsWith(opener)) set({ note: `${opener}${form.note}`.slice(0, NOTE_MAX) });
     setNoteAsk((n) => n + 1);
   };
   return (

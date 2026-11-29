@@ -219,6 +219,8 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(days()).toHaveLength(7);
     fireEvent.click(screen.getByTestId("order-sheet-more-days"));
     expect(days()).toHaveLength(9);
+    // The button is gone: focus moves to the first new day, not to <body>.
+    expect(document.activeElement).toBe(days()[7]);
     expect(screen.queryByTestId("order-sheet-more-days")).toBeNull();
     // Arrow keys walk the days; the new day's one time is picked.
     fireEvent.keyDown(days()[0], { key: "ArrowDown" });
@@ -253,6 +255,16 @@ describe("OrderSheet summary (MEH-4004)", () => {
     fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });
     fireEvent.click(screen.getByTestId("order-sheet-other-time"));
     expect(screen.getByTestId("order-sheet-note").value).toBe(`${t.other_time_note}בלי שומשום`);
+  });
+
+  it("«צריכים שעה אחרת?» keeps a long note within the 500-character cap", () => {
+    renderSheet();
+    fireEvent.click(screen.getByTestId("order-sheet-add-note"));
+    fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "א".repeat(495) } });
+    fireEvent.click(screen.getByTestId("order-sheet-other-time"));
+    const note = screen.getByTestId("order-sheet-note").value;
+    expect(note.startsWith(t.other_time_note)).toBe(true);
+    expect(note).toHaveLength(500);
   });
 
   it("no slots: no day row, no times, no «צריכים שעה אחרת?»", () => {

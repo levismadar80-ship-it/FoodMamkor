@@ -23,6 +23,9 @@ import { useTranslations } from "next-intl";
 
 import Textarea from "@/components/ui/Textarea";
 
+// The note's cap, the same as the server's (product_order_buy.py max_length=500).
+export const NOTE_MAX = 500;
+
 // REUSES: components/public/ProductGroupChips.jsx:18 — the pill look.
 const PILL =
   "inline-flex items-center justify-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
@@ -163,7 +166,7 @@ export function NoteField({ value, onChange, ask = 0 }) {
   }
   return (
     <div ref={box}>
-      <Textarea autoFocus={!value} label={t("note")} value={value} onChange={(event) => onChange(event.target.value)} maxLength={500} rows={2} data-testid="order-sheet-note" />
+      <Textarea autoFocus={!value} label={t("note")} value={value} onChange={(event) => onChange(event.target.value)} maxLength={NOTE_MAX} rows={2} data-testid="order-sheet-note" />
     </div>
   );
 }

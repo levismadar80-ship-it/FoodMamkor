@@ -54,9 +54,10 @@ export function SlotChoice({ slots, value, onChange, onOtherTime }) {
   const valueDay = value ? israelDay(value) : null;
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const [allDays, setAllDays] = useState(false);
-  // The day in view: the one she tapped, else the picked slot's, else the first.
-  const dayKey = [picked, valueDay].find((key) => key && days.some((d) => d.key === key)) ?? days[0]?.key;
+  // The day in view: the picked slot's, else the one she tapped, else the first.
+  const dayKey = [valueDay, picked].find((key) => key && days.some((d) => d.key === key)) ?? days[0]?.key;
   const day = days.find((d) => d.key === dayKey) ?? days[0];
+  if (!day) return null;
   const at = days.indexOf(day);
   const shownDays = allDays || days.length <= DAYS_SHOWN || at >= DAYS_SHOWN ? days : days.slice(0, DAYS_SHOWN);
   const pickDay = (/** @type {string} */ key) => {
@@ -77,6 +78,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime }) {
             options={shownDays.map((d) => ({ value: d.key, label: name(d.slots[0]) }))}
             onChange={pickDay}
             testId="order-sheet-day"
+            focusAt={allDays && at < DAYS_SHOWN ? DAYS_SHOWN : -1}
             required
           />
           {shownDays.length < days.length && (
