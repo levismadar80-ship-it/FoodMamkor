@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react";
@@ -25,6 +25,9 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import { storyForHoliday, storyPath, STORIES } from "@/lib/stories";
 
 const CARD_IMAGE_WIDTH = 900;
+const noSubscribe = () => () => {};
+const isBrowser = () => true;
+const isServer = () => false;
 
 /**
  * @param {{ stories?: import("@/lib/stories").Story[] }} props
@@ -33,12 +36,11 @@ const CARD_IMAGE_WIDTH = 900;
 export default function HomeHolidayStory({ stories = STORIES }) {
   const holiday = useActiveHoliday();
   // MEH-3994: the holiday comes from the clock, and the server's clock (and
-  // Israel day) can differ from the visitor's — render after mount only, so
-  // the server HTML and the first client render agree (no hydration error).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // Israel day) can differ from the visitor's — render in the browser only,
+  // so the server HTML and the hydration render agree (no React 418).
+  const inBrowser = useSyncExternalStore(noSubscribe, isBrowser, isServer);
   const story = storyForHoliday(holiday?.key, stories);
-  if (!mounted || !story) return null;
+  if (!inBrowser || !story) return null;
   return <StoryCard story={story} />;
 }
 
