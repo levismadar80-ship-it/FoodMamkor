@@ -5,7 +5,7 @@
  * Drives the REAL build (`next start`); only /api/** is synthetic (page.route
  * fixtures + a faked admin session), same harness as qa-meh2209. Captures:
  *   - not linked (checklist open)
- *   - after "חפשי בגוגל": 3 candidates, one under 20 reviews
+ *   - after "חפשי בגוגל": 3 candidates, one under 10 reviews
  *   - after picking one: linked + "החלפה"
  *
  * Disposable probe, not a gate. The gate is __tests__/GooglePlaceLink.test.jsx.
@@ -83,7 +83,7 @@ async function run(browser, viewport, tag) {
   await page.getByRole("button", { name: "חפשי בגוגל" }).click();
   await page.getByText("בוקר טוב קפה").waitFor({ timeout: 10_000 });
   check(`${tag} 3 candidates`, (await page.getByText(/^\d+ ביקורות$/).count()) === 3);
-  check(`${tag} one low-reviews flag`, (await page.getByText("פחות מ-20 ביקורות — השורה לא תוצג").count()) === 1);
+  check(`${tag} one low-reviews flag`, (await page.getByText("פחות מ-10 ביקורות — השורה לא תוצג").count()) === 1);
   await page.getByText("בוקר טוב קפה").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${OUT}${tag}-2-candidates.png`, fullPage: false });
 
