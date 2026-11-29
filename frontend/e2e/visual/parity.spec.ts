@@ -214,6 +214,10 @@ const PINNED_STATS = JSON.stringify({ producers_count: 31, categories_count: 18 
  * MEH-1388/1446 batch had already regenerated them post-merge, so the parity
  * baselines already reflect the glyphs and the suite is green as-is. Logged
  * here per the convention above; no snapshot bytes changed.
+ * MEH-3998 (2026-11-29): the «איך מקבלים הזמנות» → /join/orders footer row
+ * grew the desktop fullPage trio (/about /login /register) by +32px. The
+ * vrt-regen label refreshed them; each PNG was opened and the diff starts in
+ * the footer only. Mobile is unchanged (the footer group is collapsed there).
  */
 
 const STYLE_PATH = path.join(__dirname, "parity.css");
