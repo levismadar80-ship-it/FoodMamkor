@@ -38,7 +38,7 @@ export default function JoinBenefits() {
         {BENEFITS.map(({ key, Icon }) => (
           <li key={key} className="flex items-start gap-4" data-testid="join-benefit">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Icon size={22} aria-hidden="true" />
+              <Icon size={24} aria-hidden="true" />
             </span>
             <div>
               <Heading level={3} className="mb-1">{t(`benefits.${key}_title`)}</Heading>
