@@ -73,6 +73,9 @@ export function ContactChannelsCard({
   onMethodChange = () => {},
   // Grill B8: a live business that changed its number re-verifies here.
   onPhoneVerified = () => {},
+  // MEH-3999 follow-up: the live product count from the products card, so the
+  // orders preview knows about a product added in this visit.
+  productsCount = null,
 }) {
   const t = useTranslations("dashboard.producer.contact_channels");
   // MEH-1115: point-of-decision explainers (top-level whats_this namespace).
@@ -186,7 +189,7 @@ export function ContactChannelsCard({
       {/* MEH-1306: back-link to the public contact-card section. */}
       <ViewOnPageLink producerId={profile?.id} status={profile?.status} anchor="section-contact" />
       {/* MEH-3999: the contact card as customers will see it, from the unsaved form. */}
-      <ContactPreview producer={{ ...profile, ...form }} />
+      <ContactPreview producer={{ ...profile, ...form }} productsCount={productsCount} />
 
       <div className="space-y-3">
         <Input type="tel" inputMode="tel" dir="ltr" label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}

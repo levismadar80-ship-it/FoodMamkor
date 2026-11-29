@@ -58,6 +58,7 @@ const ROUTES = [
   "/privacy",
   "/terms",
   "/join",
+  "/join/tools",
   "/register/producer",
 ];
 

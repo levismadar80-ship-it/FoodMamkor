@@ -170,6 +170,7 @@ const ROUTES = [
   ["/join", () => import("@/app/[locale]/join/page"), p()],
   ["/join/pricing", () => import("@/app/[locale]/join/pricing/page"), p()],
   ["/join/orders", () => import("@/app/[locale]/join/orders/page"), p()],
+  ["/join/tools", () => import("@/app/[locale]/join/tools/page"), p()],
   ["/recommend", () => import("@/app/[locale]/recommend/page"), p()],
   ["/claim", () => import("@/app/[locale]/claim/page"), p()],
   ["/messages", () => import("@/app/[locale]/messages/page"), p()],

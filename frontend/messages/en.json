@@ -816,6 +816,12 @@
     },
     "staff_invite": {
       "description": "Handling a business's orders on Mehamakor"
+    },
+    "join_tools": {
+      "title": "All the tools for businesses",
+      "description": "Everything a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch.",
+      "og_title": "All the tools for businesses",
+      "og_description": "What a business gets on Mehamakor, tool by tool."
     }
   },
   "producer": {
@@ -1040,6 +1046,7 @@
       },
       "order_sheet": {
         "title": "Your order",
+        "title_at": "Your order from {name}",
         "line_price": "₪{price}",
         "how": "How would you like to get it?",
         "pickup": "Pickup",
@@ -1047,6 +1054,7 @@
         "when": "When?",
         "more_slots": "More times",
         "slot": "{day}, {from}–{until}",
+        "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can ask the business on WhatsApp.",
         "city": "City",
         "address": "Delivery address",
@@ -1054,6 +1062,8 @@
         "phone": "Mobile phone",
         "phone_help": "We send a code and order updates to it on WhatsApp",
         "needs_city": "Enter a city to see the total and send the request.",
+        "pick_slot": "Pick a time to send the request.",
+        "quote_pending": "Working out the total…",
         "send_code": "Send code",
         "send_code_again": "Send a new code",
         "code": "Verification code",
@@ -1062,7 +1072,13 @@
         "add_note": "+ Add a note",
         "note": "Note for the business",
         "age": "I am 18 or older",
-        "delivery_fee": "Delivery: ₪{fee}",
+        "subtotal_label": "Products",
+        "total_label": "Total",
+        "amount": "₪{amount}",
+        "amount_estimate": "up to ₪{amount}",
+        "delivery_free": "Free",
+        "order_by": "To get it on {day}, send the request by {by}.",
+        "after_send": "After you send it, the business confirms the order and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
         "cancel_line": "You can cancel or change until {cutoff}.",
         "seller_line": "Seller: {name} · Business / ID no. {number}{city, select, none {} other { · {city}}}. Mehamakor is not the seller and not a party to the sale.",
@@ -1531,7 +1547,8 @@
         "placeholder": "Type a city",
         "yes_nationwide": "Yes! Nationwide delivery — including {city}",
         "yes": "Yes, we deliver to {city}",
-        "no": "Not delivering to {city} yet"
+        "no": "Not delivering to {city} yet",
+        "my_location": "My location"
       },
       "coverage_cta": {
         "known_city": "Ask on WhatsApp",
@@ -2076,14 +2093,14 @@
           "slug_placeholder": "auto-generated",
           "google_place_id": "Google Place ID",
           "google_place_id_placeholder": "ChIJ… (place_id only)",
-          "google_place_id_hint": "The Google Maps Place ID. The rating line shows only if the business has ≥20 Google reviews. Paste the place_id only — not a URL.",
+          "google_place_id_hint": "The Google Maps Place ID. The rating line shows only if the business has ≥10 Google reviews. Paste the place_id only — not a URL.",
           "google_place_search": "Search Google",
           "google_place_searching": "Searching…",
           "google_place_search_hint": "Searches by name and city. Pick a candidate to fill the place_id.",
           "google_place_no_results": "No Google results found",
           "google_place_error": "Search failed, try again",
           "google_place_reviews": "{count} reviews",
-          "google_place_low_reviews": "Fewer than 20 reviews — the line won't show",
+          "google_place_low_reviews": "Fewer than 10 reviews — the line won't show",
           "lat": "Latitude",
           "lng": "Longitude",
           "grass_fed": "Grass-fed",
@@ -2297,7 +2314,7 @@
           "manual_label": "Name on Google or place_id",
           "manual_submit": "Search",
           "reviews_count": "{count} reviews",
-          "too_few_reviews": "Fewer than 20 reviews — the line won't be shown",
+          "too_few_reviews": "Fewer than 10 reviews — the line won't be shown",
           "saving": "Saving…",
           "save_error": "Saving failed, try again"
         },
@@ -4601,8 +4618,7 @@
       "step3_text": "In the dashboard you add a photo, one product and phone verification, then press «Submit for review». Within 3 business days your business is on the site.",
       "step4_title": "Customers reach you directly",
       "step4_text": "The contact button on the page opens a direct conversation with you — WhatsApp, phone, or another channel. Contact and payment stay strictly between you and your customers.",
-      "process_link": "The full acceptance process",
-      "signup_video_aria": "Video: how to sign up"
+      "process_link": "The full acceptance process"
     },
     "prepare": {
       "title": "Good to have ready",
@@ -4661,7 +4677,15 @@
       "question": "A question first?"
     },
     "meta_line": "Free to join · about 3 minutes · live within 3 business days",
-    "guide_link": "How orders work"
+    "guide_link": "How orders work",
+    "benefits": {
+      "found_title": "Get found",
+      "found_text": "Local customers reach your page from the site's map and search.",
+      "direct_title": "Customers contact you directly",
+      "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
+      "one_place_title": "Everything in one place",
+      "one_place_text": "Orders, delivery and reviews, managed from one dashboard. Everything is free during the launch."
+    }
   },
   "about_business": {
     "meta_title": "FAQ for businesses",
@@ -5828,6 +5852,8 @@
         "preview_heading": "This is how it will look on your business page",
         "preview_live": "Updates live",
         "preview_note": "The big button is your primary channel. The small circles are the other channels you filled in.",
+        "preview_orders_toggle": "See how it looks with site orders",
+        "preview_orders_link": "Turn on site orders",
         "own_link_warning": "This is the link to your own Mehamakor page. Customers who tap it will land back on the same page. Put your own external website here, or leave it empty.",
         "primary_whatsapp_desc": "Opens a WhatsApp chat with your number",
         "primary_phone_desc": "Customers call you",
@@ -6775,6 +6801,8 @@
         "diet_lactose_free": "Lactose-free",
         "diet_no_added_sugar": "No added sugar",
         "diet_helper": "Tagging a product lists your business under the matching filter on the search and map pages.",
+        "more_details_cta": "More details",
+        "more_details_hint": "Diet, ingredients and allergens, storage, days and price unit. Optional.",
         "diet_definitions_cta": "What do these tags mean?",
         "diet_def_gluten_free": "The product contains no gluten-bearing ingredients — wheat, barley, rye, or oats that are not gluten-free.",
         "diet_def_vegan": "No animal-derived ingredients at all — including eggs, dairy, and honey.",
@@ -7608,6 +7636,9 @@
         "cancel_half_hour": "Half an hour before pickup",
         "cancel_hour": "An hour before pickup",
         "cancel_two_hours": "Two hours before pickup",
+        "cancel_three_hours": "3 hours before pickup",
+        "cancel_six_hours": "6 hours before pickup",
+        "cancel_twelve_hours": "12 hours before pickup",
         "worth": "Bag worth (₪)",
         "worth_help": "What the bag would cost at full price. Optional. When it is above the price, buyers see it struck through beside the price.",
         "from_hour": "Pickup start, hour",
@@ -8732,7 +8763,7 @@
     "link_after_approval": "The link to your page will appear here once your business is approved.",
     "review_rule": "You may ask customers to write a Google review. You may not offer a discount, a gift or anything else for it, or ask only for good reviews. That breaks Google's rules.",
     "link_title": "Link the profile to your page",
-    "not_linked": "Not linked yet. Once linked, you can check that Google shows the same details as here, and the Google rating appears on your page once it has at least 20 reviews.",
+    "not_linked": "Not linked yet. Once linked, you can check that Google shows the same details as here, and the Google rating appears on your page once it has at least 10 reviews.",
     "search_label": "Business name on Google",
     "search_helper": "Leave it empty and we'll search by your business name and city.",
     "search": "Search Google",
