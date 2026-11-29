@@ -1040,6 +1040,7 @@
       },
       "order_sheet": {
         "title": "ההזמנה שלכם",
+        "line_price": "{price} ₪",
         "how": "איך לקבל את ההזמנה?",
         "pickup": "איסוף עצמי",
         "delivery": "משלוח",

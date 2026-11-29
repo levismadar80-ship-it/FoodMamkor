@@ -17,6 +17,7 @@ import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useAuth } from "@/lib/auth-context";
+import useOrderSheetOpen from "@/lib/use-order-sheet-open"; // MEH-4002
 
 import ContactCard from "./components/ContactCard";
 import ContactSidebar from "./components/ContactSidebar";
@@ -109,7 +110,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // MEH-3216 stage 5b: the buyer's picks, shared by the product rows and the
   // order bar. Reads the menu only for a business that takes orders.
   const orderCart = useOrderCart(producer);
-  const [orderSheetOpen, setOrderSheetOpen] = useState(false);
+  // MEH-4002: shuts when the cart empties («−» on the last line in the sheet).
+  const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(orderCart.count);
 
   // MEH-1693: the post-save AlertPrefsPanel is owned HERE, not by either heart.
   // The page has two hearts on different surfaces — the hero overlay circle
