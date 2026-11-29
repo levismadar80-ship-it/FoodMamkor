@@ -110,6 +110,14 @@ def put_my_order_windows(
     """Replace the business's whole week. The list is capped by the schema,
     so the table cannot grow past 28 rows a business (MEH-3022)."""
     producer_id = _own_producer_id(user)
+    replace_week(db, producer_id, body)
+    db.commit()
+    return _week(db, producer_id)
+
+
+def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
+    """Swap the business's whole week for `body`, without committing. Shared
+    with the admin's on-behalf route (MEH-4022), so both write it one way."""
     # Two saves at once would each delete and then insert, leaving both weeks
     # (up to 56 rows, past the cap). The row lock makes the second one wait.
     db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().one()
@@ -118,8 +126,6 @@ def put_my_order_windows(
     ).delete(synchronize_session=False)
     for window in body.windows:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
-    db.commit()
-    return _week(db, producer_id)
 
 
 def _week(db: Session, producer_id: Any) -> dict[str, Any]:
