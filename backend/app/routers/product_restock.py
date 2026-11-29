@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user
+from app.auth import get_current_user, require_verified_email
 from app.database import get_db
 from app.models.catalog import Product
 from app.models.models import User
@@ -73,12 +73,14 @@ def get_my_restock_requests(
 def put_restock_request(
     request: Request,
     product_id: UUID,
-    user: User = Depends(get_current_user),
+    # Verified only (rule-5a review 30/11): the site emails this address.
+    user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> Response:
     """Ask for one email when the product is back. Idempotent: asking twice
     keeps one request. 404 when the product is not on an open order menu,
-    409 when it is in stock (nothing to wait for) or at the cap."""
+    409 when it is in stock (nothing to wait for) or at the cap. 403 for an
+    account whose email is not verified."""
     product = _open_menu_product(db, product_id)
     exists = (
         db.query(ProductRestockRequest.id)
@@ -104,6 +106,11 @@ def put_restock_request(
         db.commit()
     except IntegrityError:  # a double tap raced the first insert: one row stays
         db.rollback()
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    # The owner may have put it back between the check and the insert: the
+    # request then goes out now instead of waiting for the next save.
+    db.refresh(product)
+    product_restock.take_due(db, product)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

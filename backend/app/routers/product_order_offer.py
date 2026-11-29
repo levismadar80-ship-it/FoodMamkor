@@ -28,7 +28,7 @@ from datetime import UTC
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth import require_producer
@@ -183,11 +183,10 @@ def get_my_products_ordering(
     dependencies=[Depends(require_product_orders_enabled)],
 )
 @limiter.limit("120/hour")
-def put_product_ordering(  # noqa: PLR0913 — +background, the «לעדכן אותי» email
+def put_product_ordering(
     request: Request,
     product_id: UUID,
     body: ProductOrderingIn,
-    background: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -213,17 +212,14 @@ def put_product_ordering(  # noqa: PLR0913 — +background, the «לעדכן א�
         )
     # MEH-2936: exclude_unset — an omitted price_unit keeps the stored one.
     fields = body.model_dump(exclude_unset=True)
-    was_in_stock = product_variants.has_stock(product)  # «לעדכן אותי»
     _set_variant_limits(product, body)
     fields.pop("variant_limits", None)
     for field, value in fields.items():
         setattr(product, field, value)
     db.commit()
     db.refresh(product)
-    # MEH-4000 follow-up: back in stock → one email per waiting buyer.
-    jobs = product_restock.take_due(db, product, was_in_stock)
-    if jobs:
-        background.add_task(product_restock.send_back_in_stock, jobs)
+    # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
+    product_restock.take_due(db, product)
     return product
 
 

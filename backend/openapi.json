@@ -40744,7 +40744,7 @@
         ]
       },
       "put": {
-        "description": "Ask for one email when the product is back. Idempotent: asking twice\nkeeps one request. 404 when the product is not on an open order menu,\n409 when it is in stock (nothing to wait for) or at the cap.",
+        "description": "Ask for one email when the product is back. Idempotent: asking twice\nkeeps one request. 404 when the product is not on an open order menu,\n409 when it is in stock (nothing to wait for) or at the cap. 403 for an\naccount whose email is not verified.",
         "operationId": "put_restock_request_products__product_id__restock_request_put",
         "parameters": [
           {

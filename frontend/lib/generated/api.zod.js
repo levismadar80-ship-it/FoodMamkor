@@ -10482,7 +10482,8 @@ export const DeleteRestockRequestProductsProductIdRestockRequestDeleteResponse =
 /**
  * Ask for one email when the product is back. Idempotent: asking twice
  * keeps one request. 404 when the product is not on an open order menu,
- * 409 when it is in stock (nothing to wait for) or at the cap.
+ * 409 when it is in stock (nothing to wait for) or at the cap. 403 for an
+ * account whose email is not verified.
  * @summary Put Restock Request
  */
 export const PutRestockRequestProductsProductIdRestockRequestPutResponse = /*#__PURE__*/ zod.void()

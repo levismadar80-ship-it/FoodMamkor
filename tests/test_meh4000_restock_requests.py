@@ -7,6 +7,10 @@ one; in stock or daily-stock sold out → 409 (no button); not on an open menu �
 and the rows are gone, so a second flip sends nothing. A variant coming back
 brings the product back. Ordering switched off → no email. The owner's list
 counts 0 / 1 / many. The cap holds at 50.
+
+Rule-5a review (30/11): the email is owed through email_outbox in the same
+transaction as the delete; a request kept while ordering was off goes out
+when ordering reopens; only a verified address can ask.
 """
 
 import uuid
@@ -15,6 +19,7 @@ import pytest
 
 from app.config import settings
 from app.models.catalog import Product, ProductVariant
+from app.models.email_outbox import EmailOutbox
 from app.models.product_restock import ProductRestockRequest
 from app.models.product_orders import ProducerOrderSettings
 from app.services import product_restock
@@ -28,14 +33,27 @@ def flag_on(monkeypatch):
 
 
 @pytest.fixture
-def mails(monkeypatch):
-    out = []
-    monkeypatch.setattr(
-        product_restock,
-        "send_email",
-        lambda to, subject, body, **kw: out.append((to, subject, body)),
-    )
-    return out
+def mails(db):
+    """The emails owed: (to, subject, body) per back_in_stock outbox row."""
+
+    class Owed:
+        def rows(self):
+            db.expire_all()
+            return [
+                (r.to_email, r.subject, r.body)
+                for r in db.query(EmailOutbox).filter_by(kind="back_in_stock").all()
+            ]
+
+        def __iter__(self):
+            return iter(self.rows())
+
+        def __len__(self):
+            return len(self.rows())
+
+        def __eq__(self, other):
+            return self.rows() == other
+
+    return Owed()
 
 
 def _buyer(db):
@@ -125,7 +143,8 @@ def test_back_in_stock_sends_one_email_each_and_only_once(client, db, flag_on, m
         assert _ask(client, bread, b).status_code == 204
     assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
     assert sorted(to for to, _, _ in mails) == sorted(b.email for b in buyers)
-    assert all(subject.startswith("חלה חזר אצל") for _, subject, _ in mails)
+    assert all(subject.startswith("חלה שוב במלאי אצל") for _, subject, _ in mails)
+    assert all(f"/producer/{shop.producer.id}" in body for _, _, body in mails)
     assert _rows(db, bread) == 0
     # Out and back again: nobody waits any more, nothing is sent.
     _owner_sets(client, shop, bread, in_stock=False)
@@ -170,6 +189,40 @@ def test_ordering_switched_off_sends_nothing_and_keeps_the_request(
     assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
     assert mails == []
     assert _rows(db, bread) == 1
+
+
+def test_a_request_kept_while_ordering_was_off_goes_out_when_it_reopens(
+    client, db, flag_on, mails
+):
+    """Off → back in stock (kept) → ordering on again: the email goes then."""
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    buyer = _buyer(db)
+    _ask(client, bread, buyer)
+    row = db.query(ProducerOrderSettings).filter_by(producer_id=shop.producer.id).one()
+    row.enabled = False
+    db.commit()
+    _owner_sets(client, shop, bread, in_stock=True)
+    assert mails == []
+    settings_now = client.get(
+        "/producers/me/order-settings", headers=shop.headers
+    ).json()
+    body = {k: settings_now[k] for k in settings_now if k not in ("producer_id", "alcohol_licensed", "updated_at", "created_at", "id")}
+    body["enabled"] = True
+    res = client.put("/producers/me/order-settings", json=body, headers=shop.headers)
+    assert res.status_code == 200, res.text
+    assert [to for to, _, _ in mails] == [buyer.email]
+    assert _rows(db, bread) == 0
+
+
+def test_an_unverified_account_cannot_ask(client, db, flag_on):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    unverified = make_user(
+        db, email=f"n{uuid.uuid4().hex[:8]}@example.com", email_verified=False
+    )
+    assert _ask(client, bread, unverified).status_code == 403
+    assert _rows(db, bread) == 0
 
 
 def test_cancel_removes_only_the_callers_request(client, db, flag_on):
