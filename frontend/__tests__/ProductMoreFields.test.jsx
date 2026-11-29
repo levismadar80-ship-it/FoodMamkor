@@ -59,7 +59,6 @@ describe("MEH-4007 product form — «פרטים נוספים»", () => {
     await openAdd();
     fireEvent.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
-    expect(toggle().getAttribute("aria-controls")).toBe("new-product-more-details");
     expect(document.getElementById("new-product-more-details")).not.toBeNull();
     expect(allergens()).not.toBeNull();
     expect(screen.getByTestId("product-weekdays-field")).toBeInTheDocument();
@@ -95,6 +94,17 @@ describe("MEH-4007 product form — «פרטים נוספים»", () => {
     fireEvent.click(toggle());
     expect(screen.getByText(he.product_weekdays.none_picked)).toBeInTheDocument();
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    // Picking a day now must not fold the panel away mid-edit.
+    fireEvent.click(screen.getByTestId("product-weekday-5"));
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("product-weekdays-field")).toBeInTheDocument();
+  });
+
+  it("closed, the toggle points at no panel; open, at the panel that exists", async () => {
+    await openAdd();
+    expect(toggle().hasAttribute("aria-controls")).toBe(false);
+    fireEvent.click(toggle());
+    expect(document.getElementById(toggle().getAttribute("aria-controls"))).not.toBeNull();
   });
 
   it("the «price up to» example shows only once a «from» price is typed", async () => {

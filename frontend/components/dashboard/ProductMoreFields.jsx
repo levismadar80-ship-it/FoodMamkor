@@ -57,13 +57,16 @@ export function hasMoreDetails(f, variants) {
 export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children }) {
   const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants));
   // A mask with no day blocks the save; never hide the field that says why.
-  const open = userOpen || weekdaysMissing(form.available_weekdays);
+  const forced = weekdaysMissing(form.available_weekdays);
+  const open = userOpen || forced;
   const set = (/** @type {Record<string, any>} */ patch) => setForm((f) => ({ ...f, ...patch }));
   const panelId = `${idPrefix}-more-details`;
   return (
     <div data-testid="product-more-details">
-      <ShowMore size="inline" label={tForm("more_details_cta")} expanded={open} aria-controls={panelId}
-        data-testid="product-more-details-toggle" onClick={() => setUserOpen(!open)} />
+      {/* A tap while forced open keeps it open, so picking a day afterwards
+          does not fold the panel away under her finger (rule-5a review). */}
+      <ShowMore size="inline" label={tForm("more_details_cta")} expanded={open} aria-controls={open ? panelId : undefined}
+        data-testid="product-more-details-toggle" onClick={() => setUserOpen(forced || !open)} />
       {!open && <p className="text-xs text-fg-muted">{tForm("more_details_hint")}</p>}
       {open && (
         <div id={panelId} className="space-y-3 mt-2">
