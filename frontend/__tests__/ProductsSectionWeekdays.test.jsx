@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { openMoreDetails } from "./helpers/product-more";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -29,6 +30,7 @@ function renderSection(products) {
 async function openAddForm() {
   renderSection([]);
   fireEvent.click(await screen.findByText(P.empty.cta));
+  openMoreDetails(); // MEH-4007
   fireEvent.change(document.getElementById("new-product-name"), { target: { value: "חלה" } });
 }
 
@@ -82,6 +84,7 @@ describe("ProductsSection — days the product is made (MEH-3618)", () => {
   it("an edit unticked down to no day is refused and nothing is sent", async () => {
     renderSection([{ id: 7, name: "חלה", price_min: 28, price_max: null, image_url: null, available_weekdays: FRIDAY_ONLY }]);
     fireEvent.click(await screen.findByRole("button", { name: P.card.edit_aria_template.replace("{name}", "חלה") }));
+    openMoreDetails(); // MEH-4007
     fireEvent.click(screen.getByTestId(`product-weekday-${FRI}`));
     fireEvent.click(screen.getByText(P.save_edit_cta));
     expect(screen.getAllByText(NONE).length).toBe(1);

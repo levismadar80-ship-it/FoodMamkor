@@ -17,7 +17,7 @@
  * Data is live-fetched from our own backend proxy (GET /producers/{id}/
  * google-rating), which talks to Google server-side and NEVER persists the
  * rating/count (Google Maps Platform ToS §3.2.3(b) No Caching). The endpoint
- * returns 204 whenever the line must not render (no mapped place_id, < 20
+ * returns 204 whenever the line must not render (no mapped place_id, < 10
  * Google reviews, API error, or no server key) — so this component renders
  * NOTHING in every non-eligible case: no placeholder, no layout hole.
  *
