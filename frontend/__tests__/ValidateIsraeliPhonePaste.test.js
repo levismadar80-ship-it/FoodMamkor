@@ -6,13 +6,13 @@
 import { describe, it, expect } from "vitest";
 import { validateIsraeliPhone } from "@/lib/validators";
 
-const LRE = "‪"; // what an iPhone copy of a WhatsApp number carries
-const PDF = "‬";
+const LRE = "\u202A"; // what an iPhone copy of a WhatsApp number carries
+const PDF = "\u202C";
 
 describe("validateIsraeliPhone — pasted and loosely typed mobiles (MEH-4015)", () => {
   it.each([
     ["WhatsApp/contacts paste with direction marks", `${LRE}+972 50-123-4567${PDF}`],
-    ["left-to-right mark around a local number", "‎050-123-4567‎"],
+    ["left-to-right mark around a local number", "\u200E050-123-4567\u200E"],
     ["parentheses", "(050) 1234567"],
     ["972 without a plus", "972501234567"],
     ["dots", "050.123.4567"],
