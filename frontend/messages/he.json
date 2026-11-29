@@ -1541,7 +1541,8 @@
         "placeholder": "הקלידו עיר",
         "yes_nationwide": "כן! משלוחים לכל הארץ — כולל {city}",
         "yes": "כן, מגיעים ל{city}",
-        "no": "עדיין לא מגיעים ל{city}"
+        "no": "עדיין לא מגיעים ל{city}",
+        "my_location": "המיקום שלי"
       },
       "coverage_cta": {
         "known_city": "לשאול בוואטסאפ",

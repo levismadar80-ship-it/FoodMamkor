@@ -1541,7 +1541,8 @@
         "placeholder": "Type a city",
         "yes_nationwide": "Yes! Nationwide delivery — including {city}",
         "yes": "Yes, we deliver to {city}",
-        "no": "Not delivering to {city} yet"
+        "no": "Not delivering to {city} yet",
+        "my_location": "My location"
       },
       "coverage_cta": {
         "known_city": "Ask on WhatsApp",
