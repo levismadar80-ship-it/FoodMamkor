@@ -15488,6 +15488,11 @@
             "title": "Status",
             "type": "string"
           },
+          "takes_site_orders": {
+            "default": false,
+            "title": "Takes Site Orders",
+            "type": "boolean"
+          },
           "top_product_id": {
             "anyOf": [
               {
@@ -35795,6 +35800,22 @@
                 }
               ],
               "title": "Open For Orders Now"
+            }
+          },
+          {
+            "in": "query",
+            "name": "site_orders",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Site Orders"
             }
           },
           {
