@@ -34,7 +34,31 @@
  * route 404s and no home card points at it.
  * @type {Story[]}
  */
-export const STORIES = [];
+export const STORIES = [
+  {
+    // MEH-3997: the first story. Every line comes from what the farm wrote on
+    // its own page; nothing claims a visit or an interview.
+    slug: "gindi-farm",
+    namespace: "stories.items.gindi_farm",
+    producerSlug: "gindi-farm",
+    holidayKey: "chanuka",
+    coverImage:
+      "https://res.cloudinary.com/dfzpscjks/image/upload/v1795798876/mehamakor/u/f4155db149025711b701/fb5ec65244e64c65bca4faae7740cd04.jpg",
+    published: true,
+    structure: [
+      { type: "p", key: "b0" },
+      { type: "h2", key: "h1" },
+      { type: "p", key: "b1" },
+      { type: "ul", key: "varieties", count: 5 },
+      { type: "h2", key: "h2" },
+      { type: "p", key: "b2" },
+      { type: "blockquote", key: "q1" },
+      { type: "h2", key: "h3" },
+      { type: "p", key: "b3" },
+      { type: "p", key: "b4" },
+    ],
+  },
+];
 
 /** @param {Story[]} [list] */
 export function publishedStories(list = STORIES) {

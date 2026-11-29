@@ -4,6 +4,12 @@
  */
 import { describe, it, expect } from "vitest";
 import { STORIES, publishedStories, storyBySlug, storyForHoliday, storyPath } from "@/lib/stories";
+import { buildGuideBlocks } from "@/lib/guide-blocks";
+import he from "@/messages/he.json";
+import en from "@/messages/en.json";
+
+/** @param {object} messages @param {string} path */
+const lookup = (messages, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), messages);
 
 const story = (over) => ({
   slug: "oil-press",
@@ -24,8 +30,23 @@ describe("stories registry (MEH-3994)", () => {
       expect(s.producerSlug).toBeTruthy();
       expect(s.coverImage).toMatch(/^https:\/\/res\.cloudinary\.com\//);
     }
-    // No story is live yet: Sapir's first story arrives in its own commit.
-    expect(publishedStories()).toEqual([]);
+  });
+
+  // MEH-3997: a published story renders every block from messages; a key
+  // missing in either language would print the raw key on the page.
+  it.each([["he", he], ["en", en]])("every published story has all its copy in %s", (_lang, messages) => {
+    expect(publishedStories().length).toBeGreaterThan(0);
+    for (const s of publishedStories()) {
+      const missing = [];
+      const t = (key) => {
+        const v = lookup(messages, `${s.namespace}.${key}`);
+        if (typeof v !== "string" || !v.trim()) missing.push(key);
+        return v;
+      };
+      for (const key of ["eyebrow", "title", "preview", "cover_alt", "producer_name"]) t(key);
+      buildGuideBlocks(s.structure, t);
+      expect(missing).toEqual([]);
+    }
   });
 
   it("publishedStories drops drafts", () => {
@@ -64,7 +85,8 @@ describe("stories in the sitemap (MEH-3994)", () => {
     ]);
   });
 
-  it("the shipped registry adds no row while no story is published", () => {
-    expect(storySitemapPages()).toEqual([]);
+  it("the shipped registry offers exactly its published stories", () => {
+    expect(storySitemapPages().map((r) => r.path)).toEqual(publishedStories().map((s) => `/stories/${s.slug}`));
+    expect(storySitemapPages().map((r) => r.path)).toContain("/stories/gindi-farm");
   });
 });
