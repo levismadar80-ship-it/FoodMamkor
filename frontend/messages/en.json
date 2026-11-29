@@ -6399,7 +6399,10 @@
           "business_id_help": "Shown to customers on the order form, as the law requires. No business number? You can fill in your ID number.",
           "business_id_required": "To take orders on the site, fill in your business or ID number.",
           "business_id_format": "The number must have 9 digits.",
-          "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>."
+          "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>.",
+          "auto_confirm_any": "Confirm orders automatically",
+          "advanced_cta": "Advanced settings",
+          "advanced_hint": "Orders per slot, cancelling, Shabbat, minimum order and slot length. Optional."
         },
         "windows": {
           "title": "When orders are handed over",
