@@ -6610,7 +6610,7 @@
           "texts": {
             "ready": "Hi {name}, your order is ready for pickup. See you soon.",
             "sold_out": "Hi {name}, sorry, one of the items in your order ran out today. Can we talk for a moment and find something else instead?",
-            "late": "Hi {name}, we're running a bit late. Your order will be ready in a few minutes, and we'll let you know when it's waiting for you.",
+            "late": "Hi {name}, we're running a bit late, your order will be ready in a few minutes. We'll let you know when you can come.",
             "thanks": "Hi {name}, thank you for your order. We'd love to see you again."
           }
         }

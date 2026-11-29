@@ -49,7 +49,7 @@ export default function OrderQuickReplies({ order }) {
               href={getWhatsAppHref(order.customer_phone, t(`texts.${key}`, { name }))}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium"
+              className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium no-underline"
               data-testid={`order-quick-reply-${key}`}
             >
               <WhatsappLogo size={16} aria-hidden="true" />

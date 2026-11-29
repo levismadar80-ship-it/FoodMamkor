@@ -43,6 +43,8 @@ describe("OrderQuickReplies", () => {
     const toggle = screen.getByRole("button", { name: Q.title });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("link")).toBeNull();
+    const list = screen.getByTestId("order-quick-replies").querySelector("ul");
+    expect(toggle.getAttribute("aria-controls")).toBe(list.id);
   });
 
   it("opens to the four replies, each to this customer with its text", () => {
@@ -54,6 +56,8 @@ describe("OrderQuickReplies", () => {
       expect(links[i].textContent).toBe(Q.labels[key]);
       const href = links[i].getAttribute("href");
       expect(href.startsWith("https://wa.me/972501234567?")).toBe(true);
+      expect(links[i].getAttribute("target")).toBe("_blank");
+      expect(links[i].getAttribute("rel")).toBe("noopener noreferrer");
       expect(decodedText(href)).toBe(Q.texts[key].replace("{name}", "דנה"));
     });
   });
