@@ -29,6 +29,7 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { openMoreDetails } from "./helpers/product-more";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -67,6 +68,7 @@ async function openAddForm() {
   api.get.mockResolvedValue({ data: [] });
   renderSection();
   fireEvent.click(await screen.findByText(P.empty.cta));
+  openMoreDetails(); // MEH-4007
 }
 
 async function openEditForm() {
@@ -75,6 +77,7 @@ async function openEditForm() {
   fireEvent.click(
     await screen.findByLabelText(P.card.edit_aria_template.replace("{name}", PRODUCT.name)),
   );
+  openMoreDetails(); // MEH-4007
 }
 
 const trigger = () => screen.getByRole("button", { name: new RegExp(F.diet_definitions_cta) });
@@ -179,6 +182,7 @@ describe("MEH-2047 diet definitions — en parity (MEH-978)", () => {
     api.get.mockResolvedValue({ data: [] });
     renderSection(en, "en");
     fireEvent.click(await screen.findByText(en.settings.products.empty.cta));
+    openMoreDetails(); // MEH-4007
 
     const btn = screen.getByRole("button", {
       name: new RegExp(en.settings.products.form.diet_definitions_cta),

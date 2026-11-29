@@ -33,7 +33,7 @@ function producers({ vegan = 0, vegetarian = 0, gluten_free = 0, lactose_free = 
 }
 
 describe("MEH-2170 — visibleMapToggleChips", () => {
-  it("gates exactly the five diet axes, on_site, grass_fed and the four offer switches, and nothing else", () => {
+  it("gates exactly the five diet axes, on_site, site_orders, grass_fed and the four offer switches, and nothing else", () => {
     expect([...DIET_GATED_KEYS].sort()).toEqual([
       "vegan",
       "vegetarian",
@@ -47,6 +47,7 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
       "group_buy",
       "event",
       "experience",
+      "site_orders", // MEH-4000: gated at 1 (gateMin), on takes_site_orders
       // MEH-2677: the 100% pair left the filter, so it is no longer gated.
     ].sort());
     // Every gated key is a real /map chip — a typo here would gate nothing.

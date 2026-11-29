@@ -116,6 +116,13 @@ class ProducerListOut(BaseModel):
     has_open_group_buy: bool = False
     has_upcoming_event: bool = False
     has_listed_experience: bool = False
+    # MEH-4000: the business takes orders on the site — the «הזמנה במהמקור»
+    # filter is gated on it. GET /producers sets it per page
+    # (product_order_menu.attach_takes_site_orders_list); other list payloads
+    # (favorites, similar, search) leave the default False; the business page
+    # sets it in its route (attach_takes_site_orders). Never read off the row:
+    # it folds in the site flag and the business's own switch.
+    takes_site_orders: bool = False
     has_delivery: bool = False
     # MEH-2060: no longer the raw column value. attach_badge_fields overwrites
     # this attribute with `offers_pickup` before serialization (same mechanism
@@ -452,11 +459,6 @@ class ProducerDetailOut(ProducerListOut):
 
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
-    # MEH-3216 stage 5b: whether the page may offer «הוספה» on its products.
-    # Set by the route (services/product_order_menu.attach_takes_site_orders),
-    # never read off the row: it folds in the site flag and the business's own
-    # switch, so the page asks for the order menu only when it exists.
-    takes_site_orders: bool = False
     created_at: datetime | None = None
     # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
     # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
@@ -507,7 +509,7 @@ class ProducerDetailOut(ProducerListOut):
 # Built per-request from a fresh Places API (New) call and returned straight to
 # the client — NEVER persisted (Google Maps Platform ToS §3.2.3(b) No Caching).
 # The endpoint returns 204 (no body) whenever the line must not render, so this
-# shape is only ever produced for an eligible producer (place_id + ≥20 reviews).
+# shape is only ever produced for an eligible producer (place_id + ≥10 reviews).
 # MEH-2582: body of PUT /admin/producers/{id}/google-place-id — the approval
 # row's one-field write. Same normalisation as ProducerUpdate.google_place_id.
 class GooglePlaceIdIn(BaseModel):

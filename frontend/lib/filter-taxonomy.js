@@ -186,6 +186,21 @@ export const FILTER_AXES = {
     surfaces: ["home", "producers", "map"],
     gate: "count", // MEH-2767
   },
+  // MEH-4000: «הזמנה במהמקור» — the business takes orders on the site, the
+  // same answer as the business page's «הוספה» (backend `?site_orders=true` →
+  // producer_listing.site_orders_condition). AND-ed, not a service-group peer.
+  // Not open_for_orders_now below: that one is the WhatsApp order window.
+  // gateMin 1 (Sapir 29/11, mock approved: the chip shows once one business
+  // takes orders), like the offer switches.
+  site_orders: {
+    scope: "business",
+    evidence: "system",
+    hasSubtext: true,
+    group: "service",
+    surfaces: ["home", "producers", "map"],
+    gate: "count",
+    gateMin: 1,
+  },
   // MEH-1418 named WHAT was verified — a license or exemption document checked
   // by an admin against the Ministry of Health registry (ADR-022) — and the
   // longer phrasing carried that.
@@ -404,6 +419,7 @@ export const MAP_CHIP_ORDER = [
   "has_delivery",
   "pickup_points",
   "on_site", // MEH-2598
+  "site_orders", // MEH-4000
   "verified",
   "kosher",
   "grass_fed",
@@ -438,6 +454,7 @@ export const LISTING_CHIP_ORDER = [
   "has_delivery",
   "pickup_points",
   "on_site", // MEH-2598: completes the service trio
+  "site_orders", // MEH-4000
   "verified",
   // MEH-1881: last in the row on purpose — the only axis whose answer changes
   // by the hour, so it reads as a refinement of the durable attributes above

@@ -168,7 +168,10 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-send").disabled).toBe(true);
     fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe("שליחת הבקשה · 86\u00a0₪"));
-    expect(screen.getByText("משלוח: 30 ₪")).toBeTruthy();
+    // MEH-4004: products / delivery / total, each a line of its own.
+    expect(screen.getByTestId("order-sheet-subtotal").textContent).toMatch(/^56\s₪$/);
+    expect(screen.getByTestId("order-sheet-fee").textContent).toMatch(/^30\s₪$/);
+    expect(screen.getByTestId("order-sheet-total").textContent).toMatch(/^86\s₪$/);
     expect(api.post).toHaveBeenLastCalledWith("/product-orders/quote", expect.objectContaining({ delivery_city: "חיפה" }));
     expect(screen.getByTestId("order-sheet-send").disabled).toBe(false);
   });
