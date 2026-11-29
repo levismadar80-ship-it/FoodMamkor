@@ -6379,7 +6379,7 @@
           "enabled": "Take orders on the site",
           "auto_confirm": "Confirm orders automatically, up to {count} per slot",
           "slot_cap": "Up to how many orders per slot (optional)",
-          "cutoff": "{hours, plural, =72 {Customers can cancel up to 3 days before the slot} =96 {Customers can cancel up to 4 days before the slot} =120 {Customers can cancel up to 5 days before the slot} =168 {Customers can cancel up to a week before the slot} other {Customers can cancel up to {hours} hours before the slot}}",
+          "cutoff": "{hours, plural, =72 {Customers can cancel up to 3 days before the slot} =96 {Customers can cancel up to 4 days before the slot} =120 {Customers can cancel up to 5 days before the slot} =168 {Customers can cancel up to a week before the slot} one {Customers can cancel up to 1 hour before the slot} other {Customers can cancel up to {hours} hours before the slot}}",
           "cutoff_label": "Cancellation by customers",
           "shabbat": "No orders or messages on Shabbat and holidays",
           "min_order": "Minimum order in shekels (optional)",
