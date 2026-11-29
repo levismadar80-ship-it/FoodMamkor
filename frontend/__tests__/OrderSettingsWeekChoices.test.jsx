@@ -96,9 +96,34 @@ describe("MEH-4021 — lead time and cancel cutoff up to a week", () => {
     fireEvent.change(screen.getByTestId("orders-lead-other"), { target: { value: "36" } });
     fireEvent.change(cutoffSelect(), { target: { value: "other" } });
     fireEvent.change(screen.getByTestId("orders-cutoff-other"), { target: { value: "500" } });
+    fireEvent.blur(screen.getByTestId("orders-cutoff-other"));
     expect(screen.getByLabelText("מספר שעות (עד 168)", { selector: "[data-testid=orders-cutoff-other]" }).value).toBe("168");
     await act(async () => fireEvent.click(screen.getByTestId("orders-settings-save")));
     expect(api.put.mock.calls[0][1]).toMatchObject({ lead_time_hours: 36, cancel_cutoff_hours: 168 });
+  });
+
+  it("an emptied field is not saved as 0; leaving it puts the saved number back", async () => {
+    api.put.mockResolvedValue({ data: {} });
+    show({ ...SETTINGS, lead_time_hours: 36 });
+    const field = screen.getByTestId("orders-lead-other");
+    fireEvent.change(field, { target: { value: "" } });
+    expect(field.value).toBe("");
+    fireEvent.blur(field);
+    expect(field.value).toBe("36");
+    await act(async () => fireEvent.click(screen.getByTestId("orders-settings-save")));
+    expect(api.put.mock.calls[0][1]).toMatchObject({ lead_time_hours: 36 });
+  });
+
+  it("a setup draft with an hours value off the list opens «אחר» with that number", () => {
+    const { rerender } = show();
+    expect(leadSelect().value).toBe("24");
+    rerender(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderSettingsCard settings={SETTINGS} onSaved={() => {}} draft={{ lead_time_hours: 100 }} />
+      </NextIntlClientProvider>,
+    );
+    expect(leadSelect().value).toBe("other");
+    expect(screen.getByTestId("orders-lead-other").value).toBe("100");
   });
 
   it("picking a listed value again closes «אחר»", () => {

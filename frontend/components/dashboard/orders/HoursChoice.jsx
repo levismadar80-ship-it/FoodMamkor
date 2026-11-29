@@ -11,7 +11,7 @@
  * History:  MEH-4021 (creation: «אחר» for the lead time and the cancel cutoff).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Input from "@/components/ui/Input";
@@ -19,12 +19,13 @@ import Select from "@/components/ui/Select";
 
 export const MAX_HOURS = 168;
 const OTHER = "other";
+const WHOLE = /^\d+$/;
 
-/** What she typed → a whole number of hours in 0…MAX_HOURS. */
+/** What she typed → a whole number of hours in 0…MAX_HOURS, or null while it is not one. */
 export function hoursFromInput(typed) {
-  const n = Math.round(Number(typed));
-  if (!Number.isFinite(n) || n < 0) return 0;
-  return Math.min(n, MAX_HOURS);
+  const raw = String(typed).trim();
+  if (!WHOLE.test(raw)) return null;
+  return Math.min(Number(raw), MAX_HOURS);
 }
 
 /**
@@ -33,12 +34,24 @@ export function hoursFromInput(typed) {
  */
 export default function HoursChoice({ id, value, choices, optionLabel, onChange, testId }) {
   const t = useTranslations("dashboard.producer.orders.settings");
-  // MEH-4021: a stored value off the list opens in «אחר», showing the number.
-  const [other, setOther] = useState(() => !choices.includes(value));
-  const pick = (/** @type {string} */ picked) => {
-    if (picked === OTHER) return setOther(true);
-    setOther(false);
-    onChange(Number(picked));
+  // MEH-4021: «אחר» is open when she picked it, or whenever the value is off the
+  // list — derived, so a value set after mount (the setup draft) still shows.
+  const [picked, setPicked] = useState(false);
+  const other = picked || !choices.includes(value);
+  // What is in the field, kept apart from the value: an empty or half-typed
+  // field is not saved as 0 (0 = «בלי מינימום» / «בכל זמן»).
+  const [typed, setTyped] = useState(String(value));
+  useEffect(() => {
+    setTyped((current) => (hoursFromInput(current) === value ? current : String(value)));
+  }, [value]);
+  const pick = (/** @type {string} */ choice) => {
+    setPicked(choice === OTHER);
+    if (choice !== OTHER) onChange(Number(choice));
+  };
+  const type = (/** @type {string} */ raw) => {
+    setTyped(raw);
+    const hours = hoursFromInput(raw);
+    if (hours !== null) onChange(hours);
   };
   return (
     <div className="space-y-2">
@@ -57,8 +70,9 @@ export default function HoursChoice({ id, value, choices, optionLabel, onChange,
           step={1}
           size="sm"
           label={t("other_hours_label", { max: MAX_HOURS })}
-          value={String(value)}
-          onChange={(e) => onChange(hoursFromInput(e.target.value))}
+          value={typed}
+          onChange={(e) => type(e.target.value)}
+          onBlur={() => setTyped(String(value))}
           data-testid={testId ? `${testId}-other` : undefined}
         />
       )}
