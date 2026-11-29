@@ -3,7 +3,7 @@
 // HolidayBanner (MEH-3986's dismissal test lived in this file's place).
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, cleanup } from "@testing-library/react";
 
 const MESSAGES = {
@@ -56,17 +56,22 @@ vi.mock("@/lib/holidays", () => ({ getActiveHoliday: (...a) => getActiveHoliday(
 
 import HomeHolidayShelf, { HOLIDAY_SHELF_MAX } from "@/app/[locale]/home/HomeHolidayShelf";
 
+const SUKKOT = { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q: "פירות" } };
+const FORCED = { sukkot: SUKKOT };
 const CHANUKA = { key: "chanuka", icon: "Flame", upcoming: true, searchParams: { q: "שמן זית" } };
 const producer = (i) =>
   contractRow(FAV._zod.def.shape.producer, { id: uuidFor(`p${i}`), name: `בית בד ${i}`, city: "גליל", slug: `oil-${i}`, images: [] });
 const many = (n) => Array.from({ length: n }, (_, i) => producer(i + 1));
 
-/** @param {{ rows?: any[], fail?: boolean, holiday?: any }} opts */
-async function mount({ rows = [], fail = false, holiday = CHANUKA } = {}) {
-  getActiveHoliday.mockReturnValue(holiday);
-  apiGet.mockImplementation((url) => {
-    if (url === "/holiday-mode") return Promise.resolve({ data: { enabled: false } });
-    if (url === "/producers") return fail ? Promise.reject(new Error("503")) : Promise.resolve({ data: rows });
+/** @param {{ rows?: any[], fail?: boolean, holiday?: any, mode?: any }} opts */
+async function mount({ rows = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }) } = {}) {
+  getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : holiday));
+  apiGet.mockImplementation((url, opts) => {
+    if (url === "/holiday-mode") return mode;
+    if (url === "/producers") {
+      if (fail) return Promise.reject(new Error("503"));
+      return Promise.resolve({ data: typeof rows === "function" ? rows(opts.params.q) : rows });
+    }
     return Promise.resolve({ data: [] });
   });
   await act(async () => {
@@ -124,16 +129,67 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
   it("no close button, no colour, no border or shadow — content, not an alert", async () => {
     await mount({ rows: many(3) });
     expect(screen.queryByRole("button", { name: /סגרו|close/i })).toBeNull();
-    const el = shelf();
-    expect(el.getAttribute("style")).toBeNull();
-    expect(el.className).not.toMatch(/\b(shadow|border)\b|shadow-/);
+    // ProducerCard is mocked, so every element here is the shelf's own markup.
+    const own = [shelf(), ...shelf().querySelectorAll("*")];
+    expect(own.length, "control: the shelf has children").toBeGreaterThan(5);
+    expect(own.filter((el) => el.hasAttribute("style"))).toEqual([]);
+    const bad = own.filter((el) => /(^|\s)(border|shadow)(-|\s|$)|#[0-9a-f]{3,8}/i.test(el.getAttribute("class") ?? ""));
+    expect(bad.map((el) => el.getAttribute("class"))).toEqual([]);
   });
 
+  it("an override that swaps the holiday never shows the old holiday's businesses", async () => {
+    let releaseMode;
+    const mode = new Promise((res) => { releaseMode = res; });
+    // Chanuka's query answers at once; the override's query never answers.
+    const pending = new Promise(() => {});
+    apiGet.mockReset();
+    await mount({ holiday: CHANUKA, mode, rows: () => many(3) });
+    expect(screen.getByText("לקראת חנוכה"), "control: the date-based shelf rendered").toBeTruthy();
+    apiGet.mockImplementation((url) => (url === "/producers" ? pending : Promise.resolve({ data: [] })));
+    await act(async () => { releaseMode({ data: { enabled: true, key: "sukkot" } }); });
+    expect(producersCalls().at(-1)[1].params.q, "control: the override's query was asked").toBe("פירות");
+    expect(shelf()).toBeNull();
+  });
+
+  it("/holiday-mode failing leaves the date-based shelf in place", async () => {
+    await mount({ rows: many(3), mode: Promise.reject(new Error("502")) });
+    expect(shelf()).not.toBeNull();
+  });
   it("a holiday without shelf words falls back: heading = name, link = cta; during the holiday no repeated eyebrow", async () => {
-    await mount({ rows: many(3), holiday: { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q: "פירות" } } });
+    await mount({ rows: many(3), holiday: SUKKOT });
     expect(screen.getByRole("heading", { name: "סוכות" })).toBeTruthy();
     expect(screen.getAllByText("סוכות")).toHaveLength(1);
     expect(screen.getByText("פירות העונה")).toBeTruthy();
     expect(screen.getByRole("link", { name: /הצגת פירות/ })).toBeTruthy();
+  });
+});
+
+describe("HomeHolidayShelf — fetches only near the viewport", () => {
+  let observers;
+  class FakeIO {
+    constructor(cb, opts) { this.cb = cb; this.opts = opts; this.els = []; observers.push(this); }
+    observe(el) { this.els.push(el); }
+    disconnect() { this.els = []; }
+    fire() { this.cb([{ isIntersecting: true }]); }
+  }
+  beforeEach(() => { observers = []; window.IntersectionObserver = FakeIO; });
+  afterEach(() => { delete window.IntersectionObserver; });
+
+  it("first paint: a sentinel, an observer on it, and no request until it nears the screen", async () => {
+    await mount({ rows: many(3) });
+    expect(producersCalls(), "no request before the shelf is near").toHaveLength(0);
+    const sentinel = screen.getByTestId("home-holiday-shelf-sentinel");
+    expect(observers).toHaveLength(1);
+    expect(observers[0].els).toEqual([sentinel]);
+    expect(observers[0].opts.rootMargin).toBe("600px 0px");
+    await act(async () => { observers[0].fire(); });
+    expect(producersCalls()).toHaveLength(1);
+    expect(shelf()).not.toBeNull();
+  });
+
+  it("no holiday → no observer at all", async () => {
+    await mount({ rows: many(3), holiday: null });
+    expect(observers).toHaveLength(0);
+    expect(producersCalls()).toHaveLength(0);
   });
 });

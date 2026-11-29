@@ -44,7 +44,10 @@ export default function HomeHolidayShelf() {
   // MEH-2741: the holiday's own words live under `holidays.<key>`.
   const tHoliday = useTranslations("holidays");
   const [holiday, setHoliday] = useState(null);
-  const [rows, setRows] = useState(/** @type {any[]} */ ([]));
+  // The rows remember which query they answer, so an admin override that
+  // swaps the holiday never shows the old holiday's businesses under the new
+  // heading while the new request is in flight.
+  const [result, setResult] = useState(/** @type {{ query: string | null, rows: any[] }} */ ({ query: null, rows: [] }));
 
   useEffect(() => {
     // MEH-882: the date-based holiday resolves without the network; the admin
@@ -71,17 +74,18 @@ export default function HomeHolidayShelf() {
       .get("/producers", { params: { q: query, limit: HOLIDAY_SHELF_MAX } })
       .then((r) => {
         const parsed = ProducersFeedSchema.safeParse(r.data);
-        if (alive) setRows(parsed.success ? parsed.data.slice(0, HOLIDAY_SHELF_MAX) : []);
+        if (alive) setResult({ query, rows: parsed.success ? parsed.data.slice(0, HOLIDAY_SHELF_MAX) : [] });
       })
-      .catch(() => { if (alive) setRows([]); });
+      .catch(() => { if (alive) setResult({ query, rows: [] }); });
     return () => { alive = false; };
   }, [near, query]);
 
   if (!holiday) return null;
+  const rows = result.query === query ? result.rows : [];
   // Nothing on screen until there are enough businesses; the 1px sentinel is
   // what lets the shelf know the reader is getting close.
   if (rows.length < SEASONAL_MIN_PRODUCERS) {
-    return <div ref={sentinelRef} aria-hidden="true" className="h-px" />;
+    return <div ref={sentinelRef} aria-hidden="true" className="h-px" data-testid="home-holiday-shelf-sentinel" />;
   }
 
   const key = holiday.key;
