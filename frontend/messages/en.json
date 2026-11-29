@@ -5016,7 +5016,34 @@
     }
   },
   "stories": {
-    "read_more": "Read the story"
+    "read_more": "Read the story",
+    "items": {
+      "gindi_farm": {
+        "eyebrow": "Olive harvest season",
+        "title": "Five varieties, one olive press",
+        "preview": "At Gindi Farm in Moshav Ometz, the olives are grown and picked on the farm and pressed at the farm's own olive press. This year the oil comes from five varieties.",
+        "cover_alt": "Gindi Farm in Moshav Ometz",
+        "producer_name": "Gindi Farm",
+        "body": {
+          "b0": "It is olive harvest season. At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
+          "h1": "From the tree to the press",
+          "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. This year there is oil from five varieties:",
+          "varieties": {
+            "i0": "Arbequina",
+            "i1": "Souri-Barnea",
+            "i2": "Koroneiki",
+            "i3": "Picual",
+            "i4": "Moriska"
+          },
+          "h2": "Join the harvest",
+          "b2": "During the harvest you can join them for a few hours of picking. You join through the farm's WhatsApp group.",
+          "q1": "No experience needed, just closed shoes, a hat and a good mood.",
+          "h3": "What else is on the cart",
+          "b3": "The farm's cart has seasonal fruit: prickly pear, passion fruit, canistel, wampee, papaya and pineapple, and pitaya in summer.",
+          "b4": "Want to taste before you buy? You can arrange a visit to the farm."
+        }
+      }
+    }
   },
   "guides": {
     "index": {

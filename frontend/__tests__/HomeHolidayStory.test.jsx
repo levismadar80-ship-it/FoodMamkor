@@ -77,13 +77,16 @@ describe("HomeHolidayStory (MEH-3994)", () => {
     expect(screen.queryByTestId("home-holiday-story")).toBeNull();
   });
 
-  it("the registry as shipped (no published story): renders nothing", () => {
+  // MEH-3997: the first published story is tied to חנוכה.
+  it("the registry as shipped: during חנוכה, one card to the Gindi farm story", () => {
     render(
-      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      <NextIntlClientProvider locale="he" messages={he}>
         <HomeHolidayStory />
       </NextIntlClientProvider>,
     );
-    expect(screen.queryByTestId("home-holiday-story")).toBeNull();
+    const card = screen.getByTestId("home-holiday-story");
+    expect(card.querySelector('a[href$="/stories/gindi-farm"]')).not.toBeNull();
+    expect(card.textContent).toContain("חמישה זנים, בית בד אחד");
   });
 });
 
