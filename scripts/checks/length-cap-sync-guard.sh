@@ -18,7 +18,7 @@
 #      A true mirror: the UI counter and the server truncation must agree.
 #   2. DESC_MAX     <= every description sanitize cap in schemas.py.
 #   3. TAGLINE_MAX  <= every short_description cap in schemas.py.
-#      2-3 are DELIBERATELY tighter UX caps (150 vs 2000; 160 vs 160/200) —
+#      2-3 are DELIBERATELY tighter UX caps (750 vs 2000; 160 vs 160/200) —
 #      the failure mode is the client allowing MORE than the server accepts,
 #      which silently truncates server-side. Equality is not required there.
 #
