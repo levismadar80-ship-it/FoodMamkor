@@ -323,12 +323,17 @@ function CompactCities({ areas, t }) {
 // (split on «·», commas, slashes, parentheses, dashes with spaces), so «יהוד»
 // does not match «יהוד-מונוסון» and «עכו» does not match «עכוז». A segment that
 // starts or ends with the city as its own word counts too («דוכן חיפה»).
-const LABEL_SEGMENT_SPLIT = /\s*(?:[·,|/()]|\s[-–]\s)\s*/;
+// Two linear passes (sonarjs/super-linear-regex): a spaced dash becomes «·»,
+// then split on the one-character separators. Segments are trimmed below.
+const SPACED_DASH = / [-–] /g;
+const LABEL_SEPARATOR = /[·,|/()]/;
 export function labelNamesCity(label, city) {
   const target = city.trim().replace(/\s+/g, " ");
   if (!target) return false;
   return label
-    .split(LABEL_SEGMENT_SPLIT)
+    .replace(/\s+/g, " ")
+    .replace(SPACED_DASH, "·")
+    .split(LABEL_SEPARATOR)
     .map((seg) => seg.trim().replace(/\s+/g, " "))
     .some((seg) => seg === target || seg.startsWith(`${target} `) || seg.endsWith(` ${target}`));
 }
