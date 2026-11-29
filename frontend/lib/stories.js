@@ -52,8 +52,10 @@ export const STORIES = [
       { type: "ul", key: "varieties", count: 5 },
       { type: "h2", key: "h2" },
       { type: "p", key: "b2" },
+      { type: "blockquote", key: "q1" },
       { type: "h2", key: "h3" },
       { type: "p", key: "b3" },
+      { type: "p", key: "b4" },
     ],
   },
 ];

@@ -86,7 +86,7 @@ describe("HomeHolidayStory (MEH-3994)", () => {
     );
     const card = screen.getByTestId("home-holiday-story");
     expect(card.querySelector('a[href$="/stories/gindi-farm"]')).not.toBeNull();
-    expect(card.textContent).toContain("השמן של השנה כבר בבקבוקים");
+    expect(card.textContent).toContain("חמישה זנים, בית בד אחד");
   });
 });
 

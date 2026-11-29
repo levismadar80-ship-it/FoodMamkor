@@ -5019,13 +5019,13 @@
     "items": {
       "gindi_farm": {
         "eyebrow": "Olive harvest season",
-        "title": "This year's oil is already bottled",
-        "preview": "Shuki and Inbar grow olives in Moshav Ometz and press them at the farm's own olive press. This year the oil comes from five varieties.",
+        "title": "Five varieties, one olive press",
+        "preview": "At Gindi Farm in Moshav Ometz, the olives are grown and picked on the farm and pressed at the farm's own olive press. This year the oil comes from five varieties.",
         "cover_alt": "Gindi Farm in Moshav Ometz",
         "producer_name": "Gindi Farm",
         "body": {
-          "b0": "At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
-          "h1": "From the tree to the farm's own press",
+          "b0": "It is olive harvest season. At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
+          "h1": "From the tree to the press",
           "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. This year there is oil from five varieties:",
           "varieties": {
             "i0": "Arbequina",
@@ -5035,9 +5035,11 @@
             "i4": "Moriska"
           },
           "h2": "Join the harvest",
-          "b2": "During the harvest you can join them for a few hours of picking. No experience needed, just closed shoes, a hat and a good mood. You join through the farm's WhatsApp group.",
+          "b2": "During the harvest you can join them for a few hours of picking. You join through the farm's WhatsApp group.",
+          "q1": "No experience needed, just closed shoes, a hat and a good mood.",
           "h3": "What else is on the cart",
-          "b3": "The farm's cart has seasonal fruit such as prickly pear, passion fruit, canistel, wampee, papaya and pineapple, and pitaya in summer. You can arrange a visit to the farm to taste and buy."
+          "b3": "The farm's cart has seasonal fruit: prickly pear, passion fruit, canistel, wampee, papaya and pineapple, and pitaya in summer.",
+          "b4": "Want to taste before you buy? You can arrange a visit to the farm."
         }
       }
     }
