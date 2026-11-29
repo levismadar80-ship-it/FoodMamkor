@@ -45,9 +45,9 @@ import { placeChecks, togglePlace } from "@/lib/fulfillment-tags";
 const MAX_CATEGORIES = 5;
 
 // MEH-1506: candidates under this review count are shown with a note that the
-// public rating line won't render for them (mirrors backend MIN_REVIEWS=20).
+// public rating line won't render for them (mirrors backend MIN_REVIEWS=10).
 // Still selectable — the admin decides.
-const GOOGLE_MIN_REVIEWS = 20;
+const GOOGLE_MIN_REVIEWS = 10;
 
 /**
  * MEH-530: license-number input with the same required/optional branching

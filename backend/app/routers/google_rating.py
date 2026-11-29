@@ -3,7 +3,7 @@ Module:   google_rating
 Purpose:  Serve the quiet public "Google rating" trust line for a producer —
           live star rating + review count fetched per-request from Google, only
           for producers an admin mapped (place_id) whose Google profile has
-          ≥20 reviews. Returns 204 (renders nothing) in every other case.
+          ≥10 reviews. Returns 204 (renders nothing) in every other case.
 Touches:  Google Maps Platform — Places API (New), Enterprise SKU
           (rating, userRatingCount, googleMapsUri). Server-side key only.
 Does NOT: store, cache, or persist any Google value. The rating/count are
@@ -44,8 +44,9 @@ log = logging.getLogger(__name__)
 
 # MEH-1490: the line renders only for a strong Google profile. Rohde, Kupfer &
 # Zimmermann 2022 (Electronic Markets, 10.1007/s12525-022-00595-3): a large
-# external counter suppresses native review-writing, so we gate hard on volume.
-MIN_REVIEWS = 20
+# external counter suppresses native review-writing, so we gate on volume.
+# 20 until 29/11/2026, when Sapir lowered it to 10.
+MIN_REVIEWS = 10
 
 # Places API (New) single-place endpoint. FieldMask is MANDATORY — the request
 # errors without it — and is scoped to exactly the three fields we render, so we
