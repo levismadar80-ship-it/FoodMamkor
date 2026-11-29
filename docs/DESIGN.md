@@ -788,6 +788,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Bottom:** `StickyContactBar` and `BottomNav` must not co-stack. On
   `/producer/[id]` mobile the contact bar is the sole bottom layer and
   `BottomNav` is gated off by route (`isProducerDetail`, `lib/producer-route.js`).
+  A business that takes site orders shows the bar as «להזמנה» with the contact
+  as a round icon beside it (MEH-4001); still one bottom layer.
   Since MEH-3027 the contact bar takes the pill's shape in its place: a
   floating `rounded-full` CTA with the BottomNav shell's gutters (14px sides,
   safe-area + 16px bottom), no full-width strip and no rating beside it — a
