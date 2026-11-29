@@ -45,9 +45,9 @@ import { placeChecks, togglePlace } from "@/lib/fulfillment-tags";
 const MAX_CATEGORIES = 5;
 
 // MEH-1506: candidates under this review count are shown with a note that the
-// public rating line won't render for them (mirrors backend MIN_REVIEWS=20).
+// public rating line won't render for them (mirrors backend MIN_REVIEWS=10).
 // Still selectable — the admin decides.
-const GOOGLE_MIN_REVIEWS = 20;
+const GOOGLE_MIN_REVIEWS = 10;
 
 /**
  * MEH-530: license-number input with the same required/optional branching
@@ -819,7 +819,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           />
           {/* MEH-1490: admin-only Google Place ID mapping. The public trust
               line shows only when this is set AND the live Google profile has
-              ≥20 reviews. place_id only — never a Maps URL (validated server-side).
+              ≥10 reviews. place_id only — never a Maps URL (validated server-side).
               MEH-1506: "חפשי בגוגל" runs Places Text Search (name+city) and the
               admin PICKS a candidate to fill this field — no auto-select. */}
           <div className="md:col-span-2 space-y-2">

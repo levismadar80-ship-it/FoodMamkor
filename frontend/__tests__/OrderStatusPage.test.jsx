@@ -12,6 +12,9 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => `order_status.${key}` }));
+// MEH-4005: the account offer reads sign-in; null = no provider, as before.
+const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 
 import { notFound } from "next/navigation";
 import api from "@/lib/api";
@@ -58,7 +61,10 @@ const show = (o, onChange = () => {}) =>
     </NextIntlClientProvider>,
   );
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  auth.value = null;
+});
 
 describe("the link", () => {
   it("reads the token from #t= and ignores anything that cannot be one", () => {
@@ -155,6 +161,18 @@ describe("what each status shows", () => {
     for (const status of ["declined", "cancelled", "expired", "handed", "no_show"]) {
       expect(statusView(order({ status })).cancel).toBeNull();
     }
+  });
+});
+
+describe("the account offer (MEH-4005)", () => {
+  it("a guest sees it on the order page; a signed-in buyer does not", () => {
+    auth.value = { loading: false, user: null };
+    const { unmount } = show(order());
+    expect(screen.getByTestId("order-account-offer")).toBeTruthy();
+    unmount();
+    auth.value = { loading: false, user: { id: 1 } };
+    show(order());
+    expect(screen.queryByTestId("order-account-offer")).toBeNull();
   });
 });
 

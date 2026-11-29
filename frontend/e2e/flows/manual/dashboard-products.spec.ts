@@ -114,6 +114,13 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
 const card = (page: Page) => page.getByTestId("accordion-products");
 const body = (page: Page) => page.locator('#products [role="region"]');
 const addForm = (page: Page) => body(page).locator("form");
+// MEH-4007: diet, allergens, storage, days and unit sit behind «פרטים נוספים» on a new product.
+const openMoreDetails = async (page: Page) => {
+  const toggle = addForm(page).getByTestId("product-more-details-toggle");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+};
 const rowOf = (page: Page, name: string) =>
   body(page).locator('[data-testid="product-row"], [data-testid="product-row-top"]').filter({ hasText: name });
 
@@ -278,6 +285,7 @@ test.describe("products card — diet chips", () => {
     await stubEdit(page, [product({ id: 1, name: "חלה" })]);
     await openProducts(page);
     await openAddForm(page);
+    await openMoreDetails(page);
     const group = addForm(page).getByRole("group", { name: "סימוני תזונה (אופציונלי)" });
     await expect(group.getByRole("button")).toHaveCount(5);
     for (const label of CHIPS) await expect(group.getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "false");
@@ -292,6 +300,7 @@ test.describe("products card — diet chips", () => {
     await openAddForm(page);
     await addForm(page).getByLabel("שם המוצר").fill("סלט טבעוני");
     await addForm(page).getByLabel(/^מחיר מ-/).fill("30");
+    await openMoreDetails(page);
     const vegan = addForm(page).getByRole("button", { name: "טבעוני" });
     await vegan.click();
     await expect(vegan).toHaveAttribute("aria-pressed", "true");

@@ -215,6 +215,18 @@ describe("the settings page", () => {
     expect((await screen.findByTestId("rescue-schedule-note")).textContent).toBe(s.saved);
   });
 
+  it("the routine offers free cancel up to 12 hours before pickup and saves 720 minutes (MEH-4023)", async () => {
+    get.mockResolvedValue({ data: [row()] });
+    render(<Form today={THU} />);
+    const cancel = await screen.findByTestId("rescue-schedule-cancel");
+    expect([...cancel.querySelectorAll("option")].map((o) => Number(o.value))).toEqual([30, 60, 120, 180, 360, 720]);
+    expect(cancel.querySelector('option[value="720"]').textContent).toBe("12 שעות לפני האיסוף");
+    fireEvent.change(cancel, { target: { value: "720" } });
+    fireEvent.click(screen.getByTestId("rescue-schedule-save"));
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][1]).toMatchObject({ cancel_minutes: 720 });
+  });
+
   it("pickup hours are picked on a 24-hour clock, not a time input (MEH-3823 select)", async () => {
     get.mockResolvedValue({ data: [row()] });
     render(<Form today={THU} />);

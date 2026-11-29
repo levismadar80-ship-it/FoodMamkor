@@ -55,6 +55,10 @@ export const RESCUE_CANCEL_CUTOFFS = /** @type {const} */ ([
   [30, "half_hour"],
   [60, "hour"],
   [120, "two_hours"],
+  // MEH-4023: up to 12 hours, MAX_CANCEL_MINUTES in backend/app/schemas/rescue_schedule.py.
+  [180, "three_hours"],
+  [360, "six_hours"],
+  [720, "twelve_hours"],
 ]);
 
 export function rescueBagsEnabled() {
