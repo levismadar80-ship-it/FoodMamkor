@@ -46,6 +46,9 @@ export const METHOD_FIELD = {
 // surfaced inline. whatsapp + phone both back onto the `phone` value field.
 // ============================================================
 
+// MEH-3999: options whose bare name is already a key in edit_accordion.
+const SHARED_NAME = { whatsapp: "channel_whatsapp", phone: "channel_phone" };
+
 // MEH-3999: fields whose link leads OUT of the business page.
 const OWN_LINK_FIELDS = ["website", "external_order_form"];
 
@@ -74,6 +77,8 @@ export function ContactChannelsCard({
   const t = useTranslations("dashboard.producer.contact_channels");
   // MEH-1115: point-of-decision explainers (top-level whats_this namespace).
   const tWhat = useTranslations("whats_this");
+  // MEH-3999: a bare channel name already has a key (messages-hygiene).
+  const tAcc = useTranslations("dashboard.producer.edit_accordion");
   const seed = {
     phone: profile?.phone || "",
     // MEH-3339: optional second number + label (text line on the page).
@@ -264,7 +269,7 @@ export function ContactChannelsCard({
                 />
                 {/* MEH-3999: where the big button takes the customer, per option. */}
                 <span className="flex flex-col">
-                  <span>{t(`primary_${m}`)}</span>
+                  <span>{SHARED_NAME[m] ? tAcc(SHARED_NAME[m]) : t(`primary_${m}`)}</span>
                   <span className="text-xs text-fg-muted">{t(`primary_${m}_desc`)}</span>
                 </span>
               </label>

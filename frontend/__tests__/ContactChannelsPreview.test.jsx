@@ -45,7 +45,7 @@ describe("ContactChannelsCard — live preview (MEH-3999)", () => {
 
   it("follows an unsaved radio change", () => {
     renderCard();
-    fireEvent.click(screen.getByRole("radio", { name: /primary_whatsapp/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /channel_whatsapp/ }));
     expect(bigButton()).toHaveAttribute("data-method", "whatsapp");
   });
 

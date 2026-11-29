@@ -5825,8 +5825,6 @@
         "email_placeholder": "hello@example.co.il",
         "facebook_placeholder": "https://facebook.com/hasade",
         "primary_legend": "Where do customers go when they tap the big button?",
-        "primary_whatsapp": "WhatsApp",
-        "primary_phone": "Phone",
         "primary_instagram": "Instagram",
         "primary_email": "Email",
         "primary_website": "Your own website",
