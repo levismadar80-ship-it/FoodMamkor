@@ -50,9 +50,9 @@ describe("MEH-2799 · /join v2 structure", () => {
   const ORDER = [
     "join-hero",
     "join-photo",
+    "join-benefits",
     "join-draft",
     "join-video",
-    "join-features",
     "join-how",
     "join-prepare",
     "join-faq",
@@ -112,16 +112,17 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(items[0].querySelector("summary").textContent).toContain("faq.q_cost");
   });
 
-  it("both videos are click-to-play: native controls, preload none, never autoplay", async () => {
+  // MEH-4024: the signup video left «איך זה עובד»; one page video remains.
+  it("the page video is click-to-play: native controls, preload none, never autoplay", async () => {
     const { container } = render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
     const videos = container.querySelectorAll("video");
-    expect(videos).toHaveLength(2);
+    expect(videos).toHaveLength(1);
     for (const video of videos) {
       expect(video.hasAttribute("controls")).toBe(true);
       expect(video.getAttribute("preload")).toBe("none");
       expect(video.hasAttribute("autoplay")).toBe(false);
-      expect(video.getAttribute("src")).toMatch(/^\/images\/join\/video-(page|signup)\.mp4$/);
+      expect(video.getAttribute("src")).toBe("/images/join/video-page.mp4");
     }
-    expect(screen.getAllByTestId("join-sample-label")).toHaveLength(2);
+    expect(screen.getAllByTestId("join-sample-label")).toHaveLength(1);
   });
 });

@@ -1,7 +1,8 @@
 // @ts-check
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import { ArrowLeft, ChatCircleText, MagnifyingGlass, SquaresFour } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
+import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 /**
@@ -25,9 +26,11 @@ const BENEFITS = [
   { key: "one_place", Icon: SquaresFour },
 ];
 
-export default async function JoinBenefits() {
-  const t = await getTranslations("join");
-  const tPricing = await getTranslations("pricing.page");
+export default function JoinBenefits() {
+  // Sync on purpose: useTranslations renders from a server parent and keeps
+  // the page testable in jsdom (an async child is not, MEH-4024).
+  const t = useTranslations("join");
+  const tPricing = useTranslations("pricing.page");
   return (
     <section className="mb-14 sm:mb-20" data-testid="join-benefits">
       <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("features.eyebrow")}</p>
@@ -39,7 +42,7 @@ export default async function JoinBenefits() {
               <Icon size={22} aria-hidden="true" />
             </span>
             <div>
-              <h3 className="font-headline-md text-lg font-bold text-text mb-1">{t(`benefits.${key}_title`)}</h3>
+              <Heading level={3} className="mb-1">{t(`benefits.${key}_title`)}</Heading>
               <p className="text-text/85 leading-relaxed">{t(`benefits.${key}_text`)}</p>
             </div>
           </li>

@@ -31,7 +31,7 @@ export default async function JoinToolsPage({ params }) {
   const tPricing = await getTranslations({ locale, namespace: "pricing.page" });
   return (
     <div className="min-h-screen bg-background text-text pt-8 sm:pt-12">
-      <JoinFeatures />
+      <JoinFeatures headingAs="h1" />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 text-center">
         <BusinessCtaLink
           href="/register/producer"
