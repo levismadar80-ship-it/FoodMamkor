@@ -270,6 +270,7 @@ producers (
   has_physical_location bool, offers_delivery bool,
   by_arrangement bool NOT NULL default false (MEH-2447: «איסוף או ביקור בתיאום מראש»; read only AND has_physical_location — no «קנייה במקום» / not in ?on_site; written by POST /auth/register/producer, PUT /producers/me, admin create/update; no CHECK),
   delivery_nationwide bool, delivery_excluded_cities text[] NOT NULL default '{}',
+  partner_stores text[] NOT NULL default '{}' (MEH-3977: other stores that sell its products, ≤10, CHECK producer_partner_stores_cap; satisfies producer_location_mode alone; written by POST /admin/producers, PUT /admin/producers/{id} and PUT /producers/me, names trimmed + deduped, 2–60 chars each, normalised in `backend/app/schemas/partner_stores.py`; a partial update that would leave no place, delivery or store is a 422 `location_mode_required` from `ensure_location_mode` in `backend/app/services/delivery_validation.py`; public on ProducerDetailOut),
   admin_notes, is_available_today bool (legacy column — no reader, no writer, in no response since MEH-2272; dropped by MEH-2273),
   avg_rating float, reviews_count int,
   created_at, last_active_at,
@@ -334,7 +335,7 @@ producer_categories (producer_id FK, category_id FK, PK(both),
 products       (id, producer_id FK, name, description,
                 price_range,                        -- LEGACY free-text; drop tracked in MEH-295 follow-up
                 image_url,
-                price_min Numeric(10,2) NULL,       -- MEH-295: canonical min, Pydantic ge=1 le=10000; optional since MEH-2924 (NULL = «מחיר משתנה לפי עונה» on the page; the admin import and the menu import still require it)
+                price_min Numeric(10,2) NULL,       -- MEH-295: canonical min, Pydantic ge=1 le=10000; optional since MEH-2924 (NULL = «מחיר בפנייה» on the page, MEH-3973 — was «מחיר משתנה לפי עונה»; the admin import and the menu import still require it)
                 price_max Numeric(10,2) NULL,       -- MEH-295: canonical max, optional, validator: >= price_min
                 is_gluten_free Boolean NOT NULL DEFAULT FALSE,   -- MEH-293/MEH-479: single source of truth post column drop. EXISTS subquery powers /producers?gluten_free=true
                 is_vegan Boolean NOT NULL DEFAULT FALSE,         -- MEH-293/MEH-479: same
@@ -1671,8 +1672,8 @@ PUT    /producers/me                              producer — MEH-3026: no lice
                                                   owner_bio (compared after strip) goes through the AI check first
                                                   (services/approved_edit_moderation.py) — REJECTED → 422 «הטקסט אינו עומד בהנחיות
                                                   הקהילה שלנו. אפשר לנסח מחדש ולשמור שוב.» and nothing in the PUT is saved; fail-open
-                                                  saves. One admin ping «📝 עסק מאושר עדכן תוכן» per save that changed any of those
-                                                  three or the `images` set (a reorder alone does not ping), « — טקסט סומן ע״י AI» when FLAGGED.
+                                                  saves. Admin ping «📝 עסק מאושר עדכן תוכן … — טקסט סומן ע״י AI» only when the AI FLAGGED
+                                                  the changed text (MEH-3995); an APPROVED verdict, an images change or a fail-open sends none.
                                                   Product POST/PUT of an approved business get the same check on name/description/
                                                   ingredients (422 on REJECTED; ping only when FLAGGED). AI call: 10 s timeout, 1 retry.
 POST   /users/me/verify-phone                    auth      — MEH-3302 (D14): send a WhatsApp code to the user's OWN phone (3/10min burst; 3 per user and 3 per canonical phone per rolling day across accounts → 429; after the 3-per-day caps, a number whose latest inbound message is «הסר»/stop → 503 with the generic «לא הצלחנו לשלוח» text, so the route does not reveal what a number replied; no phone → 400; already verified → 200). Token in user_phone_otp_tokens, 10 min, bound to the canonical phone
@@ -2172,7 +2173,7 @@ PUT    /admin/producers/{producer_id}/product-groups/assign   admin — MEH-3477
 POST   /admin/producers/{producer_id}/product-groups/suggest  admin — MEH-3478: same as POST /producers/me/product-groups/suggest, drafts included; 30/hour
 GET    /admin/producers/{producer_id}/product-groups          admin — MEH-3472: the business's groups [{id, name}]
 PUT    /admin/producers/{producer_id}/products/{product_id}/price  admin — MEH-3942: {price_min, price_max, price_unit?}; null clears the price
-                                                               («מחיר משתנה לפי עונה»), any business incl. approved with no owner; 120/hour
+                                                               («מחיר בפנייה», MEH-3973), any business incl. approved with no owner; 120/hour
 PUT    /admin/producers/{producer_id}/product-order           admin — MEH-3472: `product_ids` = every product of the business, published AND
                                                                draft, each once (else 409). The owner's route stays published-only.
                                                                One `products.position` column serves both: an owner reorder numbers

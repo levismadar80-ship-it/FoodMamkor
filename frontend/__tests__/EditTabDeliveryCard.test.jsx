@@ -50,7 +50,29 @@ beforeEach(() => {
 });
 
 describe("Edit-tab DeliveryCard (isolation)", () => {
-  it("enabling delivery requires cities-or-nationwide, then saves the location mode", async () => {
+  it("MEH-3972: delivery with no cities saves (the page reads «בתיאום מראש»)", async () => {
+    renderCard(DeliveryCard, {
+      profile: {
+        has_physical_location: true,
+        offers_delivery: false,
+        delivery_nationwide: false,
+        delivery_areas: [],
+      },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: D.offers_delivery }));
+    expect(screen.getByText(D.delivery_cities_optional_hint)).toBeInTheDocument();
+    const saveBtn = screen.getByRole("button", { name: D.save_cta });
+    expect(saveBtn).not.toBeDisabled();
+    fireEvent.click(saveBtn);
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith(
+        "/producers/me",
+        expect.objectContaining({ offers_delivery: true, delivery_nationwide: false, delivery_areas: [] }),
+      ),
+    );
+  });
+
+  it("enabling delivery then nationwide saves the location mode", async () => {
     const { onSave } = renderCard(DeliveryCard, {
       profile: {
         has_physical_location: true,
@@ -62,10 +84,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     // Seeded, not dirty → save disabled.
     expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
 
-    // Enable delivery → dirty, but no cities yet → blocked + hint.
     fireEvent.click(screen.getByRole("checkbox", { name: D.offers_delivery }));
-    expect(screen.getByText(D.delivery_cities_required)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
 
     // Mark nationwide → cities cleared, unblocked.
     fireEvent.click(screen.getByRole("checkbox", { name: D.delivery_nationwide }));
@@ -82,6 +101,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_nationwide: true,
         delivery_areas: [],
         delivery_excluded_cities: [],
+        partner_stores: [], // MEH-3977
         // MEH-1577: the card always sends both cost fields; null = not stated.
         delivery_fee: null,
         free_delivery_above: null,
@@ -127,6 +147,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_nationwide: true,
         delivery_areas: [],
         delivery_excluded_cities: ["אילת"],
+        partner_stores: [], // MEH-3977
         delivery_fee: null,
         free_delivery_above: null,
         delivery_min_order: null,
@@ -226,6 +247,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
           { city: "עכו", delivery_day: "שלישי", delivery_days: ["שלישי"], min_order: null, delivery_fee: null },
         ],
         delivery_excluded_cities: [],
+        partner_stores: [], // MEH-3977
         // MEH-1577: every save now carries the cost pair; null = not stated.
         delivery_fee: null,
         free_delivery_above: null,
@@ -442,6 +464,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
           { city: "נהריה", delivery_day: null, delivery_days: [], min_order: null, delivery_fee: 20 },
         ],
         delivery_excluded_cities: [],
+        partner_stores: [], // MEH-3977
         delivery_fee: 40,
         free_delivery_above: 250,
         delivery_min_order: null,

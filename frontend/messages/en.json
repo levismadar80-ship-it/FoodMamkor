@@ -1565,9 +1565,7 @@
       "title_alt": "Businesses delivering on Friday"
     },
     "holiday_banner": {
-      "approaching": "{name} is approaching",
-      "aria": "Holiday notice",
-      "close_aria": "Close"
+      "eyebrow": "Ahead of {name}"
     },
     "faq": {
       "items": {
@@ -1729,7 +1727,8 @@
         "delivery_only": "Delivery",
         "pickup_only": "Self-pickup",
         "arranged": "By arrangement",
-        "on_site": "Buy on site"
+        "on_site": "Buy on site",
+        "partner_stores": "Sold in stores"
       }
     },
     "mini": {
@@ -2112,7 +2111,6 @@
           "delivery_cities_label": "Cities delivered to",
           "delivery_excluded_label": "Except:",
           "delivery_excluded_hint": "Optional — cities you don't deliver to",
-          "delivery_cities_required": "Select at least one city or mark nationwide delivery",
           "pickup_points": "Pickup points across the country",
           "pickup_managed_in_locations": "Pickup points are managed in the locations editor",
           "delivery_area_cities": "Delivery cities (comma-separated)",
@@ -2662,7 +2660,7 @@
       },
       "wa_templates": {
         "warm_title": "Warm",
-        "warm_body": "Hi {name},\nI saw you and I really love what you do. I'm from Mehamakor — a site that connects small business owners with consumers looking for real local food.\nYou're welcome to join us for free — just click the link and your details are waiting:\n{prefillUrl}\n\nOne-time message from Mehamakor — local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again.",
+        "warm_body": "Hi {name},\nI saw you and I really love what you do. I'm from Mehamakor — a site that connects small business owners with consumers looking for local food.\nYou're welcome to join us for free — just click the link and your details are waiting:\n{prefillUrl}\n\nOne-time message from Mehamakor — local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again.",
         "professional_title": "Professional",
         "professional_body": "Hello {name}, I'm reaching out from Mehamakor. We present local food businesses in Israel to the people looking for them. If you're after repeat customers, we'd love to feature your business.\nWe've prepared a full profile for you, all that's left is to set a password:\n{prefillUrl}\nFree registration, no obligation.\n\nOne-time message from Mehamakor — local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again.",
         "short_title": "Short",
@@ -4376,7 +4374,7 @@
   },
   "share_page": {
     "h1": "Spread the word",
-    "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover personally vetted businesses — real food, close to home.",
+    "intro": "Mehamakor grows by word of mouth. Every share helps another reader discover personally vetted businesses — local food, close to home.",
     "whatsapp": "Share on WhatsApp",
     "copy": "Copy link",
     "copy_toast": "Link copied",
@@ -4436,8 +4434,8 @@
       "delivery_areas_more": "Delivery to: {cities} + {count} more",
       "delivery_sub_min": "Minimum {min}",
       "delivery_sub_day": "Delivery days: {day}",
-      "delivery_pickup_only": "No delivery — self-pickup in {city}",
-      "delivery_pickup_only_nocity": "No delivery — self-pickup",
+      "delivery_pickup_only": "Self-pickup in {city}",
+      "delivery_pickup_only_nocity": "Self-pickup",
       "more_questions": "More questions",
       "wa_suffix": " (WhatsApp)"
     }
@@ -4684,7 +4682,7 @@
       },
       "revenue_model": {
         "q": "If everything is free — how does Mehamakor make money?",
-        "a": "Right now it doesn't. Mehamakor is a young project, and we're building it because we believe real, local food deserves a home. Later, income will come from a subscription and a small commission on bookings, and only from a business the site already brings results to. Not from selling a spot at the top of the list. That way the site earns only if it works for you."
+        "a": "Right now it doesn't. Mehamakor is a young project, and we're building it because we believe local food deserves a home. Later, income will come from a subscription and a small commission on bookings, and only from a business the site already brings results to. Not from selling a spot at the top of the list. That way the site earns only if it works for you."
       },
       "customer_ownership": {
         "q": "Who gets the customers — you or me?",
@@ -5192,7 +5190,7 @@
           "i6": "**Don't:** Over-saturated"
         },
         "b40": "**The reason:** a filter changes the product's color. The customer will get the product at home and see something else. Disappointment = bad review = customer who doesn't come back.",
-        "b41": "Mehamakor isn't \"Instagram aesthetics.\" We're real.",
+        "b41": "Mehamakor isn't \"Instagram aesthetics.\" What you see in the photo is what you get.",
         "b43": "3 angles for every product",
         "b44": "For every main product in your catalog — shoot at least 3 photos:",
         "b45": {
@@ -5244,7 +5242,7 @@
       "body": {
         "b0": "The first message from a new customer is a small moment that decides a lot.",
         "b1": "The person writing to you doesn't know you personally. Doesn't know if you'll reply. Doesn't know if you're serious. **The first three lines you send back decide whether they keep going, or look elsewhere.**",
-        "b2": "This guide isn't about being \"polite\" or \"professional.\" It's about the small things that make a real difference between a conversation that ends in an order and a conversation that ends with \"thanks, I'll get back to you\" that never comes back.",
+        "b2": "This guide isn't about being \"polite\" or \"professional.\" It's about the small things that make the difference between a conversation that ends in an order and a conversation that ends with \"thanks, I'll get back to you\" that never comes back.",
         "b4": "The first rule: response time matters more than the response itself",
         "b5": "A woman writes to you in the evening. Asks about a product. Looking for confirmation that you're available, that the product exists, that you're serious.",
         "b6": "If she didn't get a reply by the next afternoon — she's **already looked elsewhere**. Not because your product is less good. But because **she doesn't know you're still there**.",
@@ -5803,7 +5801,8 @@
         "hub_group_contact": "Contact",
         "hub_trust_card": "Certifications & documents",
         "hub_progress": "{done} of {total} completed",
-        "questions_summary_defaults": "{count, plural, one {showing 1 default question} other {showing # default questions}}"
+        "questions_summary_defaults": "{count, plural, one {showing 1 default question} other {showing # default questions}}",
+        "delivery_mode_partner_stores": "Through other stores"
       },
       "contact_channels": {
         "heading": "Contact channels",
@@ -5966,7 +5965,7 @@
         "delivery_cities_label": "Cities delivered to",
         "delivery_excluded_label": "Nationwide delivery, except these cities:",
         "delivery_excluded_hint": "Optional — cities you don't deliver to",
-        "delivery_cities_required": "Select at least one city or mark nationwide delivery",
+        "delivery_cities_optional_hint": "You can save without cities. The business page will say «Delivery by arrangement».",
         "fee_label": "Delivery fee (₪)",
         "fee_hint": "Optional — shown on your business page, in the delivery section. Enter 0 if delivery is free.",
         "fee_placeholder": "35",
@@ -6569,11 +6568,11 @@
       "meta_title": "Messages",
       "meta_description": "Every business on Mehamakor chooses how you reach it — WhatsApp, phone, or another channel that suits them.",
       "heading": "How communication works on Mehamakor",
-      "intro": "There's no internal chat in the app — we believe in a direct, real connection between buyer and business. On every business card you'll find a direct-contact button — WhatsApp, phone, or another channel the business chose — that connects you directly to the business owner.",
+      "intro": "There's no internal chat in the app — we believe in a direct connection between buyer and business. On every business card you'll find a direct-contact button — WhatsApp, phone, or another channel the business chose — that connects you directly to the business owner.",
       "why_heading": "Why this way?",
       "why_item_no_middlemen": "✓ You know exactly who you're buying from — you talk with the person who grew / prepared / baked it",
       "why_item_direct_terms": "✓ Agree on price, delivery, and availability personally",
-      "why_item_trust": "✓ Build real trust with the business",
+      "why_item_trust": "✓ Build trust with the business",
       "cta_map": "Discover businesses on the map",
       "cta_favorites": "My favorites"
     },
@@ -6758,7 +6757,7 @@
         "price_max_optional_suffix": "optional",
         "price_max_placeholder": "e.g. 60",
         "price_hint": "Single price? Fill only \"from\". Price range? Fill \"to\" as well (optional).",
-        "price_optional_hint": "No fixed price? Leave the price empty and your page will say «Price varies by season».",
+        "price_optional_hint": "No fixed price? Leave the price empty and your page will say «Price on request».",
         "diet_heading": "Dietary tags (optional)",
         "diet_gluten_free": "Gluten-free",
         "diet_vegan": "Vegan",
@@ -7785,8 +7784,9 @@
     },
     "chanuka": {
       "name": "Hanukkah",
-      "tagline": "The finest extra-virgin olive oil — light up the night",
-      "cta": "Show olive oil",
+      "shelf_heading": "This year's olive oil harvest",
+      "tagline": "Extra virgin, straight from the press. Businesses we've checked for you.",
+      "cta": "All olive oils",
       "dashboard_hint": "Hanukkah is coming — do you make olive oil? The festival of oil is your moment"
     },
     "tu_bishvat": {
@@ -8611,7 +8611,7 @@
     "pack": "per pack"
   },
   "product_price": {
-    "varies": "Price varies by season"
+    "varies": "Price on request"
   },
   "page_fill": {
     "title": "Tell us about your business",
@@ -8814,5 +8814,14 @@
   "time_of_day": {
     "hour": "hour",
     "minute": "minutes"
+  },
+  "partner_stores": {
+    "field_label": "Sold through other stores",
+    "names_label": "Store names",
+    "names_hint": "Separate with commas. The names appear on the business page.",
+    "names_placeholder": "e.g. Farmers, Ale Habayta",
+    "page_heading": "Where to buy",
+    "page_line": "The products are sold through {stores}",
+    "page_line_also": "The products are also sold through {stores}"
   }
 }
