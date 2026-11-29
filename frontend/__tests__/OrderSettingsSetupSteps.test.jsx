@@ -109,13 +109,41 @@ describe("MEH-4009 — the settings card", () => {
   });
 });
 
+describe("MEH-4009 — what opens «הגדרות מתקדמות» by itself", () => {
+  it("auto-confirm with the cap emptied: the save opens it", () => {
+    showCard({ ...SETTINGS, auto_confirm: true, auto_confirm_slot_cap: 4 });
+    fireEvent.click(toggle());
+    fireEvent.change(screen.getByTestId("orders-slot-cap"), { target: { value: "" } });
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByTestId("orders-settings-save"));
+    expect(screen.getByText(S.cap_required)).toBeTruthy();
+    expect(panel().hidden).toBe(false);
+  });
+
+  it("a draft that fills a field in there opens it; one that fills only the lead time does not", () => {
+    const { rerender } = render(intl(<OrderSettingsCard settings={SETTINGS} onSaved={() => {}} draft={{ lead_time_hours: 72 }} />));
+    expect(panel().hidden).toBe(true);
+    rerender(intl(<OrderSettingsCard settings={SETTINGS} onSaved={() => {}} draft={{ slot_cap: 20 }} />));
+    expect(panel().hidden).toBe(false);
+    expect(screen.getByTestId("orders-slot-cap").value).toBe("20");
+  });
+});
+
 describe("MEH-4009 — the auto-confirm label names a cap only when one is set", () => {
   const label = () => document.getElementById("orders-auto")?.textContent;
 
   it("no cap: no «עד 3»", () => {
     showCard();
     expect(label()).toBe(S.auto_confirm_any);
-    expect(label()).not.toContain("3");
+  });
+
+  it("a cap of 0 or text names no cap", () => {
+    showCard();
+    fireEvent.click(toggle());
+    for (const typed of ["0", "abc", " "]) {
+      fireEvent.change(screen.getByTestId("orders-slot-cap"), { target: { value: typed } });
+      expect(label()).toBe(S.auto_confirm_any);
+    }
   });
 
   it("a cap of 5: «עד 5»", () => {

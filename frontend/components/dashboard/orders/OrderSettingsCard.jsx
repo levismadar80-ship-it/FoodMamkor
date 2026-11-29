@@ -32,6 +32,7 @@ import Input from "@/components/ui/Input";
 import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
+import { filledKeys } from "@/lib/form-draft";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
 import { Helped, SwitchRow } from "./OrderSettingsFields";
@@ -40,7 +41,16 @@ import { Helped, SwitchRow } from "./OrderSettingsFields";
 const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168];
 const DEFAULT_CAP = 3;
 // MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
+// Keep in step with the problem keys toBody returns.
 const ADVANCED_PROBLEMS = new Set(["bad_amount", "cap_required"]);
+// The draft fields that land under «הגדרות מתקדמות» (lead time is in view).
+const ADVANCED_DRAFT_KEYS = ["slot_cap", "cancel_cutoff_hours", "min_order", "slot_minutes"];
+
+/** The cap she typed as a whole number of 1 or more, or null. */
+function namedCap(typed) {
+  const cap = Number(typed);
+  return String(typed ?? "").trim() !== "" && Number.isInteger(cap) && cap >= 1 ? cap : null;
+}
 // MEH-3216: «מספר עוסק או ח״פ» — 9 digits; 8 is a ת״ז-based number typed
 // without its leading zero. The server applies the same rule.
 const BUSINESS_ID_DIGITS = 9;
@@ -111,7 +121,8 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
     setApplied(draft);
     setForm((old) => applySettingsDraft(old, draft));
     setState({});
-    setAdvanced(true); // a draft fills fields in there too: show what it filled
+    // Show what the draft filled when it filled a field in there.
+    if (filledKeys(draft, { number: ADVANCED_DRAFT_KEYS }).length > 0) setAdvanced(true);
   }
   const set = (/** @type {string} */ key, /** @type {any} */ value) => setForm((old) => ({ ...old, [key]: value }));
 
@@ -126,6 +137,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       onSaved(await saveSettings(body));
       return setState({ saved: true });
     } catch (err) {
+      setAdvanced(true); // the server's refusal may concern a field in there
       return setState({ error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tActions("failed") });
     }
   };
@@ -173,7 +185,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       <SwitchRow
         id="orders-auto"
         // MEH-4009: «עד 3» only when a cap is set — an empty field is no limit.
-        label={form.cap ? t("auto_confirm", { count: form.cap }) : t("auto_confirm_any")}
+        label={namedCap(form.cap) ? t("auto_confirm", { count: namedCap(form.cap) }) : t("auto_confirm_any")}
         checked={form.auto_confirm}
         onChange={(on) =>
           setForm((old) =>

@@ -6402,7 +6402,7 @@
           "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>.",
           "auto_confirm_any": "Confirm orders automatically",
           "advanced_cta": "Advanced settings",
-          "advanced_hint": "Orders per slot, cancelling, Shabbat, minimum order and slot length. Optional."
+          "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional."
         },
         "windows": {
           "title": "When orders are handed over",
