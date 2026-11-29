@@ -17,12 +17,12 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 
-export const MAX_HOURS = 168;
+const MAX_HOURS = 168;
 const OTHER = "other";
 const WHOLE = /^\d+$/;
 
 /** What she typed → a whole number of hours in 0…MAX_HOURS, or null while it is not one. */
-export function hoursFromInput(typed) {
+function hoursFromInput(typed) {
   const raw = String(typed).trim();
   if (!WHOLE.test(raw)) return null;
   return Math.min(Number(raw), MAX_HOURS);
