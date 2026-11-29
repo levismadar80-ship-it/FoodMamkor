@@ -68,6 +68,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/admin_product_import.py` | The admin imports a business's catalog as DRAFTS, reviews them, and approves them (in the owner's place, Sapir 16.11) or deletes them. |
 | `routers/admin_product_organize.py` | The admin sorts a business's products into groups and sets their order, drafts included, so a page built on the owner's behalf is complete before it is … |
 | `routers/admin_recipes.py` | Admin moderation queue + three terminal actions for producer recipes (MEH-589 chunk 2/4). |
+| `routers/admin_review_link.py` | Let an admin mint an approved business's «request a review» link, so she can send it to the owner ready-made (MEH-4026). … |
 | `routers/admin_test_business.py` | The admin's «עסק בדיקה — מוסתר מהאתר» switch: marks a business as a seeded test row ('producers.is_test'), which hides it from every listing (list, search, … |
 | `routers/admin_whatsapp.py` | Admin-only read view of outbound WhatsApp messages that did NOT reach the recipient — 'failed' (Meta-side error) and 'window_expired' (24h customer-service … |
 | `routers/alerts.py` | MEH-54: Favorite alert preferences + push notification triggers. |
@@ -870,6 +871,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/OwnerInvitePanel.jsx` | — אין כותרת — |
 | `admin/ProducerForm.jsx` | — אין כותרת — |
 | `admin/PublishWithConsentPanel.jsx` | — אין כותרת — |
+| `admin/ReviewLinkPanel.jsx` | On an APPROVED business's admin edit page, mint the business's «request a review» link so the admin can send it to the owner ready-made (MEH-4026) — the same … |
 | `admin/TestBusinessTag.jsx` | — אין כותרת — |
 | `admin/TestBusinessToggle.jsx` | — אין כותרת — |
 | `admin/WhatsappBlockedSection.jsx` | Admin: WhatsApp messages the outbound guard dropped outside production (MEH-3402 follow-up). … |

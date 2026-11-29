@@ -2194,6 +2194,10 @@
         "expires": "Valid until {date}",
         "error": "Could not create the link"
       },
+      "review_link": {
+        "title": "Review request link",
+        "intro": "The same link the business finds on its dashboard under «Ask a customer for a review». Send it to the business owners, and they send it to their customers. One link for all customers, valid for 30 days."
+      },
       "consent_publish": {
         "title": "Publish with consent",
         "intro": "Did the business confirm in writing that the page can go live? Write what was approved, where and when, and the page goes on the site.",

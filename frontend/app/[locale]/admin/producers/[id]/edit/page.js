@@ -23,6 +23,7 @@ import { showToast } from "@/lib/toast";
 import ClaimLinkPanel from "@/components/admin/ClaimLinkPanel";
 import TestBusinessToggle from "@/components/admin/TestBusinessToggle"; // MEH-2952
 import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
+import ReviewLinkPanel from "@/components/admin/ReviewLinkPanel";
 import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel";
 import OwnerInvitePanel, {
   OWNER_INVITABLE_STATUSES,
@@ -216,6 +217,10 @@ export default function EditProducerPage() {
           onChanged={() => setReloadKey((k) => k + 1)}
         />
       )}
+      {/* MEH-4026: the owner's «request a review» link, minted here so the
+          admin can send it to her ready-made. Approved only — the server
+          answers any other status with 409. */}
+      {producer.status === "approved" && <ReviewLinkPanel producerId={id} />}
       {/* MEH-3377: the screenshot attached on «פרסום בהסכמה», read back so the
           record can be checked later. Admin-only data (it shows a private
           person's chat) — the public and owner shapes do not carry it. */}

@@ -3779,6 +3779,18 @@ export const SaveReviewChecksAdminProducersProducerIdReviewChecksPutResponse = /
 
 
 /**
+ * The business's 30-day review-invite URL, for an approved business only
+ * (the page the link opens is live only then — same rule as the owner's
+ * route). A fresh call re-mints; earlier links keep working until expiry.
+ * @summary Create Admin Review Link
+ */
+export const CreateAdminReviewLinkAdminProducersProducerIdReviewLinkPostResponse = /*#__PURE__*/ zod.object({
+  "expires_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "url": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-4026: POST /admin/producers/{id}/review-link — the same URL the\nowner gets, plus the date it stops working (the admin panel shows it).\nIts own shape: ReviewInviteLinkOut is the owner route\'s contract.'))
+
+
+/**
  * Clear the tier-1 "מאומת" stamp (mistake correction). Idempotent —
  * clearing an already-unverified producer is a no-op success. (The legacy
  * is_verified column was dropped in MEH-766 ch6.)
