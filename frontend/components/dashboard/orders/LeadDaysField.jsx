@@ -14,7 +14,8 @@
  *           refuse an order — the server does
  *           (backend/app/services/product_lead_days.py).
  * Related:  lib/product-weekdays.js `takesSlot` (the same rule in the sheet)
- * History:  MEH-3932 (creation, 27/11/2026) · MEH-3957 (no fixed width)
+ * History:  MEH-3932 (creation, 27/11/2026) · MEH-3957 (no fixed width) ·
+ *           MEH-4012 (up to 30 days)
  */
 
 import { useTranslations } from "next-intl";
@@ -22,11 +23,12 @@ import { useTranslations } from "next-intl";
 import Select from "@/components/ui/Select";
 
 /**
- * The days she can pick, up to the server's cap (product_lead_days.py
- * LEAD_DAYS_MAX = 7). Slots are offered two weeks ahead, so 7 still leaves a
- * week to choose from; 14 would leave none.
+ * The days she can pick, up to the server's cap (PRODUCT_LEAD_DAYS_MAX = 30,
+ * MEH-4012): every day of the first week, then the steps a cake or a holiday
+ * order asks for. The slots reach a week past the longest lead on the menu
+ * (product_order_slots.horizon_days), so 30 still leaves a week to choose from.
  */
-export const LEAD_DAY_CHOICES = [1, 2, 3, 4, 5, 6, 7];
+export const LEAD_DAY_CHOICES = [1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30];
 
 /**
  * @param {{ id: string, value: number | null | undefined, busy: boolean, onSave: (days: number | null) => void }} props
