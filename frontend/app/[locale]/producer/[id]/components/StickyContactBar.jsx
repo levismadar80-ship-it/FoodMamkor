@@ -8,6 +8,8 @@ import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
+import Button from "@/components/ui/Button";
+import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 
 // MEH-1411: the sticky CTA mirrors the inline button's per-method icon.
 // MEH-2813: icon AND colour now come from the same map the inline button reads
@@ -115,8 +117,25 @@ export default function StickyContactBar({
       {/* MEH-3027: the ≥3-review rating that sat beside the CTA is dropped
           from the floating pill (Sapir, 13/11) — it already shows in the page
           header, and a floating control carries the one action only. */}
+      {/* MEH-4001: a business that takes site orders — «להזמנה» with the
+          contact as a circle beside it, the order bar's pairing before any
+          product is picked. OrderBar takes over once one is. */}
+      {takesSiteOrdersFirst(producer) && (
+        <div className="flex w-full gap-3">
+          <ContactCircle producer={producer} className={isBarVisible ? PILL_SHADOW : ""} testId="sticky-site-order-contact" />
+          <Button
+            variant="primary"
+            size="lg"
+            className={`pointer-events-auto flex-1 ${isBarVisible ? PILL_SHADOW : ""}`}
+            onClick={scrollToProducts}
+            data-testid="sticky-site-order-cta"
+          >
+            {t("producer.detail.order_cart.cta")}
+          </Button>
+        </div>
+      )}
       {/* Primary CTA */}
-      {href && (
+      {href && !takesSiteOrdersFirst(producer) && (
         <a
           // MEH-2916: in the owner's preview the CTA stays VISIBLE — she is
           // looking at how her page reads, and a missing button would

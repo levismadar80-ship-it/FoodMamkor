@@ -12,7 +12,10 @@
  *           shows; ProducerDetail renders one or the other.
  * Related:  app/[locale]/producer/[id]/components/StickyContactBar.jsx (the
  *           contact link and its tracking, reused here unchanged)
- * History:  MEH-3216 stage 5b (creation; placement A, Sapir 14/11)
+ * History:  MEH-3216 stage 5b (creation; placement A, Sapir 14/11);
+ *           MEH-4001 (ContactCircle, takesSiteOrdersFirst and scrollToProducts
+ *           exported: the top of the page pairs «להזמנה» with the same circle
+ *           before any product is picked)
  */
 
 import { useTranslations } from "next-intl";
@@ -20,6 +23,7 @@ import { useTranslations } from "next-intl";
 import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { getPrimaryContactHref, getPrimaryContactLabel, getPrimaryMethod, isPrimaryExternal } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
+import { usePreviewMode } from "@/lib/preview-mode";
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
 
@@ -41,7 +45,7 @@ export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
       data-testid="order-bar"
       data-chat-hide=""
     >
-      <ContactCircle producer={producer} t={t} />
+      <ContactCircle producer={producer} className="lg:hidden shadow-lg" testId="order-bar-contact" />
       <button
         type="button"
         onClick={onOpen}
@@ -54,8 +58,34 @@ export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
   );
 }
 
-/** The business's primary contact as a 48px round icon, phone only. */
-function ContactCircle({ producer, t }) {
+// MEH-4001: the id ProducerSections gives the «מוצרים» section.
+const PRODUCTS_SECTION_ID = "section-products";
+
+/**
+ * MEH-4001: the business takes orders on the site and has something to order,
+ * so the page leads with «להזמנה» and the contact steps into a circle. With no
+ * products there is nothing to scroll to, and the page keeps its contact button.
+ * @param {any} producer
+ */
+export function takesSiteOrdersFirst(producer) {
+  return Boolean(producer?.takes_site_orders && producer?.products?.length > 0);
+}
+
+/** MEH-4001: «להזמנה» scrolls to the products, where «הוספה» starts an order. */
+export function scrollToProducts() {
+  const el = typeof document !== "undefined" ? document.getElementById(PRODUCTS_SECTION_ID) : null;
+  el?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/**
+ * The business's primary contact as a 48px round icon: the same href, label
+ * and tracking as its contact button. In the owner's preview it stays visible
+ * and does not act (MEH-2916).
+ * @param {{ producer: any, className?: string, testId?: string }} props
+ */
+export function ContactCircle({ producer, className = "", testId = "contact-circle" }) {
+  const t = useTranslations();
+  const isPreview = usePreviewMode();
   const method = getPrimaryMethod(producer);
   const raw = getPrimaryContactHref(producer, t("contact_cta.wa_greeting", { name: producer?.name || "" }));
   if (!raw) return null;
@@ -64,14 +94,21 @@ function ContactCircle({ producer, t }) {
   const Icon = variant.Icon;
   return (
     <a
-      href={isWebsite ? withReferralParams(raw) : raw}
+      href={isPreview ? undefined : isWebsite ? withReferralParams(raw) : raw}
+      {...(isPreview ? { "aria-disabled": "true", tabIndex: -1 } : {})}
       aria-label={getPrimaryContactLabel(producer, t)}
-      {...(isPrimaryExternal(producer)
+      {...(!isPreview && isPrimaryExternal(producer)
         ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }
         : {})}
-      onClick={() => trackPrimaryCtaClick(producer.id, method)}
-      data-testid="order-bar-contact"
-      className="lg:hidden pointer-events-auto shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-surface-card border border-action-primary text-action-primary shadow-lg focus-ring"
+      onClick={(e) => {
+        if (isPreview) {
+          e.preventDefault();
+          return;
+        }
+        trackPrimaryCtaClick(producer.id, method);
+      }}
+      data-testid={testId}
+      className={`pointer-events-auto shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-surface-card border border-action-primary text-action-primary focus-ring ${className}`}
     >
       <Icon size={20} aria-hidden="true" />
     </a>

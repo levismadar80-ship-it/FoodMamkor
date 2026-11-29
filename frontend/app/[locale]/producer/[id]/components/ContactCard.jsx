@@ -15,6 +15,8 @@ import {
 } from "@phosphor-icons/react";
 
 import PrimaryContactButton from "@/components/PrimaryContactButton";
+import Button from "@/components/ui/Button";
+import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 import { contactHref, getPrimaryMethod } from "@/lib/contact-method";
 import { instagramHandle } from "@/lib/social-links";
 import { withReferralParams } from "@/lib/utils";
@@ -87,6 +89,8 @@ function armMailtoFallback(email, t) {
  *           MEH-3459 (also the organizer page's contact card). MEH-3460 moved
  *           the ready-made questions out of this card into the business page's
  *           own «שאלות נפוצות» section, so the organizer page shows none.
+ *           MEH-4001: a business that takes site orders leads with «להזמנה»,
+ *           the contact as a circle beside it.
  */
 
 // Secondary contact channels rendered as the quiet icon row. Each entry's
@@ -279,7 +283,25 @@ export default function ContactCard({ producer, isVacation }) {
         {/* The one primary CTA — color/label driven by primary_contact_method
             (WhatsApp green only on WhatsApp). */}
         {/* MEH-2999: the button records its own click (any channel). */}
-        <PrimaryContactButton producer={producer} />
+        {/* MEH-4001 (Sapir 29/11): a business that takes orders on the site
+            leads with «להזמנה» (scrolls to «מוצרים»); its contact button
+            becomes the round icon beside it, as on the order bar. */}
+        {takesSiteOrdersFirst(producer) ? (
+          <div className="flex items-center gap-3" data-testid="site-order-row">
+            <ContactCircle producer={producer} testId="site-order-contact" />
+            <Button
+              variant="primary"
+              size="lg"
+              className="flex-1"
+              onClick={scrollToProducts}
+              data-testid="site-order-cta"
+            >
+              {t("producer.detail.order_cart.cta")}
+            </Button>
+          </div>
+        ) : (
+          <PrimaryContactButton producer={producer} />
+        )}
 
         {/* MEH-1652: the closed-window context line that used to sit here is
             GONE, not reworded. It said the message "תמתין לבית העסק" — a claim
