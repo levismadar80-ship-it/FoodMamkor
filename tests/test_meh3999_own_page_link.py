@@ -45,7 +45,9 @@ def test_is_mehamakor_link_reads_the_host(value, expected):
 @pytest.mark.parametrize("field", ["website", "external_order_form"])
 def test_owner_put_new_self_link_is_422_hebrew(client, db, field):
     user, producer = _owner(db)
-    resp = client.put("/producers/me", json={field: SELF_LINK}, headers=auth_header(user))
+    resp = client.put(
+        "/producers/me", json={field: SELF_LINK}, headers=auth_header(user)
+    )
     assert resp.status_code == 422, resp.text
     assert resp.json()["detail"]["code"] == "own_page_link"
     assert "במהמקור" in resp.json()["detail"]["message"]
@@ -56,7 +58,9 @@ def test_owner_put_new_self_link_is_422_hebrew(client, db, field):
 def test_owner_put_external_link_saves(client, db):
     user, producer = _owner(db)
     resp = client.put(
-        "/producers/me", json={"website": "https://ariel-power.co.il"}, headers=auth_header(user)
+        "/producers/me",
+        json={"website": "https://ariel-power.co.il"},
+        headers=auth_header(user),
     )
     assert resp.status_code == 200, resp.text
     db.refresh(producer)
@@ -79,7 +83,9 @@ def test_owner_put_unchanged_stored_self_link_still_saves(client, db):
 def test_owner_put_stored_self_link_with_padding_still_saves(client, db):
     """A stored value with stray spaces is the same value, not a new one."""
     user, _ = _owner(db, website=f"  {SELF_LINK} ")
-    resp = client.put("/producers/me", json={"website": SELF_LINK}, headers=auth_header(user))
+    resp = client.put(
+        "/producers/me", json={"website": SELF_LINK}, headers=auth_header(user)
+    )
     assert resp.status_code == 200, resp.text
 
 
@@ -87,7 +93,9 @@ def test_admin_put_self_link_is_not_blocked(client, db):
     _, producer = _owner(db)
     admin = make_user(db, role="admin", email="admin-3999@example.com")
     resp = client.put(
-        f"/admin/producers/{producer.id}", json={"website": SELF_LINK}, headers=auth_header(admin)
+        f"/admin/producers/{producer.id}",
+        json={"website": SELF_LINK},
+        headers=auth_header(admin),
     )
     assert resp.status_code == 200, resp.text
     db.refresh(producer)

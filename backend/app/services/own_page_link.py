@@ -53,4 +53,6 @@ def assert_no_new_own_page_link(producer: Producer, payload: dict[str, Any]) -> 
         # may not be (an old or admin-written row), so compare stripped.
         if (new or "").strip() == (stored or "").strip() or not is_mehamakor_link(new):
             continue
-        raise HTTPException(status_code=422, detail={**OWN_PAGE_LINK_DETAIL, "params": {"field": field}})
+        raise HTTPException(
+            status_code=422, detail={**OWN_PAGE_LINK_DETAIL, "params": {"field": field}}
+        )
