@@ -47,6 +47,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `models/producer_staff.py` | Who besides the owner may handle a business's orders. One row per invite; an accepted invite is the staff member's access. |
 | `models/product_order_repeats.py` | A buyer's weekly repeat of an order (MEH-3933, Fischgrund bakery 27/11): the same lines, the same weekday and time on the Israel clock, the same way to get … |
 | `models/product_orders.py` | The tables behind on-site ordering («בקשת הזמנה»): a business's ordering settings, an order, its lines, and the log of its status changes. |
+| `models/product_restock.py` | «לעדכן אותי»: a signed-in buyer asks for one email when a product the business marked «אזל כרגע» is back in stock (MEH-4000 follow-up, Sapir 29/11). |
 | `models/recipes.py` | Recipes a business publishes on its page, and their moderation state. |
 | `models/rescue.py` | The rescue-bags pilot: offers, orders, reviews and the typical items a business lists for its bags. |
 | `models/share_links.py` | A short link an admin sends a business (MEH-3896): a random 12-character code that opens one draft's preview or claim page, instead of a ~250-character JWT … |
@@ -120,6 +121,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/product_order_offer.py` | What a business offers for on-site ordering: the owner sets her weekly windows and each product's ordering fields, and anyone can read the resulting order … |
 | `routers/product_orders.py` | A business's on-site ordering settings: the owner reads and saves them, and an admin marks a business as licensed to sell alcohol. |
 | `routers/product_organize.py` | The owner sets the order of her products and sorts them into groups (MEH-3055) — the two things the public page then shows as "her order" and as group chips. |
+| `routers/product_restock.py` | «לעדכן אותי» routes (MEH-4000 follow-up, Sapir 29/11): a signed-in buyer asks for, or cancels, one email when a sold-out product is back; … |
 | `routers/product_variants.py` | The owner (or an admin) replaces one product's list of sizes or flavours, in the order the page shows them. |
 | `routers/registrations.py` | MEH-2763 — on-site sign-ups for events and experiences («איך נרשמים?» = טופס הרשמה באתר). |
 | `routers/report_info.py` | "מצאתן טעות בפרטים?" — let a visitor report wrong info on a producer page. v1 emails the admin; no DB row, no auth (MEH-1443). |
@@ -172,6 +174,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/product_order_offer.py` | Request/response shapes for what a business offers for on-site ordering: its weekly windows, a product's ordering fields, and the public order menu. |
 | `schemas/product_orders.py` | Request/response shapes for a business's on-site ordering settings. |
 | `schemas/product_organize.py` | Request bodies for the owner's product order and product groups (MEH-3055). Every list is capped (MEH-3022) and every refusal is Hebrew. |
+| `schemas/product_restock.py` | The shape the business page reads for «לעדכן אותי». |
 | `schemas/product_variants.py` | The shapes of a product's sizes or flavours: what the owner sends (the whole list, in her order) and what every read returns. |
 | `schemas/recipes_outreach.py` | Business recipes, outreach leads and the public suggest-a- business form. |
 | `schemas/registration.py` | Request and response shapes for sign-up, login, OAuth, password reset, the owner-claim link and the owner invite. |
@@ -331,6 +334,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_sweeper.py` | Close the requests nobody answered in time: a 'pending' or 'change_proposed' order past its 'expires_at' becomes 'expired', moved by the system, and the buyer … |
 | `services/product_order_views.py` | Turn an order row into what its two readers may see: the buyer (opened with a token: phone masked, no street address, the pickup code only while it is usable) … |
 | `services/product_organize.py` | One implementation of product groups and product order for a business, shared by the owner's routes (/producers/me/...) and the admin's … |
+| `services/product_restock.py` | «לעדכן אותי» (MEH-4000 follow-up, Sapir 29/11): who may ask to hear when a product is back, how many wait for each product, and the one email each of them … |
 | `services/product_variants.py` | The rules every surface shares about a product's sizes or flavours: which variants can be ordered, what one unit of each costs, and which variant an order … |
 | `services/product_weekdays.py` | Refuses an order whose slot falls, on the Israel clock, on a day one of its products is not made ('products.available_weekdays', the bitmask of … |
 | `services/push.py` | MEH-54: Web Push notification sender (VAPID-based). |

@@ -859,4 +859,8 @@ product_order_repeats.state	orders	whether the weekly repeat still makes orders
 product_order_repeats.stopped_at	orders	when the weekly repeat was stopped
 product_order_repeats.stopped_by	orders	who stopped the weekly repeat (buyer, business or system)
 product_order_repeats.user_id	orders	the buyer's account, when she was logged in
+product_restock_requests.created_at	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.id	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.product_id	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.user_id	cookies	a signed-in user asked for one email when a sold-out product is back
 product_orders.repeat_id	orders	an order from a business

@@ -28,7 +28,7 @@ from datetime import UTC
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth import require_producer
@@ -57,6 +57,7 @@ from app.schemas.product_order_offer import (
 )
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_variants  # MEH-3617
+from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_menu import (
@@ -154,10 +155,13 @@ def get_my_products_ordering(
         .order_by(Product.position.asc().nullslast(), Product.name)
         .all()
     )
+    # MEH-4000 follow-up: buyers waiting for each product («לעדכן אותי»).
+    waiting = product_restock.waiting_counts(db, [p.id for p in rows])
     return {
         "products": [
             {
                 "id": p.id,
+                "restock_waiting": waiting.get(p.id, 0),
                 "name": p.name,
                 "has_price": p.price_min is not None,
                 "is_orderable": p.is_orderable,
@@ -179,10 +183,11 @@ def get_my_products_ordering(
     dependencies=[Depends(require_product_orders_enabled)],
 )
 @limiter.limit("120/hour")
-def put_product_ordering(
+def put_product_ordering(  # noqa: PLR0913 — +background, the «לעדכן אותי» email
     request: Request,
     product_id: UUID,
     body: ProductOrderingIn,
+    background: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -208,12 +213,17 @@ def put_product_ordering(
         )
     # MEH-2936: exclude_unset — an omitted price_unit keeps the stored one.
     fields = body.model_dump(exclude_unset=True)
+    was_in_stock = product_variants.has_stock(product)  # «לעדכן אותי»
     _set_variant_limits(product, body)
     fields.pop("variant_limits", None)
     for field, value in fields.items():
         setattr(product, field, value)
     db.commit()
     db.refresh(product)
+    # MEH-4000 follow-up: back in stock → one email per waiting buyer.
+    jobs = product_restock.take_due(db, product, was_in_stock)
+    if jobs:
+        background.add_task(product_restock.send_back_in_stock, jobs)
     return product
 
 

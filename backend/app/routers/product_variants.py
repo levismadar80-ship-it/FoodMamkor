@@ -16,7 +16,7 @@ A file of its own because producer_me.py does not grow (code-execution §16).
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
@@ -26,6 +26,8 @@ from app.models.catalog import Product, ProductVariant
 from app.models.models import User
 from app.rate_limit import limiter
 from app.schemas.product_variants import ProductVariantsIn, ProductVariantsOut
+from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
+from app.services.product_variants import has_stock
 
 router = APIRouter(tags=["product-variants"])
 
@@ -62,10 +64,11 @@ def _writable_product(db: Session, user: User, product_id: UUID) -> Product:
 
 @router.put("/products/{product_id}/variants", response_model=ProductVariantsOut)
 @limiter.limit("60/hour")
-def put_product_variants(
+def put_product_variants(  # noqa: PLR0913 — +background, the «לעדכן אותי» email
     request: Request,
     product_id: UUID,
     body: ProductVariantsIn,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -73,6 +76,7 @@ def put_product_variants(
     that row (renamed, repriced, moved); any other row is deleted. Order lines
     that named a deleted variant keep their copied name (SET NULL)."""
     product = _writable_product(db, user, product_id)
+    was_in_stock = has_stock(product)  # «לעדכן אותי»
     # MEH-3022: the per-product cap, a 409 in Hebrew. The schema's own
     # max_length is the looser bound on the request body.
     if body.variants:
@@ -93,4 +97,8 @@ def put_product_variants(
         db.delete(gone)
     db.commit()
     db.refresh(product)
+    # MEH-4000 follow-up: a variant back in stock can bring the product back.
+    jobs = product_restock.take_due(db, product, was_in_stock)
+    if jobs:
+        background.add_task(product_restock.send_back_in_stock, jobs)
     return {"variants": product.variants}

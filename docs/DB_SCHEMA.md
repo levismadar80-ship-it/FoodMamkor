@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-71 tables, 854 columns.
+72 tables, 858 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -74,6 +74,7 @@
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 16 | producers, users |
 | `product_orders` | 31 | producers, product_order_repeats, users |
+| `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
 | `registrations` | 16 | events, experiences |
@@ -1421,6 +1422,23 @@
 - `uq_product_orders_idempotency_key` UNIQUE (idempotency_key) WHERE `idempotency_key IS NOT NULL`
 - `uq_product_orders_open_pickup_code` UNIQUE (producer_id, pickup_code) WHERE `status IN ('confirmed', 'ready')`
 - `uq_product_orders_status_token_hash` UNIQUE (status_token_hash) WHERE `status_token_hash IS NOT NULL`
+
+### `product_restock_requests`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
+| `product_id` | `UUID` | NOT NULL |  | FK → `products.id` ON DELETE CASCADE | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+
+**UNIQUE**
+
+- `uq_product_restock_requests_user_product`: (user_id, product_id)
+
+**Indexes**
+
+- `ix_product_restock_requests_product_id` (product_id)
 
 ### `product_variants`
 

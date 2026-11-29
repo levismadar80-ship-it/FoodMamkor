@@ -261,6 +261,13 @@ erDiagram
         timestamp updated_at
     }
 
+    product_restock_requests {
+        uuid id PK
+        uuid user_id FK "CASCADE"
+        uuid product_id FK "CASCADE; UNIQUE (user_id, product_id)"
+        timestamp created_at "deleted when its one email goes out"
+    }
+
     product_order_repeats {
         uuid id PK
         uuid producer_id FK "CASCADE"
@@ -821,6 +828,8 @@ erDiagram
     product_orders ||--o{ product_order_events : "status log"
     product_order_repeats |o--o{ product_orders : "weekly orders made from it (MEH-3933)"
     producers ||--o{ product_order_repeats : "CASCADE"
+    products ||--o{ product_restock_requests : "«לעדכן אותי», CASCADE (MEH-4000 follow-up)"
+    users ||--o{ product_restock_requests : "CASCADE"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
