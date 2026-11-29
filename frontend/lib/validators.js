@@ -7,13 +7,19 @@
 
 /**
  * Israeli cell phone validator.
- * Accepts: 050-1234567 / 0501234567 / +972501234567
+ * Accepts: 050-1234567 / 0501234567 / +972501234567 / 972501234567 /
+ * (050) 1234567 / 050.123.4567, and a number pasted from WhatsApp or the
+ * contacts app with its hidden direction marks (U+202A … U+202C).
  * Prefixes allowed: 050-058 (5X), 072-079 (7X) — standard cell prefixes.
+ *
+ * MEH-4015: every character except digits and a leading «+» is dropped first,
+ * as the server does (backend/app/utils/phone.py::canonical_il_msisdn).
+ * Stripping only dashes and spaces rejected pasted numbers the server takes.
  */
 export function validateIsraeliPhone(phone) {
   if (!phone) return false;
-  const cleaned = phone.replace(/[-\s]/g, "");
-  return /^(\+972|0)(5[0-9]|7[2-9])\d{7}$/.test(cleaned);
+  const digits = String(phone).replace(/\D/g, "");
+  return /^(972|0)(5[0-9]|7[2-9])\d{7}$/.test(digits);
 }
 
 /**
