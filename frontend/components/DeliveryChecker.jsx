@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CheckCircle, Crosshair, XCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
@@ -43,7 +43,9 @@ import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppU
  */
 
 // MEH-1536: exact-city matching only — trimmed + case-insensitive. NO fuzzy
-// matching, no geolocation, no region fallback (over-engineering guard).
+// matching, no region fallback (over-engineering guard). Geolocation is the
+// one exception, and only to FILL the field (MEH-4017, «המיקום שלי»); the
+// match is still exact.
 //
 // MEH-2797 folds ONE more thing in, and only one: a known alias of a city
 // («בנימינה» → «בנימינה-גבעת עדה») now compares equal to its official name.
@@ -157,10 +159,15 @@ export default function DeliveryChecker({
   const geoAvailable = useCanLocate();
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState("");
+  // Each locate and each edit bumps this; a location answer that arrives after
+  // the visitor typed or picked a city (or after unmount) is dropped.
+  const requestRef = useRef(0);
   const locateMe = async () => {
+    const request = ++requestRef.current;
     setGeoError("");
     setLocating(true);
     const found = await locateCity();
+    if (request !== requestRef.current) return;
     setLocating(false);
     if ("city" in found) {
       setCity(found.city);
@@ -195,10 +202,16 @@ export default function DeliveryChecker({
           id="delivery-checker-city"
           value={city}
           onChange={(next) => {
+            requestRef.current += 1;
+            setLocating(false);
+            setGeoError("");
             setCity(next);
             setChecked("");
           }}
-          onSubmit={setChecked}
+          onSubmit={(picked) => {
+            setGeoError("");
+            setChecked(picked);
+          }}
           label={t("checker.label")}
           labelVisible
           pill

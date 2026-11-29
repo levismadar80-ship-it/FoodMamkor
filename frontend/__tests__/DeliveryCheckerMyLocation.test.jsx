@@ -78,6 +78,47 @@ describe("DeliveryChecker «המיקום שלי» (MEH-4017)", () => {
     expect(result()).toHaveAttribute("data-result", "none");
   });
 
+  it("shows «בחיפוש…» while locating", async () => {
+    stubGeo(() => {}); // never answers
+    renderChecker();
+    fireEvent.click(button());
+    expect(await screen.findByText(L.geo_loading)).toBeInTheDocument();
+  });
+
+  it("a city typed after a located one replaces it", async () => {
+    stubGeo((ok) => granted(ok));
+    nominatim({ city: "חיפה" });
+    renderChecker();
+    fireEvent.click(button());
+    await waitFor(() => expect(result()).toHaveTextContent("כן, מגיעים לחיפה"));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "עכו" } });
+    expect(screen.getByRole("combobox")).toHaveValue("עכו");
+    expect(result()).toHaveAttribute("data-result", "none");
+  });
+
+  it("a location answer that arrives after the visitor typed is dropped", async () => {
+    let answer;
+    stubGeo((ok) => { answer = ok; });
+    nominatim({ city: "חיפה" });
+    renderChecker();
+    fireEvent.click(button());
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "עכו" } });
+    answer({ coords: { latitude: 32.8191, longitude: 34.9983 } });
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByRole("combobox")).toHaveValue("עכו");
+    expect(result()).toHaveAttribute("data-result", "none");
+  });
+
+  it("a typed city clears an earlier location error", async () => {
+    stubGeo((_ok, fail) => fail({ code: 1 }));
+    renderChecker();
+    fireEvent.click(button());
+    expect(await screen.findByText(L.geo_denied)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "עכו" } });
+    expect(screen.queryByText(L.geo_denied)).toBeNull();
+  });
+
   it("no geolocation in the browser: no button", () => {
     stubGeo(null);
     renderChecker();
