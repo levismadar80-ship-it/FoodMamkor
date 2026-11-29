@@ -7663,6 +7663,8 @@ export const FillMyFormProducersMeAiFillFormPostResponse = /*#__PURE__*/ zod.obj
  * Returns:
  *   - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}
  *   - share_visits (MEH-3331): visits through a link the owner shared, same shape
+ *   - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four
+ *     headline metrics — the same length immediately before each window
  *   - follower_count + new_followers_this_week
  *   - average_rating + total_reviews (from the producers.avg_rating aggregate)
  *   - views_by_day: 30-entry zero-filled daily series for the line chart

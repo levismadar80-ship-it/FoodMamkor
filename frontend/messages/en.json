@@ -6385,7 +6385,15 @@
         "label": "Period",
         "last_7d": "7 days",
         "last_30d": "30 days",
-        "total": "All time"
+        "total": "All time",
+        "compare": {
+          "up": "+{percent}% vs {span}",
+          "down": "−{percent}% vs {span}",
+          "same": "No change vs {span}",
+          "from_zero": "vs 0 in {span}",
+          "span_last_7d": "the previous 7 days",
+          "span_last_30d": "the previous 30 days"
+        }
       },
       "coverage_cta": {
         "label": "Let people outside my delivery area contact me",
