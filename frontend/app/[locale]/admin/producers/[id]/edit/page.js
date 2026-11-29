@@ -32,6 +32,7 @@ import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
 import AdminVerifiedPanel from "@/components/admin/AdminVerifiedPanel"; // MEH-3524
 import AdminAlcoholPanel from "@/components/admin/AdminAlcoholPanel"; // MEH-3524
+import AdminOrdersOnBehalfPanel from "@/components/admin/AdminOrdersOnBehalfPanel"; // MEH-4022
 import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-3081
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
@@ -252,6 +253,8 @@ export default function EditProducerPage() {
       />
       {/* MEH-3524: the alcohol mark; renders nothing while ordering is off. */}
       <AdminAlcoholPanel key={`alcohol-${id}`} producerId={String(id)} />
+      {/* MEH-4022: site orders on the business's behalf, with the owner's consent. */}
+      <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
       {/* MEH-2312: catalog import from the business's existing store → drafts
           the admin approves. Any status: Sandra's page is approved and live. */}
       <AdminProductImport

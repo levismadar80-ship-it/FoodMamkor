@@ -2405,6 +2405,22 @@
         "year": "Founded: the description names a year, and «Year founded» is empty.",
         "vegan": "Vegan: the description mentions vegan, and «Is everything the business sells vegan?» is «Unknown».",
         "experience": "Experiences: the description mentions a workshop, picking or a tour. If they are not yet listed as an experience or event in the sections below, add them."
+      },
+      "orders_on_behalf": {
+        "title": "Site orders on the business's behalf",
+        "intro": "Turn on site orders here on the business's behalf, after the owner agreed. Orders go to her, and she can change everything from her dashboard.",
+        "from": "From",
+        "to": "Until",
+        "open_priced": "Open every product that has a price for ordering ({count})",
+        "unpriced_note": "Products without a price won't open for ordering ({count})",
+        "consent_label": "The business owner agreed to turn orders on on her behalf",
+        "consent_required": "Tick that the owner agreed before turning orders on",
+        "turn_on": "Turn orders on",
+        "turn_off": "Turn orders off",
+        "save_changes": "Save changes",
+        "status_on": "Orders are on",
+        "status_off": "Orders are off",
+        "load_error": "We couldn't load the settings. Refresh the page."
       }
     },
     "users": {

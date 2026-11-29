@@ -51,14 +51,14 @@ NEEDS_BUSINESS_ID_DETAIL = (
 )
 
 
-def _business(db: Session, producer_id: UUID) -> None:
+def _require_business(db: Session, producer_id: UUID) -> None:
     if not db.query(Producer.id).filter(Producer.id == producer_id).first():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
         )
 
 
-def _products(db: Session, producer_id: UUID) -> list[Product]:
+def _owned_products(db: Session, producer_id: UUID) -> list[Product]:
     # MEH-2312: a draft is not the business's product yet.
     return (
         db.query(Product)
@@ -69,7 +69,7 @@ def _products(db: Session, producer_id: UUID) -> list[Product]:
 
 def _state(db: Session, producer_id: UUID) -> dict[str, Any]:
     row = _settings_row(db, producer_id)
-    products = _products(db, producer_id)
+    products = _owned_products(db, producer_id)
     priced = [p for p in products if p.price_min is not None]
     return {
         "enabled": bool(row is not None and row.enabled),
@@ -94,7 +94,7 @@ def get_orders_on_behalf(
     db: Session = Depends(get_db),
 ) -> Any:
     """What the admin panel reads before it writes. Read only, creates no row."""
-    _business(db, producer_id)
+    _require_business(db, producer_id)
     return _state(db, producer_id)
 
 
@@ -113,7 +113,7 @@ def put_orders_on_behalf(
 ) -> Any:
     """Switch the business's site orders on or off for it, in one commit:
     a refusal (no business number) writes nothing at all."""
-    _business(db, producer_id)
+    _require_business(db, producer_id)
     current = _settings_row(db, producer_id)
     if body.enabled and not (current is not None and current.business_id_number):
         raise HTTPException(
@@ -123,7 +123,7 @@ def put_orders_on_behalf(
         replace_week(db, producer_id, body.week)
     opened = 0
     if body.open_priced_products:
-        for product in _products(db, producer_id):
+        for product in _owned_products(db, producer_id):
             if product.price_min is not None and not product.is_orderable:
                 product.is_orderable = True  # type: ignore[assignment]
                 opened += 1

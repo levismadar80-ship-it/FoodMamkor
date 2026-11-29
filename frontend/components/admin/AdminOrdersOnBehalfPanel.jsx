@@ -1,0 +1,200 @@
+// @ts-check
+"use client";
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ShoppingBag } from "@phosphor-icons/react";
+import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
+import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import WeekdayChips from "@/components/ui/WeekdayChips";
+import { daysOf, maskOf } from "@/lib/product-weekdays";
+import { pickupRange, weekWithPickup } from "@/lib/orders-on-behalf";
+import {
+  GetOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfGetResponse as StateSchema,
+  PutOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfPutResponse as SavedSchema,
+} from "@/lib/generated/api.zod";
+
+/**
+ * Module:   AdminOrdersOnBehalfPanel
+ * Purpose:  «הזמנות מהאתר בשם בית העסק» on the admin edit page: after the
+ *           owner agreed, the admin turns site orders on (or off) for her, with
+ *           the pickup days and hours and every priced product opened, in one
+ *           save. The consent box is required on every save.
+ * Touches:  GET/PUT /admin/producers/{id}/orders-on-behalf
+ *           (backend/app/routers/admin_order_on_behalf.py).
+ * Does NOT: set the business number, lead time or any other setting — the
+ *           owner's tab (OrderSettingsCard.jsx) owns those; or change a
+ *           delivery window (lib/orders-on-behalf.js carries them over). Renders
+ *           nothing while site ordering is off (the routes answer 404).
+ * Related:  AdminAlcoholPanel.jsx (the sibling panel, same load/hide shape),
+ *           EventForm.jsx (the MEH-3873 consent box).
+ * History:  MEH-4022 (creation — Irit Avivi, 29/11).
+ */
+
+const PATH = (/** @type {string} */ id) => `/admin/producers/${id}/orders-on-behalf`;
+const NOT_FOUND = 404;
+
+/** @typedef {import("@/lib/orders-on-behalf").PickupRange} PickupRange */
+
+/** @param {string} producerId */
+function useOrdersOnBehalf(producerId) {
+  const [state, setState] = useState(/** @type {any} */ (null));
+  const [hidden, setHidden] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.get(PATH(producerId))
+      .then((r) => {
+        if (!live) return;
+        const parsed = StateSchema.safeParse(r.data); // rule 19
+        if (parsed.success) setState(parsed.data);
+        else setLoadFailed(true);
+      })
+      .catch((err) => {
+        if (!live) return;
+        if (err?.response?.status === NOT_FOUND) setHidden(true);
+        else setLoadFailed(true);
+      });
+    return () => { live = false; };
+  }, [producerId]);
+  return { state, setState, hidden, loadFailed };
+}
+
+/** @param {{ range: PickupRange, onChange: (r: PickupRange) => void }} props */
+function PickupFields({ range, onChange }) {
+  const t = useTranslations("admin.producers.orders_on_behalf");
+  const tLocations = useTranslations("settings.locations.form");
+  return (
+    <div className="space-y-3">
+      <p id="orders-on-behalf-days" className="text-sm font-medium">{tLocations("pickup_days_label")}</p>
+      <WeekdayChips
+        labelledBy="orders-on-behalf-days"
+        value={maskOf(range.days)}
+        onChange={(mask) => onChange({ ...range, days: daysOf(mask) })}
+        testIdPrefix="orders-on-behalf-day"
+      />
+      <div className="flex flex-wrap gap-4">
+        <TimeOfDaySelect label={t("from")} value={range.from} onChange={(from) => onChange({ ...range, from })} testId="orders-on-behalf-from" />
+        <TimeOfDaySelect label={t("to")} value={range.to} onChange={(to) => onChange({ ...range, to })} testId="orders-on-behalf-to" />
+      </div>
+    </div>
+  );
+}
+
+/** @param {{ state: any, openPriced: boolean, onOpenPriced: (v: boolean) => void }} props */
+function ProductsLine({ state, openPriced, onOpenPriced }) {
+  const t = useTranslations("admin.producers.orders_on_behalf");
+  return (
+    <div className="space-y-2">
+      {state.priced_products > 0 && (
+        <Checkbox checked={openPriced} onChange={(e) => onOpenPriced(e.target.checked)} data-testid="orders-on-behalf-open-priced">
+          {t("open_priced", { count: state.priced_products })}
+        </Checkbox>
+      )}
+      {state.unpriced_products > 0 && (
+        <p className="text-sm text-muted" data-testid="orders-on-behalf-unpriced">{t("unpriced_note", { count: state.unpriced_products })}</p>
+      )}
+    </div>
+  );
+}
+
+/** @param {{ checked: boolean, missing: boolean, onChange: (v: boolean) => void }} props */
+function ConsentBox({ checked, missing, onChange }) {
+  const t = useTranslations("admin.producers.orders_on_behalf");
+  return (
+    <div>
+      <Checkbox
+        id="orders-on-behalf-consent"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={missing ? "orders-on-behalf-consent-error" : undefined}
+        data-testid="orders-on-behalf-consent"
+      >
+        {t("consent_label")}
+      </Checkbox>
+      {missing && <span id="orders-on-behalf-consent-error" className="text-xs text-error mt-1 block">{t("consent_required")}</span>}
+    </div>
+  );
+}
+
+/**
+ * The PUT body. Turning off sends no week, so the saved one stays.
+ * @param {boolean} enabled @param {{ state: any, range: PickupRange, openPriced: boolean }} form
+ */
+function bodyOf(enabled, { state, range, openPriced }) {
+  if (!enabled) return { enabled, owner_consent: true };
+  return { enabled, owner_consent: true, week: { windows: weekWithPickup(state.windows, range) }, open_priced_products: openPriced };
+}
+
+/** @param {{ producerId: string, state: any, onSaved: (s: any) => void }} props */
+function OrdersForm({ producerId, state, onSaved }) {
+  const t = useTranslations("admin.producers.orders_on_behalf");
+  const tShared = useTranslations("admin.producers.alcohol"); // «נשמר» / save error, one copy
+  const [range, setRange] = useState(() => pickupRange(state.windows));
+  const [openPriced, setOpenPriced] = useState(true);
+  const [consent, setConsent] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(/** @type {{ tone: string, text: string } | null} */ (null));
+  const save = async (/** @type {boolean} */ enabled) => {
+    if (!consent) return setMissing(true);
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await api.put(PATH(producerId), bodyOf(enabled, { state, range, openPriced }));
+      const parsed = SavedSchema.safeParse(r.data); // rule 19
+      if (!parsed.success) throw new Error("unexpected response");
+      onSaved(parsed.data);
+      setConsent(false);
+      setMsg({ tone: "success", text: tShared("saved") });
+    } catch (err) {
+      setMsg({ tone: "error", text: detailToMessage(err?.response?.data?.detail) || tShared("error") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const onConsent = (/** @type {boolean} */ v) => { setConsent(v); setMissing(false); };
+  return (
+    <div className="space-y-4">
+      <PickupFields range={range} onChange={setRange} />
+      <ProductsLine state={state} openPriced={openPriced} onOpenPriced={setOpenPriced} />
+      <ConsentBox checked={consent} missing={missing} onChange={onConsent} />
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={() => save(true)} loading={busy} disabled={range.days.length === 0} data-testid="orders-on-behalf-on">
+          {state.enabled ? t("save_changes") : t("turn_on")}
+        </Button>
+        {state.enabled && (
+          <Button variant="outlined" onClick={() => save(false)} loading={busy} data-testid="orders-on-behalf-off">{t("turn_off")}</Button>
+        )}
+      </div>
+      {msg && <InlineMessage tone={msg.tone === "success" ? "success" : undefined} data-testid="orders-on-behalf-message">{msg.text}</InlineMessage>}
+    </div>
+  );
+}
+
+/** @param {{ producerId: string }} props */
+export default function AdminOrdersOnBehalfPanel({ producerId }) {
+  const t = useTranslations("admin.producers.orders_on_behalf");
+  const { state, setState, hidden, loadFailed } = useOrdersOnBehalf(producerId);
+  if (hidden) return null;
+  return (
+    <section data-testid="orders-on-behalf-panel" className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl">
+      <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
+        <ShoppingBag size={20} aria-hidden="true" /> {t("title")}
+      </Heading>
+      <p className="text-sm text-muted mb-4">{t("intro")}</p>
+      {loadFailed && <InlineMessage data-testid="orders-on-behalf-load-error">{t("load_error")}</InlineMessage>}
+      {state && (
+        <>
+          <p className="text-sm font-medium mb-4" data-testid="orders-on-behalf-status">{state.enabled ? t("status_on") : t("status_off")}</p>
+          <OrdersForm producerId={producerId} state={state} onSaved={setState} />
+        </>
+      )}
+    </section>
+  );
+}
