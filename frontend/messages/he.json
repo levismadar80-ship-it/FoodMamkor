@@ -1052,7 +1052,6 @@
         "pickup": "איסוף עצמי",
         "delivery": "משלוח",
         "when": "מתי?",
-        "more_slots": "מועדים נוספים",
         "slot": "{day}, {from}–{until}",
         "slot_time": "{from}–{until}",
         "no_slots": "אין כרגע מועדים פנויים. אפשר לשאול את בית העסק בוואטסאפ.",
@@ -1092,7 +1091,12 @@
         "preview_send": "שליחה לא זמינה בתצוגה מקדימה",
         "seller_line_no_number": "המוכר: {name} · מס׳ עוסק / ת״ז: עוד לא הוזן{city, select, none {} other { · {city}}}. מהמקור לא המוכרת ולא צד לעסקה.",
         "stock_sold_out": "«{name}» אזל לימים הקרובים. אפשר להסיר אותו מההזמנה ולהזמין את השאר.",
-        "stock_short": "אין יום פנוי עם מספיק «{name}». אפשר להזמין עד {count, plural, one {אחד} two {#} other {#}} ליום."
+        "stock_short": "אין יום פנוי עם מספיק «{name}». אפשר להזמין עד {count, plural, one {אחד} two {#} other {#}} ליום.",
+        "day": "באיזה יום?",
+        "time": "באיזו שעה?",
+        "more_days": "ימים נוספים",
+        "other_time": "צריכים שעה אחרת?",
+        "other_time_note": "אשמח לתאם שעה אחרת: "
       }
     },
     "card": {

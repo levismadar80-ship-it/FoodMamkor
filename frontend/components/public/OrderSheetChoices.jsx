@@ -3,8 +3,8 @@
 /**
  * Module:   OrderSheetChoices
  * Purpose:  The tap-to-pick parts of the order sheet: pickup or delivery as
- *           two buttons, the time slots as buttons (four shown, «מועדים
- *           נוספים» for the rest), and the note behind «+ הוספת הערה».
+ *           two buttons, the shared pill radiogroup (the slots use it from
+ *           OrderSheetSlots.jsx), and the note behind «+ הוספת הערה».
  *           Wolt shows delivery/pickup as a switch and times as a list, not a
  *           dropdown (MEH-3658 research).
  * Does NOT: decide which ways or slots exist (lib/order-sheet.js) or hold the
@@ -14,20 +14,20 @@
  * History:  MEH-3658 (creation; replaced two Selects and an always-open note;
  *           review: arrow keys, focus after a reveal, aria-required)
  *           MEH-4004 the slots grouped under their day
+ *           MEH-4010 the slots moved to OrderSheetSlots.jsx (day, then time);
+ *           the note opens from outside too («צריכים שעה אחרת?»)
  */
 
 import { useEffect, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import Textarea from "@/components/ui/Textarea";
-import { dayLabel, rangeEnds } from "@/lib/product-orders";
 
 // REUSES: components/public/ProductGroupChips.jsx:18 — the pill look.
 const PILL =
   "inline-flex items-center justify-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
 const ON = "bg-primary text-white border-primary";
 const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
-const SLOTS_SHOWN = 4;
 
 const NEXT_KEYS = { ArrowDown: 1, ArrowUp: -1 };
 
@@ -70,7 +70,7 @@ function runs(options) {
  * one radiogroup, so the arrow keys still walk every option.
  * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number }} props
  */
-function PillChoice({ label, value, options, onChange, testId, hideLabel = false, required = false, focusAt = -1 }) {
+export function PillChoice({ label, value, options, onChange, testId, hideLabel = false, required = false, focusAt = -1 }) {
   const group = useRef(/** @type {HTMLDivElement | null} */ (null));
   const stop = Math.max(0, options.findIndex((option) => option.value === value));
   useEffect(() => {
@@ -138,44 +138,23 @@ export function WayChoice({ ways, value, onChange }) {
   );
 }
 
-/** @param {{ slots: { start: string, end: string }[], value: string, onChange: (v: string) => void }} props */
-export function SlotChoice({ slots, value, onChange }) {
-  const t = useTranslations("producer.detail.order_sheet");
-  const locale = useLocale();
-  const [all, setAll] = useState(false);
-  // The picked slot stays visible even when it sits past the first four.
-  const pickedAt = slots.findIndex((slot) => slot.start === value);
-  const shown = all || slots.length <= SLOTS_SHOWN || pickedAt >= SLOTS_SHOWN ? slots : slots.slice(0, SLOTS_SHOWN);
-  return (
-    <div>
-      <PillChoice
-        label={t("when")}
-        value={value}
-        options={shown.map((slot) => {
-          // MEH-4004: the day once, above its times; the full «day, from–until» stays the button's name.
-          const day = dayLabel(slot.start, locale);
-          const ends = rangeEnds(slot.start, slot.end);
-          return { value: slot.start, group: day, label: t("slot_time", ends), ariaLabel: t("slot", { day, ...ends }) };
-        })}
-        onChange={onChange}
-        testId="order-sheet-slot"
-        required
-        focusAt={all && slots.length > SLOTS_SHOWN ? SLOTS_SHOWN : -1}
-      />
-      {shown.length < slots.length && (
-        <button type="button" onClick={() => setAll(true)} className="mt-2 text-sm text-primary underline focus-ring" data-testid="order-sheet-more-slots">
-          {t("more_slots")}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** @param {{ value: string, onChange: (v: string) => void }} props */
-export function NoteField({ value, onChange }) {
+/**
+ * @param {{ value: string, onChange: (v: string) => void, ask?: number }} props
+ *   ask: bumped by «צריכים שעה אחרת?» (MEH-4010), which fills an opener: the
+ *   note opens and takes focus with the caret after the opener.
+ */
+export function NoteField({ value, onChange, ask = 0 }) {
   const t = useTranslations("producer.detail.order_sheet");
   const [open, setOpen] = useState(Boolean(value));
-  if (!open) {
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const shown = open || ask > 0;
+  useEffect(() => {
+    if (!ask) return;
+    const field = /** @type {HTMLTextAreaElement | null | undefined} */ (box.current?.querySelector("textarea"));
+    field?.focus();
+    field?.setSelectionRange(field.value.length, field.value.length);
+  }, [ask]);
+  if (!shown) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
         {t("add_note")}
@@ -183,6 +162,8 @@ export function NoteField({ value, onChange }) {
     );
   }
   return (
-    <Textarea autoFocus={!value} label={t("note")} value={value} onChange={(event) => onChange(event.target.value)} maxLength={500} rows={2} data-testid="order-sheet-note" />
+    <div ref={box}>
+      <Textarea autoFocus={!value} label={t("note")} value={value} onChange={(event) => onChange(event.target.value)} maxLength={500} rows={2} data-testid="order-sheet-note" />
+    </div>
   );
 }
