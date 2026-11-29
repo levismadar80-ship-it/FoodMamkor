@@ -330,6 +330,10 @@ export function producer(
     // MEH-2767: `grass_fed` reached home and is count-gated like the diet
     // axes, so every row declares it; censused in beforeAll.
     grass_fed: true,
+    // MEH-4000: `site_orders` («הזמנה במהמקור») is promoted and shows once one
+    // loaded business takes orders on the site (gateMin 1), so every row takes
+    // them and the promoted row and the sheet carry it.
+    takes_site_orders: true,
     // MEH-2131: `open_for_orders_now` is the OTHER runtime-gated axis — the sheet
     // withholds it below OPEN_NOW_CHIP_MIN (5) declared windows, and again when
     // no business is open at the current clock. An all-week 00:00-23:59 window on
