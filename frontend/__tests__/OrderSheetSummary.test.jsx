@@ -48,7 +48,8 @@ function renderSheet({ menu = MENU, producer = { id: PRODUCER, name: "מאפיי
   );
 }
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
-const hint = () => screen.queryByTestId("order-sheet-send-hint")?.textContent ?? null;
+// Every line the hint region can hold — the city line has a test id of its own.
+const hint = () => screen.getByTestId("order-sheet-send-hint-region").textContent || null;
 
 describe("OrderSheet summary (MEH-4004)", () => {
   beforeEach(() => {
@@ -88,6 +89,31 @@ describe("OrderSheet summary (MEH-4004)", () => {
   it("no times at all: the «no times» message explains it, no hint under the button", () => {
     renderSheet({ menu: { ...MENU, slots: [] } });
     expect(screen.getByText(t.no_slots)).toBeTruthy();
+    expect(hint()).toBeNull();
+  });
+
+  it("delivery with no city: the time first, then the city", () => {
+    vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
+    renderSheet({ menu: { ...MENU, slots: [FRI_10, DELIVERY, { ...DELIVERY, start: "2026-11-22T08:00:00Z", end: "2026-11-22T09:00:00Z" }] } });
+    pick("order-sheet-fulfilment", "delivery");
+    expect(hint()).toBe(t.pick_slot);
+    pick("order-sheet-slot", DELIVERY.start);
+    expect(hint()).toBe(t.needs_city);
+    expect(screen.getByTestId("order-sheet-needs-city")).toBeTruthy();
+  });
+
+  it("a quote error explains itself: no hint under the button", async () => {
+    vi.mocked(api.post).mockRejectedValue({ response: { status: 422, data: { detail: "אין משלוח לעיר הזאת" } } });
+    renderSheet();
+    pick("order-sheet-slot", FRI_10.start);
+    expect(await screen.findByText("אין משלוח לעיר הזאת")).toBeTruthy();
+    expect(hint()).toBeNull();
+  });
+
+  it("a day conflict explains itself: no hint under the button", () => {
+    // Made on Sundays only; the menu has Friday and Saturday, so no time is left either.
+    renderSheet({ menu: { ...MENU, products: [{ ...MENU.products[0], available_weekdays: 1 }] } });
+    expect(screen.getByTestId("order-sheet-day-conflict")).toBeTruthy();
     expect(hint()).toBeNull();
   });
 

@@ -28,7 +28,9 @@ export function OrderTotals({ quote, delivery }) {
   if (!quote || !delivery) return null;
   const upTo = quote.has_estimate;
   return (
-    <dl className="mt-4 space-y-1 text-sm" role="status" data-testid="order-sheet-totals">
+    // The live region wraps the list: a role on the <dl> itself would drop its term/value pairing.
+    <div role="status" className="mt-4">
+    <dl className="space-y-1 text-sm" data-testid="order-sheet-totals">
       <div className="flex justify-between gap-3 text-fg-muted">
         <dt>{t("subtotal_label")}</dt>
         <dd data-testid="order-sheet-subtotal">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot) })}</dd>
@@ -44,6 +46,7 @@ export function OrderTotals({ quote, delivery }) {
         <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>
       </div>
     </dl>
+    </div>
   );
 }
 
@@ -73,12 +76,17 @@ export function OrderByLine({ slot, leadHours }) {
  */
 export function SendHint({ explained, slot, quote, needsCity }) {
   const t = useTranslations("producer.detail.order_sheet");
-  if (explained) return null;
-  const key = !slot ? "pick_slot" : needsCity ? "needs_city" : !quote ? "quote_pending" : null;
-  if (!key) return null;
+  // The order she meets them in the form: the time first, then the city.
+  const key = explained ? null : !slot ? "pick_slot" : needsCity ? "needs_city" : !quote ? "quote_pending" : null;
+  // The live region is always there and only its text changes: a region
+  // mounted already filled is often not announced.
   return (
-    <p className="mt-2 text-sm text-fg-muted" data-testid={key === "needs_city" ? "order-sheet-needs-city" : "order-sheet-send-hint"} aria-live="polite">
-      {t(key)}
-    </p>
+    <div aria-live="polite" data-testid="order-sheet-send-hint-region">
+      {key && (
+        <p className="mt-2 text-sm text-fg-muted" data-testid={key === "needs_city" ? "order-sheet-needs-city" : "order-sheet-send-hint"}>
+          {t(key)}
+        </p>
+      )}
+    </div>
   );
 }
