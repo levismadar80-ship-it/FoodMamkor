@@ -133,6 +133,10 @@ def put_orders_on_behalf(
     # MEH-3306 keeps only bools/ints/codes: who and when are the row itself.
     admin_audit.note(
         admin,
-        after={"owner_consent": True, "enabled": body.enabled, "opened_products": opened},
+        after={
+            "owner_consent": True,
+            "enabled": body.enabled,
+            "opened_products": opened,
+        },
     )
     return _state(db, producer_id)
