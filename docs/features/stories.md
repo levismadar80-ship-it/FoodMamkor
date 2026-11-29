@@ -1,0 +1,24 @@
+# סיפורים
+
+**מה הם עושים.** סיפור ארוך על בית עסק אמיתי אחד, בכתובת `/stories/<slug>`, שנגמר בכרטיס של בית העסק ובלינק לדף שלו (MEH-3994). כשחג פעיל ויש סיפור מפורסם שקשור אליו, כרטיס הסיפור מופיע גם בדף הבית. בלי תאריך ובלי זמן קריאה: הסיפורים לא גיליונות (BRAND.md §3).
+
+**Routes**
+* `frontend/app/[locale]/stories/[slug]/` — רק סיפורים מפורסמים נבנים; כל slug אחר מחזיר 404 (`dynamicParams = false`).
+* אין עדיין דף אינדקס לסיפורים, ואין קישור בתפריט.
+
+**קבצים מרכזיים**
+* `frontend/lib/stories.js` — הרישום: איזה סיפור קיים, איפה הקופי שלו (`stories.items.<slug>` בקבצי ההודעות), על איזה בית עסק הוא, לאיזה חג הוא שייך, והאם הוא מפורסם.
+* `frontend/app/[locale]/home/HomeHolidayStory.jsx` — הכרטיס בדף הבית.
+* `frontend/lib/use-active-holiday.js` — איזה חג פעיל: הדריסה של האדמין ב-`/holiday-mode`, ואחרת התאריך.
+* `frontend/components/GuideArticle.jsx` — `GuideBlocks`, מנוע גוף הטקסט המשותף למדריכים ולסיפורים; המבנה נבנה ב-`frontend/lib/guide-blocks.js`.
+
+**איך מוסיפים סיפור.** רשומה ב-`frontend/lib/stories.js` (slug, ‏namespace, ‏`producerSlug`, ‏`holidayKey`, ‏`coverImage` מ-Cloudinary, ‏`structure`), והקופי תחת אותו namespace בעברית ובאנגלית: `eyebrow`, ‏`title`, ‏`preview`, ‏`cover_alt`, ‏`producer_name`, ‏`body.b0`… הקופי מאושר מילה במילה לפני שהוא נכנס (כלל 22), וכל משפט בו נכון.
+
+**Flags.** אין. סיפור עולה ויורד עם `published` ברישום.
+
+**טסטים**
+* `frontend/__tests__/stories.test.js` — הרישום: רק מפורסם נגיש, לפי slug ולפי חג.
+* `frontend/__tests__/HomeHolidayStory.test.jsx` — הכרטיס: מופיע רק כשיש סיפור מפורסם לחג הפעיל.
+* `frontend/__tests__/useActiveHoliday.test.jsx` — הדריסה של האדמין מול התאריך.
+
+**מזהי רישום שזה מכסה.** אין (זה לא כלי של בית העסק).

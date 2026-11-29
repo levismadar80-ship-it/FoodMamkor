@@ -5016,6 +5016,9 @@
       }
     }
   },
+  "stories": {
+    "read_more": "Read the story"
+  },
   "guides": {
     "index": {
       "meta_title": "Guides for businesses",

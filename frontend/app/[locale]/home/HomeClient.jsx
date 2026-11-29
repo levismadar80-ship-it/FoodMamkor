@@ -18,6 +18,7 @@ import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalNow from "@/app/[locale]/home/HomeSeasonalNow";
+import HomeHolidayStory from "@/app/[locale]/home/HomeHolidayStory";
 import { useTranslations } from "next-intl";
 import { useHomePage } from "@/lib/use-home-page";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
@@ -321,6 +322,10 @@ export default function HomeClient({
           editorial content — after the single "meet a producer" pick and before
           the explanatory blocks — rather than above the producer grid, which is
           the browse path. Self-hides below 3 businesses (ADDENDUM-4). */}
+      {/* MEH-3994: while a holiday is up and a published story is tied to it,
+          one story card (lib/stories.js). No story → renders nothing. */}
+      <HomeHolidayStory />
+
       <HomeSeasonalNow producers={initialInSeason} />
 
       {/* MEH-2441 (Sapir 27/10): "איך זה עובד" and the comparison teaser left

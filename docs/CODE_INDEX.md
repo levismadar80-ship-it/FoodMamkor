@@ -604,6 +604,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `special-hours.js` | Convert between the backend 'producers.special_hours' JSONB shape ({"YYYY-MM-DD": {ranges: [{open, close}], note?}}) and the date-row editor model the … |
 | `ssr-entity-fetch.js` | The server-side fetch at the top of the four detail pages (producer, event, experience, group-buy): one request, one three-way answer, one way of reporting it. |
 | `staff.js` | The order-staff calls (MEH-3526): the owner lists, invites and removes; the invited person accepts. |
+| `stories.js` | The registry of «סיפורים» (MEH-3994): one long-form story per real business, shown at /stories/<slug>, and — when its holiday is up — as a card on the home … |
 | `stream-settled.js` | Run a mount-time state update only once no streamed part of the page is still waiting to be revealed, so the update cannot make React throw the server HTML … |
 | `submission-gate.js` | Answer "may this business be sent for review, and if not, what is missing?" on the CLIENT, so the dashboard can disable the "שליחה לבדיקה" CTA and name the … |
 | `time-format.js` | The single owner of how a time-of-day is SHOWN to a reader — "09:00" becomes "9:00". … |
@@ -611,6 +612,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `toast.js` | Minimal toast store — module-level pub/sub, no context provider needed. |
 | `upload-limits.js` | MEH-3399: upload size cap, in its own module so tests that mock "@/lib/api" (default export only) still get the real number. … |
 | `use-account-prefill.js` | Fill a public form's empty contact fields from the signed-in visitor's own account (MEH-3112, Sapir 14/11 option א: prefilled, still editable — the Luma / … |
+| `use-active-holiday.js` | Which holiday the home page is in, for the client sections that follow it (the holiday shelf, the story card): the admin override from /holiday-mode when it … |
 | `use-admin-action.js` | useAdminAction — double-submit protection for admin fire-and-reload handlers (UIS Pattern A, MEH-228). |
 | `use-api.js` | The one way a client component reads from the backend (MEH-3536). A thin layer over SWR: every read goes through lib/api.js (axios, so the auth header, the … |
 | `use-badge-copy.js` | useBadgeCopy — the one reader of a badge's words (MEH-2740, MEH-1687 phase 7b). |
@@ -1059,6 +1061,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/home/HomeCategoryGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeClient.jsx` | — אין כותרת — |
 | `[locale]/home/HomeHero.jsx` | — אין כותרת — |
+| `[locale]/home/HomeHolidayStory.jsx` | The home page's story card (MEH-3994): while a holiday is up and a published story is tied to it, one editorial card — cover, eyebrow, serif heading, one-line … |
 | `[locale]/home/HomeProducersGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeSeasonalNow.jsx` | The "עכשיו בעונה" homepage module — an editorially curated strip of businesses whose seasonal mark has not expired. … |
 | `[locale]/home/HomeStaticBlocks.jsx` | — אין כותרת — |

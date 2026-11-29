@@ -1,0 +1,64 @@
+// @ts-check
+/**
+ * Module:   stories
+ * Purpose:  The registry of «סיפורים» (MEH-3994): one long-form story per real
+ *           business, shown at /stories/<slug>, and — when its holiday is up —
+ *           as a card on the home page. The copy lives in messages under the
+ *           story's namespace; this file holds only which story exists, where
+ *           its copy is, which business it ends on, and whether it is live.
+ * Touches:  nothing (static data).
+ * Does NOT: hold copy (messages/he.json + en.json, `stories.items.<slug>`),
+ *           render (app/[locale]/stories/[slug]/page.js,
+ *           app/[locale]/home/HomeHolidayStory.jsx).
+ * Related:  lib/guide-blocks.js (the block outline format, shared with the
+ *           business guides), lib/holidays.js (holiday keys).
+ * History:  MEH-3994 (creation). The first story (a press, for חנוכה) is added
+ *           here, published, once Sapir's interview copy is approved.
+ */
+
+/**
+ * @typedef {import("@/lib/guide-blocks").GuideBlockSpec} GuideBlockSpec
+ * @typedef {{
+ *   slug: string,
+ *   namespace: string,
+ *   producerSlug: string,
+ *   holidayKey?: string,
+ *   coverImage: string,
+ *   published: boolean,
+ *   structure: GuideBlockSpec[],
+ * }} Story
+ */
+
+/**
+ * Every story. A story is live only with `published: true`; until then its
+ * route 404s and no home card points at it.
+ * @type {Story[]}
+ */
+export const STORIES = [];
+
+/** @param {Story[]} [list] */
+export function publishedStories(list = STORIES) {
+  return list.filter((s) => s.published === true);
+}
+
+/**
+ * @param {string} slug
+ * @param {Story[]} [list]
+ */
+export function storyBySlug(slug, list = STORIES) {
+  return publishedStories(list).find((s) => s.slug === slug) || null;
+}
+
+/**
+ * The live story tied to a holiday, if any (the newest wins: last in the list).
+ * @param {string | null | undefined} holidayKey
+ * @param {Story[]} [list]
+ */
+export function storyForHoliday(holidayKey, list = STORIES) {
+  if (!holidayKey) return null;
+  const matches = publishedStories(list).filter((s) => s.holidayKey === holidayKey);
+  return matches.length ? matches[matches.length - 1] : null;
+}
+
+/** @param {Story} story */
+export const storyPath = (story) => `/stories/${story.slug}`;
