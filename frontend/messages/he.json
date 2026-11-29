@@ -1026,6 +1026,7 @@
       },
       "order_cart": {
         "open_line": "אפשר להזמין באתר",
+        "cta": "להזמנה",
         "add": "הוספה",
         "add_one": "עוד אחד: {name}",
         "remove_one": "אחד פחות: {name}",
