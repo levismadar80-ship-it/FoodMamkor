@@ -14,10 +14,13 @@
 
 **איך מוסיפים סיפור.** רשומה ב-`frontend/lib/stories.js` (slug, ‏namespace, ‏`producerSlug`, ‏`holidayKey`, ‏`coverImage` מ-Cloudinary, ‏`structure`), והקופי תחת אותו namespace בעברית ובאנגלית: `eyebrow`, ‏`title`, ‏`preview`, ‏`cover_alt`, ‏`producer_name`, ‏`body.b0`… הקופי מאושר מילה במילה לפני שהוא נכנס (כלל 22), וכל משפט בו נכון.
 
+**Sitemap.** כל סיפור מפורסם נכנס ל-sitemap דרך `storySitemapPages` ב-`frontend/lib/stories.js`, שנקרא מ-`frontend/app/sitemap.js`. טיוטה לא נכנסת.
+
 **Flags.** אין. סיפור עולה ויורד עם `published` ברישום.
 
 **טסטים**
-* `frontend/__tests__/stories.test.js` — הרישום: רק מפורסם נגיש, לפי slug ולפי חג.
+* `frontend/__tests__/stories.test.js` — הרישום: רק מפורסם נגיש, לפי slug, לפי חג וב-sitemap.
+* `frontend/__tests__/PublicPageReachabilityGuard.test.js` — ‏`/stories/[slug]` רשום כמשפחת עמודים: ב-sitemap ומקושר מכרטיס הבית.
 * `frontend/__tests__/HomeHolidayStory.test.jsx` — הכרטיס: מופיע רק כשיש סיפור מפורסם לחג הפעיל.
 * `frontend/__tests__/useActiveHoliday.test.jsx` — הדריסה של האדמין מול התאריך.
 

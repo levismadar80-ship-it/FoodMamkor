@@ -86,3 +86,16 @@ describe("HomeHolidayStory (MEH-3994)", () => {
     expect(screen.queryByTestId("home-holiday-story")).toBeNull();
   });
 });
+
+import { renderToString } from "react-dom/server";
+
+describe("HomeHolidayStory server render (MEH-3994)", () => {
+  it("the server HTML is empty even with a matching story, so a clock difference cannot mismatch hydration", () => {
+    const html = renderToString(
+      <NextIntlClientProvider locale="he" messages={messages} onError={() => {}}>
+        <HomeHolidayStory stories={[STORY]} />
+      </NextIntlClientProvider>,
+    );
+    expect(html).not.toContain("home-holiday-story");
+  });
+});

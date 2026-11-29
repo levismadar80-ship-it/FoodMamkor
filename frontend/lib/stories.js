@@ -62,3 +62,13 @@ export function storyForHoliday(holidayKey, list = STORIES) {
 
 /** @param {Story} story */
 export const storyPath = (story) => `/stories/${story.slug}`;
+
+/**
+ * The sitemap rows for the live stories (MEH-3994), in the shape of
+ * lib/sitemap-static.js. A draft is never offered to crawlers.
+ * @param {Story[]} [list]
+ * @returns {Array<{ path: string, priority: number, changeFrequency: "monthly" }>}
+ */
+export function storySitemapPages(list = STORIES) {
+  return publishedStories(list).map((s) => ({ path: storyPath(s), priority: 0.5, changeFrequency: "monthly" }));
+}

@@ -14,6 +14,7 @@
  */
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react";
@@ -31,8 +32,13 @@ const CARD_IMAGE_WIDTH = 900;
  */
 export default function HomeHolidayStory({ stories = STORIES }) {
   const holiday = useActiveHoliday();
+  // MEH-3994: the holiday comes from the clock, and the server's clock (and
+  // Israel day) can differ from the visitor's — render after mount only, so
+  // the server HTML and the first client render agree (no hydration error).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const story = storyForHoliday(holiday?.key, stories);
-  if (!story) return null;
+  if (!mounted || !story) return null;
   return <StoryCard story={story} />;
 }
 

@@ -33,6 +33,7 @@ import { HUBS, getAllHubCounts, hubBelongsInSitemap } from "@/lib/listing-supply
 // MEH-2478: one owner of "a group buy can still be joined" (open + before deadline).
 import { isGroupBuyLive } from "@/lib/seo";
 import { SITEMAP_STATIC_PAGES } from "@/lib/sitemap-static";
+import { storySitemapPages } from "@/lib/stories";
 import { producerPath } from "@/lib/producer-path";
 
 // localePrefix is "as-needed": defaultLocale (he) has no prefix; others get /<locale>.
@@ -125,6 +126,8 @@ export default async function sitemap() {
   // production had zero of each. They join only when the hub is KNOWN to list
   // at least one item; an unknown count (API down at build) omits them, the
   // same fail-closed choice the diet pages below make.
+  // MEH-3994: every published story (none yet; a draft is never offered).
+  staticDefs.push(...storySitemapPages());
   const hubCounts = await getAllHubCounts();
   for (const [key, hub] of Object.entries(HUBS)) {
     if (hubBelongsInSitemap(hubCounts[key])) {

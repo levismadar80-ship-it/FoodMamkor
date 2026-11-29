@@ -53,3 +53,18 @@ describe("stories registry (MEH-3994)", () => {
     expect(storyPath(story())).toBe("/stories/oil-press");
   });
 });
+
+import { storySitemapPages } from "@/lib/stories";
+
+describe("stories in the sitemap (MEH-3994)", () => {
+  it("only published stories become sitemap rows", () => {
+    const list = [story(), story({ slug: "draft", published: false })];
+    expect(storySitemapPages(list)).toEqual([
+      { path: "/stories/oil-press", priority: 0.5, changeFrequency: "monthly" },
+    ]);
+  });
+
+  it("the shipped registry adds no row while no story is published", () => {
+    expect(storySitemapPages()).toEqual([]);
+  });
+});
