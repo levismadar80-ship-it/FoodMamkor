@@ -68,6 +68,8 @@ describe("ContactChannelsCard — live preview (MEH-3999)", () => {
   it("the big button has no link and counts no click, even where inert is unsupported", () => {
     renderCard();
     expect(bigButton()).not.toHaveAttribute("href");
+    expect(bigButton()).toHaveAttribute("aria-disabled", "true");
+    expect(bigButton()).not.toHaveAttribute("target");
     fireEvent.click(bigButton());
     expect(trackPrimaryCtaClick).not.toHaveBeenCalled();
   });
