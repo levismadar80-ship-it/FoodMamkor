@@ -56,7 +56,9 @@ export default function StickyContactBar({
   const href = isWebsite ? withReferralParams(rawHref) : rawHref;
   // MEH-2836: no contact detail at all → no bar. A bar with only the rating
   // and no button was what «מעדניית בן שמן» showed before the resolver.
-  if (!href) return null;
+  // MEH-4001: a business that takes site orders still has «להזמנה» to show,
+  // as the contact card does; the contact circle then drops out on its own.
+  if (!href && !takesSiteOrdersFirst(producer)) return null;
   return (
     <div
       // MEH-76 chunk 3 (border token + inline lift shadow) is superseded by

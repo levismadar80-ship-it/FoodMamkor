@@ -6,7 +6,9 @@
  *           least one product: «להזמנה · {count} פריטים · {total} ₪», which
  *           opens the order sheet. On a phone it keeps the business's own
  *           contact button beside it as a round icon, so picking a product
- *           never hides the way to ask a question.
+ *           never hides the way to ask a question. Its round contact icon
+ *           (ContactCircle) also sits beside «להזמנה» at the top of the page
+ *           of a business that takes site orders (MEH-4001).
  * Does NOT: decide what can be ordered (lib/order-cart.js) or send anything
  *           (the order sheet does). It replaces StickyContactBar while it
  *           shows; ProducerDetail renders one or the other.
@@ -108,6 +110,7 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
         trackPrimaryCtaClick(producer.id, method);
       }}
       data-testid={testId}
+      data-method={method}
       className={`pointer-events-auto shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-surface-card border border-action-primary text-action-primary focus-ring ${className}`}
     >
       <Icon size={20} aria-hidden="true" />
