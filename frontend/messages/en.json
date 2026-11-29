@@ -5020,13 +5020,13 @@
       "gindi_farm": {
         "eyebrow": "Olive harvest season",
         "title": "This year's oil is already bottled",
-        "preview": "At Gindi Farm in Moshav Ometz, the olives are picked on the farm and pressed at the farm's own olive press. This year there is oil from five varieties.",
+        "preview": "Shuki and Inbar grow olives in Moshav Ometz and press them at the farm's own olive press. This year the oil comes from five varieties.",
         "cover_alt": "Gindi Farm in Moshav Ometz",
         "producer_name": "Gindi Farm",
         "body": {
           "b0": "At Gindi Farm, in Moshav Ometz in the Hefer Valley, Shuki and Inbar grow olives, citrus and about 70 kinds of fruit trees, some familiar and some you may never have tasted.",
           "h1": "From the tree to the farm's own press",
-          "b1": "The olives are picked on the farm, and the oil is pressed at the farm's olive press. This year there is oil from five varieties:",
+          "b1": "The olives are picked on the farm itself, and the oil is pressed at their own olive press. This year there is oil from five varieties:",
           "varieties": {
             "i0": "Arbequina",
             "i1": "Souri-Barnea",
