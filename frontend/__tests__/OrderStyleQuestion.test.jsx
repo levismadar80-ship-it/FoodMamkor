@@ -86,15 +86,34 @@ describe("MEH-4011 — the question on the page", () => {
   });
 
   it.each([
-    ["a cake designer → by arrangement", [{ slug: "cakes-desserts" }], "coordinated", "48"],
-    ["a bakery → set hours", [{ slug: "bakery" }], "hours", "2"],
-    ["no category → set hours", [], "hours", "2"],
-  ])("not set up, %s is suggested and filled", async (_name, categories, id, lead) => {
+    ["a cake designer → by arrangement", [{ slug: "cakes-desserts" }], "coordinated"],
+    ["a bakery → set hours", [{ slug: "bakery" }], "hours"],
+    ["no category → set hours", [], "hours"],
+  ])("not set up (0 windows), %s is marked suggested and nothing is filled", async (_name, categories, id) => {
     reads({ categories });
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-style");
-    expect(pressed()).toEqual([id]);
-    expect(leadSelect().value).toBe(lead);
+    expect(pressed()).toEqual([]);
+    const marks = screen.getAllByTestId("order-style-suggested");
+    expect(marks).toHaveLength(1);
+    expect(answer(id).contains(marks[0])).toBe(true);
+    expect(marks[0].textContent).toBe(Q.suggested);
+    // Review, MEH-4011: a guess never fills a value, least of all auto-confirm.
+    expect(leadSelect().value).toBe("24");
+    expect(screen.getByTestId("orders-auto")).toHaveAttribute("aria-checked", "false");
+    expect(screen.queryByText(Q.filled)).toBeNull();
+    expect(apiMock.put).not.toHaveBeenCalled();
+  });
+
+  it("tapping the suggested answer fills it and takes the mark away", async () => {
+    reads({ categories: [{ slug: "bakery" }] });
+    render(intl(<OrdersPage />));
+    await screen.findByTestId("order-style");
+    fireEvent.click(answer("hours"));
+    expect(pressed()).toEqual(["hours"]);
+    expect(screen.queryByTestId("order-style-suggested")).toBeNull();
+    expect(leadSelect().value).toBe("2");
+    expect(screen.getByTestId("orders-auto")).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(Q.filled)).toBeTruthy();
   });
 
@@ -103,6 +122,17 @@ describe("MEH-4011 — the question on the page", () => {
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-style");
     expect(pressed()).toEqual([]);
+    expect(screen.queryByTestId("order-style-suggested")).toBeNull();
+    expect(screen.queryByText(Q.filled)).toBeNull();
+    expect(leadSelect().value).toBe("24");
+  });
+
+  it("many saved delivery windows show «במשלוח» pressed, without filling", async () => {
+    const d = { ...WINDOW, fulfilment: "delivery" };
+    reads({ windows: [d, { ...d, weekday: 4 }, { ...d, weekday: 3 }], settings: { ...SETTINGS, enabled: true } });
+    render(intl(<OrdersPage />));
+    await screen.findByTestId("order-style");
+    expect(pressed()).toEqual(["delivery"]);
     expect(screen.queryByText(Q.filled)).toBeNull();
     expect(leadSelect().value).toBe("24");
   });

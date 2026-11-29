@@ -168,14 +168,10 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
 
   it("a draft that fills nothing says so, keeps the text and changes no card", async () => {
     await renderPage();
-    // MEH-4011: a page not yet set up starts with the suggested answer filled
-    // in, so "unchanged" is measured against the value before the draft.
-    await screen.findByTestId("order-style");
-    const capBefore = cap().value;
     await fillFrom(EMPTY);
     expect(await screen.findByText(he.page_fill.empty)).toBeInTheDocument();
     expect(screen.getByTestId("form-fill-order_setup-text")).toHaveValue(TEXT);
-    expect(cap().value).toBe(capBefore);
+    expect(cap().value).toBe("");
     expect(apiMock.put).not.toHaveBeenCalled();
   });
 
@@ -264,23 +260,19 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
   it("never touches «לקבל הזמנות באתר», auto-confirm or the business ID", async () => {
     mockReads({ current: settings({ business_id_number: "512345678" }) });
     await renderPage();
-    // MEH-4011: the suggested answer may already have set auto-confirm on a
-    // page not yet set up; the draft must leave it as it was.
-    await screen.findByTestId("order-style");
-    const autoBefore = screen.getByTestId("orders-auto").getAttribute("aria-checked");
     // Even a draft that carried a number for it (the server never sends the
     // key; a boolean would not pass the response schema at all).
     await fillFrom({ ...EMPTY, slot_cap: 20, business_id_number: "999999999", businessId: "999999999" });
     await waitFor(() => expect(cap().value).toBe("20"));
     expect(screen.getByTestId("orders-enabled")).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByTestId("orders-auto")).toHaveAttribute("aria-checked", autoBefore);
+    expect(screen.getByTestId("orders-auto")).toHaveAttribute("aria-checked", "false");
     expect(screen.getByTestId("orders-business-id")).toHaveValue("512345678");
     apiMock.put.mockResolvedValue({ data: settings({ auto_confirm_slot_cap: 20, business_id_number: "512345678" }) });
     fireEvent.click(screen.getByTestId("orders-settings-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
     const [url, body] = apiMock.put.mock.calls[0];
     expect(url).toBe("/producers/me/order-settings");
-    expect(body).toMatchObject({ enabled: false, auto_confirm: autoBefore === "true", auto_confirm_slot_cap: 20, business_id_number: "512345678" });
+    expect(body).toMatchObject({ enabled: false, auto_confirm: false, auto_confirm_slot_cap: 20, business_id_number: "512345678" });
   });
 
   it("a drafted product taken back by a tap is not saved", async () => {

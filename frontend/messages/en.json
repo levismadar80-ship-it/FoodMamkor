@@ -6407,7 +6407,8 @@
           "coordinated_hint": "Customers order two days ahead, and you confirm each order.",
           "delivery": "By delivery",
           "delivery_hint": "You bring the order at hours you choose.",
-          "filled": "We filled in the settings below from your answer. You can change anything, then save."
+          "filled": "We filled in the settings below from your answer. You can change anything, then save.",
+          "suggested": "Suggested for you"
         },
         "settings": {
           "title": "Orders on the site",
