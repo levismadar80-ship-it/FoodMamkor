@@ -1,0 +1,193 @@
+// MEH-4004 — the order sheet around the send button: the business name in the
+// heading, why «שליחת הבקשה» is grey, products / delivery / total, the order-by
+// line, what happens after sending, and the slots grouped under their day.
+// Cells: heading (name / no name) · hint (0 slots / 1 slot / many unpicked /
+// picked + quote pending / priced / preview) · totals (pickup / fee / free /
+// estimate) · order-by (lead 0 / > 24 h / < 24 h) · days (1 day × 1 time /
+// 1 day × many / many days; «מועדים נוספים» closed / open).
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "@/messages/he.json";
+
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+
+import api from "@/lib/api";
+import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
+import { PreviewModeProvider } from "@/lib/preview-mode";
+import { orderByDeadline } from "@/lib/order-sheet";
+
+const t = he.producer.detail.order_sheet;
+const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
+const BREAD = "0a000000-0000-4000-8000-00000000000a";
+const slot = (start, end, over = {}) => ({ start, end, fulfilment: "pickup", alcohol_ok: true, ...over });
+// Israel time is UTC+2 in November: 08:00Z = 10:00, 22:00Z = 00:00 the next day.
+const FRI_10 = slot("2026-11-20T08:00:00Z", "2026-11-20T09:00:00Z");
+const FRI_12 = slot("2026-11-20T10:00:00Z", "2026-11-20T11:00:00Z");
+const SAT_00 = slot("2026-11-20T22:00:00Z", "2026-11-20T23:00:00Z");
+const DELIVERY = slot("2026-11-21T08:00:00Z", "2026-11-21T09:00:00Z", { fulfilment: "delivery" });
+const MENU = {
+  producer_id: PRODUCER,
+  min_order_agorot: null,
+  cancel_cutoff_hours: 12,
+  lead_time_hours: 0,
+  business_id_number: "512345678",
+  products: [{ id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false }],
+  slots: [FRI_10, FRI_12, SAT_00, DELIVERY],
+};
+const QUOTE = { subtotal_agorot: 5600, delivery_fee_agorot: 0, total_agorot: 5600, has_estimate: false };
+
+function renderSheet({ menu = MENU, producer = { id: PRODUCER, name: "מאפיית רוח השדה" }, preview = false } = {}) {
+  const tree = <OrderSheet producer={producer} menu={menu} picks={{ [BREAD]: 2 }} onClose={vi.fn()} />;
+  return render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      {preview ? <PreviewModeProvider ownerOrderMenu>{tree}</PreviewModeProvider> : tree}
+    </NextIntlClientProvider>,
+  );
+}
+const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
+const hint = () => screen.queryByTestId("order-sheet-send-hint")?.textContent ?? null;
+
+describe("OrderSheet summary (MEH-4004)", () => {
+  beforeEach(() => {
+    forgetOrderDrafts();
+    vi.mocked(api.post).mockReset();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("names the business in the heading, and falls back to «ההזמנה שלכם» without a name", () => {
+    const { unmount } = renderSheet();
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("ההזמנה שלכם אצל מאפיית רוח השדה");
+    unmount();
+    renderSheet({ producer: { id: PRODUCER, name: "" } });
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(t.title);
+  });
+
+  it("says why the send button is grey: no time picked, then the total on its way, then nothing", async () => {
+    let answer;
+    vi.mocked(api.post).mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    renderSheet();
+    expect(screen.getByTestId("order-sheet-send")).toBeDisabled();
+    expect(hint()).toBe(t.pick_slot);
+    pick("order-sheet-slot", FRI_10.start);
+    expect(hint()).toBe(t.quote_pending);
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    answer({ data: QUOTE });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
+    expect(hint()).toBeNull();
+  });
+
+  it("one time only: picked for her, so the hint skips straight to the total", () => {
+    vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
+    renderSheet({ menu: { ...MENU, slots: [FRI_10] } });
+    expect(hint()).toBe(t.quote_pending);
+  });
+
+  it("no times at all: the «no times» message explains it, no hint under the button", () => {
+    renderSheet({ menu: { ...MENU, slots: [] } });
+    expect(screen.getByText(t.no_slots)).toBeTruthy();
+    expect(hint()).toBeNull();
+  });
+
+  it("owner's preview: no hint and no after-send line (the button says it cannot send)", () => {
+    renderSheet({ preview: true });
+    expect(hint()).toBeNull();
+    expect(screen.queryByTestId("order-sheet-after-send")).toBeNull();
+  });
+
+  it("says what happens after sending, above the button", () => {
+    renderSheet();
+    const footer = screen.getByTestId("order-sheet-footer");
+    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
+  });
+
+  it("pickup: no breakdown (the total is on the button)", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet();
+    pick("order-sheet-slot", FRI_10.start);
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
+    expect(screen.queryByTestId("order-sheet-totals")).toBeNull();
+  });
+
+  it.each([
+    ["a fee", { delivery_fee_agorot: 3000, total_agorot: 8600 }, ["56 ₪", "30 ₪", "86 ₪"]],
+    ["free delivery", { delivery_fee_agorot: 0, total_agorot: 5600 }, ["56 ₪", t.delivery_free, "56 ₪"]],
+    ["an estimate", { delivery_fee_agorot: 3000, total_agorot: 8600, has_estimate: true }, ["עד 56 ₪", "30 ₪", "עד 86 ₪"]],
+  ])("delivery with %s: products / delivery / total", async (_, over, [sub, fee, total]) => {
+    vi.mocked(api.post).mockResolvedValue({ data: { ...QUOTE, ...over } });
+    renderSheet();
+    pick("order-sheet-fulfilment", "delivery");
+    fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-totals")).toBeTruthy());
+    const norm = (id) => screen.getByTestId(id).textContent.replace(/\s/g, " ");
+    expect(norm("order-sheet-subtotal")).toBe(sub);
+    expect(norm("order-sheet-fee")).toBe(fee);
+    expect(norm("order-sheet-total")).toBe(total);
+    expect(within(screen.getByTestId("order-sheet-totals")).getByText(t.total_label)).toBeTruthy();
+  });
+
+  it("order-by: named only when the picked time closes within a day", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 19/11 20:00 Israel. With 12 h lead, Friday 10:00 closes Thursday 22:00 — in 2 h.
+    vi.setSystemTime(new Date("2026-11-19T18:00:00Z"));
+    const { unmount } = renderSheet({ menu: { ...MENU, lead_time_hours: 12 } });
+    pick("order-sheet-slot", FRI_10.start);
+    expect(screen.getByTestId("order-sheet-order-by").textContent).toBe(
+      "כדי לקבל ביום שישי 20.11, שלחו את הבקשה עד יום חמישי 19.11 22:00.",
+    );
+    unmount();
+    // Same day: the time alone (Friday 12:00 with a 1 h lead closes Friday 11:00).
+    vi.setSystemTime(new Date("2026-11-20T08:30:00Z"));
+    const sameDay = renderSheet({ menu: { ...MENU, lead_time_hours: 1 } });
+    pick("order-sheet-slot", FRI_12.start);
+    expect(screen.getByTestId("order-sheet-order-by").textContent).toBe("כדי לקבל ביום שישי 20.11, שלחו את הבקשה עד 11:00.");
+    sameDay.unmount();
+    // No lead time: nothing to hurry for.
+    renderSheet();
+    pick("order-sheet-slot", FRI_10.start);
+    expect(screen.queryByTestId("order-sheet-order-by")).toBeNull();
+  });
+
+  it("orderByDeadline: lead 0, more than a day away, already past → null", () => {
+    const now = Date.parse("2026-11-19T18:00:00Z");
+    expect(orderByDeadline(FRI_10.start, { leadHours: 0, now })).toBeNull();
+    expect(orderByDeadline(FRI_10.start, { leadHours: 12, now })).toBe("2026-11-19T20:00:00.000Z");
+    expect(orderByDeadline("2026-11-22T08:00:00Z", { leadHours: 12, now })).toBeNull(); // closes in 50 h
+    expect(orderByDeadline(FRI_10.start, { leadHours: 30, now })).toBeNull(); // closed 4 h ago
+    expect(orderByDeadline("not a date", { leadHours: 12, now })).toBeNull();
+  });
+
+  it("slots: the day once above its times; each button still carries the full day and time", () => {
+    renderSheet();
+    const group = screen.getByTestId("order-sheet-slot");
+    const days = within(group).getAllByTestId("order-sheet-slot-day").map((d) => d.textContent);
+    expect(days).toEqual(["יום שישי 20.11", "יום שבת 21.11"]);
+    const radios = [...group.querySelectorAll("[role=radio]")];
+    // rangeEnds wraps each time in a bidi isolate (MEH-3978).
+    expect(radios.map((r) => r.textContent.replace(/[\u2066-\u2069]/g, ""))).toEqual(["10:00–11:00", "12:00–13:00", "00:00–01:00"]);
+    const name = (el) => el.getAttribute("aria-label").replace(/[\u2066-\u2069]/g, "");
+    expect(name(radios[0])).toBe("יום שישי 20.11, 10:00–11:00");
+    expect(name(radios[2])).toBe("יום שבת 21.11, 00:00–01:00");
+  });
+
+  it("slots: one day with one time → one heading and one button", () => {
+    renderSheet({ menu: { ...MENU, slots: [FRI_10] } });
+    expect(screen.getAllByTestId("order-sheet-slot-day")).toHaveLength(1);
+    expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(1);
+  });
+
+  it("slots: «מועדים נוספים» closed shows four times; open adds the rest under their own day", () => {
+    const more = [0, 1, 2, 3, 4].map((d) => slot(`2026-11-2${d}T08:00:00Z`, `2026-11-2${d}T09:00:00Z`));
+    renderSheet({ menu: { ...MENU, slots: more } });
+    expect(screen.getAllByTestId("order-sheet-slot-day")).toHaveLength(4);
+    fireEvent.click(screen.getByTestId("order-sheet-more-slots"));
+    expect(screen.getAllByTestId("order-sheet-slot-day")).toHaveLength(5);
+    // Arrow keys still walk across days: one radiogroup.
+    const radios = screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]");
+    fireEvent.click(radios[0]);
+    fireEvent.keyDown(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")[0], { key: "ArrowDown" });
+    expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]").getAttribute("data-value")).toBe(more[1].start);
+  });
+});
