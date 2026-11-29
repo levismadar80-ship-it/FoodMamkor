@@ -30,6 +30,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 vi.mock("@phosphor-icons/react", () => {
   const Icon = () => <span />;
   return {
+    ShoppingBag: Icon, // MEH-4000
     Leaf: Icon, SealCheck: Icon, Truck: Icon, Package: Icon, Certificate: Icon, Carrot: Icon,
     GrainsSlash: Icon, Barn: Icon, Medal: Icon, HandHeart: Icon, DropSlash: Icon, Cube: Icon,
     Clock: Icon, Storefront: Icon, CaretLeft: Icon, MapPin: Icon, WhatsappLogo: Icon, X: Icon,
