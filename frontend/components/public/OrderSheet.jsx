@@ -22,6 +22,9 @@
  *           says it cannot send
  *           MEH-3763 the seller line when no business number is set yet
  *           (owner's preview only)
+ *           MEH-4002 a photo, unit price and − n + per line (OrderSheetLines);
+ *           «×» at the top; the send row sticks to the bottom; the last line
+ *           taken out closes the sheet
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -36,6 +39,9 @@ import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
 import { NoteField, SlotChoice, WayChoice } from "@/components/public/OrderSheetChoices";
+import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
+import IconButton from "@/components/ui/IconButton";
+import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -52,7 +58,6 @@ import {
   sendOrder,
   slotsFor,
 } from "@/lib/order-sheet";
-import { pickedLine } from "@/lib/order-cart";
 import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
@@ -184,11 +189,24 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     }
   };
 
+  // MEH-4002: «−» on the last line empties the cart; nothing is left to order.
+  const empty = Object.keys(picks).length === 0;
+  useEffect(() => {
+    if (empty) onClose();
+  }, [empty, onClose]);
+
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
   return (
     <Dialog onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
-      <h2 id="order-sheet-title" className="text-xl font-bold text-text mb-4">{t("title")}</h2>
-      <Lines picks={picks} byId={byId} />
+      {/* MEH-4002: a close at the top, so she need not scroll the whole form to
+          leave. A flex row, not an absolute «×»: the heading never runs under it. */}
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <h2 id="order-sheet-title" className="text-xl font-bold text-text pt-1.5">{t("title")}</h2>
+        <IconButton label={t("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-testid="order-sheet-x" data-autofocus="">
+          <X size={20} aria-hidden="true" />
+        </IconButton>
+      </div>
+      <OrderSheetLines picks={picks} byId={byId} onChange={onChange} />
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
         {limiting ? (
@@ -233,16 +251,22 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} />
       {quoteError && <InlineMessage tone="error" className="mt-3">{quoteError}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
-      <div className="mt-5 flex gap-3">
-        <Button type="submit" disabled={preview || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
-          {busy && <ButtonSpinner />}
-          {preview ? t("preview_send") : sendLabel(quote, t)}
-        </Button>
-        <Button type="button" variant="outlined" onClick={onClose} data-autofocus="">{t("close")}</Button>
+      {/* MEH-4002: the send row sticks to the bottom of the sheet's scroll, so
+          «שליחת הבקשה · סכום» shows without scrolling past the form. The
+          negative margins reach the panel's p-6 edges; its bg hides what
+          scrolls under it. */}
+      <div className="sticky bottom-0 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle" data-testid="order-sheet-footer">
+        <div className="flex gap-3">
+          <Button type="submit" disabled={preview || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
+            {busy && <ButtonSpinner />}
+            {preview ? t("preview_send") : sendLabel(quote, t)}
+          </Button>
+          <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
+        </div>
+        {needsCity && slots.length > 0 && (
+          <p className="mt-2 text-sm text-fg-muted" data-testid="order-sheet-needs-city">{t("needs_city")}</p>
+        )}
       </div>
-      {needsCity && slots.length > 0 && (
-        <p className="mt-2 text-sm text-fg-muted" data-testid="order-sheet-needs-city">{t("needs_city")}</p>
-      )}
     </Dialog>
   );
 }
@@ -267,27 +291,6 @@ function useQuote(body, setAnswer, setError, onStale) {
     }, QUOTE_DELAY_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [body, setAnswer, setError, onStale]);
-}
-
-/** @param {Map<string, any>} byId @param {string} key */
-function lineName(byId, key) {
-  const line = pickedLine(byId, key);
-  const product = line?.product ?? byId.get(splitKey(key).productId);
-  return line?.variant ? `${product?.name} · ${line.variant.name}` : product?.name;
-}
-
-function Lines({ picks, byId }) {
-  return (
-    <ul className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
-      {Object.entries(picks).map(([key, qty]) => (
-        <li key={key} className="flex justify-between gap-3 py-1.5">
-          {/* MEH-3617: «{product} · {variant}» */}
-          <span className="text-text">{lineName(byId, key)}</span>
-          <span className="text-fg-muted shrink-0">× {qty}</span>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /** «שליחת הבקשה · 56 ₪» once the server priced what is on the form (MEH-3658). */
