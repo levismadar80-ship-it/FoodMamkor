@@ -24,6 +24,9 @@
  *           (owner's preview only)
  *           MEH-4002 a photo, unit price and − n + per line (OrderSheetLines);
  *           «×» at the top; the send row sticks to the bottom
+ *           MEH-4004 the business name in the heading; products / delivery /
+ *           total; the order-by line; what happens after sending; why the
+ *           send button is grey (OrderSheetSummary)
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -39,6 +42,7 @@ import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
 import { NoteField, SlotChoice, WayChoice } from "@/components/public/OrderSheetChoices";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
+import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
@@ -194,7 +198,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       {/* MEH-4002: a close at the top, so she need not scroll the whole form to
           leave. A flex row, not an absolute «×»: the heading never runs under it. */}
       <div className="flex items-start justify-between gap-3 mb-3">
-        <h2 id="order-sheet-title" className="text-xl font-bold text-text pt-1.5">{t("title")}</h2>
+        {/* MEH-4004: whose order this is, as Wolt names the restaurant on top of the cart. */}
+        <h2 id="order-sheet-title" className="text-xl font-bold text-text pt-1.5">{producer?.name ? t("title_at", { name: producer.name }) : t("title")}</h2>
         <IconButton label={t("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-testid="order-sheet-x" data-autofocus="">
           <X size={20} aria-hidden="true" />
         </IconButton>
@@ -218,6 +223,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         ) : (
           <SlotChoice key={fulfilment} slots={slots} value={slot} onChange={(start) => set({ slot: start })} />
         )}
+        <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         {delivery && (
           <>
             <Input label={t("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="order-sheet-city" />
@@ -240,7 +246,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </Checkbox>
         )}
       </div>
-      <Totals quote={quote} delivery={delivery} t={t} />
+      <OrderTotals quote={quote} delivery={delivery} />
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} />
       {quoteError && <InlineMessage tone="error" className="mt-3">{quoteError}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
@@ -250,6 +256,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           to the panel's edge, not 24px above it (sticky measures from the
           padding edge, so at bottom-0 the form showed through underneath). */}
       <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle" data-testid="order-sheet-footer">
+        {!preview && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t("after_send")}</p>}
         <div className="flex gap-3">
           <Button type="submit" disabled={preview || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
@@ -257,9 +264,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </Button>
           <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
         </div>
-        {needsCity && slots.length > 0 && (
-          <p className="mt-2 text-sm text-fg-muted" data-testid="order-sheet-needs-city">{t("needs_city")}</p>
-        )}
+        <SendHint explained={preview || busy || Boolean(limiting || short || quoteError) || slots.length === 0} slot={slot} quote={quote} needsCity={needsCity} />
       </div>
     </Dialog>
   );
@@ -291,15 +296,6 @@ function useQuote(body, setAnswer, setError, onStale) {
 function sendLabel(quote, t) {
   if (!quote) return t("send");
   return t(quote.has_estimate ? "send_total_estimate" : "send_total", { total: shekelsText(quote.total_agorot) });
-}
-
-function Totals({ quote, delivery, t }) {
-  if (!quote || !delivery) return null;
-  return (
-    <p className="mt-4 text-sm text-fg-muted" role="status" data-testid="order-sheet-totals">
-      {t("delivery_fee", { fee: shekelsText(quote.delivery_fee_agorot) })}
-    </p>
-  );
 }
 
 function Disclosures({ producer, menu, deadline, locale, t }) {
