@@ -34,7 +34,8 @@ import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders
 import { applySettingsDraft } from "@/lib/order-setup-draft";
 
 const SLOT_MINUTES = [30, 60, 120];
-const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48];
+// MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS = 168).
+const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168];
 const DEFAULT_CAP = 3;
 // MEH-3216: «מספר עוסק או ח״פ» — 9 digits; 8 is a ת״ז-based number typed
 // without its leading zero. The server applies the same rule.
