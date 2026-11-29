@@ -4,6 +4,17 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-11-30 — «לעדכן אותי» על מוצר שאזל (PR #5528), ו«להזמנה» רק עם מוצר בתפריט (PR #5522)
+
+**שורה אחת:** שניהם ב-staging. לקוחה מחוברת ומאומתת יכולה לבקש מייל על מוצר שאזל, והמייל יוצא כשבעלת העסק מחזירה את המוצר למלאי.
+
+**מה צריך לדעת לפני עבודה:**
+- **הבקשות יוצאות לפי מצב, לא לפי שינוי.** `take_due` ב-`backend/app/services/product_restock.py` שולח כשהמוצר במלאי, בתפריט פתוח ויש מי שמחכה. הוא נקרא אחרי שלוש שמירות: `product_order_offer`, `product_variants` ו-`put_my_order_settings`. נקודת כתיבה חדשה שיכולה להחזיר מוצר למלאי צריכה לקרוא לו גם.
+- **המייל נשלח דרך `email_outbox`** (סוג `back_in_stock`), באותה טרנזקציה של המחיקה. בדיקות קוראות את ה-outbox, לא את `send_email`.
+- **«בתפריט» מוגדר במקום אחד בלבד: `menu_product_clause`** ב-`product_order_menu.py`. הוא משמש את התפריט, את `takes_site_orders`, את הסינון ואת הצ'אט.
+- **מה נבדק ומה לא:** הצילומים צולמו ב-build מקומי ב-Chromium. ב-preview של Vercel וב-WebKit לא נבדק.
+- **Linear:** לא נפתח כרטיס חדש, כי ה-workspace הגיע למגבלת הכרטיסים החינמית. שני ה-PR מפנים לכרטיס המקורי.
+
 ## 2026-11-29 — סינון «הזמנה במהמקור» וכפתור «להזמנה» (PR #5503, #5504)
 
 **שורה אחת:** שניהם ב-staging. בתי עסק שמקבלים הזמנות באתר אפשר למצוא בצ'יפ «הזמנה במהמקור», ובדף שלהם הכפתור הראשי הוא «להזמנה» והקשר עבר לעיגול.
