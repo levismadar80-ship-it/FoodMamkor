@@ -78,13 +78,29 @@ function OrdersTry({ on, onToggle, hasProducts }) {
   );
 }
 
-/** @param {{ producer: Record<string, any> }} props */
-export default function ContactPreview({ producer }) {
+/**
+ * The producer the card is drawn from. `takesSiteOrdersFirst` reads only the
+ * length of `products`, so the live count wins: a product added in this visit
+ * gets one stand-in, and the last one deleted empties the list.
+ * @param {Record<string, any>} producer @param {boolean} ordersOn @param {number} count
+ */
+function previewProducer(producer, ordersOn, count) {
+  const takes = ordersOn || Boolean(producer?.takes_site_orders);
+  let products = producer?.products ?? [];
+  if (count === 0) products = [];
+  else if (products.length === 0) products = [{ id: "preview" }];
+  return { ...producer, takes_site_orders: takes, products };
+}
+
+/** @param {{ producer: Record<string, any>, productsCount?: number | null }} props */
+export default function ContactPreview({ producer, productsCount = null }) {
   const t = useTranslations("dashboard.producer.contact_channels");
   const available = useSiteOrdersAvailable();
   const [tryOrders, setTryOrders] = useState(false);
-  const offerTry = available && !producer?.takes_site_orders;
-  const shown = offerTry && tryOrders ? { ...producer, takes_site_orders: true } : producer;
+  const count = productsCount ?? producer?.products?.length ?? 0;
+  // An organizer has no orders tab (use-orders-tab.js), so nothing to offer.
+  const offerTry = available && producer?.kind !== "organizer" && !producer?.takes_site_orders;
+  const shown = previewProducer(producer, offerTry && tryOrders, count);
   return (
     <section
       aria-labelledby="contact-preview-heading"
@@ -106,7 +122,7 @@ export default function ContactPreview({ producer }) {
       </div>
       <p className="mt-2 text-xs text-fg-muted">{t("preview_note")}</p>
       {offerTry && (
-        <OrdersTry on={tryOrders} onToggle={() => setTryOrders((v) => !v)} hasProducts={producer?.products?.length > 0} />
+        <OrdersTry on={tryOrders} onToggle={() => setTryOrders((v) => !v)} hasProducts={count > 0} />
       )}
     </section>
   );

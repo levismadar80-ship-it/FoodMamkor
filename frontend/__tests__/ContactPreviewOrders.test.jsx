@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, within, waitFor, act } from "@testing-library/react";
 
 // MEH-3999 follow-up (Sapir 29/11) — the live contact preview in «ערוצי קשר»
 // can show the page as it would look with site orders (MEH-4001's «להזמנה»),
@@ -101,7 +101,7 @@ describe("ContactPreview — see it with site orders", () => {
     arrange();
     render(<ContactPreview producer={producer()} />);
     await waitFor(() => expect(loadSettings).toHaveBeenCalled());
-    await Promise.resolve();
+    await act(async () => {});
     expect(toggle()).toBeNull();
     expect(link()).toBeNull();
     expect(orderCta()).toBeNull();
@@ -113,5 +113,31 @@ describe("ContactPreview — see it with site orders", () => {
     await waitFor(() => expect(toggle()).not.toBeNull());
     expect(toggle().closest("[inert]")).toBeNull();
     expect(link().closest("[inert]")).toBeNull();
+  });
+
+  it("an organizer: no switch and no link (she has no orders tab)", async () => {
+    loadSettings.mockResolvedValue(ORDERS_ON_SERVER);
+    render(<ContactPreview producer={producer({ kind: "organizer" })} />);
+    await waitFor(() => expect(loadSettings).toHaveBeenCalled());
+    await act(async () => {});
+    expect(toggle()).toBeNull();
+    expect(link()).toBeNull();
+  });
+
+  it("a product added in this visit (live count ahead of the loaded list) shows the switch and the button", async () => {
+    loadSettings.mockResolvedValue(ORDERS_ON_SERVER);
+    render(<ContactPreview producer={producer({ products: [] })} productsCount={1} />);
+    await waitFor(() => expect(toggle()).not.toBeNull());
+    fireEvent.click(toggle());
+    expect(orderCta()).not.toBeNull();
+  });
+
+  it("the last product deleted in this visit: no switch, and no order button even when she takes orders", async () => {
+    loadSettings.mockResolvedValue({ enabled: true });
+    render(<ContactPreview producer={producer({ takes_site_orders: true })} productsCount={0} />);
+    await waitFor(() => expect(loadSettings).toHaveBeenCalled());
+    await act(async () => {});
+    expect(orderCta()).toBeNull();
+    expect(toggle()).toBeNull();
   });
 });
