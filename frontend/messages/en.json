@@ -8003,6 +8003,10 @@
       "label": "Buy in person",
       "subtext": "A physical shop with regular opening hours"
     },
+    "site_orders": {
+      "label": "Order on Mehamakor",
+      "subtext": "Businesses you can send an order to straight from their page"
+    },
     "verified": {
       "label": "Verified"
     },
