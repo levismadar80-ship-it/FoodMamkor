@@ -253,8 +253,6 @@ export default function EditProducerPage() {
       />
       {/* MEH-3524: the alcohol mark; renders nothing while ordering is off. */}
       <AdminAlcoholPanel key={`alcohol-${id}`} producerId={String(id)} />
-      {/* MEH-4022: site orders on the business's behalf, with the owner's consent. */}
-      <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
       {/* MEH-2312: catalog import from the business's existing store → drafts
           the admin approves. Any status: Sandra's page is approved and live. */}
       <AdminProductImport
@@ -304,6 +302,10 @@ export default function EditProducerPage() {
       <AdminBusinessEventsPanel producerId={String(id)} />
       {/* MEH-3876: its experiences, same shape; needs an owner account (the host). */}
       <AdminBusinessExperiencesPanel producerId={String(id)} hasOwner={producer.has_owner} />
+      {/* MEH-4022: site orders on the business's behalf, with the owner's consent.
+          Last on the page: it loads after the form, and a panel that appears
+          above the form shifts it (load guard CLS ceiling, MEH-3872). */}
+      <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
     </div>
   );
 }

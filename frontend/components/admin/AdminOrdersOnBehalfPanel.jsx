@@ -187,7 +187,9 @@ function OrdersForm({ producerId, state, onSaved }) {
 export default function AdminOrdersOnBehalfPanel({ producerId }) {
   const t = useTranslations("admin.producers.orders_on_behalf");
   const { state, setState, hidden, loadFailed } = useOrdersOnBehalf(producerId);
-  if (hidden) return null;
+  // Nothing until the GET answers: a frame that mounts and then vanishes
+  // (flag off → 404) shifts the page (MEH-3872 CLS ceiling).
+  if (hidden || (!state && !loadFailed)) return null;
   return (
     <section data-testid="orders-on-behalf-panel" className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl">
       <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
