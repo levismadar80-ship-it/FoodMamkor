@@ -43,15 +43,19 @@ export default function HomeHolidayStory({ stories = STORIES }) {
 
 /** @param {{ story: import("@/lib/stories").Story }} props */
 function StoryCard({ story }) {
-  const t = useTranslations(story.namespace);
+  // A literal namespace, so the client-messages scan sees it (MEH-2233); the
+  // story's own keys sit under `stories.items.<key>`.
   const tStories = useTranslations("stories");
+  const base = story.namespace.slice("stories.".length);
+  /** @param {string} key */
+  const t = (key) => tStories(`${base}.${key}`);
   return (
     <section className="max-w-7xl mx-auto px-4 pb-10" data-testid="home-holiday-story">
       <Link
         href={storyPath(story)}
         className="group grid gap-4 lg:grid-cols-2 lg:gap-8 lg:items-center text-text"
       >
-        <div className="relative w-full h-[220px] lg:h-[320px] overflow-hidden rounded-2xl">
+        <div className="relative w-full h-[220px] lg:h-[320px] overflow-hidden rounded-xl">
           <Image
             src={optimizeCloudinary(story.coverImage, { width: CARD_IMAGE_WIDTH })}
             alt={t("cover_alt")}
