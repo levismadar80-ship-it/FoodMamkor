@@ -112,7 +112,7 @@ export default function HomeHolidayShelf() {
         </span>
       )}
       <SectionHeading id="home-holiday-shelf-heading">{heading}</SectionHeading>
-      <p className="mt-1 text-[15px] text-fg-muted">{tHoliday(`${key}.tagline`)}</p>
+      <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${key}.tagline`)}</p>
       {/* A phone scrolls the row sideways (HomeWhatsOn.jsx:575); from lg it is
           a 3-up grid like «עכשיו בעונה», and cards 4–5 stay for the phone. */}
       <ul className="mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
