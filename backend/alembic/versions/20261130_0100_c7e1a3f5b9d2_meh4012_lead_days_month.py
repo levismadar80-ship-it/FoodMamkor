@@ -12,8 +12,9 @@ a week of slots.
 
 Expand-only (ADR-007): widening a CHECK rejects nothing the old one accepted,
 so the previous container (which caps at 7 in Pydantic) keeps working against
-the new schema. The new CHECK is added NOT VALID and then validated, so the
-validation scan does not hold the table's write lock.
+the new schema. env.py runs a revision in one transaction, so the DROP holds
+the table's ACCESS EXCLUSIVE lock until commit, validation included; products
+is small (one scan of a few thousand rows), so the lock is brief.
 
 downgrade() refuses while any product asks for more than 7 days: the narrow
 CHECK cannot hold for it. Lower those products first (dashboard «הזמנות»

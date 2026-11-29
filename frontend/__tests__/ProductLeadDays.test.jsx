@@ -134,6 +134,14 @@ describe("the owner's field", () => {
     expect(onSave).toHaveBeenLastCalledWith(null);
   });
 
+  it("a saved value between the steps (8) is shown in its place, not as a blank select", () => {
+    render(withIntl(<LeadDaysField id="x" value={8} busy={false} onSave={vi.fn()} />));
+    const select = /** @type {HTMLSelectElement} */ (screen.getByTestId("lead-days-x"));
+    expect(select.value).toBe("8");
+    const labels = [...select.options].map((o) => o.textContent);
+    expect(labels.indexOf("8 ימים מראש")).toBe(labels.indexOf("7 ימים מראש") + 1);
+  });
+
   it("the select is sized to its longest option and its row wraps, so «אין צורך להזמין מראש» is never cut (MEH-3957)", () => {
     render(withIntl(<LeadDaysField id="x" value={null} busy={false} onSave={vi.fn()} />));
     const select = screen.getByTestId("lead-days-x");

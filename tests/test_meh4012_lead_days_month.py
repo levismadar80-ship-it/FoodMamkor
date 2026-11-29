@@ -5,7 +5,9 @@ The cells: the horizon is 14 with no lead or a short one · a week past a long
 lead · never past 60 · the owner may set 30 and not 31 · with a 30-day product
 on the menu, the menu offers a day 30 days off and an order for it goes
 through · with no long lead the menu still stops at 14 days · a long lead on a
-product that is off the menu does not widen it.
+product that is off the menu does not widen it · a weekly repeat is refused
+for a product asked more than 7 days ahead (next week's order is made 7 days
+before its slot) and still taken at 7.
 """
 
 from datetime import UTC, datetime
@@ -16,6 +18,7 @@ from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX
 from app.routers import product_order_offer as offer_router
 from app.services import product_lead_days as ld
 from app.services import product_order_create as create_service
+from app.services import product_order_repeat as rep
 from app.services.product_order_slots import (
     SLOT_HORIZON_DAYS,
     SLOT_HORIZON_MAX_DAYS,
@@ -28,6 +31,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     sent,
     valid_order_payload,
 )
+from tests.conftest import auth_header, make_user
 
 _FROZEN = datetime.now(UTC).replace(tzinfo=None)
 
@@ -112,3 +116,36 @@ def test_a_long_lead_off_the_menu_does_not_widen_it(client, db, flag_on):
     shop.bread.is_orderable = False
     db.commit()
     assert max(_days_offered(client, shop)) == SLOT_HORIZON_DAYS - 1
+
+
+def _repeat_order(client, db, shop, sent, lead):
+    """A logged-in order with «כל שבוע» for bread asked `lead` days ahead, on
+    a slot that the lead allows."""
+    shop.bread.lead_days = lead
+    db.commit()
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    start = next(
+        s["start"]
+        for s in menu["slots"]
+        if s["fulfilment"] == "pickup"
+        and ld.days_ahead(datetime.fromisoformat(s["start"]), _FROZEN) >= lead + 1
+    )
+    body = valid_order_payload(
+        shop, start, code_for(client, shop, sent), repeat_weekly=True
+    )
+    buyer = make_user(db, email="repeat4012@example.com")
+    return client.post("/product-orders", json=body, headers=auth_header(buyer))
+
+
+def test_a_product_asked_over_a_week_ahead_cannot_repeat_weekly(
+    client, db, flag_on, sent
+):
+    res = _repeat_order(client, db, Shop(db), sent, lead=8)
+    assert res.status_code == 409, res.text
+    assert res.json()["detail"] == rep.LONG_LEAD_DETAIL
+
+
+def test_a_product_asked_a_week_ahead_still_repeats(client, db, flag_on, sent):
+    res = _repeat_order(client, db, Shop(db), sent, lead=7)
+    assert res.status_code == 201, res.text
+    assert res.json()["repeat"] == "active"

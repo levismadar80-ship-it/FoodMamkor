@@ -30,6 +30,13 @@ import Select from "@/components/ui/Select";
  */
 export const LEAD_DAY_CHOICES = [1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30];
 
+/** The choices, plus a saved value between the steps (8, 9…, set before or
+ * through the API) so the select never shows blank for it. */
+function choicesWith(/** @type {number | null | undefined} */ value) {
+  if (typeof value !== "number" || LEAD_DAY_CHOICES.includes(value)) return LEAD_DAY_CHOICES;
+  return [...LEAD_DAY_CHOICES, value].sort((a, b) => a - b);
+}
+
 /**
  * @param {{ id: string, value: number | null | undefined, busy: boolean, onSave: (days: number | null) => void }} props
  */
@@ -56,7 +63,7 @@ export default function LeadDaysField({ id, value, busy, onSave }) {
         data-testid={`lead-days-${id}`}
       >
         <option value="">{t("lead_none")}</option>
-        {LEAD_DAY_CHOICES.map((n) => (
+        {choicesWith(value).map((n) => (
           <option key={n} value={String(n)}>{t("lead_option", { n })}</option>
         ))}
       </Select>
