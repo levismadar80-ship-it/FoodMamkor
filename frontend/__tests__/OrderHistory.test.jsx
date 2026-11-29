@@ -88,7 +88,7 @@ describe("OrderHistory", () => {
     expect(items[2].startsWith(`${S.ready} · ${H.who_business} · `)).toBe(true);
     expect(items[3].startsWith(`${S.cancelled} · ${H.who_admin} · `)).toBe(true);
     expect(items[4].startsWith(`${S.expired} · ${H.who_system} · `)).toBe(true);
-    expect(items[1]).toMatch(/14:30$/); // 12:30Z in late November is 14:30 in Israel (UTC+2)
+    expect(items[1]).toMatch(/14:30\u2069$/); // isolated; 12:30Z in late November is 14:30 in Israel (UTC+2)
   });
 
   it("a failed read says so", async () => {
@@ -96,6 +96,30 @@ describe("OrderHistory", () => {
     renderIt();
     openIt();
     expect((await screen.findByRole("alert")).textContent).toBe(H.failed);
+  });
+
+  it("a failed read is tried again on the next open", async () => {
+    api.get.mockRejectedValueOnce(new Error("boom"));
+    api.get.mockResolvedValueOnce({ data: { events: [ev("pending", "customer")] } });
+    renderIt();
+    openIt();
+    await screen.findByRole("alert");
+    openIt();
+    openIt();
+    expect(await screen.findByTestId("order-history-rows")).toBeTruthy();
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("open, close, open before the answer: one request", async () => {
+    let resolve;
+    api.get.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    renderIt();
+    openIt();
+    openIt();
+    openIt();
+    resolve({ data: { events: [ev("pending", "customer")] } });
+    expect(await screen.findByTestId("order-history-rows")).toBeTruthy();
+    expect(api.get).toHaveBeenCalledTimes(1);
   });
 
   it("closing hides the rows, reopening does not read again", async () => {

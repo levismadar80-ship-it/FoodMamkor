@@ -93,3 +93,50 @@ def test_another_business_gets_404(client, db, flag_on):
     _event(db, order, "pending", "customer", 10)
     res = client.get(_url(order), headers=shop.headers)
     assert res.status_code == 404
+
+
+def _staff_of(db, shop, name="נועה כהן"):
+    from app.models.producer_staff import ProducerStaff
+    from tests.conftest import auth_header
+
+    person = make_user(db, email=f"staff-{shop.id[:6]}@example.com", name=name)
+    db.add(
+        ProducerStaff(
+            producer_id=shop.producer.id,
+            user_id=person.id,
+            invited_email=person.email,
+            expires_at=utc_now() + timedelta(days=7),
+            status="active",
+        )
+    )
+    db.commit()
+    return person, auth_header(person)
+
+
+def test_staff_reads_an_open_order_and_is_named_by_first_name(client, db, flag_on):
+    shop = Shop(db)
+    person, headers = _staff_of(db, shop)
+    order = stored_order(db, shop, "confirmed")
+    _event(db, order, "confirmed", "business", 5, user=person)
+    res = client.get(_url(order), headers=headers)
+    assert res.status_code == 200
+    assert [e["actor_name"] for e in res.json()["events"]] == ["נועה"]
+
+
+def test_staff_gets_404_for_an_order_closed_over_a_week_ago(client, db, flag_on):
+    shop = Shop(db)
+    _, headers = _staff_of(db, shop)
+    order = stored_order(db, shop, "handed", closed_at=utc_now() - timedelta(days=8))
+    _event(db, order, "handed", "business", 60 * 24 * 8, user=shop.owner)
+    assert client.get(_url(order), headers=headers).status_code == 404
+    # The owner still sees it.
+    assert client.get(_url(order), headers=shop.headers).status_code == 200
+
+
+def test_a_business_move_with_no_account_left_carries_no_name(client, db, flag_on):
+    shop = Shop(db)
+    order = stored_order(db, shop, "declined")
+    _event(db, order, "declined", "business", 5)
+    (event,) = client.get(_url(order), headers=shop.headers).json()["events"]
+    assert event["actor"] == "business"
+    assert event["actor_name"] is None

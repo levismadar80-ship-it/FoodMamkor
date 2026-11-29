@@ -12,10 +12,11 @@
  * History:  MEH-4033 (creation; Shopify order timeline)
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import ShowMore from "@/components/ui/ShowMore";
+import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, loadOrderHistory } from "@/lib/product-orders";
 
 /** @param {any} event @param {(key: string) => string} t */
@@ -39,7 +40,7 @@ function HistoryRows({ events }) {
           {t("row", {
             status: event.to_status === "pending" ? t("created") : tStatus(event.to_status),
             who: who(event, t),
-            when: `${dayLabel(event.at, locale)} ${hhmm(event.at)}`,
+            when: isolate(`${dayLabel(event.at, locale)} ${hhmm(event.at)}`),
           })}
         </li>
       ))}
@@ -54,28 +55,32 @@ export default function OrderHistory({ orderId }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState(/** @type {{ events?: any[], failed?: boolean }} */ ({}));
+  const inFlight = useRef(false);
 
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    if (next && !state.events) {
-      setState({});
-      loadOrderHistory(orderId)
-        .then((events) => setState({ events }))
-        .catch(() => setState({ failed: true }));
-    }
+    if (!next || state.events || inFlight.current) return;
+    inFlight.current = true;
+    setState({});
+    loadOrderHistory(orderId)
+      .then((events) => setState({ events }))
+      .catch(() => setState({ failed: true }))
+      .finally(() => {
+        inFlight.current = false;
+      });
   };
 
   return (
     <div data-testid="order-history">
       <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />
-      {open && (
-        <div id={panelId} className="pt-1">
-          {state.failed && <p className="text-sm text-danger" role="alert">{t("failed")}</p>}
-          {!state.failed && !state.events && <p className="text-sm text-fg-muted">{tA11y("loading")}</p>}
-          {state.events && <HistoryRows events={state.events} />}
-        </div>
-      )}
+      <div id={panelId} className="pt-1" hidden={!open}>
+        {open && state.failed && <p className="text-sm text-danger" role="alert">{t("failed")}</p>}
+        {open && !state.failed && !state.events && (
+          <p className="text-sm text-fg-muted" role="status">{tA11y("loading")}</p>
+        )}
+        {open && state.events && <HistoryRows events={state.events} />}
+      </div>
     </div>
   );
 }
