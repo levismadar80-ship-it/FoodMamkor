@@ -236,6 +236,8 @@ test.describe("axe a11y net — extended public routes (MEH-921)", () => {
     ["/join", "h1"],
     ["/join/pricing", "h1"],
     ["/join/orders", "h1"],
+    // MEH-4024: the full tool list, moved off /join.
+    ["/join/tools", "h1"],
   ] as const) {
     test(route, async ({ page }) => {
       await page.goto(route);

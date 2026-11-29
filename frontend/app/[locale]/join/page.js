@@ -5,7 +5,7 @@ import { ArrowLeft, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
-import JoinFeatures from "@/components/join/JoinFeatures";
+import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
@@ -16,12 +16,13 @@ import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
  * 07/11 design in MEH-2799).
  *
  * Purpose:  The canonical door for recruiting business owners. Order (SPEC §1):
- *           hero → photo → draft card → page video → features → four steps +
- *           signup video → what to prepare → FAQ → closing band (full brand
+ *           hero → photo → three benefits (MEH-4024; the full tool list moved to
+ *           /join/tools) → draft card → page video → four steps → what to
+ *           prepare → FAQ → closing band (full brand
  *           green, meets the footer). A sticky «מצטרפים» bar covers the middle,
  *           and only the middle — never two «מצטרפים» on screen at once.
  * Does NOT: own the tool list (lib/business-features.js does — JoinFeatures
- *           renders it), mention premium/fees outside the FAQ (the price
+ *           renders it on /join/tools), mention premium/fees outside the FAQ (the price
  *           answer lives there, Etsy pattern), or carry a testimonial — the
  *           placeholder slot was removed in MEH-2799; real social proof gets
  *           its own card when it exists (COPY_BANK §8).
@@ -29,7 +30,7 @@ import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
  *           docs/COPY_BANK.md § /join v2 (the strings) · docs/BRAND.md §6 (the
  *           pattern row) · RegisterPreflight.jsx (sister surface, MEH-994; removed in MEH-3656).
  * History:  MEH-995 (creation) · MEH-2564 (step badges) · MEH-2597 (photo) ·
- *           MEH-2799 (v2 rebuild).
+ *           MEH-2799 (v2 rebuild) · MEH-4024 (shortened: benefits, no signup video).
  *
  * Media: same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
@@ -158,6 +159,10 @@ export default async function JoinPage({ params }) {
           className="mb-10 sm:mb-14"
         />
 
+        {/* ── What you get: three benefits + a link to the full tool list on
+               /join/tools (MEH-4024 — the list used to sit here, 1,587px at 390). ── */}
+        <JoinBenefits />
+
         {/* ── Draft card: "no time for forms? we'll draft it" ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-draft">
           <div className={CARD_CLASS}>
@@ -181,16 +186,7 @@ export default async function JoinPage({ params }) {
           </SectionHeading>
           <JoinVideo name="video-page" ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
         </section>
-      </div>
-
-      {/* ── Features: full-bleed background-alt band ── */}
-      {/* MEH-3166: the price list links here («לרשימת הכלים המלאה»). */}
-      <div id="tools" className="scroll-mt-24">
-        <JoinFeatures />
-      </div>
-
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20">
-        {/* ── How it works — 4 numbered spreads, then the signup video ── */}
+        {/* ── How it works — 4 numbered spreads (MEH-4024: the signup video left) ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-how">
           <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("how.eyebrow")}</p>
           <SectionHeading className="text-center mb-10">
@@ -204,14 +200,6 @@ export default async function JoinPage({ params }) {
                 <p className="text-text/85 leading-relaxed">{step.text}</p>
               </div>
             ))}
-          </div>
-          <div className="mt-10">
-            <JoinVideo
-              name="video-signup"
-              ariaLabel={t("how.signup_video_aria")}
-              sampleLabel={sample}
-              testId="join-signup-video"
-            />
           </div>
           <p className="mt-8 text-center">
             <Link href="/about/process" className={LINK_CLASS}>
