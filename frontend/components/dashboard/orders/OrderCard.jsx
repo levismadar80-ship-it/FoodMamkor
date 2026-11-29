@@ -18,6 +18,7 @@ import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
 import { getWhatsAppHref } from "@/lib/utils";
+import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
 import { dayLabel, estimateKind, hhmm, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
@@ -124,6 +125,8 @@ export default function OrderCard({ order, onChanged }) {
           {t("whatsapp")}
         </a>
       </div>
+      {/* MEH-4035: fixed WhatsApp replies, under the contact row they extend. */}
+      <OrderQuickReplies order={order} />
       {order.status === "change_proposed" && (
         <p className="text-sm text-fg-muted">{t("proposal_sent")}</p>
       )}
