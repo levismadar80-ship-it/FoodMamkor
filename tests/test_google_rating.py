@@ -2,8 +2,8 @@
 
 The endpoint is a read-only proxy to Google Places API (New). It must:
   - return 200 + {rating, user_rating_count, google_maps_uri} only when the
-    producer has a mapped place_id AND the live profile has ≥ MIN_REVIEWS (20);
-  - return 204 (empty) for: no place_id / count < 20 / any API error / no key;
+    producer has a mapped place_id AND the live profile has ≥ MIN_REVIEWS (10);
+  - return 204 (empty) for: no place_id / count < 10 / any API error / no key;
   - return 404 for an unknown producer id;
   - NEVER persist any Google value (ToS §3.2.3(b) No Caching).
 
@@ -26,7 +26,7 @@ def _map_place(db, producer, place_id=PLACE_ID):
 
 
 def test_eligible_returns_200_with_live_fields(client, db, monkeypatch):
-    """place_id mapped + count ≥ 20 → 200 with the three Google fields."""
+    """place_id mapped + count ≥ 10 → 200 with the three Google fields."""
     p = make_producer(db)
     _map_place(db, p)
     monkeypatch.setattr(
@@ -60,7 +60,7 @@ def test_no_place_id_returns_204_without_calling_google(client, db, monkeypatch)
 
 
 def test_below_min_reviews_returns_204(client, db, monkeypatch):
-    """Live profile with < 20 reviews → 204 (cannibalization gate)."""
+    """Live profile with < 10 reviews → 204 (cannibalization gate)."""
     p = make_producer(db)
     _map_place(db, p)
     monkeypatch.setattr(
@@ -68,7 +68,7 @@ def test_below_min_reviews_returns_204(client, db, monkeypatch):
         "_fetch_place_details",
         lambda place_id: {
             "rating": 5.0,
-            "user_rating_count": 19,  # one below the threshold
+            "user_rating_count": 9,  # one below the threshold (Sapir 29/11: 10)
             "google_maps_uri": "https://maps.google.com/?cid=1",
         },
     )
@@ -77,7 +77,7 @@ def test_below_min_reviews_returns_204(client, db, monkeypatch):
 
 
 def test_exactly_min_reviews_returns_200(client, db, monkeypatch):
-    """Boundary: exactly 20 reviews is eligible (>= MIN_REVIEWS)."""
+    """Boundary: exactly 10 reviews is eligible (>= MIN_REVIEWS)."""
     p = make_producer(db)
     _map_place(db, p)
     monkeypatch.setattr(
@@ -85,7 +85,7 @@ def test_exactly_min_reviews_returns_200(client, db, monkeypatch):
         "_fetch_place_details",
         lambda place_id: {
             "rating": 4.0,
-            "user_rating_count": google_rating.MIN_REVIEWS,
+            "user_rating_count": 10,
             "google_maps_uri": "https://maps.google.com/?cid=2",
         },
     )
@@ -154,7 +154,7 @@ _CANDIDATES = [
         "place_id": "ChIJbbb",
         "display_name": "מאפיית הכפר הקטן",
         "formatted_address": "ויצמן 3, כפר סבא",
-        "user_rating_count": 12,  # below MIN_REVIEWS — shown with a note, still pickable
+        "user_rating_count": 7,  # below MIN_REVIEWS — shown with a note, still pickable
     },
 ]
 
@@ -177,7 +177,7 @@ def test_candidates_admin_results_returns_200(client, db, monkeypatch):
     body = r.json()
     assert [c["place_id"] for c in body["candidates"]] == ["ChIJaaa", "ChIJbbb"]
     assert body["candidates"][0]["user_rating_count"] == 128
-    assert body["candidates"][1]["user_rating_count"] == 12  # kept, not filtered
+    assert body["candidates"][1]["user_rating_count"] == 7  # kept, not filtered
 
 
 def test_candidates_no_results_returns_204(client, db, monkeypatch):

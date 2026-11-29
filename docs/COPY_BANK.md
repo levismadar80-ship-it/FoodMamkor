@@ -863,7 +863,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | `join.features.media_alt.return` *(new)* | `עמוד קנייה קבוצתית` |
 | `join.features.media_alt.trust` *(new)* | `ביקורות בעמוד בית העסק` |
 | `join.features.media_alt.insights` *(new)* | `לוח הבקרה: גרף צפיות וערים מובילות` |
-| `join.how.signup_video_aria` *(new)* | `סרטון: ככה נרשמים` |
+| `join.how.signup_video_aria` *(new; removed with the video by MEH-4024)* | `סרטון: ככה נרשמים` |
 | `join.faq.heading` *(new)* | `מה שבתי עסק שואלים` |
 | `join.faq.q_google` *(new)* | `במה זה שונה מגוגל ומאינסטגרם?` |
 | `join.faq.a_google` *(new)* | `גוגל טוב כדי שימצאו אתכם בחיפוש, ושווה להמשיך להשתמש בו. כאן יש לכם עמוד משלכם בסגנון כתבה, כפתור פנייה בערוץ שבחרתם (בוואטסאפ גם עם הודעה מוכנה), וביקורות רק ממי שפנה אליכם. ואפשר לשים את הקישור לעמוד במהמקור גם בפרופיל שלכם בגוגל. את האינסטגרם ממשיכים כרגיל ומקשרים אליו מהעמוד, וכאן הלקוח רואה גם מחירים, אזורי משלוח ושעות בלי לשאול.` |
@@ -1362,3 +1362,19 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 |---|---|
 | `directory.not_a_party.named` | `את העסקה עושים ישירות מול {name}. מהמקור לא המוכרת ולא צד לעסקה.` |
 | `directory.not_a_party.unnamed` | `את העסקה עושים ישירות מול בית העסק. מהמקור לא המוכרת ולא צד לעסקה.` |
+
+## Section — /join: three benefits, the tool list on /join/tools (MEH-4024, approved by Sapir verbatim 29/11)
+
+| Key | he |
+|---|---|
+| `join.benefits.found_title` | `ימצאו אתכם` |
+| `join.benefits.found_text` | `לקוחות מהאזור מגיעים לעמוד שלכם מהמפה ומהחיפוש באתר.` |
+| `join.benefits.direct_title` | `פונים אליכם ישירות` |
+| `join.benefits.direct_text` | `כפתור בעמוד פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם.` |
+| `join.benefits.one_place_title` | `הכול במקום אחד` |
+| `join.benefits.one_place_text` | `הזמנות, משלוחים וביקורות מנוהלים מלוח בקרה אחד. בתקופת ההשקה הכול חינם.` |
+| `seo.join_tools.title` / `.og_title` | `כל הכלים לבתי עסק` |
+| `seo.join_tools.description` | `כל מה שבית עסק מקבל במהמקור: עמוד משלו, מפה, הזמנות, משלוחים, ביקורות וסטטיסטיקה. בתקופת ההשקה הכול חינם.` |
+| `seo.join_tools.og_description` | `מה בית עסק מקבל במהמקור, כלי אחר כלי.` |
+
+Reused as-is: `join.features.eyebrow` / `.heading` (now on both pages), `pricing.page.tools_link` (the link to /join/tools), `pricing.page.back_link`, `join.cta`, `join.trust_hint`.

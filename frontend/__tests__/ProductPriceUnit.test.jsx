@@ -12,6 +12,7 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { openMoreDetails } from "./helpers/product-more";
 import ProductPrice from "@/components/ProductPrice";
 import { PRICE_UNITS } from "@/lib/product-price";
 import { rootClientMessages } from "@/lib/client-messages";
@@ -104,6 +105,7 @@ describe("owner form", () => {
     api.get.mockResolvedValue({ data: [] });
     render(withIntl(<ProductsSection />));
     fireEvent.click(await screen.findByText(P.empty.cta));
+    openMoreDetails(); // MEH-4007
     const select = document.getElementById("new-product-price-unit");
     expect(select).toHaveValue("unit");
     expect(screen.getByText(P.form.price_unit_label)).toBeInTheDocument();
@@ -126,6 +128,7 @@ describe("owner form", () => {
     render(withIntl(<ProductsSection />));
     await screen.findByText("גבינה");
     fireEvent.click(screen.getByRole("button", { name: P.card.edit_aria_template.replace("{name}", "גבינה") }));
+    openMoreDetails(); // MEH-4007
     const select = document.getElementById("edit-product-7-price-unit");
     expect(select).toHaveValue("100g");
     fireEvent.change(select, { target: { value: "kg" } });

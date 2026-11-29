@@ -237,6 +237,8 @@ test.describe("diet semantics in the edit tab", () => {
     await openAt(page, "products");
     await body(page, "products").getByRole("button", { name: "הוסיפו מוצר" }).click();
     const b = body(page, "products");
+    // MEH-4007: the diet helper sits behind «פרטים נוספים» on a new product.
+    await b.getByTestId("product-more-details-toggle").click();
     await expect(b.getByText("סימון תווית על מוצר מציג את העסק בסינון המתאים בדפי החיפוש והמפה.")).toBeVisible();
     await expect(b.getByPlaceholder("לדוגמה: לחם מחמצת כוסמין")).toBeVisible();
     await expect(b.getByPlaceholder("לדוגמה: כיכר 750 גרם, נאפה בטאבון")).toBeVisible();

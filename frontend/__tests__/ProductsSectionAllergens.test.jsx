@@ -11,6 +11,7 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { openMoreDetails } from "./helpers/product-more";
 import { ALLERGEN_CODES, toggleAllergen } from "@/lib/allergens";
 
 vi.mock("@/lib/api", () => ({
@@ -32,6 +33,7 @@ async function openAddForm() {
   api.get.mockResolvedValue({ data: [] });
   renderSection();
   fireEvent.click(await screen.findByText(P.empty.cta));
+  openMoreDetails(); // MEH-4007
   fireEvent.change(document.getElementById("new-product-name"), { target: { value: "לחם" } });
   fireEvent.change(document.getElementById("new-product-price-min"), { target: { value: "32" } });
 }
@@ -127,6 +129,7 @@ describe("edit form", () => {
     renderSection();
     await screen.findByText("לחם מחמצת");
     fireEvent.click(screen.getByRole("button", { name: P.card.edit_aria_template.replace("{name}", "לחם מחמצת") }));
+    openMoreDetails(); // MEH-4007
   }
 
   it("pre-fills the stored ingredients and pressed allergen chips", async () => {
@@ -215,6 +218,7 @@ describe("«אחסון ותוקף» (MEH-3444)", () => {
     renderSection();
     await screen.findByText("גבינה");
     fireEvent.click(screen.getByRole("button", { name: P.card.edit_aria_template.replace("{name}", "גבינה") }));
+    openMoreDetails(); // MEH-4007
     expect(screen.getByTestId("product-storage-input")).toHaveValue("בקירור");
     api.put.mockResolvedValue({ data: { ...product, storage_info: null } });
     fireEvent.change(screen.getByTestId("product-storage-input"), { target: { value: "" } });
