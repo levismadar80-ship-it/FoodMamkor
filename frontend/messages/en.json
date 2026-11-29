@@ -1026,6 +1026,7 @@
       },
       "order_cart": {
         "open_line": "You can order on the site",
+        "cta": "Order",
         "add": "Add",
         "add_one": "One more: {name}",
         "remove_one": "One less: {name}",
