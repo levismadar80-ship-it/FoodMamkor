@@ -15,7 +15,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
-import OrderQuickReplies, { QUICK_REPLIES, firstName } from "@/components/dashboard/orders/OrderQuickReplies";
+import OrderQuickReplies, { QUICK_REPLIES, replyName } from "@/components/dashboard/orders/OrderQuickReplies";
 
 const Q = he.dashboard.producer.orders.quick_replies;
 const ORDER = { customer_phone: "972501234567", customer_name: "דנה כהן" };
@@ -79,9 +79,9 @@ describe("OrderQuickReplies", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("firstName takes the first word, and a one-word name whole", () => {
-    expect(firstName("  דנה   כהן ")).toBe("דנה");
-    expect(firstName("רותי")).toBe("רותי");
-    expect(firstName(null)).toBe("");
+  it("replyName takes the first word, and a one-word name whole", () => {
+    expect(replyName("  דנה   כהן ")).toBe("דנה");
+    expect(replyName("רותי")).toBe("רותי");
+    expect(replyName(null)).toBe("");
   });
 });

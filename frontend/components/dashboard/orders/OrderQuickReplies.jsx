@@ -27,7 +27,7 @@ import { getWhatsAppHref } from "@/lib/utils";
 export const QUICK_REPLIES = /** @type {const} */ (["ready", "sold_out", "late", "thanks"]);
 
 /** «דנה כהן» → «דנה». A name typed with no space is used whole. */
-export function firstName(/** @type {string | null | undefined} */ full) {
+export function replyName(/** @type {string | null | undefined} */ full) {
   return (full || "").trim().split(/\s+/)[0] || "";
 }
 
@@ -37,7 +37,7 @@ export default function OrderQuickReplies({ order }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   if (!order.customer_phone) return null;
-  const name = firstName(order.customer_name);
+  const name = replyName(order.customer_name);
 
   return (
     <div data-testid="order-quick-replies">
