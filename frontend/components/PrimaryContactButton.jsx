@@ -11,6 +11,7 @@ import {
 import { withReferralParams } from "@/lib/utils";
 import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
+import { usePreviewMode } from "@/lib/preview-mode"; // MEH-3999
 
 /**
  * Primary CTA button on ProducerDetail — color + icon + Hebrew label
@@ -26,6 +27,9 @@ import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 /** @param {{ producer: import("@/types/entities").ProducerSummary, onClick?: (e: import("react").MouseEvent) => void }} props */
 export default function PrimaryContactButton({ producer, onClick }) {
   const t = useTranslations();
+  // MEH-3999: in the owner's preview the button is a look, not a link (the
+  // MEH-2916 ruling for the circles): no href, no click counted.
+  const isPreview = usePreviewMode();
   const method = getPrimaryMethod(producer);
   // MEH-2753: label + WhatsApp prefill come from messages (contact_cta.*).
   const rawHref = getPrimaryContactHref(
@@ -48,15 +52,20 @@ export default function PrimaryContactButton({ producer, onClick }) {
 
   return (
     <a
-      href={href}
+      href={isPreview ? undefined : href}
+      {...(isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {})}
       // MEH-2999: the button records its own click, every channel, so no
       // mount site can forget it again (the recipe page recorded nothing,
       // and a non-WhatsApp primary never unlocked the review form).
       onClick={(e) => {
+        if (isPreview) {
+          e.preventDefault(); // MEH-3999
+          return;
+        }
         trackPrimaryCtaClick(producer?.id, method);
         onClick?.(e);
       }}
-      {...(external
+      {...(external && !isPreview
         ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }
         : {})}
       data-testid="primary-contact-button"
