@@ -8987,6 +8987,59 @@
         "title": "OrderCreatedOut",
         "type": "object"
       },
+      "OrderHistoryEventOut": {
+        "description": "«היסטוריית ההזמנה»: one status change of one order.",
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "to_status": {
+            "title": "To Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to_status",
+          "actor",
+          "actor_name",
+          "at"
+        ],
+        "title": "OrderHistoryEventOut",
+        "type": "object"
+      },
+      "OrderHistoryOut": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/OrderHistoryEventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "OrderHistoryOut",
+        "type": "object"
+      },
       "OrderLineIn": {
         "additionalProperties": false,
         "properties": {
@@ -38014,6 +38067,55 @@
           }
         ],
         "summary": "Hand Order Over",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/history": {
+      "get": {
+        "description": "«היסטוריית ההזמנה» — read when the owner opens it on the order card.",
+        "operationId": "get_order_history_producers_me_product_orders__order_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Order History",
         "tags": [
           "product-orders"
         ]
