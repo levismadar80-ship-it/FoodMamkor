@@ -158,6 +158,7 @@ duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יש להזין מספר שלם
 duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור עסקים אוהבים — היכנסו
+duplicate	2	כל הכלים לבתי עסק
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
@@ -252,6 +253,7 @@ duplicate	2	נרות וארומה
 duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	נשמר למועדפים
 duplicate	2	סבונים טבעיים
+duplicate	2	סה״כ
 duplicate	2	סוכות
 duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
@@ -271,7 +273,7 @@ duplicate	2	עריכת מתכון
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
 duplicate	2	פחות
-duplicate	2	פחות מ-20 ביקורות — השורה לא תוצג
+duplicate	2	פחות מ-10 ביקורות — השורה לא תוצג
 duplicate	2	פייבוקס
 duplicate	2	פייסבוק (קישור)
 duplicate	2	פירות
@@ -441,7 +443,6 @@ duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
 duplicate	4	חזרו לדף הבית
-duplicate	4	חינם
 duplicate	4	חיפוש
 duplicate	4	חפשו עיר…
 duplicate	4	טבעוני
@@ -474,6 +475,7 @@ duplicate	5	אישור
 duplicate	5	גראס פד
 duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
+duplicate	5	חינם
 duplicate	5	כותרת
 duplicate	5	למה מקומי?
 duplicate	5	נדחה
@@ -499,11 +501,11 @@ duplicate	7	אירועים
 duplicate	7	הועתק
 duplicate	7	וואטסאפ
 duplicate	7	מאומת
-duplicate	7	מוצרים
 duplicate	7	סיסמה
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
 duplicate	8	בתי עסק
+duplicate	8	מוצרים
 duplicate	8	מחיקה
 duplicate	8	סלי הפתעה
 duplicate	8	פעולות

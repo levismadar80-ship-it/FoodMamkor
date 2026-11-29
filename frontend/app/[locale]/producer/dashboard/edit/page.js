@@ -1142,6 +1142,7 @@ function EditPageInner() {
         >
           <ContactChannelsCard
             profile={profile}
+            productsCount={productsCount}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={reportDirty}
             onMethodChange={setLiveContactMethod}

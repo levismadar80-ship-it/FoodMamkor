@@ -22,6 +22,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 
 /**
  * Module:   join/pricing/page
@@ -151,7 +152,7 @@ export default async function PricingPage({ params }) {
               <p className="mt-1 leading-relaxed text-background/95">{t("launch_body")}</p>
               <p className="mt-3">
                 <Link
-                  href="/join#tools"
+                  href={JOIN_TOOLS_PATH}
                   className="rounded-sm font-semibold text-background underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
                   data-testid="pricing-tools-link"
                 >

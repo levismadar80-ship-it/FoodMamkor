@@ -40,6 +40,7 @@ from app.schemas.schemas import (
 )
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services.owner_attention import owner_attention  # MEH-3108
+from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.submission_gate import (
     attach_owner_email_verified,
@@ -102,6 +103,9 @@ def get_my_producer(
         raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
+    # MEH-3999 follow-up: the same answer as the public page, for the
+    # contact-card preview in «עריכה».
+    attach_takes_site_orders(db, producer, producer)
     return producer
 
 
