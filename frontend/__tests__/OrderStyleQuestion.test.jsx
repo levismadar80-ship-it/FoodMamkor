@@ -146,7 +146,7 @@ describe("MEH-4011 — the question on the page", () => {
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-style");
     fireEvent.click(answer("delivery"));
-    fireEvent.click(screen.getByText(he.dashboard.producer.order_window.add_range));
+    fireEvent.click(screen.getByText(he.dashboard.producer.orders.windows.add));
     expect(kinds()).toEqual(["delivery"]);
   });
 });
