@@ -34,7 +34,7 @@ function emit() {
 }
 
 /** @param {() => void} l */
-function subscribe(l) {
+function subscribeRestock(l) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
@@ -78,7 +78,7 @@ export function useRestockRequest(producerId, productId, signedIn) {
     if (signedIn && producerId) readOnce(producerId);
   }, [signedIn, producerId]);
   const set = useSyncExternalStore(
-    subscribe,
+    subscribeRestock,
     () => (producerId && waiting.get(producerId)) || EMPTY,
     () => EMPTY,
   );

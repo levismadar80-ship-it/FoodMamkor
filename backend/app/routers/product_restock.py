@@ -39,7 +39,7 @@ CAP_DETAIL = (
 )
 
 
-def _product(db: Session, product_id: UUID) -> Product:
+def _open_menu_product(db: Session, product_id: UUID) -> Product:
     product = db.get(Product, product_id)
     if product is None or not product_restock.on_open_menu(db, product):
         raise HTTPException(
@@ -79,7 +79,7 @@ def put_restock_request(
     """Ask for one email when the product is back. Idempotent: asking twice
     keeps one request. 404 when the product is not on an open order menu,
     409 when it is in stock (nothing to wait for) or at the cap."""
-    product = _product(db, product_id)
+    product = _open_menu_product(db, product_id)
     exists = (
         db.query(ProductRestockRequest.id)
         .filter(

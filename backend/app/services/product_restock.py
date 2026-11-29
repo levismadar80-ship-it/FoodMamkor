@@ -37,7 +37,7 @@ from app.services.product_variants import has_stock
 MAX_OPEN_RESTOCK_REQUESTS = 50
 
 
-def _settings_row(db: Session, producer_id: Any) -> ProducerOrderSettings | None:
+def _order_settings(db: Session, producer_id: Any) -> ProducerOrderSettings | None:
     return (
         db.query(ProducerOrderSettings)
         .filter(ProducerOrderSettings.producer_id == producer_id)
@@ -51,7 +51,7 @@ def on_open_menu(db: Session, product: Product) -> bool:
     if not getattr(settings, "product_orders_enabled", False):
         return False
     producer = db.get(Producer, product.producer_id)
-    row = _settings_row(db, product.producer_id)
+    row = _order_settings(db, product.producer_id)
     if row is None or not takes_orders(producer, row):
         return False
     clause = menu_product_clause(bool(row.alcohol_licensed))
@@ -145,11 +145,11 @@ def _page_url(producer_id: str) -> str:
     return f"{settings.frontend_url}/producer/{producer_id}"
 
 
-def _subject(product: str, business: str) -> str:
+def _restock_subject(product: str, business: str) -> str:
     return f"{product} חזר אצל {business}"
 
 
-def _body(product: str, business: str, link: str) -> str:
+def _restock_body(product: str, business: str, link: str) -> str:
     return (
         f"{product} חזר למלאי אצל {business}, ואפשר להזמין אותו שוב מהדף של העסק.\n\n"
         f"[לדף של {business}]\n{link}\n\n"
@@ -158,7 +158,7 @@ def _body(product: str, business: str, link: str) -> str:
     )
 
 
-def _html(product: str, business: str, link: str) -> str:
+def _restock_html(product: str, business: str, link: str) -> str:
     p, b = html_escape(product), html_escape(business)
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
@@ -178,9 +178,9 @@ def send_back_in_stock(jobs: list[dict[str, Any]]) -> None:
         link = _page_url(job["producer_id"])
         send_email(
             job["to"],
-            _subject(job["product"], job["business"]),
-            _body(job["product"], job["business"], link),
-            html=_html(job["product"], job["business"], link),
+            _restock_subject(job["product"], job["business"]),
+            _restock_body(job["product"], job["business"], link),
+            html=_restock_html(job["product"], job["business"], link),
             test_cause=job["test_cause"],
             kind="back_in_stock",
         )
