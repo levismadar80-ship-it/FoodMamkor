@@ -5873,6 +5873,8 @@
         "preview_heading": "This is how it will look on your business page",
         "preview_live": "Updates live",
         "preview_note": "The big button is your primary channel. The small circles are the other channels you filled in.",
+        "preview_orders_toggle": "See how it looks with site orders",
+        "preview_orders_link": "Turn on site orders",
         "own_link_warning": "This is the link to your own Mehamakor page. Customers who tap it will land back on the same page. Put your own external website here, or leave it empty.",
         "primary_whatsapp_desc": "Opens a WhatsApp chat with your number",
         "primary_phone_desc": "Customers call you",
