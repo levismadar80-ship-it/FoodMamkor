@@ -84,7 +84,6 @@ frontend/messages/en.json	marketplace	marketplace
 frontend/messages/he.json	feminine-address	אלייך
 frontend/messages/he.json	licensed-term	מורשים
 frontend/messages/he.json	marketplace	marketplace
-frontend/messages/he.json	marketplace	פלטפורמת מסחר
 frontend/messages/he.json	singular-address	 אותך
 frontend/messages/he.json	singular-address	 אותך
 frontend/messages/he.json	singular-address	 אליך
