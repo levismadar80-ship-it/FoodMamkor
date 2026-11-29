@@ -76,6 +76,20 @@ describe("AdminOrdersOnBehalfPanel", () => {
     expect(screen.getByTestId("orders-on-behalf-on")).toHaveTextContent(copy.save_changes);
   });
 
+  it("already on, nothing edited: save sends no week and does not re-open products", async () => {
+    const split = [
+      { weekday: 1, start_time: "09:00:00", end_time: "12:00:00", fulfilment: "pickup" },
+      { weekday: 1, start_time: "16:00:00", end_time: "19:00:00", fulfilment: "pickup" },
+    ];
+    api.get.mockResolvedValueOnce({ data: state({ enabled: true, windows: split }) });
+    api.put.mockResolvedValueOnce({ data: state({ enabled: true, windows: split }) });
+    mount();
+    fireEvent.click(await screen.findByTestId("orders-on-behalf-consent"));
+    fireEvent.click(screen.getByTestId("orders-on-behalf-on"));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put).toHaveBeenCalledWith(PATH, { enabled: true, owner_consent: true, open_priced_products: false });
+  });
+
   it("product lines: 0 priced hides the box; 0 unpriced hides the note; many shows both counts", async () => {
     api.get.mockResolvedValueOnce({ data: state({ priced_products: 0, unpriced_products: 0 }) });
     const { unmount } = mount();

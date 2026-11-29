@@ -59,6 +59,7 @@
 * `frontend/__tests__/AboutFieldHints.test.jsx` — **השומר** של «פרטים שכתובים רק ב«אודות»»: נבדק על טקסטים אמיתיים מעמודי העסקים, כולל «לא כשר» שלא מבקש תעודה.
 * `frontend/__tests__/AdminKashrutPanel.test.jsx` · `tests/test_meh3081_admin_kashrut_grant.py` — צירוף תעודת כשרות על ידי אדמין (MEH-3081).
 * `frontend/__tests__/AdminVerifiedPanel.test.jsx` · `frontend/__tests__/AdminAlcoholPanel.test.jsx` · `frontend/__tests__/AdminReportsPage.test.jsx` · `frontend/__tests__/AdminLicenceExpiry.test.jsx` · `frontend/__tests__/AdminRescueMetrics.test.jsx` — התג, האלכוהול, סגירת הדיווחים בהשהיה, הרישיונות שפגים ומספרי ההצלה (MEH-3524); הנתיב החדש נבדק ב-`tests/test_meh3218_product_orders.py`.
+* `frontend/__tests__/AdminOrdersOnBehalfPanel.test.jsx` · `tests/test_meh4022_admin_orders_on_behalf.py` — **השומר** של «הזמנות מהאתר בשם בית העסק» (MEH-4022): תיבת ההסכמה חובה, 409 בלי מספר עוסק ושום דבר לא נכתב, מוצרים בלי מחיר וטיוטות לא נפתחים, חלונות המשלוח נשמרים.
 * `tests/test_meh3402_blocked_capture.py` — **השומר** של לכידת ההודעות שנחסמו.
 * `frontend/__tests__/AdminSettingsShowsOnce.test.jsx` · `frontend/__tests__/AdminLoadsOnce.test.jsx` — **השומר** של טעינה בלי קפיצות (MEH-3818): ההגדרות, רשימת העסקים ורצועת הניווט בנייד מופיעות פעם אחת, אחרי הקריאות שקובעות את הגובה שלהן (או אחרי 2.5 שניות).
 * `tests/test_expansion_admin_authz.py` · `tests/test_meh2900_admin_role_endpoint.py` · `tests/test_meh2890_super_admin_env.py`

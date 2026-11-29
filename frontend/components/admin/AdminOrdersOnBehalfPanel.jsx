@@ -122,12 +122,15 @@ function ConsentBox({ checked, missing, onChange }) {
 }
 
 /**
- * The PUT body. Turning off sends no week, so the saved one stays.
- * @param {boolean} enabled @param {{ state: any, range: PickupRange, openPriced: boolean }} form
+ * The PUT body. The week goes only when the admin changed the days or hours:
+ * the panel shows one range, and re-sending it untouched would flatten an
+ * owner's split or per-day hours into that range. Turning off sends no week.
+ * @param {boolean} enabled @param {{ state: any, range: PickupRange | null, openPriced: boolean }} form
  */
 function bodyOf(enabled, { state, range, openPriced }) {
   if (!enabled) return { enabled, owner_consent: true };
-  return { enabled, owner_consent: true, week: { windows: weekWithPickup(state.windows, range) }, open_priced_products: openPriced };
+  const week = range ? { week: { windows: weekWithPickup(state.windows, range) } } : {};
+  return { enabled, owner_consent: true, ...week, open_priced_products: openPriced };
 }
 
 /** @param {{ producerId: string, state: any, onSaved: (s: any) => void }} props */
@@ -135,7 +138,10 @@ function OrdersForm({ producerId, state, onSaved }) {
   const t = useTranslations("admin.producers.orders_on_behalf");
   const tShared = useTranslations("admin.producers.alcohol"); // «נשמר» / save error, one copy
   const [range, setRange] = useState(() => pickupRange(state.windows));
-  const [openPriced, setOpenPriced] = useState(true);
+  const [rangeEdited, setRangeEdited] = useState(false);
+  // Already on: the owner may have closed a product on purpose (sold out), so
+  // a later save does not re-open it unless the admin ticks the box.
+  const [openPriced, setOpenPriced] = useState(!state.enabled);
   const [consent, setConsent] = useState(false);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -145,10 +151,11 @@ function OrdersForm({ producerId, state, onSaved }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await api.put(`/admin/producers/${producerId}/orders-on-behalf`, bodyOf(enabled, { state, range, openPriced }));
+      const r = await api.put(`/admin/producers/${producerId}/orders-on-behalf`, bodyOf(enabled, { state, range: rangeEdited ? range : null, openPriced }));
       const parsed = SavedSchema.safeParse(r.data); // rule 19
       if (!parsed.success) throw new Error("unexpected response");
       onSaved(parsed.data);
+      setRangeEdited(false);
       setConsent(false);
       setMsg({ tone: "success", text: tShared("saved") });
     } catch (err) {
@@ -160,7 +167,7 @@ function OrdersForm({ producerId, state, onSaved }) {
   const onConsent = (/** @type {boolean} */ v) => { setConsent(v); setMissing(false); };
   return (
     <div className="space-y-4">
-      <PickupFields range={range} onChange={setRange} />
+      <PickupFields range={range} onChange={(r) => { setRange(r); setRangeEdited(true); }} />
       <ProductsLine state={state} openPriced={openPriced} onOpenPriced={setOpenPriced} />
       <ConsentBox checked={consent} missing={missing} onChange={onConsent} />
       <div className="flex flex-wrap gap-3">

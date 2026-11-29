@@ -13,6 +13,7 @@ what came back or what is in the database afterwards.
 """
 
 import uuid
+from datetime import time
 
 import pytest
 
@@ -142,6 +143,36 @@ class TestRefusals:
         assert db.query(ProducerOrderWindow).filter(ProducerOrderWindow.producer_id == producer.id).count() == 0
         assert db.query(ProducerOrderSettings).filter(ProducerOrderSettings.producer_id == producer.id).count() == 0
 
+    def test_saved_settings_without_a_number_is_409_and_keeps_week_and_products(self, client, db, flag_on):
+        # The owner saved the form once but never typed her number.
+        producer = _shop(db, business_id=None)
+        db.add(ProducerOrderSettings(producer_id=producer.id, enabled=False, business_id_number=None))
+        db.add(ProducerOrderWindow(producer_id=producer.id, weekday=5, start_time=time(8), end_time=time(12), fulfilment="delivery"))
+        db.commit()
+
+        resp = _put(client, producer, _admin(db), week={"windows": SUN_TO_THU}, open_priced_products=True)
+
+        assert resp.status_code == 409
+        db.expire_all()
+        rows = db.query(ProducerOrderWindow).filter(ProducerOrderWindow.producer_id == producer.id).all()
+        assert [(r.weekday, r.fulfilment) for r in rows] == [(5, "delivery")]
+        assert set(_orderable(db, producer).values()) == {False}
+        assert db.get(ProducerOrderSettings, producer.id).enabled is False
+
+    def test_an_overlapping_week_is_422_and_writes_nothing(self, client, db, flag_on):
+        producer = _shop(db)
+        clash = [
+            {"weekday": 0, "start_time": "09:00", "end_time": "12:00", "fulfilment": "pickup"},
+            {"weekday": 0, "start_time": "11:00", "end_time": "14:00", "fulfilment": "pickup"},
+        ]
+
+        resp = _put(client, producer, _admin(db), week={"windows": clash}, open_priced_products=True)
+
+        assert resp.status_code == 422
+        db.expire_all()
+        assert db.get(ProducerOrderSettings, producer.id).enabled is False
+        assert set(_orderable(db, producer).values()) == {False}
+
     @pytest.mark.parametrize("consent", [False, None, "yes"])
     def test_consent_must_be_true(self, client, db, flag_on, consent):
         producer = _shop(db)
@@ -177,7 +208,10 @@ class TestRefusals:
 
     def test_404_while_site_orders_are_off(self, client, db):
         producer = _shop(db)
-        assert _put(client, producer, _admin(db)).status_code == 404
+        admin = _admin(db)
+        assert _put(client, producer, admin).status_code == 404
+        got = client.get(f"/admin/producers/{producer.id}/orders-on-behalf", headers=auth_header(admin))
+        assert got.status_code == 404
 
 
 class TestRecord:
