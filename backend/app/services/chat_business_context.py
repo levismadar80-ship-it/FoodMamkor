@@ -31,15 +31,13 @@ from uuid import UUID
 from sqlalchemy.orm import Session, selectinload
 
 from app.allergens import detail_if_declared
-from app.config import settings
 from app.limits import MAX_PRODUCTS as LIMITS_MAX_PRODUCTS
 from app.data.cities import CITY_ALIASES, ISRAEL_CITIES, canonical_city, city_key
 from app.models import Producer
-from app.models.product_orders import ProducerOrderSettings
 from app.schemas.catalog import ProductOut
 from app.services import chat_business_extras as extras
 from app.services.producer_listing import is_business
-from app.services.product_order_menu import takes_orders
+from app.services import product_order_menu
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -527,15 +525,10 @@ def facts(
 
 
 def takes_site_orders(db: Session, producer: Any) -> bool:
-    """The page's «הוספה» answer (services/product_order_menu.py)."""
-    if not getattr(settings, "product_orders_enabled", False):
-        return False
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
-    return takes_orders(producer, row)
+    """The page's «להזמנה» answer, from its one owner (MEH-4000 follow-up 29/11:
+    it also needs a product on the menu, so the chat never says «אפשר להזמין
+    באתר» about an empty menu)."""
+    return product_order_menu.takes_site_orders(db, producer)
 
 
 PREAMBLE = (

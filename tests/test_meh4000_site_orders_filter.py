@@ -17,6 +17,7 @@ import pytest
 from app.config import settings
 from app.models.catalog import Product
 from app.models.product_orders import ProducerOrderSettings
+from app.services import chat_business_context
 from app.services.product_order_menu import takes_orders
 from tests.conftest import make_producer
 
@@ -206,6 +207,9 @@ def test_card_filter_and_page_agree_on_every_menu_shape(client, db, flag_on):
         page = client.get(f"/producers/{pid}").json()
         assert listing[pid]["takes_site_orders"] == (pid in filtered), name
         assert page["takes_site_orders"] == (pid in filtered), name
+        # The chat says «אפשר להזמין באתר» from the same answer.
+        chat = chat_business_context.takes_site_orders(db, producer)
+        assert chat == (pid in filtered), name
 
 
 def test_the_order_menu_still_answers_with_no_product_on_it(client, db, flag_on):

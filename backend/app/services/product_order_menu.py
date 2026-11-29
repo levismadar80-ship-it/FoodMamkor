@@ -132,27 +132,35 @@ def _with_menu_products(db: Session, rows: list[ProducerOrderSettings]) -> set[A
     return set(found)
 
 
-def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> None:
-    """Set `takes_site_orders` on a business page payload.
+def takes_site_orders(db: Session, producer: Any) -> bool:
+    """Does this business lead with «להזמנה» and appear in «הזמנה במהמקור»?
 
-    takes_orders, plus one product on the menu (follow-up 29/11): the page
-    leads with «להזמנה» only when the menu has something to add. The menu
-    route itself keeps takes_orders alone. With the site flag off (its
-    default) no query runs at all. Its batch twin for the listing is
-    attach_takes_site_orders_list below.
+    takes_orders, plus one product on the menu (follow-up 29/11), so the page
+    never points at a menu with nothing to add. The one answer for a single
+    business: the page (attach_takes_site_orders) and the chat
+    (chat_business_context) call it; the listing's batch twin is
+    attach_takes_site_orders_list and its SQL twin producer_listing.
+    site_orders_condition. The menu route itself keeps takes_orders alone.
+    False with no query while the site flag is off (its default).
     """
     if not getattr(settings, "product_orders_enabled", False):
-        return
+        return False
     row = (
         db.query(ProducerOrderSettings)
         .filter(ProducerOrderSettings.producer_id == producer.id)
         .first()
     )
-    result.takes_site_orders = bool(
-        takes_orders(producer, row)
-        and row is not None
-        and row.producer_id in _with_menu_products(db, [row])
-    )
+    if row is None or not takes_orders(producer, row):
+        return False
+    return row.producer_id in _with_menu_products(db, [row])
+
+
+def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> None:
+    """Set `takes_site_orders` on a business page payload (takes_site_orders).
+    Left at its default while the site flag is off."""
+    if not getattr(settings, "product_orders_enabled", False):
+        return
+    result.takes_site_orders = takes_site_orders(db, producer)
 
 
 def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:
