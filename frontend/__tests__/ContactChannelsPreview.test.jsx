@@ -18,6 +18,7 @@ vi.mock("@/components/WhatsThis", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/producer/dashboard/edit/cards", () => ({ ViewOnPageLink: () => null }));
 
+import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { ContactChannelsCard } from "@/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard";
 
 const SELF = "https://mehamakor.co.il/he/producer/ariel-power";
@@ -62,6 +63,13 @@ describe("ContactChannelsCard — live preview (MEH-3999)", () => {
   it("is a look, not a working button: the preview is inert", () => {
     renderCard();
     expect(bigButton().closest("[inert]")).not.toBeNull();
+  });
+
+  it("the big button has no link and counts no click, even where inert is unsupported", () => {
+    renderCard();
+    expect(bigButton()).not.toHaveAttribute("href");
+    fireEvent.click(bigButton());
+    expect(trackPrimaryCtaClick).not.toHaveBeenCalled();
   });
 });
 

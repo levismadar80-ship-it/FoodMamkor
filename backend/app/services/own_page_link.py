@@ -48,6 +48,9 @@ def assert_no_new_own_page_link(producer: Producer, payload: dict[str, Any]) -> 
         if field not in payload:
             continue
         new = payload[field]
-        if new == getattr(producer, field) or not is_mehamakor_link(new):
+        stored = getattr(producer, field)
+        # The payload is already stripped by the URL validator; a stored value
+        # may not be (an old or admin-written row), so compare stripped.
+        if (new or "").strip() == (stored or "").strip() or not is_mehamakor_link(new):
             continue
         raise HTTPException(status_code=422, detail={**OWN_PAGE_LINK_DETAIL, "params": {"field": field}})

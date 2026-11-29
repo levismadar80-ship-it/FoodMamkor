@@ -76,6 +76,13 @@ def test_owner_put_unchanged_stored_self_link_still_saves(client, db):
     assert producer.instagram == "ariel_power"
 
 
+def test_owner_put_stored_self_link_with_padding_still_saves(client, db):
+    """A stored value with stray spaces is the same value, not a new one."""
+    user, _ = _owner(db, website=f"  {SELF_LINK} ")
+    resp = client.put("/producers/me", json={"website": SELF_LINK}, headers=auth_header(user))
+    assert resp.status_code == 200, resp.text
+
+
 def test_admin_put_self_link_is_not_blocked(client, db):
     _, producer = _owner(db)
     admin = make_user(db, role="admin", email="admin-3999@example.com")
