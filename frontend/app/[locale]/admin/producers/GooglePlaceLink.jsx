@@ -33,7 +33,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 
 // Mirrors routers/google_rating.py MIN_REVIEWS and ProducerForm.jsx.
-const GOOGLE_MIN_REVIEWS = 20;
+const GOOGLE_MIN_REVIEWS = 10;
 // A Google place_id: "ChI…" plus base64url characters (normalize_google_place_id
 // on the server is the real gate; this only decides search vs. save).
 const PLACE_ID_RE = /^ChI[A-Za-z0-9_-]{10,}$/;

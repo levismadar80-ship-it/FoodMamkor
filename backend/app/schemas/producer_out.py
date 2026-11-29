@@ -509,7 +509,7 @@ class ProducerDetailOut(ProducerListOut):
 # Built per-request from a fresh Places API (New) call and returned straight to
 # the client — NEVER persisted (Google Maps Platform ToS §3.2.3(b) No Caching).
 # The endpoint returns 204 (no body) whenever the line must not render, so this
-# shape is only ever produced for an eligible producer (place_id + ≥20 reviews).
+# shape is only ever produced for an eligible producer (place_id + ≥10 reviews).
 # MEH-2582: body of PUT /admin/producers/{id}/google-place-id — the approval
 # row's one-field write. Same normalisation as ProducerUpdate.google_place_id.
 class GooglePlaceIdIn(BaseModel):

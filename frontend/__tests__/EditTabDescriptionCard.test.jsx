@@ -205,3 +205,36 @@ describe("DescriptionCard — the description field has an accessible name", () 
     expect(screen.getByLabelText(D.desc_label)).toBe(screen.getByPlaceholderText(D.desc_placeholder));
   });
 });
+
+// MEH-4014: the owner box used to cap at 150 and slice on every keystroke, so
+// one edit to a longer saved description (admin-built pages run 400–1,000
+// chars) saved it cut mid-word (משק 24, 29/11). Now: 750, and nothing is cut.
+describe("DescriptionCard — long descriptions are never cut (MEH-4014)", () => {
+  const saveAndReadDescription = async () => {
+    api.put.mockResolvedValueOnce({});
+    fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
+    await screen.findByRole("button", { name: D.saved });
+    return api.put.mock.calls[0][1].description;
+  };
+
+  it("a 400-char description is saved whole", async () => {
+    renderCard();
+    const text = "א".repeat(400);
+    fireEvent.change(screen.getByPlaceholderText(D.desc_placeholder), { target: { value: text } });
+    expect(await saveAndReadDescription()).toHaveLength(400);
+  });
+
+  it("a saved 900-char description, shortened by one char, saves 899 chars", async () => {
+    const saved = "ב".repeat(900);
+    renderCard({ profile: { description: saved } });
+    fireEvent.change(screen.getByPlaceholderText(D.desc_placeholder), {
+      target: { value: saved.slice(0, -1) },
+    });
+    expect(await saveAndReadDescription()).toHaveLength(899);
+  });
+
+  it("the box allows 750 characters", () => {
+    renderCard();
+    expect(screen.getByPlaceholderText(D.desc_placeholder)).toHaveAttribute("maxLength", "750");
+  });
+});
