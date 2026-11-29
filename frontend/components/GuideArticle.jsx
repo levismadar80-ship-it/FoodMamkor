@@ -134,6 +134,16 @@ function renderBlock(block, i) {
   }
 }
 
+/**
+ * The guide body, shared with the stories (MEH-3994): one renderer for the
+ * block outline that `lib/guide-blocks.js` builds, so a story and a guide
+ * render paragraphs, quotes and section breaks the same way.
+ * @param {{ blocks: Array<{ type: string, text?: string, items?: string[] }> }} props
+ */
+export function GuideBlocks({ blocks }) {
+  return <div>{blocks.map(renderBlock)}</div>;
+}
+
 export default async function GuideArticle({
   title,
   subtitle,
@@ -160,7 +170,7 @@ export default async function GuideArticle({
           ) : null}
         </header>
 
-        <div>{blocks.map(renderBlock)}</div>
+        <GuideBlocks blocks={blocks} />
 
         <footer className="mt-14 sm:mt-16 border-t border-border pt-8">
           <p className="text-base mb-2 font-headline-md text-text font-semibold">

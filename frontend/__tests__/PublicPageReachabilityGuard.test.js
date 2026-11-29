@@ -100,6 +100,8 @@ const ROUTES = {
   "/events/[id]": { kind: "family", sitemap: "`/events/${e.id}`", linkedFrom: ["lib/event-entry.js", "`/events/${row.id}`"] },
   "/experiences/[id]": { kind: "family", sitemap: "`/experiences/${x.id}`", linkedFrom: ["lib/event-entry.js", "`/experiences/${row.id}`"] },
   "/group-buys/[id]": { kind: "family", sitemap: "`/group-buys/${g.id}`", linkedFrom: ["app/[locale]/group-buys/GroupBuysClient.jsx", "`/group-buys/${gb.id}`"] },
+  // MEH-3994: published stories only; the home card links to each.
+  "/stories/[slug]": { kind: "family", sitemap: "storySitemapPages()", linkedFrom: ["app/[locale]/home/HomeHolidayStory.jsx", "storyPath(story)"] },
   "/organizers/[slug]": { kind: "family", sitemap: "`/organizers/${o.slug}`", linkedFrom: ["app/[locale]/events/[id]/EventDetailClient.jsx", "`/organizers/${event.owner_slug}`"] },
   "/producers/diet/[dietSlug]": { kind: "family", sitemap: "dietPagePath(", linkedFrom: ["app/[locale]/producers/diet/[dietSlug]/page.js", "dietPagePath("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },
