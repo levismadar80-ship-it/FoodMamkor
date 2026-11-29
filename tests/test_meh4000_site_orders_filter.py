@@ -12,6 +12,7 @@ import pytest
 
 from app.config import settings
 from app.models.product_orders import ProducerOrderSettings
+from app.services.product_order_menu import takes_orders
 from tests.conftest import make_producer
 
 
@@ -25,9 +26,18 @@ def flag_off(monkeypatch):
     monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
 
 
-def _business(db, *, enabled, business_id_number="512345678", is_test=False):
-    producer = make_producer(db, name=f"מאפייה {uuid.uuid4().hex[:6]}")
+def _business(  # noqa: PLR0913 — one knob per shape
+    db,
+    *,
+    enabled,
+    business_id_number="512345678",
+    is_test=False,
+    status="approved",
+    kind="producer",
+):
+    producer = make_producer(db, name=f"מאפייה {uuid.uuid4().hex[:6]}", status=status)
     producer.is_test = is_test
+    producer.kind = kind
     if enabled is not None:
         db.add(
             ProducerOrderSettings(
@@ -95,6 +105,24 @@ def test_a_test_business_is_never_in_the_filter(client, db, flag_on):
     got = _ids(client.get("/producers", params={"site_orders": "true"}))
     assert str(shown.id) in got
     assert str(hidden.id) not in got
+
+
+def test_a_business_not_public_on_the_site_is_never_in_the_filter(
+    client, db, flag_on
+):
+    """Pending and organizer rows with ordering switched on: the SQL filter and
+    takes_orders must both say no (they are not on the public listing)."""
+    shown = _business(db, enabled=True)
+    hidden = {
+        "pending": _business(db, enabled=True, status="pending"),
+        "organizer": _business(db, enabled=True, kind="organizer"),
+    }
+    got = _ids(client.get("/producers", params={"site_orders": "true"}))
+    assert str(shown.id) in got
+    for name, producer in hidden.items():
+        row = db.query(ProducerOrderSettings).filter_by(producer_id=producer.id).one()
+        assert not takes_orders(producer, row), name
+        assert str(producer.id) not in got, name
 
 
 def test_with_the_site_flag_off_nothing_matches_and_no_card_says_yes(

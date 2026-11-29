@@ -91,7 +91,8 @@ def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> No
 
     The same answer as the menu route, so the page never offers «הוספה» on a
     business whose menu would 404. With the site flag off (its default) no
-    query runs at all.
+    query runs at all. Its batch twin for the listing is
+    attach_takes_site_orders_list below; both call takes_orders.
     """
     if not getattr(settings, "product_orders_enabled", False):
         return
