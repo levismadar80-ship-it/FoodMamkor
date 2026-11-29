@@ -110,6 +110,20 @@ function probe(page: Page): Promise<Probe> {
   });
 }
 
+/**
+ * MEH-3993: the holiday shelf fetches only near the viewport, so scroll down
+ * until it mounts, then require it on screen before the page is measured.
+ */
+async function bringHolidayShelfIntoView(page: Page): Promise<void> {
+  const shelf = page.getByTestId("home-holiday-shelf");
+  await expect(async () => {
+    await page.evaluate(() => window.scrollBy(0, 1200));
+    await expect(shelf).toBeAttached({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await shelf.scrollIntoViewIfNeeded();
+  await expect(shelf).toBeVisible();
+}
+
 test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
   // MEH-3809: this spec enlarges the root font on a loaded page, so the page
   // reflows by design and every reflow is a layout shift with no input. The
@@ -139,17 +153,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
       await page.waitForLoadState("domcontentloaded");
       await expect(page.locator("main").first()).toBeVisible({ timeout: 15_000 });
       // eslint-disable-next-line playwright/no-conditional-in-test -- same route gate: only "/" carries the holiday shelf
-      if (path === "/") {
-        const shelf = page.getByTestId("home-holiday-shelf");
-        // The shelf fetches only near the viewport: scroll down until it mounts.
-        await expect(async () => {
-          await page.evaluate(() => window.scrollBy(0, 1200));
-          await expect(shelf).toBeAttached({ timeout: 1_000 });
-        }).toPass({ timeout: 20_000 });
-        await shelf.scrollIntoViewIfNeeded();
-        // eslint-disable-next-line playwright/no-conditional-expect -- same route gate as above
-        await expect(shelf).toBeVisible();
-      }
+      if (path === "/") await bringHolidayShelfIntoView(page);
       for (const p of passes) {
         const tag = `${p.width}px, ${p.scale} text`;
         await page.setViewportSize({ width: p.width, height: p.height });
