@@ -8617,7 +8617,12 @@
     "failed": "That didn't work. Please try again.",
     "write_review": "Write a review",
     "calendar_pickup": "Order pickup: {business_name}",
-    "calendar_delivery": "Order delivery: {business_name}"
+    "calendar_delivery": "Order delivery: {business_name}",
+    "account_offer": {
+      "title": "Faster next time",
+      "body": "With a Mehamakor account your next orders wait in one place, and you can order the same thing every week.",
+      "cta": "Create an account"
+    }
   },
   "order_again": {
     "button": "Order again",

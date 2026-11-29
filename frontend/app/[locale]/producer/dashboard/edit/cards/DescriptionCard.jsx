@@ -28,7 +28,7 @@ import IconButton from "@/components/ui/IconButton";
 // Shopify Magic pattern: ONE hero description field is the product; AI is a
 // quiet assist INSIDE the card. The assist replaces the old free-text source
 // + Instagram scrape (deleted backend-side) with a 3-question structured form.
-//   • hero textarea = description (always visible, prefilled, 150 counter)
+//   • hero textarea = description (always visible, prefilled, 750 counter, MEH-4014)
 //   • tagline input = short_description (public card, MEH-1002 gap closed)
 //   • ONE save → PUT /producers/me {description, short_description}
 //   • generate fills the hero with a transient primary/10 highlight + toast;
@@ -42,7 +42,10 @@ import IconButton from "@/components/ui/IconButton";
 // invariant that must hold is client <= server (otherwise the UI accepts
 // input the server silently truncates); enforced by
 // scripts/checks/length-cap-sync-guard.sh (MEH-1393).
-const DESC_MAX = 150;
+// MEH-4014: 150 → 750 (Google Business Profile's description cap). Admin-built
+// pages run 400–1,000 chars, and the 150 box cut them on the owner's first
+// edit (משק 24, 29/11).
+const DESC_MAX = 750;
 const TAGLINE_MAX = 160;
 const HIGHLIGHT_MS = 2500;
 
@@ -275,10 +278,12 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
         </div>
         <textarea
           value={description}
-          onChange={(e) => { setDescription(e.target.value.slice(0, DESC_MAX)); setSaved(false); }}
+          // MEH-4014: DO NOT slice here. maxLength stops new input past DESC_MAX,
+          // and a longer saved text stays whole: the owner can only shorten it.
+          onChange={(e) => { setDescription(e.target.value); setSaved(false); }}
           id={descId}
           placeholder={t("desc_placeholder")}
-          className={`w-full rounded-sm px-3 py-2 text-sm resize-none h-24 transition-colors duration-500 focus-ring ${
+          className={`w-full rounded-sm px-3 py-2 text-sm resize-none h-48 transition-colors duration-500 focus-ring ${
             highlight
               ? "border border-primary bg-primary/10 ring-2 ring-primary/20"
               : "border border-primary/30 bg-primary/5"
