@@ -23,8 +23,7 @@
  *           MEH-3763 the seller line when no business number is set yet
  *           (owner's preview only)
  *           MEH-4002 a photo, unit price and − n + per line (OrderSheetLines);
- *           «×» at the top; the send row sticks to the bottom; the last line
- *           taken out closes the sheet
+ *           «×» at the top; the send row sticks to the bottom
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -188,12 +187,6 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       setBusy(false);
     }
   };
-
-  // MEH-4002: «−» on the last line empties the cart; nothing is left to order.
-  const empty = Object.keys(picks).length === 0;
-  useEffect(() => {
-    if (empty) onClose();
-  }, [empty, onClose]);
 
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
   return (

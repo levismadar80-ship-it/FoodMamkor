@@ -32,9 +32,12 @@ import { IMAGE_RATIOS, optimizeCloudinary } from "@/lib/cloudinary";
  *   className: string,
  *   px: number,
  *   initialClassName?: string,
+ *   decorative?: boolean,
  * }} props `px` is the drawn size; the photo is fetched at twice that.
+ * `decorative`: the no-photo cell is hidden from screen readers too, where
+ * the name beside it is already read and «אין תמונה ל…» is only noise.
  */
-export default function ProductThumb({ src, name, className, px, initialClassName = "text-2xl" }) {
+export default function ProductThumb({ src, name, className, px, initialClassName = "text-2xl", decorative = false }) {
   const t = useTranslations();
   const img = src ? optimizeCloudinary(src, { aspectRatio: IMAGE_RATIOS.square, width: px * 2 }) : null;
   // MEH-1976: the src whose load failed (Cloudinary 401, MEH-1925).
@@ -47,8 +50,7 @@ export default function ProductThumb({ src, name, className, px, initialClassNam
       ) : (
         <div
           className="w-full h-full bg-primary/[0.06] flex items-center justify-center"
-          aria-label={t("producer.card.aria.image_missing", { name })}
-          role="img"
+          {...(decorative ? { "aria-hidden": true } : { "aria-label": t("producer.card.aria.image_missing", { name }), role: "img" })}
         >
           <span className={`font-headline-md text-primary/40 ${initialClassName}`} aria-hidden="true">
             {name?.trim()?.[0] || "•"}

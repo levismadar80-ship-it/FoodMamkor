@@ -7,7 +7,7 @@
  *           stepper as the product row, so she changes a quantity or takes a
  *           line out without closing the sheet.
  * Does NOT: hold the picks (lib/use-order-cart.js does, through `onChange`),
- *           or close the sheet when the last line goes (OrderSheet does).
+ *           or close the sheet when the last line goes (lib/use-order-sheet-open.js).
  *           A price that is only an estimate (weighed, or a range) is not
  *           printed here: the row on the page and the send button already say
  *           how it is worked out, and a bare number would read as exact.
@@ -54,7 +54,7 @@ function Line({ pickKey, qty, picks, byId, onChange }) {
   const estimate = line ? Boolean((line.variant ?? line.product).price_is_estimate) : true;
   return (
     <li className="flex items-center gap-3 py-2" data-testid="order-sheet-line">
-      <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" />
+      <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />
       <span className="flex-1 min-w-0">
         <span className="block text-text">{name}</span>
         {!estimate && line && (
@@ -85,7 +85,7 @@ function leftFor(line, picks) {
   const variant = /** @type {any} */ (line.variant);
   if (!variant) return typeof product.left === "number" ? product.left : null;
   const others = variantsOf(product).reduce(
-    (sum, o) => (o.id === variant.id ? sum : sum + (picks[lineKey(product.id, o.id)] ?? 0)),
+    (sum, other) => (other.id === variant.id ? sum : sum + (picks[lineKey(product.id, other.id)] ?? 0)),
     0,
   );
   return variantCap(variant.left ?? null, product.left ?? null, others);
