@@ -98,6 +98,15 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     expect(hrefs(screen.getByTestId("tools-group-content"))).toEqual(["/producer/dashboard/recipes"]);
   });
 
+  // 29/11/2026: the guides card closes the tab (Sapir chose placement A).
+  it("ends with the «מדריכים» card, after the content group", async () => {
+    render(<ToolsPage />);
+    const guides = await screen.findByTestId("tools-group-guides");
+    const content = screen.getByTestId("tools-group-content");
+    expect(content.compareDocumentPosition(guides) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(guides).getByText("dashboard.producer.guides.heading")).toBeTruthy();
+  });
+
   it("a pending business has no «להביא לקוחות» group and no heading for it", async () => {
     state.status = "pending";
     render(<ToolsPage />);
@@ -225,7 +234,9 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     const { unmount } = render(<ToolsPage />);
     await screen.findByTestId("tools-grid");
     for (const btn of within(screen.getByTestId("tools-grid")).queryAllByRole("button")) fireEvent.click(btn);
-    const spokes = [...new Set(hrefs(screen.getByTestId("tools-grid")))];
+    // The guides group links public pages (/about/…, /join/orders): they leave
+    // the dashboard on purpose, so only dashboard spokes keep the tab lit.
+    const spokes = [...new Set(hrefs(screen.getByTestId("tools-grid")))].filter((h) => h.startsWith("/producer/dashboard"));
     unmount();
     expect(spokes).toEqual(expect.arrayContaining([
       "/producer/dashboard/events", "/producer/dashboard/experiences", "/producer/dashboard/group-buys",

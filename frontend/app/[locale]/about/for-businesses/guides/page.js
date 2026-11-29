@@ -17,6 +17,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
 export async function generateMetadata({ params }) {
@@ -43,11 +44,9 @@ export async function generateMetadata({ params }) {
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
 // was module-scope hex consts + inline style props.
 
-const GUIDES = [
-  { slug: "business-story", nsKey: "business_story", readMinutes: 4 },
-  { slug: "product-photography", nsKey: "product_photography", readMinutes: 5 },
-  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6 },
-];
+// 29/11/2026: the list moved to lib/owner-guides.js, shared with the
+// dashboard's «מדריכים» group. The reviews guide joined as the fourth.
+const GUIDES = BUSINESS_GUIDES;
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function GuidesIndexPage({ params }) {
