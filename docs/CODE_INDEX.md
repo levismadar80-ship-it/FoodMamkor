@@ -890,6 +890,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/google-profile/GoogleProfileHubTile.jsx` | The «הפרופיל בגוגל» tile in the edit tab's hub, after «קשר» (MEH-3723, Sapir's pick 22/11). … |
 | `dashboard/google-profile/GoogleProfileLink.jsx` | Find the business's own Google profile and link it, or unlink it (MEH-3641). The server accepts a link only when the Google name or phone matches the … |
 | `dashboard/google-profile/GoogleProfileTool.jsx` | The body of /producer/dashboard/google-profile (MEH-3641): reads whether the business is linked and whether Google can be asked, then shows the link half, the … |
+| `dashboard/orders/BusinessIdField.jsx` | The business number field on the order settings card, with a «?» that says why the law asks for it and where buyers see it. |
 | `dashboard/orders/DailyLimitField.jsx` | «כמה ביום» in a product row of the orders tab: how many units of a product (or of one of its sizes or flavours) can be ordered for one pickup day. … |
 | `dashboard/orders/LeadDaysField.jsx` | «כמה זמן מראש צריך להזמין» in a product row of the orders tab (MEH-3932): the product is offered only for pickup days at least that many days off, on the … |
 | `dashboard/orders/OrderActions.jsx` | The buttons an order's status offers the business, and the one dialog a button opens. … |
@@ -967,6 +968,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `public/RecipeDetail.jsx` | RecipeDetail — MEH-591 chunk 4/4 of the producer-recipes epic. |
 | `public/RecipeJsonLd.jsx` | RecipeJsonLd — MEH-591 chunk 4/4 of the producer-recipes epic. |
 | `public/RowOrderControl.jsx` | What sits at the inline end of a product row on a business page that takes orders: the «הוספה» stepper, or — for a product with two or more sizes or flavours … |
+| `public/SellerDetails.jsx` | «מהמקור לא המוכרת ולא צד לעסקה» in view, and «פרטי המוכר» that opens the seller's name, business number and city, with one line on why the law asks for them … |
 | `rescue/BagRow.jsx` | — אין כותרת — |
 | `rescue/RescueConfirmation.jsx` | — אין כותרת — |
 | `rescue/RescueErrorLine.jsx` | — אין כותרת — |

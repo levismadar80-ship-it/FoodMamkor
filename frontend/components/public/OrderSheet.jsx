@@ -24,10 +24,12 @@
  *           (owner's preview only)
  *           MEH-4002 a photo, unit price and − n + per line (OrderSheetLines);
  *           «×» at the top; the send row sticks to the bottom
+ *           MEH-4008 the seller's details behind «פרטי המוכר» (SellerDetails)
  */
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import SellerDetails from "@/components/public/SellerDetails";
 
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -314,13 +316,10 @@ function Disclosures({ producer, menu, deadline, locale, t }) {
     <div className="mt-4 space-y-1 text-xs text-fg-muted" data-testid="order-sheet-disclosures">
       {terms && <p data-testid="order-sheet-terms">{terms}</p>}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
-          The city only: the street address stays private (MEH-829). */}
-      <p data-testid="order-sheet-seller">
-        {/* MEH-3763: an empty number reaches only the owner's preview (a buyer's menu always has one). */}
-        {menu.business_id_number
-          ? t("seller_line", { name: producer?.name ?? "", number: menu.business_id_number, city: producer?.city?.trim() || "none" })
-          : t("seller_line_no_number", { name: producer?.name ?? "", city: producer?.city?.trim() || "none" })}
-      </p>
+          The city only: the street address stays private (MEH-829). MEH-4008: behind
+          «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches
+          only the owner's preview (a buyer's menu always has one). */}
+      <SellerDetails name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} />
     </div>
   );
 }

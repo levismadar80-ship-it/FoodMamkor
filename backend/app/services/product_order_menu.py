@@ -85,6 +85,18 @@ def takes_orders(producer: Producer | None, row: ProducerOrderSettings | None) -
     )
 
 
+def seller_id_number(db: Session, producer_id: Any) -> str | None:
+    """MEH-4008: the number the buyer was shown before ordering, for the
+    written record after it (Consumer Protection Law §14ג): the confirmation
+    email and the buyer's order page."""
+    row = (
+        db.query(ProducerOrderSettings.business_id_number)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .first()
+    )
+    return str(row[0]) if row is not None and row[0] else None
+
+
 def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> None:
     """Set `takes_site_orders` on a business page payload.
 

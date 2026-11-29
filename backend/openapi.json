@@ -2483,6 +2483,17 @@
             ],
             "title": "Review Url"
           },
+          "seller_id_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Id Number"
+          },
           "slot_end": {
             "format": "date-time",
             "title": "Slot End",
@@ -8941,6 +8952,17 @@
               }
             ],
             "title": "Review Url"
+          },
+          "seller_id_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Id Number"
           },
           "slot_end": {
             "format": "date-time",
