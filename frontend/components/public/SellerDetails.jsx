@@ -40,7 +40,7 @@ export default function SellerDetails({ name, number, city, testId = "order-shee
           data-testid={`${testId}-toggle`}
         />
       </p>
-      <div id={panelId} hidden={!open} data-testid={`${testId}-details`}>
+      <div id={panelId} hidden={!open} className="mt-1 space-y-1" data-testid={`${testId}-details`}>
         <p>{number ? t("seller_details", { name, number, city: where }) : t("seller_details_no_number", { name, city: where })}</p>
         <p>{t("seller_law")}</p>
       </div>
