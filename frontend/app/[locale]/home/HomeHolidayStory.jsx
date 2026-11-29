@@ -14,20 +14,17 @@
  */
 "use client";
 
-import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useActiveHoliday from "@/lib/use-active-holiday";
+import useInBrowser from "@/lib/use-in-browser";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { storyForHoliday, storyPath, STORIES } from "@/lib/stories";
 
 const CARD_IMAGE_WIDTH = 900;
-const noSubscribe = () => () => {};
-const isBrowser = () => true;
-const isServer = () => false;
 
 /**
  * @param {{ stories?: import("@/lib/stories").Story[] }} props
@@ -38,7 +35,7 @@ export default function HomeHolidayStory({ stories = STORIES }) {
   // MEH-3994: the holiday comes from the clock, and the server's clock (and
   // Israel day) can differ from the visitor's — render in the browser only,
   // so the server HTML and the hydration render agree (no React 418).
-  const inBrowser = useSyncExternalStore(noSubscribe, isBrowser, isServer);
+  const inBrowser = useInBrowser();
   const story = storyForHoliday(holiday?.key, stories);
   if (!inBrowser || !story) return null;
   return <StoryCard story={story} />;
