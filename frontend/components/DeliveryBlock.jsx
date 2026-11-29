@@ -108,6 +108,43 @@ function AreaToggle({ expanded, onToggle, hiddenCount, t }) {
   );
 }
 
+// MEH-4016: a nationwide business may exclude dozens of cities (Ariel Power:
+// 74 on 29/11 — a full phone screen of names). The badge names the first
+// EXCLUDED_PREVIEW_LIMIT and the rest sit behind the same show-more toggle the
+// compact city list uses; the «יש משלוח אליי?» checker beside it answers for
+// one city. Up to EXCLUDED_COLLAPSE_FROM - 1 cities the badge stays whole.
+const EXCLUDED_PREVIEW_LIMIT = 6;
+const EXCLUDED_COLLAPSE_FROM = 9;
+const NATIONWIDE_BADGE_CLASS =
+  "inline-flex items-center gap-1.5 bg-green-50 text-text border border-border rounded-md text-sm px-3 py-1.5 font-medium";
+
+function NationwideExcept({ excluded, t }) {
+  const [expanded, setExpanded] = useState(false);
+  const collapsible = excluded.length >= EXCLUDED_COLLAPSE_FROM;
+  const shown = collapsible && !expanded ? excluded.slice(0, EXCLUDED_PREVIEW_LIMIT) : excluded;
+  const cities = shown.join(", ") + (shown.length < excluded.length ? "…" : "");
+  return (
+    <div className="mb-4" data-testid="nationwide-except">
+      <span className={NATIONWIDE_BADGE_CLASS}>
+        {t("nationwide_except", { cities })}
+      </span>
+      {collapsible && (
+        // REUSES: CompactCities' toggle below — same ShowMore, same keys.
+        <ShowMore
+          size="inline"
+          onClick={() => setExpanded((v) => !v)}
+          expanded={expanded}
+          label={
+            expanded
+              ? t("show_less")
+              : t("show_all_cities", { count: excluded.length - EXCLUDED_PREVIEW_LIMIT })
+          }
+        />
+      )}
+    </div>
+  );
+}
+
 // MEH-1903: apply the cap ACROSS a list of day groups rather than within each
 // one — the criterion is the total number of visible rows, so a single toggle
 // can honestly name how many rows remain.
@@ -295,10 +332,11 @@ function PickupRow({ loc, t, tMap, producer = null }) {
     <li className="flex items-center justify-between gap-3 px-3.5 py-3 text-sm">
       <div className="min-w-0">
         {/* Sapir 20/11 («עמוס»): the city joins the name's line, muted, only
-            when a distinct label owns it. */}
+            when a distinct label owns it. MEH-4016: not when the label already
+            names the city («באר שבע · איסוף בתיאום מראש · באר שבע»). */}
         <p className="font-medium text-text">
           {heading}
-          {loc.city && loc.label && (
+          {loc.city && loc.label && !loc.label.includes(loc.city) && (
             <span className="font-normal text-fg-muted" data-testid="pickup-city">
               {" · "}
               {loc.city}
@@ -719,11 +757,11 @@ export default function DeliveryBlock({
 
       {nationwide ? (
         <>
-          <span className="inline-flex items-center gap-1.5 bg-green-50 text-text border border-border rounded-md text-sm px-3 py-1.5 font-medium mb-4">
-            {hasExclusions
-              ? t("nationwide_except", { cities: excluded.join(", ") })
-              : t("nationwide")}
-          </span>
+          {hasExclusions ? (
+            <NationwideExcept excluded={excluded} t={t} />
+          ) : (
+            <span className={`${NATIONWIDE_BADGE_CLASS} mb-4`}>{t("nationwide")}</span>
+          )}
           {/* MEH-2626: with no checker on the page there is no positive
               answer to carry the WhatsApp updates pill, so it sits directly
               under the nationwide badge instead. When the checker DOES render
