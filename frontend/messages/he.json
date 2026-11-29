@@ -8909,7 +8909,7 @@
     "waiting": "נשלח מייל כשיחזור",
     "cancel": "ביטול",
     "error": "לא הצלחנו לשמור. אפשר לנסות שוב.",
-    "owner_waiting": "{count, plural, one {בקשה אחת לעדכון} other {# בקשות לעדכון}}",
+    "owner_waiting": "{count, plural, one {בקשה אחת לעדכון} two {שתי בקשות לעדכון} other {# בקשות לעדכון}}",
     "owner_waiting_note": "כשהמוצר יחזור למלאי נשלח להם מייל."
   }
 }
