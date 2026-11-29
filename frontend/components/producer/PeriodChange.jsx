@@ -42,7 +42,13 @@ export default function PeriodChange({ current, previous, period }) {
       data-testid="period-change"
       className={`mt-1 text-sm tabular-nums ${change.kind === "up" ? "text-primary" : "text-fg-muted"}`}
     >
-      {t(change.kind, { percent: change.percent ?? 0, span })}
+      {/* The signed figure is its own LTR run: in an RTL line a leading
+          "+20%" would otherwise display as "20%+" (MEH-4036 review). */}
+      {t.rich(change.kind, {
+        percent: change.percent ?? 0,
+        span,
+        num: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+      })}
     </p>
   );
 }

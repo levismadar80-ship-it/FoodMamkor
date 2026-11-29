@@ -97,3 +97,22 @@ def test_another_business_rows_are_not_counted(client, db):
     _views(db, other.id, 3, 10)
     prev = client.get(URL, headers=auth_header(owner)).json()["previous_windows"]
     assert prev["profile_views"]["last_7d"] == 0
+
+
+def test_weekly_trend_reads_the_same_previous_week(client, db):
+    """weekly_trend's previous week is previous_windows' (one owner): flat
+    deduped traffic is «stable», and a week that doubles is «up»."""
+    producer, owner = _business(db)
+    # 5 visitors this week, 5 the week before — each refreshing 3 times on one
+    # day, which the dedupe must collapse on both sides.
+    for days_ago in (2, 10):
+        for v in range(5):
+            _views(db, producer.id, 3, days_ago, ip_hash=f"{days_ago:02d}{v:062d}")
+    body = client.get(URL, headers=auth_header(owner)).json()
+    assert body["previous_windows"]["profile_views"]["last_7d"] == 5
+    assert body["profile_views"]["last_7d"] == 5
+    assert body["weekly_trend"] == "stable"
+
+    _views(db, producer.id, 5, 3)
+    body = client.get(URL, headers=auth_header(owner)).json()
+    assert body["weekly_trend"] == "up"

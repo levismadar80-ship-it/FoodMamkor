@@ -41,6 +41,16 @@ describe("<PeriodChange> (MEH-4036)", () => {
     show({ current: 12, previous: { last_30d: 10 }, period: "last_30d" });
     expect(line().textContent).toBe("+20% לעומת 30 הימים הקודמים");
   });
+  it("the signed figure is an LTR run, so RTL never shows 20%+", () => {
+    show({ current: 12, previous: { last_30d: 10 }, period: "last_30d" });
+    const bdi = line().querySelector("bdi");
+    expect(bdi?.getAttribute("dir")).toBe("ltr");
+    expect(bdi?.textContent).toBe("+20%");
+  });
+  it("a large percent gets a thousands separator", () => {
+    show({ current: 1600, previous: { last_30d: 100 }, period: "last_30d" });
+    expect(line().textContent).toBe("+1,500% לעומת 30 הימים הקודמים");
+  });
   it("down: −percent against the previous 7 days", () => {
     show({ current: 5, previous: { last_7d: 10 }, period: "last_7d" });
     expect(line().textContent).toBe("−50% לעומת 7 הימים הקודמים");
@@ -51,7 +61,7 @@ describe("<PeriodChange> (MEH-4036)", () => {
   });
   it("previous 0: no percent", () => {
     show({ current: 3, previous: { last_30d: 0 }, period: "last_30d" });
-    expect(line().textContent).toBe("לעומת 0 ב־30 הימים הקודמים");
+    expect(line().textContent).toBe("ב־30 הימים הקודמים: 0");
     expect(line().textContent).not.toContain("%");
   });
   it("both 0: nothing", () => {
