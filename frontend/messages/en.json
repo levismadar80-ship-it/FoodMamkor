@@ -6796,6 +6796,8 @@
         "diet_lactose_free": "Lactose-free",
         "diet_no_added_sugar": "No added sugar",
         "diet_helper": "Tagging a product lists your business under the matching filter on the search and map pages.",
+        "more_details_cta": "More details",
+        "more_details_hint": "Diet, ingredients and allergens, storage, days and price unit. Optional.",
         "diet_definitions_cta": "What do these tags mean?",
         "diet_def_gluten_free": "The product contains no gluten-bearing ingredients — wheat, barley, rye, or oats that are not gluten-free.",
         "diet_def_vegan": "No animal-derived ingredients at all — including eggs, dairy, and honey.",
