@@ -722,24 +722,39 @@ def _course_edit(ex: Experience, payload: dict[str, Any]) -> None:
         payload.pop("event_time", None)
 
 
-def _by_arrangement_edit(ex: Experience, payload: dict[str, Any]) -> None:
-    """MEH-4019: keep «בתיאום מראש» whole on an edit. Mutates `payload`.
+_NEEDS_A_DATE = "בחרו תאריך עתידי."  # approved (experience_sessions._PAST)
+
+
+def _by_arrangement_edit(ex: Experience, payload: dict[str, Any]) -> set[str]:
+    """MEH-4019: keep «בתיאום מראש» whole on an edit. Mutates `payload` and
+    returns the keys it set, which are scheduling, not content (review: a
+    one-off switched to «בתיאום מראש» must not go back to moderation).
 
     While it is on, the workshop is recurring and not a course, and a date
     sent with it is ignored (the stored placeholder stays — a date change
     would send it back to moderation, routers/experiences.py content rule).
     Dates (`sessions`) stay editable: opening one is how interested visitors
-    get their email. null = unchanged (NOT NULL column)."""
+    get their email. Turning it off needs a real date or dates in the same
+    edit (422), or the placeholder would show as the date. null = unchanged
+    (NOT NULL column)."""
     if "by_arrangement" in payload and payload["by_arrangement"] is None:
         payload.pop("by_arrangement")
     if not payload.get("by_arrangement", ex.by_arrangement):
-        return
+        if ex.by_arrangement and not (
+            payload.get("event_date") or payload.get("sessions")
+        ):
+            raise HTTPException(status_code=422, detail=_NEEDS_A_DATE)
+        return set()
+    set_here: set[str] = set()
     payload.pop("event_date", None)
     payload.pop("event_time", None)
     if not ex.is_recurring or "is_recurring" in payload:
         payload["is_recurring"] = True
+        set_here.add("is_recurring")
     if ex.course_meetings or payload.get("course_meetings"):
         payload["course_meetings"] = []
+        set_here.add("course_meetings")
+    return set_here
 
 
 def _experience_for_edit(
@@ -796,7 +811,7 @@ def update_experience_row(
     # experience to pending, which takes its public page down.
     was_public = _is_public(ex)
     payload = data.model_dump(exclude_unset=True)
-    _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
+    scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
     _course_edit(ex, payload)  # MEH-3898: before the date rules read it
     # MEH-3224 (D6): same rule as events.update_event.
     refuse_past_date(payload.get("event_date"), ex.event_date)  # type: ignore[arg-type]
@@ -832,7 +847,6 @@ def update_experience_row(
         was_date=ex.event_date,
     )
     gone = _sessions_edit(ex, payload)  # MEH-3441
-    sessions_before = ex.sessions  # MEH-4019
     before = item_state(ex)
     old_meetings = ex.course_meetings  # MEH-3898
     for field, value in payload.items():
@@ -872,7 +886,11 @@ def update_experience_row(
     # experience toggle needs this guard because content edits below reset.
     # MEH-2663: participants_count is the host's own sign-up tally (sign-up
     # is on WhatsApp) — bookkeeping like is_active, not content to moderate.
-    content_changed = any(field not in _NON_CONTENT_FIELDS for field in payload)
+    # MEH-4019: what «בתיאום מראש» set by itself is scheduling too.
+    content_changed = any(
+        field not in _NON_CONTENT_FIELDS and field not in scheduling
+        for field in payload
+    )
 
     # Any content edit after a negative moderation verdict sends the
     # experience back to `pending` and clears the admin-written feedback so
@@ -899,8 +917,8 @@ def update_experience_row(
         ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
         ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
 
-    # MEH-4019: a newly opened date emails the interested visitors (once).
-    interest_svc.notify_date_opened(db, ex, sessions_before)  # type: ignore[arg-type]
+    # MEH-4019: an open date on a public page emails the interested (once).
+    interest_svc.notify_date_opened(db, ex)
     db.commit()
     db.refresh(ex)
 

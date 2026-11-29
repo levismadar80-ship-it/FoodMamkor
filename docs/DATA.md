@@ -1291,18 +1291,23 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > `EXPECTED_TABLES` unchanged. `POST /experiences` takes `by_arrangement` and
 > then needs no `event_date`: the API stores today (Israel) as a placeholder,
 > `is_recurring=true`, no dates, no course. `PUT` keeps it whole (a date sent
-> with it is ignored, so no re-moderation; it cannot be made one-off or a
-> course); `by_arrangement` is not a content field. `ExperienceListOut` gains
+> with it is ignored, and the keys it sets by itself are not content, so no
+> re-moderation; it cannot be made one-off or a course; turning it off needs
+> an `event_date` or `sessions` in the same edit, else 422 «בחרו תאריך
+> עתידי.»); `by_arrangement` is not a content field. `ExperienceListOut` gains
 > `by_arrangement`; `GET /experiences` sorts these after the dated ones. They
 > still count in the host's cap of 30 upcoming/recurring experiences.
 > `POST /experiences/{id}/registrations` on one with no upcoming date answers
 > `{"status": "interested"}`: the row holds no place, writes no ledger row,
-> at most 50 per workshop (409 `interest_full` «אין יותר מקומות»), a repeat
-> address is a silent success, and the host gets `owner_new_interest`
-> «מתעניין חדש ב…». A `PUT` that adds a new upcoming date (`sessions`) to an
-> active workshop stamps `interest_notified_at` and queues
-> `interest_date_opened` «נפתח מועד ל…» for each interested row not yet
-> stamped: once ever, also after a second date or a remove-and-re-add. Its
+> at most 50 still waiting per workshop (409 `interest_full` «אין יותר
+> מקומות»; rows already mailed don't count), a repeat address is a silent
+> success, and the host gets `owner_new_interest` «מתעניין חדש ב…». After
+> every owner/admin edit and on admin approval, a workshop that is public
+> (approved, active, live business) and has an upcoming date stamps
+> `interest_notified_at` and queues `interest_date_opened` «נפתח מועד ל…» for
+> each interested row not yet stamped: once ever, also after a second date or
+> a remove-and-re-add, and a date opened while the page was pending or
+> cancelled is sent when it is public again. Its
 > «הסרה» link is the cancel token (`POST /registrations/{token}/cancel`:
 > interested → cancelled). Service: `app/services/experience_interest.py`.
 >

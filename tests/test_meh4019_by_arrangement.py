@@ -17,7 +17,7 @@ from app.services.experience_interest import INTEREST_MAX
 from app.services.retention_purge import _purge_registrations
 from app.utils.clock import israel_today
 
-from tests.conftest import auth_header, israel_days_ago
+from tests.conftest import auth_header, israel_days_ago, make_user
 from test_meh2763_registrations import _experience, _owner, _signup
 
 D1 = israel_today() + timedelta(days=7)
@@ -138,6 +138,28 @@ class TestOwnerSaves:
         assert got.status == "approved"  # no re-moderation
         assert got.event_date == israel_today() + timedelta(days=7)  # date ignored
 
+    def test_a_one_off_switched_on_is_not_sent_to_moderation(self, client, db):
+        # Review finding 3: the keys «בתיאום מראש» sets by itself
+        # (is_recurring) are scheduling, not content.
+        host = _owner(db, email="host@example.com")
+        ex = _experience(db, host)  # one-off, approved
+        assert _put(client, host, ex, by_arrangement=True).status_code == 200
+        db.expire_all()
+        got = db.get(Experience, ex.id)
+        assert (got.by_arrangement, got.is_recurring) == (True, True)
+        assert got.status == "approved"
+
+    def test_switching_off_needs_a_real_date(self, client, db):
+        # Review finding 5: else the placeholder would show as the date.
+        host, ex = _workshop(db)
+        res = _put(client, host, ex, by_arrangement=False)
+        assert res.status_code == 422
+        assert "בחרו תאריך עתידי." in res.text
+        res = _put(client, host, ex, by_arrangement=False, sessions=[_s(D1)])
+        assert res.status_code == 200, res.text
+        db.expire_all()
+        assert db.get(Experience, ex.id).by_arrangement is False
+
     def test_by_arrangement_cannot_be_made_one_off(self, client, db):
         host, ex = _workshop(db)
         assert _put(client, host, ex, is_recurring=False).status_code == 200
@@ -201,6 +223,22 @@ class TestInterest:
         n = db.query(Registration).filter_by(experience_id=ex.id).count()
         assert n == INTEREST_MAX
 
+    def test_mailed_rows_do_not_hold_the_ceiling(self, client, db):
+        # Review finding 4: once a list was mailed, new visitors still fit.
+        _host, ex = _workshop(db)
+        for i in range(INTEREST_MAX):
+            _interest_row(
+                db, ex, f"v{i}@example.com", interest_notified_at=ex.created_at
+            )
+        res = _join(client, ex, "v0@example.com")
+        assert res.json() == {"status": "interested"}
+        waiting = (
+            db.query(Registration)
+            .filter_by(experience_id=ex.id, interest_notified_at=None)
+            .all()
+        )
+        assert [r.email for r in waiting] == ["v0@example.com"]
+
     def test_with_a_date_open_it_is_a_plain_sign_up(self, client, db):
         _host, ex = _workshop(db, sessions=[_s(D1)])
         body = {"session_date": D1.isoformat(), "session_time": "10:00"}
@@ -250,12 +288,31 @@ class TestDateOpened:
         assert _put(client, host, ex, min_participants=4).status_code == 200
         assert _mails(db, "interest_date_opened") == []
 
-    def test_a_cancelled_workshop_mails_nobody(self, client, db):
+    def test_a_cancelled_workshop_mails_nobody_until_it_is_back(self, client, db):
+        # Review finding 2: the moment is not lost — reactivating sends it.
         host, ex = _workshop(db)
         assert _join(client, ex, "a@example.com").status_code == 201
         res = _put(client, host, ex, is_active=False, sessions=[_s(D1)])
         assert res.status_code == 200
         assert _mails(db, "interest_date_opened") == []
+        assert _put(client, host, ex, is_active=True).status_code == 200
+        assert len(_mails(db, "interest_date_opened")) == 1
+
+    def test_a_page_back_in_moderation_mails_nobody_until_approved(self, client, db):
+        # Review finding 1: no «להרשמה» link to a page that is down.
+        host, ex = _workshop(db)
+        assert _join(client, ex, "a@example.com").status_code == 201
+        res = _put(client, host, ex, title="סדנת לחם חדשה", sessions=[_s(D1)])
+        assert res.status_code == 200
+        db.expire_all()
+        assert db.get(Experience, ex.id).status == "pending"
+        assert _mails(db, "interest_date_opened") == []
+        admin = make_user(db, role="admin", email="admin@example.com")
+        res = client.post(
+            f"/admin/experiences/{ex.id}/approve", headers=auth_header(admin)
+        )
+        assert res.status_code == 200, res.text
+        assert len(_mails(db, "interest_date_opened")) == 1
 
 
 # ---------- «הסרה» and retention ----------

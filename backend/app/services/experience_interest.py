@@ -32,10 +32,11 @@ from app.config import settings
 from app.models.models import Experience, Registration, User
 from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.services import experience_sessions as sessions_svc
+from app.services import indexnow
 from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
-from app.services.registration_emails import Mail
+from app.services.registration_emails import Mail, _button
 from app.utils.clock import utc_now
 
 # MEH-3022: nothing grows without bound — the same ceiling as a waitlist
@@ -63,19 +64,23 @@ def _count(db: Session, ex: Experience) -> int:
         .filter(
             Registration.experience_id == ex.id,
             Registration.status == "interested",
+            # Review (MEH-4019): only those still waiting — a list that was
+            # mailed must not keep the next visitors out for 180 days.
+            Registration.interest_notified_at.is_(None),
         )
         .scalar()
     )
     return int(n or 0)
 
 
-def _existing(db: Session, ex: Experience, email: str) -> Registration | None:
+def _waiting_row(db: Session, ex: Experience, email: str) -> Registration | None:
     return (
         db.query(Registration)
         .filter(
             Registration.experience_id == ex.id,
             Registration.email == email,
             Registration.status == "interested",
+            Registration.interest_notified_at.is_(None),
         )
         .first()
     )
@@ -120,7 +125,7 @@ def sign_up(
     if _count(db, ex) >= INTEREST_MAX:
         db.rollback()  # releases the FOR UPDATE lock on the item row
         raise HTTPException(status_code=409, detail=_INTEREST_FULL)
-    if _existing(db, ex, str(data.email)) is not None:
+    if _waiting_row(db, ex, str(data.email)) is not None:
         db.rollback()
         return INTERESTED
     reg = Registration(
@@ -172,16 +177,6 @@ class DateOpenedEmail:
     remove_url: str
 
 
-def _button(url: str, label: str) -> str:
-    e = html_escape
-    return (
-        '<tr><td style="padding:16px 22px 24px;text-align:center;">'
-        f'<a href="{e(url)}" style="display:inline-block;background:#ffffff;color:#2e6853;'
-        "border:2px solid #2e6853;text-decoration:none;font-size:15px;font-weight:bold;"
-        f'padding:11px 28px;border-radius:10px;">{e(label)}</a></td></tr>'
-    )
-
-
 def compose_date_opened(m: DateOpenedEmail) -> Mail:
     """Copy approved 29/11 (MEH-4018 table): subject «נפתח מועד ל{שם החוויה}»,
     body «{שם העסק} פתחו מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
@@ -216,18 +211,28 @@ def _host_name(db: Session, ex: Experience) -> str:
     return str((business.name if business else None) or (host.name if host else ""))
 
 
-def notify_date_opened(
-    db: Session, ex: Experience, before: list[dict[str, Any]] | None
-) -> int:
-    """After an edit set `ex.sessions` (not committed): when it opened an
-    upcoming date that was not there before, stamp and queue one email to
-    every interested visitor never emailed. Returns how many were queued.
+def _page_is_up(db: Session, ex: Experience) -> bool:
+    """The page a visitor's «להרשמה» opens is up: approved, active, and its
+    host business live (routers/experiences.py::_is_public + is_active)."""
+    host = db.get(User, ex.host_user_id)
+    return (
+        str(ex.status) == "approved"
+        and bool(ex.is_active)
+        and indexnow.is_public_business(host.producer if host else None)
+    )
 
-    Once only, ever: the stamp stays, so a second date, or a date removed and
-    added again, mails nobody twice. A cancelled workshop mails nobody."""
-    if not ex.is_active:
-        return 0
-    if not _keys(sessions_svc.upcoming(ex)) - _keys(before):
+
+def notify_date_opened(db: Session, ex: Experience) -> int:
+    """After a write to `ex` (not committed): when the workshop is public and
+    has an upcoming date, stamp and queue one email to every interested
+    visitor never emailed. Returns how many were queued.
+
+    Called after every owner / admin edit and on admin approval. Not a diff
+    of one edit (review, MEH-4019): a date opened while the page was pending
+    or cancelled still reaches them once it is public. Once only, ever: the
+    stamp stays, so a second date, or a date removed and added again, mails
+    nobody twice."""
+    if not sessions_svc.has_sessions(ex) or not _page_is_up(db, ex):
         return 0
     rows = (
         db.query(Registration)
