@@ -310,7 +310,8 @@ describe("publishing", () => {
   const minutesBefore = (body) =>
     (new Date(body.pickup_start).getTime() - new Date(body.cancel_until).getTime()) / 60000;
 
-  it("offers the three free-cancel cutoffs and defaults to half an hour", async () => {
+  // MEH-4023: up to 12 hours, the routine's server cap (MAX_CANCEL_MINUTES).
+  it("offers the six free-cancel cutoffs and defaults to half an hour", async () => {
     render(<RescueTab />);
     await pointsLoaded();
     const select = screen.getByTestId("rescue-publish-cancel");
@@ -319,6 +320,9 @@ describe("publishing", () => {
       "חצי שעה לפני האיסוף",
       "שעה לפני האיסוף",
       "שעתיים לפני האיסוף",
+      "3 שעות לפני האיסוף",
+      "6 שעות לפני האיסוף",
+      "12 שעות לפני האיסוף",
     ]);
     expect(screen.getByText("ביטול חינם עד")).toBeTruthy();
     fireEvent.click(screen.getByTestId("rescue-publish-today"));
@@ -333,6 +337,15 @@ describe("publishing", () => {
     fireEvent.click(screen.getByTestId("rescue-publish-tomorrow"));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(minutesBefore(post.mock.calls[0][1])).toBe(120);
+  });
+
+  it("sends a cutoff of 12 hours as 720 minutes before pickup (MEH-4023)", async () => {
+    render(<RescueTab />);
+    await pointsLoaded();
+    fireEvent.change(screen.getByTestId("rescue-publish-cancel"), { target: { value: "720" } });
+    fireEvent.click(screen.getByTestId("rescue-publish-tomorrow"));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(minutesBefore(post.mock.calls[0][1])).toBe(720);
   });
 
   it("sends agorot, not shekels", async () => {

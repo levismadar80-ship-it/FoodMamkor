@@ -13,6 +13,7 @@
  *           (the same pill look)
  * History:  MEH-3658 (creation; replaced two Selects and an always-open note;
  *           review: arrow keys, focus after a reveal, aria-required)
+ *           MEH-4004 the slots grouped under their day
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -42,10 +43,32 @@ function arrowStep(key, el) {
   return (key === "ArrowLeft") === rtl ? 1 : -1;
 }
 
+/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string }} PillOption */
+
+/**
+ * Consecutive options of the same group, with the index of the first.
+ * @param {PillOption[]} options
+ * @returns {{ group: string, at: number, options: PillOption[] }[]}
+ */
+function runs(options) {
+  /** @type {{ group: string, at: number, options: PillOption[] }[]} */
+  const out = [];
+  options.forEach((option, at) => {
+    const last = out[out.length - 1];
+    const group = option.group ?? "";
+    if (last && last.group === group) last.options.push(option);
+    else out.push({ group, at, options: [option] });
+  });
+  return out;
+}
+
 /**
  * One choice among a few, as buttons. The ARIA radio pattern: one tab stop
  * (the picked option, or the first), arrow keys move and pick.
- * @param {{ label: string, value: string, options: { value: string, label: string }[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number }} props
+ * Options that carry a `group` are shown under that group's heading, once
+ * per run of the same group (MEH-4004: the day above its times); they stay
+ * one radiogroup, so the arrow keys still walk every option.
+ * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number }} props
  */
 function PillChoice({ label, value, options, onChange, testId, hideLabel = false, required = false, focusAt = -1 }) {
   const group = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -66,25 +89,34 @@ function PillChoice({ label, value, options, onChange, testId, hideLabel = false
   return (
     <div>
       {!hideLabel && <p className="text-sm font-medium text-text mb-2" aria-hidden="true">{label}</p>}
-      <div ref={group} role="radiogroup" aria-label={label} aria-required={required || undefined} className="flex flex-wrap gap-2" data-testid={testId}>
-        {options.map((option, at) => {
-          const on = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              tabIndex={at === stop ? 0 : -1}
-              data-value={option.value}
-              onClick={() => onChange(option.value)}
-              onKeyDown={(event) => onKey(event, at)}
-              className={`${PILL} ${on ? ON : OFF}`}
-            >
-              {option.label}
-            </button>
-          );
-        })}
+      <div ref={group} role="radiogroup" aria-label={label} aria-required={required || undefined} className="space-y-3" data-testid={testId}>
+        {runs(options).map((run) => (
+          <div key={run.at}>
+            {run.group && <p className="text-xs font-medium text-fg-muted mb-1.5" aria-hidden="true" data-testid={`${testId}-day`}>{run.group}</p>}
+            <div className="flex flex-wrap gap-2">
+              {run.options.map((option, i) => {
+                const at = run.at + i;
+                const on = option.value === value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={option.ariaLabel}
+                    tabIndex={at === stop ? 0 : -1}
+                    data-value={option.value}
+                    onClick={() => onChange(option.value)}
+                    onKeyDown={(event) => onKey(event, at)}
+                    className={`${PILL} ${on ? ON : OFF}`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -119,7 +151,12 @@ export function SlotChoice({ slots, value, onChange }) {
       <PillChoice
         label={t("when")}
         value={value}
-        options={shown.map((slot) => ({ value: slot.start, label: t("slot", { day: dayLabel(slot.start, locale), ...rangeEnds(slot.start, slot.end) }) }))}
+        options={shown.map((slot) => {
+          // MEH-4004: the day once, above its times; the full «day, from–until» stays the button's name.
+          const day = dayLabel(slot.start, locale);
+          const ends = rangeEnds(slot.start, slot.end);
+          return { value: slot.start, group: day, label: t("slot_time", ends), ariaLabel: t("slot", { day, ...ends }) };
+        })}
         onChange={onChange}
         testId="order-sheet-slot"
         required
