@@ -279,7 +279,7 @@ class Producer(Base):
     # persisted (Google Maps Platform ToS §3.2.3(b) No Caching; place_id is
     # the explicit storable exception). NULL until an admin maps it; the quiet
     # public GoogleRatingLine renders only when set AND the live profile has
-    # ≥20 reviews. Written admin-only (excluded from _PRODUCER_WRITABLE_FIELDS
+    # ≥10 reviews. Written admin-only (excluded from _PRODUCER_WRITABLE_FIELDS
     # in producer_me.py). Migration: a9f2c7d41b6e.
     google_place_id = Column(String(300), nullable=True)
     # LEGACY(2026-11-30, MEH-2137) — superseded by top_product_id below as of
