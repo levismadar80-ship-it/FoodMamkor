@@ -40,6 +40,7 @@ import {
   UsersThree,
   CalendarBlank,
   CookingPot,
+  ShoppingBag,
 } from "@phosphor-icons/react";
 
 // key → Phosphor icon component. Keys mirror the attribute chip keys in
@@ -50,6 +51,7 @@ const CHIP_ICON_COMPONENTS = {
   has_delivery: Truck,
   pickup_points: Package,  // MEH-2046
   on_site: Storefront,  // MEH-2598
+  site_orders: ShoppingBag,  // MEH-4000
   // MEH-3824: the offer switches — the glyphs the site already uses for each
   // kind (Basket on the bag row, the rest as in the mocks Sapir picked).
   rescue_today: Basket,

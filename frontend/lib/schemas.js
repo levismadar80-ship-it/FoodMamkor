@@ -306,6 +306,10 @@ export const ProducerListSchema = z.object({
   has_open_group_buy: z.boolean().nullable().optional(),
   has_upcoming_event: z.boolean().nullable().optional(),
   has_listed_experience: z.boolean().nullable().optional(),
+  // MEH-3216 stage 5b: whether the page offers «הוספה» (the route folds in
+  // the site flag and the business's switch). MEH-4000: the list carries it
+  // too, to gate the «הזמנה במהמקור» chip. Optional: older payloads lack it.
+  takes_site_orders: z.boolean().optional(),
   products_count: z.number().nullable().optional(),          // → products
   // MEH-1719: the SEVENTH recurrence, and the first one that is not about
   // badges at all. MEH-1704 declared what `badges.js::earnsBadge` reads and
@@ -458,9 +462,6 @@ export const ProducerListSchema = z.object({
 // change what the parse sites receive, which this structural PR deliberately
 // does not do.
 export const ProducerDetailSchema = ProducerListSchema.extend({
-  // MEH-3216 stage 5b: whether the page offers «הוספה» (the route folds in
-  // the site flag and the business's switch). Optional: older payloads lack it.
-  takes_site_orders: z.boolean().optional(),
   // MEH-2952 chunk 3: true only for a seeded test business — the page then
   // carries robots noindex and no JSON-LD. Declared because z.object strips.
   noindex: z.boolean().optional(),
