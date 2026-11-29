@@ -2,7 +2,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CheckCircle, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, Crosshair, XCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
 import { daysOfRow, cutoffOfRow } from "@/lib/next-delivery";
@@ -11,6 +11,9 @@ import { formatPrice } from "@/lib/utils";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
 import { canonicalCity } from "@/data/cities";
 import CitySearch from "@/components/CitySearch";
+import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
+import { locateCity, useCanLocate } from "@/lib/locate-city";
 import CoverageRequestCta from "@/components/CoverageRequestCta";
 import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 import { useUserCity } from "@/lib/use-user-city";
@@ -34,6 +37,9 @@ import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppU
  *           backend/app/services/delivery_validation.py (exclusion invariant).
  * History:  MEH-1536 (creation); MEH-2626 (WhatsApp updates pill inside a
  *           positive verdict; visibility gate in lib/delivery-coverage.js, isDeliveryCheckerUsable).
+ *           MEH-4017: «המיקום שלי» fills the city from the device location
+ *           (lib/locate-city.js, shared with LocationModal) — Sapir 29/11
+ *           lifts MEH-1536's «no geolocation» guard for this one button.
  */
 
 // MEH-1536: exact-city matching only — trimmed + case-insensitive. NO fuzzy
@@ -143,6 +149,27 @@ export default function DeliveryChecker({
   // and added the verdict under the visitor's eyes.
   const { city: userCity } = useUserCity();
 
+  // MEH-4017 (Sapir 29/11, «כפתור מיקום + הקלדה»): «המיקום שלי» fills the
+  // field from the device location and commits it like a picked suggestion;
+  // typing another city still works. Rendered only where the browser can be
+  // asked, and only after hydration (false on the server).
+  const tGeo = useTranslations("modals.location");
+  const geoAvailable = useCanLocate();
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState("");
+  const locateMe = async () => {
+    setGeoError("");
+    setLocating(true);
+    const found = await locateCity();
+    setLocating(false);
+    if ("city" in found) {
+      setCity(found.city);
+      setChecked(found.city);
+    } else {
+      setGeoError(found.error === "denied" ? tGeo("geo_denied") : tGeo("geo_failure"));
+    }
+  };
+
   // Gates documented on isDeliveryCheckerUsable (lib/delivery-coverage.js).
   if (!isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded, areas })) return null;
 
@@ -178,6 +205,20 @@ export default function DeliveryChecker({
           placeholder={t("checker.placeholder")}
           suggestion={userCity}
         />
+        {geoAvailable && (
+          <Button
+            variant="text"
+            size="sm"
+            onClick={locateMe}
+            loading={locating}
+            leadingIcon={<Crosshair size={16} weight="bold" />}
+            className="mt-1 -ms-3"
+            data-testid="delivery-checker-locate"
+          >
+            {locating ? tGeo("geo_loading") : t("checker.my_location")}
+          </Button>
+        )}
+        {geoError && <InlineMessage tone="error" className="mt-1">{geoError}</InlineMessage>}
       </div>
 
       {/* aria-live so a screen-reader hears the verdict without moving focus.
