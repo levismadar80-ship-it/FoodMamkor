@@ -66,6 +66,8 @@ const ROUTES = ["/", "/producers", "/group-buys", "/events", "/about/process", "
 // data, not product, so the shelf's request is answered with the first three
 // businesses of the real feed (real rows, real schema), and the test scrolls to
 // the shelf (it fetches when near the viewport) before it measures.
+// MEH-4051: the shelf asks for the holiday's category first (?category=) and
+// fills from ?q=, so both requests are answered that way.
 const HOLIDAY_DAY = new Date("2026-12-08T10:00:00+02:00");
 
 type Probe = { rootPx: number; controls: number; offscreen: string[]; overflowX: number };
@@ -143,8 +145,9 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
         await page.clock.setFixedTime(HOLIDAY_DAY);
         await page.route("**/api/producers?*", async (route) => {
           const url = new URL(route.request().url());
-          if (!url.searchParams.has("q")) return route.fallback();
+          if (!url.searchParams.has("q") && !url.searchParams.has("category")) return route.fallback();
           url.searchParams.delete("q");
+          url.searchParams.delete("category");
           url.searchParams.set("limit", "3");
           return route.fulfill({ response: await route.fetch({ url: url.toString() }) });
         });

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 
 /**
  * MEH-4037 — «מה תרצו לעשות?» on the dashboard home: one local search over the
@@ -16,7 +17,8 @@ vi.mock("@/i18n/navigation", () => ({
 const { openAssistant } = vi.hoisted(() => ({ openAssistant: vi.fn() }));
 vi.mock("@/lib/owner-page-updated", async (orig) => ({ ...(await orig()), openOwnerAssistant: openAssistant }));
 
-import DashboardSearch, { matchDashboardTools } from "@/components/producer/DashboardSearch";
+import DashboardSearch, { matchDashboardTools, EDIT_CARDS } from "@/components/producer/DashboardSearch";
+import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
 import { visibleBusinessFeatures } from "@/lib/business-features";
 
 function show(props = {}) {
@@ -146,5 +148,73 @@ describe("<DashboardSearch> (MEH-4037)", () => {
     show({ ordersTab: false });
     type("הזמנות");
     expect(orders()).toHaveLength(0);
+  });
+});
+
+// MEH-4055: Meshek 24 asked where to add a delivery message (30/11); «משלוח»
+// answered «לא מצאנו» because the delivery settings are an «עריכה» card.
+describe("«עריכה» cards in the search (MEH-4055)", () => {
+  const hrefs = () => results().map((r) => r.getAttribute("href"));
+  const get = (path) => path.split(".").reduce((o, k) => o?.[k], he);
+
+  it("«משלוח» finds the delivery card, by its deep link and its own title", () => {
+    show();
+    type("משלוח");
+    const hit = results().find((r) => r.getAttribute("href") === "/producer/dashboard/edit#delivery");
+    expect(hit).toBeTruthy();
+    expect(hit.textContent).toBe(he.dashboard.producer.delivery.heading);
+  });
+
+  it("the owner's own words reach the delivery card: «משלוח חינם», «מינימום», «אזור»", () => {
+    show();
+    for (const q of ["משלוח חינם", "מינימום", "אזור"]) {
+      type(q);
+      expect(hrefs(), q).toContain("/producer/dashboard/edit#delivery");
+    }
+  });
+
+  it("every card opens through a registered deep link and has a title and words", () => {
+    expect(EDIT_CARDS.length).toBeGreaterThan(10);
+    for (const [anchor, titleKey] of EDIT_CARDS) {
+      expect(ANCHOR_TO_KEY[anchor], anchor).toBeTruthy();
+      expect(typeof get(titleKey), titleKey).toBe("string");
+      expect(he.dashboard.producer.search.card_words[anchor], anchor).toBeTruthy();
+    }
+  });
+
+  // Written out by hand, not read from EDIT_CARDS: a card pointed at the wrong
+  // anchor (hours → #delivery) passes every check that derives from the list.
+  it("each word opens the card it names", () => {
+    show();
+    const cases = [
+      ["שעות פתיחה", "hours"],
+      ["תמונות", "images"],
+      ["מחירים", "pricing"],
+      ["כשרות", "license"],
+      ["שם העסק", "business-name"],
+    ];
+    for (const [q, anchor] of cases) {
+      type(q);
+      expect(hrefs(), q).toContain(`/producer/dashboard/edit#${anchor}`);
+    }
+  });
+
+  it("in English too: «delivery» finds the delivery card by its English title", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <DashboardSearch canAsk />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "free delivery" } });
+    const hit = results().find((r) => r.getAttribute("href") === "/producer/dashboard/edit#delivery");
+    expect(hit?.textContent).toBe(en.dashboard.producer.delivery.heading);
+  });
+
+  it("every card is found by its own title", () => {
+    show();
+    for (const [anchor, titleKey] of EDIT_CARDS) {
+      type(get(titleKey));
+      expect(hrefs(), anchor).toContain(`/producer/dashboard/edit#${anchor}`);
+    }
   });
 });
