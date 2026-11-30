@@ -6638,6 +6638,21 @@
             "review_request": "The day after hand-over, to customers with an account · Email"
           },
           "failed": "We couldn't load the messages. Please try again."
+        },
+        "quick_replies": {
+          "title": "Ready-made replies",
+          "labels": {
+            "ready": "Order is ready",
+            "sold_out": "Something ran out",
+            "late": "Running a bit late",
+            "thanks": "Thanks for ordering"
+          },
+          "texts": {
+            "ready": "Hi {name}, your order is ready for pickup. See you soon.",
+            "sold_out": "Hi {name}, sorry, one of the items in your order ran out today. Can we talk for a moment and find something else instead?",
+            "late": "Hi {name}, we're running a bit late, your order will be ready in a few minutes. We'll let you know when you can come by.",
+            "thanks": "Hi {name}, thank you for your order. We'd love to see you again."
+          }
         }
       },
       "weekly_summary": {
