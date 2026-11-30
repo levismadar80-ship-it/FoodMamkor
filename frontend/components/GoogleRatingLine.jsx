@@ -6,8 +6,8 @@
  *
  * Module:   GoogleRatingLine
  * Purpose:  Two views of ONE live Google rating, both fed by useGoogleRating:
- *             GoogleRatingChip (named) — a bordered pill under the header facts
- *               line: «★★★★½ 4.5 · 610 ביקורות ב-Google Maps ‹».
+ *             GoogleRatingChip (named) — a bordered pill under the header
+ *               one-liner: «★★★★½ 4.5 · 610 ביקורות ב-Google Maps ‹».
  *             GoogleRatingLine (default) — a bordered card at the top of the
  *               #reviews area: title, the big number + stars, the count and a
  *               «לקריאה ב-Google Maps ‹» out-link.
@@ -107,7 +107,6 @@ export function GoogleRatingChip({ producerId, className = "" }) {
         variant="muted"
         target="_blank"
         rel="noopener noreferrer nofollow"
-        aria-label={t("chip_label", { rating: Number(data.rating).toFixed(1), count: data.user_rating_count })}
         data-testid="google-rating-chip"
         className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 !rounded-full border border-border bg-white px-3 py-1.5 text-sm hover:border-primary"
       >
@@ -146,7 +145,6 @@ export default function GoogleRatingLine({ producerId }) {
           href={data.google_maps_uri}
           target="_blank"
           rel="noopener noreferrer nofollow"
-          aria-label={t("link_label")}
           className="font-semibold"
         >
           {t.rich("card_cta", { google: () => <GoogleMapsWord /> })}

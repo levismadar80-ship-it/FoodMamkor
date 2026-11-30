@@ -746,7 +746,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `FridayDeliveryStrip.jsx` | — אין כותרת — |
 | `GalleryViewAllButton.jsx` | The «כל התמונות (n)» pill on a cover photo that opens the shared Lightbox at the first image. … |
 | `GoogleAuthButton.jsx` | <reference path="../types/browser-globals.d.ts" /> |
-| `GoogleRatingLine.jsx` | Two views of ONE live Google rating, both fed by useGoogleRating: GoogleRatingChip (named) — a bordered pill under the header facts line: «★★★★½ 4.5 · 610 … |
+| `GoogleRatingLine.jsx` | Two views of ONE live Google rating, both fed by useGoogleRating: GoogleRatingChip (named) — a bordered pill under the header one-liner: «★★★★½ 4.5 · 610 … |
 | `GroupBuyProductPicker.jsx` | «מילוי ממוצר קיים» above the group-buy product name: picking one of the business's own products fills the name and the regular price, both still editable. … |
 | `GuideArticle.jsx` | Shared shell for MEH-539 onboarding guide pages under /about/for-businesses/guides/{slug}. … |
 | `Header.jsx` | — אין כותרת — |
