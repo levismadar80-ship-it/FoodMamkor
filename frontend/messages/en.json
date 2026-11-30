@@ -1052,7 +1052,6 @@
         "pickup": "Pickup",
         "delivery": "Delivery",
         "when": "When?",
-        "more_slots": "More times",
         "slot": "{day}, {from}–{until}",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can ask the business on WhatsApp.",
@@ -1092,7 +1091,12 @@
         "preview_send": "Sending is off in the preview",
         "seller_line_no_number": "Seller: {name} · Business / ID no.: not entered yet{city, select, none {} other { · {city}}}. Mehamakor is not the seller and not a party to the sale.",
         "stock_sold_out": "“{name}” is sold out for the coming days. You can remove it and order the rest.",
-        "stock_short": "No open day has enough “{name}”. You can order up to {count, plural, one {#} other {#}} for one day."
+        "stock_short": "No open day has enough “{name}”. You can order up to {count, plural, one {#} other {#}} for one day.",
+        "day": "Which day?",
+        "time": "What time?",
+        "more_days": "More days",
+        "other_time": "Need a different time?",
+        "other_time_note": "I'd like to arrange a different time: "
       }
     },
     "card": {
