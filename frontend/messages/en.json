@@ -6638,6 +6638,7 @@
         "none": "We didn't find a tool like that.",
         "ask": "Ask the assistant",
         "tabs": {
+          "orders": "Orders: site orders, products, hand-over times and customers",
           "edit": "Edit the page: details, photos, hours, products and contact",
           "insights": "Insights: visits, searches, clicks and followers",
           "tools": "All tools"

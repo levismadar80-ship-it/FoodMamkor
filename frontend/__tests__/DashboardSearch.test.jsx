@@ -132,4 +132,17 @@ describe("<DashboardSearch> (MEH-4037)", () => {
     expect(insights).toHaveLength(1);
     expect(insights[0].textContent).toBe(he.dashboard.producer.search.tabs.insights);
   });
+
+  // Found on the preview 30/11: «הזמנות» answered «לא מצאנו» while the tab sat one tap away.
+  it("the «הזמנות» tab is found when it is shown, and not when it is hidden", () => {
+    const orders = () => results().filter((r) => r.getAttribute("href") === "/producer/dashboard/orders");
+    const { unmount } = show({ ordersTab: true });
+    type("הזמנות");
+    expect(orders()).toHaveLength(1);
+    expect(orders()[0].textContent).toBe(he.dashboard.producer.search.tabs.orders);
+    unmount();
+    show({ ordersTab: false });
+    type("הזמנות");
+    expect(orders()).toHaveLength(0);
+  });
 });

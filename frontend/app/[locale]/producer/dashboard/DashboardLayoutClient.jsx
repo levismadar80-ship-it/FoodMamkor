@@ -361,7 +361,7 @@ export default function ProducerDashboardLayout({ children }) {
       {/* MEH-4037: «מה תרצו לעשות?» on the home only — where she lands, above
           the overview. Not for staff (one screen) or an organizer (no tools). */}
       {pathname === "/producer/dashboard" && !staff && !isOrganizer && (
-        <DashboardSearch canAsk={user.role === "producer" && Boolean(user.producer_id)} />
+        <DashboardSearch canAsk={user.role === "producer" && Boolean(user.producer_id)} ordersTab={orders.visible} />
       )}
       {children}
       {/* MEH-2490: below md the dashboard had no way out. The header avatar

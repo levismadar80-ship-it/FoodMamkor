@@ -6,7 +6,7 @@
  * Purpose:  MEH-4037 — «מה תרצו לעשות?» on the dashboard home: type a word,
  *           get a link to every tool or tab that matches. Local only, over the
  *           tools that have a dashboard page (business-features.js
- *           `dashboard.href`) and the three tabs. No match → «לא מצאנו» and a
+ *           `dashboard.href`) and the tabs (and «הזמנות» while it is shown). No match → «לא מצאנו» and a
  *           button that opens the dashboard assistant.
  * Does NOT: search on the server or with AI (the card's guard), own the tool
  *           list (business-features.js does) or its words (he.json
@@ -26,6 +26,8 @@ import Button from "@/components/ui/Button";
 import { visibleBusinessFeatures } from "@/lib/business-features";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 
+// MEH-4037: «הזמנות» only while that tab is shown (ordering on); the others always.
+const ORDERS_TAB = { key: "orders", href: "/producer/dashboard/orders" };
 const TABS = [
   { key: "edit", href: "/producer/dashboard/edit" },
   { key: "insights", href: "/producer/dashboard/insights" },
@@ -55,8 +57,11 @@ export function matchDashboardTools(query, items) {
 
 const TOOL_TEXT_KEYS = ["label", "tile_title", "tile_line"];
 
-/** @returns {SearchItem[]} */
-function useSearchItems() {
+/**
+ * @param {boolean} ordersTab
+ * @returns {SearchItem[]}
+ */
+function useSearchItems(ordersTab) {
   const tItem = useTranslations("business_features.items");
   const tTab = useTranslations("dashboard.producer.search.tabs");
   return useMemo(() => {
@@ -64,7 +69,7 @@ function useSearchItems() {
     const has = typeof tItem.has === "function" ? (/** @type {string} */ k) => tItem.has(k) : (/** @type {string} */ k) => k.endsWith(".label");
     /** @type {Map<string, SearchItem>} one result per page */
     const byHref = new Map();
-    for (const tab of TABS) {
+    for (const tab of ordersTab ? [ORDERS_TAB, ...TABS] : TABS) {
       const text = tTab(tab.key);
       byHref.set(tab.href, { key: tab.key, href: tab.href, label: text, haystack: text });
     }
@@ -79,13 +84,13 @@ function useSearchItems() {
         : { key: f.id, href, label: tItem(`${f.id}.label`), haystack: words });
     }
     return [...byHref.values()];
-  }, [tItem, tTab]);
+  }, [tItem, tTab, ordersTab]);
 }
 
-/** @param {{ canAsk?: boolean }} props */
-export default function DashboardSearch({ canAsk = false }) {
+/** @param {{ canAsk?: boolean, ordersTab?: boolean }} props */
+export default function DashboardSearch({ canAsk = false, ordersTab = false }) {
   const t = useTranslations("dashboard.producer.search");
-  const items = useSearchItems();
+  const items = useSearchItems(ordersTab);
   const [query, setQuery] = useState("");
   const listId = useId();
   const open = query.trim().length > 0;
