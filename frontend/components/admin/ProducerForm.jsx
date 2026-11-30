@@ -38,6 +38,7 @@ import AdminDuplicateMatches, { duplicateMatchesOf } from "@/components/admin/Ad
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
+import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Mirrors the backend cap
@@ -487,16 +488,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     }
   }, [initial]);
 
-  // MEH-4049: the extension's values land on the CREATE form only, as a
-  // draft, and once — a later render must not put them back over her edits.
-  // The admin still reviews and presses «צור עסק».
-  const prefillAppliedRef = useRef(false);
-  useEffect(() => {
-    if (!prefill || producerId || prefillAppliedRef.current) return;
-    prefillAppliedRef.current = true;
-    setForm((f) => ({ ...f, ...prefill }));
-    setAsDraft(true);
-  }, [prefill, producerId]);
+  // MEH-4049: the extension's values, on the create form only, once.
+  useExtensionPrefill(prefill, producerId, setForm, setAsDraft);
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
