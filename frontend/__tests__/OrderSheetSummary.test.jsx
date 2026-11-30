@@ -185,17 +185,25 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(orderByDeadline("not a date", { leadHours: 12, now })).toBeNull();
   });
 
-  it("slots: the day once above its times; each button still carries the full day and time", () => {
+  it("slots: the days as a row, then the times of the day in view; each button still carries the full day and time", () => {
     renderSheet();
+    const days = [...screen.getByTestId("order-sheet-day").querySelectorAll("[role=radio]")];
+    expect(days.map((d) => d.textContent)).toEqual(["יום שישי 20.11", "יום שבת 21.11"]);
+    expect(days.map((d) => d.getAttribute("aria-checked"))).toEqual(["true", "false"]);
     const group = screen.getByTestId("order-sheet-slot");
-    const days = within(group).getAllByTestId("order-sheet-slot-day").map((d) => d.textContent);
-    expect(days).toEqual(["יום שישי 20.11", "יום שבת 21.11"]);
-    const radios = [...group.querySelectorAll("[role=radio]")];
+    // The day row names the day: no second heading above the times.
+    expect(within(group).queryAllByTestId("order-sheet-slot-day")).toHaveLength(0);
+    const radios = () => [...screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")];
     // rangeEnds wraps each time in a bidi isolate (MEH-3978).
-    expect(radios.map((r) => r.textContent.replace(/[\u2066-\u2069]/g, ""))).toEqual(["10:00–11:00", "12:00–13:00", "00:00–01:00"]);
+    const text = (el) => el.textContent.replace(/[\u2066-\u2069]/g, "");
+    expect(radios().map(text)).toEqual(["10:00–11:00", "12:00–13:00"]);
     const name = (el) => el.getAttribute("aria-label").replace(/[\u2066-\u2069]/g, "");
-    expect(name(radios[0])).toBe("יום שישי 20.11, 10:00–11:00");
-    expect(name(radios[2])).toBe("יום שבת 21.11, 00:00–01:00");
+    expect(name(radios()[0])).toBe("יום שישי 20.11, 10:00–11:00");
+    // Saturday has one time: tapping the day picks it.
+    fireEvent.click(days[1]);
+    expect(radios().map(text)).toEqual(["00:00–01:00"]);
+    expect(name(radios()[0])).toBe("יום שבת 21.11, 00:00–01:00");
+    expect(radios()[0].getAttribute("aria-checked")).toBe("true");
   });
 
   it("slots: one day with one time → one heading and one button", () => {
@@ -204,16 +212,65 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(1);
   });
 
-  it("slots: «מועדים נוספים» closed shows four times; open adds the rest under their own day", () => {
-    const more = [0, 1, 2, 3, 4].map((d) => slot(`2026-11-2${d}T08:00:00Z`, `2026-11-2${d}T09:00:00Z`));
+  it("slots: many days, «ימים נוספים» closed shows seven days; open shows the rest", () => {
+    const more = Array.from({ length: 9 }, (_, d) => slot(`2026-11-${10 + d}T08:00:00Z`, `2026-11-${10 + d}T09:00:00Z`));
     renderSheet({ menu: { ...MENU, slots: more } });
-    expect(screen.getAllByTestId("order-sheet-slot-day")).toHaveLength(4);
-    fireEvent.click(screen.getByTestId("order-sheet-more-slots"));
-    expect(screen.getAllByTestId("order-sheet-slot-day")).toHaveLength(5);
-    // Arrow keys still walk across days: one radiogroup.
-    const radios = screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]");
-    fireEvent.click(radios[0]);
-    fireEvent.keyDown(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")[0], { key: "ArrowDown" });
+    const days = () => screen.getByTestId("order-sheet-day").querySelectorAll("[role=radio]");
+    expect(days()).toHaveLength(7);
+    fireEvent.click(screen.getByTestId("order-sheet-more-days"));
+    expect(days()).toHaveLength(9);
+    // The button is gone: focus moves to the first new day, not to <body>.
+    expect(document.activeElement).toBe(days()[7]);
+    expect(screen.queryByTestId("order-sheet-more-days")).toBeNull();
+    // Arrow keys walk the days; the new day's one time is picked.
+    fireEvent.keyDown(days()[0], { key: "ArrowDown" });
     expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]").getAttribute("data-value")).toBe(more[1].start);
+  });
+
+  it("slots: a day with several times clears the pick; she taps a time", () => {
+    renderSheet({ menu: { ...MENU, slots: [FRI_10, FRI_12, SAT_00, slot("2026-11-21T08:00:00Z", "2026-11-21T09:00:00Z")] } });
+    const days = () => [...screen.getByTestId("order-sheet-day").querySelectorAll("[role=radio]")];
+    fireEvent.click(days()[1]);
+    expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]")).toBeNull();
+    expect(screen.getByTestId("order-sheet-send")).toBeDisabled();
+  });
+
+  it("«צריכים שעה אחרת?»: the note closed, then open with the opener and focus; a second tap adds no second opener", () => {
+    renderSheet();
+    expect(screen.queryByTestId("order-sheet-note")).toBeNull();
+    fireEvent.click(screen.getByTestId("order-sheet-other-time"));
+    const note = screen.getByTestId("order-sheet-note");
+    expect(note.value).toBe(t.other_time_note);
+    expect(document.activeElement).toBe(note);
+    fireEvent.change(note, { target: { value: `${t.other_time_note}ב-15:00` } });
+    fireEvent.click(screen.getByTestId("order-sheet-other-time"));
+    expect(screen.getByTestId("order-sheet-note").value).toBe(`${t.other_time_note}ב-15:00`);
+    // Still needs a slot: the link only writes a note.
+    expect(screen.getByTestId("order-sheet-send")).toBeDisabled();
+  });
+
+  it("«צריכים שעה אחרת?» puts the opener before a note she already wrote", () => {
+    renderSheet();
+    fireEvent.click(screen.getByTestId("order-sheet-add-note"));
+    fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });
+    fireEvent.click(screen.getByTestId("order-sheet-other-time"));
+    expect(screen.getByTestId("order-sheet-note").value).toBe(`${t.other_time_note}בלי שומשום`);
+  });
+
+  it("«צריכים שעה אחרת?» keeps a long note within the 500-character cap", () => {
+    renderSheet();
+    fireEvent.click(screen.getByTestId("order-sheet-add-note"));
+    fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "א".repeat(495) } });
+    fireEvent.click(screen.getByTestId("order-sheet-other-time"));
+    const note = screen.getByTestId("order-sheet-note").value;
+    expect(note.startsWith(t.other_time_note)).toBe(true);
+    expect(note).toHaveLength(500);
+  });
+
+  it("no slots: no day row, no times, no «צריכים שעה אחרת?»", () => {
+    renderSheet({ menu: { ...MENU, slots: [] } });
+    expect(screen.queryByTestId("order-sheet-day")).toBeNull();
+    expect(screen.queryByTestId("order-sheet-slot")).toBeNull();
+    expect(screen.queryByTestId("order-sheet-other-time")).toBeNull();
   });
 });
