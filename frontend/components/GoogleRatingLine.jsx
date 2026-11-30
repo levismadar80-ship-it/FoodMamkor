@@ -92,13 +92,16 @@ function RatingNumber({ rating, className }) {
   );
 }
 
-/** Header pill — under ProducerHeader's facts line. */
-export function GoogleRatingChip({ producerId }) {
+/**
+ * Header pill — under ProducerHeader's one-liner.
+ * @param {{ producerId: string, className?: string }} props
+ */
+export function GoogleRatingChip({ producerId, className = "" }) {
   const t = useTranslations("producer.detail.google_rating");
   const data = useGoogleRating(producerId);
   if (!data) return null;
   return (
-    <p className="mt-2.5">
+    <p className={`mt-2.5 ${className}`}>
       <Link
         href={data.google_maps_uri}
         variant="muted"
@@ -106,7 +109,7 @@ export function GoogleRatingChip({ producerId }) {
         rel="noopener noreferrer nofollow"
         aria-label={t("chip_label", { rating: Number(data.rating).toFixed(1), count: data.user_rating_count })}
         data-testid="google-rating-chip"
-        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-border bg-white px-3 py-1.5 text-sm hover:border-primary"
+        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 !rounded-full border border-border bg-white px-3 py-1.5 text-sm hover:border-primary"
       >
         <Stars rating={data.rating} size={14} />
         <RatingNumber rating={data.rating} className="font-bold text-text" />

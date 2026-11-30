@@ -231,28 +231,17 @@ export default function ProducerHeader({
   // exists, and a line announcing the absence only underlined it. The
   // MEH-1411 «אין ביקורות עדיין» pill (MEH-1746 wording) is retired with it;
   // the jump bar still leads to the reviews section.
-  // MEH-4050: ONE average at the top — the one backed by more reviews (Sapir
+  // MEH-4050: ONE rating at the top — the one backed by more reviews (Sapir
   // 30/11: «ללקוחות יש הרבה יותר ביקורות מגוגל»). When Google's count is the
-  // larger, its chip carries the average and our own reviews keep only their
-  // COUNT as the #reviews link (no second star + number to compare); when ours
-  // is the larger, our rating leads as before and Google stays in its card in
-  // the reviews area. Same request as that card — useGoogleRating shares it.
+  // larger, its chip sits right under the one-liner and our own rating leaves
+  // the facts line (our reviews stay in the reviews area, under the Google
+  // card); when ours is the larger, our rating leads as before and Google
+  // stays in that card. Same request as the card — useGoogleRating shares it.
   const googleRating = useGoogleRating(producer.google_place_id ? producer.id : null);
   const googleLeads =
     googleRating !== null && Number(googleRating.user_rating_count) > Number(producer.reviews_count || 0);
   const facts = [];
-  if (producer.reviews_count > 0 && googleLeads) {
-    facts.push(
-      <a
-        key="rating"
-        href="#reviews"
-        data-testid="trust-strip-own-count"
-        className="rounded text-sm text-muted underline underline-offset-4 hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary transition-colors"
-      >
-        {t("producer.detail.header.own_review_count", { count: producer.reviews_count })}
-      </a>,
-    );
-  } else if (producer.reviews_count > 0) {
+  if (producer.reviews_count > 0 && !googleLeads) {
     facts.push(
       <a
         key="rating"
@@ -385,6 +374,19 @@ export default function ProducerHeader({
         </p>
       )}
 
+      {/* MEH-4050: the Google Maps rating, in its own bordered chip right under
+          the one-liner, where Airbnb / Google Maps put a rating (Sapir 30/11,
+          layout 1). Visually set apart from our content (Places policy).
+          Only while Google has more reviews than we do — see googleLeads.
+          Imageless with no one-liner, it is the header's first line, so it
+          clears the pinned desktop actions row like the one-liner does. */}
+      {googleLeads && (
+        <GoogleRatingChip
+          producerId={producer.id}
+          className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
+        />
+      )}
+
       {/* Groups 3+4 — ONE facts line, the status line, then a tags row
           (MEH-2592, 30/10/2026; replaces MEH-2403's "category · city" line —
           see docs/DESIGN.md § Quiet Direction v3). The Google Maps / Airbnb /
@@ -413,12 +415,6 @@ export default function ProducerHeader({
           ))}
         </p>
       )}
-
-      {/* MEH-4050: the Google Maps rating, in its own bordered chip under the
-          facts line (Places policy: visually set apart from our content), only
-          while Google has more reviews than we do — see googleLeads above.
-          Renders nothing below 10 Google reviews or on any error. */}
-      {googleLeads && <GoogleRatingChip producerId={producer.id} />}
 
       {/* Status line — the status ALONE (Sapir, 30/10: a separate line, so a
           longer tags row never crowds it; this keeps MEH-2403's "status alone"

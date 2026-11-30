@@ -945,7 +945,6 @@
       },
       "header": {
         "review_count": "{count, plural, =0 {No reviews} one {1 review} other {# reviews}}",
-        "own_review_count": "{count, plural, one {1 review} other {# reviews}} on Mehamakor",
         "review_excerpt_aria": "Go to all reviews",
         "favorites_count": "{count, plural, one {1 saved this business} other {# saved this business}}",
         "behind": "Behind the business: {name}",

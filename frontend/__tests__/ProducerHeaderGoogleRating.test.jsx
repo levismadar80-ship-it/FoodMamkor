@@ -3,8 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 
 // MEH-4050: ONE average at the top of the business page — the one backed by
-// more reviews (Sapir 30/11). Google has more → its chip, and our reviews keep
-// only their count as a link; we have more → our rating, no chip.
+// more reviews (Sapir 30/11). Google has more → its chip under the one-liner
+// and our rating leaves the facts line; we have more → our rating, no chip.
 vi.mock("next-intl", () => {
   const fn = (key, vars) => (key.endsWith("review_count") ? `${key}:${vars?.count}` : key);
   fn.rich = (key) => key;
@@ -94,18 +94,18 @@ describe("ProducerHeader Google chip (MEH-4050)", () => {
     renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 0, avg_rating: null });
     expect(await screen.findByTestId("google-rating-chip")).toBeTruthy();
     expect(screen.queryByTestId("trust-strip-rating")).toBeNull();
-    expect(screen.queryByTestId("trust-strip-own-count")).toBeNull();
   });
 
-  it("3 own vs 610 Google: Google chip carries the average, ours only its count", async () => {
+  it("3 own vs 610 Google: only the Google chip at the top, above the facts line", async () => {
     renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 3, avg_rating: 4.9 });
     expect(await screen.findByTestId("google-rating-chip")).toBeTruthy();
     expect(screen.queryByTestId("trust-strip-rating")).toBeNull();
-    const own = screen.getByTestId("trust-strip-own-count");
-    expect(own).toHaveAttribute("href", "#reviews");
-    expect(own.textContent).toBe("producer.detail.header.own_review_count:3");
-    // our 4.9 is not printed at the top — one average only
+    // our 4.9 is not printed at the top — one rating only
     expect(screen.getByTestId("producer-header").textContent).not.toContain("4.9");
+    // the chip comes before the facts line (layout 1)
+    const chip = screen.getByTestId("google-rating-chip");
+    const meta = screen.getByTestId("producer-header-meta");
+    expect(chip.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("more own reviews than Google: our rating leads, no chip", async () => {

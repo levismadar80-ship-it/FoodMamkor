@@ -945,7 +945,6 @@
       },
       "header": {
         "review_count": "{count, plural, =0 {אין ביקורות} one {ביקורת אחת} two {שתי ביקורות} other {# ביקורות}}",
-        "own_review_count": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {# ביקורות}} במהמקור",
         "review_excerpt_aria": "מעבר לכל הביקורות",
         "favorites_count": "{count, plural, one {אחת שמרה את העסק הזה} two {שניים שמרו את העסק הזה} other {# שמרו את העסק הזה}}",
         "behind": "מאחורי העסק: {name}",
