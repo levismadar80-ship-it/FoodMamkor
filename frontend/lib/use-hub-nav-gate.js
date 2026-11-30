@@ -26,6 +26,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { z } from "zod";
 
 import api from "@/lib/api";
+import { initialGateState, useServerNavSupply } from "@/lib/nav-supply-context";
 
 // REUSES: lib/rescue.js rescueBagsEnabled() — read inline so the footer (on
 // every page) does not pull lib/rescue.js and its generated schemas into the
@@ -135,7 +136,13 @@ export function useHubNavGate(hub) {
  * not, so a link arriving late does not wrap the row and push the page down.
  */
 export function useHubNavGateState(hub) {
-  const [state, setState] = useState({ visible: false, settled: false });
+  // MEH-4060: the server's answer is the first frame. For group buys it is
+  // also the last word (they run for days, and the page is re-rendered hourly).
+  // For rescue a «no» is only the opening guess: the bags are today's, so the
+  // browser still reads for itself below and adds the link if one was posted.
+  // A stale «yes» is left alone, as MEH-3125 already decided for a visit.
+  const server = useServerNavSupply(hub);
+  const [state, setState] = useState(() => initialGateState(server));
 
   // MEH-3049: a LAYOUT effect, so a cached answer lands before the browser
   // paints. Every hub tab is its own route, so ListingHubTabs mounts fresh on
@@ -151,10 +158,14 @@ export function useHubNavGateState(hub) {
     }
     let alive = true;
 
+    if (server === true) seenThisVisit.add(gate.cacheKey);
     if (seenThisVisit.has(gate.cacheKey)) {
       setState({ visible: true, settled: true });
       return undefined;
     }
+    // A server «no» for group buys is the answer. For rescue it is not: a bag
+    // posted since the page was rendered must still bring the link.
+    if (server !== null && hub !== "rescue") return undefined;
 
     const cached = readCache(gate.cacheKey, gate.ttlMs);
     if (cached !== null) {
@@ -173,7 +184,7 @@ export function useHubNavGateState(hub) {
     return () => {
       alive = false;
     };
-  }, [hub]);
+  }, [hub, server]);
 
   return state;
 }

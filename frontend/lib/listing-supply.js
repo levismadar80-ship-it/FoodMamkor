@@ -12,6 +12,8 @@ import "server-only";
  *           NOT 404 an empty hub — the page still renders its empty state for
  *           a reader who arrives by link; it just stops being offered to
  *           search engines.
+ *           MEH-4060: also the four yes/no answers the conditional nav links
+ *           start from (getNavSupply), read once per layout render.
  * Related:  app/sitemap.js, app/[locale]/{events,experiences,group-buys}/page.js,
  *           backend/app/routers/{events,experiences,group_buys}.py.
  *
@@ -28,6 +30,7 @@ import "server-only";
  */
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
+import { supplyFromCounts } from "@/lib/nav-supply-rules";
 
 export const HUBS = Object.freeze({
   events: { path: "/events", endpoint: "/events" },
@@ -88,6 +91,48 @@ export async function getAllHubCounts() {
   return /** @type {{events: number|null, experiences: number|null, groupBuys: number|null, rescue: number|null}} */ (
     Object.fromEntries(keys.map((k, i) => [k, counts[i]]))
   );
+}
+
+/**
+ * How many upcoming public events there are, capped at 1: the nav link's
+ * question is "is there one?", and it asks `GET /events/upcoming` — the feed
+ * lib/use-events-nav-gate.js asked from the browser — not `GET /events`, which
+ * the hub lists from and which a past event can still sit in.
+ * @returns {Promise<number | null>}
+ */
+async function fetchUpcomingEventsCapped() {
+  try {
+    const res = await serverFetch(
+      `${API_URL}/events/upcoming?limit=1`,
+      { next: { revalidate: 3600 } },
+      { timeoutMs: 2500, retries: 0 },
+    );
+    if (!res.ok) return null;
+    const body = await res.json();
+    return Array.isArray(body) ? body.length : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * MEH-4060: the answers the conditional nav links are drawn from, for the
+ * layout. Same for every visitor, cached for an hour like the layout itself,
+ * and `null` per link when the backend did not answer — the browser hook then
+ * asks for itself, so a backend wobble at render time costs a late link, never
+ * a missing one.
+ * A pilot that is off is a known «no», not an unknown: nothing should ask.
+ * @returns {Promise<import("@/lib/nav-supply-rules").NavSupply>}
+ */
+export async function getNavSupply() {
+  const rescueOn = HUBS.rescue.enabled();
+  const [eventsUpcoming, experiences, groupBuys, rescue] = await Promise.all([
+    fetchUpcomingEventsCapped(),
+    fetchCount("experiences"),
+    fetchCount("groupBuys"),
+    rescueOn ? fetchCount("rescue") : Promise.resolve(0),
+  ]);
+  return supplyFromCounts({ eventsUpcoming, experiences, groupBuys, rescue });
 }
 
 /** Sitemap rule: list a hub only when it is known to have at least one item. */

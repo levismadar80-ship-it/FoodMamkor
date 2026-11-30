@@ -22,6 +22,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { z } from "zod";
 
 import api from "@/lib/api";
+import { initialGateState, useServerNavSupply } from "@/lib/nav-supply-context";
 
 // MEH-3809: a cached answer lands before the first paint (as use-hub-nav-gate.js,
 // MEH-3049), so the Header's held place never paints and then goes.
@@ -105,9 +106,14 @@ export function useEventsNavGate() {
  * not, so a link arriving late does not wrap the row and push the page down.
  */
 export function useEventsNavGateState() {
-  const [state, setState] = useState({ visible: false, settled: false });
+  // MEH-4060: the layout already read this on the server. With an answer the
+  // link is right from the server HTML on and the browser asks nothing; with
+  // none (backend error at render time) everything below runs as before.
+  const server = useServerNavSupply("events");
+  const [state, setState] = useState(() => initialGateState(server));
 
   useIsomorphicLayoutEffect(() => {
+    if (server !== null) return undefined;
     let alive = true;
 
     const cached = readCache();
@@ -125,7 +131,7 @@ export function useEventsNavGateState() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [server]);
 
   return state;
 }

@@ -25,6 +25,8 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { z } from "zod";
 
 import api from "@/lib/api";
+import { initialGateState, useServerNavSupply } from "@/lib/nav-supply-context";
+import { EXPERIENCES_NAV_THRESHOLD } from "@/lib/nav-supply-rules";
 
 // MEH-3809: a cached answer lands before the first paint (as use-hub-nav-gate.js,
 // MEH-3049), so the Header's held place never paints and then goes.
@@ -37,7 +39,9 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * as an accident. Marketplace cold-start convention — density before exposure;
  * a thin shelf on a first visit costs more trust than a missing link does.
  */
-export const EXPERIENCES_NAV_THRESHOLD = 3;
+// MEH-4060: the number lives in lib/nav-supply-rules.js, where the server can
+// read it too; re-exported so existing imports keep working.
+export { EXPERIENCES_NAV_THRESHOLD };
 
 const CACHE_KEY = "meh_experiences_count";
 const TTL_MS = 60 * 60 * 1000; // 1h — supply moves in days, not seconds.
@@ -125,9 +129,12 @@ export function useExperiencesNavGate() {
  * not, so a link arriving late does not wrap the row and push the page down.
  */
 export function useExperiencesNavGateState() {
-  const [state, setState] = useState({ visible: false, settled: false });
+  // MEH-4060: the server's answer first (see lib/use-events-nav-gate.js).
+  const server = useServerNavSupply("experiences");
+  const [state, setState] = useState(() => initialGateState(server));
 
   useIsomorphicLayoutEffect(() => {
+    if (server !== null) return undefined;
     let alive = true;
 
     const cached = readCache();
@@ -145,7 +152,7 @@ export function useExperiencesNavGateState() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [server]);
 
   return state;
 }
