@@ -179,9 +179,10 @@ export default function ProducerHeader({
   // MEH-1546: order_window status is time-derived, so it must not run during
   // SSR — the server and the client would disagree and React would flag a
   // hydration mismatch (MEH-1531). Until mounted, orderStatus stays null and
-  // resolveHeaderStatus falls through to branch 5, i.e. exactly the pre-1546
-  // output. `mounted` also re-runs nothing on a timer: the status refreshes on
-  // the next navigation/render, which is honest enough for a weekly window.
+  // resolveHeaderStatus falls through to branch 5 (null since MEH-4052: no
+  // line; a business with a window gets the reserved placeholder below).
+  // `mounted` also re-runs nothing on a timer: the status refreshes on the
+  // next navigation/render, which is honest enough for a weekly window.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   // MEH-2264: today's special_hours override (if any) wins over the weekly day.

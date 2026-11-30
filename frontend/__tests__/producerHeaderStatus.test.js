@@ -6,7 +6,8 @@
  * window that closed at 14:00 would assert both "open for orders" and
  * "orders closed now" at 16:00). So order_window feeds the existing single
  * element via resolveHeaderStatus, and these are its branches (four since
- * MEH-2759 removed the full_this_week one).
+ * MEH-2759 removed the full_this_week one; since MEH-4052 the windowless
+ * default returns null and renders no line).
  *
  * Pure mapper — no React, no i18n. Copy lives in he/en; this pins precedence,
  * tone (one green) and the data-testid contract.
