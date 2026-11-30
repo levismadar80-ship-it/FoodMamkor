@@ -95,7 +95,9 @@ describe("getNavSupply (MEH-4060)", () => {
 
   it("the pause ends: 31 s after the failure the feed is asked again", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.useFakeTimers({ toFake: ["Date"] });
+    // MEH-3987: the pause is counted on `performance.now()` (a render under
+    // cacheComponents may not read the wall clock).
+    vi.useFakeTimers({ toFake: ["Date", "performance"] });
     try {
       stubBackend({ down: ["/group-buys"] });
       await getNavSupply();

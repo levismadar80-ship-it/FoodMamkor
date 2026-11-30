@@ -362,16 +362,22 @@ function israelYearOf(iso) {
 // with an unknown in it (the backend did not answer) is refreshed after a
 // minute instead, so one bad moment does not hide a link's first frame for an
 // hour. The browser hook still reads for itself either way.
+// Refreshed every hour, and an old copy may be served for a year while the
+// refresh runs: the pages under this layout had `expire` of a year before
+// cacheComponents, and the built-in "hours" profile drops a copy after a day,
+// which on a quiet site makes the next visitor wait for a full render.
+const HOURLY = { stale: 300, revalidate: 3600, expire: 31536000 };
+
 async function cachedNavSupply() {
   "use cache";
   const supply = await getNavSupply();
   const hasUnknown = Object.values(supply).some((v) => v === null);
-  cacheLife(hasUnknown ? { stale: 60, revalidate: 60, expire: 3600 } : "hours");
+  cacheLife(hasUnknown ? { stale: 60, revalidate: 60, expire: 3600 } : HOURLY);
   return supply;
 }
 
 async function renderTimeIso() {
   "use cache";
-  cacheLife("hours");
+  cacheLife(HOURLY);
   return new Date().toISOString();
 }
