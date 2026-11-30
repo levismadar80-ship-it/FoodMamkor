@@ -1,4 +1,9 @@
 // @ts-check
+/**
+ * Module:   useExtensionPrefill
+ * Purpose:  Puts the «הוסף למהמקור» extension's values on the admin create
+ *           form once, as a draft (MEH-4049). Moved out of ProducerForm.jsx.
+ */
 import { useEffect, useRef } from "react";
 
 /**
