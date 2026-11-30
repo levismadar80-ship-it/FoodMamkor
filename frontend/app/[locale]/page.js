@@ -51,10 +51,16 @@ export const dynamicParams = false;
  * exactly today's client-fetched behaviour rather than an error page.
  */
 async function fetchFirstPaint() {
+  // MEH-4063: X-Total-Count per path, so the chip gate knows whether the
+  // catalog it counted is the whole one (the browser's snapshot reads the
+  // same header).
+  /** @type {Record<string, number>} */
+  const totals = {};
   const get = async (path) => {
     try {
       const res = await serverFetch(`${API_URL}${path}`, { next: { revalidate: 60 } });
       if (!res.ok) return null;
+      totals[path] = Number(res.headers.get("x-total-count"));
       const json = await res.json();
       return Array.isArray(json) ? json : null;
     } catch {
@@ -100,7 +106,7 @@ async function fetchFirstPaint() {
     stats,
     // MEH-4063: which count-gated filter chips exist, from the same unfiltered
     // GET /producers the browser's catalog snapshot reads.
-    chipGate: gatedAxisCounts(producers),
+    chipGate: gatedAxisCounts(producers, totals["/producers"]),
   };
 }
 

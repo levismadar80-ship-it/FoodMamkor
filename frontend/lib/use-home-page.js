@@ -170,7 +170,8 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // render on both sides (so the markup agrees) and the skeleton never shows.
   // The request below still runs and replaces it.
   const [stats, setStats] = useState(
-    () => initialStats ?? (typeof window === "undefined" ? null : statsMemo),
+    // A later visit in the same tab has a fresher answer than the cached shell.
+    () => (typeof window === "undefined" ? null : statsMemo) ?? initialStats,
   );
   // MEH-1832: with a server-supplied feed there is nothing in flight, so the
   // grid must NOT open on the skeleton — otherwise the server HTML contains

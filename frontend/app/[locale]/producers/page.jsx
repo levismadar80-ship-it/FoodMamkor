@@ -104,8 +104,7 @@ async function fetchChipGate() {
   try {
     const res = await serverFetch(`${API_URL}/producers`, { next: { revalidate: CATALOG_REVALIDATE_SECONDS } });
     if (!res.ok) return null;
-    const total = Number(res.headers.get("x-total-count"));
-    return gatedAxisCounts(await res.json(), Number.isFinite(total) && total > 0 ? total : undefined);
+    return gatedAxisCounts(await res.json(), Number(res.headers.get("x-total-count")));
   } catch {
     return null;
   }

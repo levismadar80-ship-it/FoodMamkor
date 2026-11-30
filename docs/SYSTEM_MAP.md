@@ -137,6 +137,11 @@ inventory.
    with its open list and the counts (MEH-2233). Each visit still makes one
    quiet client refresh after the page paints, so the backend load per visit
    is unchanged; only the first paint stops waiting for it.
+   The same holds for the first frame of the filter rows (MEH-4063): `/`
+   also reads `/stats` once a minute, and `/producers`, which renders on each
+   request, reads `/categories` and the unfiltered `/producers` on the server,
+   both cached 30 s, so its two extra reads reach the backend at most twice a
+   minute each whatever the traffic.
    `/map` is prerendered per locale since MEH-3628 and regenerated hourly
    (its sr-only index reads `/producers`; the pins load in the browser). A
    failed regeneration keeps the last good page.

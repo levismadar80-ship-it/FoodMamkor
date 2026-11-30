@@ -69,4 +69,12 @@ describe("useHomePage stats from the server shell (MEH-4063)", () => {
     });
     expect(result.current.statsProducersCount).toBe(50);
   });
+
+  it("a later visit in the same tab opens on the browser's fresher answer, not the cached shell", () => {
+    // Depends on the case above having answered /stats with 50.
+    const { result } = renderHook(() =>
+      useHomePage({ initialProducers: producers, initialCategories: [], initialStats: { producers_count: 42, categories_count: 7 } }),
+    );
+    expect(result.current.statsProducersCount).toBe(50);
+  });
 });

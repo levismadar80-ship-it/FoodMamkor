@@ -262,9 +262,9 @@ export function gatedAxisCounts(catalog, total) {
     if (typeof counts_toward !== "function") continue;
     counts[key] = catalog.filter((p) => p && counts_toward(p)).length;
   }
-  const complete = Number.isFinite(total)
-    ? catalog.length >= Number(total)
-    : catalog.length < CATALOG_SNAPSHOT_MAX;
+  // A missing header reads as 0 through Number(); only a real total decides.
+  const known = Number.isFinite(total) && Number(total) > 0;
+  const complete = known ? catalog.length >= Number(total) : catalog.length < CATALOG_SNAPSHOT_MAX;
   return { counts, complete };
 }
 
@@ -335,6 +335,8 @@ export function visibleAxisChips({
     if (chipState[chip.key]) return true;
     if (status !== "ready") {
       if (gate !== "count" || !pendingCounts?.counts) return false;
+      // No predicate, so no count: fail open like the ready path below.
+      if (!(chip.key in pendingCounts.counts)) return true;
       return countGatePasses(chip.key, pendingCounts.counts[chip.key] ?? 0, pendingCounts.complete === true);
     }
     if (gate === "open_now") {
@@ -354,7 +356,8 @@ export function visibleAxisChips({
     // A partial snapshot (catalog past one page) cannot prove "fewer than 5":
     // the matches may sit past the page. Undecided ⇒ show, never hide a
     // filter that may work. Pre-launch the catalog is one page, so this only
-    // starts to matter at 100+ businesses (follow-up: server-side counts).
+    // starts to matter at 100+ businesses (a count over the WHOLE catalog would
+    // need a backend endpoint; MEH-4063 only moved this same count to the server).
     // MEH-3824: an axis may set its own minimum (the offer switches use 1).
     return countGatePasses(chip.key, n, complete);
   });

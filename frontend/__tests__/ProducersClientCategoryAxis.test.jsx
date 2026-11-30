@@ -449,3 +449,25 @@ describe("/producers — rows from the server shell (MEH-4063)", () => {
     expect(screen.queryByText(MEAT)).toBeNull();
   });
 });
+
+describe("/producers — gated chips from the server's counts (MEH-4063)", () => {
+  const toggleKeys = () =>
+    screen.queryAllByTestId(/^producers-promoted-chip-/).map((el) => el.getAttribute("data-testid"));
+  const pending = async () => {
+    const { snapshotState } = await import("./helpers/catalog-snapshot");
+    snapshotState.catalog = null;
+    snapshotState.status = "pending";
+  };
+
+  it("the server's counts add the gated chips to the first render while the snapshot is pending", async () => {
+    await pending();
+    const without = render(<ProducersClient {...PROPS} />);
+    const before = toggleKeys();
+    without.unmount();
+    render(<ProducersClient {...PROPS} initialChipGate={{ counts: { vegan: 5, site_orders: 1 }, complete: true }} />);
+    const after = toggleKeys();
+    expect(before).not.toContain("producers-promoted-chip-site_orders");
+    expect(after).toContain("producers-promoted-chip-site_orders");
+    expect(after).toEqual(expect.arrayContaining(before));
+  });
+});

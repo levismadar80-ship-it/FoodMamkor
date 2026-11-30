@@ -53,6 +53,13 @@ describe("gatedAxisCounts (MEH-4063)", () => {
     expect(gatedAxisCounts(plain(4)).complete).toBe(true);
     expect(gatedAxisCounts(plain(100)).complete).toBe(false);
   });
+
+  it("a missing header (0 or NaN from Number()) is no total: exactly one full page stays partial", () => {
+    expect(gatedAxisCounts(plain(100), 0).complete).toBe(false);
+    expect(gatedAxisCounts(plain(100), Number.NaN).complete).toBe(false);
+    // The snapshot's own rule at the same boundary: 100 of 100 is the whole catalog.
+    expect(gatedAxisCounts(plain(100), 100).complete).toBe(true);
+  });
 });
 
 describe("visibleAxisChips while the snapshot is pending (MEH-4063)", () => {
@@ -102,6 +109,10 @@ describe("visibleAxisChips while the snapshot is pending (MEH-4063)", () => {
   it("an active chip stays even when the counts say too few", () => {
     const counts = gatedAxisCounts(plain(3), 3);
     expect(pendingChips(counts, { ...PRODUCERS_CHIPS_DEFAULT, vegan: true })).toContain("vegan");
+  });
+
+  it("an axis the counts do not carry fails open, like the ready path", () => {
+    expect(pendingChips({ counts: {}, complete: true })).toContain("vegan");
   });
 
   it("a ready snapshot overrides the server counts", () => {
