@@ -502,6 +502,8 @@ files = [
     "app/services/rescue_notify.py",  # MEH-3537
     "app/services/rescue_routine_writes.py",  # MEH-3537
     "app/services/delivery_waitlist_requests.py",  # MEH-3537
+    "app/routers/admin_order_on_behalf.py",  # MEH-4022
+    "app/schemas/admin_on_behalf.py",  # MEH-4022
 ]
 explicit_package_bases = true
 # Stubs not yet available for these FastAPI-stack libs:
