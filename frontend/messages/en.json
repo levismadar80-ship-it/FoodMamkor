@@ -5432,6 +5432,13 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_25": {
+            "i0": "Experiences without a fixed date: choose «By arrangement», people who want to join leave their details, and when you add a date they get an email.",
+            "i1": "On every order you can mark «Paid», see who hasn't paid yet, and send the customer a WhatsApp payment reminder in one tap.",
+            "i2": "The order card now has «Order history» with who did what and when, an «Internal note» on the order and on the customer that only you see, and «Ready-made replies» for WhatsApp.",
+            "i3": "In the orders tab, «What your customers receive» shows every message customers get from us about an order, and when.",
+            "i4": "The dashboard home has a search, «What would you like to do?», that leads to any tool. In insights, each number shows the change from the period before."
+          },
           "v1_5_24": {
             "i0": "The product form is shorter: photo, name, price and description. Everything else is under «More details».",
             "i1": "Order settings show the four you set once first. The rest is under «Advanced settings».",
