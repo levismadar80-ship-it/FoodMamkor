@@ -1072,6 +1072,9 @@
         "code_sent": "We sent a code on WhatsApp to this number.",
         "code_failed": "We couldn't send a code. Please try again in a moment.",
         "add_note": "+ Add a note",
+        "add_line_note": "+ Note for this dish",
+        "line_note": "Note for this dish",
+        "line_note_placeholder": "e.g. no cilantro",
         "note": "Note for the business",
         "age": "I am 18 or older",
         "subtotal_label": "Products",
@@ -4914,7 +4917,7 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, a note for the order and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
           },
           "messages": {
             "label": "WhatsApp and email messages:",
@@ -8799,6 +8802,7 @@
     "cancel_confirm": "Cancel the order? The business will be notified.",
     "too_late": "This order can no longer be cancelled on the site. You can contact the business.",
     "line": "{qty} × {name}",
+    "line_note": "Note: {note}",
     "back": "Back",
     "failed": "That didn't work. Please try again.",
     "write_review": "Write a review",

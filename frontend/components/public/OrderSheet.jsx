@@ -121,6 +121,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       phone: me?.phone_verified ? (me.phone ?? "") : "",
       code: "",
       note: "",
+      lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
       age: false,
       repeat: false,
     };
@@ -216,7 +217,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      <OrderSheetLines picks={picks} byId={byId} onChange={onChange} />
+      <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
         {limiting ? (

@@ -136,6 +136,7 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
                 "product_id": str(line.product_id),
                 "variant_id": str(line.variant_id) if line.variant_id else None,
                 "qty": int(line.qty),
+                "note": line.note,  # MEH-4073
             }
             for line in body.items
         ],

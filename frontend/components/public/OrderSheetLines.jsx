@@ -13,12 +13,16 @@
  *           how it is worked out, and a bare number would read as exact.
  * Related:  components/public/OrderSheet.jsx, components/public/OrderStepper.jsx,
  *           components/ui/ProductThumb.jsx, lib/order-cart.js (pickedLine)
- * History:  MEH-4002 (creation: photo, unit price and stepper per line)
+ * History:  MEH-4002 (creation: photo, unit price and stepper per line);
+ *           MEH-4073 («+ הערה למנה» under each line, LineNote)
  */
 
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 
 import OrderStepper from "@/components/public/OrderStepper";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { pickedLine } from "@/lib/order-cart";
 import { variantCap } from "@/lib/daily-stock";
@@ -26,26 +30,29 @@ import { shekelsText } from "@/lib/product-orders";
 import { lineKey, splitKey, variantsOf } from "@/lib/product-variants";
 
 const THUMB_PX = 44;
+const LINE_NOTE_MAX = 140; // backend/app/models/product_orders.py LINE_NOTE_MAX
 
 /**
  * @param {{
  *   picks: Record<string, number>,
  *   byId: Map<string, any>,
  *   onChange: (key: string, qty: number) => void,
+ *   notes?: Record<string, string>,
+ *   onNote?: (key: string, note: string) => void,
  * }} props
  */
-export default function OrderSheetLines({ picks, byId, onChange }) {
+export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onNote }) {
   return (
     <ul className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
       {Object.entries(picks).map(([key, qty]) => (
-        <Line key={key} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} />
+        <Line key={key} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} />
       ))}
     </ul>
   );
 }
 
-/** @param {{ pickKey: string, qty: number, picks: Record<string, number>, byId: Map<string, any>, onChange: (key: string, qty: number) => void }} props */
-function Line({ pickKey, qty, picks, byId, onChange }) {
+/** @param {{ pickKey: string, qty: number, picks: Record<string, number>, byId: Map<string, any>, onChange: (key: string, qty: number) => void, note: string, onNote?: (key: string, note: string) => void }} props */
+function Line({ pickKey, qty, picks, byId, onChange, note, onNote }) {
   const t = useTranslations("producer.detail.order_sheet");
   const line = pickedLine(byId, pickKey);
   const product = line?.product ?? byId.get(splitKey(pickKey).productId);
@@ -62,6 +69,7 @@ function Line({ pickKey, qty, picks, byId, onChange }) {
             {t("line_price", { price: shekelsText(line.unitAgorot) })}
           </span>
         )}
+        {onNote && <LineNote name={name} value={note} onChange={(v) => onNote(pickKey, v)} />}
       </span>
       <OrderStepper
         product={{ id: pickKey, name, in_stock: Boolean(line), left: leftFor(line, picks) }}
@@ -69,6 +77,36 @@ function Line({ pickKey, qty, picks, byId, onChange }) {
         onChange={onChange}
       />
     </li>
+  );
+}
+
+/**
+ * MEH-4073: «+ הערה למנה» opens one short field under the line («בלי כוסברה»).
+ * Open by itself when the line already holds a note.
+ * @param {{ name: string, value: string, onChange: (v: string) => void }} props
+ */
+function LineNote({ name, value, onChange }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  const [open, setOpen] = useState(Boolean(value));
+  if (!open) {
+    return (
+      <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2 self-start underline" data-testid="order-sheet-add-line-note">
+        {t("add_line_note")}
+      </Button>
+    );
+  }
+  return (
+    <Input
+      size="sm"
+      autoFocus={!value}
+      aria-label={`${t("line_note")}: ${name}`}
+      placeholder={t("line_note_placeholder")}
+      value={value}
+      maxLength={LINE_NOTE_MAX}
+      onChange={(event) => onChange(event.target.value)}
+      className="mt-1"
+      data-testid="order-sheet-line-note"
+    />
   );
 }
 

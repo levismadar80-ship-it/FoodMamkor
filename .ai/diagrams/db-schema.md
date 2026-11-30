@@ -369,6 +369,7 @@ erDiagram
         boolean contains_alcohol
         uuid variant_id FK "nullable, SET NULL (MEH-3617)"
         string variant_name "copied at order time (MEH-3617)"
+        string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
     }
 
     product_variants {

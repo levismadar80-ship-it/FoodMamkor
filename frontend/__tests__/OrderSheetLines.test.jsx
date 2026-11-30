@@ -16,6 +16,7 @@ vi.mock("next/image", () => ({
 }));
 
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
+import { orderBody } from "@/lib/order-sheet";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -141,5 +142,47 @@ describe("OrderSheet lines (MEH-4002)", () => {
     expect(document.activeElement).toBe(x);
     fireEvent.click(x);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// MEH-4073 — «+ הערה למנה» under each line. Cells: (1 line / many) × (closed / open).
+describe("a note for one dish (MEH-4073)", () => {
+  beforeEach(() => forgetOrderDrafts());
+
+  it("1 line, closed: the link, no field", () => {
+    renderSheet({ [BREAD]: 1 });
+    expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toHaveTextContent("+ הערה למנה");
+    expect(screen.queryByTestId("order-sheet-line-note")).toBeNull();
+  });
+
+  it("1 line, open: the field with the example and the dish's name", () => {
+    renderSheet({ [BREAD]: 1 });
+    fireEvent.click(screen.getByTestId("order-sheet-add-line-note"));
+    const field = screen.getByTestId("order-sheet-line-note");
+    expect(field).toHaveAttribute("placeholder", "למשל: בלי כוסברה");
+    expect(field).toHaveAttribute("aria-label", "הערה למנה: חלה");
+    fireEvent.change(field, { target: { value: "בלי שומשום" } });
+    expect(screen.getByTestId("order-sheet-line-note")).toHaveValue("בלי שומשום");
+  });
+
+  it("many lines: opening one leaves the others closed", () => {
+    renderSheet({ [BREAD]: 1, [PRETZEL]: 1 });
+    expect(screen.getAllByTestId("order-sheet-add-line-note")).toHaveLength(2);
+    fireEvent.click(within(lines()[1]).getByTestId("order-sheet-add-line-note"));
+    expect(within(lines()[1]).getByTestId("order-sheet-line-note")).toBeInTheDocument();
+    expect(within(lines()[0]).queryByTestId("order-sheet-line-note")).toBeNull();
+    expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toBeInTheDocument();
+  });
+
+  it("the request carries a trimmed note on its own line only", () => {
+    const body = orderBody({
+      producerId: PRODUCER, picks: { [BREAD]: 1, [jam(SMALL)]: 2 }, fulfilment: "pickup", slotStart: "s",
+      name: "דנה", phone: "050", code: "", city: "", address: "", note: "", ageDeclared: false, key: "k",
+      lineNotes: { [BREAD]: "  בלי כוסברה  ", [jam(SMALL)]: "   " },
+    });
+    expect(body.items).toEqual([
+      { product_id: BREAD, qty: 1, note: "בלי כוסברה" },
+      { product_id: JAM, variant_id: SMALL, qty: 2 },
+    ]);
   });
 });
