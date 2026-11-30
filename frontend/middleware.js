@@ -204,6 +204,9 @@ async function movedSlugFrom(res) {
   return slug ? { moved: slug } : false;
 }
 
+/** The tail of the unmatched path a missing business is rewritten to. */
+export const NOT_FOUND_REWRITE_TAIL = "/__mm_not_found__/-/-/-/-";
+
 async function producerExists(url) {
   try {
     // NOTE: the `next.revalidate` hint below is honored by Next's Data Cache
@@ -390,8 +393,12 @@ export default async function middleware(request) {
   }
   if (!exists) {
     // Rewrite to a guaranteed-unmatched path → globalNotFound renders a real 404.
+    // MEH-3987: the path must match NO route. A single segment matched
+    // app/[locale] with a bogus locale, and the 404 then came from the
+    // layout's notFound(); with cacheComponents that answers 404 with Next's
+    // built-in English page instead of ours. No route here is this deep.
     const nf = request.nextUrl.clone();
-    nf.pathname = "/__mm_not_found__";
+    nf.pathname = `/${locale ?? routing.defaultLocale}${NOT_FOUND_REWRITE_TAIL}`;
     return NextResponse.rewrite(nf, { status: 404 });
   }
   if (exists === GONE) {
