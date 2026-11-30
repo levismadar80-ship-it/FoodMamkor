@@ -1052,7 +1052,6 @@
         "pickup": "Pickup",
         "delivery": "Delivery",
         "when": "When?",
-        "more_slots": "More times",
         "slot": "{day}, {from}–{until}",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can ask the business on WhatsApp.",
@@ -1092,7 +1091,12 @@
         "preview_send": "Sending is off in the preview",
         "seller_line_no_number": "Seller: {name} · Business / ID no.: not entered yet{city, select, none {} other { · {city}}}. Mehamakor is not the seller and not a party to the sale.",
         "stock_sold_out": "“{name}” is sold out for the coming days. You can remove it and order the rest.",
-        "stock_short": "No open day has enough “{name}”. You can order up to {count, plural, one {#} other {#}} for one day."
+        "stock_short": "No open day has enough “{name}”. You can order up to {count, plural, one {#} other {#}} for one day.",
+        "day": "Which day?",
+        "time": "What time?",
+        "more_days": "More days",
+        "other_time": "Need a different time?",
+        "other_time_note": "I'd like to arrange a different time: "
       }
     },
     "card": {
@@ -5454,6 +5458,12 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_24": {
+            "i0": "The product form is shorter: photo, name, price and description. Everything else is under «More details».",
+            "i1": "Order settings show the four you set once first. The rest is under «Advanced settings».",
+            "i2": "When you take orders on the site and have a product on the menu, the main button on your page is «Order». Customers can also filter by «Order on Mehamakor» on the home page, the business list and the map.",
+            "i3": "For surprise bags you can now set free cancellation up to 3, 6 or 12 hours before pickup."
+          },
           "v1_5_21": {
             "i0": "«This week's menu»: the orders tab now has a ready message with what can be ordered this week and an order link, to send on WhatsApp to customers, a group or your status.",
             "i1": "How far ahead: for each product you can set how many days ahead it must be ordered, and customers can only pick a time far enough away.",
@@ -6423,6 +6433,17 @@
       },
       "orders": {
         "title": "Orders",
+        "style": {
+          "title": "How do customers order from you?",
+          "hours": "At set hours",
+          "hours_hint": "Customers pick an hour and come to collect. Orders are confirmed automatically.",
+          "coordinated": "By arrangement",
+          "coordinated_hint": "Customers order two days ahead, and you confirm each order.",
+          "delivery": "By delivery",
+          "delivery_hint": "You bring the order at hours you choose.",
+          "filled": "We filled in the settings below from your answer. You can change anything, then save.",
+          "suggested": "Suggested for you"
+        },
         "settings": {
           "title": "Orders on the site",
           "lead": "Customers pick products and a time on your page, and you confirm. They pay you directly. You can switch it off at any time.",
