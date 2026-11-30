@@ -35,6 +35,7 @@
 * `tests/test_meh2943_group_buy_commit_scoping.py` · `tests/test_meh3128_group_buy_counts.py` · `tests/test_group_buys_cancel_on_delist.py`
 * `tests/test_meh3591_missing_emails.py` — מייל אישור ההצטרפות (רק כשההצטרפות לא הביאה ליעד), ומייל «הסיסמה שונתה».
 * `frontend/e2e/flows/manual/dashboard-offer-groupbuy.spec.ts`
+* `frontend/e2e/live-group-buy.ts` · `frontend/__tests__/E2eLiveGroupBuy.test.js` — ה-E2E דואג שתהיה קבוצת רכישה פתוחה: כש-`/group-buys` ריק, `global-setup` פותח את קבוצת הדמו כבעלת העסק, עם מועד אחרון בעוד 14 יום. קבוצת הדמו שנזרעה פגה אחרי 14 יום ואף אחד לא זרע אותה מחדש (MEH-4065).
 * `frontend/__tests__/GroupBuysServerFirstList.test.jsx` — ה-HTML מהשרת מכיל את הכרטיסים, הגעה בלי סינון לא שולחת בקשה, ועיר שמוקלדת אחר כך כן (MEH-2233).
 * `frontend/__tests__/GroupBuysSavedCity.test.jsx` — העיר השמורה (`frontend/lib/use-user-city.js`) מוצעת כאפשרות היחידה כשנוגעים בשדה העיר הריק, ולא ממולאת אחרי הטעינה (MEH-3857, במקום המילוי של MEH-3736). הקלדה מסננת ולא משנה את העיר השמורה. `frontend/e2e/flows/49-saved-city-no-flip.spec.ts` טוען את הדף עם עיר שמורה ובודק שהשדה והצ'יפים לא משתנים אחרי הטעינה.
 * `frontend/__tests__/GroupBuyAfterGoal.test.jsx` — מה רואים כשהקבוצה מגיעה ליעד: «הקבוצה הגיעה ליעד» ומספר המצטרפות לבד (לא «2 מתוך 2», שנקרא כמו «מלאה»), «נשארו N מקומות» כשיש תקרה, באנר «עוד אפשר להצטרף» למי שלא הצטרפה, ו«איך זה עובד» שנשאר כל עוד אפשר להצטרף (MEH-3588).
