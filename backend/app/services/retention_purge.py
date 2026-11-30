@@ -89,6 +89,9 @@ SHARE_LINK_RETENTION_AFTER_EXPIRY = timedelta(days=90)
 #: MEH-2763 — the sign-up form promises «נמחקים 30 יום אחרי המועד»
 #: (approved 6/11). Counted from the event's / experience's own date.
 REGISTRATION_RETENTION_DAYS = 30
+# MEH-4019 (card MEH-4018): an «אני רוצה להשתתף» on a workshop «בתיאום מראש»
+# waits for a date, so it is kept 180 days from when it was left, not 30.
+INTEREST_RETENTION_DAYS = 180
 # MEH-3171: an OTP row is useless once it expires but carries a phone number
 # (PII). Keep it one day past expiry (support can still see a failed attempt),
 # then delete it.
@@ -189,7 +192,9 @@ def _purge_registrations(db: Session, today: date) -> int:
                 & or_(
                     Registration.session_date < boundary,
                     Registration.session_date.is_(None)
-                    & (Registration.created_at < datetime.combine(boundary, time.min)),
+                    & (Registration.created_at < datetime.combine(boundary, time.min))
+                    # MEH-4019: an interest ages out by its own rule below.
+                    & (Registration.status != "interested"),
                 )
             )
         try:
@@ -203,7 +208,27 @@ def _purge_registrations(db: Session, today: date) -> int:
             db.rollback()
             raise
         total += cast("CursorResult[Any]", result).rowcount or 0
-    return total
+    return total + _purge_interests(db, today)
+
+
+def _purge_interests(db: Session, today: date) -> int:
+    """MEH-4019: interested rows older than INTEREST_RETENTION_DAYS (Israel
+    day of `today`), by created_at. Rolls back and re-raises on failure."""
+    cutoff = datetime.combine(today - timedelta(days=INTEREST_RETENTION_DAYS), time.min)
+    try:
+        result = db.execute(
+            delete(Registration)
+            .where(
+                Registration.status == "interested",
+                Registration.created_at < cutoff,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return cast("CursorResult[Any]", result).rowcount or 0
 
 
 def _anonymize_contact_clicks(db: Session, today: date) -> int:
