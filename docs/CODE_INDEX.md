@@ -62,6 +62,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/admin_experiences.py` | Admin moderation routes for experiences (community workshops). |
 | `routers/admin_extra.py` | Extended admin endpoints for the full dashboard: users management, content (categories + static pages), analytics, settings. |
 | `routers/admin_kashrut.py` | MEH-51: Admin endpoints for kashrut badge review + ambassador toggle. |
+| `routers/admin_order_on_behalf.py` | An admin switches a business's site orders on (or off) for it, after the owner agreed: the switch, the pickup week and opening its priced products, in one … |
 | `routers/admin_outreach.py` | Admin outreach lead management (MEH-22). |
 | `routers/admin_passkey.py` | An admin account's passkeys: add one, list them, remove one, new recovery codes, and the second step of signing in (a passkey, or a recovery code when the … |
 | `routers/admin_producer_locations.py` | Admin CRUD for one business's locations (branch / pickup / market_stand) under /admin/producers/{producer_id}/locations, so an admin who builds a page on the … |
@@ -533,10 +534,12 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `order-repeat.js` | A buyer's weekly repeat of an order (MEH-3933): the weekday and time it repeats on, on the Israel clock, and the two ways to stop it — the buyer from her … |
 | `order-setup-draft.js` | Put a «ספרו לנו איך אתם מקבלים הזמנות» draft (MEH-3752) into the three order-setup cards: the settings numbers, the weekly hand-over windows and the products … |
 | `order-sheet.js` | What the order sheet needs that is not a screen: which ways of getting the order and which slots to offer, the cancel deadline, the request bodies, and the … |
+| `order-style.js` | «איך מזמינים אצלכם?» (MEH-4011): three answers, each a set of order settings the owner would otherwise pick one by one. … |
 | `order-window-editor.js` | Convert between the backend 'producers.order_window' JSONB shape ({"sunday": {open, close}, …}) and the 7-row editor model the dashboard renders, plus the … |
 | `order-window-status.js` | Derive the CURRENT order-acceptance status from a producer's weekly 'order_window' (MEH-1543) — open / closing_soon / closed, plus when the window next … |
 | `orderable-products.js` | The business's own products as the «הזמנות» tab switches them (open for ordering on the site, sold out, daily stock). … |
 | `orders-guide.js` | The address of the «איך מקבלים הזמנות» page (MEH-3981) and the numbers its copy states, so the page and its entry points share one place. |
+| `orders-on-behalf.js` | The admin's «הזמנות מהאתר בשם בית העסק» panel edits one pickup range (days + from/to) — these turn the business's saved week into that range and back into the … |
 | `own-page-link.js` | Tell whether a link the owner typed points back at Mehamakor, so the dashboard can warn before save. |
 | `owner-assistant-store.js` | Keep the owner's assistant conversation in this browser for a week, so closing the tab or reloading does not lose it. |
 | `owner-page-updated.js` | Tell the open dashboard screen that the business was saved from somewhere else on the page (the dashboard assistant's fill), so it reads the business again … |
@@ -855,6 +858,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminLicenceExpiry.jsx` | On /admin, the approved businesses whose producer licence runs out within 30 days, so the admin can chase it before it lapses. |
 | `admin/AdminLinkPanel.jsx` | — אין כותרת — |
 | `admin/AdminLoadError.jsx` | — אין כותרת — |
+| `admin/AdminOrdersOnBehalfPanel.jsx` | «הזמנות מהאתר בשם בית העסק» on the admin edit page: after the owner agreed, the admin turns site orders on (or off) for her, with the pickup days and hours … |
 | `admin/AdminOwnerStoryFields.jsx` | The «מאחורי העסק» fields on the admin producer form — the owner's one-line bio and her photo — for a page an admin builds on the owner's behalf. |
 | `admin/AdminPhotoGrid.jsx` | The admin business form's photo grid. Marks the first photo as the main one (it is the card photo everywhere on the site) and lets the admin promote any other … |
 | `admin/AdminProductImageButton.jsx` | Next to one product on the admin edit page: its current photo (if any) and «העלאת תמונה» / «החלפת תמונה». … |
@@ -910,6 +914,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrderSettingsCard.jsx` | The business's on-site ordering settings: on/off, auto-confirm with its per-slot cap, the customers' cancel cutoff, Shabbat and festivals, minimum order, slot … |
 | `dashboard/orders/OrderSettingsFields.jsx` | The two row shapes the order-settings card is built from: a labelled switch, and a label with its «?» over a control. |
 | `dashboard/orders/OrderSetupChecklist.jsx` | «מה חסר כדי לקבל הזמנות» — the four things a business needs before customers can order, each with a ✓ once done, at the top of the «הזמנות» tab. … |
+| `dashboard/orders/OrderStyleQuestion.jsx` | «איך מזמינים אצלכם?» above the order settings: three answers (fixed hours, by arrangement, delivery). … |
 | `dashboard/orders/OrderWeekShareCard.jsx` | «מה יש השבוע» in the «הזמנות» tab: a ready message with what can be ordered this week, the open days and the order link, with «שליחה בוואטסאפ» (she picks the … |
 | `dashboard/orders/OrderWindowsCard.jsx` | The weekly hand-over windows: on which days and hours a customer can collect (or get a delivery). The order slots are cut from these. |
 | `dashboard/orders/OrdersBoard.jsx` | The four order lists of the «הזמנות» tab — מחכות לטיפול / מאושרות / היום / הסתיימו — with a count on each tab, and the empty states: no order ever (approved … |
@@ -962,11 +967,12 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `public/NotAPartyLine.jsx` | One line under a buy / reserve / sign-up button that names who the customer is dealing with, and says Mehamakor is not the seller. |
 | `public/OrderBar.jsx` | The bar at the bottom of a business page once the buyer picked at least one product: «להזמנה · {count} פריטים · {total} ₪», which opens the order sheet. … |
 | `public/OrderSheet.jsx` | The order request itself, opened from the order bar: how she gets it, when, her name and phone (proved by a WhatsApp code, unless it is her verified account … |
-| `public/OrderSheetChoices.jsx` | The tap-to-pick parts of the order sheet: pickup or delivery as two buttons, the time slots as buttons (four shown, «מועדים נוספים» for the rest), and the … |
+| `public/OrderSheetChoices.jsx` | The tap-to-pick parts of the order sheet: pickup or delivery as two buttons, the shared pill radiogroup (the slots use it from OrderSheetSlots.jsx), and the … |
 | `public/OrderSheetDayConflict.jsx` | In the order sheet, when the products picked share no day with an offered slot (MEH-3618): names the product that limits it, with its days, and offers to … |
 | `public/OrderSheetLines.jsx` | The list at the top of the order sheet: one line per pick, with the product's photo, its name, its unit price and the same − n + stepper as the product row, … |
 | `public/OrderSheetPhone.jsx` | The phone and its WhatsApp code inside the order sheet: the number, «שליחת קוד», then the six-digit code field. … |
 | `public/OrderSheetRepeat.jsx` | «להזמין את זה שוב כל שבוע» in the order sheet (MEH-3933), with the day and time it will repeat on once a slot is picked. |
+| `public/OrderSheetSlots.jsx` | When to collect, in two taps: first the day (a row of day pills, seven shown, «ימים נוספים» for the rest), then the times of that day. … |
 | `public/OrderSheetSummary.jsx` | The order sheet's short lines around the send button: the money (products / delivery / total, for a delivery), the last moment to send for the picked slot, … |
 | `public/OrderStepper.jsx` | The «הוספה» control at the inline end of one product row on a business page that takes orders: «הוספה» at zero, − n + after, «אזל להיום» when the business … |
 | `public/ProductFacts.jsx` | What the owner declared about one product (ingredients, allergens, storage) on the public product sheet. |

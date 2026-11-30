@@ -32,6 +32,7 @@ import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
 import AdminVerifiedPanel from "@/components/admin/AdminVerifiedPanel"; // MEH-3524
 import AdminAlcoholPanel from "@/components/admin/AdminAlcoholPanel"; // MEH-3524
+import AdminOrdersOnBehalfPanel from "@/components/admin/AdminOrdersOnBehalfPanel"; // MEH-4022
 import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-3081
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
@@ -301,6 +302,10 @@ export default function EditProducerPage() {
       <AdminBusinessEventsPanel producerId={String(id)} />
       {/* MEH-3876: its experiences, same shape; needs an owner account (the host). */}
       <AdminBusinessExperiencesPanel producerId={String(id)} hasOwner={producer.has_owner} />
+      {/* MEH-4022: site orders on the business's behalf, with the owner's consent.
+          Last on the page: it loads after the form, and a panel that appears
+          above the form shifts it (load guard CLS ceiling, MEH-3872). */}
+      <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
     </div>
   );
 }

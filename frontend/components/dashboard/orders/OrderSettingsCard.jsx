@@ -18,7 +18,8 @@
  *           (both hour lists up to a week, plus «אחר» — HoursChoice.jsx);
  *           MEH-4009 (in view: on/off, business ID, how far ahead, auto-confirm;
  *           the rest under «הגדרות מתקדמות», OrderSettingsAdvanced.jsx; the
- *           auto-confirm label names a cap only when one is set)
+ *           auto-confirm label names a cap only when one is set); MEH-4011
+ *           (the `style` prop: an «איך מזמינים אצלכם?» answer fills the form)
  */
 
 import { useId, useState } from "react";
@@ -34,13 +35,13 @@ import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
 import { filledKeys } from "@/lib/form-draft";
+import { DEFAULT_CAP, applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
 import { Helped, SwitchRow } from "./OrderSettingsFields";
 
 // MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS = 168).
 const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168];
-const DEFAULT_CAP = 3;
 // MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
 // Keep in step with the problem keys toBody returns.
 const ADVANCED_PROBLEMS = new Set(["bad_amount", "cap_required"]);
@@ -101,13 +102,15 @@ export function toBody(form) {
 }
 
 /**
- * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null }} props
+ * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null, style?: any }} props
  *   collapsed: start closed — the page closes it once ordering is set up,
  *   so the tab opens on the orders and the one-time settings wait a tap away.
  *   draft: an order-setup draft (MEH-3752); each new one fills the numbers,
  *   and she saves with the usual button.
+ *   style: an «איך מזמינים אצלכם?» answer (MEH-4011, lib/order-style.js);
+ *   each new one fills the timings and auto-confirm, which she then saves.
  */
-export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null }) {
+export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null }) {
   const t = useTranslations("dashboard.producer.orders.settings");
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const uid = useId();
@@ -123,6 +126,13 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
     setState({});
     // Show what the draft filled when it filled a field in there.
     if (filledKeys(draft, { number: ADVANCED_DRAFT_KEYS }).length > 0) setAdvanced(true);
+  }
+  // MEH-4011: her answer to «איך מזמינים אצלכם?», once per tap.
+  const [styled, setStyled] = useState(/** @type {any} */ (null));
+  if (style && style !== styled) {
+    setStyled(style);
+    setForm((old) => applyStyle(old, style));
+    setState({});
   }
   const set = (/** @type {string} */ key, /** @type {any} */ value) => setForm((old) => ({ ...old, [key]: value }));
 

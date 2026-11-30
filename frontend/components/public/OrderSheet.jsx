@@ -42,7 +42,8 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
-import { NoteField, SlotChoice, WayChoice } from "@/components/public/OrderSheetChoices";
+import { NoteField, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
+import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
@@ -132,6 +133,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     drafts.set(producer.id, keptPart(form));
   }, [producer.id, form]);
   const [key] = useState(newOrderKey);
+  const [noteAsk, setNoteAsk] = useState(0); // MEH-4010: «צריכים שעה אחרת?» opens the note
   // MEH-3680 review: the server refused the codeless send (her phone changed
   // elsewhere, or the hourly bound) — from here on she proves it with a code.
   const [codeAsked, setCodeAsked] = useState(false);
@@ -195,6 +197,14 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   };
 
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
+  // MEH-4010: none of the times suits her. The note opens with an opener; the
+  // order still needs a slot (letting it go without one is MEH-4012).
+  const askOtherTime = () => {
+    const opener = t("other_time_note");
+    // MEH-4010: the opener goes first, and the note stays within the server's cap.
+    if (!form.note.startsWith(opener)) set({ note: `${opener}${form.note}`.slice(0, NOTE_MAX) });
+    setNoteAsk((n) => n + 1);
+  };
   return (
     <Dialog onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
       {/* MEH-4002: a close at the top, so she need not scroll the whole form to
@@ -223,7 +233,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         ) : slots.length === 0 ? (
           <InlineMessage tone="info">{t("no_slots")}</InlineMessage>
         ) : (
-          <SlotChoice key={fulfilment} slots={slots} value={slot} onChange={(start) => set({ slot: start })} />
+          <SlotChoice key={fulfilment} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} />
         )}
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         {delivery && (
@@ -234,7 +244,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         )}
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
-        <NoteField value={form.note} onChange={(note) => set({ note })} />
+        <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => set({ repeat })} />
         {hasAlcohol && (
           <Checkbox
