@@ -169,6 +169,7 @@ plugins = ["pydantic.mypy"]
 files = [
     "app/models/product_restock.py",  # MEH-4000 follow-up
     "app/services/product_restock.py",
+    "app/services/order_date_filter.py",  # MEH-4074
     "app/routers/product_restock.py",
     "app/schemas/product_restock.py",
     "app/services/own_page_link.py",  # MEH-3999
