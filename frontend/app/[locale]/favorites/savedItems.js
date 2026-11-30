@@ -63,7 +63,10 @@ export function splitByTime(events, experiences, today = israelToday()) {
   const isPastEvent = (ev) => ev.is_active === false || eventWhen(ev.event_date, today) === "past";
   const isPastExperience = (ex) =>
     ex.is_active === false || (!ex.is_recurring && eventWhen(ex.event_date, today) === "past");
-  const byDate = (a, b) => String(a.event_date).localeCompare(String(b.event_date));
+  // MEH-4020: a by-arrangement workshop (placeholder date) sorts last.
+  const byDate = (a, b) =>
+    Number(Boolean(a.by_arrangement)) - Number(Boolean(b.by_arrangement)) ||
+    String(a.event_date).localeCompare(String(b.event_date));
   const tag = (kind) => (row) => ({ kind, row });
 
   const upcomingEvents = events.filter((ev) => !isPastEvent(ev)).sort(byDate);

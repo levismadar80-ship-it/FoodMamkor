@@ -3599,7 +3599,9 @@
       "recurring_bare": "Recurring",
       "starts_from": "Starting {date}",
       "course_meeting": "Meeting {n}",
-      "course_starts": "The course starts {date}"
+      "course_starts": "The course starts {date}",
+      "by_arrangement": "Date by arrangement",
+      "usual_days": "Usually: {schedule}"
     },
     "new": {
       "crumb_current": "New experience",
@@ -3639,6 +3641,13 @@
       "field_requirements": "What to bring / prerequisites",
       "field_requirements_placeholder": "Apron, closed shoes, ability to stand for two hours…",
       "is_recurring": "Recurring experience (weekly / monthly)",
+      "when_label": "When does it happen?",
+      "when_single": "One date",
+      "when_many": "Several dates",
+      "when_by_arrangement": "By arrangement",
+      "by_arrangement_hint": "The experience shows with no date. People who want to join leave their details, you get back to them to arrange it, and when you add a date we email them.",
+      "usual_days_label": "Usually on (optional)",
+      "usual_days_placeholder": "e.g. Friday mornings",
       "recurring_placeholder": "Example: Every Friday 9:00–12:00",
       "sessions_title": "Dates",
       "sessions_hint": "Add each date separately. Every date has its own places, up to the number of participants you set.",
@@ -4881,7 +4890,7 @@
           },
           "registrations": {
             "label": "Signing up for an event or workshop:",
-            "value": "Name, phone, and email. The details go to the business only for that sign-up, and are deleted 30 days after the date."
+            "value": "Name, phone, and email. The details go to the business only for that sign-up, and are deleted 30 days after the date. For a workshop by arrangement, they are deleted 180 days after you leave them."
           },
           "orders": {
             "label": "Orders and surprise bags:",
@@ -8011,7 +8020,8 @@
       "attended": "Came",
       "no_show": "Didn't come",
       "attendance_error": "Couldn't save. Try again.",
-      "session_group": "{date}, {time} · {count} signed up"
+      "session_group": "{date}, {time} · {count} signed up",
+      "interested": "Waiting for a date ({count})"
     },
     "cta": {
       "signup_experience": "Sign up for the workshop",
@@ -8023,7 +8033,10 @@
       "full": "No spots left",
       "whatsapp_message": "Hi! I'd like to sign up for \"{title}\"",
       "question_message": "Hi! I have a question about \"{title}\"",
-      "waitlist_join": "Join the waitlist"
+      "waitlist_join": "Join the waitlist",
+      "interest": "I want to join",
+      "interest_note": "Your details go to the business to arrange a date, and we'll email you when one opens.",
+      "interest_message": "Hi, I saw {title} on Mehamakor and would like to arrange a date."
     },
     "signup": {
       "name": "Name",
@@ -8045,7 +8058,12 @@
       "session_placeholder": "Choose a date",
       "session_option": "{date}, {time}",
       "session_full": "{date}, {time} · Full",
-      "session_required": "Choose a date."
+      "session_required": "Choose a date.",
+      "interest_submit": "Send",
+      "party_size_optional": "How many of you? (optional)",
+      "interest_privacy": "Your details go to the business only to arrange a date, and are deleted 180 days after you leave them.",
+      "interest_success": "Got it. Your details were sent to {name} to arrange a date.",
+      "interest_success_bare": "Got it. Your details were sent to the business to arrange a date."
     },
     "cancel": {
       "title": "Cancel sign-up for \"{title}\"",
@@ -8059,7 +8077,9 @@
       "page_title": "Cancel sign-up",
       "waitlisted": "You're on the waitlist. If a spot opens up, we'll email you.",
       "confirm_waitlist": "Leave the waitlist",
-      "done_waitlist": "You've left the waitlist."
+      "done_waitlist": "You've left the waitlist.",
+      "confirm_interest": "Remove my details",
+      "done_interest": "Your details were removed. We won't email you when a date opens."
     }
   },
   "filter_axes": {
