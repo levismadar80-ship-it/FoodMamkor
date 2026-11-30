@@ -598,6 +598,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param",
     ),
+    # --- MEH-4019: a workshop «בתיאום מראש» ---
+    ("services/experience_interest.py", "sign_up", "enqueue_email"): (
+        1,
+        CON,
+        "host_test_cause(host) (owner «מתעניין חדש»)",
+    ),
+    ("services/experience_interest.py", "notify_date_opened", "enqueue_email"): (
+        1,
+        CON,
+        "host_test_cause(host) (each interested visitor «נפתח מועד»)",
+    ),
     ("services/email_outbox.py", "_handle", "send_email_result"): (
         1,
         NONE,
@@ -614,6 +625,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         4,
         BUS,
         "_is_test(db, producer)",
+    ),
+    # --- MEH-4000 follow-up: «לעדכן אותי», one email per waiting buyer ---
+    ("services/product_restock.py", "take_due", "enqueue_email"): (
+        1,
+        CON,
+        "test_cause or buyer.is_test (producer.is_test, MEH-2952)",
     ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (

@@ -23,6 +23,7 @@ import { showToast } from "@/lib/toast";
 import ClaimLinkPanel from "@/components/admin/ClaimLinkPanel";
 import TestBusinessToggle from "@/components/admin/TestBusinessToggle"; // MEH-2952
 import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
+import ReviewLinkPanel from "@/components/admin/ReviewLinkPanel";
 import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel";
 import OwnerInvitePanel, {
   OWNER_INVITABLE_STATUSES,
@@ -32,6 +33,7 @@ import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
 import AdminVerifiedPanel from "@/components/admin/AdminVerifiedPanel"; // MEH-3524
 import AdminAlcoholPanel from "@/components/admin/AdminAlcoholPanel"; // MEH-3524
+import AdminOrdersOnBehalfPanel from "@/components/admin/AdminOrdersOnBehalfPanel"; // MEH-4022
 import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-3081
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
@@ -216,6 +218,10 @@ export default function EditProducerPage() {
           onChanged={() => setReloadKey((k) => k + 1)}
         />
       )}
+      {/* MEH-4026: the owner's «request a review» link, minted here so the
+          admin can send it to her ready-made. Approved only — the server
+          answers any other status with 409. */}
+      {producer.status === "approved" && <ReviewLinkPanel producerId={id} />}
       {/* MEH-3377: the screenshot attached on «פרסום בהסכמה», read back so the
           record can be checked later. Admin-only data (it shows a private
           person's chat) — the public and owner shapes do not carry it. */}
@@ -301,6 +307,10 @@ export default function EditProducerPage() {
       <AdminBusinessEventsPanel producerId={String(id)} />
       {/* MEH-3876: its experiences, same shape; needs an owner account (the host). */}
       <AdminBusinessExperiencesPanel producerId={String(id)} hasOwner={producer.has_owner} />
+      {/* MEH-4022: site orders on the business's behalf, with the owner's consent.
+          Last on the page: it loads after the form, and a panel that appears
+          above the form shifts it (load guard CLS ceiling, MEH-3872). */}
+      <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
     </div>
   );
 }

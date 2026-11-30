@@ -57,6 +57,7 @@ from app.schemas.product_order_offer import (
 )
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_variants  # MEH-3617
+from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_menu import (
@@ -115,6 +116,14 @@ def put_my_order_windows(
     """Replace the business's whole week. The list is capped by the schema,
     so the table cannot grow past 28 rows a business (MEH-3022)."""
     producer_id = _own_producer_id(user)
+    replace_week(db, producer_id, body)
+    db.commit()
+    return _week(db, producer_id)
+
+
+def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
+    """Swap the business's whole week for `body`, without committing. Shared
+    with the admin's on-behalf route (MEH-4022), so both write it one way."""
     # Two saves at once would each delete and then insert, leaving both weeks
     # (up to 56 rows, past the cap). The row lock makes the second one wait.
     db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().one()
@@ -123,8 +132,6 @@ def put_my_order_windows(
     ).delete(synchronize_session=False)
     for window in body.windows:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
-    db.commit()
-    return _week(db, producer_id)
 
 
 def _week(db: Session, producer_id: Any) -> dict[str, Any]:
@@ -154,10 +161,13 @@ def get_my_products_ordering(
         .order_by(Product.position.asc().nullslast(), Product.name)
         .all()
     )
+    # MEH-4000 follow-up: buyers waiting for each product («לעדכן אותי»).
+    waiting = product_restock.waiting_counts(db, [p.id for p in rows])
     return {
         "products": [
             {
                 "id": p.id,
+                "restock_waiting": waiting.get(p.id, 0),
                 "name": p.name,
                 "has_price": p.price_min is not None,
                 "is_orderable": p.is_orderable,
@@ -214,6 +224,8 @@ def put_product_ordering(
         setattr(product, field, value)
     db.commit()
     db.refresh(product)
+    # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
+    product_restock.take_due(db, product)
     return product
 
 

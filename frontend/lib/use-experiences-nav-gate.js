@@ -25,6 +25,8 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { z } from "zod";
 
 import api from "@/lib/api";
+import { initialGateState, settleTo, useServerNavSupply } from "@/lib/nav-supply-context";
+import { EXPERIENCES_NAV_THRESHOLD } from "@/lib/nav-supply-rules";
 
 // MEH-3809: a cached answer lands before the first paint (as use-hub-nav-gate.js,
 // MEH-3049), so the Header's held place never paints and then goes.
@@ -37,7 +39,9 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * as an accident. Marketplace cold-start convention — density before exposure;
  * a thin shelf on a first visit costs more trust than a missing link does.
  */
-export const EXPERIENCES_NAV_THRESHOLD = 3;
+// MEH-4060: the number lives in lib/nav-supply-rules.js, where the server can
+// read it too; re-exported so existing imports keep working.
+export { EXPERIENCES_NAV_THRESHOLD };
 
 const CACHE_KEY = "meh_experiences_count";
 const TTL_MS = 60 * 60 * 1000; // 1h — supply moves in days, not seconds.
@@ -107,10 +111,12 @@ function loadCount() {
  * @returns {boolean} whether the nav should show the experiences link.
  *
  * FAIL-CLOSED, in three senses, and all three matter:
- *   - it starts `false`, so the server pass and the first client render agree
- *     and the link cannot flash in and out during hydration;
+ *   - it starts from the server's answer (MEH-4060), or `false` when there is
+ *     none, so the server pass and the first client render agree and the link
+ *     cannot flash in and out during hydration;
  *   - a network error, a non-2xx, or a body that fails the schema leaves it
- *     `false` — a link we cannot justify is not shown;
+ *     where it started (the server's answer, else `false`) — a link we cannot
+ *     justify is not shown;
  *   - an unmounted component never sets state, so a slow response after a
  *     route change is dropped rather than warned about.
  */
@@ -120,32 +126,37 @@ export function useExperiencesNavGate() {
 
 /**
  * @returns {{ visible: boolean, settled: boolean }}
- * MEH-3809: `settled` is true once the answer is known (cache, response, or a
- * failure, which stays hidden). The Header holds the link's place while it is
+ * MEH-3809: `settled` is true once the answer is known (the server's, the
+ * cache, a response, or a failure, which keeps the server's answer or stays
+ * hidden). The Header holds the link's place while it is
  * not, so a link arriving late does not wrap the row and push the page down.
  */
 export function useExperiencesNavGateState() {
-  const [state, setState] = useState({ visible: false, settled: false });
+  // MEH-4060: the server's answer is the first frame; the browser's own read
+  // then confirms or corrects it (see lib/use-events-nav-gate.js).
+  const server = useServerNavSupply("experiences");
+  const [state, setState] = useState(() => initialGateState(server));
 
   useIsomorphicLayoutEffect(() => {
     let alive = true;
 
     const cached = readCache();
     if (cached !== null) {
-      setState({ visible: cached >= EXPERIENCES_NAV_THRESHOLD, settled: true });
+      setState(settleTo(cached >= EXPERIENCES_NAV_THRESHOLD));
       return () => {
         alive = false;
       };
     }
 
     loadCount().then((count) => {
-      if (alive) setState({ visible: count !== null && count >= EXPERIENCES_NAV_THRESHOLD, settled: true });
+      if (!alive) return;
+      setState(settleTo(count === null ? (server ?? false) : count >= EXPERIENCES_NAV_THRESHOLD));
     });
 
     return () => {
       alive = false;
     };
-  }, []);
+  }, [server]);
 
   return state;
 }

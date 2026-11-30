@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-71 tables, 854 columns.
+73 tables, 867 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -37,7 +37,7 @@
 | `email_events` | 9 | users |
 | `email_outbox` | 13 | — |
 | `events` | 19 | producers |
-| `experiences` | 34 | users |
+| `experiences` | 35 | users |
 | `favorite_alerts` | 13 | producers, users |
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
@@ -55,6 +55,7 @@
 | `producer_analytics_daily` | 6 | producers |
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
+| `producer_customer_notes` | 5 | producers |
 | `producer_locations` | 19 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
@@ -73,10 +74,11 @@
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 16 | producers, users |
-| `product_orders` | 31 | producers, product_order_repeats, users |
+| `product_orders` | 33 | producers, product_order_repeats, users |
+| `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
-| `registrations` | 16 | events, experiences |
+| `registrations` | 17 | events, experiences |
 | `reports` | 8 | producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
 | `rescue_offers` | 15 | producer_locations |
@@ -433,6 +435,7 @@
 | `duration_minutes` | `INTEGER` | yes |  |  | business |
 | `is_recurring` | `BOOLEAN` | yes | app: `False` |  | business |
 | `recurring_schedule` | `TEXT` | yes |  |  | business |
+| `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `sessions` | `JSONB` | yes |  |  | business |
 | `course_meetings` | `JSONB` | yes |  |  | business |
 | `location_type` | `VARCHAR(20)` | yes | app: `'home'` |  | business |
@@ -807,6 +810,20 @@
 - `ix_producer_contact_clicks_clicked_at` (clicked_at)
 - `ix_producer_contact_clicks_producer_id` (producer_id)
 - `ix_producer_contact_clicks_user_id` (user_id)
+
+### `producer_customer_notes`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
+| `phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
+| `note` | `VARCHAR(500)` | NOT NULL |  |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+
+**UNIQUE**
+
+- `uq_producer_customer_notes_producer_phone`: (producer_id, phone)
 
 ### `producer_locations`
 
@@ -1391,7 +1408,9 @@
 | `proposed_slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `proposed_total_agorot` | `INTEGER` | yes |  |  | orders |
 | `proposal_note` | `TEXT` | yes |  |  | orders |
+| `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
+| `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
@@ -1421,6 +1440,23 @@
 - `uq_product_orders_idempotency_key` UNIQUE (idempotency_key) WHERE `idempotency_key IS NOT NULL`
 - `uq_product_orders_open_pickup_code` UNIQUE (producer_id, pickup_code) WHERE `status IN ('confirmed', 'ready')`
 - `uq_product_orders_status_token_hash` UNIQUE (status_token_hash) WHERE `status_token_hash IS NOT NULL`
+
+### `product_restock_requests`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
+| `product_id` | `UUID` | NOT NULL |  | FK → `products.id` ON DELETE CASCADE | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+
+**UNIQUE**
+
+- `uq_product_restock_requests_user_product`: (user_id, product_id)
+
+**Indexes**
+
+- `ix_product_restock_requests_product_id` (product_id)
 
 ### `product_variants`
 
@@ -1484,7 +1520,7 @@
 
 - `products_available_weekdays_check`: `available_weekdays >= 1 AND available_weekdays <= 127`
 - `products_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
-- `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 7`
+- `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
 - `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')`
 
 **Indexes**
@@ -1507,6 +1543,7 @@
 | `cancelled_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
 | `waitlist_offered_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
 | `reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
+| `interest_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
 | `party_size` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | registrations |
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |
 | `session_date` | `DATE` | yes |  |  | registrations |
@@ -1519,7 +1556,7 @@
 - `ck_registrations_party_size`: `party_size BETWEEN 1 AND 10`
 - `ck_registrations_session_experience`: `session_date IS NULL OR experience_id IS NOT NULL`
 - `ck_registrations_session_time_needs_date`: `session_time IS NULL OR session_date IS NOT NULL`
-- `ck_registrations_status`: `status IN ('registered', 'cancelled', 'waitlisted')`
+- `ck_registrations_status`: `status IN ('registered', 'cancelled', 'waitlisted', 'interested')`
 
 **UNIQUE**
 

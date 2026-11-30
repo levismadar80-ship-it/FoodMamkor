@@ -27,6 +27,12 @@ when the line has moved.
   `product_order_actions.release_unaccepted_orders`, which moves its
   `pending` and `change_proposed` orders to `cancelled` as the system
   (MEH-3768); `confirmed` and `ready` stay open.
+  Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
+  status, not a status, and no event row. The business or its staff set it on
+  a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any
+  (`POST /producers/me/product-orders/{id}/paid`,
+  `services/product_order_paid.py`, row locked). "Owed" = no mark and
+  `confirmed` / `ready`, or `handed` from 28/11/2026 (`OWED_HANDED_SINCE`).
 - **Paid subscription.** `business_billing.state` has five values
   (launch / notice / active / page_only / unpaid) and no code writes it.
   `BILLING_PHASE` is `"launch"`, so every paid tool is open to everyone.
@@ -115,8 +121,13 @@ an approved workshop sends it back to pending. Public = approved, active, host
 business live, and a future date (a recurring workshop stays open after its
 first date).
 
-**Sign-up** (`registrations`): registered · cancelled · waitlisted
-(MEH-3314; the CHECK `ck_registrations_status` holds the three). No no-show.
+**Sign-up** (`registrations`): registered · cancelled · waitlisted ·
+interested (MEH-3314, MEH-4019; the CHECK `ck_registrations_status` holds the
+four). No no-show. `interested` = «אני רוצה להשתתף» on a workshop «בתיאום
+מראש» (`experiences.by_arrangement`) that has no upcoming date: it holds no
+place, writes no ledger row, at most 50 still waiting per workshop (409 `interest_full`),
+and `interest_notified_at` marks the one email sent when the host opens a date
+(`services/experience_interest.py`).
 A waitlist row is an offer queue, not a held spot: a cancel emails the first
 waitlisted visitor not yet offered (`waitlist_offered_at` stamped), and whoever
 submits the form first takes the place. At most 50 waiting per item
@@ -136,7 +147,10 @@ Places are people: capacity sums `party_size` (MEH-3315). `attendance`
 | registered → cancelled | host cancels or deletes the item | `services/booking_cancellations.py` `cancel_item_signups` | items dated today or later, and every recurring workshop (MEH-2871); ledger voided |
 | registered → cancelled | the host removes an upcoming date of a recurring workshop (MEH-3441) | `services/booking_cancellations.py` `cancel_session_signups`, from `routers/experiences.py` `update_experience` | that date's registered and waitlisted rows only; one cancel email each |
 | registered → cancelled | the business leaves the live state | `services/booking_cancellations.py` `delist_business` | same |
-| purged | scheduler | `services/retention_purge.py` | 30 days after the date |
+| → interested | anyone (no account), on a workshop «בתיאום מראש» with no upcoming date (MEH-4019) | `services/experience_interest.py` `sign_up`, from `register_for_experience` | item row locked; fewer than 50 interested; a repeat email is a silent success; owner email «מתעניין חדש», no ledger row |
+| interested (stamped, status unchanged) | the workshop is public with an upcoming date, after an owner/admin edit or admin approval | `experience_interest.notify_date_opened`, from `routers/experiences.py` `update_experience_row` and `routers/admin_experiences.py` `approve_experience` | approved, active, live business; only rows with `interest_notified_at` NULL; one email each, once ever |
+| interested → cancelled | the holder of the «הסרה» link | `routers/registrations.py` `cancel_registration` | no ledger, no owner email |
+| purged | scheduler | `services/retention_purge.py` | 30 days after the date; an `interested` row 180 days after it was left |
 
 ## 4. Surprise bags (`rescue_offers` × `rescue_orders`)
 

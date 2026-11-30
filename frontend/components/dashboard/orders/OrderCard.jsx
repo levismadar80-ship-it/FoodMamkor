@@ -10,7 +10,11 @@
  *           a refused move comes back as a Hebrew 409 and is shown inline).
  * Related:  lib/product-orders.js (formatting), OrderActions.jsx
  * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-3216 gaps
- *           («וואטסאפ ללקוח» next to the phone); MEH-3933 («הזמנה קבועה»)
+ *           («וואטסאפ ללקוח» next to the phone); MEH-3933 («הזמנה קבועה»);
+ *           MEH-4033 («היסטוריית ההזמנה» at the foot);
+ *           MEH-3971 (the delivery city beside the street);
+ *           MEH-4038 («הערה פנימית», OwnerNoteField);
+ *           MEH-3962 («לא שולם» badge, OrderPaidControl)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -18,12 +22,19 @@ import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
 import { getWhatsAppHref } from "@/lib/utils";
+import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
+import { addressLine } from "@/lib/address-line";
 import { dayLabel, estimateKind, hhmm, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
+import OrderHistory from "./OrderHistory";  // MEH-4033
+import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
+import { saveOrderNote } from "@/lib/owner-notes";
+import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
+import { isOwed } from "@/lib/order-paid";  // MEH-3962
 
 /** @param {{ order: any }} props */
 function OrderLines({ order }) {
@@ -50,7 +61,8 @@ function OrderFacts({ order }) {
       {order.has_estimate && (order.final_total_agorot ?? null) === null && (
         <p>{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</p>
       )}
-      {order.delivery_address && <p>{t("address", { address: isolate(order.delivery_address) })}</p>}
+      {/* MEH-3971: the city too — she may deliver to several. */}
+      {order.delivery_address && <p data-testid="order-address">{t("address", { address: isolate(addressLine(order.delivery_address, order.delivery_city)) })}</p>}
       {order.note && <p>{t("note", { note: isolate(order.note) })}</p>}
       {order.age_declared && <p>{t("age")}</p>}
     </div>
@@ -62,6 +74,7 @@ function OrderHead({ order }) {
   const t = useTranslations("dashboard.producer.orders");
   const tWindows = useTranslations("dashboard.producer.orders.windows");
   const tRepeat = useTranslations("order_repeat");
+  const tPaid = useTranslations("dashboard.producer.orders.paid");
   const locale = useLocale();
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -79,6 +92,12 @@ function OrderHead({ order }) {
         <span data-testid="order-status">
           <Badge>{t(`status.${order.status}`)}</Badge>
         </span>
+        {/* MEH-3962: taken on and not marked paid. */}
+        {isOwed(order) && (
+          <span data-testid="order-unpaid-badge">
+            <Badge>{tPaid("unpaid")}</Badge>
+          </span>
+        )}
         {/* MEH-3933: an order of a weekly repeat. */}
         {order.repeat && (
           <span data-testid="order-repeat-badge">
@@ -124,6 +143,8 @@ export default function OrderCard({ order, onChanged }) {
           {t("whatsapp")}
         </a>
       </div>
+      {/* MEH-4035: fixed WhatsApp replies, under the contact row they extend. */}
+      <OrderQuickReplies order={order} />
       {order.status === "change_proposed" && (
         <p className="text-sm text-fg-muted">{t("proposal_sent")}</p>
       )}
@@ -132,8 +153,20 @@ export default function OrderCard({ order, onChanged }) {
           {t("expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
         </p>
       )}
+      {/* MEH-4038: the business's private note; the buyer never sees it. */}
+      <OwnerNoteField
+        kind="order"
+        note={order.owner_note ?? null}
+        onSave={async (text) => {
+          const updated = await saveOrderNote(order.id, text);
+          onChanged(updated);
+          return updated.owner_note ?? null;
+        }}
+      />
       <OrderRepeatControl order={order} onChanged={onChanged} />
+      <OrderPaidControl order={order} onChanged={onChanged} />
       <OrderActions order={order} onChanged={onChanged} />
+      <OrderHistory orderId={order.id} />
     </li>
   );
 }

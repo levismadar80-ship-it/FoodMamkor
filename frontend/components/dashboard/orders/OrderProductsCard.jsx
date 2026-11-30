@@ -51,6 +51,23 @@ function SwitchLine({ id, label, checked, busy, onChange, help = undefined }) {
 }
 
 /**
+ * MEH-4000 follow-up: buyers who asked «לעדכן אותי» on this product. Nothing
+ * at 0; the email goes when the owner turns «אזל כרגע» off.
+ * @param {{ count: number }} props
+ */
+export function RestockWaiting({ count }) {
+  const t = useTranslations("restock");
+  if (count <= 0) return null;
+  return (
+    <p className="text-xs text-fg-muted ps-1" data-testid="restock-waiting-count">
+      <span className="font-medium text-text">{t("owner_waiting", { count })}</span>
+      {" · "}
+      {t("owner_waiting_note")}
+    </p>
+  );
+}
+
+/**
  * @param {{ product: any, onSaved: (product: any) => void, help?: string, pending?: boolean, onPending?: (on: boolean) => void, error?: string | null }} props
  *   pending: a draft opens this product, not saved yet — the switch shows on
  *   and a tap takes it back, with no call. error: its draft save failed.
@@ -86,6 +103,7 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
         busy={Boolean(state.busy)}
         onChange={(soldOut) => save({ in_stock: !soldOut })}
       />
+      <RestockWaiting count={product.restock_waiting ?? 0} />
       <DailyLimits product={product} busy={Boolean(state.busy)} save={save} />
       {/* MEH-3932: how many days ahead this product must be ordered. */}
       <LeadDaysField id={`lead-${key}`} value={product.lead_days} busy={Boolean(state.busy)} onSave={(days) => save({ lead_days: days })} />

@@ -159,6 +159,7 @@ events.registration_url	business	an event a business publishes
 events.title	business	an event a business publishes
 experiences.address	business	an experience or workshop a host publishes
 experiences.admin_feedback	business	an experience or workshop a host publishes
+experiences.by_arrangement	business	an experience or workshop a host publishes
 experiences.category	business	an experience or workshop a host publishes
 experiences.city	business	an experience or workshop a host publishes
 experiences.created_at	business	an experience or workshop a host publishes
@@ -716,6 +717,7 @@ registrations.email	registrations	a sign-up for an event or workshop
 registrations.event_id	registrations	a sign-up for an event or workshop
 registrations.experience_id	registrations	a sign-up for an event or workshop
 registrations.id	registrations	a sign-up for an event or workshop
+registrations.interest_notified_at	registrations	a sign-up for an event or workshop
 registrations.name	registrations	a sign-up for an event or workshop
 registrations.party_size	registrations	a sign-up for an event or workshop
 registrations.phone	registrations	a sign-up for an event or workshop
@@ -859,4 +861,15 @@ product_order_repeats.state	orders	whether the weekly repeat still makes orders
 product_order_repeats.stopped_at	orders	when the weekly repeat was stopped
 product_order_repeats.stopped_by	orders	who stopped the weekly repeat (buyer, business or system)
 product_order_repeats.user_id	orders	the buyer's account, when she was logged in
+product_restock_requests.created_at	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.id	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.product_id	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.user_id	cookies	a signed-in user asked for one email when a sold-out product is back
 product_orders.repeat_id	orders	an order from a business
+product_orders.owner_note	orders	the business's private note on an order (e.g. an allergy); never shown to the buyer
+producer_customer_notes.id	orders	the business's private note on one customer
+producer_customer_notes.producer_id	orders	the business that wrote the note
+producer_customer_notes.phone	orders	the customer's phone the note is about, as on her orders
+producer_customer_notes.note	orders	what the business wrote about the customer (e.g. an allergy); never shown to the buyer
+producer_customer_notes.updated_at	orders	when the business last changed the note
+product_orders.paid_at	orders	an order from a business

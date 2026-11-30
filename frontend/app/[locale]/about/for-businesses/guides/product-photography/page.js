@@ -12,11 +12,15 @@
  * History:  MEH-539 (creation, 2026-05-16) — Phase 2D of MEH-615.
  *           MEH-475 PR-C4b/chunk-5 (i18n, 2026-05-20) — BLOCKS wired to
  *           `guides.product_photography.*` namespace; HE verbatim from source.
+ *           29/11/2026: replaced by the short version (Sapir approved).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import GuideArticle from "@/components/GuideArticle";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
+import { BUSINESS_GUIDES } from "@/lib/owner-guides";
+
+const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "product-photography")?.readMinutes;
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
 export async function generateMetadata({ params }) {
@@ -27,73 +31,26 @@ export async function generateMetadata({ params }) {
   });
 }
 
+// 29/11/2026: the short version Sapir approved word for word (was 65
+// blocks, ~1,900 words). b12-b14 keep the free photo-review offer as it was.
 const BLOCKS_STRUCTURE = [
-  { type: "p", key: "b0" },
-  { type: "p", key: "b1" },
-  { type: "p", key: "b2" },
-  { type: "hr" },
+  { type: "h3", key: "b0" },
+  { type: "ul", key: "b1", count: 2 },
+  { type: "h3", key: "b2" },
+  { type: "ol", key: "b3", count: 6 },
   { type: "h3", key: "b4" },
-  { type: "p", key: "b5" },
-  { type: "p", key: "b6" },
-  { type: "ol", key: "b7", count: 3 },
-  { type: "p", key: "b8" },
+  { type: "ul", key: "b5", count: 4 },
   { type: "hr" },
+  { type: "h3", key: "b6" },
+  { type: "ul", key: "b7", count: 3 },
+  { type: "h3", key: "b8" },
+  { type: "p", key: "b9" },
   { type: "h3", key: "b10" },
-  { type: "p", key: "b11" },
-  { type: "p", key: "b12" },
+  { type: "ul", key: "b11", count: 4 },
+  { type: "hr" },
+  { type: "h3", key: "b12" },
   { type: "p", key: "b13" },
-  { type: "ul", key: "b14", count: 3 },
-  { type: "p", key: "b15" },
-  { type: "hr" },
-  { type: "p", key: "b17" },
-  { type: "p", key: "b18" },
-  { type: "p", key: "b19" },
-  { type: "p", key: "b20" },
-  { type: "ul", key: "b21", count: 3 },
-  { type: "p", key: "b22" },
-  { type: "ul", key: "b23", count: 4 },
-  { type: "hr" },
-  { type: "p", key: "b25" },
-  { type: "p", key: "b26" },
-  { type: "p", key: "b27" },
-  { type: "ol", key: "b28", count: 3 },
-  { type: "p", key: "b29" },
-  { type: "p", key: "b30" },
-  { type: "hr" },
-  { type: "p", key: "b32" },
-  { type: "p", key: "b33" },
-  { type: "ul", key: "b34", count: 3 },
-  { type: "p", key: "b35" },
-  { type: "hr" },
-  { type: "p", key: "b37" },
-  { type: "p", key: "b38" },
-  { type: "ul", key: "b39", count: 7 },
-  { type: "p", key: "b40" },
-  { type: "p", key: "b41" },
-  { type: "hr" },
-  { type: "h3", key: "b43" },
-  { type: "p", key: "b44" },
-  { type: "ol", key: "b45", count: 3 },
-  { type: "hr" },
-  { type: "h3", key: "b47" },
-  { type: "p", key: "b48" },
-  { type: "ul", key: "b49", count: 3 },
-  { type: "p", key: "b50" },
-  { type: "ul", key: "b51", count: 5 },
-  { type: "p", key: "b52" },
-  { type: "hr" },
-  { type: "h3", key: "b54" },
-  { type: "p", key: "b55" },
-  { type: "ol", key: "b56", count: 4 },
-  { type: "p", key: "b57" },
-  { type: "hr" },
-  { type: "h3", key: "b59" },
-  { type: "p", key: "b60" },
-  { type: "ol", key: "b61", count: 3 },
-  { type: "hr" },
-  { type: "h3", key: "b63" },
-  { type: "p", key: "b64" },
-  { type: "p", key: "b65" },
+  { type: "p", key: "b14" },
 ];
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
@@ -105,7 +62,7 @@ export default async function ProductPhotographyGuidePage({ params }) {
     <GuideArticle
       title={t("title")}
       subtitle={t("subtitle")}
-      readMinutes={5}
+      readMinutes={READ_MINUTES}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
     />
   );

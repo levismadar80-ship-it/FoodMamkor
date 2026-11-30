@@ -124,7 +124,7 @@
 
 ## Branch
 `feature/meh-XX-[short-description]` off staging
-- **עבודה ב-chunks (כלל 36 ב-workflow.md, MEH-2244):** כל chunk הוא sub-issue משלו, וענף ה-chunk נושא את מזהה ה-**sub-issue**, לא של ההורה — `feature/meh-<sub-issue>-[short-description]`. בכרטיס ההורה, סעיף Branch מפרט את ה-sub-issues במקום ענף; ה-PR של כל chunk סוגר (`Closes`) את ה-sub-issue שלו בלבד.
+- **עבודה ב-chunks (כלל 36 ב-workflow.md, MEH-2244):** כל chunk הוא sub-issue משלו, וענף ה-chunk נושא את מזהה ה-**sub-issue**, לא של ההורה — `feature/meh-<sub-issue>-[short-description]`. ה-sub-issue נפתח רק כשמתחילים לעבוד על ה-chunk, ממש לפני הענף, ולא מראש לכל ה-chunks (MEH-4048). עד אז, בכרטיס ההורה, סעיף Branch מפרט את ה-chunks כרשימה (A/B/C) במקום ענף; ה-PR של כל chunk סוגר (`Closes`) את ה-sub-issue שלו בלבד.
 
 ---
 

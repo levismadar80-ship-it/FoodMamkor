@@ -12,6 +12,7 @@
 
 **קבצים מרכזיים**
 * `frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx` — כותרת, מצב חופשה. הלוגו של העסק (MEH-3611, `frontend/components/BusinessLogo.jsx`) ליד השם; בעסק בלי תמונות הוא בכותרת הצבעונית (`frontend/components/ImageGallery.jsx`).
+* `frontend/app/[locale]/producer/[id]/lib/order-status.js` — שורת הסטטוס שמתחת לשורת העובדות: מוצגת רק כשיש בה מידע (חופשה, «ההזמנות סגורות עכשיו», «פתוח להזמנות · עד {שעה}»). עסק בלי חלון הזמנות ולא בחופשה לא מקבל שורה בכלל (MEH-4052, ספיר 30/11). השומר: `frontend/__tests__/ProducerHeaderMetaLines.test.jsx`.
 * `frontend/app/[locale]/producer/[id]/components/ContactCard.jsx` — ערוץ הקשר הראשי, ‏WhatsApp מוכן מראש, והקישור של בית העסק לערוץ או לקבוצת WhatsApp, שנקרא בשם שלו («ערוץ וואטסאפ» / «קבוצת וואטסאפ») ולא «עדכונים», כי הפעמון היחיד בדף הוא עדכונים ממהמקור (MEH-3585). גם דף המארגן מציג אותו (MEH-3459), בלי שאלות מוכנות — הן בסעיף «שאלות נפוצות» של דף העסק (MEH-3460); השומר `frontend/__tests__/ContactCardOneOwnerGuard.test.js`.
 * `frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx` — הפס הדביק בנייד.
 * «להזמנה» (MEH-4001): בעסק שמקבל הזמנות באתר ויש לו מוצרים, הכרטיס והפס הדביק מובילים ב«להזמנה» שגולל ל«מוצרים», וערוץ הקשר הראשי עובר לעיגול לידו (`ContactCircle` מ-`frontend/components/public/OrderBar.jsx`). עסק בלי פרטי קשר מקבל רק «להזמנה». השומר `frontend/__tests__/ContactCardSiteOrders.test.jsx`.
