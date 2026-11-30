@@ -512,6 +512,11 @@
             ],
             "title": "Address"
           },
+          "by_arrangement": {
+            "default": false,
+            "title": "By Arrangement",
+            "type": "boolean"
+          },
           "category": {
             "anyOf": [
               {
@@ -563,9 +568,16 @@
             "title": "Duration Minutes"
           },
           "event_date": {
-            "format": "date",
-            "title": "Event Date",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Date"
           },
           "event_time": {
             "anyOf": [
@@ -738,7 +750,6 @@
           "owner_consent",
           "title",
           "description",
-          "event_date",
           "location_type",
           "city"
         ],
@@ -757,6 +768,17 @@
               }
             ],
             "title": "Address"
+          },
+          "by_arrangement": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Arrangement"
           },
           "category": {
             "anyOf": [
@@ -4471,6 +4493,11 @@
             ],
             "title": "Address"
           },
+          "by_arrangement": {
+            "default": false,
+            "title": "By Arrangement",
+            "type": "boolean"
+          },
           "category": {
             "anyOf": [
               {
@@ -4522,9 +4549,16 @@
             "title": "Duration Minutes"
           },
           "event_date": {
-            "format": "date",
-            "title": "Event Date",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Date"
           },
           "event_time": {
             "anyOf": [
@@ -4691,7 +4725,6 @@
         "required": [
           "title",
           "description",
-          "event_date",
           "location_type",
           "city"
         ],
@@ -4722,6 +4755,11 @@
               }
             ],
             "title": "Admin Feedback"
+          },
+          "by_arrangement": {
+            "default": false,
+            "title": "By Arrangement",
+            "type": "boolean"
           },
           "category": {
             "anyOf": [
@@ -5095,6 +5133,11 @@
       "ExperienceListOut": {
         "description": "Public listing — deliberately does NOT expose `address`.\nThe full street address is private and only returned by the\ndetail endpoint to the owner or an admin.",
         "properties": {
+          "by_arrangement": {
+            "default": false,
+            "title": "By Arrangement",
+            "type": "boolean"
+          },
           "category": {
             "anyOf": [
               {
@@ -5426,6 +5469,17 @@
               }
             ],
             "title": "Address"
+          },
+          "by_arrangement": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Arrangement"
           },
           "category": {
             "anyOf": [
@@ -21316,7 +21370,8 @@
             "default": "registered",
             "enum": [
               "registered",
-              "waitlisted"
+              "waitlisted",
+              "interested"
             ],
             "title": "Status",
             "type": "string"
@@ -23986,6 +24041,11 @@
       },
       "SavedExperienceOut": {
         "properties": {
+          "by_arrangement": {
+            "default": false,
+            "title": "By Arrangement",
+            "type": "boolean"
+          },
           "category": {
             "anyOf": [
               {
