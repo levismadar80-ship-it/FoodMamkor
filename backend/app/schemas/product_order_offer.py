@@ -163,6 +163,8 @@ class MyProductOrderingOut(ProductOrderingOut):
 
     name: str
     has_price: bool
+    # MEH-4000 follow-up: buyers waiting for it («לעדכן אותי»).
+    restock_waiting: int = 0
 
 
 class MyProductsOrderingOut(BaseModel):

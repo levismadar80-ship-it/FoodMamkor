@@ -8966,6 +8966,7 @@ export const CreateMyProductProducersMeProductsPostResponse = /*#__PURE__*/ zod.
  * business page shows them. Bounded by the products cap (limits.py).
  * @summary Get My Products Ordering
  */
+export const getMyProductsOrderingProducersMeProductsOrderingGetResponseProductsItemRestockWaitingDefault = 0;
 export const getMyProductsOrderingProducersMeProductsOrderingGetResponseProductsItemVariantsDefault = [];
 
 export const GetMyProductsOrderingProducersMeProductsOrderingGetResponse = /*#__PURE__*/ zod.object({
@@ -8979,6 +8980,7 @@ export const GetMyProductsOrderingProducersMeProductsOrderingGetResponse = /*#__
   "lead_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
   "price_unit": /*#__PURE__*/ zod.enum(['unit', 'kg', '100g', 'bottle', 'box', 'pack']),
+  "restock_waiting": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getMyProductsOrderingProducersMeProductsOrderingGetResponseProductsItemRestockWaitingDefault),
   "variants": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "daily_limit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
@@ -10181,6 +10183,16 @@ export const ReportProducerProducersProducerIdReportPostResponse = /*#__PURE__*/
 
 
 /**
+ * The products of this business the caller waits for (for the button's
+ * «נשלח מייל כשיחזור» state). Only the caller's own rows.
+ * @summary Get My Restock Requests
+ */
+export const GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse = /*#__PURE__*/ zod.object({
+  "product_ids": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.uuid())
+})
+
+
+/**
  * Paginated visible reviews for a producer (10 per page, newest first).
  * @summary List Reviews Nested
  */
@@ -10573,6 +10585,23 @@ export const StopOwnRepeatProductOrdersStatusRepeatStopPostResponse = /*#__PURE_
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "status": /*#__PURE__*/ zod.string()
 })
+
+
+/**
+ * Cancel. Only the caller's own request; none left is still 204.
+ * @summary Delete Restock Request
+ */
+export const DeleteRestockRequestProductsProductIdRestockRequestDeleteResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * Ask for one email when the product is back. Idempotent: asking twice
+ * keeps one request. 404 when the product is not on an open order menu,
+ * 409 when it is in stock (nothing to wait for) or at the cap. 403 for an
+ * account whose email is not verified.
+ * @summary Put Restock Request
+ */
+export const PutRestockRequestProductsProductIdRestockRequestPutResponse = /*#__PURE__*/ zod.void()
 
 
 /**

@@ -27,6 +27,7 @@ duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אומרים את הקוד בקופה
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן
 duplicate	2	אושרה
+duplicate	2	אזל כרגע
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך נוכל לעזור?
@@ -167,6 +168,7 @@ duplicate	2	לא הצלחנו לטעון את המוצרים
 duplicate	2	לא הצלחנו ליצור קישור
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל ולא להעתיק — נסו שוב
 duplicate	2	לא הצלחנו לקבל את המיקום
+duplicate	2	לא הצלחנו לשמור. אפשר לנסות שוב.
 duplicate	2	לא מקבלים הזמנות
 duplicate	2	לא נמצאו תוצאות בגוגל
 duplicate	2	לא עכשיו
@@ -335,8 +337,8 @@ duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
-duplicate	22	ביטול
 duplicate	22	בשמירה…
+duplicate	23	ביטול
 duplicate	3	FAQ לבתי עסק
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין

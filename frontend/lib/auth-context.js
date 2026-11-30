@@ -17,6 +17,7 @@ import {
   setFavoritedLocal,
 } from "./favorites-cache";
 import { resetSavedCache } from "./saved-cache"; // MEH-2558
+import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
 import { useLaunchCohortTag } from "./launch-cohort";
 import { getPasskeyAssertion } from "./webauthn"; // MEH-3305
 
@@ -151,6 +152,7 @@ export function AuthProvider({ children }) {
     const handle = () => {
       resetFavoritesCache();
       resetSavedCache();
+      resetRestockRequests();
       setUser(null);
       setAuthUnreachable(false);
       const redirect = encodeURIComponent(window.location.pathname);
@@ -279,6 +281,7 @@ export function AuthProvider({ children }) {
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
     resetFavoritesCache();
     resetSavedCache();
+    resetRestockRequests();
     await api.post("/auth/logout").catch(() => {});
     const onEnglish = /^\/en(\/|$)/.test(window.location.pathname);
     window.location.replace(`${onEnglish ? "/en" : ""}/account-deleted`);
@@ -300,6 +303,7 @@ export function AuthProvider({ children }) {
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
     resetFavoritesCache();
     resetSavedCache();
+    resetRestockRequests();
     setUser(null);
     setAuthUnreachable(false);
     api.post("/auth/logout").catch(() => {});

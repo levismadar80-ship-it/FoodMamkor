@@ -620,6 +620,7 @@ export default function ProducerSections({
                         picks={orderCart.picks}
                         onChange={orderCart.change}
                         onChoose={() => openSheetFor(product)}
+                        producerId={producer.id}
                       />
                     </div>
                   </div>
