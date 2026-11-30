@@ -16,7 +16,8 @@ Does NOT: delete an order row: the business's record that it handed
 Related:  app/services/user_deletion.py (the caller),
           app/services/product_order_guards.py (the business side of delete)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
-          repeats are deleted); MEH-4038 (owner notes about her are deleted)
+          repeats are deleted); MEH-4038 (owner notes about her are deleted,
+          including those on her verified phone at any business)
 """
 
 from typing import Any
@@ -24,12 +25,14 @@ from typing import Any
 from sqlalchemy import tuple_
 from sqlalchemy.orm import Session
 
+from app.models.models import User
 from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES, ProductOrder
 from app.services.product_order_actions import clear_proposal
 from app.services.product_order_outbox import ACCOUNT_DELETED_NOTE as outbox_note
 from app.services.product_order_state import SYSTEM, apply_transition
+from app.utils.phone import canonical_il_msisdn
 
 DELETED_BUYER_NAME = "חשבון שנמחק"
 # The note the outbox recognises: no message goes to a buyer who left.
@@ -73,4 +76,19 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
         db.query(ProducerCustomerNote).filter(pair.in_(sorted(known))).delete(
             synchronize_session=False
         )
+    # MEH-4038 review: a note at a business she ordered from as a guest is
+    # keyed by her phone, not her account. Her VERIFIED phone is proved hers,
+    # so every note on it goes; an unverified number may be someone else's.
+    _delete_notes_on_verified_phone(db, user_id)
     return len(orders)
+
+
+def _delete_notes_on_verified_phone(db: Session, user_id: Any) -> None:
+    user = db.get(User, user_id)
+    if user is None or not user.phone_verified:
+        return
+    phone = canonical_il_msisdn(str(user.phone))
+    if phone:
+        db.query(ProducerCustomerNote).filter(
+            ProducerCustomerNote.phone == phone
+        ).delete(synchronize_session=False)

@@ -338,3 +338,64 @@ def test_the_customer_route_is_not_shadowed_by_the_order_route(
         path, json={"phone": PHONE_STORED, "note": SECRET}, headers=shop.headers
     )
     assert res.status_code == 200 and res.json()["phone"] == PHONE_STORED
+
+
+def test_deletion_clears_notes_on_her_verified_phone_at_any_business(db):
+    """A note at a business she ordered from as a guest is keyed by her phone.
+    Her verified phone is proved hers, so it goes; an unverified one stays."""
+    from app.utils.clock import utc_now
+
+    shop, other = Shop(db), Shop(db)
+    buyer = make_user(db, email="v4038@example.com")
+    buyer.phone = "0" + PHONE_STORED[3:]
+    buyer.phone_verified_at = utc_now()
+    unverified = make_user(db, email="u4038@example.com")
+    unverified.phone = "0529876543"
+    for producer, phone in (
+        (shop, PHONE_STORED),
+        (other, PHONE_STORED),
+        (other, "972529876543"),
+    ):
+        db.add(
+            ProducerCustomerNote(
+                producer_id=producer.producer.id, phone=phone, note=SECRET
+            )
+        )
+    db.commit()
+    release_buyer_orders(db, buyer.id)
+    release_buyer_orders(db, unverified.id)
+    db.commit()
+    db.expire_all()
+    left = {(r.producer_id, r.phone) for r in db.query(ProducerCustomerNote).all()}
+    assert left == {(other.producer.id, "972529876543")}
+
+
+def test_two_first_saves_at_once_do_not_answer_500(client, db, flag_on, monkeypatch):
+    """The other tab inserts the same (business, phone) between this save's
+    lookup and its insert: the unique constraint refuses this insert, and the
+    route overwrites the winner instead of failing."""
+    from app.database import SessionLocal
+    from app.routers import product_order_notes as route
+
+    shop = Shop(db)
+    stored_order(db, shop, "handed")
+    real_cap = route.enforce_cap
+
+    def other_tab_wins(held, key):
+        real_cap(held, key)
+        with SessionLocal() as other:
+            other.add(
+                ProducerCustomerNote(
+                    producer_id=shop.producer.id,
+                    phone=PHONE_STORED,
+                    note="מהלשונית השנייה",
+                )
+            )
+            other.commit()
+
+    monkeypatch.setattr(route, "enforce_cap", other_tab_wins)
+    res = _customer_note(client, shop, SECRET)
+    assert res.status_code == 200, res.text
+    db.expire_all()
+    rows = db.query(ProducerCustomerNote).filter_by(producer_id=shop.producer.id).all()
+    assert [r.note for r in rows] == [SECRET]

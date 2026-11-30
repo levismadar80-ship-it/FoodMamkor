@@ -22,6 +22,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import require_producer
@@ -108,9 +109,34 @@ def put_customer_note(
                 producer_id=producer_id, phone=body.phone, note=body.note
             )
         )
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # MEH-4038 review: two first saves at once (a double tap, two tabs).
+        # The row did not exist, so FOR UPDATE locked nothing and the unique
+        # (producer, phone) refused the second insert. The other save won;
+        # this one overwrites it, as a later save would.
+        db.rollback()
+        _overwrite_customer_note(db, producer_id, body)
     response.headers["Cache-Control"] = "no-store"
     return {"phone": body.phone, "note": body.note}
+
+
+def _overwrite_customer_note(
+    db: Session, producer_id: Any, body: CustomerNoteIn
+) -> None:
+    row = (
+        db.query(ProducerCustomerNote)
+        .filter(
+            ProducerCustomerNote.producer_id == producer_id,
+            ProducerCustomerNote.phone == body.phone,
+        )
+        .with_for_update()
+        .first()
+    )
+    if row is not None:
+        row.note = body.note  # type: ignore[assignment]
+        db.commit()
 
 
 @router.put("/{order_id}/owner-note", response_model=BusinessOrderOut)
