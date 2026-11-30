@@ -302,7 +302,7 @@ export default async function LocaleLayout({ children, params }) {
                     (hover transitions, marquee, kenburns) is covered by the
                     global @media block in globals.css. */}
                 <MotionConfig reducedMotion="user">
-                
+                <Header />
                 {/* MEH-731: verify banner relocated out of the sticky <header>
                     to the top of <main> so the floating navbar pill stays pure
                     on the homepage. Still shows on every page + when scrolled. */}
@@ -315,24 +315,24 @@ export default async function LocaleLayout({ children, params }) {
                     it jumped below the fold: 1.58 CLS on a business page
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
-                <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen focus:outline-none">{children}</main>
-                
-                
-                
-                
-                
-                
-                
+                <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen focus:outline-none"><VerifyBanner />{children}</main>
+                <FooterSlot />
+                <BottomNav />
+                <Toaster />
+                <CookieBanner />
+                <CustomCursor />
+                <Suspense fallback={null}><ChatWidgetLazy /></Suspense>
+                <InstallPrompt />
                 {/* iOS drift pin: iOS 26 Safari fixed-bottom drift compensation (publishes --vv-shift for .vv-pin layers). */}
-                
+                <IosViewportPin />
                 {/* MEH-2602: last on purpose — sibling effects run in tree order, so every field above has hydrated when this one runs. Replays text typed before hydration. */}
-                
+                <PrehydrationInputReplay />
                 </MotionConfig>
               </SmoothScrollProvider>
           </AuthProvider>
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}
-        
+        <SpeedInsightsRedacted />
       </body>
     </html>
   );

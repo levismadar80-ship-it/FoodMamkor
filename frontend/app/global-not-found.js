@@ -20,6 +20,7 @@
  */
 
 import "./globals.css";
+import { Suspense } from "react";
 import { FONT_VARIABLES } from "./fonts";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
@@ -36,7 +37,15 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function GlobalNotFound() {
+export default function GlobalNotFound() {
+  return (
+    <Suspense fallback={null}>
+      <GlobalNotFoundDocument />
+    </Suspense>
+  );
+}
+
+async function GlobalNotFoundDocument() {
   const locale = await getLocale();
   const messages = await getMessages({ locale });
   const dir = locale === "he" ? "rtl" : "ltr";
