@@ -38,12 +38,23 @@ export const metadata = {
 };
 
 // MEH-3987: with cacheComponents the document shell must not wait for request
-// data. The shell is static (Hebrew, the default locale); the locale of the
-// path is read inside <Suspense> and set on a wrapper, so /en/... still reads
-// left to right. The content streams in the same response.
+// data, so <html> cannot read the locale on the server. The shell is static
+// (Hebrew, the default locale) and an inline script in <head> sets `lang` and
+// `dir` from the path before the first paint: the pattern Next's own guide
+// gives for an <html> attribute that depends on the request («Migrating to
+// Cache Components», «Preventing flash before hydration»), and the one the
+// locale layout already uses for its pre-hydration flags. The content reads
+// the locale inside <Suspense> and streams in the same response; its wrapper
+// carries `lang`/`dir` too, for a reader without JavaScript.
+const HTML_LOCALE_SCRIPT =
+  "(function(){if(/^\\/en(\\/|$)/.test(location.pathname)){var d=document.documentElement;d.lang='en';d.dir='ltr'}})()";
+
 export default function GlobalNotFound() {
   return (
-    <html lang="he" dir="rtl" className={FONT_VARIABLES}>
+    <html lang="he" dir="rtl" className={FONT_VARIABLES} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: HTML_LOCALE_SCRIPT }} />
+      </head>
       <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
         <Suspense fallback={null}>
           <GlobalNotFoundContent />
