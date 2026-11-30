@@ -42,6 +42,7 @@ test.describe("MEH-4060 nav links come in the server HTML", () => {
 
   for (const gate of GATES) {
     test(`${gate.name}: the footer link in the HTML matches the supply`, async ({ request }, testInfo) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move: no browser is used, so the second project would repeat the same three requests
       test.skip(testInfo.project.name !== "desktop", "raw HTML, no viewport: one project is enough");
       const feed = await request.get(gate.feed);
       expect(feed.ok(), `control: ${gate.feed} must answer, or there is nothing to compare`).toBe(true);
