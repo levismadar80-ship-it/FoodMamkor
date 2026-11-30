@@ -43,7 +43,10 @@
   // or 07x prefix, with spaces or dashes anywhere between the digit groups.
   const PHONE_RE = /(?:\+?972[\s-]?|0)(?:5\d|7\d|[23489])(?:[\s-]?\d){7}/;
 
-  const clean = (s) => (s == null ? "" : String(s).replace(/\s+/g, " ").trim());
+  // Bidi marks (U+200E/F, U+202A-E, U+2066-9) wrap Hebrew names in Instagram's
+  // meta tags; they are invisible and would ride into the name field.
+  const BIDI_RE = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+  const clean = (s) => (s == null ? "" : String(s).replace(BIDI_RE, "").replace(/\s+/g, " ").trim());
 
   function normalizePhone(raw) {
     const m = clean(raw).match(PHONE_RE);
@@ -64,10 +67,12 @@
   function unwrapLink(href) {
     try {
       const u = new URL(href, "https://www.instagram.com/");
-      if (u.hostname === "l.instagram.com" && u.searchParams.get("u")) {
-        return u.searchParams.get("u");
+      const target = u.hostname === "l.instagram.com" && u.searchParams.get("u") ? new URL(u.searchParams.get("u")) : u;
+      // Instagram appends fbclid and the business's own utm_* to bio links.
+      for (const k of [...target.searchParams.keys()]) {
+        if (k === "fbclid" || k.startsWith("utm_")) target.searchParams.delete(k);
       }
-      return u.href;
+      return target.href;
     } catch {
       return "";
     }
@@ -97,7 +102,8 @@
       } else if (host === "instagram.com") {
         const handle = u.pathname.split("/").filter(Boolean)[0];
         if (handle) out.instagram ||= handle;
-      } else if (!/(^|\.)(instagram|google|gstatic|googleusercontent|cdninstagram|fbcdn|threads)\.(com|net|co\.il)$/.test(host)) {
+      } else if (!/(^|\.)(instagram|google|gstatic|googleusercontent|cdninstagram|fbcdn|threads|mehamakor)\.(com|net|co\.il|online)$/.test(host)) {
+        // A link to Mehamakor itself is the business's page on us, not its site.
         out.website ||= u.href;
       }
     }
@@ -109,7 +115,7 @@
   // Lines of the profile header that are chrome, not the business: counts,
   // buttons, the handle itself.
   const IG_CHROME_RE =
-    /^(\d[\d,.KMkמא\s]*\s*(posts|followers|following|פוסטים|עוקבים|במעקב|פוסט|עוקב))$|^(follow|following|message|contact|email|call|directions|עקוב|עוקב|הודעה|יצירת קשר|אימייל|התקשר|הוראות הגעה|more|עוד|\.\.\. more|… עוד|see translation|הצג תרגום|followed by .*|במעקב של .*|edit profile|עריכת פרופיל)$/i;
+    /^(\d[\d,.KMkמא\s]*\s*(posts|followers|following|פוסטים|עוקבים|במעקב|פוסט|עוקב))$|^(follow|following|message|contact|email|call|directions|עקוב|עוקב|הודעה|יצירת קשר|אימייל|התקשר|הוראות הגעה|more|עוד|\.\.\. more|… עוד|see translation|הצג תרגום|followed by .*|במעקב של .*|edit profile|עריכת פרופיל|options|אפשרויות|similar accounts|חשבונות דומים|link icon|סמל קישור|\.\.\.|…|posts|followers|פוסטים|עוקבים|[\d,.]+[KMkמא]?)$/i;
 
   function instagramHandle(url) {
     try {
@@ -136,8 +142,12 @@
     // One line per text node, skipping links and buttons (their targets are
     // read separately below). Text nodes, not innerText: innerText depends on
     // layout, and the bio's <br>-separated lines are separate nodes anyway.
-    const lines = [];
-    if (header) {
+    // The description meta tag holds the whole bio (the header cuts it at
+    // «more»): `… (@handle) on Instagram: "BIO"`, in any UI language.
+    const meta = doc.querySelector('meta[name="description"]')?.getAttribute("content") || "";
+    const bioMatch = meta.match(/\(@[\w.]+\)[^"]*?:\s*"([\s\S]+)"\s*$/);
+    const lines = bioMatch ? bioMatch[1].split(/\r?\n/).map(clean).filter(Boolean) : [];
+    if (header && !lines.length) {
       const walker = doc.createTreeWalker(header, 4 /* NodeFilter.SHOW_TEXT */);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         if (n.parentElement?.closest("a, button, h1, h2")) continue;

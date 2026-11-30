@@ -90,6 +90,53 @@ describe("Instagram profile reader", () => {
     expect(p.category_slugs).toContain("honey");
   });
 
+  // Shape measured on the live profile instagram.com/peteleretz (30/11, Smadar's
+  // Chrome, English UI): og:title wrapped in U+200E marks, the bio cut by a
+  // «more» button, the account's category ("Farm") as a bare line, «Options»
+  // and «Similar accounts» buttons as text, and the full bio only in the
+  // description meta tag.
+  it("live shape: bidi marks off the name, the full bio from the meta tag, no UI chrome", () => {
+    const head =
+      '<meta property="og:title" content="\u200eפטל ארץ משק שגיא\u200e (@peteleretz) • Instagram photos and videos">' +
+      '<meta name="description" content="12K Followers, 1,166 Following, 167 Posts - \u200eפטל ארץ משק שגיא (@peteleretz)\u200e on Instagram: &quot;\u200eמתמחים בגידול פירות יער וירקות אורגניים, למרגלות הרי יהודה.\nמארחים אירועים בעלי תוכן מותאם אישית, בדגש על חקלאות.&quot;">';
+    const body = `<main><header>
+      <div><span>Options</span></div>
+      <h2>peteleretz</h2><span dir="auto">פטל ארץ משק שגיא</span>
+      <div>167</div><div>posts</div>
+      <div>Farm</div>
+      <span>מתמחים בגידול פירות יער וירקות אורגניים, למרגלות הרי יהודה.<br>מארחים אירועים בעלי תוכן מותאם אישית, בדגש על חקלאות,</span>
+      <div>...</div><div role="button">more</div>
+      <div role="button"><span>Link icon</span><span>tbit.be/TTlCFn and 1 more</span></div>
+      <div role="button"><span>Similar accounts</span></div>
+    </header></main>`;
+    const p = R.readInstagram(page(body, head), "https://www.instagram.com/peteleretz/");
+    expect(p.name).toBe("פטל ארץ משק שגיא");
+    expect(p.description).toBe(
+      "מתמחים בגידול פירות יער וירקות אורגניים, למרגלות הרי יהודה.\nמארחים אירועים בעלי תוכן מותאם אישית, בדגש על חקלאות.",
+    );
+  });
+
+  it("without the meta tag, the header fallback still drops UI chrome", () => {
+    const body = `<main><header>
+      <div><span>Options</span></div><h2>peteleretz</h2>
+      <div>167</div><div>posts</div><div>12.3K</div><div>followers</div>
+      <div>מתמחים בגידול פירות יער</div><div>...</div>
+      <span>Link icon</span><span>Similar accounts</span>
+    </header></main>`;
+    const p = R.readInstagram(page(body), "https://www.instagram.com/peteleretz/");
+    expect(p.description).toBe("מתמחים בגידול פירות יער");
+  });
+
+  // Live on instagram.com/dvash_harama (30/11): the bio link is the business's
+  // own Mehamakor page, wrapped by Instagram with utm_* and fbclid.
+  it("a bio link to Mehamakor itself is not the business's website; tracking params are dropped", () => {
+    const mk = (u) => `<main><header><a href="https://l.instagram.com/?u=${encodeURIComponent(u)}&e=x">x</a></header></main>`;
+    expect(R.readInstagram(page(mk("https://mehamakor.co.il/dvash-harama?utm_source=ig&fbclid=PAZ")), IG_URL).website).toBe("");
+    expect(R.readInstagram(page(mk("https://dvash.co.il/shop?utm_source=ig&utm_medium=social&fbclid=PAZ&id=7")), IG_URL).website).toBe(
+      "https://dvash.co.il/shop?id=7",
+    );
+  });
+
   it("a profile with no phone, links or posts leaves those empty instead of guessing", () => {
     const p = R.readInstagram(page("<main><header><div>רק טקסט</div></header></main>"), IG_URL);
     expect(p).toMatchObject({ phone: "", website: "", facebook: "", whatsapp_group: "", city: "", photos: [] });
