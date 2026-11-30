@@ -63,6 +63,7 @@ duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
 duplicate	2	ברוכים הבאים למהמקור
+duplicate	2	בשעות קבועות
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
@@ -438,7 +439,6 @@ duplicate	4	בחירת העורכות
 duplicate	4	ביקורות
 duplicate	4	בית עסק
 duplicate	4	בתוקף עד {date}
-duplicate	4	בתיאום מראש
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
@@ -472,6 +472,7 @@ duplicate	4	תהליך הקבלה
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	אישור
+duplicate	5	בתיאום מראש
 duplicate	5	גראס פד
 duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים

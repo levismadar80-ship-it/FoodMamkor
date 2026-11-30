@@ -14,7 +14,7 @@ import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import PillChoice from "@/components/ui/PillChoice";
-import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, togglePlace, toggleFulfilmentAxis } from "../registerProducerShared";
+import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
 
 /** @param {Record<string, any>} props */
 export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
@@ -152,7 +152,7 @@ export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfil
                 onChange={() => {
                   setStepError("");
                   setFulfilmentError("");
-                  setAndSave((prev) => ({ ...prev, fulfilment: togglePlace(prev.fulfilment) }));
+                  setAndSave((prev) => ({ ...prev, fulfilment: toggleFulfilmentPlace(prev.fulfilment) }));
                 }}
               >
                 <span className="text-sm text-text">{t("auth.register.producer.fields.fulfilment.place")}</span>
