@@ -307,6 +307,15 @@ def create_event(
     )
 
 
+def _drop_signup_fields(event: Event) -> None:
+    """MEH-4080: «בלי הרשמה» has no places and no sign-up link. A cap or a
+    link left from an earlier method would still show «מוגבל ל-N משתתפים» on
+    the page and capacity / the old link in the event's JSON-LD."""
+    if event.registration_method == "none":
+        event.max_participants = None  # type: ignore[assignment]
+        event.registration_url = None  # type: ignore[assignment]
+
+
 def create_event_for(
     db: Session,
     producer_id: UUID,
@@ -378,6 +387,7 @@ def create_event_for(
         registration_method=data.registration_method,
         is_active=True,
     )
+    _drop_signup_fields(event)  # MEH-4080
     db.add(event)
     db.commit()
     db.refresh(event)
@@ -537,6 +547,7 @@ def update_event_row(
         if field == "category" and value not in VALID_CATEGORIES:
             raise HTTPException(status_code=400, detail="קטגוריה לא תקינה")
         setattr(event, field, value)
+    _drop_signup_fields(event)  # MEH-4080
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
     after_item_edit(db, event, before, background_tasks, is_test_item(event))
     db.commit()

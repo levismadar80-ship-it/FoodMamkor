@@ -60,7 +60,8 @@ class Event(Base):
     max_participants = Column(Integer, nullable=True)
     registration_url = Column(String(500), nullable=True)  # external signup link
     # MEH-2763: how a visitor signs up — the owner picks it per event. One of
-    # EVENT_REGISTRATION_METHODS; CHECK in revisions e8c4a1f2b7d9, c4e7a2f9b1d6.
+    # REGISTRATION_METHODS, or "none" (MEH-4080); CHECK in revisions
+    # e8c4a1f2b7d9, c4e7a2f9b1d6.
     registration_method = Column(
         String(20),
         nullable=False,
@@ -223,8 +224,8 @@ class Experience(Base):
 # the site never observes (ADR-031).
 REGISTRATION_METHODS = ("site_form", "whatsapp", "phone", "external_url")
 # MEH-4080: events (not experiences) may also be "none" — no sign-up, the
-# visitor just comes. CHECK in revision c4e7a2f9b1d6.
-EVENT_REGISTRATION_METHODS = (*REGISTRATION_METHODS, "none")
+# visitor just comes (schemas.events.EventRegistrationMethod; CHECK in
+# revision c4e7a2f9b1d6).
 
 
 class Registration(Base):

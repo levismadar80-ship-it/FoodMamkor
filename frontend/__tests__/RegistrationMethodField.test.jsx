@@ -214,11 +214,15 @@ describe("MEH-4080 — «בלי הרשמה»", () => {
     fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-12-03" } });
     fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
     fireEvent.change(document.getElementById("city"), { target: { value: "חדרה" } });
+    fireEvent.change(document.getElementById("max_participants"), { target: { value: "40" } });
     fireEvent.click(radio("none"));
+    // No sign-up → no places: the cap field goes, and its value is not sent.
+    expect(document.getElementById("max_participants")).toBeNull();
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     const payload = api.post.mock.calls[0][1];
     expect(payload.registration_method).toBe("none");
     expect(payload.registration_url).toBeNull();
+    expect(payload.max_participants).toBeNull();
   });
 });

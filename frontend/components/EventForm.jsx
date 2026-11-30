@@ -155,7 +155,7 @@ function validateEventForm(f, t, tReg) {
     // banner, which is what the browser's implicit step=1 used to prevent.
     else if (!isWholeNumber(f.price)) errors.price = t("error_whole_number");
   }
-  if (f.max_participants !== "") {
+  if (f.max_participants !== "" && f.registration_method !== "none") {
     if (Number(f.max_participants) < 1) errors.max_participants = t("error_max_participants_min");
     else if (!isWholeNumber(f.max_participants)) errors.max_participants = t("error_whole_number");
   }
@@ -317,7 +317,8 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         // rejected an empty/whitespace value by the time we get here.
         city: form.city.trim(),
         price: Number(form.price) || 0,
-        max_participants: form.max_participants ? Number(form.max_participants) : null,
+        // MEH-4080: «בלי הרשמה» has no places (the server drops a cap too).
+        max_participants: form.registration_method !== "none" && form.max_participants ? Number(form.max_participants) : null,
         event_time: form.event_time || null,
         end_time: form.end_time || null, // MEH-2469
         registration_url:
@@ -544,23 +545,26 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             <FieldHelpLabel htmlFor="price" label={t("field_price_label_full")} help={help("price")} testId="event-help-price" />
             <Input id="price" type="number" min="0" value={form.price} onChange={update("price")} error={fieldErrors.price} />
           </div>
-          <div>
-            <FieldHelpLabel
-              htmlFor="max_participants"
-              label={t("field_max_participants_label_full")}
-              help={help("max_participants")}
-              testId="event-help-max_participants"
-            />
-            <Input
-              id="max_participants"
-              type="number"
-              min="1"
-              value={form.max_participants}
-              onChange={update("max_participants")}
-              placeholder={t("field_max_participants_hint")}
-              error={fieldErrors.max_participants}
-            />
-          </div>
+          {/* MEH-4080: no sign-up → no places to cap. */}
+          {form.registration_method !== "none" && (
+            <div>
+              <FieldHelpLabel
+                htmlFor="max_participants"
+                label={t("field_max_participants_label_full")}
+                help={help("max_participants")}
+                testId="event-help-max_participants"
+              />
+              <Input
+                id="max_participants"
+                type="number"
+                min="1"
+                value={form.max_participants}
+                onChange={update("max_participants")}
+                placeholder={t("field_max_participants_hint")}
+                error={fieldErrors.max_participants}
+              />
+            </div>
+          )}
         </div>
 
         <div>

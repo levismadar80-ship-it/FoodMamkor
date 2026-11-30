@@ -19,7 +19,9 @@ from app.schemas.schemas import (
 
 # MEH-4080: an event may also take no sign-up at all («בלי הרשמה» — a market,
 # an open day). Events only: a workshop has limited places, so it keeps the
-# four methods of schemas.experiences.RegistrationMethod. CHECK in revision c4e7a2f9b1d6.
+# four methods of schemas.experiences.RegistrationMethod. Spelled out (not a
+# Union) so the OpenAPI schema stays one enum; tests/test_meh4080_event_no_signup.py
+# holds it equal to those four + "none". CHECK in revision c4e7a2f9b1d6.
 EventRegistrationMethod = Literal[
     "site_form", "whatsapp", "phone", "external_url", "none"
 ]

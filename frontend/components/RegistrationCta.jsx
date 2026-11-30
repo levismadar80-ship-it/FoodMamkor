@@ -9,7 +9,9 @@
  *                            plus «או שאלה למארחת» through the business phone;
  *             whatsapp     → «הרשמה ב-WhatsApp» to the business mobile;
  *             phone        → «התקשרות להרשמה» (tel:);
- *             external_url → «להרשמה ←» to the owner's link.
+ *             external_url → «להרשמה ←» to the owner's link;
+ *             none         → «לא צריך להירשם, פשוט מגיעים», no button and
+ *                            no sticky bar (events only, MEH-4080).
  *           A method whose channel is missing renders NOTHING rather than a
  *           link that reaches nobody — the recipient-less wa.me that started
  *           MEH-2762. WhatsApp falls back to a call when only a landline exists.

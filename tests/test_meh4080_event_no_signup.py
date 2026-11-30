@@ -111,3 +111,80 @@ def test_unknown_method_is_still_refused_on_events(client, db):
         headers=auth_header(_owner(db)),
     )
     assert r.status_code == 422
+
+
+def test_no_signup_drops_a_cap_and_a_link_left_from_another_method(client, db):
+    # A cap would still print «מוגבל ל-N משתתפים» and capacity in JSON-LD,
+    # and an old link would stay in the event's Offer url.
+    owner = _owner(db)
+    h = auth_header(owner)
+    created = client.post(
+        "/events",
+        json=_payload(
+            registration_method="external_url",
+            registration_url="https://forms.example.com/x",
+            max_participants=40,
+        ),
+        headers=h,
+    ).json()
+    r = client.put(
+        f"/events/{created['id']}", json={"registration_method": "none"}, headers=h
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["max_participants"] is None
+    assert body["registration_url"] is None
+    assert body["spots_left"] is None
+    # A later edit that sends a cap on a "none" event does not bring it back.
+    r = client.put(f"/events/{created['id']}", json={"max_participants": 12}, headers=h)
+    assert r.json()["max_participants"] is None
+
+    new = client.post(
+        "/events",
+        json=_payload(registration_method="none", max_participants=30),
+        headers=h,
+    ).json()
+    assert new["max_participants"] is None
+
+
+def test_an_admin_writes_a_no_signup_event_for_a_business(client, db):
+    producer = make_producer(db, status="approved")
+    admin = make_user(db, role="admin", email="admin-4080@example.com")
+    r = client.post(
+        f"/admin/producers/{producer.id}/events",
+        json=_payload(
+            event_date=(israel_today() + timedelta(days=10)).isoformat(),
+            registration_method="none",
+            owner_consent=True,
+        ),
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 201, r.text
+    ev_id = r.json()["id"]
+    assert db.get(Event, ev_id).registration_method == "none"
+    r = client.put(
+        f"/admin/events/{ev_id}",
+        json={"registration_method": "site_form", "owner_consent": True},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 200, r.text
+    r = client.put(
+        f"/admin/events/{ev_id}",
+        json={"registration_method": "none", "owner_consent": True},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    assert db.get(Event, ev_id).registration_method == "none"
+
+
+def test_event_methods_are_the_workshop_four_plus_none():
+    # The event Literal is spelled out (one OpenAPI enum); this keeps it equal
+    # to the workshop methods + "none", so a fifth workshop method cannot be
+    # forgotten on events.
+    from typing import get_args
+
+    from app.schemas.events import EventRegistrationMethod
+    from app.schemas.experiences import RegistrationMethod
+
+    assert get_args(EventRegistrationMethod) == (*get_args(RegistrationMethod), "none")

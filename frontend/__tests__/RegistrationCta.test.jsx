@@ -440,6 +440,13 @@ describe("MEH-3043 — sticky phone bar", () => {
     expect(screen.queryByTestId("registration-bar")).toBeNull();
   });
 
+  it("MEH-4080: «בלי הרשמה» never gets a bar, even off screen", () => {
+    cta({ kind: "events", method: "none", phone: "050-1234567", barNote: "ה׳, 3.12" });
+    fire(false);
+    expect(screen.queryByTestId("registration-bar")).toBeNull();
+    expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
+  });
+
   it("site_form: the bar's button opens the sheet", () => {
     cta({ method: "site_form", phone: null });
     fire(false);
