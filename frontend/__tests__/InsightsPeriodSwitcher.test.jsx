@@ -85,3 +85,46 @@ describe("insights period switcher (MEH-2570)", () => {
     expect(screen.queryByText(/7 ימים \/ ב-30/)).toBeNull();
   });
 });
+
+describe("insights cards compare with the previous period (MEH-4036)", () => {
+  it("each card reads its own metric's previous window for the chosen period", async () => {
+    const pw = (a, b) => ({ last_7d: a, last_30d: b });
+    apiGet.mockImplementation((url) =>
+      Promise.resolve({
+        data:
+          url === "/producers/me"
+            ? { status: "approved", slug: "x" }
+            : {
+                ...analytics,
+                previous_windows: {
+                  profile_views: pw(6, 170),
+                  search_appearances: pw(1, 0),
+                  whatsapp_clicks: pw(8, 5),
+                  contact_clicks: pw(0, 0),
+                },
+              },
+      }),
+    );
+    renderPage();
+    await screen.findByTestId("insights-period");
+    const lines = () =>
+      screen.getAllByTestId("windowed-card").map((c) => within(c).queryByTestId("period-change")?.textContent ?? null);
+    // 30 days: 340 vs 170 · 2 vs 0 · 5 vs 5 · 8 vs 0
+    expect(lines()).toEqual([
+      "+100% לעומת 30 הימים הקודמים",
+      "ב־30 הימים הקודמים: 0",
+      "ללא שינוי לעומת 30 הימים הקודמים",
+      "ב־30 הימים הקודמים: 0",
+    ]);
+    fireEvent.click(screen.getByTestId("insights-period-last_7d"));
+    // 7 days: 12 vs 6 · 1 vs 1 · 4 vs 8 · 7 vs 0
+    expect(lines()).toEqual([
+      "+100% לעומת 7 הימים הקודמים",
+      "ללא שינוי לעומת 7 הימים הקודמים",
+      "−50% לעומת 7 הימים הקודמים",
+      "ב־7 הימים הקודמים: 0",
+    ]);
+    fireEvent.click(screen.getByTestId("insights-period-total"));
+    expect(lines()).toEqual([null, null, null, null]);
+  });
+});

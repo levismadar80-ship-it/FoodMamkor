@@ -1836,7 +1836,13 @@ GET    /producers/me/analytics                    producer  — feature/producer
                                                               the share kit — visitors per Israel day. No roll-up
                                                               column, so `total` is raw-only and shrinks once raw
                                                               page views are purged (MEH-2283 chunk C); read
-                                                              last_7d / last_30d. The dashboard reads last_30d only)
+                                                              last_7d / last_30d. The dashboard reads last_30d only);
+                                                              previous_windows (MEH-4036: {profile_views,
+                                                              search_appearances, whatsapp_clicks, contact_clicks} →
+                                                              {last_7d, last_30d}, each over [now-2N, now-N) — same
+                                                              length, just before the current rolling window, same
+                                                              counting rules, raw rows only. weekly_trend reads
+                                                              profile_views.last_7d from here)
 GET    /producers/me/weekly-summary               producer  — { enabled, available } (MEH-3212); available = WEEKLY_OWNER_SUMMARY_ENABLED
 PATCH  /producers/me/weekly-summary               producer  — { enabled } → producers.weekly_summary_opt_out = !enabled; own business only; 30/hour
 
