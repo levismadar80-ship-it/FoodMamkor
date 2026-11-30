@@ -7,19 +7,23 @@
  * Touches:  GET /producers/{id}/order-menu, once per business, and only when
  *           the page payload says `takes_site_orders`; inside the owner's
  *           preview GET /producers/me/order-menu/preview instead (MEH-3746).
- * Does NOT: persist — the picks live in memory and a reload starts empty.
- *           The one hand-off in is «להזמין שוב» (lib/order-again.js): a
- *           stash left by the order page, merged once when the menu loads.
+ *           The picks are kept per business in localStorage
+ *           (lib/order-cart-saved.js) and restored on the first menu load,
+ *           checked against the menu read then; never inside the preview.
+ * Does NOT: hold anything but product keys and quantities. The other
+ *           hand-off in is «להזמין שוב» (lib/order-again.js): a stash left
+ *           by the order page, merged once when the menu loads.
  * Related:  lib/order-cart.js (the pure helpers this wraps)
  * History:  MEH-3216 stage 5b (creation); MEH-3746 (inside the owner's
  *           preview: her own menu, read even while ordering is off);
- *           MEH-3764 («להזמין שוב» hand-off)
+ *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart)
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
+import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
 import { useOwnerOrderMenu } from "@/lib/preview-mode";
@@ -72,6 +76,9 @@ export function useOrderCart(producer) {
   // picks and the page shows «אזל להיום» (fresh review of #4837).
   const [generation, setGeneration] = useState(0);
   const reload = useCallback(() => setGeneration((n) => n + 1), []);
+  // The saved cart is read once, on the first menu load of this business;
+  // until then nothing is written, or the empty first render would erase it.
+  const restoredFor = useRef(/** @type {string | null} */ (null));
 
   useEffect(() => {
     // Nothing to read: what is returned below is empty while the business
@@ -87,11 +94,17 @@ export function useOrderCart(producer) {
       // MEH-3764: read after the menu, so a stash is spent only once it can be
       // checked against what is orderable now.
       const stash = loaded ? takeOrderAgain(producerId) : null;
+      // The saved cart joins on the first load only; a reload of the menu
+      // (generation) keeps what is in memory.
+      const saved = loaded && !preview && restoredFor.current !== producerId ? readSavedCart(producerId) : null;
+      if (loaded && !preview) restoredFor.current = producerId;
       const kept = (/** @type {Record<string, number>} */ current) => (loaded ? keepOrderable(current, loaded.products) : {});
       if (!stash || !loaded) {
-        setPicks(kept);
+        setPicks((current) => kept(saved && Object.keys(current).length === 0 ? saved : current));
         return;
       }
+      // «להזמין שוב» starts from that order, not from a cart saved earlier
+      // (Wolt's «Order again» replaces the basket the same way).
       // The toast is worked out against an empty cart: a stash is read on the
       // first menu load after the order page sent her here, before any pick
       // could be made (picking needs the menu). The cart itself merges into
@@ -115,6 +128,12 @@ export function useOrderCart(producer) {
     if (takeOrderAgain(producerId)) showToast.info(t("not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
+
+  // Written after the restore only, and never from the owner's preview.
+  useEffect(() => {
+    if (!producerId || preview || restoredFor.current !== producerId) return;
+    saveCart(producerId, picks);
+  }, [producerId, preview, picks]);
 
   const open = takesOrders ? menu : null;
   const shown = open ? picks : NO_PICKS;

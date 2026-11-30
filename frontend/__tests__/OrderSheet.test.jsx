@@ -141,6 +141,8 @@ describe("OrderSheet", () => {
       if (url === "/product-orders/phone-code") return { data: {} };
       return { data: { id: ORDER, status_token: TOKEN } };
     });
+    // The cart saved for this business is cleared once the order is sent.
+    localStorage.setItem(`meh_cart_${PRODUCER}`, JSON.stringify({ at: Date.now(), picks: { [BREAD]: 2 } }));
     renderSheet();
     pick("order-sheet-slot", "2026-11-20T08:00:00Z");
     fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "דנה לוי" } });
@@ -149,6 +151,7 @@ describe("OrderSheet", () => {
     fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
     fireEvent.submit(screen.getByTestId("order-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
+    expect(localStorage.getItem(`meh_cart_${PRODUCER}`)).toBeNull();
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders")[1];
     expect(sent).toMatchObject({ slot_start: "2026-11-20T08:00:00Z", code: "123456", customer_name: "דנה לוי" });
     expect(sent).not.toHaveProperty("total_agorot");

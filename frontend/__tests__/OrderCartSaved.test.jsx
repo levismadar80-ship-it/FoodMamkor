@@ -1,0 +1,164 @@
+/**
+ * Saved cart (buyer order journey research 30/11/2026, gap 2): the picks on a
+ * business page survive a reload, the way Wolt's saved basket does. Cells: a
+ * reload with 0 / 1 / many picks, a product that sold out since, a cart older
+ * than a week, a broken entry, «להזמין שוב» over a saved cart, the owner's
+ * preview, and two businesses side by side.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+
+const { menuRead, preview } = vi.hoisted(() => ({ menuRead: vi.fn(), preview: { on: false } }));
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
+vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/order-cart", async (actual) => ({
+  ...(await actual()),
+  loadOrderMenu: (id) => menuRead(id),
+  loadOwnerMenuPreview: () => menuRead("preview"),
+}));
+vi.mock("@/lib/preview-mode", async (actual) => ({ ...(await actual()), useOwnerOrderMenu: () => preview.on }));
+
+import { clearSavedCart, readSavedCart, saveCart, SAVED_CART_MAX_AGE_MS } from "@/lib/order-cart-saved";
+import { stashOrderAgain } from "@/lib/order-again";
+import { useOrderCart } from "@/lib/use-order-cart";
+
+const SHOP = "1a000000-0000-4000-8000-000000000001";
+const OTHER = "1a000000-0000-4000-8000-000000000009";
+const BREAD = "2b000000-0000-4000-8000-000000000002";
+const CHEESE = "3c000000-0000-4000-8000-000000000003";
+const JAM = "5e000000-0000-4000-8000-000000000005";
+
+const product = (id, name, over = {}) => ({
+  id,
+  name,
+  in_stock: true,
+  variants: [],
+  price_min_agorot: 2800,
+  price_max_agorot: 2800,
+  ...over,
+});
+const bread = product(BREAD, "חלה");
+const cheese = product(CHEESE, "גבינה");
+const jam = product(JAM, "ריבה");
+
+const wrapper = ({ children }) => (
+  <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+    {children}
+  </NextIntlClientProvider>
+);
+const takes = (id = SHOP) => ({ id, takes_site_orders: true });
+const open = (id = SHOP) => renderHook(() => useOrderCart(takes(id)), { wrapper });
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  menuRead.mockReset();
+  preview.on = false;
+});
+afterEach(() => vi.useRealTimers());
+
+describe("a reload keeps the cart", () => {
+  it("one pick: picked, page left, page opened again → the pick is back", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    const first = open();
+    await waitFor(() => expect(first.result.current.menu).not.toBeNull());
+    act(() => first.result.current.change(BREAD, 2));
+    first.unmount();
+
+    const second = open();
+    await waitFor(() => expect(second.result.current.count).toBe(2));
+    expect(second.result.current.picks).toEqual({ [BREAD]: 2 });
+  });
+
+  it("many picks come back, each with its quantity", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese, jam] });
+    saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 3, [JAM]: 2 });
+    const { result } = open();
+    await waitFor(() => expect(result.current.count).toBe(6));
+  });
+
+  it("no picks: the page opens empty and nothing is stored", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    const { result } = open();
+    await waitFor(() => expect(result.current.menu).not.toBeNull());
+    expect(result.current.count).toBe(0);
+    expect(localStorage.getItem(`meh_cart_${SHOP}`)).toBeNull();
+  });
+
+  it("emptying the cart removes the saved entry", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [BREAD]: 1 });
+    const { result } = open();
+    await waitFor(() => expect(result.current.count).toBe(1));
+    act(() => result.current.change(BREAD, 0));
+    await waitFor(() => expect(localStorage.getItem(`meh_cart_${SHOP}`)).toBeNull());
+  });
+
+  it("a product that left the menu since is dropped on restore", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 2 });
+    const { result } = open();
+    await waitFor(() => expect(result.current.menu).not.toBeNull());
+    expect(result.current.picks).toEqual({ [BREAD]: 1 });
+  });
+
+  it("each business keeps its own cart", async () => {
+    menuRead.mockImplementation((id) => Promise.resolve({ producer_id: id, products: [bread, cheese] }));
+    saveCart(SHOP, { [BREAD]: 1 });
+    saveCart(OTHER, { [CHEESE]: 4 });
+    const { result } = open(OTHER);
+    await waitFor(() => expect(result.current.count).toBe(4));
+    expect(result.current.picks).toEqual({ [CHEESE]: 4 });
+  });
+
+  it("«להזמין שוב» starts from that order, not from the saved cart", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    saveCart(SHOP, { [CHEESE]: 5 });
+    stashOrderAgain(SHOP, [{ product_id: BREAD, variant_id: null, name: "חלה", variant_name: null, qty: 2 }]);
+    const { result } = open();
+    await waitFor(() => expect(result.current.count).toBe(2));
+    expect(result.current.picks).toEqual({ [BREAD]: 2 });
+  });
+
+  it("the owner's preview neither reads nor writes a saved cart", async () => {
+    preview.on = true;
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [BREAD]: 3 });
+    const { result } = open();
+    await waitFor(() => expect(result.current.menu).not.toBeNull());
+    expect(result.current.count).toBe(0);
+    act(() => result.current.change(BREAD, 1));
+    expect(readSavedCart(SHOP)).toEqual({ [BREAD]: 3 });
+  });
+});
+
+describe("the stored entry", () => {
+  it("older than a week is ignored and removed", () => {
+    const now = Date.now();
+    saveCart(SHOP, { [BREAD]: 1 }, now - SAVED_CART_MAX_AGE_MS - 1);
+    expect(readSavedCart(SHOP, now)).toBeNull();
+    expect(localStorage.getItem(`meh_cart_${SHOP}`)).toBeNull();
+  });
+
+  it("just under a week is still read", () => {
+    const now = Date.now();
+    saveCart(SHOP, { [BREAD]: 1 }, now - SAVED_CART_MAX_AGE_MS + 1000);
+    expect(readSavedCart(SHOP, now)).toEqual({ [BREAD]: 1 });
+  });
+
+  it("broken JSON or bad quantities read as nothing", () => {
+    localStorage.setItem(`meh_cart_${SHOP}`, "{not json");
+    expect(readSavedCart(SHOP)).toBeNull();
+    localStorage.setItem(`meh_cart_${SHOP}`, JSON.stringify({ at: Date.now(), picks: { [BREAD]: 0, [CHEESE]: "x" } }));
+    expect(readSavedCart(SHOP)).toBeNull();
+  });
+
+  it("holds only keys and quantities, and clearSavedCart removes it", () => {
+    saveCart(SHOP, { [BREAD]: 2 });
+    expect(Object.keys(JSON.parse(localStorage.getItem(`meh_cart_${SHOP}`))).sort()).toEqual(["at", "picks"]);
+    clearSavedCart(SHOP);
+    expect(readSavedCart(SHOP)).toBeNull();
+  });
+});
