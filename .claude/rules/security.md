@@ -52,8 +52,8 @@ Full threat model, header list, CORS config, and 3-step audit protocol:
   `.claude/settings.json` (L1) plus `PreToolUse` hooks (L2). Never
   store a security boundary behind `tools:`. MEH-425 also established
   that `agent_id` and `agent_type` ARE exposed to L2 hooks, so
-  per-agent gating at the hook layer is feasible (Phase 2 follow-up
-  pending). See [docs/agent-permissions-investigation.md](../../docs/agent-permissions-investigation.md).
+  per-agent gating at the hook layer is feasible (Phase 2: MEH-3742,
+  Sapir's call, since hooks are hers). See [docs/agent-permissions-investigation.md](../../docs/agent-permissions-investigation.md).
 - **`permissions.deny` is tool × path, never "this file is locked".**
   `Edit(.github/workflows/**)` blocks only `Edit` / `Write` / `MultiEdit`; the
   API can reach the same paths, and that gap is a decision (MEH-1915: the gate
