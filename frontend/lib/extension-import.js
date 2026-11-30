@@ -35,6 +35,7 @@ const CAPS = {
   opening_hours: 1000,
   external_category: 100,
   source_url: 500,
+  google_place_id: 100,
 };
 const LINK_FIELDS = ["website", "facebook", "whatsapp_group", "source_url"];
 
@@ -62,7 +63,7 @@ function decodeBase64Url(b64url) {
  * @typedef {{ source: string, name: string, phone: string, city: string,
  *   address: string, description: string, website: string, instagram: string,
  *   facebook: string, whatsapp_group: string, opening_hours: string,
- *   external_category: string, source_url: string, category_slugs: string[],
+ *   external_category: string, source_url: string, google_place_id: string, category_slugs: string[],
  *   photos: string[], photos_key: string }} ImportedBusiness
  */
 
@@ -84,6 +85,8 @@ export function readImportHash(hash) {
   const fields = {};
   for (const [key, cap] of Object.entries(CAPS)) fields[key] = str(raw[key], cap);
   for (const key of LINK_FIELDS) if (fields[key] && !isHttp(fields[key])) fields[key] = "";
+  // A place_id the reader derived from the Maps URL; anything else is dropped.
+  if (!/^ChIJ[\w-]{20,60}$/.test(fields.google_place_id)) fields.google_place_id = "";
   fields.phone = fields.phone.replace(/[^\d+]/g, "");
   const slugs = Array.isArray(raw.category_slugs) ? raw.category_slugs : [];
   const photos = Array.isArray(raw.photos) ? raw.photos : [];
@@ -112,7 +115,7 @@ export function toFormPrefill(imp, { categories, notes }) {
   // opening_hours is NOT copied into its field: Maps writes «ראשון: 07:00–14:00»
   // per line, and the field takes «Sun-Thu 09:00-18:00» (lib/hours.js). The
   // admin rewrites it from the note.
-  for (const k of ["name", "phone", "city", "description", "website", "instagram", "facebook", "whatsapp_group"]) {
+  for (const k of ["name", "phone", "city", "description", "website", "instagram", "facebook", "whatsapp_group", "google_place_id"]) {
     if (imp[k]) out[k] = imp[k];
   }
   const ids = categories.filter((c) => c.slug && imp.category_slugs.includes(c.slug)).map((c) => c.id);

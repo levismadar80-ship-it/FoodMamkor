@@ -147,12 +147,28 @@
     const meta = doc.querySelector('meta[name="description"]')?.getAttribute("content") || "";
     const bioMatch = meta.match(/\(@[\w.]+\)[^"]*?:\s*"([\s\S]+)"\s*$/);
     const lines = bioMatch ? bioMatch[1].split(/\r?\n/).map(clean).filter(Boolean) : [];
+    // The profile's category line («Farm», «Bakery»): a short header line that
+    // is not the name, the handle, a count or a button.
+    let external_category = "";
+    if (header) {
+      const walker = doc.createTreeWalker(header, 4 /* NodeFilter.SHOW_TEXT */);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (n.parentElement?.closest("a, button, [role='button'], h1, h2")) continue;
+        const l = clean(n.nodeValue);
+        if (!l || l === handle || l === name || IG_CHROME_RE.test(l) || /\d/.test(l)) continue;
+        if (l.split(" ").length <= 3 && l.length <= 30) {
+          external_category = l;
+          break;
+        }
+      }
+    }
+
     if (header && !lines.length) {
       const walker = doc.createTreeWalker(header, 4 /* NodeFilter.SHOW_TEXT */);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         if (n.parentElement?.closest("a, button, h1, h2")) continue;
         const l = clean(n.nodeValue);
-        if (l && l !== handle && l !== name && !IG_CHROME_RE.test(l) && !lines.includes(l)) lines.push(l);
+        if (l && l !== handle && l !== name && l !== external_category && !IG_CHROME_RE.test(l) && !lines.includes(l)) lines.push(l);
       }
     }
     const description = lines.join("\n");
@@ -171,6 +187,14 @@
         const m = clean(text.join(" ")).match(/(?:^|\s)((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)\s+(?:and|ועוד)\s+\d+/i);
         if (m) hrefs.push(/^https?:/i.test(m[1]) ? m[1] : `https://${m[1]}`);
       }
+    }
+    // The «Links» dialog (open after a click on «… and N more», which
+    // content.js does before reading) holds every bio link. Only that dialog:
+    // a post or «Followers» dialog links elsewhere.
+    for (const dlg of doc.querySelectorAll('div[role="dialog"]')) {
+      const title = clean(dlg.querySelector("h1, h2, [role='heading']")?.textContent || "");
+      if (!/^(links|קישורים)$/i.test(title)) continue;
+      for (const a of dlg.querySelectorAll("a[href]")) hrefs.push(a.getAttribute("href"));
     }
     const links = sortLinks(hrefs);
 
@@ -206,8 +230,9 @@
       facebook: links.facebook,
       whatsapp_group: links.whatsapp_group,
       opening_hours: "",
-      external_category: "",
-      category_slugs: categoryHints(name, description),
+      external_category,
+      google_place_id: "",
+      category_slugs: categoryHints(name, external_category, description),
       photos,
       photo_srcs,
     };
@@ -294,10 +319,32 @@
       whatsapp_group: links.whatsapp_group,
       opening_hours: readOpeningHours(main),
       external_category,
+      google_place_id: placeIdFromMapsUrl(url),
       category_slugs: categoryHints(name, external_category, description),
       photos: [],
       photo_srcs,
     };
+  }
+
+  // MEH-4049: a Maps place URL carries the place's two 64-bit ids as
+  // `!1s0x<a>:0x<b>`. A «ChIJ…» place_id is those two ids as protobuf
+  // (field 1 fixed64 a, field 2 fixed64 b, inside field 1), base64url —
+  // checked against the place_id Places API returned for «פטל ארץ», 30/11.
+  // The admin still sees the value in the form before anything is saved.
+  function placeIdFromMapsUrl(url) {
+    const m = String(url || "").match(/!1s0x([0-9a-f]{1,16}):0x([0-9a-f]{1,16})/i);
+    if (!m) return "";
+    const le = (hex) => {
+      const out = [];
+      let v = BigInt("0x" + hex);
+      for (let i = 0; i < 8; i++) {
+        out.push(Number(v & 0xffn));
+        v >>= 8n;
+      }
+      return out;
+    };
+    const bytes = [0x0a, 0x12, 0x09, ...le(m[1]), 0x11, ...le(m[2])];
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
 
   function pageKind(url) {
@@ -348,6 +395,7 @@
     categoryHints,
     sortLinks,
     cityFromAddress,
+    placeIdFromMapsUrl,
     pageKind,
     readInstagram,
     readGoogleMaps,

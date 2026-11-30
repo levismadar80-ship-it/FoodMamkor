@@ -36,10 +36,38 @@
     return b;
   }
 
-  // The tab is opened inside the click (a popup blocker allows only that) and
-  // pointed at the form once the photos are stashed.
+  // Instagram hides all but the first bio link behind «… and N more»; the
+  // full list (the WhatsApp group too) is in a «Links» dialog. Open it, let
+  // the reader see it, close it. Best-effort: no dialog → read without it.
+  const LINKS_BUTTON_RE = /\s(and|ועוד)\s+\d+(\s+more)?\s*$/i;
+  const linksDialog = () =>
+    [...document.querySelectorAll('div[role="dialog"]')].find((d) =>
+      /^(links|קישורים)$/i.test((d.querySelector("h1, h2, [role='heading']")?.textContent || "").trim()),
+    );
+  async function openLinksDialog() {
+    if (R.pageKind(location.href) !== "instagram" || linksDialog()) return null;
+    const btn = [...document.querySelectorAll('header [role="button"], header button')].find((b) =>
+      LINKS_BUTTON_RE.test((b.textContent || "").replace(/\s+/g, " ")),
+    );
+    if (!btn) return null;
+    btn.click();
+    for (let i = 0; i < 15 && !linksDialog(); i++) await new Promise((r) => setTimeout(r, 100));
+    return linksDialog() || null;
+  }
+  function closeDialog(dlg) {
+    if (!dlg || !dlg.isConnected) return;
+    const close = dlg.querySelector('[aria-label="Close"], [aria-label="סגירה"], [aria-label="סגור"]');
+    if (close) close.closest("button, [role='button']")?.click() ?? close.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  }
+
   async function onClick() {
+    // The links dialog first (≤1.5 s, while this tab is still in front and its
+    // timers run), then the new tab: a popup blocker allows window.open for
+    // 5 s after a click (Chrome's transient user activation).
+    const dlg = await openLinksDialog();
     const payload = R.readPage(document, location.href);
+    closeDialog(dlg);
     if (!payload) return;
     const tab = window.open("about:blank", "_blank");
     if (tab) tab.opener = null;

@@ -290,3 +290,68 @@ describe("photos travel outside the fragment", () => {
     expect(readImportHash(R.draftUrl("production", { ...payload, photos_key: "../x" }).replace(/^[^#]*/, ""))?.photos_key).toBe("");
   });
 });
+
+// ---------- 30/11 additions (Sapir: «מאשרת שתוסיף את כולם») ----------
+
+describe("Google place id from the Maps URL", () => {
+  // The two halves of `!1s0x…:0x…` are the place's two 64-bit ids; a ChIJ
+  // place_id is their protobuf, base64url. Anchored to a live pair: «פטל ארץ»
+  // on Maps (30/11) and the place_id Google's Places API returned for it.
+  const PETEL =
+    "https://www.google.com/maps/place/x/@31.80,34.97,17z/data=!3m1!4b1!4m6!3m5!1s0x1502c5dc53088f41:0x502316876fb5958d!8m2!3d31.8!4d34.9";
+
+  it("derives the exact place_id Google returned for the same place", () => {
+    expect(R.placeIdFromMapsUrl(PETEL)).toBe("ChIJQY8IU9zFAhURjZW1b4cWI1A");
+    expect(R.readGoogleMaps(page(MAPS_BODY), PETEL).google_place_id).toBe("ChIJQY8IU9zFAhURjZW1b4cWI1A");
+  });
+
+  it("no id pair in the URL → empty, never a guess", () => {
+    expect(R.placeIdFromMapsUrl(MAPS_URL)).toBe("");
+    expect(R.placeIdFromMapsUrl("not a url")).toBe("");
+    expect(R.readInstagram(page(IG_BODY, IG_HEAD), IG_URL).google_place_id).toBe("");
+  });
+
+  it("rides the fragment into the form's Google Place field; a foreign value is dropped", () => {
+    const enc = (obj) => "#import=" + R.encodePayload(obj);
+    const imp = readImportHash(enc({ v: 1, source: "google_maps", name: "x", google_place_id: "ChIJQY8IU9zFAhURjZW1b4cWI1A" }));
+    const notes = { header: "H", source: "S", address: "A", externalCategory: "C", hours: "O", photos: "P" };
+    expect(toFormPrefill(/** @type {any} */ (imp), { categories: [], notes }).google_place_id).toBe("ChIJQY8IU9zFAhURjZW1b4cWI1A");
+    expect(readImportHash(enc({ v: 1, source: "google_maps", name: "x", google_place_id: "<script>" }))?.google_place_id).toBe("");
+  });
+});
+
+describe("Instagram: the links dialog and the category line", () => {
+  // Live on peteleretz (30/11) after a click on «… and 1 more»: a dialog titled
+  // «Links» holds every bio link, each wrapped by l.instagram.com.
+  it("reads the WhatsApp group and the site from the open links dialog", () => {
+    const wrap = (u) => `https://l.instagram.com/?u=${encodeURIComponent(u)}&e=x`;
+    const body = `<main><header><h2>peteleretz</h2><div>Farm</div>
+      <div role="button"><span>Link icon</span><span>tbit.be/TTlCFn and 1 more</span></div></header></main>
+      <div role="dialog"><h1>Links</h1>
+        <a href="${wrap("https://tbit.be/TTlCFn")}">הזמנת מקומות לאירוח</a>
+        <a href="${wrap("https://chat.whatsapp.com/JZUKUb6kjeuEkhTuw3JC0A?mode=gi_t")}">WhatsApp updates</a></div>`;
+    const p = R.readInstagram(page(body), "https://www.instagram.com/peteleretz/");
+    expect(p.website).toBe("https://tbit.be/TTlCFn");
+    expect(p.whatsapp_group).toBe("https://chat.whatsapp.com/JZUKUb6kjeuEkhTuw3JC0A?mode=gi_t");
+  });
+
+  it("another dialog (a post, «Followers») is not read for links", () => {
+    const body = `<main><header><h2>x</h2></header></main><div role="dialog"><h1>Followers</h1><a href="https://other.co.il/">o</a></div>`;
+    expect(R.readInstagram(page(body), IG_URL).website).toBe("");
+  });
+
+  // The profile's category line («Farm», «Bakery»): a short header line that
+  // is not the name, a count or a button.
+  it("the category line becomes the external category and a category hint", () => {
+    const body = `<main><header><h2>peteleretz</h2><span dir="auto">פטל ארץ משק שגיא</span>
+      <div>167</div><div>posts</div><div>Farm</div><div>Follow</div></header></main>`;
+    const p = R.readInstagram(page(body), "https://www.instagram.com/peteleretz/");
+    expect(p.external_category).toBe("Farm");
+    expect(p.category_slugs).toContain("veg");
+  });
+
+  it("no category line → empty, and a bio line is never taken for one", () => {
+    const body = `<main><header><h2>x</h2><div>מתמחים בגידול פירות יער וירקות אורגניים, למרגלות הרי יהודה</div></header></main>`;
+    expect(R.readInstagram(page(body), IG_URL).external_category).toBe("");
+  });
+});
