@@ -87,7 +87,7 @@ async function fetchRatingSortEnabled() {
  * ProducersClient reads as "no server answer": it then waits for its own
  * read, exactly as before.
  */
-async function fetchCategories() {
+async function fetchCategoryRow() {
   try {
     const res = await serverFetch(`${API_URL}/categories`, { next: { revalidate: CATALOG_REVALIDATE_SECONDS } });
     if (!res.ok) return null;
@@ -179,7 +179,7 @@ export default async function ProducersIndexPage(props) {
   const [{ items, total }, ratingSortEnabled, categories, chipGate] = await Promise.all([
     fetchPage(requestedPage),
     fetchRatingSortEnabled(),
-    fetchCategories(),
+    fetchCategoryRow(),
     fetchChipGate(),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
