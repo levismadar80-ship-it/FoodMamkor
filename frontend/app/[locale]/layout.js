@@ -248,7 +248,7 @@ export default async function LocaleLayout({ children, params }) {
   // seconds after the page. Cached an hour, like this layout (`revalidate`).
   // DO NOT read anything personal here (cookies, headers): every page under
   // this layout would become dynamic.
-  const navSupply = await getNavSupply();
+  const navSupply = await cachedNavSupply();
 
   return (
     // suppressHydrationWarning: PREHYDRATION_FLAGS_SCRIPT adds data-* flags to
@@ -355,6 +355,19 @@ export default async function LocaleLayout({ children, params }) {
 /** @param {string} iso */
 function israelYearOf(iso) {
   return Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", year: "numeric" }).format(new Date(iso)));
+}
+
+// MEH-3987: with cacheComponents a fetch is cached only inside "use cache",
+// so the hour this read was cached for (MEH-4060) is declared here. An answer
+// with an unknown in it (the backend did not answer) is refreshed after a
+// minute instead, so one bad moment does not hide a link's first frame for an
+// hour. The browser hook still reads for itself either way.
+async function cachedNavSupply() {
+  "use cache";
+  const supply = await getNavSupply();
+  const hasUnknown = Object.values(supply).some((v) => v === null);
+  cacheLife(hasUnknown ? { stale: 60, revalidate: 60, expire: 3600 } : "hours");
+  return supply;
 }
 
 async function renderTimeIso() {
