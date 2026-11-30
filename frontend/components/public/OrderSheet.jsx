@@ -75,8 +75,9 @@ const QUOTE_DELAY_MS = 400;
 // her name, phone and address. Kept here, per business, for this page visit
 // only: memory, never storage, because it is personal data. The code, the
 // slot and the age box are not kept: each belongs to one attempt.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "city", "address", "name", "phone", "note"]);
-/** @type {Map<string, Record<string, string>>} */
+// MEH-4073: the dish notes are kept with the order note.
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "city", "address", "name", "phone", "note", "lineNotes"]);
+/** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
 /** Tests only: start every case from an empty sheet. */

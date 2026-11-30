@@ -136,7 +136,8 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
                 "product_id": str(line.product_id),
                 "variant_id": str(line.variant_id) if line.variant_id else None,
                 "qty": int(line.qty),
-                "note": line.note,  # MEH-4073
+                # MEH-4073: the dish note rides each week; absent when empty.
+                **({"note": line.note} if line.note else {}),
             }
             for line in body.items
         ],
@@ -179,6 +180,11 @@ def _stop(db: Session, repeat: ProductOrderRepeat, by: str, now: datetime) -> No
     # phone stay for the orders board and go with the account.
     repeat.delivery_address = None  # type: ignore[assignment]
     repeat.note = None  # type: ignore[assignment]
+    # MEH-4073: and the dish notes inside its lines (reassigned: a JSON column
+    # does not see an in-place edit).
+    repeat.items = [  # type: ignore[assignment]
+        {k: v for k, v in item.items() if k != "note"} for item in repeat.items or []
+    ]
     _mail_stopped(db, repeat, by)
 
 

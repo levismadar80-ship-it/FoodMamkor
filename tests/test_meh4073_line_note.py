@@ -10,7 +10,9 @@ read cases go red; drop the line loop in release_buyer_orders → the privacy ca
 goes red; raise LINE_NOTE_MAX → the length case goes red.
 """
 
+from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import LINE_NOTE_MAX, ProductOrder, ProductOrderItem
+from app.services import product_order_repeat as rep
 from app.services.product_order_privacy import release_buyer_orders
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
@@ -18,7 +20,7 @@ from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     send,
     sent,
 )
-from tests.conftest import make_user
+from tests.conftest import auth_header, make_user
 
 ORDERS = "/producers/me/product-orders"
 NOTE = "בלי כוסברה"
@@ -72,3 +74,34 @@ def test_deleting_the_buyer_clears_her_line_notes(client, db, flag_on, sent):
     db.commit()
     db.expire_all()
     assert db.query(ProductOrderItem).one().note is None
+
+
+def test_a_weekly_repeat_keeps_the_note_and_stopping_it_clears_it(
+    client, db, flag_on, sent
+):
+    shop = Shop(db)
+    buyer = make_user(db, email="repeat4073@example.com")
+    res = send(
+        client,
+        shop,
+        sent,
+        headers=auth_header(buyer),
+        items=[_line(shop, NOTE), _line(shop, "", shop.cheese)],
+        repeat_weekly=True,
+    )
+    assert res.status_code in (200, 201), res.text
+    repeat = db.query(ProductOrderRepeat).one()
+    assert [item.get("note") for item in repeat.items] == [NOTE, None]
+    assert "note" not in repeat.items[1]  # an empty note is not stored
+    rep._stop(db, repeat, "customer", repeat.created_at)
+    db.commit()
+    db.expire_all()
+    assert all("note" not in item for item in db.query(ProductOrderRepeat).one().items)
+
+
+def test_the_buyer_reads_her_note_on_her_order_page(client, db, flag_on, sent):
+    shop = Shop(db)
+    token = send(client, shop, sent, items=[_line(shop, NOTE)]).json()["status_token"]
+    res = client.post("/product-orders/status", json={"token": token})
+    assert res.status_code == 200, res.text
+    assert [line["note"] for line in res.json()["items"]] == [NOTE]

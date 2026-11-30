@@ -174,6 +174,31 @@ describe("a note for one dish (MEH-4073)", () => {
     expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toBeInTheDocument();
   });
 
+  it("1 line, open by her tap: the field takes focus", () => {
+    renderSheet({ [BREAD]: 1 });
+    fireEvent.click(screen.getByTestId("order-sheet-add-line-note"));
+    expect(document.activeElement).toBe(screen.getByTestId("order-sheet-line-note"));
+  });
+
+  it("many lines, two open: each keeps its own note", () => {
+    renderSheet({ [BREAD]: 1, [PRETZEL]: 1 });
+    for (const line of lines()) fireEvent.click(within(line).getByTestId("order-sheet-add-line-note"));
+    const [first, second] = screen.getAllByTestId("order-sheet-line-note");
+    fireEvent.change(first, { target: { value: "בלי שומשום" } });
+    fireEvent.change(second, { target: { value: "פרוס" } });
+    expect(within(lines()[0]).getByTestId("order-sheet-line-note")).toHaveValue("בלי שומשום");
+    expect(within(lines()[1]).getByTestId("order-sheet-line-note")).toHaveValue("פרוס");
+  });
+
+  it("closing the sheet and opening it again keeps the dish note, open", () => {
+    const { unmount } = renderSheet({ [BREAD]: 1 });
+    fireEvent.click(screen.getByTestId("order-sheet-add-line-note"));
+    fireEvent.change(screen.getByTestId("order-sheet-line-note"), { target: { value: "בלי כוסברה" } });
+    unmount();
+    renderSheet({ [BREAD]: 1 });
+    expect(screen.getByTestId("order-sheet-line-note")).toHaveValue("בלי כוסברה");
+  });
+
   it("the request carries a trimmed note on its own line only", () => {
     const body = orderBody({
       producerId: PRODUCER, picks: { [BREAD]: 1, [jam(SMALL)]: 2 }, fulfilment: "pickup", slotStart: "s",

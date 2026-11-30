@@ -18,7 +18,7 @@
  */
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import OrderStepper from "@/components/public/OrderStepper";
 import Button from "@/components/ui/Button";
@@ -88,25 +88,32 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote }) {
 function LineNote({ name, value, onChange }) {
   const t = useTranslations("producer.detail.order_sheet");
   const [open, setOpen] = useState(Boolean(value));
+  const [asked, setAsked] = useState(false);
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  // Focus only after her tap (not autoFocus: a line that opens with a saved note
+  // must not pull the keyboard up).
+  useEffect(() => {
+    if (asked) box.current?.querySelector("input")?.focus();
+  }, [asked]);
   if (!open) {
     return (
-      <Button type="button" variant="text" size="sm" onClick={() => setOpen(true)} className="-ms-2 self-start underline" data-testid="order-sheet-add-line-note">
+      <Button type="button" variant="text" size="sm" onClick={() => { setOpen(true); setAsked(true); }} className="-ms-2 self-start underline" data-testid="order-sheet-add-line-note">
         {t("add_line_note")}
       </Button>
     );
   }
   return (
+    <div ref={box} className="mt-1">
     <Input
       size="sm"
-      autoFocus={!value}
       aria-label={`${t("line_note")}: ${name}`}
       placeholder={t("line_note_placeholder")}
       value={value}
       maxLength={LINE_NOTE_MAX}
       onChange={(event) => onChange(event.target.value)}
-      className="mt-1"
       data-testid="order-sheet-line-note"
     />
+    </div>
   );
 }
 
