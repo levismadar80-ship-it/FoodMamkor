@@ -279,6 +279,9 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
    Vercel's `FUNCTION_PAYLOAD_TOO_LARGE` 413 on uploads, #4759, is a
    documented 4.5MB function body limit, which a search would have found
    before any measurement).
+   The same holds for a library or the framework that behaves in a way the
+   fix did not expect: read its source and changelog and search the
+   behaviour before writing around it (rule 45).
 
 **Pattern — free-text input without character-class validation (MEH-555):** a
 `String` field shown to admins/users gets a `field_validator` requiring ≥ 3
@@ -650,6 +653,25 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (3) no machine checks, so the rule-5a reviewer reads the table against
     the diff.
     A card with no such part says so in one line.
+45. **Look for an existing solution before writing code, in a fix as much
+    as in a feature (Sapir 30/11, MEH-4064).** Before code that works around
+    a library, re-implements something a library could do, or adds a
+    mechanism of its own: (1) read the docs, the source and the changelog of
+    the library involved, at the installed version and at the newest one;
+    (2) web-search the behaviour or the need; (3) prefer, in this order, a
+    documented API of something already installed, a maintained free
+    package (license, size and RTL support named, rule 43), own code. An
+    undocumented API is named and declined unless nothing else fits. The PR
+    body carries `Existing solution: <what was checked, what was used or
+    declined and why>` or `Existing solution: n/a — <reason>`;
+    `scripts/checks/existing-solution-guard.sh` (Repo guards, blocking for
+    PR #5577 and later, a warning before) fails a PR that changes product
+    code without it. Whether the search was good no machine can tell, so
+    the rule-5a reviewer reads the line against the diff. The reply to
+    Sapir says in one line what was checked. Precedent, 30/11: a private
+    in-view hook was half written for MEH-3987 before the search showed the
+    installed framer-motion has a documented `useInView`, and that motion
+    14.9 has an undocumented switch for the same case.
 
 ---
 
