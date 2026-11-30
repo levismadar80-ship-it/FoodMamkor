@@ -43,6 +43,7 @@ import { goldenOnly } from "./golden-selection";
 import { webkitTlsEnabled, WEBKIT_TLS_URL } from "./webkit-tls";
 // Plain .mjs helper, shared with the QA scripts (MEH-3607).
 import { fetchBypassCookie } from "./_bypass-scope.mjs";
+import { ensureLiveGroupBuy } from "./live-group-buy";
 
 type Role = {
   name: string;
@@ -241,6 +242,10 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     if (!accessToken) {
       throw new Error(`[global-setup] login for ${role.name} returned no access_token.`);
     }
+    // MEH-4065: the demo group buy expires every 14 days and nothing on staging
+    // reseeds it. Refill it as the owner, in this context (the token's
+    // fingerprint is this context's), before the state is captured.
+    if (role.name === "producer") await ensureLiveGroupBuy(ctx, accessToken);
     // Capture refresh cookie(s) from the login response, then inject the JWT into
     // localStorage where the SPA reads it (lib/auth-context.js).
     const state = await ctx.storageState();

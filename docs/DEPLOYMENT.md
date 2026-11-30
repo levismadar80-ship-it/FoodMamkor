@@ -1139,6 +1139,11 @@ panel) is QA'd automatically instead of manually. Three moving parts:
    local full stack** it provisions all three roles locally too (MEH-1528, the
    end-to-end verification path). On a **remote** target it **throws** on a
    missing password env, a missing Vercel bypass secret, or a failed login.
+   After the owner login it also refills the demo group buy: when
+   `GET /group-buys` is empty it creates one as the owner, deadline 14 days
+   ahead (`frontend/e2e/live-group-buy.ts`, MEH-4065). That is the only write in
+   globalSetup; a failure is a warning, never a throw. Two shards that start
+   together can both see the list empty and both create one; that is accepted.
 
    > **File-name note (MEH-1528):** the state files live at `e2e/.auth/`, not a
    > separate `playwright/.auth/`, and the owner file is `producer.json` (its app
