@@ -13,7 +13,8 @@ import RegisterIdentityCheck from "@/components/RegisterIdentityCheck";
 import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
-import { CROSS_STEP_REQUIRED, FULFILMENT_AXES, STEP, fulfilmentHasAxis, toggleFulfilmentAxis } from "../registerProducerShared";
+import PillChoice from "@/components/ui/PillChoice";
+import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
 
 /** @param {Record<string, any>} props */
 export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
@@ -133,34 +134,58 @@ export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfil
                 {t("auth.register.producer.fields.fulfilment.legend")}
                 <span aria-hidden="true"> *</span>
               </legend>
-              {/* MEH-2939: checkboxes, at least one. MEH-4006: the two "at our
-                  place" answers sit under one subheading, so it reads as one
-                  place with two kinds of hours (exclusive: EXCLUSIVE in registerProducerShared.js)
-                  plus delivery, instead of three look-alike sentences. */}
-              <p className="text-sm text-fg-muted text-start" id="fulfilment-place" data-testid="register-fulfilment-place">
-                {t("auth.register.producer.fields.fulfilment.place")}
-              </p>
-              {FULFILMENT_AXES.map((axis) => (
-                <Checkbox
-                  key={axis}
-                  className={axis === "delivery" ? "flex items-center gap-3 pt-2" : "flex items-center gap-3 ps-4"}
-                  id={`fulfilment-${axis}`}
-                    name="fulfilment"
-                    value={axis}
-                    data-testid={`register-fulfilment-${axis}`}
-                    aria-describedby={axis === "delivery" ? undefined : "fulfilment-place"}
-                    checked={fulfilmentHasAxis(fulfilment, axis)}
-                    onChange={() => {
-                      setStepError("");
-                      setFulfilmentError("");
-                      setAndSave((prev) => ({ ...prev, fulfilment: toggleFulfilmentAxis(prev.fulfilment, axis) }));
-                    }}
-                >
-                  <span className="text-sm text-text">
-                    {t(`auth.register.producer.fields.fulfilment.${axis}`)}
-                  </span>
-                </Checkbox>
-              ))}
+              {/* MEH-4006: two yes/no questions, and the «when» only after a
+                  yes (Google Business: a place customers visit, a delivery
+                  area, or both). The two kinds of place are now one pick of
+                  two (PillChoice), not two boxes that undo each other.
+                  Stored value and testids are as before: the place box is
+                  register-fulfilment-onsite, a tick on it means fixed hours
+                  until «בתיאום מראש» is picked (EXCLUSIVE in
+                  registerProducerShared.js swaps the two). */}
+              <Checkbox
+                className="flex items-center gap-3"
+                id="fulfilment-onsite"
+                name="fulfilment"
+                value="place"
+                data-testid="register-fulfilment-onsite"
+                checked={fulfilmentHasPlace(fulfilment)}
+                onChange={() => {
+                  setStepError("");
+                  setFulfilmentError("");
+                  setAndSave((prev) => ({ ...prev, fulfilment: toggleFulfilmentPlace(prev.fulfilment) }));
+                }}
+              >
+                <span className="text-sm text-text">{t("auth.register.producer.fields.fulfilment.place")}</span>
+              </Checkbox>
+              {fulfilmentHasPlace(fulfilment) && (
+                <div className="ps-8" data-testid="register-fulfilment-when-wrap">
+                  <PillChoice
+                    label={t("auth.register.producer.fields.fulfilment.when")}
+                    value={fulfilmentHasAxis(fulfilment, "arranged") ? "arranged" : "onsite"}
+                    options={["onsite", "arranged"].map((v) => ({ value: v, label: t(`auth.register.producer.fields.fulfilment.${v}`) }))}
+                    onChange={(v) => setAndSave((prev) => ({
+                      ...prev,
+                      fulfilment: fulfilmentHasAxis(prev.fulfilment, v) ? prev.fulfilment : toggleFulfilmentAxis(prev.fulfilment, v),
+                    }))}
+                    testId="register-fulfilment-when"
+                  />
+                </div>
+              )}
+              <Checkbox
+                className="flex items-center gap-3"
+                id="fulfilment-delivery"
+                name="fulfilment"
+                value="delivery"
+                data-testid="register-fulfilment-delivery"
+                checked={fulfilmentHasAxis(fulfilment, "delivery")}
+                onChange={() => {
+                  setStepError("");
+                  setFulfilmentError("");
+                  setAndSave((prev) => ({ ...prev, fulfilment: toggleFulfilmentAxis(prev.fulfilment, "delivery") }));
+                }}
+              >
+                <span className="text-sm text-text">{t("auth.register.producer.fields.fulfilment.delivery")}</span>
+              </Checkbox>
               {fulfilmentError && (
                 <p className="text-xs text-error" data-testid="register-fulfilment-error">
                   {fulfilmentError}

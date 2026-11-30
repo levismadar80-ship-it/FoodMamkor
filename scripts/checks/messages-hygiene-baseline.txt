@@ -472,6 +472,7 @@ duplicate	4	תהליך הקבלה
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	אישור
+duplicate	5	בתיאום מראש
 duplicate	5	גראס פד
 duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
