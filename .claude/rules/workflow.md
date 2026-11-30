@@ -643,11 +643,12 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     is sent with the page; what only the browser knows gets a reserved slot at
     its final size; a read the browser makes after load says why the server
     cannot send it. `frontend/e2e/flows/57-first-frame-controls.spec.ts` holds
-    the checkable part: on every public page a link or chip that arrives or
-    leaves after the first frame fails it, and Back to `/producers` and `/`
-    must show the cards and the position on the first frame; its `KNOWN`
-    lists only shrink. Text, numbers and (3) no machine checks, so the
-    rule-5a reviewer reads the table against the diff.
+    the checkable part: on the pages in its `PAGES` list and one business page, a
+    link in the header, nav or footer or a filter chip that arrives or leaves
+    after the first frame fails it; its `KNOWN` list only shrinks. Text and
+    numbers that change in place, Back (until MEH-3987 ships its test) and
+    (3) no machine checks, so the rule-5a reviewer reads the table against
+    the diff.
     A card with no such part says so in one line.
 
 ---
