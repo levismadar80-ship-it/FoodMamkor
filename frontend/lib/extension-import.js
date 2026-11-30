@@ -3,7 +3,8 @@
  * Module:   extension-import
  * Purpose:  Reads the «הוסף למהמקור» Chrome extension's #import=… fragment on
  *           /admin/producers/new and turns it into ProducerForm values.
- * Touches:  nothing — pure. The page clears the fragment after reading.
+ * Touches:  nothing on the server. The page clears the fragment after reading;
+ *           askForPhotos talks to the extension through window.postMessage.
  * Does NOT: read any page (extensions/add-to-mehamakor/reader.js does); save
  *           anything (the admin still presses «צור עסק»; the create route and
  *           its duplicate check are unchanged).
@@ -62,7 +63,7 @@ function decodeBase64Url(b64url) {
  *   address: string, description: string, website: string, instagram: string,
  *   facebook: string, whatsapp_group: string, opening_hours: string,
  *   external_category: string, source_url: string, category_slugs: string[],
- *   photos: string[] }} ImportedBusiness
+ *   photos: string[], photos_key: string }} ImportedBusiness
  */
 
 /**
@@ -89,6 +90,7 @@ export function readImportHash(hash) {
   return /** @type {ImportedBusiness} */ ({
     ...fields,
     source: raw.source,
+    photos_key: typeof raw.photos_key === "string" && /^[a-f0-9]{32}$/.test(raw.photos_key) ? raw.photos_key : "",
     category_slugs: slugs.filter((s) => typeof s === "string" && /^[a-z-]{1,40}$/.test(s)),
     photos: photos
       .filter((p) => typeof p === "string" && /^https:\/\/www\.instagram\.com\/(p|reel)\/[\w-]+\/$/.test(p))
@@ -102,12 +104,15 @@ export function readImportHash(hash) {
  * @param {ImportedBusiness} imp
  * @param {{ categories: Array<{ id: number, slug?: string | null }>,
  *   notes: { header: string, source: string, address: string,
- *   externalCategory: string, photos: string } }} ctx
+ *   externalCategory: string, hours: string, photos: string } }} ctx
  */
 export function toFormPrefill(imp, { categories, notes }) {
   /** @type {Record<string, any>} */
   const out = {};
-  for (const k of ["name", "phone", "city", "description", "website", "instagram", "facebook", "whatsapp_group", "opening_hours"]) {
+  // opening_hours is NOT copied into its field: Maps writes «ראשון: 07:00–14:00»
+  // per line, and the field takes «Sun-Thu 09:00-18:00» (lib/hours.js). The
+  // admin rewrites it from the note.
+  for (const k of ["name", "phone", "city", "description", "website", "instagram", "facebook", "whatsapp_group"]) {
     if (imp[k]) out[k] = imp[k];
   }
   const ids = categories.filter((c) => c.slug && imp.category_slugs.includes(c.slug)).map((c) => c.id);
@@ -116,7 +121,72 @@ export function toFormPrefill(imp, { categories, notes }) {
   if (imp.source_url) lines.push(`${notes.source}: ${imp.source_url}`);
   if (imp.address) lines.push(`${notes.address}: ${imp.address}`);
   if (imp.external_category) lines.push(`${notes.externalCategory}: ${imp.external_category}`);
+  if (imp.opening_hours) lines.push(`${notes.hours}:`, imp.opening_hours);
   if (imp.photos.length) lines.push(`${notes.photos}:`, ...imp.photos);
   out.admin_notes = lines.join("\n");
   return out;
+}
+
+// ---------- photos (MEH-4049, second step) ----------
+
+const MAX_PHOTO_CHARS = 4_000_000; // a 1600px JPEG is ~300–600 KB as base64
+const ASK_EVERY_MS = 500;
+const ASK_FOR_MS = 15_000;
+
+/**
+ * Keeps only what the extension's background.js produces: JPEG data URLs,
+ * at most MAX_PHOTOS, each under the size cap.
+ * @param {unknown} list
+ * @returns {string[]}
+ */
+export function cleanPhotos(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((p) => typeof p === "string" && p.startsWith("data:image/jpeg;base64,") && p.length < MAX_PHOTO_CHARS)
+    .slice(0, MAX_PHOTOS);
+}
+
+/**
+ * Asks the extension (extensions/add-to-mehamakor/admin-bridge.js) for the
+ * photos stashed under `key`. The bridge may load after the page, so the ask
+ * repeats until it answers or ASK_FOR_MS passes. Returns a cancel function.
+ * @param {Window} win
+ * @param {string} key
+ * @param {(photos: string[]) => void} onPhotos  called once, maybe with []
+ */
+export function askForPhotos(win, key, onPhotos) {
+  let done = false;
+  const ask = () => win.postMessage({ type: "mehamakor-ext:want-photos", key }, win.location.origin);
+  /** @param {MessageEvent} e */
+  const onMessage = (e) => {
+    if (done || e.source !== win || e.origin !== win.location.origin) return;
+    if (e.data?.type === "mehamakor-ext:ready") return ask();
+    if (e.data?.type !== "mehamakor-ext:photos" || e.data.key !== key) return;
+    stop();
+    onPhotos(cleanPhotos(e.data.photos));
+  };
+  const timer = win.setInterval(ask, ASK_EVERY_MS);
+  const giveUp = win.setTimeout(() => {
+    stop();
+    onPhotos([]);
+  }, ASK_FOR_MS);
+  function stop() {
+    done = true;
+    win.clearInterval(timer);
+    win.clearTimeout(giveUp);
+    win.removeEventListener("message", onMessage);
+  }
+  win.addEventListener("message", onMessage);
+  ask();
+  return stop;
+}
+
+/**
+ * A JPEG data URL → a File the gallery uploader can send.
+ * @param {string} dataUrl
+ * @param {string} name
+ */
+export function photoFile(dataUrl, name) {
+  const bin = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
+  return new File([Uint8Array.from(bin, (c) => c.charCodeAt(0))], name, { type: "image/jpeg" });
 }

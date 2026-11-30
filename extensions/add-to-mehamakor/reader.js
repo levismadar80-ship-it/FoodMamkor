@@ -152,12 +152,19 @@
 
     const phone = normalizePhone(description) || links.whatsapp_phone;
 
+    // The latest posts: their links go to the internal note, and their grid
+    // images (photo_srcs) are fetched by background.js for the admin to pick
+    // from. photo_srcs never enters the #fragment (see draftUrl).
     const photos = [];
+    const photo_srcs = [];
     for (const a of doc.querySelectorAll('main a[href*="/p/"], main a[href*="/reel/"]')) {
       const m = (a.getAttribute("href") || "").match(/\/(p|reel)\/([\w-]+)/);
       if (!m) continue;
       const post = `https://www.instagram.com/${m[1]}/${m[2]}/`;
-      if (!photos.includes(post)) photos.push(post);
+      if (photos.includes(post)) continue;
+      photos.push(post);
+      const src = a.querySelector("img")?.getAttribute("src") || "";
+      if (/^https:\/\//.test(src)) photo_srcs.push(src);
       if (photos.length >= MAX_PHOTOS) break;
     }
 
@@ -178,6 +185,7 @@
       external_category: "",
       category_slugs: categoryHints(name, description),
       photos,
+      photo_srcs,
     };
   }
 
@@ -238,6 +246,12 @@
       /* keep empty */
     }
 
+    // The place's cover photo(s), when Maps shows them; best-effort.
+    const photo_srcs = [...main.querySelectorAll('button[jsaction*="heroHeaderImage"] img, button[aria-label^="Photo of"] img, button[aria-label^="תמונה של"] img')]
+      .map((img) => img.getAttribute("src") || "")
+      .filter((src) => /^https:\/\/[^/]*googleusercontent\.com\//.test(src))
+      .slice(0, MAX_PHOTOS);
+
     return {
       v: PAYLOAD_VERSION,
       source: "google_maps",
@@ -255,6 +269,7 @@
       external_category,
       category_slugs: categoryHints(name, external_category, description),
       photos: [],
+      photo_srcs,
     };
   }
 
@@ -290,9 +305,13 @@
     staging: "https://staging.mehamakor.co.il",
   };
 
+  // photo_srcs stays in the extension: the CDN links carry access tokens, and
+  // the photos themselves reach the admin page through admin-bridge.js under
+  // photos_key.
   function draftUrl(target, payload) {
     const base = TARGETS[target] || TARGETS.production;
-    return `${base}/he/admin/producers/new#import=${encodePayload(payload)}`;
+    const { photo_srcs, ...rest } = payload;
+    return `${base}/he/admin/producers/new#import=${encodePayload(rest)}`;
   }
 
   root.MehamakorReader = {

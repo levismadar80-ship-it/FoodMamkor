@@ -129,7 +129,7 @@ describe("phone normaliser", () => {
 });
 
 describe("payload → #fragment → form values", () => {
-  const notes = { header: "H", source: "S", address: "A", externalCategory: "C", photos: "P" };
+  const notes = { header: "H", source: "S", address: "A", externalCategory: "C", hours: "O", photos: "P" };
   const categories = [{ id: 20, slug: "honey" }, { id: 4, slug: "bread" }];
 
   it("round-trips Hebrew text and maps category slugs to ids", () => {
@@ -149,6 +149,14 @@ describe("payload → #fragment → form values", () => {
       "https://www.instagram.com/reel/CCC333/",
     ]);
     expect(values).not.toHaveProperty("city");
+  });
+
+  it("Maps hours go to the note, not the hours field (its format differs)", () => {
+    const imp = readImportHash("#" + R.draftUrl("production", R.readGoogleMaps(page(MAPS_BODY), MAPS_URL)).split("#")[1]);
+    const values = toFormPrefill(/** @type {any} */ (imp), { categories, notes });
+    expect(values).not.toHaveProperty("opening_hours");
+    expect(values.admin_notes).toContain("O:\nראשון: 07:00–14:00");
+    expect(values).toMatchObject({ city: "רחובות", phone: "089451234", category_ids: [4] });
   });
 
   it("production is the default target", () => {
@@ -188,5 +196,18 @@ describe("readImportHash — the fragment is untrusted", () => {
     expect(imp).not.toHaveProperty("admin_notes");
     expect(imp?.photos).toEqual(["https://www.instagram.com/p/OK1/"]);
     expect(imp?.category_slugs).toEqual(["honey"]);
+  });
+});
+
+describe("photos travel outside the fragment", () => {
+  it("the grid image URLs (with CDN tokens) never enter the #fragment; the one-time key does", () => {
+    const body = IG_BODY.replace('<a href="/p/AAA111/"><img src="x">', '<a href="/p/AAA111/"><img src="https://scontent.cdninstagram.com/v/a.jpg?_nc_tok=SECRET">');
+    const payload = R.readInstagram(page(body, IG_HEAD), IG_URL);
+    expect(payload.photo_srcs).toEqual(["https://scontent.cdninstagram.com/v/a.jpg?_nc_tok=SECRET"]);
+    const url = R.draftUrl("production", { ...payload, photos_key: "a".repeat(32) });
+    const imp = readImportHash(url.slice(url.indexOf("#")));
+    expect(JSON.stringify(imp)).not.toContain("SECRET");
+    expect(imp?.photos_key).toBe("a".repeat(32));
+    expect(readImportHash(R.draftUrl("production", { ...payload, photos_key: "../x" }).replace(/^[^#]*/, ""))?.photos_key).toBe("");
   });
 });

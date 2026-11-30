@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -9,7 +9,14 @@ import ProducerForm from "@/components/admin/ProducerForm";
 import { useApi } from "@/lib/use-api";
 import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { readImportHash, toFormPrefill } from "@/lib/extension-import";
+import ExtensionPhotoPicker from "@/components/admin/ExtensionPhotoPicker";
+import { askForPhotos, readImportHash, toFormPrefill } from "@/lib/extension-import";
+
+/** MEH-4049: the extension's source → the message key that names it. */
+const SOURCE_KEY = {
+  instagram: "producers.form.fields.instagram",
+  google_maps: "producers.new.import.source_google_maps",
+};
 
 export default function NewProducerPage() {
   const { user, loading } = useAuth();
@@ -19,11 +26,20 @@ export default function NewProducerPage() {
   // #fragment (never sent to the server). Read once, then cleared from the
   // address bar so a reload or a copied link does not carry them.
   const [imported, setImported] = useState(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
+  // undefined = no photos coming · null = waiting for the extension · [] = none.
+  const [photos, setPhotos] = useState(/** @type {string[] | null | undefined} */ (undefined));
+  // A ref, not only state: the fragment is gone after the first read, and
+  // React may run this effect twice (Strict Mode).
+  const importRef = useRef(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
   useEffect(() => {
-    const found = readImportHash(window.location.hash);
+    importRef.current ??= readImportHash(window.location.hash);
+    const found = importRef.current;
     if (!found) return;
     setImported(found);
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    if (!found.photos_key) return;
+    setPhotos(null);
+    return askForPhotos(window, found.photos_key, setPhotos);
   }, []);
 
   useEffect(() => {
@@ -39,10 +55,11 @@ export default function NewProducerPage() {
     return toFormPrefill(imported, {
       categories: list,
       notes: {
-        header: t("producers.new.import.notes_header", { source: t(`producers.new.import.source_${imported.source}`) }),
+        header: t("producers.new.import.notes_header", { source: t(SOURCE_KEY[imported.source]) }),
         source: t("producers.new.import.notes_source"),
         address: t("producers.new.import.notes_address"),
         externalCategory: t("producers.new.import.notes_category"),
+        hours: t("producers.new.import.notes_hours"),
         photos: t("producers.new.import.notes_photos"),
       },
     });
@@ -60,10 +77,19 @@ export default function NewProducerPage() {
       </div>
       {imported && (
         <InlineMessage tone="info" variant="box" className="mb-6 rounded-md p-4" data-testid="extension-import-banner">
-          {t("producers.new.import.banner", { source: t(`producers.new.import.source_${imported.source}`) })}
+          {t("producers.new.import.banner", { source: t(SOURCE_KEY[imported.source]) })}
         </InlineMessage>
       )}
-      <ProducerForm prefill={prefill} />
+      <ProducerForm
+        prefill={prefill}
+        galleryExtra={
+          imported && photos !== undefined
+            ? (upload, busy) => (
+                <ExtensionPhotoPicker photos={photos} source={t(SOURCE_KEY[imported.source])} upload={upload} busy={busy} />
+              )
+            : null
+        }
+      />
     </div>
   );
 }

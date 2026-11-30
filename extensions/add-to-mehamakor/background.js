@@ -1,0 +1,69 @@
+// הוסף למהמקור — photo fetcher (MEH-4049).
+//
+// The content script on Instagram / Maps cannot fetch CDN images across
+// origins; this service worker can (host_permissions). It downloads the
+// grid photos the reader found, shrinks each to a JPEG of at most 1600 px,
+// and keeps them in chrome.storage.local under a one-time key. The admin
+// page asks for that key through admin-bridge.js, which hands the photos
+// over and deletes them. Nothing is sent to any server from here.
+"use strict";
+
+const MAX_PHOTOS = 9;
+const MAX_SIDE = 1600;
+const TTL_MS = 60 * 60 * 1000;
+
+function base64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function toJpegDataUrl(src) {
+  const res = await fetch(src, { credentials: "omit" });
+  if (!res.ok) throw new Error(String(res.status));
+  const bitmap = await createImageBitmap(await res.blob());
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = new OffscreenCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const jpeg = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.88 });
+  return "data:image/jpeg;base64," + base64(await jpeg.arrayBuffer());
+}
+
+async function dropExpired() {
+  const all = await chrome.storage.local.get(null);
+  const old = Object.keys(all).filter((k) => k.startsWith("photos:") && Date.now() - (all[k]?.at || 0) > TTL_MS);
+  if (old.length) await chrome.storage.local.remove(old);
+}
+
+async function stash(srcs) {
+  await dropExpired();
+  const photos = [];
+  for (const src of srcs.slice(0, MAX_PHOTOS)) {
+    try {
+      photos.push(await toJpegDataUrl(src));
+    } catch {
+      // A photo that does not load is skipped; the post link is still in the note.
+    }
+  }
+  if (!photos.length) return "";
+  const key = crypto.randomUUID().replace(/-/g, "");
+  await chrome.storage.local.set({ ["photos:" + key]: { at: Date.now(), photos } });
+  return key;
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type !== "stash-photos" || !Array.isArray(msg.srcs)) return false;
+  stash(msg.srcs.filter((s) => typeof s === "string" && s.startsWith("https://"))).then(reply, () => reply(""));
+  return true; // reply is async
+});
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type !== "take-photos" || typeof msg.key !== "string") return false;
+  const k = "photos:" + msg.key;
+  chrome.storage.local.get(k).then(async (got) => {
+    await chrome.storage.local.remove(k);
+    reply(got[k]?.photos || []);
+  }, () => reply([]));
+  return true;
+});

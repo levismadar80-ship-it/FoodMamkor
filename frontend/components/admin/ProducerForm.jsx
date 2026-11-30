@@ -327,14 +327,17 @@ function Field({ label, children, full = false }) {
 /**
  * @param {{ initial?: any, producerId?: any, unsavedSections?: string[],
  *   reportDirty?: (key: string, dirty: boolean) => void,
- *   prefill?: Record<string, any> | null }} props
+ *   prefill?: Record<string, any> | null,
+ *   galleryExtra?: ((upload: (files: File[]) => Promise<void>, busy: boolean) => any) | null }} props
  *   unsavedSections — MEH-3915: titles of the edit page's sections that have
  *   their own save and hold unsaved edits; while any does, the save waits.
  *   reportDirty — handed to the locations editor below, which is one of them.
  *   prefill — MEH-4049: create only. Values from the «הוסף למהמקור» extension
  *   (lib/extension-import.js); they seed the empty form and tick «טיוטה».
+ *   galleryExtra — MEH-4049: drawn under the gallery picker with its uploader
+ *   (the extension's photo picker on the new page).
  */
-export default function ProducerForm({ initial = null, producerId = null, unsavedSections = [], reportDirty = undefined, prefill = null }) {
+export default function ProducerForm({ initial = null, producerId = null, unsavedSections = [], reportDirty = undefined, prefill = null, galleryExtra = null }) {
   // MEH-3861: the first date a picker allows, the same in both renders.
   const today = useIsraelToday();
   // MEH-3333: the page-open values of the fields another editor can change
@@ -1359,6 +1362,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             {gallery.failure}
           </InlineMessage>
         )}
+        {galleryExtra?.(gallery.upload, gallery.busy)}
         {/* MEH-3320: main-photo marker + «make main» live in AdminPhotoGrid. */}
         <AdminPhotoGrid
           images={form.images ?? []}
