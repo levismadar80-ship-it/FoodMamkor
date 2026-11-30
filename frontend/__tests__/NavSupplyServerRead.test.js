@@ -13,7 +13,7 @@ vi.mock("@/lib/env", () => ({
   API_URL: "https://api.example.test",
 }));
 
-import { getNavSupply } from "@/lib/listing-supply";
+import { getNavSupply, resetNavSupplyPause } from "@/lib/listing-supply";
 
 /** @param {{ upcoming?: unknown, experiences?: number, groupBuys?: unknown, rescue?: unknown, down?: string[] }} o */
 function stubBackend({ upcoming = [], experiences = 0, groupBuys = [], rescue = [], down = [] } = {}) {
@@ -32,7 +32,10 @@ function stubBackend({ upcoming = [], experiences = 0, groupBuys = [], rescue = 
 }
 const asked = () => global.fetch.mock.calls.map(([u]) => String(u).replace("https://api.example.test", ""));
 
-beforeEach(() => vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true"));
+beforeEach(() => {
+  resetNavSupplyPause();
+  vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
+});
 afterEach(() => vi.unstubAllEnvs());
 
 describe("getNavSupply (MEH-4060)", () => {
@@ -75,5 +78,20 @@ describe("getNavSupply (MEH-4060)", () => {
     stubBackend({ rescue: [{ id: "r" }] });
     expect((await getNavSupply()).rescue).toBe(false);
     expect(asked()).not.toContain("/rescue/offers");
+  });
+
+  it("after a failed read the next render does not wait on the backend again", async () => {
+    stubBackend({ down: ["/group-buys"] });
+    await getNavSupply();
+    stubBackend({ upcoming: [{ id: "e" }] });
+    expect(await getNavSupply()).toEqual({ events: null, experiences: null, groupBuys: null, rescue: null });
+    expect(asked()).toEqual([]);
+  });
+
+  it("a render with every read answered leaves no pause behind", async () => {
+    stubBackend();
+    await getNavSupply();
+    stubBackend({ upcoming: [{ id: "e" }] });
+    expect((await getNavSupply()).events).toBe(true);
   });
 });

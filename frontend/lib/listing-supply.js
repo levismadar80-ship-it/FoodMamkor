@@ -8,7 +8,8 @@ import "server-only";
  *           sitemap and each hub's metadata can tell an empty shelf from a
  *           real one.
  * Touches:  Railway backend over HTTP via serverFetch (no DB).
- * Does NOT: gate client navigation (that is lib/use-*-nav-gate.js), and does
+ * Does NOT: decide what a nav link does in the browser (that is
+ *           lib/use-*-nav-gate.js, which start from getNavSupply), and does
  *           NOT 404 an empty hub — the page still renders its empty state for
  *           a reader who arrives by link; it just stops being offered to
  *           search engines.
@@ -17,8 +18,9 @@ import "server-only";
  * Related:  app/sitemap.js, app/[locale]/{events,experiences,group-buys}/page.js,
  *           backend/app/routers/{events,experiences,group_buys}.py.
  *
- * Each count reads the SAME endpoint the hub itself lists from, so the hub and
- * these counts cannot disagree.
+ * Each hub count reads the SAME endpoint the hub itself lists from, so the hub
+ * and these counts cannot disagree. The nav's events answer is the exception:
+ * it reads `/events/upcoming` (fetchUpcomingEventsCapped says why).
  *
  * `null` means "unknown" (network error, non-2xx, unexpected body). Callers
  * decide what unknown means for them, and the two decide differently on
@@ -30,7 +32,7 @@ import "server-only";
  */
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
-import { supplyFromCounts } from "@/lib/nav-supply-rules";
+import { NAV_SUPPLY_UNKNOWN, supplyFromCounts } from "@/lib/nav-supply-rules";
 
 export const HUBS = Object.freeze({
   events: { path: "/events", endpoint: "/events" },
@@ -60,23 +62,34 @@ export function countFromBody(hubKey, body) {
   return Array.isArray(body) ? body.length : null;
 }
 
-async function fetchCount(hubKey) {
+/**
+ * One supply read: the parsed body, or null on any failure.
+ * @param {string} path
+ * @returns {Promise<unknown>}
+ */
+async function readSupply(path) {
   try {
-    const { enabled } = HUBS[hubKey];
-    if (enabled && !enabled()) return null;
-    // Short timeout, no retry: this count sits in front of each hub's
-    // generateMetadata, so a slow backend must not hold the page's first byte
-    // for serverFetch's default 8s x 3 attempts. Unknown is a safe answer.
+    // Short timeout, no retry: this read sits in front of each hub's
+    // generateMetadata and of the layout, so a slow backend must not hold the
+    // page's first byte for serverFetch's default 8s x 3 attempts. Unknown is
+    // a safe answer.
     const res = await serverFetch(
-      `${API_URL}${HUBS[hubKey].endpoint}`,
+      `${API_URL}${path}`,
       { next: { revalidate: 3600 } },
       { timeoutMs: 2500, retries: 0 },
     );
     if (!res.ok) return null;
-    return countFromBody(hubKey, await res.json());
+    return (await res.json()) ?? null;
   } catch {
     return null;
   }
+}
+
+async function fetchCount(hubKey) {
+  const { enabled, endpoint } = HUBS[hubKey];
+  if (enabled && !enabled()) return null;
+  const body = await readSupply(endpoint);
+  return body === null ? null : countFromBody(hubKey, body);
 }
 
 /** @returns {Promise<number|null>} */
@@ -101,18 +114,8 @@ export async function getAllHubCounts() {
  * @returns {Promise<number | null>}
  */
 async function fetchUpcomingEventsCapped() {
-  try {
-    const res = await serverFetch(
-      `${API_URL}/events/upcoming?limit=1`,
-      { next: { revalidate: 3600 } },
-      { timeoutMs: 2500, retries: 0 },
-    );
-    if (!res.ok) return null;
-    const body = await res.json();
-    return Array.isArray(body) ? body.length : null;
-  } catch {
-    return null;
-  }
+  const body = await readSupply("/events/upcoming?limit=1");
+  return Array.isArray(body) ? body.length : null;
 }
 
 /**
@@ -122,17 +125,32 @@ async function fetchUpcomingEventsCapped() {
  * asks for itself, so a backend wobble at render time costs a late link, never
  * a missing one.
  * A pilot that is off is a known «no», not an unknown: nothing should ask.
+ *
+ * A failed read is not stored by Next's data cache, so without the pause
+ * below a backend that hangs would cost every page render its own 2.5 s
+ * timeout (a whole `next build`, and each request to a dynamic route). After
+ * a failure the next renders answer «unknown» at once for NAV_SUPPLY_PAUSE_MS.
  * @returns {Promise<import("@/lib/nav-supply-rules").NavSupply>}
  */
 export async function getNavSupply() {
+  if (Date.now() < pausedUntil) return NAV_SUPPLY_UNKNOWN;
   const rescueOn = HUBS.rescue.enabled();
-  const [eventsUpcoming, experiences, groupBuys, rescue] = await Promise.all([
+  const counts = await Promise.all([
     fetchUpcomingEventsCapped(),
     fetchCount("experiences"),
     fetchCount("groupBuys"),
     rescueOn ? fetchCount("rescue") : Promise.resolve(0),
   ]);
+  if (counts.includes(null)) pausedUntil = Date.now() + NAV_SUPPLY_PAUSE_MS;
+  const [eventsUpcoming, experiences, groupBuys, rescue] = counts;
   return supplyFromCounts({ eventsUpcoming, experiences, groupBuys, rescue });
+}
+
+const NAV_SUPPLY_PAUSE_MS = 30_000;
+let pausedUntil = 0;
+/** Test seam: forget a pause a failing case left behind. */
+export function resetNavSupplyPause() {
+  pausedUntil = 0;
 }
 
 /** Sitemap rule: list a hub only when it is known to have at least one item. */

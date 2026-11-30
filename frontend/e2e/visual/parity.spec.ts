@@ -88,7 +88,10 @@ const CATEGORIES_RE = /\/api\/categories(?:\?[^#]*)?$/;
 // MEH-2168: the ONE endpoint every parity frame depends on and none of them
 // asked for. `lib/use-experiences-nav-gate.js` shows the "חוויות" link in the
 // Header AND the Footer only when `GET /experiences/count` answers >= 3 — a
-// CLIENT-side fetch that resolves after hydration and FAILS CLOSED, so a slow
+// CLIENT-side fetch (since MEH-4060 it confirms or corrects the answer the
+// server already drew; the browser's read still has the last word, which is
+// why pinning it here still pins the frame) that resolves after hydration and
+// FAILS CLOSED when the server had no answer, so a slow
 // or non-2xx response leaves the link hidden and the page 32px shorter. The
 // endpoint is rate-limited (`@limiter.limit("60/minute")`,
 // backend/app/routers/experiences.py) and in a ~1350-spec parallel run the
@@ -518,6 +521,25 @@ async function settle(page: Page): Promise<void> {
       "/api/experiences/count stub in preparePage() did not reach " +
       "use-experiences-nav-gate, so this frame would be shot 32px short.",
   ).toBeAttached({ timeout: 10_000 });
+
+  // MEH-4060: the nav now STARTS from the server's answer (the layout reads
+  // the supply and the gate hooks are seeded with it), and the browser's own
+  // read, which preparePage() pins, then confirms or corrects it. On a PR run
+  // the seeded backend has an open group buy, so the footer opens WITH
+  // «קבוצות רכישה» and loses it when the pinned-empty read lands. A frame shot
+  // between the two would hold a link the baselines pin absent. Each hook
+  // writes its session cache in the same tick it takes the answer, so the two
+  // keys below mean both pinned reads have reached the hooks; two frames then
+  // let React commit. (Rescue is not waited for: with the pilot off its hook
+  // asks nothing and writes no key.)
+  await page.waitForFunction(
+    (keys) => keys.every((key) => sessionStorage.getItem(key) !== null),
+    ["meh_events_upcoming_any", "meh_group_buys_any"],
+    { timeout: 10_000 },
+  );
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))),
+  );
 
   await page.evaluate(() => document.fonts.ready);
 

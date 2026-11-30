@@ -9,6 +9,11 @@
  *           links in the server HTML and in the first client frame. Before it,
  *           each hook started hidden and asked the API from the browser; on a
  *           slow phone the link landed 6-7 s after the page (prod, 30/11).
+ *           The server's answer is the FIRST frame, not the last word: each
+ *           hook still reads for itself (session cache, then one request), so
+ *           an answer rendered into a page an hour or a day ago is corrected
+ *           in the browser. When the two agree, which is almost always,
+ *           nothing moves.
  * Does NOT: fetch, cache or decide a threshold (lib/nav-supply-rules.js), and
  *           holds nothing personal: the four answers are the same for every
  *           visitor, which is why the server may render them into a cached page.
@@ -46,4 +51,16 @@ export function useServerNavSupply(gate) {
  */
 export function initialGateState(server) {
   return server === null ? { visible: false, settled: false } : { visible: server, settled: true };
+}
+
+/**
+ * A state updater that settles a gate on `visible`, and hands back the SAME
+ * object when nothing changes — the browser's own read usually agrees with
+ * the server's answer, and an equal new object would re-render the Header,
+ * the BottomNav and the Footer for nothing.
+ * @param {boolean} visible
+ * @returns {(prev: { visible: boolean, settled: boolean }) => { visible: boolean, settled: boolean }}
+ */
+export function settleTo(visible) {
+  return (prev) => (prev.settled && prev.visible === visible ? prev : { visible, settled: true });
 }

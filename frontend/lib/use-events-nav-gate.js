@@ -22,7 +22,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { z } from "zod";
 
 import api from "@/lib/api";
-import { initialGateState, useServerNavSupply } from "@/lib/nav-supply-context";
+import { initialGateState, settleTo, useServerNavSupply } from "@/lib/nav-supply-context";
 
 // MEH-3809: a cached answer lands before the first paint (as use-hub-nav-gate.js,
 // MEH-3049), so the Header's held place never paints and then goes.
@@ -92,8 +92,10 @@ function loadAny() {
  * @returns {boolean} whether the nav should show its events link (the Footer's
  * «אירועים», and one of the four reads behind the Header's and BottomNav's hub
  * link).
- * FAIL-CLOSED: starts false (no hydration flash), stays false on any error or
- * malformed body, and ignores responses after unmount.
+ * Starts from the server's answer (MEH-4060; the same value on the server
+ * pass and the first client render, so no hydration flash). FAIL-CLOSED when
+ * there is none: starts false and stays false on any error or malformed body.
+ * Ignores responses after unmount.
  */
 export function useEventsNavGate() {
   return useEventsNavGateState().visible;
@@ -101,31 +103,32 @@ export function useEventsNavGate() {
 
 /**
  * @returns {{ visible: boolean, settled: boolean }}
- * MEH-3809: `settled` is true once the answer is known (cache, response, or a
- * failure, which stays hidden). The Header holds the link's place while it is
+ * MEH-3809: `settled` is true once the answer is known (the server's, the
+ * cache, a response, or a failure, which stays hidden). The Header holds the link's place while it is
  * not, so a link arriving late does not wrap the row and push the page down.
  */
 export function useEventsNavGateState() {
-  // MEH-4060: the layout already read this on the server. With an answer the
-  // link is right from the server HTML on and the browser asks nothing; with
-  // none (backend error at render time) everything below runs as before.
+  // MEH-4060: the layout already read this on the server, so with an answer
+  // the link is right from the server HTML on. The browser still reads for
+  // itself below (the page may have been rendered an hour or a day ago) and
+  // corrects the link if the answer has changed; when its own read fails, the
+  // server's answer stands. With no server answer it starts hidden, as before.
   const server = useServerNavSupply("events");
   const [state, setState] = useState(() => initialGateState(server));
 
   useIsomorphicLayoutEffect(() => {
-    if (server !== null) return undefined;
     let alive = true;
 
     const cached = readCache();
     if (cached !== null) {
-      setState({ visible: cached, settled: true });
+      setState(settleTo(cached));
       return () => {
         alive = false;
       };
     }
 
     loadAny().then((any) => {
-      if (alive) setState({ visible: any === true, settled: true });
+      if (alive) setState(settleTo(any ?? server ?? false));
     });
 
     return () => {

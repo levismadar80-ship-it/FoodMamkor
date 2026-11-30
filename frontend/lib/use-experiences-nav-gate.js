@@ -25,7 +25,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { z } from "zod";
 
 import api from "@/lib/api";
-import { initialGateState, useServerNavSupply } from "@/lib/nav-supply-context";
+import { initialGateState, settleTo, useServerNavSupply } from "@/lib/nav-supply-context";
 import { EXPERIENCES_NAV_THRESHOLD } from "@/lib/nav-supply-rules";
 
 // MEH-3809: a cached answer lands before the first paint (as use-hub-nav-gate.js,
@@ -111,10 +111,12 @@ function loadCount() {
  * @returns {boolean} whether the nav should show the experiences link.
  *
  * FAIL-CLOSED, in three senses, and all three matter:
- *   - it starts `false`, so the server pass and the first client render agree
- *     and the link cannot flash in and out during hydration;
+ *   - it starts from the server's answer (MEH-4060), or `false` when there is
+ *     none, so the server pass and the first client render agree and the link
+ *     cannot flash in and out during hydration;
  *   - a network error, a non-2xx, or a body that fails the schema leaves it
- *     `false` — a link we cannot justify is not shown;
+ *     where it started (the server's answer, else `false`) — a link we cannot
+ *     justify is not shown;
  *   - an unmounted component never sets state, so a slow response after a
  *     route change is dropped rather than warned about.
  */
@@ -129,24 +131,25 @@ export function useExperiencesNavGate() {
  * not, so a link arriving late does not wrap the row and push the page down.
  */
 export function useExperiencesNavGateState() {
-  // MEH-4060: the server's answer first (see lib/use-events-nav-gate.js).
+  // MEH-4060: the server's answer is the first frame; the browser's own read
+  // then confirms or corrects it (see lib/use-events-nav-gate.js).
   const server = useServerNavSupply("experiences");
   const [state, setState] = useState(() => initialGateState(server));
 
   useIsomorphicLayoutEffect(() => {
-    if (server !== null) return undefined;
     let alive = true;
 
     const cached = readCache();
     if (cached !== null) {
-      setState({ visible: cached >= EXPERIENCES_NAV_THRESHOLD, settled: true });
+      setState(settleTo(cached >= EXPERIENCES_NAV_THRESHOLD));
       return () => {
         alive = false;
       };
     }
 
     loadCount().then((count) => {
-      if (alive) setState({ visible: count !== null && count >= EXPERIENCES_NAV_THRESHOLD, settled: true });
+      if (!alive) return;
+      setState(settleTo(count === null ? (server ?? false) : count >= EXPERIENCES_NAV_THRESHOLD));
     });
 
     return () => {
