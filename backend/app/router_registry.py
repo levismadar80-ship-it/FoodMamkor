@@ -15,6 +15,7 @@ from app.routers import (
     admin_product_import,
     admin_product_organize,
     admin_recipes,
+    admin_review_link,
     admin_test_business,
     admin_whatsapp,
     alerts,
@@ -143,6 +144,8 @@ def _include_admin(app: FastAPI) -> None:
     app.include_router(admin_draft_merge.router)
     # MEH-2952 chunk 4: the «עסק בדיקה» switch. Here for the same reason.
     app.include_router(admin_test_business.router)
+    # MEH-4026: the admin's «request a review» link. Here for the same reason.
+    app.include_router(admin_review_link.router)
     # MEH-3690: POST /auth/google/code, our own Google button's code swap.
     # Here only to keep register_routers under the statement limit.
     app.include_router(auth_google_code.router)
