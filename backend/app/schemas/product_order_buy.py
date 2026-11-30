@@ -242,6 +242,8 @@ class BuyerOrderOut(_OrderOut):
     review_url: str | None = None
     # MEH-3976: what the business wrote when it declined or cancelled.
     business_note: str | None = None
+    # MEH-4008: the seller's business number (§14ג record after the order).
+    seller_id_number: str | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):

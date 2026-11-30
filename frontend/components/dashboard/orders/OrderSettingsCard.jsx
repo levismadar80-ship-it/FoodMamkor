@@ -27,9 +27,10 @@ import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 
+import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
+
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Input from "@/components/ui/Input";
 import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
@@ -55,7 +56,6 @@ function namedCap(typed) {
 // MEH-3216: «מספר עוסק או ח״פ» — 9 digits; 8 is a ת״ז-based number typed
 // without its leading zero. The server applies the same rule.
 const BUSINESS_ID_DIGITS = 9;
-const BUSINESS_ID_INPUT_MAX = 20; // the server's limit: a pasted «51 234 567 8» is never cut short
 const BUSINESS_ID_SHORT = 8;
 
 /** What she typed → nine digits, null when blank, or NaN when it is not a number. */
@@ -176,18 +176,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         })}
       </p>
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)} />
-      <Input
-        label={t("business_id")}
-        helperText={t("business_id_help")}
-        placeholder="123456789"
-        inputMode="numeric"
-        autoComplete="off"
-        dir="ltr"
-        maxLength={BUSINESS_ID_INPUT_MAX}
-        value={form.businessId}
-        onChange={(e) => set("businessId", e.target.value)}
-        data-testid="orders-business-id"
-      />
+      <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
       <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
         <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
           optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
