@@ -132,8 +132,9 @@ export function useHubNavGate(hub) {
 /**
  * @param {"groupBuys" | "rescue"} hub
  * @returns {{ visible: boolean, settled: boolean }}
- * MEH-3809: `settled` is true once the answer is known (cache, response, or a
- * failure, which stays hidden). The Header holds the link's place while it is
+ * MEH-3809: `settled` is true once the answer is known (the server's, the
+ * cache, a response, or a failure, which keeps the server's answer or stays
+ * hidden). The Header holds the link's place while it is
  * not, so a link arriving late does not wrap the row and push the page down.
  */
 export function useHubNavGateState(hub) {

@@ -528,13 +528,15 @@ async function settle(page: Page): Promise<void> {
   // the seeded backend has an open group buy, so the footer opens WITH
   // «קבוצות רכישה» and loses it when the pinned-empty read lands. A frame shot
   // between the two would hold a link the baselines pin absent. Each hook
-  // writes its session cache in the same tick it takes the answer, so the two
-  // keys below mean both pinned reads have reached the hooks; two frames then
+  // writes its session cache in the same tick it takes the answer, so the three
+  // keys below mean the pinned reads have reached the hooks (the link check
+  // above no longer proves that for experiences on a seeded backend, where
+  // the server HTML already holds the link); two frames then
   // let React commit. (Rescue is not waited for: with the pilot off its hook
   // asks nothing and writes no key.)
   await page.waitForFunction(
     (keys) => keys.every((key) => sessionStorage.getItem(key) !== null),
-    ["meh_events_upcoming_any", "meh_group_buys_any"],
+    ["meh_events_upcoming_any", "meh_group_buys_any", "meh_experiences_count"],
     { timeout: 10_000 },
   );
   await page.evaluate(

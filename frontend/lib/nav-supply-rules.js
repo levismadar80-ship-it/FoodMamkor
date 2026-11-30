@@ -25,8 +25,10 @@ const ONE = 1;
 
 /**
  * @typedef {{ events: boolean | null, experiences: boolean | null, groupBuys: boolean | null, rescue: boolean | null }} NavSupply
- * `null` = the server could not tell (backend error, timeout). The browser
- * then asks for itself, as it did before MEH-4060.
+ * `null` = the server could not tell (backend error, timeout, or a feed paused
+ * after a failure). The link then starts hidden and the browser's own read
+ * decides, as before MEH-4060. With an answer the browser still reads, to
+ * confirm or correct it.
  */
 
 /** @type {NavSupply} */

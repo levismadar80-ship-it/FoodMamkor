@@ -32,7 +32,7 @@ import "server-only";
  */
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
-import { NAV_SUPPLY_UNKNOWN, supplyFromCounts } from "@/lib/nav-supply-rules";
+import { supplyFromCounts } from "@/lib/nav-supply-rules";
 
 export const HUBS = Object.freeze({
   events: { path: "/events", endpoint: "/events" },
@@ -62,12 +62,26 @@ export function countFromBody(hubKey, body) {
   return Array.isArray(body) ? body.length : null;
 }
 
+// A failed read is not stored by Next's data cache, so without this a backend
+// that hangs on one feed would cost every page render its own 2.5 s timeout
+// (a whole `next build`, and each request to a dynamic route). After a failure
+// that ONE feed answers «unknown» at once for SUPPLY_PAUSE_MS; the other feeds
+// keep answering. Per server instance or build worker.
+const SUPPLY_PAUSE_MS = 30_000;
+/** @type {Map<string, number>} */
+const pausedUntil = new Map();
+/** Test seam: forget the pauses a failing case left behind. */
+export function resetSupplyPauses() {
+  pausedUntil.clear();
+}
+
 /**
  * One supply read: the parsed body, or null on any failure.
  * @param {string} path
  * @returns {Promise<unknown>}
  */
 async function readSupply(path) {
+  if (Date.now() < (pausedUntil.get(path) ?? 0)) return null;
   try {
     // Short timeout, no retry: this read sits in front of each hub's
     // generateMetadata and of the layout, so a slow backend must not hold the
@@ -78,11 +92,13 @@ async function readSupply(path) {
       { next: { revalidate: 3600 } },
       { timeoutMs: 2500, retries: 0 },
     );
-    if (!res.ok) return null;
-    return (await res.json()) ?? null;
-  } catch {
-    return null;
+    if (res.ok) return (await res.json()) ?? null;
+    console.warn(`[listing-supply] ${path} answered ${res.status}; unknown for ${SUPPLY_PAUSE_MS / 1000}s`);
+  } catch (error) {
+    console.warn(`[listing-supply] ${path} failed (${error?.name ?? "error"}); unknown for ${SUPPLY_PAUSE_MS / 1000}s`);
   }
+  pausedUntil.set(path, Date.now() + SUPPLY_PAUSE_MS);
+  return null;
 }
 
 async function fetchCount(hubKey) {
@@ -120,37 +136,22 @@ async function fetchUpcomingEventsCapped() {
 
 /**
  * MEH-4060: the answers the conditional nav links are drawn from, for the
- * layout. Same for every visitor, cached for an hour like the layout itself,
- * and `null` per link when the backend did not answer — the browser hook then
- * asks for itself, so a backend wobble at render time costs a late link, never
- * a missing one.
+ * layout. Same for every visitor, cached like the layout itself, and `null`
+ * per link when the backend did not answer (or that feed is paused after a
+ * failure, see readSupply). The browser hook reads for itself either way, so
+ * an unknown at render time costs a late link, never a missing one.
  * A pilot that is off is a known «no», not an unknown: nothing should ask.
- *
- * A failed read is not stored by Next's data cache, so without the pause
- * below a backend that hangs would cost every page render its own 2.5 s
- * timeout (a whole `next build`, and each request to a dynamic route). After
- * a failure the next renders answer «unknown» at once for NAV_SUPPLY_PAUSE_MS.
  * @returns {Promise<import("@/lib/nav-supply-rules").NavSupply>}
  */
 export async function getNavSupply() {
-  if (Date.now() < pausedUntil) return NAV_SUPPLY_UNKNOWN;
   const rescueOn = HUBS.rescue.enabled();
-  const counts = await Promise.all([
+  const [eventsUpcoming, experiences, groupBuys, rescue] = await Promise.all([
     fetchUpcomingEventsCapped(),
     fetchCount("experiences"),
     fetchCount("groupBuys"),
     rescueOn ? fetchCount("rescue") : Promise.resolve(0),
   ]);
-  if (counts.includes(null)) pausedUntil = Date.now() + NAV_SUPPLY_PAUSE_MS;
-  const [eventsUpcoming, experiences, groupBuys, rescue] = counts;
   return supplyFromCounts({ eventsUpcoming, experiences, groupBuys, rescue });
-}
-
-const NAV_SUPPLY_PAUSE_MS = 30_000;
-let pausedUntil = 0;
-/** Test seam: forget a pause a failing case left behind. */
-export function resetNavSupplyPause() {
-  pausedUntil = 0;
 }
 
 /** Sitemap rule: list a hub only when it is known to have at least one item. */

@@ -13,7 +13,7 @@ vi.mock("@/lib/env", () => ({
   API_URL: "https://api.example.test",
 }));
 
-import { getNavSupply, resetNavSupplyPause } from "@/lib/listing-supply";
+import { getNavSupply, resetSupplyPauses } from "@/lib/listing-supply";
 
 /** @param {{ upcoming?: unknown, experiences?: number, groupBuys?: unknown, rescue?: unknown, down?: string[] }} o */
 function stubBackend({ upcoming = [], experiences = 0, groupBuys = [], rescue = [], down = [] } = {}) {
@@ -33,10 +33,13 @@ function stubBackend({ upcoming = [], experiences = 0, groupBuys = [], rescue = 
 const asked = () => global.fetch.mock.calls.map(([u]) => String(u).replace("https://api.example.test", ""));
 
 beforeEach(() => {
-  resetNavSupplyPause();
+  resetSupplyPauses();
   vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("getNavSupply (MEH-4060)", () => {
   it("empty shelves → four known «no»", async () => {
@@ -80,18 +83,34 @@ describe("getNavSupply (MEH-4060)", () => {
     expect(asked()).not.toContain("/rescue/offers");
   });
 
-  it("after a failed read the next render does not wait on the backend again", async () => {
+  it("after a failed read, that feed is not asked again for a while; the others still answer", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     stubBackend({ down: ["/group-buys"] });
     await getNavSupply();
-    stubBackend({ upcoming: [{ id: "e" }] });
-    expect(await getNavSupply()).toEqual({ events: null, experiences: null, groupBuys: null, rescue: null });
-    expect(asked()).toEqual([]);
+    stubBackend({ upcoming: [{ id: "e" }], groupBuys: [{ id: "g" }] });
+    expect(await getNavSupply()).toEqual({ events: true, experiences: false, groupBuys: null, rescue: false });
+    expect(asked()).not.toContain("/group-buys");
+    expect(asked()).toContain("/events/upcoming?limit=1");
   });
 
-  it("a render with every read answered leaves no pause behind", async () => {
-    stubBackend();
+  it("the pause ends: 31 s after the failure the feed is asked again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      stubBackend({ down: ["/group-buys"] });
+      await getNavSupply();
+      vi.advanceTimersByTime(31_000);
+      stubBackend({ groupBuys: [{ id: "g" }] });
+      expect((await getNavSupply()).groupBuys).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a failed read is logged, naming the feed", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubBackend({ down: ["/experiences/count"] });
     await getNavSupply();
-    stubBackend({ upcoming: [{ id: "e" }] });
-    expect((await getNavSupply()).events).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("/experiences/count"));
   });
 });

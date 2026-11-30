@@ -150,6 +150,34 @@ describe.each(GATES)("%s gate with a server answer (MEH-4060)", (gate) => {
   });
 });
 
+/** The hook's own session cache, as a fresh read would have left it. */
+const CACHE = {
+  events: (yes) => ["meh_events_upcoming_any", { any: yes }],
+  experiences: (yes) => ["meh_experiences_count", { count: yes ? EXPERIENCES_NAV_THRESHOLD : 0 }],
+  groupBuys: (yes) => ["meh_group_buys_any", { any: yes }],
+  rescue: (yes) => ["meh_rescue_offers_any", { any: yes }],
+};
+const seedCache = (gate, yes) => {
+  const [key, value] = CACHE[gate](yes);
+  sessionStorage.setItem(key, JSON.stringify({ ...value, at: Date.now() }));
+};
+
+describe.each(GATES)("%s: the browser's cached answer beats the server's", (gate) => {
+  it("server «yes», cache «no» → hidden on the first client frame, nothing asked", () => {
+    seedCache(gate, false);
+    render(tree(gate, { ...UNKNOWN, [gate]: true }));
+    expect(gateText()).toBe("hidden/settled");
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("server «no», cache «yes» → shown on the first client frame, nothing asked", () => {
+    seedCache(gate, true);
+    render(tree(gate, { ...UNKNOWN, [gate]: false }));
+    expect(gateText()).toBe("shown/settled");
+    expect(get).not.toHaveBeenCalled();
+  });
+});
+
 describe.each(["events", "experiences", "groupBuys"])("%s: a server «no» is settled at once", (gate) => {
   it("server HTML and first client render: hidden, no held place", () => {
     const supply = { ...UNKNOWN, [gate]: false };
@@ -209,6 +237,33 @@ describe("rescue: the bags are today's, the page can be hours old", () => {
     first.unmount();
     render(tree("rescue", no));
     expect(gateText()).not.toContain("shown");
+  });
+
+  it("pilot off, server «no» → settled in the server HTML: no place is held for a link that cannot come", () => {
+    vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
+    expect(renderToString(tree("rescue", no))).toContain("hidden/settled");
+  });
+
+  it("a server «yes» whose browser read FAILED does not pin the link either", async () => {
+    get.mockRejectedValue(new Error("down"));
+    const first = render(tree("rescue", yes));
+    await flush();
+    expect(gateText()).toBe("shown/settled");
+    first.unmount();
+    get.mockResolvedValue({ data: [] });
+    render(tree("rescue", no));
+    expect(gateText()).not.toContain("shown");
+  });
+
+  it("a cached «yes» pins the link for the visit (MEH-3125)", async () => {
+    seedCache("rescue", true);
+    const first = render(tree("rescue", no));
+    expect(gateText()).toBe("shown/settled");
+    first.unmount();
+    sessionStorage.clear();
+    get.mockResolvedValue({ data: [] });
+    render(tree("rescue", no));
+    expect(gateText()).toBe("shown/settled");
   });
 
   it("pilot off, server «yes» (a stale page from before the switch) → hidden, and nothing is asked", async () => {
