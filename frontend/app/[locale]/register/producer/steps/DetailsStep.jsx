@@ -135,9 +135,9 @@ export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfil
               </legend>
               {/* MEH-2939: checkboxes, at least one. MEH-4006: the two "at our
                   place" answers sit under one subheading, so it reads as one
-                  place with two kinds of hours (they still exclude each other)
+                  place with two kinds of hours (exclusive: EXCLUSIVE in registerProducerShared.js)
                   plus delivery, instead of three look-alike sentences. */}
-              <p className="text-sm text-fg-muted text-start" data-testid="register-fulfilment-place">
+              <p className="text-sm text-fg-muted text-start" id="fulfilment-place" data-testid="register-fulfilment-place">
                 {t("auth.register.producer.fields.fulfilment.place")}
               </p>
               {FULFILMENT_AXES.map((axis) => (
@@ -148,6 +148,7 @@ export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfil
                     name="fulfilment"
                     value={axis}
                     data-testid={`register-fulfilment-${axis}`}
+                    aria-describedby={axis === "delivery" ? undefined : "fulfilment-place"}
                     checked={fulfilmentHasAxis(fulfilment, axis)}
                     onChange={() => {
                       setStepError("");
