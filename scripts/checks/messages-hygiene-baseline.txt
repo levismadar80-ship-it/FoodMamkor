@@ -244,6 +244,7 @@ duplicate	2	משלוחים ואיסוף
 duplicate	2	משתמשת
 duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
+duplicate	2	מתוך {count} ביקורות
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
 duplicate	2	ניתוק
