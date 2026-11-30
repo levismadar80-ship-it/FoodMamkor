@@ -228,6 +228,47 @@ export function visibleGatedDietKeys(producers = [], chips = {}) {
 const CATALOG_SNAPSHOT_MAX = 100;
 
 /**
+ * One count gate, one rule, for a snapshot and for the server's counts alike.
+ * A partial catalog cannot prove "fewer than the minimum", so it shows.
+ * @param {string} key
+ * @param {number} n
+ * @param {boolean} complete
+ */
+function countGatePasses(key, n, complete) {
+  const min = FILTER_AXES[key]?.gateMin ?? DIET_CHIP_MIN;
+  if (n < min && !complete) return true;
+  return n >= min;
+}
+
+/**
+ * MEH-4063 — the count gates' input, small enough to pass from a server
+ * component to the page: how many businesses of the UNFILTERED catalog count
+ * toward each gated axis, and whether that catalog is the whole one. The
+ * server computes it from the same GET /producers the browser's snapshot
+ * reads (lib/use-catalog-snapshot.js), so both give the same chips.
+ *
+ * @param {unknown} catalog  the response of GET /producers with no params
+ * @param {number} [total]   its X-Total-Count, when the caller has it
+ * @returns {{ counts: Record<string, number>, complete: boolean } | null}
+ *          null when there is no catalog to count: the chips then wait for
+ *          the browser's snapshot, as before.
+ */
+export function gatedAxisCounts(catalog, total) {
+  if (!Array.isArray(catalog)) return null;
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const key of GATED_DIET_KEYS) {
+    const counts_toward = GATED_AXIS_PREDICATES[key];
+    if (typeof counts_toward !== "function") continue;
+    counts[key] = catalog.filter((p) => p && counts_toward(p)).length;
+  }
+  const complete = Number.isFinite(total)
+    ? catalog.length >= Number(total)
+    : catalog.length < CATALOG_SNAPSHOT_MAX;
+  return { counts, complete };
+}
+
+/**
  * MEH-2767 — THE gate. Which of `chips` a surface offers, given the unfiltered
  * catalog. Home, /producers and /map all call this, with the same kind of
  * input, so the same catalog yields the same set of chips everywhere
@@ -256,6 +297,12 @@ const CATALOG_SNAPSHOT_MAX = 100;
  *                   strands the visitor with a filter she cannot switch off.
  * @param now        Date | null — see openNowChipVisible (null through SSR
  *                   and the first client render).
+ * @param pendingCounts  MEH-4063: `gatedAxisCounts` of the same catalog, read
+ *                   by the server. While `status` is "pending" the count gates
+ *                   are decided from it, so the chips are in the server HTML
+ *                   and do not arrive after the paint. The browser's snapshot
+ *                   still has the last word once it is "ready". The open-now
+ *                   gate needs the clock and keeps waiting.
  */
 export function visibleAxisChips({
   chips,
@@ -266,6 +313,7 @@ export function visibleAxisChips({
   complete: completeArg = null,
   fallbackCatalog = null,
   fallbackComplete = false,
+  pendingCounts = null,
 }) {
   if (status === "failed") {
     if (!Array.isArray(fallbackCatalog)) return chips;
@@ -285,7 +333,10 @@ export function visibleAxisChips({
     const gate = FILTER_AXES[chip.key]?.gate;
     if (!gate) return true;
     if (chipState[chip.key]) return true;
-    if (status !== "ready") return false;
+    if (status !== "ready") {
+      if (gate !== "count" || !pendingCounts?.counts) return false;
+      return countGatePasses(chip.key, pendingCounts.counts[chip.key] ?? 0, pendingCounts.complete === true);
+    }
     if (gate === "open_now") {
       return openNowChipVisible({
         producers: list,
@@ -305,9 +356,7 @@ export function visibleAxisChips({
     // filter that may work. Pre-launch the catalog is one page, so this only
     // starts to matter at 100+ businesses (follow-up: server-side counts).
     // MEH-3824: an axis may set its own minimum (the offer switches use 1).
-    const min = FILTER_AXES[chip.key]?.gateMin ?? DIET_CHIP_MIN;
-    if (n < min && !complete) return true;
-    return n >= min;
+    return countGatePasses(chip.key, n, complete);
   });
 }
 

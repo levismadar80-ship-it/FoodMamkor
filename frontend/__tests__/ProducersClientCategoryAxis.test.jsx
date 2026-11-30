@@ -415,3 +415,37 @@ describe("/producers — a city filter has one control (MEH-2428)", () => {
     expect(within(screen.getByTestId("producers-control-line")).getAllByRole("button").length).toBeGreaterThan(0);
   });
 });
+
+// MEH-4063: both rows come from the server shell, so they are in the first
+// render and do not arrive after the paint. The reads still run afterwards.
+describe("/producers — rows from the server shell (MEH-4063)", () => {
+  it("with initialCategories the category row is in the first render, before /categories answers", () => {
+    api.get.mockImplementation((path) => {
+      if (path === "/categories") return new Promise(() => {}); // never answers
+      if (path === "/producers/count") return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: [], headers: { "x-total-count": "0" } });
+    });
+    render(<ProducersClient {...PROPS} initialCategories={CATEGORIES} />);
+    // No await: the row must not depend on any request.
+    expect(within(screen.getByTestId("chip-row-category")).getByText(MEAT)).toBeTruthy();
+    expect(api.get.mock.calls.some(([path]) => path === "/categories")).toBe(true);
+  });
+
+  it("without initialCategories the first render has no category chips (the old first frame)", () => {
+    api.get.mockImplementation((path) => {
+      if (path === "/categories") return new Promise(() => {});
+      return Promise.resolve({ data: [], headers: { "x-total-count": "0" } });
+    });
+    render(<ProducersClient {...PROPS} />);
+    expect(screen.queryByText(MEAT)).toBeNull();
+  });
+
+  it("a malformed initialCategories is ignored, not rendered", () => {
+    api.get.mockImplementation((path) => {
+      if (path === "/categories") return new Promise(() => {});
+      return Promise.resolve({ data: [], headers: { "x-total-count": "0" } });
+    });
+    render(<ProducersClient {...PROPS} initialCategories={{ detail: "boom" }} />);
+    expect(screen.queryByText(MEAT)).toBeNull();
+  });
+});

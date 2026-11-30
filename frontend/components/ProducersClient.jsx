@@ -93,6 +93,10 @@ export default function ProducersClient({
   // MEH-1864: server-computed rating-data gate. Defaults to false so any caller
   // that has not measured the catalog gets the conservative (hidden) state.
   ratingSortEnabled = false,
+  // MEH-4063: the server's /categories and its counts for the gated chips, so
+  // both rows are in the first HTML. The reads below still run and replace them.
+  initialCategories = null,
+  initialChipGate = null,
 }) {
   const t = useTranslations("producers");
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
@@ -198,7 +202,10 @@ export default function ProducersClient({
   const [categoryFilter, setCategoryFilter] = useState(
     () => searchParams.getAll("category"),
   );
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState(() => {
+    const parsed = CategoriesResponseSchema.safeParse(initialCategories);
+    return parsed.success ? parsed.data : [];
+  });
 
   // MEH-820: free-text search box driving the existing q filter.
   const [searchInput, setSearchInput] = useState(() => searchQ);
@@ -832,6 +839,7 @@ export default function ProducersClient({
     fallbackComplete: !hasMore,
     chipState: chips,
     now: openNowClock,
+    pendingCounts: initialChipGate,
   });
   // MEH-1862: the row and the sheet split what used to be one array.
   //

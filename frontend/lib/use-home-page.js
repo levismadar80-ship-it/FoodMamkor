@@ -125,9 +125,9 @@ function normalizeDays(values) {
  * when it is null (backend blip, or any caller that does not pass it) every
  * path below behaves exactly as it did before this change.
  *
- * @param {{initialProducers?: object[]|null, initialCategories?: object[]|null}} [initialData]
+ * @param {{initialProducers?: object[]|null, initialCategories?: object[]|null, initialStats?: object|null}} [initialData]
  */
-export function useHomePage({ initialProducers = null, initialCategories = null } = {}) {
+export function useHomePage({ initialProducers = null, initialCategories = null, initialStats = null } = {}) {
   const { user } = useAuth();
   // MEH-1288: real navigation to a random producer page (a page change, unlike
   // the MEH-1293 same-URL History-API mirroring below — push is correct here).
@@ -166,7 +166,12 @@ export function useHomePage({ initialProducers = null, initialCategories = null 
   // error so derived selectors stay safe). Three render states downstream:
   // skeleton (statsLoaded=false), counter (loaded + count >= threshold),
   // fallback/hidden (loaded + below threshold).
-  const [stats, setStats] = useState(() => (typeof window === "undefined" ? null : statsMemo));
+  // MEH-4063: when the server shell read /stats, that answer is the first
+  // render on both sides (so the markup agrees) and the skeleton never shows.
+  // The request below still runs and replaces it.
+  const [stats, setStats] = useState(
+    () => initialStats ?? (typeof window === "undefined" ? null : statsMemo),
+  );
   // MEH-1832: with a server-supplied feed there is nothing in flight, so the
   // grid must NOT open on the skeleton — otherwise the server HTML contains
   // skeletons where the cards should be and the whole SSR win is invisible.
