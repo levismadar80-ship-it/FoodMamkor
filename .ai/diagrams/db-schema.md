@@ -183,7 +183,7 @@ erDiagram
         boolean contains_alcohol "MEH-3218: default false"
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
-        smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..7"
+        smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
     }
 
     producer_order_settings {
@@ -257,8 +257,16 @@ erDiagram
         int proposed_total_agorot
         text proposal_note
         uuid repeat_id FK "MEH-3933: nullable, SET NULL; the weekly repeat it came from"
+        string owner_note "MEH-4038: nullable, the business's private note; never in a buyer view"
         timestamp created_at
         timestamp updated_at
+    }
+
+    product_restock_requests {
+        uuid id PK
+        uuid user_id FK "CASCADE"
+        uuid product_id FK "CASCADE; UNIQUE (user_id, product_id)"
+        timestamp created_at "deleted when its one email goes out"
     }
 
     product_order_repeats {
@@ -278,6 +286,14 @@ erDiagram
         string stopped_by "customer|business|system, nullable"
         timestamp stopped_at
         timestamp created_at
+    }
+
+    producer_customer_notes {
+        uuid id PK
+        uuid producer_id FK "CASCADE"
+        string phone "= product_orders.customer_phone; UNIQUE with producer_id"
+        string note "MEH-4038: the business's private note on a customer"
+        timestamp updated_at
     }
 
     product_order_phone_codes {
@@ -823,6 +839,9 @@ erDiagram
     product_orders ||--o{ product_order_events : "status log"
     product_order_repeats |o--o{ product_orders : "weekly orders made from it (MEH-3933)"
     producers ||--o{ product_order_repeats : "CASCADE"
+    products ||--o{ product_restock_requests : "«לעדכן אותי», CASCADE (MEH-4000 follow-up)"
+    users ||--o{ product_restock_requests : "CASCADE"
+    producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"

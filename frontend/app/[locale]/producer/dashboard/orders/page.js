@@ -43,6 +43,7 @@ import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
+import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import api from "@/lib/api";
 import useOrdersLive from "@/lib/use-orders-live";
@@ -210,6 +211,8 @@ export default function OrdersPage() {
           {!setUp && setupCards}
           {/* MEH-3561: who ordered and who came back, with a CSV download. */}
           <OrderCustomersCard />
+          {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}
+          <OrderCustomerMessagesCard />
           {setUp && setupCards}
         </>
       )}

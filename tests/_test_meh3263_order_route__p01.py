@@ -80,6 +80,7 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         client.get("/producers/me/product-orders", headers=shop.headers),
         # MEH-3561
         client.get("/producers/me/product-orders/customers", headers=shop.headers),
+        client.get("/producers/me/product-orders/customer-messages", headers=shop.headers),  # MEH-4034
         client.post(f"{act}/confirm", json={}, headers=shop.headers),
         client.post(f"{act}/decline", json={}, headers=shop.headers),
         client.post(f"{act}/ready", json={}, headers=shop.headers),
@@ -87,6 +88,9 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         client.post(f"{act}/handed", json={}, headers=shop.headers),
         client.post(f"{act}/no-show", headers=shop.headers),
         client.post(f"{act}/repeat/stop", headers=shop.headers),  # MEH-3933
+        client.get(f"{act}/history", headers=shop.headers),  # MEH-4033
+        # MEH-3962
+        client.post(f"{act}/paid", json={"paid": True}, headers=shop.headers),
         client.post(
             f"{act}/propose-change",
             json={"total_agorot": 100, "note": "חסר במלאי"},
@@ -546,7 +550,7 @@ def test_the_delivery_fee(facts, city, subtotal, expected):
             _facts(has_area=True, area_min_order=100),
             "נשר",
             9999,
-            delivery.AREA_MINIMUM_DETAIL,
+            delivery.minimum_detail(100, 9999),
         ),
     ],
 )
