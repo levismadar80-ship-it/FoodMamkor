@@ -188,6 +188,40 @@ describe("nationwide zones, clearer (MEH-4056)", () => {
     expect(zones[0].name).toBe("הצפון שלי");
   });
 
+  it("a city taken by another zone leaves the first zone's auto-name too", () => {
+    const blank = { name: "", cities: [], days: [], min: "", fee: "", free: "", dmin: "", dmax: "", cutDay: "", cutTime: "" };
+    const suggest = (c) => suggestZoneName(c, fmt);
+    let zones = pickCities([{ ...blank, key: "a" }, { ...blank, key: "b" }], 0, ["קיסריה", "חיפה"], suggest);
+    expect(zones[0].name).toBe("קיסריה וחיפה");
+    zones = pickCities(zones, 1, ["קיסריה"], suggest);
+    expect(zones.map((z) => z.name)).toEqual(["חיפה", "קיסריה"]);
+  });
+
+  it("a long pair is never cut inside a city name", () => {
+    const long = "קריית ביאליק הצפונית והמערבית";
+    const name = suggestZoneName([long, "זכרון יעקב"], fmt);
+    expect(name).toBe(`${long} ועוד 1`);
+    expect(name.length).toBeLessThanOrEqual(40);
+  });
+
+  it("1 zone × nationwide: the zone and no empty line", () => {
+    renderCard(nationwide);
+    expect(screen.getByTestId("delivery-zone-0")).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-zones-empty")).toBeNull();
+  });
+
+  it("through the card: an unnamed zone saves with the name of its ticked cities, no autoName in the body", async () => {
+    renderCard({ ...base, delivery_zones: [] });
+    fireEvent.click(screen.getByTestId("delivery-zone-add"));
+    fireEvent.click(screen.getByTestId("delivery-zone-0-city-חיפה"));
+    expect(screen.getByTestId("delivery-zone-0-name").value).toBe("חיפה");
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(sent().delivery_zones).toHaveLength(1);
+    expect(sent().delivery_zones[0].name).toBe("חיפה");
+    expect(sent().delivery_zones[0]).not.toHaveProperty("autoName");
+  });
+
   it("a new nationwide zone shows the area example as its name placeholder", async () => {
     renderCard({ ...nationwide, delivery_zones: [] });
     fireEvent.click(screen.getByTestId("delivery-zone-add"));

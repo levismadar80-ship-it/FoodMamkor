@@ -49,8 +49,13 @@ const ZONE_NAME_MAX = 40;
  */
 export function suggestZoneName(cities, fmt) {
   const [a, b] = cities;
-  const name = !a ? "" : !b ? a : cities.length === 2 ? fmt("two", { a, b }) : fmt("more", { a, n: cities.length - 1 });
-  return name.slice(0, ZONE_NAME_MAX);
+  if (!a) return "";
+  if (!b) return a.slice(0, ZONE_NAME_MAX);
+  const two = cities.length === 2 ? fmt("two", { a, b }) : "";
+  if (two && two.length <= ZONE_NAME_MAX) return two;
+  // Too long for both names: never cut a city in half (the review, MEH-4056).
+  const more = fmt("more", { a, n: cities.length - 1 });
+  return more.length <= ZONE_NAME_MAX ? more : a.slice(0, ZONE_NAME_MAX);
 }
 
 /**
@@ -60,11 +65,14 @@ export function suggestZoneName(cities, fmt) {
  * @param {(cities: string[]) => string} suggest
  */
 export function pickCities(zones, i, picked, suggest) {
-  const next = withCities(zones, i, picked);
-  const z = next[i];
-  if (z.name.trim() !== "" && z.name !== z.autoName) return next;
-  const autoName = suggest(picked);
-  return next.map((zone, j) => (j === i ? { ...zone, name: autoName, autoName } : zone));
+  // Every zone whose name came from here follows its cities: picking a city
+  // for zone i also takes it out of another zone, whose name must not keep it.
+  return withCities(zones, i, picked).map((zone, j) => {
+    const auto = zone.name.trim() === "" ? j === i : zone.name === zone.autoName;
+    if (!auto) return zone;
+    const autoName = suggest(zone.cities);
+    return { ...zone, name: autoName, autoName };
+  });
 }
 
 /** @param {any[] | null | undefined} zones @returns {ZoneForm[]} */
