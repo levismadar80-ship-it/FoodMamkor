@@ -156,8 +156,9 @@ inventory.
 7. **Cloudinary credits.** Past the plan's allowance the account is disabled
    and every image returns 401.
    **Google Places, the rating on a business page.** Each view is one billed
-   call. A daily cap of 30 (MEH-4061, `routers/google_rating.py`) keeps it in
+   call. A daily cap of 25 (MEH-4061, `routers/google_rating.py`) keeps it in
    the free tier: past it the rating does not show until the next Israel day.
+   Anyone reloading a page can spend the day's 25; that is accepted.
 8. **One backend process.** The scheduler, the rate limiter and the API share
    it. A second replica would double every scheduled email and split the rate
    limits, and the Google rating's daily cap counter; scaling out needs them

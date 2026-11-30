@@ -11,6 +11,10 @@ Google is never actually called: _fetch_place_details is monkeypatched so the
 suite is deterministic and offline (mirrors test_api.py's Anthropic mocks).
 """
 
+from datetime import date
+
+import pytest
+
 from conftest import auth_header, make_producer, make_user
 
 from app.models import Producer
@@ -326,11 +330,6 @@ def test_candidates_release_connection_before_google_call(client, db, monkeypatc
 # ---------------------------------------------------------------------------
 # MEH-4061 — daily cap on billed Place Details calls (stay in the free tier).
 # ---------------------------------------------------------------------------
-
-from datetime import date  # noqa: E402
-
-import pytest  # noqa: E402
-
 
 @pytest.fixture
 def capped(monkeypatch):

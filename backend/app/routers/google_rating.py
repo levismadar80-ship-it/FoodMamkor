@@ -23,7 +23,7 @@ History:  MEH-1490 (creation) — external trust signal, live-fetch only.
           MEH-2886 chunk 3 — both GET routes close the session before calling
           Google, so a slow Places API does not hold a DB pool connection.
           MEH-4061 — daily cap on the billed Place Details call
-          (GOOGLE_DAILY_CALL_CAP per Israel day), so the page stays inside
+          (GOOGLE_DAILY_CALL_CAP = 25 per Israel day), so the page stays inside
           Google's 1,000 free Enterprise calls a month (Sapir 30/11: no spend).
 """
 
@@ -77,12 +77,17 @@ MAX_CANDIDATES = 3
 # MEH-4061: Place Details (Enterprise) is free for 1,000 calls a month, then
 # billed, and the rating may not be cached (ToS above) — every page view is a
 # call. Past the cap the route answers 204 until the next Israel day, so the
-# line simply does not render. 30 × 31 = 930 < 1,000. A constant, not an env
+# line simply does not render. 25 × 31 = 775 < 1,000. A constant, not an env
 # var. The counter lives in process memory: production runs one replica with
-# one uvicorn process (docs/SYSTEM_MAP.md), and a restart resets it, which
-# costs at most one extra day's cap per production deploy.
+# one uvicorn process (docs/SYSTEM_MAP.md), and any restart (deploy, crash)
+# resets it to 0; the 225-call margin absorbs about 9 restarts on busy days
+# in a month. Anyone can spend the day's calls by reloading a business page
+# (60/min per IP); the rating then disappears until midnight. Accepted: the
+# cap protects the budget, and the failure is the same quiet 204.
+# Sibling: services/ai_budget.py counts per Israel day in the limiter's store,
+# but fails open on a store error, which a no-spend budget must not do.
 # Admin Text Search is a separate SKU, rare, and is not counted here.
-GOOGLE_DAILY_CALL_CAP = 30
+GOOGLE_DAILY_CALL_CAP = 25
 _cap_lock = threading.Lock()
 _cap_day: date | None = None
 _cap_used = 0
