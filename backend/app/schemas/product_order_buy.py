@@ -281,7 +281,9 @@ class BusinessCustomersOut(BaseModel):
 class CustomerMessageOut(BaseModel):
     """«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034)."""
 
-    kind: Literal["confirmed", "day_before", "change_proposed", "closed", "review_request"]
+    kind: Literal[
+        "confirmed", "day_before", "change_proposed", "closed", "review_request"
+    ]
     channel: Literal["whatsapp", "email"]
     text: str
 
