@@ -165,6 +165,10 @@ def read_draft_preview(
     # 2048 mirrors ProducerClaimRequest.token: far above a real token, and it
     # stops a huge path segment from reaching the decoder.
     # MEH-3896: a short code or, for a link sent before it, the old JWT.
+    # The app stopped minting the JWT when MEH-3896 reached production
+    # (27/11/2026) and it lives 14 days, so the fallback is dead code after
+    # 11/12. LEGACY(2026-12-14, MEH-4072): drop decode_draft_preview_token
+    # here and in services/draft_preview.py, with tests/_draft_preview_tokens.py.
     producer_id = (
         link_producer_id(db, token, "draft_preview", decode_draft_preview_token)
         if len(token) <= 2048
