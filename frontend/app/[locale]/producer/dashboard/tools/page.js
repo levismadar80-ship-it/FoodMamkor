@@ -28,8 +28,9 @@
  *           page is share/page.js); MEH-3785 (the «הטבה» tile in «להציע
  *           ללקוחות», its page moved out of עריכה); MEH-3787 (the «שיתוף»
  *           tile got its own group, «להביא לקוחות»); MEH-3526 (the «צוות
- *           להזמנות» card, StaffCard); 29/11/2026 (the «מדריכים» group,
- *           OwnerGuidesCard).
+ *           להזמנות» card, StaffCard); MEH-4031 (recipes moved into «להביא
+ *           לקוחות» and the one-tile «תוכן» group is gone); 29/11/2026 (the
+ *           «מדריכים» group, OwnerGuidesCard, after the grid).
  *
  * Auth: producer-role guard via useAuth() — kept per-page until Phase 2.
  * RTL: logical properties only — see .claude/rules/rtl.md.
@@ -234,29 +235,25 @@ export default function ProducerDashboardToolsPage() {
         )}
         {/* MEH-3787: «שיתוף» is how a business brings customers in, not
             content, so it gets a group of its own (Sapir 24/11), as Shopify
-            keeps Marketing apart from Content. The gate is the tile's: with
-            no tile there is no heading. */}
-        {approved && profile && profile.kind !== "organizer" && (
-          <section data-testid="tools-group-reach" className="mt-8">
-            <h2 className={H2}>{t("quick_links.groups.reach_heading")}</h2>
-            <div className={GRID}>
-              {/* MEH-3749: the QR card and «ערכת שיתוף» moved to a page of
-                  their own (Sapir 23/11); this tile is its one entry. The line
-                  is two existing tool names, so no new copy. */}
+            keeps Marketing apart from Content. MEH-4031: recipes bring
+            customers in too, and a «תוכן» group with one tile was a heading
+            over a single card (Smadar 29/11), so recipes moved here and the
+            group shows to every business; the share tile keeps its gate. */}
+        <section data-testid="tools-group-reach" className="mt-8">
+          <h2 className={H2}>{t("quick_links.groups.reach_heading")}</h2>
+          <div className={GRID}>
+            {approved && profile && profile.kind !== "organizer" && (
+              /* MEH-3749: the QR card and «ערכת שיתוף» moved to a page of
+                 their own (Sapir 23/11); this tile is its one entry. The line
+                 is two existing tool names, so no new copy. */
               <Link href="/producer/dashboard/share" data-testid="tools-share-tile" className={CARD}>
                 <ShareNetwork size={24} className="text-primary mb-2" aria-hidden="true" />
                 <p className="font-headline-md text-lg font-bold mb-1">{tShare("quiet_label")}</p>
                 <p className="text-sm text-fg-muted">{`${tFeat("qr_code.tile_title")} · ${tFeat("share_cards.tile_title")}`}</p>
               </Link>
-            </div>
-          </section>
-        )}
-        {/* MEH-590: producer recipes. MEH-3723: «הפרופיל בגוגל» moved to the
-            edit tab's hub (GoogleProfileHubTile), next to the business details
-            it checks. */}
-        <section data-testid="tools-group-content" className="mt-8">
-          <h2 className={H2}>{t("quick_links.groups.content_heading")}</h2>
-          <div className={GRID}>
+            )}
+            {/* MEH-590: producer recipes. MEH-3723: «הפרופיל בגוגל» moved to
+                the edit tab's hub (GoogleProfileHubTile). */}
             <Link href="/producer/dashboard/recipes" className={CARD}>
               <CookingPot size={24} className="text-primary mb-2" aria-hidden="true" />
               <p className="font-headline-md text-lg font-bold mb-1">{t("quick_links.recipes.title")}<NewToolPill href="/producer/dashboard/recipes" /></p>

@@ -82,40 +82,43 @@ beforeEach(() => {
 describe("«כלים» grouped by task (MEH-3669)", () => {
   // MEH-3749: «שיתוף» became a tile. MEH-3787: it has its own group,
   // «להביא לקוחות», between reviews and content.
-  it("shows the groups in order: offer → reviews → reach → content", async () => {
+  // MEH-4031: «תוכן» is gone; recipes moved into «להביא לקוחות».
+  it("shows the groups in order: offer → reviews → reach", async () => {
     render(<ToolsPage />);
     await screen.findByTestId("tools-grid");
     const h2 = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(h2).toEqual([`${G}.offer_heading`, `${G}.reviews_heading`, `${G}.reach_heading`, `${G}.content_heading`]);
+    expect(h2).toEqual([`${G}.offer_heading`, `${G}.reviews_heading`, `${G}.reach_heading`]);
+    expect(screen.queryByTestId("tools-group-content")).toBeNull();
   });
 
   // MEH-3787: the reach group holds only «שיתוף»; with the tile gated off
   // there is no heading left behind.
-  it("«להביא לקוחות» holds the share tile, and content holds only recipes", async () => {
+  it("«להביא לקוחות» holds the share tile and recipes (many)", async () => {
     render(<ToolsPage />);
     const reach = await screen.findByTestId("tools-group-reach");
-    expect(hrefs(reach)).toEqual(["/producer/dashboard/share"]);
-    expect(hrefs(screen.getByTestId("tools-group-content"))).toEqual(["/producer/dashboard/recipes"]);
+    expect(hrefs(reach)).toEqual(["/producer/dashboard/share", "/producer/dashboard/recipes"]);
   });
 
   // 29/11/2026: the guides card closes the tab (Sapir chose placement A).
-  it("ends with the «מדריכים» card, after the content group", async () => {
+  it("ends with the «מדריכים» card, after the tools grid", async () => {
     render(<ToolsPage />);
     const guides = await screen.findByTestId("tools-group-guides");
-    const content = screen.getByTestId("tools-group-content");
-    expect(content.compareDocumentPosition(guides) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const grid = screen.getByTestId("tools-grid");
+    expect(grid.compareDocumentPosition(guides) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(guides).getByText("dashboard.producer.guides.heading")).toBeTruthy();
     // Reading, not tools: outside the grid whose link count is the tools count
     // (dashboard-shell.spec.ts «the grid links five tools»).
-    expect(screen.getByTestId("tools-grid").contains(guides)).toBe(false);
+    expect(grid.contains(guides)).toBe(false);
   });
 
-  it("a pending business has no «להביא לקוחות» group and no heading for it", async () => {
+  // MEH-4031: recipes show to every business, so a pending one keeps the
+  // group with recipes alone (1 item) and no share tile.
+  it("a pending business: «להביא לקוחות» holds recipes only, no share tile", async () => {
     state.status = "pending";
     render(<ToolsPage />);
-    await screen.findByTestId("tools-group-content");
-    expect(screen.queryByTestId("tools-group-reach")).toBeNull();
-    expect(screen.queryByText(`${G}.reach_heading`)).toBeNull();
+    const reach = await screen.findByTestId("tools-group-reach");
+    expect(hrefs(reach)).toEqual(["/producer/dashboard/recipes"]);
+    expect(screen.queryByTestId("tools-share-tile")).toBeNull();
   });
 
   it("«אירועים» is closed by default and holds no tool link (many × closed)", async () => {
@@ -163,9 +166,7 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     const section = await screen.findByTestId("tools-group-reviews");
     expect(hrefs(section)).toEqual(["/producer/dashboard/reviews"]);
     expect(within(section).getByTestId("request-review-stub")).toBeInTheDocument();
-    // MEH-3723: the Google profile tile moved to the edit tab; recipes stay.
-    // MEH-3787: «שיתוף» left this group for «להביא לקוחות».
-    expect(hrefs(screen.getByTestId("tools-group-content"))).toEqual(["/producer/dashboard/recipes"]);
+    // MEH-3723: the Google profile tile moved to the edit tab.
     expect(screen.queryByTestId("tools-google-profile-tile")).toBeNull();
   });
 
