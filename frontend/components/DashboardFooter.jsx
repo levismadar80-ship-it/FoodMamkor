@@ -29,7 +29,8 @@ import CookieSettingsButton from "@/components/CookieSettingsButton";
  *           same tokens, same 13px/44px link treatment).
  * History:  MEH-1954 (creation).
  */
-export default function DashboardFooter() {
+/** @param {{ year?: number }} props */
+export default function DashboardFooter({ year }) {
   const t = useTranslations();
 
   return (
@@ -43,7 +44,7 @@ export default function DashboardFooter() {
             height={20}
             aria-hidden="true"
           />
-          © {currentIsraelYear()} {t("footer.copyright")}
+          © {year ?? currentIsraelYear()} {t("footer.copyright")}
         </p>
         <ul className="flex flex-wrap items-center justify-center gap-4">
           {[

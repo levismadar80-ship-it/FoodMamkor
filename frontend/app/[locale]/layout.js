@@ -316,7 +316,7 @@ export default async function LocaleLayout({ children, params }) {
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
                 <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen focus:outline-none"><VerifyBanner />{children}</main>
-                <FooterSlot />
+                <FooterSlot year={israelYearOf(await renderTimeIso())} />
                 <BottomNav />
                 <Toaster />
                 <CookieBanner />
@@ -341,6 +341,11 @@ export default async function LocaleLayout({ children, params }) {
 
 // SPIKE (MEH-3987): the render time is cached with the shell instead of read
 // as synchronous IO during prerender.
+/** @param {string} iso */
+function israelYearOf(iso) {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", year: "numeric" }).format(new Date(iso)));
+}
+
 async function renderTimeIso() {
   "use cache";
   cacheLife("hours");

@@ -37,33 +37,39 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
+// MEH-3987: with cacheComponents the document shell must not wait for request
+// data. The shell is static (Hebrew, the default locale); the locale of the
+// path is read inside <Suspense> and set on a wrapper, so /en/... still reads
+// left to right. The content streams in the same response.
 export default function GlobalNotFound() {
   return (
-    <Suspense fallback={null}>
-      <GlobalNotFoundDocument />
-    </Suspense>
+    <html lang="he" dir="rtl" className={FONT_VARIABLES}>
+      <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
+        <Suspense fallback={null}>
+          <GlobalNotFoundContent />
+        </Suspense>
+      </body>
+    </html>
   );
 }
 
-async function GlobalNotFoundDocument() {
+async function GlobalNotFoundContent() {
   const locale = await getLocale();
   const messages = await getMessages({ locale });
   const dir = locale === "he" ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} className={FONT_VARIABLES}>
-      <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <AuthProvider>
-              <Header />
-              <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-                <NotFound />
-              </main>
-              <FooterSlot />
-              <BottomNav />
-          </AuthProvider>
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <div lang={locale} dir={dir} className="contents">
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <AuthProvider>
+          <Header />
+          <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+            <NotFound />
+          </main>
+          <FooterSlot />
+          <BottomNav />
+        </AuthProvider>
+      </NextIntlClientProvider>
+    </div>
   );
 }

@@ -21,17 +21,18 @@ import DashboardFooter from "@/components/DashboardFooter";
  * measured in the MEH-999 audit). Every other route keeps the full
  * consumer <Footer />.
  */
-export default function FooterSlot() {
+/** @param {{ year?: number }} props */
+export default function FooterSlot({ year }) {
   const pathname = usePathname();
   if (pathname === "/map" || pathname?.startsWith("/map/")) return null;
   if (pathname === "/producer/dashboard" || pathname?.startsWith("/producer/dashboard/")) {
-    return <DashboardFooter />;
+    return <DashboardFooter year={year} />;
   }
   // MEH-2359: /admin is a management tool too — same slim footer, same reason
   // as the producer dashboard above (the consumer footer is public navigation
   // + newsletter signup under an approvals queue).
   if (pathname === "/admin" || pathname?.startsWith("/admin/")) {
-    return <DashboardFooter />;
+    return <DashboardFooter year={year} />;
   }
-  return <Footer />;
+  return <Footer year={year} />;
 }
