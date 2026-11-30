@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 
 /**
  * MEH-4037 — «מה תרצו לעשות?» on the dashboard home: one local search over the
@@ -179,6 +180,34 @@ describe("«עריכה» cards in the search (MEH-4055)", () => {
       expect(typeof get(titleKey), titleKey).toBe("string");
       expect(he.dashboard.producer.search.card_words[anchor], anchor).toBeTruthy();
     }
+  });
+
+  // Written out by hand, not read from EDIT_CARDS: a card pointed at the wrong
+  // anchor (hours → #delivery) passes every check that derives from the list.
+  it("each word opens the card it names", () => {
+    show();
+    const cases = [
+      ["שעות פתיחה", "hours"],
+      ["תמונות", "images"],
+      ["מחירים", "pricing"],
+      ["כשרות", "license"],
+      ["שם העסק", "business-name"],
+    ];
+    for (const [q, anchor] of cases) {
+      type(q);
+      expect(hrefs(), q).toContain(`/producer/dashboard/edit#${anchor}`);
+    }
+  });
+
+  it("in English too: «delivery» finds the delivery card by its English title", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <DashboardSearch canAsk />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "free delivery" } });
+    const hit = results().find((r) => r.getAttribute("href") === "/producer/dashboard/edit#delivery");
+    expect(hit?.textContent).toBe(en.dashboard.producer.delivery.heading);
   });
 
   it("every card is found by its own title", () => {
