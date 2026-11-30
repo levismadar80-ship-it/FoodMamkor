@@ -2029,7 +2029,17 @@
       },
       "new": {
         "title": "Add new business",
-        "subtitle": "The business will be saved immediately as approved (status=approved) and appear on the site."
+        "subtitle": "The business will be saved immediately as approved (status=approved) and appear on the site.",
+        "import": {
+          "banner": "Details were filled from {source} and will be saved as a draft. Check every field before «Create».",
+          "source_instagram": "Instagram",
+          "source_google_maps": "Google Maps",
+          "notes_header": "Created with the «Add to Mehamakor» extension from {source}",
+          "notes_source": "Source",
+          "notes_address": "Address on the page",
+          "notes_category": "Google category",
+          "notes_photos": "Posts to pick photos from (only after the business agrees)"
+        }
       },
       "edit": {
         "title": "Edit: {name}",

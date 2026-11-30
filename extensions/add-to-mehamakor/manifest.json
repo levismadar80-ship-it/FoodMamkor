@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "הוסף למהמקור",
+  "description": "קורא את פרטי בית העסק מהפרופיל באינסטגרם או מגוגל מפות, ופותח טיוטה מוכנה באדמין של מהמקור.",
+  "version": "1.0.0",
+  "permissions": ["storage"],
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.instagram.com/*",
+        "https://www.google.com/maps/*",
+        "https://www.google.co.il/maps/*"
+      ],
+      "js": ["reader.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
