@@ -1238,6 +1238,26 @@
         "title": "AdminProductPriceIn",
         "type": "object"
       },
+      "AdminReviewInviteLinkOut": {
+        "description": "MEH-4026: POST /admin/producers/{id}/review-link — the same URL the\nowner gets, plus the date it stops working (the admin panel shows it).\nIts own shape: ReviewInviteLinkOut is the owner route's contract.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "AdminReviewInviteLinkOut",
+        "type": "object"
+      },
       "AdminReviewOut": {
         "properties": {
           "ai_moderation_status": {
@@ -30277,6 +30297,55 @@
         "summary": "Save Review Checks",
         "tags": [
           "admin-checklist"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/review-link": {
+      "post": {
+        "description": "The business's 30-day review-invite URL, for an approved business only\n(the page the link opens is live only then — same rule as the owner's\nroute). A fresh call re-mints; earlier links keep working until expiry.",
+        "operationId": "create_admin_review_link_admin_producers__producer_id__review_link_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReviewInviteLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Admin Review Link",
+        "tags": [
+          "admin"
         ]
       }
     },

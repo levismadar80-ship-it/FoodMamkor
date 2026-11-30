@@ -1486,6 +1486,7 @@ For a business that has not registered: an admin builds its page as an ownerless
 The public page is `frontend/app/[locale]/draft-preview/[token]/` (noindex, `referrer: no-referrer`, `force-dynamic`). It renders the regular business page under `PreviewModeProvider` with a banner that says the page is not on the site yet. `middleware.js` lists `/draft-preview/:path*` because the token has dots.
 
 ```
+POST   /admin/producers/{id}/review-link           admin  — MEH-4026: the business's "request a review" URL, the same one GET /producers/me/review-link gives the owner (services/review_invite.py) → {url, expires_at}. Approved only (else 409 «קישור לבקשת ביקורת זמין רק לעסק מאושר»), 404 if missing, 30/hour, no DB write; logs ids only.
 POST   /admin/producers/{id}/preview-link          admin  — 30/hour. Ownerless draft only (409 «אפשר רק לטיוטה שעוד אין לה בעלים»), 404 if missing.
                                                      → {url: {frontend_url}/v/<code>, expires_at}. MEH-3896: a 12-character random code, a share_links row
                                                      (scope "draft_preview", 14 days, sha256 stored). The old /draft-preview/<HS256 JWT scope:"producer_draft_preview">
