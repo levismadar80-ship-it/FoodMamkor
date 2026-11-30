@@ -14,6 +14,7 @@
 * `frontend/app/[locale]/recommend/` — המלצה על בית עסק מצד הקהל.
 
 **קבצים מרכזיים**
+* `frontend/app/[locale]/register/producer/steps/DetailsStep.jsx` · `frontend/app/[locale]/register/producer/registerProducerShared.js` — «איך הלקוחות מקבלים מכם?» בשלב 2 (MEH-4006): תיבה «קנייה או איסוף אצלכם», ורק כשהיא מסומנת «מתי אפשר להגיע?» עם «בשעות קבועות» / «בתיאום מראש» (`frontend/components/ui/PillChoice.jsx`), ותיבת משלוחים נפרדת. הטסטים `frontend/__tests__/RegisterDeliveryAxis.test.jsx` · `frontend/e2e/flows/38-register-delivery-axis.spec.ts`.
 * `frontend/lib/wizard-step-numbers.js` — המספור בטופס הרב-שלבי: מספר של שלב הוא מיקומו הנראה, לא ערך ה-enum שלו.
 * `backend/app/routers/auth_register_producer.py` — הרשמה עצמית של בית עסק, בסיסמה וב-Google/Apple (MEH-3293).
 * `backend/app/services/business_identity.py` · `backend/app/routers/producer_identity_check.py` · `frontend/components/RegisterIdentityCheck.jsx` — «נראה שכבר יש עמוד לעסק הזה» (MEH-3884): בדיקה אחת לפי טלפון, מייל, אינסטגרם, אתר ופייסבוק מול כל העסקים, בכל סטטוס, עם בעלים ובלי. בטופס ההרשמה מתחת לכפתור «הבא» (MEH-3918: לא מתחת לשדה הטלפון, כי התשובה מגיעה באיחור ודחפה את השדות שמתחת): אזהרה עם המייל של החשבון, מוסתר בחלקו; אפשר להמשיך (ספיר 26/11). בהרשמה ובשליחה לבדיקה האדמין מקבלת מייל על כל זוג חשוד. הבדיקה בטופס לא קוראת מייל מהבקשה (MEH-328), רק את החשבון של מי שמחוברת.

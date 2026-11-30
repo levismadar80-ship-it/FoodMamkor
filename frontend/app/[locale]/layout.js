@@ -34,6 +34,8 @@ import {
 } from "@/lib/i18n-seo";
 import { COLOR } from "@/lib/color-tokens";
 import { RENDER_TIME_META } from "@/lib/render-time";
+import { getNavSupply } from "@/lib/listing-supply";
+import { NavSupplyProvider } from "@/lib/nav-supply-context";
 
 // MEH-1831 / MEH-2029: the four brand typefaces are self-hosted from .woff2
 // files committed in this repo, and the build makes no network request for
@@ -234,6 +236,13 @@ export default async function LocaleLayout({ children, params }) {
   // layout's own generateMetadata.alternates above provides the root-URL
   // fallback signal for any route that doesn't override (auth chrome).
   const dir = locale === "he" ? "rtl" : "ltr";
+  // MEH-4060: which conditional nav links exist («אירועים», «חוויות»,
+  // «הזדמנויות») is the same for every visitor, so it is read here and drawn
+  // into the HTML. Before, each nav asked from the browser and the link landed
+  // seconds after the page. Cached an hour, like this layout (`revalidate`).
+  // DO NOT read anything personal here (cookies, headers): every page under
+  // this layout would become dynamic.
+  const navSupply = await getNavSupply();
 
   return (
     // suppressHydrationWarning: PREHYDRATION_FLAGS_SCRIPT adds data-* flags to
@@ -287,6 +296,7 @@ export default async function LocaleLayout({ children, params }) {
             namespaces stay out of every page's payload (lib/client-messages.js). */}
         <NextIntlClientProvider messages={rootClientMessages(await getMessages())}>
           <AuthProvider>
+            <NavSupplyProvider supply={navSupply}>
               <SmoothScrollProvider>
                 {/* MEH-788: global reduced-motion off-switch for ALL
                     framer-motion (FadeInSection scroll-reveals, home hero/grid,
@@ -323,6 +333,7 @@ export default async function LocaleLayout({ children, params }) {
                 <PrehydrationInputReplay />
                 </MotionConfig>
               </SmoothScrollProvider>
+            </NavSupplyProvider>
           </AuthProvider>
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}

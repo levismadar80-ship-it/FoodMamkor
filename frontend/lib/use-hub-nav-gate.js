@@ -26,6 +26,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { z } from "zod";
 
 import api from "@/lib/api";
+import { initialGateState, settleTo, useServerNavSupply } from "@/lib/nav-supply-context";
 
 // REUSES: lib/rescue.js rescueBagsEnabled() — read inline so the footer (on
 // every page) does not pull lib/rescue.js and its generated schemas into the
@@ -119,9 +120,10 @@ function loadAny(gate) {
  * @param {"groupBuys" | "rescue"} hub
  * @returns {boolean} whether the nav should show that hub's link (Footer, the
  * hub tab row, and the Header's and BottomNav's hub link).
- * FAIL-CLOSED like the events/experiences gates: starts false (no hydration
- * flash), stays false on any error, 404 or malformed body, and ignores a
- * response that arrives after unmount. A pilot that is off asks nothing.
+ * Starts from the server's answer (MEH-4060), like the events/experiences
+ * gates. FAIL-CLOSED when there is none: starts false (no hydration flash),
+ * stays false on any error, 404 or malformed body. Ignores a response that
+ * arrives after unmount. A pilot that is off asks nothing.
  */
 export function useHubNavGate(hub) {
   return useHubNavGateState(hub).visible;
@@ -130,36 +132,50 @@ export function useHubNavGate(hub) {
 /**
  * @param {"groupBuys" | "rescue"} hub
  * @returns {{ visible: boolean, settled: boolean }}
- * MEH-3809: `settled` is true once the answer is known (cache, response, or a
- * failure, which stays hidden). The Header holds the link's place while it is
+ * MEH-3809: `settled` is true once the answer is known (the server's, the
+ * cache, a response, or a failure, which keeps the server's answer or stays
+ * hidden). The Header holds the link's place while it is
  * not, so a link arriving late does not wrap the row and push the page down.
  */
 export function useHubNavGateState(hub) {
-  const [state, setState] = useState({ visible: false, settled: false });
+  // MEH-4060: the server's answer is the first frame; the browser's own read
+  // below then confirms or corrects it (see lib/use-events-nav-gate.js).
+  // Rescue, pilot on: a server «no» is NOT taken as settled. The bags are
+  // today's and the page can be hours old, so a late «yes» is likely enough
+  // that the Header must keep holding the link's place until the browser has
+  // read (MEH-3809: an unheld late link wrapped the row, CLS 0.40 at 768px).
+  const server = useServerNavSupply(hub);
+  const [state, setState] = useState(() =>
+    initialGateState(hub === "rescue" && server === false && rescueOn() ? null : server),
+  );
 
   // MEH-3049: a LAYOUT effect, so a cached answer lands before the browser
   // paints. Every hub tab is its own route, so ListingHubTabs mounts fresh on
   // each switch; with a passive effect the first frame drew the row without
   // «סלי הפתעה» / «קבוצות רכישה» and the next one added it — the row jumped
   // on every tab change (measured on staging 13/11, CLS 0.049). The initial
-  // state stays false, so the server HTML and hydration still agree.
+  // state is the server's answer on both passes (MEH-4060), so the server
+  // HTML and hydration still agree.
   useIsomorphicLayoutEffect(() => {
     const gate = HUB_NAV_GATES[hub];
     if (!gate || !gate.enabled()) {
-      setState({ visible: false, settled: true });
+      setState(settleTo(false));
       return undefined;
     }
     let alive = true;
 
+    // Only the BROWSER's «yes» pins the link for the visit (MEH-3125). The
+    // server's may come from a page rendered before the last bag sold, and
+    // pinning it would keep offering an empty hub all visit.
     if (seenThisVisit.has(gate.cacheKey)) {
-      setState({ visible: true, settled: true });
+      setState(settleTo(true));
       return undefined;
     }
 
     const cached = readCache(gate.cacheKey, gate.ttlMs);
     if (cached !== null) {
       if (cached) seenThisVisit.add(gate.cacheKey);
-      setState({ visible: cached, settled: true });
+      setState(settleTo(cached));
       return () => {
         alive = false;
       };
@@ -167,13 +183,13 @@ export function useHubNavGateState(hub) {
 
     loadAny(gate).then((any) => {
       if (any) seenThisVisit.add(gate.cacheKey);
-      if (alive) setState({ visible: any === true, settled: true });
+      if (alive) setState(settleTo(any ?? server ?? false));
     });
 
     return () => {
       alive = false;
     };
-  }, [hub]);
+  }, [hub, server]);
 
   return state;
 }

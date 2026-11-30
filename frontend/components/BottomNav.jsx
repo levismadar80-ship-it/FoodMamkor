@@ -212,10 +212,10 @@ export default function BottomNav() {
   // MEH-2965: the same four reads the Header makes for its «מה קורה» link
   // (Header.jsx, MEH-2859). Each hook owns one endpoint, shares one request
   // with every other consumer on the page, caches the answer per session and
-  // fails closed — so while loading, or with the backend unreachable, the slot
-  // stays «אודות» rather than offering an empty hub. They start false and
-  // flip in an effect, so on a hard load the slot paints «אודות» first and
-  // swaps once the answer is read; that is the price of failing closed.
+  // starts from the answer the server rendered (MEH-4060), so on a hard load
+  // the slot is right from the first frame. Only when the server had no answer
+  // do they start false and fail closed: the slot paints «אודות» first and
+  // swaps once the browser's read lands, rather than offering an empty hub.
   const showEvents = useEventsNavGate();
   const showExperiences = useExperiencesNavGate();
   const showGroupBuys = useHubNavGate("groupBuys");
