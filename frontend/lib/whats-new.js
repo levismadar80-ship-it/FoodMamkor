@@ -38,6 +38,12 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.26 (30/11): the 30/11c train (#5572: the «הוספה למהמקור» extension
+  // import, filling the delivery card from a sentence, the Google-rating daily
+  // cap, server-side nav links, the holiday shelf) plus test fixes. Released
+  // for the extension import receiver (MEH-4049). Pending list is empty, so
+  // items: 0, like 1.5.23.
+  { version: "1.5.26", key: "v1_5_26", date: "2026-11-30", items: 0 },
   // 1.5.25 (30/11): five lines for businesses from the merge train #5556.
   // i0, i1 moved from docs/release/whats-new-pending.md (#5532 «בתיאום מראש»,
   // #5462 «שולם»); i2 the order card (#5523 history, #5540 internal notes,
