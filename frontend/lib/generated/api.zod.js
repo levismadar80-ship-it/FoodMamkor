@@ -8644,6 +8644,20 @@ export const HandOrderOverProducersMeProductOrdersOrderIdHandedPostResponse = /*
 
 
 /**
+ * «היסטוריית ההזמנה» — read when the owner opens it on the order card.
+ * @summary Get Order History
+ */
+export const GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse = /*#__PURE__*/ zod.object({
+  "events": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "actor": /*#__PURE__*/ zod.string(),
+  "actor_name": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "to_status": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('«היסטוריית ההזמנה»: one status change of one order.')))
+})
+
+
+/**
  * @summary Report No Show
  */
 export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#__PURE__*/ zod.object({
