@@ -37,6 +37,7 @@ vi.mock("next-intl", () => ({
 
 
 vi.mock("framer-motion", () => ({
+  useInView: () => true,
   // Strip animation-only props so they don't hit the DOM as attributes.
   motion: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
 }));

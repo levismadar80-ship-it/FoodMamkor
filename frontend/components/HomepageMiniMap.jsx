@@ -29,6 +29,7 @@ import { useRouter } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MapContainer, TileLayer, Marker, Tooltip, useMap } from "react-leaflet";
+import RemountWhenShown from "@/components/RemountWhenShown";
 import { ArrowRight, MapTrifold } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -258,6 +259,8 @@ export default function HomepageMiniMap() {
           ) : plottable.length === 0 ? (
             <PreviewEmpty />
           ) : (
+            // MEH-3987: a fresh map each time the home page is shown again.
+            <RemountWhenShown fallback={<PreviewSkeleton />}>
             <MapContainer
               center={ISRAEL_CENTER}
               zoom={ISRAEL_ZOOM}
@@ -307,6 +310,7 @@ export default function HomepageMiniMap() {
                 </Marker>
               ))}
             </MapContainer>
+            </RemountWhenShown>
           )}
         </div>
 

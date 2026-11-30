@@ -30,6 +30,7 @@ vi.mock("framer-motion", () => {
   );
   return {
     MotionConfig: ({ children }) => <>{children}</>,
+    useInView: () => true,
     motion: {
       div: (props) => strip(props, "div"),
       h1: (props) => strip(props, "h1"),
