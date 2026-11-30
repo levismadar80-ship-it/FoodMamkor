@@ -19,7 +19,8 @@ import { pickCity } from "./_pick-city";
  *           (arranged moved under the place box as a «when» pick).
  *
  * ── STATES ──────────────────────────────────────────────────────────────────
- *   radio : none selected (default) / one of three selected
+ *   boxes : none ticked (default) / place, delivery, or both
+ *   when  : closed until the place box is ticked (MEH-4006) / open, fixed hours picked / «בתיאום מראש» picked
  *   error : hidden (default) / shown (advance with nothing selected) / cleared
  *   body  : each option maps to its own (has_physical_location, offers_delivery)
  */
@@ -83,7 +84,8 @@ async function advanceAndSubmit(page: Page): Promise<void> {
 }
 
 // MEH-2939: checkboxes, not radios. «גם וגם» is two boxes ticked.
-// MEH-2447: a third box, «בתיאום מראש» (arranged), exclusive with onsite.
+// MEH-2447 added «בתיאום מראש» (arranged); MEH-4006 moved it under the place
+// box as the «when» pick, so the boxes are two again.
 const BOXES = ["onsite", "delivery"] as const;
 type Case = { name: string; tick: (typeof BOXES)[number][]; when: "arranged"[]; has_physical_location: boolean; offers_delivery: boolean; by_arrangement: boolean };
 const CASES: Case[] = [
