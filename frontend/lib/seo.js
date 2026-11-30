@@ -1001,7 +1001,9 @@ function experienceEnd(date, time, durationMinutes) {
  */
 export function buildExperienceJsonLd(experience, locale = "he") {
   if (!experience?.id || !experience.title) return null;
+  // MEH-4020: a by-arrangement workshop's date is a placeholder — no Event.
   const date =
+    !experience.by_arrangement &&
     typeof experience.event_date === "string" && ISO_DATE.test(experience.event_date)
       ? experience.event_date.slice(0, 10)
       : null;

@@ -25,6 +25,7 @@ import { usePreviewMode } from "@/lib/preview-mode";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductVariantsBlock from "@/components/public/ProductVariantsBlock";  // MEH-3617
+import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import {
   formatPriceRange,
   getWhatsAppHref,
@@ -665,6 +666,16 @@ export default function ProductSheet({
               picks={order?.picks}
               onChange={order?.onChange}
             />
+            {/* MEH-4000 follow-up (placement A): the wide «לעדכן אותי» for a
+                product the owner marked out. */}
+            {order?.orderable && !order.orderable.in_stock && (
+              <RestockControl
+                producerId={producer?.id}
+                productId={order.orderable.id}
+                productName={product.name}
+                wide
+              />
+            )}
           </div>
         </div>
 

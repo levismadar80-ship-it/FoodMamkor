@@ -210,6 +210,10 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   // fails and the app signs out mid-test: «שמרו שינויים» detaches before the click
   // (staging run 44834035186). 404 = on-site ordering off → the panel renders nothing.
   await page.route((u) => /\/api\/admin\/producers\/[^/]+\/order-settings\/?$/.test(u.pathname), (r) => json(r, { detail: "לא נמצא" }, 404));
+  // MEH-4022 (#5518): the edit page now mounts AdminOrdersOnBehalfPanel, which reads
+  // orders-on-behalf. Unstubbed it 401s with the fake token and signs the admin out
+  // mid-test, the same failure as above. 404 = the panel hides itself.
+  await page.route((u) => /\/api\/admin\/producers\/[^/]+\/orders-on-behalf\/?$/.test(u.pathname), (r) => json(r, { detail: "לא נמצא" }, 404));
   // The home after a save lists expiring licences (MEH-3524) — same reason.
   await page.route("**/admin/license-expiry-reminders", (r) => json(r, { window_days: 30, total: 0, rows: [] }));
   await page.route((u) => /\/api\/admin\/producers\/?$/.test(u.pathname), (r) =>

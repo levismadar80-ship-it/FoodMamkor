@@ -21,6 +21,8 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
+import { Link } from "@/i18n/navigation";
+import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -283,6 +285,16 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
           </li>
         ))}
       </ul>
+      {/* 29/11/2026: the tips end in the full guide — the tip at the point of
+          upload, the guide one tap away (Wolt / DoorDash / Airbnb pattern;
+          Sapir chose this placement). Refs MEH-3429. */}
+      <Link
+        href={PHOTO_GUIDE_PATH}
+        data-testid="images-photo-guide-link"
+        className="inline-block mt-2 text-xs font-semibold text-primary underline-offset-2 hover:underline focus-ring"
+      >
+        {t("guide_link")}
+      </Link>
 
       {images.length > 0 && (
         <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-4">

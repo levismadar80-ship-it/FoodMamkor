@@ -150,3 +150,18 @@ describe("Dashboard tools tab — where the card appears", () => {
     },
   );
 });
+
+// Owner guides (MEH-4039): the card links the reviews guide, in every fetch
+// outcome — the guide helps most when the link could not be fetched yet.
+describe("RequestReviewCard — link to the reviews guide", () => {
+  it.each([
+    ["link fetched", () => api.get.mockResolvedValue({ data: { url: LINK } })],
+    ["fetch rejected", () => api.get.mockRejectedValue({ response: { status: 403 } })],
+  ])("%s → the guide link points at the reviews guide", async (_label, arrange) => {
+    arrange();
+    renderWithIntl(<RequestReviewCard />);
+    const link = await screen.findByTestId("request-review-guide-link");
+    expect(link).toHaveAttribute("href", "/about/for-businesses/guides/asking-for-reviews");
+    expect(link).toHaveTextContent(copy.guide_link);
+  });
+});

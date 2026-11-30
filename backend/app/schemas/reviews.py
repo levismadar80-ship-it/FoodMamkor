@@ -6,6 +6,7 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
@@ -38,6 +39,15 @@ class ReviewInviteLinkOut(BaseModel):
     (public producer page + `?rt=<token>`)."""
 
     url: str
+
+
+class AdminReviewInviteLinkOut(BaseModel):
+    """MEH-4026: POST /admin/producers/{id}/review-link — the same URL the
+    owner gets, plus the date it stops working (the admin panel shows it).
+    Its own shape: ReviewInviteLinkOut is the owner route's contract."""
+
+    url: str
+    expires_at: datetime
 
 
 class ReviewReplyUpdate(BaseModel):

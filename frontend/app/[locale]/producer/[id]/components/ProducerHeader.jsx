@@ -7,6 +7,7 @@ import { MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
 import FavoriteButton from "@/components/FavoriteButton";
+import { GoogleRatingChip, useGoogleRating } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import OfferBadge from "@/components/OfferBadge";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
@@ -230,8 +231,17 @@ export default function ProducerHeader({
   // exists, and a line announcing the absence only underlined it. The
   // MEH-1411 «אין ביקורות עדיין» pill (MEH-1746 wording) is retired with it;
   // the jump bar still leads to the reviews section.
+  // MEH-4050: ONE rating at the top — the one backed by more reviews (Sapir
+  // 30/11: «ללקוחות יש הרבה יותר ביקורות מגוגל»). When Google's count is the
+  // larger, its chip sits right under the one-liner and our own rating leaves
+  // the facts line (our reviews stay in the reviews area, under the Google
+  // card); when ours is the larger, our rating leads as before and Google
+  // stays in that card. Same request as the card — useGoogleRating shares it.
+  const googleRating = useGoogleRating(producer.google_place_id ? producer.id : null);
+  const googleLeads =
+    googleRating !== null && Number(googleRating.user_rating_count) > Number(producer.reviews_count || 0);
   const facts = [];
-  if (producer.reviews_count > 0) {
+  if (producer.reviews_count > 0 && !googleLeads) {
     facts.push(
       <a
         key="rating"
@@ -362,6 +372,19 @@ export default function ProducerHeader({
         <p className={`text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`}>
           {producer.short_description}
         </p>
+      )}
+
+      {/* MEH-4050: the Google Maps rating, in its own bordered chip right under
+          the one-liner, where Airbnb / Google Maps put a rating (Sapir 30/11,
+          layout 1). Visually set apart from our content (Places policy).
+          Only while Google has more reviews than we do — see googleLeads.
+          Imageless with no one-liner, it is the header's first line, so it
+          clears the pinned desktop actions row like the one-liner does. */}
+      {googleLeads && (
+        <GoogleRatingChip
+          producerId={producer.id}
+          className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
+        />
       )}
 
       {/* Groups 3+4 — ONE facts line, the status line, then a tags row

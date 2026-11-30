@@ -23,9 +23,9 @@
  * CI could see, because each string was individually correct.
  *
  * This asserts the KEYS, not a count of matches. A count over the whole file
- * would go green the moment an unrelated guide mentions ten minutes — and three
- * of them do (`guides.business_story.body.b10`,
- * `guides.product_photography.body.b29`, `guides.customer_messages.body.b29`),
+ * would go green the moment an unrelated guide mentions ten minutes — and two
+ * of them do (`guides.business_story.body.b10`, `guides.customer_messages.body.b29`;
+ * a third, the photo guide's «5 דקות», left with the shortened guide, MEH-4039),
  * which is exactly why the ruling said to leave anything describing something
  * other than the registration form alone.
  */
@@ -80,13 +80,11 @@ describe("registration duration copy is one number (MEH-2185)", () => {
     expect(figures.size, `keys disagree: ${[...figures].join(" / ")}`).toBe(1);
   });
 
-  it("leaves the three unrelated ten-minute strings alone", () => {
+  it("leaves the unrelated ten-minute strings alone", () => {
     // The ruling's negative half. If a future sweep "tidies" these, this reds —
-    // they describe writing a description, a photo exercise and answering a
-    // message, not the registration form.
+    // they describe writing a description and answering a message, not the registration form.
     const untouched = [
       ["guides.business_story.body.b10", "10 דקות"],
-      ["guides.product_photography.body.b29", "5 דקות"],
       ["guides.customer_messages.body.b29", "10 דקות"],
     ];
     for (const [path, figure] of untouched) {

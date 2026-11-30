@@ -317,9 +317,10 @@
           "producer_name_label": "Business name",
           "city": "e.g. Zikhron Ya'akov",
           "fulfilment": {
-            "legend": "How do customers get their order?",
-            "onsite": "Buy or pick up here, at set hours",
-            "arranged": "Pickup or visit, by arrangement",
+            "legend": "How do customers get your products?",
+            "place": "Buy or pick up from you:",
+            "onsite": "At set hours",
+            "arranged": "By arrangement",
             "delivery": "Delivery",
             "required": "Tick at least one option",
             "multi_hint": "You can tick both",
@@ -848,9 +849,11 @@
       "breadcrumb_home": "Home",
       "back_to_map": "Back to map",
       "google_rating": {
-        "summary": "{name} has {count} reviews on Google Maps, averaging {rating}.",
-        "cta": "View them ‹",
-        "link_label": "View the reviews on Google Maps (opens in a new tab)"
+        "chip_count": "{count} reviews on <google></google>",
+        "card_label": "Rating on Google Maps",
+        "card_title": "Rating on <google></google>",
+        "card_count": "from {count} reviews",
+        "card_cta": "Read on <google></google> ›"
       },
       "aria": {
         "back": "Back to previous page",
@@ -1080,7 +1083,11 @@
         "after_send": "After you send it, the business confirms the order and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
         "cancel_line": "You can cancel or change until {cutoff}.",
-        "seller_line": "Seller: {name} · Business / ID no. {number}{city, select, none {} other { · {city}}}. Mehamakor is not the seller and not a party to the sale.",
+        "seller_not_a_party": "Mehamakor is not the seller and not a party to the sale.",
+        "seller_details_link": "Seller details",
+        "seller_details": "Seller: {name} · Business / ID no. {number}{city, select, none {} other { · {city}}}.",
+        "seller_details_no_number": "Seller: {name} · Business / ID no.: not entered yet{city, select, none {} other { · {city}}}.",
+        "seller_law": "Under the Consumer Protection Law, anyone selling on the site shows their name and business number before the order.",
         "send": "Send the request",
         "send_total": "Send the request · ₪{total}",
         "send_total_estimate": "Send the request · up to ₪{total}",
@@ -1089,7 +1096,6 @@
         "day_conflict": "No time suits every product in the order. «{name}»: {when}.",
         "day_conflict_remove": "Remove «{name}» from the order",
         "preview_send": "Sending is off in the preview",
-        "seller_line_no_number": "Seller: {name} · Business / ID no.: not entered yet{city, select, none {} other { · {city}}}. Mehamakor is not the seller and not a party to the sale.",
         "stock_sold_out": "“{name}” is sold out for the coming days. You can remove it and order the rest.",
         "stock_short": "No open day has enough “{name}”. You can order up to {count, plural, one {#} other {#}} for one day.",
         "day": "Which day?",
@@ -2214,6 +2220,10 @@
         "copy_failed": "Copying failed. You can select the link and copy it manually.",
         "expires": "Valid until {date}",
         "error": "Could not create the link"
+      },
+      "review_link": {
+        "title": "Review request link",
+        "intro": "The same link the business finds on its dashboard under «Ask a customer for a review». Send it to the business owners, and they send it to their customers. One link for all customers, valid for 30 days."
       },
       "consent_publish": {
         "title": "Publish with consent",
@@ -3591,7 +3601,9 @@
       "recurring_bare": "Recurring",
       "starts_from": "Starting {date}",
       "course_meeting": "Meeting {n}",
-      "course_starts": "The course starts {date}"
+      "course_starts": "The course starts {date}",
+      "by_arrangement": "Date by arrangement",
+      "usual_days": "Usually: {schedule}"
     },
     "new": {
       "crumb_current": "New experience",
@@ -3631,6 +3643,13 @@
       "field_requirements": "What to bring / prerequisites",
       "field_requirements_placeholder": "Apron, closed shoes, ability to stand for two hours…",
       "is_recurring": "Recurring experience (weekly / monthly)",
+      "when_label": "When does it happen?",
+      "when_single": "One date",
+      "when_many": "Several dates",
+      "when_by_arrangement": "By arrangement",
+      "by_arrangement_hint": "The experience shows with no date. People who want to join leave their details, you get back to them to arrange it, and when you add a date we email them.",
+      "usual_days_label": "Usually on (optional)",
+      "usual_days_placeholder": "e.g. Friday mornings",
       "recurring_placeholder": "Example: Every Friday 9:00–12:00",
       "sessions_title": "Dates",
       "sessions_hint": "Add each date separately. Every date has its own places, up to the number of participants you set.",
@@ -4873,11 +4892,11 @@
           },
           "registrations": {
             "label": "Signing up for an event or workshop:",
-            "value": "Name, phone, and email. The details go to the business only for that sign-up, and are deleted 30 days after the date."
+            "value": "Name, phone, and email. The details go to the business only for that sign-up, and are deleted 30 days after the date. For a workshop by arrangement, they are deleted 180 days after you leave them."
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, a note for the order and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. When you delete your account, the name, phone, address and note are removed from your orders."
+            "value": "Name, phone, and for delivery also address and city, a note for the order and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
           },
           "messages": {
             "label": "WhatsApp and email messages:",
@@ -5093,18 +5112,17 @@
   "guides": {
     "index": {
       "meta_title": "Guides for businesses",
-      "meta_description": "Three short guides for businesses on Mehamakor: how to write your story, how to photograph your products, and how to reply to customer messages.",
-      "og_description": "Three short guides for businesses on Mehamakor — story, photography, messages.",
+      "meta_description": "Four short guides for businesses on Mehamakor: how to write your story, how to photograph your products, how to reply to customer messages, and how to ask for reviews.",
+      "og_description": "Four short guides for businesses on Mehamakor — story, photography, messages, reviews.",
       "eyebrow": "Guides for business owners",
-      "heading": "Three guides for your first month",
-      "intro": "Joined recently? These are the three guides we send to every new business owner on Mehamakor. Short, direct, no big promises — just what works.",
-      "minutes_label": "About {minutes} min read",
+      "heading": "Four guides for your first month",
+      "intro": "Joined recently? These are the guides we recommend to every new business owner on Mehamakor. Short, direct, no big promises — just what works.",
       "cta": "Read the guide →",
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
       "card_previews": {
         "business_story": "The one field that changes everything on your profile — how to write it once, right, without it reading like an ad.",
-        "product_photography": "No professional camera, no studio. 5 principles + a 30-minute workflow enough for a full page.",
-        "customer_messages": "Response time, tone, and 5 ready-made templates. The small things that decide whether a conversation closes in an order."
+        "customer_messages": "Response time, tone, and 5 ready-made templates. The small things that decide whether a conversation closes in an order.",
+        "asking_for_reviews": "Why your first reviews matter most, when to ask, and a WhatsApp message ready to send."
       }
     },
     "article": {
@@ -5194,121 +5212,49 @@
       }
     },
     "product_photography": {
-      "title": "How to photograph your products properly",
-      "subtitle": "No professional camera. No studio. On the phone you already have.",
-      "preview": "5 principles + a 30-minute workflow. How to produce 15 quality photos for the profile using your phone.",
+      "title": "How to photograph your products with your phone",
+      "subtitle": "Six tips, twenty minutes, no equipment.",
+      "preview": "Six tips for product photos, three ideas for photos of your business, and twenty minutes with the phone you already have.",
       "body": {
-        "b0": "On your profile page on Mehamakor, **the first photo is the moment a customer decides whether to stay**. Before they read the story. Before they see the price. Before everything.",
-        "b1": "And yet — many business owners open the upload field, look at the photos on their phone, and feel they're \"not professional enough.\" They upload one photo from their Instagram from two years ago, and hope for the best.",
-        "b2": "This is the guide that explains why you don't need to shoot in a studio, and what you do need.",
-        "b4": "The first rule: you don't need a professional camera",
-        "b5": "Your phone is enough. **Completely.**",
-        "b6": "Professional shots of boutique bakeries you see on Instagram — a large share of them were shot on a phone. The difference isn't the gear. The difference is:",
+        "b0": "Two kinds of photos, two jobs",
+        "b1": {
+          "i0": "**A product photo** appears in your product list and on the order form. It's cropped to a square, so it needs one product in the middle.",
+          "i1": "**Business photos** appear at the top of your page. This is where you show yourself, your place and how you make things."
+        },
+        "b2": "Product photos: six tips",
+        "b3": {
+          "i0": "**Daylight from a window, from the side.** No flash and no direct sun. A cloudy day is great.",
+          "i1": "**One product, whole.** Keep all of it inside the frame.",
+          "i2": "**In the middle, with room around it.** The photo is cropped to a square, so leave space on every side.",
+          "i3": "**A simple background.** A wooden board, a tablecloth, a plain plate. No text, price or logo on the photo.",
+          "i4": "**The angle depends on the product.** From above for flat things, like a tray of cookies or a pizza. From the side, at about 45 degrees, for cakes, jars and bottles.",
+          "i5": "**As customers will get it.** No filters. A little brightening and cropping is fine."
+        },
+        "b4": "Phone tricks",
+        "b5": {
+          "i0": "Wipe the lens before you start.",
+          "i1": "Tap the product on the screen to focus.",
+          "i2": "Don't zoom. Move closer.",
+          "i3": "Turn on the camera grid, it helps you put the product in the middle."
+        },
+        "b6": "Business photos: three ideas",
         "b7": {
-          "i0": "Light",
-          "i1": "Patience",
-          "i2": "Selection"
+          "i0": "**You at work.** Hands in the dough, the basket in the field. People buy from people.",
+          "i1": "**The making.** The ingredients before, the oven, the jars on the shelf.",
+          "i2": "**The place.** The yard, the stall, the view from the farm."
         },
-        "b8": "This guide is about those.",
-        "b10": "The 5 principles",
-        "b11": "**1. Natural light only. No flash.**",
-        "b12": "Flash flattens the photo and turns food into plastic. A ceiling bulb creates harsh shadows from above. Direct noon sun does the same.",
-        "b13": "**What does work:**",
-        "b14": {
-          "i0": "Natural light through a window, between 9:00-11:00 a.m. or 15:00-17:00",
-          "i1": "Overcast days — actually excellent. Diffuse, soft light",
-          "i2": "Shade outside (not direct sun)"
+        "b8": "Twenty minutes, once",
+        "b9": "Pick the 5 products that matter most to you. Find a window with light from the side. Take 10 photos of each product, moving a little between shots. Then pick the sharpest photo of each.",
+        "b10": "Before you upload, check",
+        "b11": {
+          "i0": "Is the photo sharp?",
+          "i1": "Is the product whole and in the middle?",
+          "i2": "Is the light natural, without hard shadows?",
+          "i3": "No text or logo on the photo?"
         },
-        "b15": "**Simple technique:** place the product next to a window — light should fall from the side, not from above and not facing you. You'll see the side near the window is bright and the other side in light shadow — that's exactly what you want.",
-        "b17": "**2. People — not only products.**",
-        "b18": "This is the tip that works hardest, and business owners are the most embarrassed by it.",
-        "b19": "**The strongest photo on your profile is you, with the products, in your hands.** Not a professional portrait in an office. You at work. In work clothes. With flour on your hands. With fruit in a basket.",
-        "b20": "Why it works:",
-        "b21": {
-          "i0": "**People buy from people.** Seeing a face → feeling trust.",
-          "i1": "**This is what Mehamakor is.** Not a transactional platform, a place that shows who's behind every business.",
-          "i2": "**Big chains can't show the \"owner at work.\" You can.**"
-        },
-        "b22": "Examples:",
-        "b23": {
-          "i0": "A farmer holding vegetables she just picked",
-          "i1": "A baker pulling bread out of the oven",
-          "i2": "A dairy farmer next to the cows during milking",
-          "i3": "A vintner looking at grapes in the vineyard"
-        },
-        "b25": "**3. Process — not only result.**",
-        "b26": "Most business owners only photograph **the finished product**. But the customer also wants to see how it was made.",
-        "b27": "**The simple method:** think about a regular workday at your place. From start to finish. **3 moments worth a photo:**",
-        "b28": {
-          "i0": "**The preparation moment** — before the product is ready. The raw ingredients, the equipment, the first hand that touches it.",
-          "i1": "**The transformation moment** — when the raw material becomes a product. (It's different in every category — but it's always there.)",
-          "i2": "**The finishing moment** — the product is ready. A moment before it leaves the business."
-        },
-        "b29": "**A 5-minute exercise:** take a piece of paper. Write your day in your business in one line — from morning to end. Mark 3 points where there's something to see. They don't have to be pretty, they have to be real. Next time that day happens — shoot the 3 points.",
-        "b30": "**Why it works:** the customer sees what's actually happening, not only the polished end result. **Process = transparency = trust.**",
-        "b32": "**4. Environment — sense of place.**",
-        "b33": "Your place is part of the story.",
-        "b34": {
-          "i0": "A farm in the Galilee → let the Galilee show in the photos",
-          "i1": "A bakery in Tel Aviv → photograph the street from outside",
-          "i2": "A dairy in the Negev → the Negev landscape is part of your story"
-        },
-        "b35": "**Tip:** don't be afraid of \"background noise\" — an old wooden crate, a linen tablecloth, an empty bench. It's not distracting. It **gives the photo character**. The opposite of a stock photo.",
-        "b37": "**5. Don't over-filter.**",
-        "b38": "Minimal editing only:",
-        "b39": {
-          "i0": "**Do:** Gentle brightness and contrast",
-          "i1": "**Do:** Light sharpening",
-          "i2": "**Do:** Crop if needed",
-          "i3": "**Don't:** Vintage filter",
-          "i4": "**Don't:** VSCO look",
-          "i5": "**Don't:** HDR",
-          "i6": "**Don't:** Over-saturated"
-        },
-        "b40": "**The reason:** a filter changes the product's color. The customer will get the product at home and see something else. Disappointment = bad review = customer who doesn't come back.",
-        "b41": "Mehamakor isn't \"Instagram aesthetics.\" What you see in the photo is what you get.",
-        "b43": "3 angles for every product",
-        "b44": "For every main product in your catalog — shoot at least 3 photos:",
-        "b45": {
-          "i0": "**The product alone** — on a wood surface, a linen cloth, or a simple background. No over-styling. Just the product.",
-          "i1": "**The product in a hand** — your hand, a customer's hand, a hand holding the product. **Scale** (size relative to a hand) plus **human life**.",
-          "i2": "**The product in context** — on a dining table, next to a coffee cup, in the shipping packaging, in a gift box. **Real use.**"
-        },
-        "b47": "Examples — what works, what doesn't",
-        "b48": "**Do — Works:**",
-        "b49": {
-          "i0": "A baker holding warm bread, you can see the crust, natural light from the window",
-          "i1": "A farmer in the vineyard holding a cluster of grapes, with evening sky behind",
-          "i2": "A hand touching a jar of yogurt, you can see the thick texture"
-        },
-        "b50": "**Don't — Doesn't work:**",
-        "b51": {
-          "i0": "A product on a sterile white background (Amazon vibes)",
-          "i1": "An overhead flatlay that's too tidy (Pinterest vibes)",
-          "i2": "A glossy macro with dripping sauce (aggressive food styling)",
-          "i3": "Heavily filtered (Instagram filter vibes)",
-          "i4": "Industrial packaging under studio lighting (Whole Foods vibes)"
-        },
-        "b52": "Mehamakor's style: **like a photo a close friend would take when she came to visit your business, not like a brand-shot paid for by a professional photographer.**",
-        "b54": "A practical workflow — 30 minutes",
-        "b55": "If you have 30 free minutes in the morning, here's how you'll get a solid set of photos:",
-        "b56": {
-          "i0": "**Pick 5 products** from the catalog. The most important to you.",
-          "i1": "**Find a window** in your kitchen / business with nice side light.",
-          "i2": "**For each product** — shoot 20 photos. 3 angles × a few takes each.",
-          "i3": "**Come back later** and pick the 3 best for each product."
-        },
-        "b57": "That's it. 15 photos for the profile — more than 90% of the businesses on the site have.",
-        "b59": "What if I don't have good photos right now?",
-        "b60": "3 options:",
-        "b61": {
-          "i0": "**Use a placeholder until you shoot** — Mehamakor shows a small category icon instead of a missing photo. Not attractive, but not invisible.",
-          "i1": "**Schedule one short shoot** — if you have half a day free, shoot everything at once. A few hours of watching the light = many photos.",
-          "i2": "**Hire a local photographer** — sometimes worth the investment. A local photographer can give you many quality photos in half a day. Prices vary — ask for 2-3 quotes before deciding. If you're in for the year — it's a worthwhile investment."
-        },
-        "b63": "Help if you're stuck",
-        "b64": "Send us 2-3 photos you've taken. We'll look and explain which one works, which doesn't, and why. **Free, personal, but it takes us a few days — we go through every business ourselves.**",
-        "b65": "It's not a regular service — it's an option for new business owners still learning what works."
+        "b12": "Help if you're stuck",
+        "b13": "Send us 2-3 photos you've taken. We'll look and explain which one works, which doesn't, and why. **Free, personal, but it takes us a few days — we go through every business ourselves.**",
+        "b14": "It's not a regular service — it's an option for new business owners still learning what works."
       }
     },
     "customer_messages": {
@@ -5398,6 +5344,34 @@
         "b67": "Have a message you don't know how to reply to? **Send us a screenshot** (without the customer's identifying details — blur the name and phone). We'll reply with how we'd write it. **Free, personal, but it takes us a few days — we go through every business ourselves.**",
         "b68": "It's not a regular service — it's an option for new business owners still learning the rhythm."
       }
+    },
+    "asking_for_reviews": {
+      "title": "How to ask customers for reviews",
+      "subtitle": "Most happy customers don't think of writing a review. You have to ask, and ask at the right time.",
+      "preview": "Why your first reviews matter most, when to ask for a review, how to send the link on WhatsApp, and a sample message.",
+      "body": {
+        "b0": "Why it matters",
+        "b1": "A new customer who lands on your page looks for someone who has already bought. The first reviews count the most: according to Northwestern University research, a product with 5 reviews is 3.7 times as likely to be bought as one with none.",
+        "b2": "When",
+        "b3": {
+          "i0": "A day or two after the customer got her order.",
+          "i1": "After a workshop or an experience: that evening or the next day, while she still remembers.",
+          "i2": "Past customers: you can send it to them now. The link works for them too."
+        },
+        "b4": "How",
+        "b5": {
+          "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask a customer for a review» card.",
+          "i1": "Paste the link into your WhatsApp chat with the customer. The link is valid for 30 days."
+        },
+        "b6": "A sample message",
+        "b7": "Hi [name], thanks for ordering from me! If you have a minute, I'd love a few words about how it was. It really helps a small business like mine: [link]",
+        "b8": "A few rules",
+        "b9": {
+          "i0": "Send it to every customer who bought, not only to the ones sure to praise you. That keeps reviews trustworthy.",
+          "i1": "Don't offer a discount or a gift for a review, and don't ask for 5 stars.",
+          "i2": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
+        }
+      }
     }
   },
   "dashboard": {
@@ -5458,6 +5432,13 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_25": {
+            "i0": "Experiences without a fixed date: choose «By arrangement», people who want to join leave their details, and when you add a date they get an email.",
+            "i1": "On every order you can mark «Paid», see who hasn't paid yet, and send the customer a WhatsApp payment reminder in one tap.",
+            "i2": "The order card now has «Order history» with who did what and when, an «Internal note» on the order and on the customer that only you see, and «Ready-made replies» for WhatsApp.",
+            "i3": "In the orders tab, «What your customers receive» shows every message customers get from us about an order, and when.",
+            "i4": "The dashboard home has a search, «What would you like to do?», that leads to any tool. In insights, each number shows the change from the period before."
+          },
           "v1_5_24": {
             "i0": "The product form is shorter: photo, name, price and description. Everything else is under «More details».",
             "i1": "Order settings show the four you set once first. The rest is under «Advanced settings».",
@@ -5962,7 +5943,8 @@
         "saving": "Saving…",
         "saved": "Saved",
         "upload_error": "Image upload failed. Please try again.",
-        "save_error": "Save failed. Please try again."
+        "save_error": "Save failed. Please try again.",
+        "guide_link": "How to shoot with your phone: the full guide →"
       },
       "logo": {
         "label": "Logo",
@@ -6396,7 +6378,8 @@
         "body": "Send the link in your WhatsApp chat with a customer — she can leave a verified review.",
         "hint": "Send it to every customer who bought — not only to the ones sure to praise you. That keeps reviews trustworthy.",
         "cta": "Copy link",
-        "cta_copied": "Copied ✓"
+        "cta_copied": "Copied ✓",
+        "guide_link": "How and when to ask →"
       },
       "organizer_city": {
         "heading": "Your city",
@@ -6411,7 +6394,15 @@
         "label": "Period",
         "last_7d": "7 days",
         "last_30d": "30 days",
-        "total": "All time"
+        "total": "All time",
+        "compare": {
+          "up": "<num>+{percent, number}%</num> vs {span}",
+          "down": "<num>−{percent, number}%</num> vs {span}",
+          "same": "No change vs {span}",
+          "from_zero": "{span}: 0",
+          "span_last_7d": "the previous 7 days",
+          "span_last_30d": "the previous 30 days"
+        }
       },
       "coverage_cta": {
         "label": "Let people outside my delivery area contact me",
@@ -6616,7 +6607,8 @@
           "slot_minutes": "How long each pickup or delivery window lasts.",
           "lead_time_hours": "How many hours before the slot an order must be placed, so you have time to prepare.",
           "windows": "The days and hours when orders can be picked up or delivered.",
-          "product_ids": "Which products customers can order from your page."
+          "product_ids": "Which products customers can order from your page.",
+          "business_id_number": "Why is this needed? The Consumer Protection Law (section 14C) requires anyone selling at a distance to give the customer their name and business or ID number before the order, and to send them again in the confirmation. Customers see the number only if they tap «Seller details» in the order window, and in the order confirmation. It does not appear on the business page."
         },
         "preview_link": "How customers see it",
         "preview_banner": "Preview: this is how customers see the order. You can't send from here.",
@@ -6640,6 +6632,63 @@
             "order": "Order here: {url}",
             "only": "only for {days}"
           }
+        },
+        "history": {
+          "title": "Order history",
+          "created": "Order received",
+          "row": "{status} · {who} · {when}",
+          "who_customer": "Customer",
+          "who_business": "The business",
+          "who_admin": "Mehamakor team",
+          "who_system": "Automatic",
+          "empty": "No changes on this order yet",
+          "failed": "We couldn't load the history. Try again."
+        },
+        "customer_messages": {
+          "title": "What your customers receive",
+          "intro": "These are the messages customers get from us about every order. They are sent automatically, so you don't need to send them yourself.",
+          "rows": {
+            "confirmed": "When you confirm the order · WhatsApp",
+            "day_before": "The day before · WhatsApp",
+            "change_proposed": "When you propose a change · WhatsApp",
+            "closed": "When the order is declined, cancelled or not answered in time · WhatsApp",
+            "review_request": "The day after hand-over, to customers with an account · Email"
+          },
+          "failed": "We couldn't load the messages. Please try again."
+        },
+        "quick_replies": {
+          "title": "Ready-made replies",
+          "labels": {
+            "ready": "Order is ready",
+            "sold_out": "Something ran out",
+            "late": "Running a bit late",
+            "thanks": "Thanks for ordering"
+          },
+          "texts": {
+            "ready": "Hi {name}, your order is ready for pickup. See you soon.",
+            "sold_out": "Hi {name}, sorry, one of the items in your order ran out today. Can we talk for a moment and find something else instead?",
+            "late": "Hi {name}, we're running a bit late, your order will be ready in a few minutes. We'll let you know when you can come by.",
+            "thanks": "Hi {name}, thank you for your order. We'd love to see you again."
+          }
+        },
+        "owner_note": {
+          "order_title": "Internal note",
+          "order_add": "Add an internal note",
+          "order_label": "Internal note (only you see it)",
+          "customer_title": "Note about the customer",
+          "customer_add": "Add a note about the customer",
+          "customer_label": "Note about the customer (only you see it)",
+          "placeholder": "For example: nut allergy, regular customer",
+          "saved": "Note saved"
+        },
+        "paid": {
+          "mark": "Mark as paid",
+          "paid": "Paid",
+          "unpaid": "Not paid",
+          "remind": "Payment reminder on WhatsApp",
+          "filter": "Not paid ({count})",
+          "reminder_text": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can send it the way we agreed. Thank you!",
+          "reminder_text_no_total": "Hi {name}, thank you for your order. The payment for it has not reached us yet. You can send it the way we agreed. Thank you!"
         }
       },
       "weekly_summary": {
@@ -6667,6 +6716,30 @@
         "remove_aria": "Remove {email} from the team",
         "full": "The team is full. To add someone new, remove someone first.",
         "load_error": "We couldn't load the team."
+      },
+      "guides": {
+        "heading": "Guides",
+        "rows": {
+          "product_photography": "How to photograph your products",
+          "business_story": "How to write your business story",
+          "orders": "How site orders work",
+          "customer_messages": "How to reply to customer messages",
+          "asking_for_reviews": "How to ask for reviews"
+        },
+        "minutes": "About {minutes} min read"
+      },
+      "search": {
+        "label": "What would you like to do?",
+        "placeholder": "For example: group buy, hours, reviews",
+        "count": "{count, plural, =0 {No tools found} one {One tool found} other {# tools found}}",
+        "none": "We didn't find a tool like that.",
+        "ask": "Ask the assistant",
+        "tabs": {
+          "orders": "Orders: site orders, products, hand-over times and customers",
+          "edit": "Edit the page: details, photos, hours, products and contact",
+          "insights": "Insights: visits, searches, clicks and followers",
+          "tools": "All tools"
+        }
       }
     },
     "page_preview": {
@@ -8011,7 +8084,8 @@
       "attended": "Came",
       "no_show": "Didn't come",
       "attendance_error": "Couldn't save. Try again.",
-      "session_group": "{date}, {time} · {count} signed up"
+      "session_group": "{date}, {time} · {count} signed up",
+      "interested": "Waiting for a date ({count})"
     },
     "cta": {
       "signup_experience": "Sign up for the workshop",
@@ -8023,7 +8097,10 @@
       "full": "No spots left",
       "whatsapp_message": "Hi! I'd like to sign up for \"{title}\"",
       "question_message": "Hi! I have a question about \"{title}\"",
-      "waitlist_join": "Join the waitlist"
+      "waitlist_join": "Join the waitlist",
+      "interest": "I want to join",
+      "interest_note": "Your details go to the business to arrange a date, and we'll email you when one opens.",
+      "interest_message": "Hi, I saw {title} on Mehamakor and would like to arrange a date."
     },
     "signup": {
       "name": "Name",
@@ -8045,7 +8122,12 @@
       "session_placeholder": "Choose a date",
       "session_option": "{date}, {time}",
       "session_full": "{date}, {time} · Full",
-      "session_required": "Choose a date."
+      "session_required": "Choose a date.",
+      "interest_submit": "Send",
+      "party_size_optional": "How many of you? (optional)",
+      "interest_privacy": "Your details go to the business only to arrange a date, and are deleted 180 days after you leave them.",
+      "interest_success": "Got it. Your details were sent to {name} to arrange a date.",
+      "interest_success_bare": "Got it. Your details were sent to the business to arrange a date."
     },
     "cancel": {
       "title": "Cancel sign-up for \"{title}\"",
@@ -8059,7 +8141,9 @@
       "page_title": "Cancel sign-up",
       "waitlisted": "You're on the waitlist. If a spot opens up, we'll email you.",
       "confirm_waitlist": "Leave the waitlist",
-      "done_waitlist": "You've left the waitlist."
+      "done_waitlist": "You've left the waitlist.",
+      "confirm_interest": "Remove my details",
+      "done_interest": "Your details were removed. We won't email you when a date opens."
     }
   },
   "filter_axes": {
@@ -8947,5 +9031,15 @@
     "page_heading": "Where to buy",
     "page_line": "The products are sold through {stores}",
     "page_line_also": "The products are also sold through {stores}"
+  },
+  "restock": {
+    "sold_out": "Sold out for now",
+    "ask": "Notify me",
+    "ask_wide": "Notify me when it's back",
+    "waiting": "We'll email you when it's back",
+    "cancel": "Cancel",
+    "error": "We couldn't save that. Please try again.",
+    "owner_waiting": "{count, plural, one {1 update request} other {# update requests}}",
+    "owner_waiting_note": "When it's back in stock, we'll email them."
   }
 }

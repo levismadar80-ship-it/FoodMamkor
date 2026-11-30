@@ -58,10 +58,15 @@ function BusinessExperienceRow({ ex, busy, onOpen }) {
   const locale = useLocale();
   const today = useIsraelToday();
   const past = !ex.is_recurring && today && ex.event_date && ex.event_date < today;
+  const tWhen = useTranslations("experiences.new"); // MEH-4020
   return (
     <li className="py-3 flex flex-wrap items-center gap-3">
       <span className="font-medium">{ex.title}</span>
-      {ex.event_date && <span className="text-sm text-text-muted">{formatDate(ex.event_date, locale)}</span>}
+      {ex.by_arrangement ? (
+        <span className="text-sm text-text-muted">{tWhen("when_by_arrangement")}</span>
+      ) : (
+        ex.event_date && <span className="text-sm text-text-muted">{formatDate(ex.event_date, locale)}</span>
+      )}
       <Badge>{t(`status_${ex.status}`)}</Badge>
       {ex.is_active === false && <Badge>{t("badge_inactive")}</Badge>}
       {ex.is_active !== false && past && <Badge>{t("badge_past")}</Badge>}

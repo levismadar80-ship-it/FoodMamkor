@@ -17,6 +17,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
 export async function generateMetadata({ params }) {
@@ -43,11 +44,9 @@ export async function generateMetadata({ params }) {
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
 // was module-scope hex consts + inline style props.
 
-const GUIDES = [
-  { slug: "business-story", nsKey: "business_story", readMinutes: 4 },
-  { slug: "product-photography", nsKey: "product_photography", readMinutes: 5 },
-  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6 },
-];
+// 29/11/2026: the list moved to lib/owner-guides.js, shared with the
+// dashboard's «מדריכים» group. The reviews guide joined as the fourth.
+const GUIDES = BUSINESS_GUIDES;
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function GuidesIndexPage({ params }) {
@@ -55,6 +54,9 @@ export default async function GuidesIndexPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "guides" });
   const ti = await getTranslations({ locale, namespace: "guides.index" });
+  // MEH-4039: the reading-time label lives once, under the dashboard's guides
+  // card (client components can't read the server-only `guides` namespace).
+  const tm = await getTranslations({ locale, namespace: "dashboard.producer.guides" });
   return (
     // MEH-2827 (FinalGuides): no min-h-screen and a short bottom pad, so no
     // empty band is left between the last card and the site footer.
@@ -80,13 +82,13 @@ export default async function GuidesIndexPage({ params }) {
                 className="block rounded-lg border border-border bg-surface-card p-5 sm:p-6 transition focus-visible:outline-none focus-visible:ring-2"
               >
                 <p className="text-2xs sm:text-xs mb-2 text-accent">
-                  {ti("minutes_label", { minutes: g.readMinutes })}
+                  {tm("minutes", { minutes: g.readMinutes })}
                 </p>
                 <h2 className="font-headline-md mb-2 text-primary-dark text-xl font-bold">
                   {t(`${g.nsKey}.title`)}
                 </h2>
                 <p className="text-base sm:text-base leading-relaxed mb-3 text-text/90">
-                  {ti(`card_previews.${g.nsKey}`)}
+                  {t(g.cardKey)}
                 </p>
                 <span className="inline-flex items-center gap-2 text-sm text-primary font-semibold">
                   {ti("cta")}

@@ -53,6 +53,7 @@ const ROUTES = [
   "/about/for-businesses/guides/business-story",
   "/about/for-businesses/guides/customer-messages",
   "/about/for-businesses/guides/product-photography",
+  "/about/for-businesses/guides/asking-for-reviews",
   "/accessibility",
   "/privacy",
   "/terms",
