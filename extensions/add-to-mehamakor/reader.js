@@ -115,7 +115,7 @@
   // Lines of the profile header that are chrome, not the business: counts,
   // buttons, the handle itself.
   const IG_CHROME_RE =
-    /^(\d[\d,.KMkמא\s]*\s*(posts|followers|following|פוסטים|עוקבים|במעקב|פוסט|עוקב))$|^(follow|following|message|contact|email|call|directions|עקוב|עוקב|הודעה|יצירת קשר|אימייל|התקשר|הוראות הגעה|more|עוד|\.\.\. more|… עוד|see translation|הצג תרגום|followed by .*|במעקב של .*|edit profile|עריכת פרופיל|options|אפשרויות|similar accounts|חשבונות דומים|link icon|סמל קישור|\.\.\.|…|posts|followers|פוסטים|עוקבים|[\d,.]+[KMkמא]?)$/i;
+    /^(\d[\d,.KMkמא\s]*\s*(posts|followers|following|פוסטים|עוקבים|במעקב|פוסט|עוקב))$|^(follow|following|message|contact|email|call|directions|עקוב|עוקב|הודעה|יצירת קשר|אימייל|התקשר|הוראות הגעה|more|עוד|\.\.\. more|… עוד|see translation|הצג תרגום|followed by .*|במעקב של .*|edit profile|עריכת פרופיל|options|אפשרויות|similar accounts|חשבונות דומים|verified|מאומת|follows you|עוקב אחריך|עוקבת אחריך|professional account|חשבון מקצועי|link icon|סמל קישור|\.\.\.|…|posts|followers|פוסטים|עוקבים|[\d,.]+[KMkמא]?)$/i;
 
   function instagramHandle(url) {
     try {
@@ -156,6 +156,9 @@
         if (n.parentElement?.closest("a, button, [role='button'], h1, h2")) continue;
         const l = clean(n.nodeValue);
         if (!l || l === handle || l === name || IG_CHROME_RE.test(l) || /\d/.test(l)) continue;
+        // A short bio line looks the same; when the full bio is known
+        // (the meta tag), a line of it is not the category.
+        if (lines.includes(l)) continue;
         if (l.split(" ").length <= 3 && l.length <= 30) {
           external_category = l;
           break;
@@ -168,9 +171,12 @@
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         if (n.parentElement?.closest("a, button, h1, h2")) continue;
         const l = clean(n.nodeValue);
-        if (l && l !== handle && l !== name && l !== external_category && !IG_CHROME_RE.test(l) && !lines.includes(l)) lines.push(l);
+        if (l && l !== handle && l !== name && !IG_CHROME_RE.test(l) && !lines.includes(l)) lines.push(l);
       }
     }
+    // Without the meta tag a short bio line and the category line can't be
+    // told apart, so the line stays in the description too: a category shown
+    // twice costs less than a bio line lost.
     const description = lines.join("\n");
 
     const hrefs = header ? [...header.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")) : [];
@@ -184,7 +190,7 @@
         const text = [];
         const w = doc.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */);
         for (let n = w.nextNode(); n; n = w.nextNode()) text.push(n.nodeValue);
-        const m = clean(text.join(" ")).match(/(?:^|\s)((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)\s+(?:and|ועוד)\s+\d+/i);
+        const m = clean(text.join(" ")).match(/(?:^|\s)((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)\s+(?:and|ועוד)\s+\d+(?:\s+more)?$/i);
         if (m) hrefs.push(/^https?:/i.test(m[1]) ? m[1] : `https://${m[1]}`);
       }
     }
@@ -243,7 +249,7 @@
   // "Address: הרצל 5, רחובות, ישראל" / "כתובת: …" → the part after the colon.
   // A street-less place's address starts with its Plus Code («9WXP+36, גבעת
   // חיים איחוד», 30/11), which is no use to a person; the settlement stays.
-  const PLUS_CODE_RE = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\s*,?\s*/i;
+  const PLUS_CODE_RE = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\s*,?\s*/;
   const afterLabel = (s) => clean(String(s || "").replace(/^[^:]{1,20}:\s*/, ""));
 
   // The settlement is the last comma part that is not the country and not a

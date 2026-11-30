@@ -51,13 +51,18 @@
     );
     if (!btn) return null;
     btn.click();
-    for (let i = 0; i < 15 && !linksDialog(); i++) await new Promise((r) => setTimeout(r, 100));
-    return linksDialog() || null;
+    // Wait for the dialog and its links (the heading can render first).
+    for (let i = 0; i < 15 && !linksDialog()?.querySelector("a[href]"); i++) await new Promise((r) => setTimeout(r, 100));
+    // In a UI language whose title is not «Links» / «קישורים» the dialog is
+    // open but not recognised: return a marker so it is still closed.
+    return linksDialog() || "unrecognised";
   }
   function closeDialog(dlg) {
-    if (!dlg || !dlg.isConnected) return;
-    const close = dlg.querySelector('[aria-label="Close"], [aria-label="סגירה"], [aria-label="סגור"]');
-    if (close) close.closest("button, [role='button']")?.click() ?? close.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    if (!dlg) return;
+    if (dlg !== "unrecognised" && !dlg.isConnected) return;
+    const close = dlg === "unrecognised" ? null : dlg.querySelector('[aria-label="Close"], [aria-label="סגירה"], [aria-label="סגור"]');
+    const target = close && (close.closest("button, [role='button']") || close);
+    if (target) target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   }
 

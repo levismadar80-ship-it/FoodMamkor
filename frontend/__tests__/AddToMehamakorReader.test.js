@@ -350,8 +350,32 @@ describe("Instagram: the links dialog and the category line", () => {
     expect(p.category_slugs).toContain("veg");
   });
 
-  it("no category line → empty, and a bio line is never taken for one", () => {
+  it("no category line and a long bio line → empty", () => {
     const body = `<main><header><h2>x</h2><div>מתמחים בגידול פירות יער וירקות אורגניים, למרגלות הרי יהודה</div></header></main>`;
     expect(R.readInstagram(page(body), IG_URL).external_category).toBe("");
+  });
+
+  // Review of #5552 (30/11): a short bio line passes every length test.
+  it("a short bio line known from the meta tag is not taken for the category", () => {
+    const head = `<meta name="description" content='12 Followers - x (@x) on Instagram: "דבש טבעי\nמהכוורת שלנו בגליל"'>`;
+    const body = `<main><header><h2>x</h2><div>דבש טבעי</div><div>מהכוורת שלנו בגליל</div></header></main>`;
+    const p = R.readInstagram(page(body, head), IG_URL);
+    expect(p.external_category).toBe("");
+    expect(p.description).toBe("דבש טבעי\nמהכוורת שלנו בגליל");
+  });
+
+  it("without the meta tag a short line stays in the description too, never lost", () => {
+    const body = `<main><header><h2>x</h2><div>דבש טבעי</div></header></main>`;
+    expect(R.readInstagram(page(body), IG_URL).description).toBe("דבש טבעי");
+  });
+
+  it("Verified / Follows you are header chrome, not a category", () => {
+    const body = `<main><header><h2>x</h2><div>Verified</div><div>Follows you</div></header></main>`;
+    expect(R.readInstagram(page(body), IG_URL).external_category).toBe("");
+  });
+
+  it("a «Followed by user.name and 12 others» button is not read as the website", () => {
+    const body = `<main><header><h2>x</h2><div role="button"><span>Followed by dvash.farm and 12 others</span></div></header></main>`;
+    expect(R.readInstagram(page(body), IG_URL).website).toBe("");
   });
 });
