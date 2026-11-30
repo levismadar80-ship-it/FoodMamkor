@@ -44,6 +44,21 @@ describe("MEH-3526 StaffCard", () => {
     expect(listStaff).not.toHaveBeenCalled();
   });
 
+  // MEH-4031: its own «צוות» group, so it no longer reads as part of «תוכן».
+  // The heading is inside the component, so the «ordering off» case above
+  // (empty DOM) also proves the heading never stands alone.
+  it("sits in its own «צוות» group: h2 for the group, h3 for the card", async () => {
+    listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
+    renderCard();
+    const group = await screen.findByTestId("tools-group-staff");
+    const h2 = group.querySelector("h2");
+    expect(h2).toHaveTextContent(/^צוות$/);
+    const card = screen.getByTestId("staff-card");
+    expect(group.contains(card)).toBe(true);
+    expect(card.querySelector("h3")).toHaveTextContent("צוות להזמנות");
+    expect(card.contains(h2)).toBe(false);
+  });
+
   it("0 rows: the empty line and the invite form", async () => {
     listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
     renderCard();
