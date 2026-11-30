@@ -29,6 +29,7 @@ import DeliveryZonesEditor, { zonesFromProfile, zonesForSave, zoneOfCity } from 
 import DeliveryDefaultTerms from "./DeliveryDefaultTerms";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
+import DeliveryFill from "./DeliveryFill"; // MEH-4057
 
 // MEH-1577: mirrors backend/app/schemas/schemas.py MAX_DELIVERY_MONEY. Not
 // importable across the Python/JS boundary, so kept in sync by hand — the
@@ -344,6 +345,13 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       {/* MEH-1540: scope helper — this card is delivery destinations only,
           the business address itself lives in LocationCard. */}
       <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
+      {/* MEH-4057: the terms from a sentence. Owner only — the fill route
+          reads the signed-in owner's business, not the one an admin edits. */}
+      {saveUrl === "/producers/me" && (
+        <div className="mb-4">
+          <DeliveryFill form={form} set={set} />
+        </div>
+      )}
 
       {/* MEH-2561: preview of the fulfillment tag on her /map card. The tag is
           inferred, never chosen — this line is the only place she sees it. */}

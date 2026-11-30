@@ -1,0 +1,31 @@
+{
+  "form": "delivery",
+  "subject": "a description of where and on what terms a small Israeli food business delivers: to which cities or to the whole country, the delivery fee, the order total above which delivery is free, the minimum order, and areas with other terms",
+  "fields": [
+    {"key": "nationwide", "type": "enum", "values": ["nationwide"], "ai": true,
+     "prompt": "\"nationwide\" only if the text says the business delivers to the whole country (לכל הארץ, ארצי); otherwise null"},
+    {"key": "delivery_cities", "type": "cities", "max": 200, "ai": true,
+     "prompt": "the cities the text says the business delivers to, as written in the text; empty when it delivers to the whole country or names none. Never a city the text does not write"},
+    {"key": "excluded_cities", "type": "cities", "max": 200, "ai": true,
+     "prompt": "only for a whole-country delivery: the cities the text says it does NOT deliver to (חוץ מ…); otherwise empty"},
+    {"key": "delivery_fee", "type": "int", "min": 0, "max": 100000, "ai": true,
+     "units": ["₪", "ש״ח", "ש\"ח", "שח", "שקלים", "שקל", "משלוח"],
+     "prompt": "the usual delivery fee in whole shekels; null if not given. Free delivery above an amount is not a fee of 0"},
+    {"key": "free_delivery_above", "type": "int", "min": 1, "max": 100000, "ai": true,
+     "units": ["₪", "ש״ח", "ש\"ח", "שח", "שקלים", "שקל", "מעל"],
+     "prompt": "the order total in whole shekels above which delivery is free, for the whole delivery area; null if not given or if it applies only to some area"},
+    {"key": "delivery_min_order", "type": "int", "min": 1, "max": 100000, "ai": true,
+     "units": ["₪", "ש״ח", "ש\"ח", "שח", "שקלים", "שקל", "מינימום", "מינימלית"],
+     "prompt": "the minimum order for delivery in whole shekels, for the whole delivery area; null if not given or if it applies only to some area"},
+    {"key": "zones", "type": "zones", "max": 20, "ai": true,
+     "prompt": "areas whose terms differ from the rest (e.g. «משלוח חינם מעל 250 מפרדס חנה עד זכרון»): for each, cities = the cities of that area exactly as the text writes them (only cities the text writes, never a city in between), and its own delivery_fee, free_delivery_above and delivery_min_order in whole shekels or null. Empty when the text gives no such area",
+     "terms": [
+       {"key": "delivery_fee", "type": "int", "min": 0, "max": 100000,
+        "units": ["₪", "ש״ח", "ש\"ח", "שח", "שקלים", "שקל", "משלוח"]},
+       {"key": "free_delivery_above", "type": "int", "min": 1, "max": 100000,
+        "units": ["₪", "ש״ח", "ש\"ח", "שח", "שקלים", "שקל", "מעל"]},
+       {"key": "delivery_min_order", "type": "int", "min": 1, "max": 100000,
+        "units": ["₪", "ש״ח", "ש\"ח", "שח", "שקלים", "שקל", "מינימום", "מינימלית"]}
+     ]}
+  ]
+}

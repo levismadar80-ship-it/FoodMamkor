@@ -17,7 +17,9 @@ Related:  services/page_filler.py (same draft-only shape, MEH-3483) ·
           services/ai_text.py (wrap, drop_unbacked) · routers/form_fill.py
 History:  MEH-3740 (creation, form=recipe) · MEH-3751 (form=event: enum,
           date, time and city fields; today's date in the prompt) ·
-          MEH-3752 (form=order_setup: windows, `allowed` and `days`)
+          MEH-3752 (form=order_setup: windows, `allowed` and `days`) ·
+          MEH-4057 (form=delivery: `cities` and `zones`, an area with its
+          own terms)
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from typing import Any
 
 from app.config import ai_fast_request_kwargs
 from app.data.cities import STATIC_SPELLING_BY_KEY, canonical_city, city_key
+from app.limits import MAX_CITIES_PER_ZONE
 from app.services import ai_budget, ai_text, form_fill_windows
 from app.services.form_fill_windows import day_named, hour_stated
 from app.services.description_writer import _TERMS
@@ -48,6 +51,12 @@ _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 # A drafted date further out than this is more likely a misread than a plan.
 DATE_HORIZON = timedelta(days=366)
+# MEH-4057: the save's own cap on a zone's cities.
+ZONE_CITIES_MAX = MAX_CITIES_PER_ZONE
+# MEH-4057: the route may pass the seeded cities table (~1,270 localities;
+# the static list has ~130 and no «פרדס חנה-כרכור») under this choices key,
+# as (city_key, name) pairs. Not a field key, so it never reaches the prompt.
+KNOWN_CITIES = "__known_cities__"
 
 Choices = dict[str, list[tuple[str, str]]]  # field key -> [(value, label)]
 Draft = dict[str, Any]
@@ -77,14 +86,19 @@ def _ai_fields(fmap: dict[str, Any]) -> list[dict[str, Any]]:
     return [f for f in fmap["fields"] if f.get("ai")]
 
 
+_STRINGS: dict[str, object] = {"type": "array", "items": {"type": "string"}}
+_PLAIN_TYPES: dict[str, dict[str, object]] = {
+    "int": {"type": ["integer", "null"]},
+    "lines": _STRINGS,
+    "choices": {"type": "array", "items": {"type": "integer"}},
+    "cities": _STRINGS,  # MEH-4057
+}
+
+
 def _json_type(field: dict[str, Any]) -> dict[str, object]:
     kind = field["type"]
-    if kind == "int":
-        return {"type": ["integer", "null"]}
-    if kind == "lines":
-        return {"type": "array", "items": {"type": "string"}}
-    if kind == "choices":
-        return {"type": "array", "items": {"type": "integer"}}
+    if kind in _PLAIN_TYPES:
+        return _PLAIN_TYPES[kind]
     if kind == "enum":
         # MEH-3825: {"type": ["string","null"], "enum": [..., None]} was answered
         # 400 by the API on every call (staging, 24/11). The shape every working
@@ -93,7 +107,25 @@ def _json_type(field: dict[str, Any]) -> dict[str, object]:
         return {"anyOf": [string_enum, {"type": "null"}]}
     if kind == "windows":
         return form_fill_windows.json_type()
+    if kind == "zones":
+        return _zones_type(field)
     return {"type": ["string", "null"]}
+
+
+def _zones_type(field: dict[str, Any]) -> dict[str, object]:
+    """MEH-4057: a list of areas, each its cities and its own money terms."""
+    terms = [t["key"] for t in field["terms"]]
+    props: dict[str, object] = {"cities": {"type": "array", "items": {"type": "string"}}}
+    props.update({k: {"type": ["integer", "null"]} for k in terms})
+    return {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["cities", *terms],
+            "properties": props,
+        },
+    }
 
 
 def schema(fmap: dict[str, Any]) -> dict[str, object]:
@@ -250,18 +282,54 @@ def _time(value: object, source: str) -> str | None:
     return hhmm if hour_stated(hhmm, source) else None
 
 
-def _city(value: object, source: str) -> str | None:
-    """A city on the site's list that the text itself names (REUSES:
-    services/page_filler.py `_cities`)."""
+def _city(value: object, source: str, known: frozenset[str] = frozenset()) -> str | None:
+    """A city on the site's list (the static list, plus `known` keys from the
+    cities table) that the text itself names (REUSES: services/page_filler.py
+    `_cities`)."""
     if not isinstance(value, str) or not value.strip():
         return None
     city = canonical_city(value)
     named = _word_in(value.strip(), source) or (
         city is not None and _word_in(city, source)
     )
-    if city and city_key(city) in STATIC_SPELLING_BY_KEY and named:
+    listed = city is not None and (
+        city_key(city) in STATIC_SPELLING_BY_KEY or city_key(city) in known
+    )
+    if listed and named:
         return city
     return None
+
+
+def _cities(
+    value: object, limit: int, source: str, known: frozenset[str]
+) -> list[str]:
+    """Each city the text names, on the site's list, once (MEH-4057)."""
+    out: list[str] = []
+    for raw in value if isinstance(value, list) else []:
+        city = _city(raw, source, known)
+        if city and city not in out:
+            out.append(city)
+    return out[:limit]
+
+
+def _zones(
+    value: object, field: dict[str, Any], source: str, known: frozenset[str]
+) -> list[dict[str, Any]]:
+    """Areas on other terms (MEH-4057): a zone is kept only with at least one
+    city the text names and one term the text states. A city sits in one
+    zone, as on the save (schemas/catalog.py check_zones)."""
+    out: list[dict[str, Any]] = []
+    taken: set[str] = set()
+    for raw in value if isinstance(value, list) else []:
+        if not isinstance(raw, dict):
+            continue
+        found = _cities(raw.get("cities"), ZONE_CITIES_MAX, source, known)
+        cities = [c for c in found if c not in taken]
+        terms = {t["key"]: _int(raw.get(t["key"]), t, source) for t in field["terms"]}
+        if cities and any(v is not None for v in terms.values()):
+            taken.update(cities)
+            out.append({"cities": cities, **terms})
+    return out[: int(field["max"])]
 
 
 def _word_in(name: str, source: str) -> bool:
@@ -313,11 +381,22 @@ def _value(  # noqa: PLR0911 — one branch per field type
         return _date(raw, today, source)
     if kind == "time":
         return _time(raw, source)
-    if kind == "city":
-        return _city(raw, source)
     if kind == "windows":
         return form_fill_windows.drafted_windows(raw, int(f["max"]), source)
+    if kind in ("city", "cities", "zones"):
+        return _places(f, raw, source, choices)
     return _field_text(raw, f, source)
+
+
+def _places(f: dict[str, Any], raw: object, source: str, choices: Choices) -> Any:
+    """A city, a list of cities or a list of zones (MEH-4057), each checked
+    against the site's cities and the text."""
+    known = frozenset(k for k, _ in choices.get(KNOWN_CITIES, []))
+    if f["type"] == "city":
+        return _city(raw, source, known)
+    if f["type"] == "cities":
+        return _cities(raw, int(f["max"]), source, known)
+    return _zones(raw, f, source, known)
 
 
 def _ask_model(

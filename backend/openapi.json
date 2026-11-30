@@ -5987,6 +5987,15 @@
                         },
                         {
                           "type": "integer"
+                        },
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
                         }
                       ]
                     },
