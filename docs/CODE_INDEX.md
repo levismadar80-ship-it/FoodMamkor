@@ -1194,6 +1194,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producer/dashboard/edit/cards/DeliveryBulkDay.jsx` | «אותו יום לכמה ערים» — tick several delivery cities, pick one day, apply it to all of them at once. … |
 | `[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx` | Location mode + delivery areas editor. |
 | `[locale]/producer/dashboard/edit/cards/DeliveryDefaultTerms.jsx` | The business-wide «מינימום הזמנה למשלוח» and «זמן משלוח (ימי עסקים)» in DeliveryCard's default block (MEH-3511). … |
+| `[locale]/producer/dashboard/edit/cards/DeliveryFill.jsx` | «ספרו לנו לאן אתם שולחים» (MEH-4057): the owner writes her delivery terms in a sentence and the delivery card fills itself as a draft (nationwide or cities, … |
 | `[locale]/producer/dashboard/edit/cards/DeliveryTimeFields.jsx` | «זמן משלוח (ימי עסקים)»: from–to business days (MEH-3511), for the whole business (DeliveryCard default block) and for a zone (DeliveryZonesEditor). … |
 | `[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor.jsx` | «אזורי משלוח» — group several delivery cities into a named zone with its own days (several), minimum, fee and free-delivery threshold, instead of setting each … |
 | `[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx` | Hero description + tagline editor with the AI writing assist. |

@@ -6101,6 +6101,8 @@
         "zones_hint": "Group several cities into one zone with the same days, minimum and fee. A city outside every zone keeps its own settings.",
         "zone_empty": "No zones yet. You can leave it like this and set each city on its own.",
         "zone_empty_nationwide": "None yet. If delivery is the same everywhere, leave it like this.",
+        "fill_title": "Tell us where you deliver",
+        "fill_intro": "For example: “Nationwide ₪29, free over ₪500, and free over ₪250 from Pardes Hanna to Zichron Yaakov.” We'll draft the card from it, and nothing is saved without your OK.",
         "zone_name_placeholder_nationwide": "Pardes Hanna to Zichron",
         "zone_name_suggest_two": "{a} and {b}",
         "zone_name_suggest_more": "{a} and {n} more",
