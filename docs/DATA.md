@@ -1938,7 +1938,12 @@ DELETE /events/{event_id}          auth    — owner or admin (stranger → 404)
 **MEH-2763 — «איך נרשמים?».** `EventCreate/Update.registration_method`
 (`site_form` default | `whatsapp` | `phone` | `external_url` | `none` — events only,
 MEH-4080: «בלי הרשמה», no prerequisite, no on-site sign-ups; experiences keep the
-first four). Prerequisites →
+first four). **MEH-4082:** `EventCreate.repeat_weekly_until` (date, create only) makes
+one event per week from `event_date` to it, inclusive, in one commit: 422
+`repeat_until_not_after_start` / `repeat_too_long` (> 26 weeks), 409 when the weeks
+would pass the 30 upcoming events (none created). Followers get one new-event alert.
+`POST /events` and the admin create answer `EventCreatedOut` (= `EventOut` +
+`repeat_count`). Prerequisites →
 422 `{code, message}`: whatsapp needs an Israeli **mobile** on the business
 (`registration_whatsapp_needs_mobile`), phone needs a phone
 (`registration_phone_needs_phone`), external_url needs `registration_url`

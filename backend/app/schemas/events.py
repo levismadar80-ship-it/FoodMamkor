@@ -78,6 +78,9 @@ class EventCreate(BaseModel):
     max_participants: int | None = None
     registration_url: str | None = None
     registration_method: EventRegistrationMethod = "site_form"  # MEH-2763, MEH-4080
+    # MEH-4082: «האירוע חוזר כל שבוע» — the last date; one event per week from
+    # event_date to it, inclusive. Create only (EventUpdate has no such field).
+    repeat_weekly_until: date | None = None
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
     @field_validator("event_time", "end_time")
@@ -223,6 +226,13 @@ class EventOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class EventCreatedOut(EventOut):
+    """POST /events: the first (or only) event, plus how many were created —
+    more than one with repeat_weekly_until (MEH-4082)."""
+
+    repeat_count: int = 1
 
 
 # --- MEH-2461: public organizer page (kind='organizer', ADR-036) ---

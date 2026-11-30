@@ -3572,6 +3572,14 @@
         "price": "The price per participant. If the event is free, leave 0.",
         "max_participants": "How many people can take part. When the places run out, sign-up closes.",
         "image_url": "A photo from a past event or of the place."
+      },
+      "repeat": {
+        "label": "This event repeats every week",
+        "until_label": "Last date of the event",
+        "until_hint": "We'll create an event for every week, on the same day and time, up to this date.",
+        "error_until_after_start": "The last date must be after the event date.",
+        "error_too_long": "You can choose up to 26 weeks from the event date.",
+        "created": "Added {count} events, one for each week"
       }
     }
   },
