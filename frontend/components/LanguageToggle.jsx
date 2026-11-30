@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { Suspense } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Globe } from "@phosphor-icons/react";
 import { useRouter, usePathname } from "@/i18n/navigation";
@@ -41,7 +42,7 @@ import { useRouter, usePathname } from "@/i18n/navigation";
  *
  * @param {{ variant?: string, className?: string, children?: import("react").ReactNode }} props
  */
-export default function LanguageToggle({ variant = "default", className = "", children }) {
+function LanguageToggleInner({ variant = "default", className = "", children }) {
   const t = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
@@ -86,5 +87,15 @@ export default function LanguageToggle({ variant = "default", className = "", ch
       <Globe size={20} weight="regular" aria-hidden="true" />
       {children}
     </button>
+  );
+}
+
+
+// SPIKE (MEH-3987): useSearchParams needs a Suspense boundary under cacheComponents.
+export default function LanguageToggle(props) {
+  return (
+    <Suspense fallback={null}>
+      <LanguageToggleInner {...props} />
+    </Suspense>
   );
 }

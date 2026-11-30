@@ -4,6 +4,11 @@ import { getTranslations } from "next-intl/server";
 import GoogleProfileTool from "@/components/dashboard/google-profile/GoogleProfileTool";
 import BackLink from "@/components/ui/BackLink";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Route:    /producer/dashboard/google-profile
  * Purpose:  «הפרופיל שלכם בגוגל» — a guide to Google Business Profile, linking

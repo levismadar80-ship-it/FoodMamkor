@@ -7,7 +7,6 @@
 import { fetchAllProducers } from "@/lib/all-producers";
 import { buildLlmsTxt } from "@/lib/llms-txt";
 
-export const revalidate = 3600;
 
 export async function GET() {
   let producers = null;

@@ -11,6 +11,11 @@ import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Module:   join/orders/page
  * Purpose:  «איך מקבלים הזמנות דרך מהמקור» — how a business takes orders
@@ -107,9 +112,9 @@ export default async function OrdersGuidePage({ params }) {
   const v = { ...pricingCopyValues(), ...ORDERS_GUIDE_NUMBERS };
   /** @param {string} href @param {string} testId */
   const linkTo = (href, testId) =>
-    function RichLink(/** @type {import("react").ReactNode} */ chunks) {
+    (function RichLink(/** @type {import("react").ReactNode} */ chunks) {
       return <Link href={href} className={LINK} data-testid={testId}>{chunks}</Link>;
-    };
+    });
   /** @param {import("react").ReactNode} chunks */
   const bold = (chunks) => <b className="font-semibold text-text">{chunks}</b>;
   /** @param {string} key */

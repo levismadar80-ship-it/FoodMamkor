@@ -20,6 +20,11 @@ import { slimCardList } from "@/lib/delivery-fee";
 import { API_URL } from "@/lib/env";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-2878: only the locales generateStaticParams lists (he, en) render here.
 // Since this page is cached (ISR), any other first segment — a scanner's
 // dotted path like /wp-login.php, which skips the middleware — would otherwise
@@ -27,7 +32,6 @@ import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 // 404 without being stored. Page-level on purpose: in the [locale] layout it
 // would also apply to [slug] and the other dynamic routes, which have no
 // generateStaticParams.
-export const dynamicParams = false;
 
 // MEH-1832: the server fetches the SAME feed the client used to — deliberately
 // unlimited, matching the old `loadProducers({})` call exactly.

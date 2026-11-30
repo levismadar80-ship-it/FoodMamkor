@@ -3,6 +3,11 @@ import EventsClient from "../events/EventsClient";
 import { serverFetch } from "@/lib/server-fetch";
 import { API_URL } from "@/lib/env";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Module:   (whats-on)/layout
  * Purpose:  MEH-3463 — /events and /experiences are two URLs of ONE screen.

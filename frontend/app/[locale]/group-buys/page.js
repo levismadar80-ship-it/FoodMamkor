@@ -10,6 +10,11 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { serverFirstJson } from "@/lib/server-first-json";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-740: static metadata → generateMetadata so og:url can be per-locale self.
 // MEH-475 Wave 6: metadata strings → seo.group_buys.* (was hardcoded HE) +
 // hreflang leftover fixed (canonical-only → buildAlternates). Refs MEH-476.

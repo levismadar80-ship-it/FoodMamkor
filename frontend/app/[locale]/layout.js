@@ -1,4 +1,6 @@
 // @ts-check
+import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import "../globals.css";
 import { FONT_VARIABLES } from "../fonts";
 import { notFound } from "next/navigation";
@@ -35,6 +37,11 @@ import {
 import { COLOR } from "@/lib/color-tokens";
 import { RENDER_TIME_META } from "@/lib/render-time";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-1831 / MEH-2029: the four brand typefaces are self-hosted from .woff2
 // files committed in this repo, and the build makes no network request for
 // them. The loader lives in app/fonts.js — next/font calls have to sit in a
@@ -61,7 +68,6 @@ const OG_IMAGE_EN = `${SITE_URL}/og-image-en.jpg`;
 // PR 3b2: every public route has per-page generateMetadata; this layout-level
 // metadata now functions only as fallback for routes without an override
 // (auth chrome — /login, /register, etc — and the locale root /, /en).
-export const revalidate = 3600;
 
 // Base metadata shared across all locales. PR 3 (MEH-476) will translate
 // title / description / OG content per locale — this PR is hreflang-only.
@@ -252,7 +258,7 @@ export default async function LocaleLayout({ children, params }) {
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it
             hydrates cleanly and then moves to the visitor's day. */}
-        <meta name={RENDER_TIME_META} content={new Date().toISOString()} />
+        <meta name={RENDER_TIME_META} content={await renderTimeIso()} />
         {/* MEH-1831: the fonts.googleapis/gstatic preconnects and the Google
             Fonts stylesheet that used to sit here are gone — next/font serves
             every family from our own origin, so there is nothing left to
@@ -296,7 +302,7 @@ export default async function LocaleLayout({ children, params }) {
                     (hover transitions, marquee, kenburns) is covered by the
                     global @media block in globals.css. */}
                 <MotionConfig reducedMotion="user">
-                <Header />
+                
                 {/* MEH-731: verify banner relocated out of the sticky <header>
                     to the top of <main> so the floating navbar pill stays pure
                     on the homepage. Still shows on every page + when scrolled. */}
@@ -309,25 +315,34 @@ export default async function LocaleLayout({ children, params }) {
                     it jumped below the fold: 1.58 CLS on a business page
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
-                <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen focus:outline-none"><VerifyBanner />{children}</main>
-                <FooterSlot />
-                <BottomNav />
-                <Toaster />
-                <CookieBanner />
-                <CustomCursor />
-                <ChatWidgetLazy />
-                <InstallPrompt />
+                <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen focus:outline-none">{children}</main>
+                
+                
+                
+                
+                
+                
+                
                 {/* iOS drift pin: iOS 26 Safari fixed-bottom drift compensation (publishes --vv-shift for .vv-pin layers). */}
-                <IosViewportPin />
+                
                 {/* MEH-2602: last on purpose — sibling effects run in tree order, so every field above has hydrated when this one runs. Replays text typed before hydration. */}
-                <PrehydrationInputReplay />
+                
                 </MotionConfig>
               </SmoothScrollProvider>
           </AuthProvider>
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}
-        <SpeedInsightsRedacted />
+        
       </body>
     </html>
   );
+}
+
+
+// SPIKE (MEH-3987): the render time is cached with the shell instead of read
+// as synchronous IO during prerender.
+async function renderTimeIso() {
+  "use cache";
+  cacheLife("hours");
+  return new Date().toISOString();
 }

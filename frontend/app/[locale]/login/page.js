@@ -5,6 +5,11 @@ import { BRAND_NAME } from "@/lib/constants";
 import { buildAlternates, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-658: server-wrapper pattern (MEH-476 Wave 6 precedent) — client
 // components can't export metadata; the wrapper supplies SEO while
 // LoginClient.jsx keeps the "use client" auth flow untouched.
