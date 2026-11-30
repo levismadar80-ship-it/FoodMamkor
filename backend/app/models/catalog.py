@@ -211,7 +211,7 @@ class Product(Base):
             name="products_daily_limit_check",
         ),
         CheckConstraint(
-            "lead_days >= 1 AND lead_days <= 7",
+            "lead_days >= 1 AND lead_days <= 30",  # MEH-4012 (revision c7e1a3f5b9d2)
             name="products_lead_days_check",
         ),
         Index(

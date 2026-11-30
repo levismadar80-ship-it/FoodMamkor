@@ -39,6 +39,7 @@ from app.services.product_order_slots import (
     Slot,
     SlotRules,
     compute_slots,
+    horizon_days,
 )
 
 
@@ -203,6 +204,18 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     return producers
 
 
+def _longest_lead(db: Session, producer_id: Any, alcohol_licensed: bool) -> int | None:
+    """MEH-4012: the longest `lead_days` among the products the menu lists,
+    so a product ordered weeks ahead still has days left to choose."""
+    found = db.execute(
+        select(func.max(Product.lead_days)).where(
+            Product.producer_id == producer_id,
+            menu_product_clause(alcohol_licensed),
+        )
+    ).scalar()
+    return int(found) if found is not None else None
+
+
 def offered_slots(
     db: Session,
     producer: Producer,
@@ -225,6 +238,7 @@ def offered_slots(
         rules,
         now_utc,
         closed_days(producer),
+        horizon_days(_longest_lead(db, producer.id, bool(row.alcohol_licensed))),
     )
     has_delivery = any(slot.fulfilment == "delivery" for slot in slots)
     if (
