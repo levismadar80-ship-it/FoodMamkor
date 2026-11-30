@@ -6679,6 +6679,23 @@
           "edit": "Edit the page: details, photos, hours, products and contact",
           "insights": "Insights: visits, searches, clicks and followers",
           "tools": "All tools"
+        },
+        "card_words": {
+          "delivery": "delivery shipping free minimum order area areas cities fee nationwide pickup",
+          "hours": "hours opening days open closed holiday vacation order cutoff",
+          "locations": "address location pickup point stall market branch map",
+          "images": "photo photos gallery picture logo",
+          "products": "product products menu price prices stock",
+          "pricing": "price prices from",
+          "bio": "description text about",
+          "categories": "category categories type",
+          "owner-story": "story about us behind the business reservist",
+          "tags": "vegan gluten free vegetarian organic tags",
+          "contact-channels": "phone whatsapp instagram facebook website email contact button",
+          "questions": "faq questions answers",
+          "payment-info": "payment bit paybox transfer cash card",
+          "license": "license kashrut certificate",
+          "business-name": "name rename"
         }
       }
     },

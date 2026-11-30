@@ -16,7 +16,8 @@ vi.mock("@/i18n/navigation", () => ({
 const { openAssistant } = vi.hoisted(() => ({ openAssistant: vi.fn() }));
 vi.mock("@/lib/owner-page-updated", async (orig) => ({ ...(await orig()), openOwnerAssistant: openAssistant }));
 
-import DashboardSearch, { matchDashboardTools } from "@/components/producer/DashboardSearch";
+import DashboardSearch, { matchDashboardTools, EDIT_CARDS } from "@/components/producer/DashboardSearch";
+import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
 import { visibleBusinessFeatures } from "@/lib/business-features";
 
 function show(props = {}) {
@@ -146,5 +147,45 @@ describe("<DashboardSearch> (MEH-4037)", () => {
     show({ ordersTab: false });
     type("הזמנות");
     expect(orders()).toHaveLength(0);
+  });
+});
+
+// MEH-4055: Meshek 24 asked where to add a delivery message (30/11); «משלוח»
+// answered «לא מצאנו» because the delivery settings are an «עריכה» card.
+describe("«עריכה» cards in the search (MEH-4055)", () => {
+  const hrefs = () => results().map((r) => r.getAttribute("href"));
+  const get = (path) => path.split(".").reduce((o, k) => o?.[k], he);
+
+  it("«משלוח» finds the delivery card, by its deep link and its own title", () => {
+    show();
+    type("משלוח");
+    const hit = results().find((r) => r.getAttribute("href") === "/producer/dashboard/edit#delivery");
+    expect(hit).toBeTruthy();
+    expect(hit.textContent).toBe(he.dashboard.producer.delivery.heading);
+  });
+
+  it("the owner's own words reach the delivery card: «משלוח חינם», «מינימום», «אזור»", () => {
+    show();
+    for (const q of ["משלוח חינם", "מינימום", "אזור"]) {
+      type(q);
+      expect(hrefs(), q).toContain("/producer/dashboard/edit#delivery");
+    }
+  });
+
+  it("every card opens through a registered deep link and has a title and words", () => {
+    expect(EDIT_CARDS.length).toBeGreaterThan(10);
+    for (const [anchor, titleKey] of EDIT_CARDS) {
+      expect(ANCHOR_TO_KEY[anchor], anchor).toBeTruthy();
+      expect(typeof get(titleKey), titleKey).toBe("string");
+      expect(he.dashboard.producer.search.card_words[anchor], anchor).toBeTruthy();
+    }
+  });
+
+  it("every card is found by its own title", () => {
+    show();
+    for (const [anchor, titleKey] of EDIT_CARDS) {
+      type(get(titleKey));
+      expect(hrefs(), anchor).toContain(`/producer/dashboard/edit#${anchor}`);
+    }
   });
 });
