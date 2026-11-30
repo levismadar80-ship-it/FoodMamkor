@@ -466,8 +466,10 @@ def create_event_for(
     )
     # MEH-2852: a new public page (an approved business's events only).
     if indexnow.is_public_owner(event.producer):
-        for row in rows:
-            indexnow.schedule(background_tasks, indexnow.event_urls(row.id))
+        # MEH-4082: one ping for all the weeks, not one per row.
+        indexnow.schedule(
+            background_tasks, [u for row in rows for u in indexnow.event_urls(row.id)]
+        )
     return EventCreatedOut(**_serialize(event).model_dump(), repeat_count=len(rows))
 
 
