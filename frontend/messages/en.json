@@ -2035,7 +2035,23 @@
       },
       "new": {
         "title": "Add new business",
-        "subtitle": "The business will be saved immediately as approved (status=approved) and appear on the site."
+        "subtitle": "The business will be saved immediately as approved (status=approved) and appear on the site.",
+        "import": {
+          "banner": "Details were filled from {source} and will be saved as a draft. Check every field before «Create».",
+          "source_google_maps": "Google Maps",
+          "notes_header": "Created with the «Add to Mehamakor» extension from {source}",
+          "notes_source": "Source",
+          "notes_address": "Address on the page",
+          "notes_category": "Google category",
+          "notes_photos": "Latest posts",
+          "photos_waiting": "Waiting for the extension's photos…",
+          "photos_title": "Photos from {source}",
+          "photos_hint": "Pick up to 3 photos of the business itself for the gallery, in order: the first becomes the main photo. A product photo goes on its product card, on the edit page after creating.",
+          "photos_pick": "Photo {n}",
+          "photos_add": "Add to gallery ({count})",
+          "notes_hours": "Hours on Google",
+          "photos_broken": "The photo could not be read. Try again from the profile, or upload it by hand."
+        }
       },
       "edit": {
         "title": "Edit: {name}",
