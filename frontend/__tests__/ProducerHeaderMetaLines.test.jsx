@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { renderToString } from "react-dom/server";
 import { render, screen, within } from "@testing-library/react";
 
 // MEH-2592 (30/10/2026, supersedes MEH-2403's two-line block): ONE facts line
@@ -64,6 +65,20 @@ const baseProducer = {
   city: "יקנעם עילית",
 };
 const category = { id: 12, name: "חלב וגבינות" };
+
+// MEH-4052: the status line renders only when it says something. Tests that
+// need the line give the business an order window and freeze the clock inside
+// it: Sunday 26/07/2026 11:00 Israel (08:00Z), window Sunday 09:00–13:00 → «פתוח
+// להזמנות · עד 13:00» (2 h to close, so not closing_soon).
+const OPEN_NOW = new Date("2026-07-26T08:00:00Z");
+const windowed = { ...baseProducer, order_window: { sunday: [{ open: "09:00", close: "13:00" }] } };
+function freezeInsideWindow() {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(OPEN_NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+}
 
 describe("ProducerHeader facts line (MEH-2592)", () => {
   it("category + city: «category · city» with the category linking to its listing, the status outside", () => {
@@ -162,10 +177,10 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     expect(within(meta).queryByRole("link")).toBeNull();
   });
 
-  it("neither city nor category nor reviews: the line is absent from the DOM, the status stays", () => {
+  it("neither city nor category nor reviews: the line is absent from the DOM (and, no window, no status line either — MEH-4052)", () => {
     render(<ProducerHeader producer={{ ...baseProducer, city: null }} primaryCategory={null} hasImages />);
     expect(screen.queryByTestId("producer-header-meta")).toBeNull();
-    expect(screen.getByTestId("status-open")).toBeInTheDocument();
+    expect(screen.queryByTestId("producer-header-status-line")).toBeNull();
   });
 
   it("reviews but neither city nor category: the line is the rating anchor alone, no separator", () => {
@@ -183,12 +198,15 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
 });
 
 describe("ProducerHeader status line + tags row (MEH-2592)", () => {
+  freezeInsideWindow();
+
   it("the status renders alone on its own line, keeping its MEH-1546 id and tone", () => {
-    render(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
+    render(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
     const statusLine = screen.getByTestId("producer-header-status-line");
     const status = within(statusLine).getByTestId("status-open");
     expect(status.className).toMatch(/text-primary/);
     expect(statusLine.textContent).toBe(status.textContent);
+    expect(statusLine.textContent).toBe("producer.detail.header.status.orders_open");
   });
 
   it("no kosher data: no tags row at all (no empty gap under the status)", () => {
@@ -199,7 +217,7 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
   it("with kashrut badges: ONE outlined kosher chip in the tags row, BELOW the status line", () => {
     render(
       <ProducerHeader
-        producer={{ ...baseProducer, kashrut_badges: ["badatz", "mehadrin"] }}
+        producer={{ ...windowed, kashrut_badges: ["badatz", "mehadrin"] }}
         primaryCategory={category}
         hasImages
       />,
@@ -230,7 +248,7 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
 
   it("the gluten sentence stays plain text BELOW the status, never a tag", () => {
     render(
-      <ProducerHeader producer={{ ...baseProducer, gluten_free_facility: "shared" }} primaryCategory={category} hasImages />,
+      <ProducerHeader producer={{ ...windowed, gluten_free_facility: "shared" }} primaryCategory={category} hasImages />,
     );
     const statusLine = screen.getByTestId("producer-header-status-line");
     const gluten = screen.getByTestId("gluten-facility-shared");
@@ -293,8 +311,10 @@ describe("ProducerHeader kosher fallback line — expiry gate (MEH-2518)", () =>
 // MEH-2596: the status renders as a tinted tag, and the grey state uses the
 // darker fg-muted inside it (muted is 4.33:1 on its own 10% tint).
 describe("ProducerHeader status tag (MEH-2596)", () => {
-  it("open: a tinted tag in primary", () => {
-    render(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
+  freezeInsideWindow();
+
+  it("open until a time: a tinted tag in primary", () => {
+    render(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
     const tag = screen.getByTestId("status-open");
     expect(tag.className).toContain("bg-[color-mix(in_srgb,currentColor_10%,transparent)]");
     expect(tag.className).toMatch(/\btext-primary\b/);
@@ -303,7 +323,7 @@ describe("ProducerHeader status tag (MEH-2596)", () => {
   it("MEH-2759: full_this_week no longer greys the tag — it reads as open", () => {
     render(
       <ProducerHeader
-        producer={{ ...baseProducer, availability_state: "full_this_week" }}
+        producer={{ ...windowed, availability_state: "full_this_week" }}
         primaryCategory={category}
         hasImages
       />,
@@ -385,5 +405,45 @@ describe("ProducerHeader distance fact (MEH-3033)", () => {
     const d = screen.getByTestId("producer-header-distance");
     expect(d.textContent).not.toContain("יקנעם");
     expect(d.getAttribute("dir")).toBe("rtl");
+  });
+});
+
+// MEH-4052 (Sapir 30/11): the always-open default «מקבל הזמנות» is gone — the
+// line renders only for vacation, closed, or open-until-a-time. Cells:
+// (no window, no vacation) · (no window, vacation) · (window, after mount) ·
+// (window, server render: height reserved, no text) · (no window, server render).
+describe("ProducerHeader status line only when meaningful (MEH-4052)", () => {
+  freezeInsideWindow();
+
+  it("no order window, not on vacation: no status line at all", () => {
+    const { container } = render(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
+    expect(screen.queryByTestId("producer-header-status-line")).toBeNull();
+    expect(screen.queryByTestId("producer-header-status-reserve")).toBeNull();
+    expect(container.textContent).not.toContain("producer.detail.header.status.");
+  });
+
+  it("no order window, on vacation: the vacation line still renders", () => {
+    render(<ProducerHeader producer={baseProducer} isVacation primaryCategory={category} hasImages />);
+    const line = screen.getByTestId("producer-header-status-line");
+    expect(within(line).getByTestId("status-vacation")).toBeInTheDocument();
+  });
+
+  it("order window: after mount the line renders and nothing is reserved", () => {
+    render(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
+    expect(screen.getByTestId("producer-header-status-line")).toBeInTheDocument();
+    expect(screen.queryByTestId("producer-header-status-reserve")).toBeNull();
+  });
+
+  it("order window, server render: the line's height is reserved, with no status text", () => {
+    const html = renderToString(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
+    expect(html).toContain('data-testid="producer-header-status-reserve"');
+    expect(html).not.toContain('data-testid="producer-header-status-line"');
+    expect(html).not.toContain("producer.detail.header.status.");
+  });
+
+  it("no order window, server render: nothing reserved", () => {
+    const html = renderToString(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
+    expect(html).not.toContain("producer-header-status-reserve");
+    expect(html).not.toContain("producer-header-status-line");
   });
 });

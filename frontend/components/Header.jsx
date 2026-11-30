@@ -240,9 +240,10 @@ export default function Header() {
   // per surface instead of one canonical labelKey.
   // MEH-2859: «מה קורה» replaced «חוויות» and points at the hub, so its gate
   // widened with it — the link appears when ANY of the four date-bound types
-  // has supply, not only experiences. Each hook owns one endpoint and fails
-  // closed, so an unreachable backend hides the link rather than offering an
-  // empty hub. The four reads are cached per session by the hooks themselves.
+  // has supply, not only experiences. Each hook owns one endpoint, starts from
+  // the answer the server rendered (MEH-4060) and confirms it with its own
+  // read; with neither, it fails closed, so the link is hidden rather than
+  // offering an empty hub. The four reads are cached per session by the hooks.
   const events = useEventsNavGateState();
   const experiences = useExperiencesNavGateState();
   const groupBuys = useHubNavGateState("groupBuys");

@@ -62,7 +62,6 @@ duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
 duplicate	2	ברוכים הבאים למהמקור
-duplicate	2	בשעות קבועות
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
@@ -295,6 +294,7 @@ duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
 duplicate	2	קליקים על טלפון, אתר ועוד
+duplicate	2	קנייה או איסוף אצלכם
 duplicate	2	קנייה במקום
 duplicate	2	ראש השנה
 duplicate	2	ראשית
@@ -409,6 +409,7 @@ duplicate	3	מעלה תמונה…
 duplicate	3	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	3	משלוחים לכל הארץ
 duplicate	3	משתמשים
+duplicate	3	מתי אפשר להגיע?
 duplicate	3	נדחו
 duplicate	3	נקו את הסינון
 duplicate	3	סדנה
@@ -439,6 +440,7 @@ duplicate	4	בהפסקה
 duplicate	4	בחירת העורכות
 duplicate	4	ביקורות
 duplicate	4	בית עסק
+duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
@@ -491,7 +493,6 @@ duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
 duplicate	6	אשרי
 duplicate	6	בוטלה
-duplicate	6	בתיאום מראש
 duplicate	6	הוסיפו את העסק שלכם
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק
@@ -500,6 +501,7 @@ duplicate	6	סגרו
 duplicate	6	עריכה
 duplicate	6	תאריך
 duplicate	7	אירועים
+duplicate	7	בתיאום מראש
 duplicate	7	הועתק
 duplicate	7	וואטסאפ
 duplicate	7	מאומת

@@ -10,7 +10,7 @@
  * Does NOT: decide which slots exist (lib/order-sheet.js), hold the form
  *           (OrderSheet.jsx), or let an order go without a slot: the link only
  *           adds a note (dropping the slot requirement is MEH-4012).
- * Related:  components/public/OrderSheetChoices.jsx (PillChoice, NoteField) ·
+ * Related:  components/ui/PillChoice.jsx · components/public/OrderSheetChoices.jsx (NoteField) ·
  *           lib/product-orders.js (dayLabel, israelDay, rangeEnds)
  * History:  MEH-4010 (creation; replaced one long list of «day, from–until»
  *           buttons and «מועדים נוספים»)
@@ -19,7 +19,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { PillChoice } from "@/components/public/OrderSheetChoices";
+import PillChoice from "@/components/ui/PillChoice";
 import Button from "@/components/ui/Button";
 import { dayLabel, israelDay, rangeEnds } from "@/lib/product-orders";
 
