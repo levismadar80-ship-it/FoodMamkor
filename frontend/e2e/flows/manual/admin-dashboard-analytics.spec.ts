@@ -200,7 +200,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   // MEH-2369: the footer's «אירועים» link is gated on this public feed (use-events-nav-gate).
   await page.route((u) => /\/api\/events\/upcoming\/?$/.test(u.pathname), (r) => json(r, []));
   // MEH-2858 / MEH-2859: the footer's «קבוצות רכישה» / «סלי הפתעה» links and the header's «מה קורה»
-  // link are gated on these two public feeds (lib/use-hub-nav-gate.js). Empty, so the links stay hidden.
+  // link are gated on these two public feeds (lib/use-hub-nav-gate.js). Empty, so the links end hidden (MEH-4060: the server may draw them first; the pinned read then removes them).
   await page.route((u) => /\/api\/group-buys\/?$/.test(u.pathname), (r) => json(r, []));
   await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (r) => json(r, []));
   await page.route("**/categories", (r) => json(r, [{ id: 2, name: "פירות וירקות", slug: "veg" }]));
