@@ -505,6 +505,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `license-required-categories.js` | MEH-530: client-side copy of backend/app/constants.py LICENSE_REQUIRED_CATEGORIES (Hebrew category NAMES). |
 | `listing-supply.js` | — אין כותרת — |
 | `llms-txt.js` | The text of /llms.txt (llmstxt.org): the site summary, the main pages, and one line per approved business, so an AI assistant finds each business page by … |
+| `locate-city.js` | The device's location → the name of the city it is in, for a «קרוב אליי» / «המיקום שלי» button. One flow for every caller. |
 | `map-chips.js` | Map filter chips (MEH-14). Category chips: all · meat · produce · dairy · bread (keys). … |
 | `map-city-params.js` | /map's city → GET /producers param, in one place. |
 | `map-offer-marks.js` | MEH-3824 — the small mark on a business's pin while one of the map's offer switches is on (סלי הפתעה · קבוצות רכישה · אירועים · חוויות). … |
@@ -935,6 +936,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `owner-assistant/OwnerAssistantText.jsx` | One owner-assistant answer, with the dashboard screens, edit cards and site pages it names turned into links. |
 | `producer/BusinessQrCard.jsx` | — אין כותרת — |
 | `producer/CommunityRow.jsx` | The fixed «קבוצת העדכונים לבתי עסק» row on the dashboard home, right above «מה חדש במהמקור»: a permanent way into the WhatsApp community for an approved … |
+| `producer/DashboardSearch.jsx` | MEH-4037 — «מה תרצו לעשות?» on the dashboard home: type a word, get a link to every tool or tab that matches. … |
 | `producer/DraftSubmitBanner.jsx` | — אין כותרת — |
 | `producer/FeedPostCanvas.jsx` | MEH-3330 — the «פוסט מוכן לשיתוף» card in the owner's share kit. She picks a moment (this week · a new product · an upcoming holiday), sees the 4:5 post built … |
 | `producer/FirstMomentCard.jsx` | A once-only «רגע ראשון» card at the top of the dashboard home — first review, first WhatsApp click, 100 views, first follower (MEH-3200 part 2; … |

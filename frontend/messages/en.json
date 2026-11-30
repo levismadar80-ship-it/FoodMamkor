@@ -6625,6 +6625,18 @@
         "remove_aria": "Remove {email} from the team",
         "full": "The team is full. To add someone new, remove someone first.",
         "load_error": "We couldn't load the team."
+      },
+      "search": {
+        "label": "What would you like to do?",
+        "placeholder": "For example: group buy, hours, reviews",
+        "count": "{count, plural, =0 {No tools found} one {One tool found} other {# tools found}}",
+        "none": "We didn't find a tool like that.",
+        "ask": "Ask the assistant",
+        "tabs": {
+          "edit": "Edit the page: details, photos, hours, products and contact",
+          "insights": "Insights: visits, searches, clicks and followers",
+          "tools": "All tools"
+        }
       }
     },
     "page_preview": {

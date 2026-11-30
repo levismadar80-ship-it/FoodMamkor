@@ -1,0 +1,124 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   DashboardSearch
+ * Purpose:  MEH-4037 — «מה תרצו לעשות?» on the dashboard home: type a word,
+ *           get a link to every tool or tab that matches. Local only, over the
+ *           tools that have a dashboard page (business-features.js
+ *           `dashboard.href`) and the three tabs. No match → «לא מצאנו» and a
+ *           button that opens the dashboard assistant.
+ * Does NOT: search on the server or with AI (the card's guard), own the tool
+ *           list (business-features.js does) or its words (he.json
+ *           `business_features.items`).
+ * Related:  lib/business-features.js (visibleBusinessFeatures);
+ *           lib/owner-page-updated.js (openOwnerAssistant);
+ *           app/[locale]/producer/dashboard/DashboardLayoutClient.jsx (mount).
+ * History:  MEH-4037 (creation).
+ */
+
+import { useId, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { MagnifyingGlass, CaretLeft } from "@phosphor-icons/react";
+import { Link } from "@/i18n/navigation";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
+import { visibleBusinessFeatures } from "@/lib/business-features";
+import { openOwnerAssistant } from "@/lib/owner-page-updated";
+
+const TABS = [
+  { key: "edit", href: "/producer/dashboard/edit" },
+  { key: "insights", href: "/producer/dashboard/insights" },
+  { key: "tools", href: "/producer/dashboard/tools" },
+];
+
+/** @typedef {{ key: string, href: string, text: string }} SearchItem */
+
+/**
+ * Every word of the query must appear in the item's text (case-insensitive).
+ * @param {string} query
+ * @param {SearchItem[]} items
+ * @returns {SearchItem[]}
+ */
+export function matchDashboardTools(query, items) {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return items.filter((item) => {
+    const text = item.text.toLocaleLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+
+/** @returns {SearchItem[]} */
+function useSearchItems() {
+  const tItem = useTranslations("business_features.items");
+  const tTab = useTranslations("dashboard.producer.search.tabs");
+  return useMemo(() => {
+    /** @type {Map<string, SearchItem>} one result per page */
+    const byHref = new Map();
+    for (const tab of TABS) byHref.set(tab.href, { key: tab.key, href: tab.href, text: tTab(tab.key) });
+    for (const f of visibleBusinessFeatures()) {
+      const href = f.dashboard?.href;
+      if (!href) continue;
+      const label = tItem(`${f.id}.label`);
+      const prev = byHref.get(href);
+      byHref.set(href, prev ? { ...prev, text: `${prev.text} · ${label}` } : { key: f.id, href, text: label });
+    }
+    return [...byHref.values()];
+  }, [tItem, tTab]);
+}
+
+/** @param {{ canAsk?: boolean }} props */
+export default function DashboardSearch({ canAsk = false }) {
+  const t = useTranslations("dashboard.producer.search");
+  const items = useSearchItems();
+  const [query, setQuery] = useState("");
+  const listId = useId();
+  const open = query.trim().length > 0;
+  const found = open ? matchDashboardTools(query, items) : [];
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 pt-4" data-testid="dashboard-search">
+      <Input
+        type="search"
+        label={t("label")}
+        placeholder={t("placeholder")}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }}
+        startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
+        aria-controls={open ? listId : undefined}
+        autoComplete="off"
+      />
+      <p role="status" className="sr-only">
+        {open ? t("count", { count: found.length }) : ""}
+      </p>
+      {open && found.length > 0 && (
+        <ul id={listId} data-testid="dashboard-search-results" className="mt-2 rounded-lg border border-border bg-surface divide-y divide-border">
+          {found.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                data-testid="dashboard-search-result"
+                className="flex items-center justify-between gap-3 min-h-touch px-4 py-2 text-sm text-text hover:bg-green-50 focus-ring"
+              >
+                <span>{item.text.split(" · ")[0]}</span>
+                <CaretLeft size={16} aria-hidden="true" className="text-fg-muted shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && found.length === 0 && (
+        <div id={listId} data-testid="dashboard-search-empty" className="mt-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text flex flex-wrap items-center gap-3">
+          <span>{t("none")}</span>
+          {canAsk && (
+            <Button variant="outlined" size="sm" onClick={() => openOwnerAssistant()}>
+              {t("ask")}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

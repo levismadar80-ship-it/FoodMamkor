@@ -1,0 +1,111 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+
+/**
+ * MEH-4037 — «מה תרצו לעשות?» on the dashboard home: one local search over the
+ * tools that have a dashboard page (business-features.js `dashboard.href`) and
+ * the three tabs. States: closed (empty query, no list) · 0 results («לא
+ * מצאנו» + ask the assistant) · 1 result · many results. Escape closes.
+ */
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
+}));
+const { openAssistant } = vi.hoisted(() => ({ openAssistant: vi.fn() }));
+vi.mock("@/lib/owner-page-updated", async (orig) => ({ ...(await orig()), openOwnerAssistant: openAssistant }));
+
+import DashboardSearch, { matchDashboardTools } from "@/components/producer/DashboardSearch";
+import { visibleBusinessFeatures } from "@/lib/business-features";
+
+function show(props = {}) {
+  return render(
+    <NextIntlClientProvider locale="he" messages={he}>
+      <DashboardSearch canAsk {...props} />
+    </NextIntlClientProvider>,
+  );
+}
+const box = () => screen.getByRole("searchbox", { name: "מה תרצו לעשות?" });
+const type = (v) => fireEvent.change(box(), { target: { value: v } });
+const results = () => screen.queryAllByTestId("dashboard-search-result");
+
+beforeEach(() => openAssistant.mockClear());
+
+describe("matchDashboardTools (MEH-4037)", () => {
+  const items = [
+    { key: "a", href: "/a", text: "קבוצות רכישה" },
+    { key: "b", href: "/b", text: "ביקורות אמיתיות" },
+  ];
+  it("every word must match, case and spaces ignored", () => {
+    expect(matchDashboardTools("  קבוצות  ", items).map((i) => i.key)).toEqual(["a"]);
+    expect(matchDashboardTools("קבוצות ביקורות", items)).toEqual([]);
+    expect(matchDashboardTools("", items)).toEqual([]);
+  });
+});
+
+describe("<DashboardSearch> (MEH-4037)", () => {
+  it("closed: a labelled search box and no list", () => {
+    show();
+    expect(box()).toBeTruthy();
+    expect(screen.queryByTestId("dashboard-search-results")).toBeNull();
+    expect(screen.queryByTestId("dashboard-search-empty")).toBeNull();
+  });
+
+  it("one result: a link to the tool's page, and the count is announced", () => {
+    show();
+    type("קבוצות רכישה");
+    expect(results()).toHaveLength(1);
+    expect(results()[0].getAttribute("href")).toBe("/producer/dashboard/group-buys");
+    expect(screen.getByRole("status").textContent).toBe("נמצא כלי אחד");
+  });
+
+  it("many results: every match is listed", () => {
+    show();
+    type("אירוע");
+    const hrefs = results().map((r) => r.getAttribute("href"));
+    expect(hrefs.length).toBeGreaterThan(1);
+    expect(hrefs).toContain("/producer/dashboard/events");
+    expect(screen.getByRole("status").textContent).toBe(`נמצאו ${hrefs.length} כלים`);
+  });
+
+  it("the tabs are found by what is inside them", () => {
+    show();
+    type("שעות");
+    expect(results().map((r) => r.getAttribute("href"))).toContain("/producer/dashboard/edit");
+  });
+
+  it("0 results: «לא מצאנו» and a button that opens the assistant", () => {
+    show();
+    type("זזזזז");
+    expect(results()).toHaveLength(0);
+    const empty = screen.getByTestId("dashboard-search-empty");
+    expect(empty.textContent).toContain("לא מצאנו כלי כזה");
+    fireEvent.click(within(empty).getByRole("button", { name: "לשאול את העוזרת" }));
+    expect(openAssistant).toHaveBeenCalledTimes(1);
+  });
+
+  it("0 results without the assistant: no button", () => {
+    show({ canAsk: false });
+    type("זזזזז");
+    expect(within(screen.getByTestId("dashboard-search-empty")).queryByRole("button")).toBeNull();
+  });
+
+  it("Escape clears the box and closes the list", () => {
+    show();
+    type("קבוצות");
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(box().value).toBe("");
+    expect(screen.queryByTestId("dashboard-search-results")).toBeNull();
+  });
+
+  it("every live tool with a dashboard page can be found by its own name", () => {
+    show();
+    const tools = visibleBusinessFeatures().filter((f) => f.dashboard?.href);
+    expect(tools.length).toBeGreaterThan(5); // the registry, not this file, decides the list
+    for (const f of tools) {
+      type(he.business_features.items[f.id].label);
+      expect(results().map((r) => r.getAttribute("href")), f.id).toContain(f.dashboard.href);
+    }
+  });
+});
