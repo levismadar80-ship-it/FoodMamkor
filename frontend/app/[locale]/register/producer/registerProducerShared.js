@@ -24,7 +24,7 @@ export const STEP = { ACCOUNT: 1, DETAILS: 2, CATEGORY: 3, STORY: 4, CONFIRM: 5 
 // `fulfilment` is STORED, not derived from the booleans: the form's defaults
 // ARE "onsite", so a derived value would never be "" and the required gate
 // could never fire. «nothing ticked» is "" — the required gate's empty answer.
-export const FULFILMENT_AXES = ["onsite", "arranged", "delivery"];
+const FULFILMENT_AXES = ["onsite", "arranged", "delivery"];
 const EXCLUSIVE = { onsite: "arranged", arranged: "onsite" };
 
 /** @param {string} value @returns {string[]} */
@@ -50,6 +50,25 @@ export function toggleFulfilmentAxis(value, axis) {
   const axes = axesOf(value);
   if (axes.includes(axis)) return valueOf(axes.filter((a) => a !== axis));
   return valueOf([...axes.filter((a) => a !== EXCLUSIVE[axis]), axis]);
+}
+
+/**
+ * MEH-4006: the «at your place» box. On adds onsite (fixed hours, the common
+ * case; the «when» pick under it can swap it for arranged); off takes out
+ * whichever of the two is there. Delivery is untouched.
+ * @param {string} value
+ */
+export function togglePlace(value) {
+  const axes = axesOf(value);
+  if (axes.includes("onsite") || axes.includes("arranged")) {
+    return valueOf(axes.filter((a) => a !== "onsite" && a !== "arranged"));
+  }
+  return valueOf([...axes, "onsite"]);
+}
+
+/** @param {string} value */
+export function fulfilmentHasPlace(value) {
+  return fulfilmentHasAxis(value, "onsite") || fulfilmentHasAxis(value, "arranged");
 }
 
 /** @param {string} value */

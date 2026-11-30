@@ -318,7 +318,8 @@
           "city": "e.g. Zikhron Ya'akov",
           "fulfilment": {
             "legend": "How do customers get your products?",
-            "place": "Buy or pick up from you:",
+            "place": "Buy or pick up from you",
+            "when": "When can they come?",
             "onsite": "At set hours",
             "arranged": "By arrangement",
             "delivery": "Delivery",
