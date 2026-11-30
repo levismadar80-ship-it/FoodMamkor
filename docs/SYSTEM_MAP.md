@@ -90,6 +90,7 @@ This page links to those and does not repeat their numbers.
 | Email and WhatsApp content | Resend, Meta | Postgres keeps a send ledger (`outbound_messages`), not the bodies of emails; outside production only, a WhatsApp send the guard dropped is kept with its content (`blocked_nonprod`, /admin/whatsapp/blocked) |
 | Backups | Railway volume + the backup job (each run reports to Sentry: a Crons check-in to `production-db-backup`, and an error event on failure, MEH-3533) | restore is checked by `backup-restore-verify.yml` ([BACKUPS.md](./BACKUPS.md)); a copy restored anywhere but production has its personal details replaced by `scripts/anonymize_restored_db.sql` (MEH-3406) |
 | Draft of a registration form, recent searches, chosen city | browser storage | never on the server |
+| The pages she just left (MEH-3987: Next `cacheComponents` keeps up to three routes mounted and hidden, React Activity) | browser tab memory | their DOM, scroll position and component state come back on Back; their effects are cleaned up while hidden and run again when shown; gone on reload |
 | Photos the «הוסף למהמקור» extension took from a profile, waiting for the admin form (MEH-4049) | the extension's `chrome.storage.local`, `photos:<one-time key>` | handed to the form once and deleted; anything never taken is deleted after 1 hour. Never on our server until the admin ticks it into the gallery |
 | Answers to client-side reads made through `frontend/lib/use-api.js` (MEH-3536; SWR) | browser tab memory | one cache per tab, gone on reload; reads that depend on the signed-in account (`useUserApi`) are keyed by the user id, so the next account in the same tab never reads the previous one's entries. A logout does not empty it: the previous account's entries stay in memory, unread, until the tab reloads |
 | Which «קישור אחד לכל מקום» rows the owner ticked (MEH-3331) | browser `localStorage`, `mehamakor.link-everywhere.<producer id>` | a per-device reminder; never on the server, lost with the browser's storage |
@@ -140,6 +141,13 @@ inventory.
    with its open list and the counts (MEH-2233). Each visit still makes one
    quiet client refresh after the page paints, so the backend load per visit
    is unchanged; only the first paint stops waiting for it.
+   Since MEH-3987 the frontend builds with Next `cacheComponents`. A page is
+   cached only where a `"use cache"` function says so (`cacheLife`), not by
+   `revalidate` on a fetch: the sitemap and `/llms.txt` for an hour, the
+   nav supply in the locale layout for an hour (a minute while an answer is
+   unknown). In the route table of the first build, 79 static pages stayed
+   static, 33 pages that rendered on each request now send a prerendered
+   shell and stream the rest, and 48 still render on each request.
    `/map` is prerendered per locale since MEH-3628 and regenerated hourly
    (its sr-only index reads `/producers`; the pins load in the browser). A
    failed regeneration keeps the last good page.

@@ -218,6 +218,26 @@ other caller.
 
 ---
 
+## A page is kept alive on Back — its effects run more than once (MEH-3987)
+
+`cacheComponents` keeps up to three routes mounted and hidden (React
+Activity). On Back the page is shown again with its DOM, scroll position and
+state; its effects were cleaned up when it was hidden and run again now. A
+component under `app/[locale]/**/page` must be right on that second run:
+
+- **An entry reveal is `components/FadeInSection.jsx`** (two CSS classes),
+  never a framer element with `initial={{…}}` or `whileInView`: framer puts
+  the element back in its `initial` pose every time its effects run again.
+  `scripts/checks/kept-page-motion-guard.sh` fails those two.
+- **A library that destroys its instance in an effect cleanup and keeps the
+  handle in state** (react-leaflet's `MapContainer`) is wrapped in
+  `components/RemountWhenShown.jsx`. Never wrap a form in it.
+- **A component in the layout** (BottomNav, ChatWidget, Header) is not hidden
+  with the page, and must not read the next page's scroll or DOM as its own.
+- `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` follows one card frame
+  by frame after Back. To measure by hand: `bash scripts/local-frontend.sh`
+  (a fresh build on :3108; it fails loudly if an old server keeps the port).
+
 ## After UI changes
 
 - Cover the new behaviour with an automated test; only a real-device-only
