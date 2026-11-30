@@ -645,13 +645,17 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   onChange={(excluded) => set({ excluded })}
                   showRegionChips
                 />
-                <DeliveryZonesEditor
-                  zones={form.zones}
-                  cities={[]}
-                  nationwide
-                  onChange={(zones) => set({ zones })}
-                />
               </div>
+            )}
+            {/* MEH-4056: its own block, not inside «חוץ מ» — an owner read
+                the zones as more cities she does not deliver to. */}
+            {form.nationwide && (
+              <DeliveryZonesEditor
+                zones={form.zones}
+                cities={[]}
+                nationwide
+                onChange={(zones) => set({ zones })}
+              />
             )}
           </div>
         )}
