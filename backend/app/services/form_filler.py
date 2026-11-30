@@ -323,7 +323,7 @@ def _city(value: object, source: str, known: frozenset[str] = frozenset()) -> st
     return None
 
 
-def _cities(
+def _written_cities(
     value: object, limit: int, source: str, known: frozenset[str]
 ) -> list[str]:
     """Each city the text names, on the site's list, once (MEH-4057)."""
@@ -346,7 +346,7 @@ def _zones(
     for raw in value if isinstance(value, list) else []:
         if not isinstance(raw, dict):
             continue
-        found = _cities(raw.get("cities"), ZONE_CITIES_MAX, source, known)
+        found = _written_cities(raw.get("cities"), ZONE_CITIES_MAX, source, known)
         cities = [c for c in found if c not in taken]
         terms = {t["key"]: _int(raw.get(t["key"]), t, source) for t in field["terms"]}
         if cities and any(v is not None for v in terms.values()):
@@ -418,7 +418,7 @@ def _places(f: dict[str, Any], raw: object, source: str, choices: Choices) -> An
     if f["type"] == "city":
         return _city(raw, source, known)
     if f["type"] == "cities":
-        return _cities(raw, int(f["max"]), source, known)
+        return _written_cities(raw, int(f["max"]), source, known)
     return _zones(raw, f, source, known)
 
 
