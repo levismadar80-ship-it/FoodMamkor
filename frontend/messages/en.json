@@ -6099,6 +6099,10 @@
         "zones_label": "Delivery zones",
         "zones_hint": "Group several cities into one zone with the same days, minimum and fee. A city outside every zone keeps its own settings.",
         "zone_empty": "No zones yet. You can leave it like this and set each city on its own.",
+        "zone_empty_nationwide": "None yet. If delivery is the same everywhere, leave it like this.",
+        "zone_name_placeholder_nationwide": "Pardes Hanna to Zichron",
+        "zone_name_suggest_two": "{a} and {b}",
+        "zone_name_suggest_more": "{a} and {n} more",
         "zone_add": "Add a zone",
         "zone_name_label": "Zone name",
         "zone_name_placeholder": "Krayot",
@@ -6116,8 +6120,8 @@
         "time_from": "From",
         "time_to": "Up to",
         "zone_cutoff_hint": "Optional. Without a day and time, the business's order hours apply.",
-        "zones_label_nationwide": "Zones on other terms",
-        "zones_hint_nationwide": "Zones with terms other than “nationwide”, e.g. “Gush Dan, express”. In the zone's cities, its terms win."
+        "zones_label_nationwide": "Is delivery different in some area?",
+        "zones_hint_nationwide": "For example, free delivery over ₪250 from Pardes Hanna to Zichron Yaakov. In the cities you pick here, the area's terms replace the nationwide ones."
       },
       "order_window": {
         "heading": "When you take orders",

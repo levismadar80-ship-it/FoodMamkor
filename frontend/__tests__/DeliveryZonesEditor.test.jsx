@@ -5,11 +5,12 @@
  * save sends `delivery_zones`.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
+import { suggestZoneName, pickCities } from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
@@ -128,5 +129,68 @@ describe("DeliveryZonesEditor (MEH-3484)", () => {
     save();
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(sent().delivery_zones).toEqual([]);
+  });
+});
+
+// MEH-4056: the zones of a nationwide business stand on their own, after the
+// «חוץ מ» list, in the owner's words; a zone with no name gets one from its cities.
+describe("nationwide zones, clearer (MEH-4056)", () => {
+  const nationwide = {
+    ...base,
+    delivery_nationwide: true,
+    delivery_areas: [],
+    delivery_excluded_cities: ["אילת"],
+  };
+
+  it("the zones block is not inside the «חוץ מ» block", () => {
+    renderCard(nationwide);
+    const zones = screen.getByTestId("delivery-zones");
+    const excluded = screen.getByText(D.delivery_excluded_label).parentElement;
+    expect(excluded.contains(zones)).toBe(false);
+    expect(within(zones).getByText(D.zones_label_nationwide)).toBeInTheDocument();
+  });
+
+  it("0 zones × nationwide: its own empty line, not «each city on its own»", () => {
+    renderCard({ ...nationwide, delivery_zones: [] });
+    expect(screen.getByTestId("delivery-zones-empty").textContent).toBe(D.zone_empty_nationwide);
+  });
+
+  it("many zones × nationwide: every zone is listed in the block", () => {
+    renderCard({
+      ...nationwide,
+      delivery_zones: [
+        ...nationwide.delivery_zones,
+        { name: "צפון", cities: ["חיפה"], delivery_days: [], free_delivery_above: 250 },
+      ],
+    });
+    const zones = screen.getByTestId("delivery-zones");
+    expect(within(zones).getByTestId("delivery-zone-0")).toBeInTheDocument();
+    expect(within(zones).getByTestId("delivery-zone-1")).toBeInTheDocument();
+  });
+
+  const fmt = (key, v) => (key === "two" ? `${v.a} ו${v.b}` : `${v.a} ועוד ${v.n}`);
+
+  it("suggestZoneName: 0 / 1 / 2 / many cities", () => {
+    expect(suggestZoneName([], fmt)).toBe("");
+    expect(suggestZoneName(["קיסריה"], fmt)).toBe("קיסריה");
+    expect(suggestZoneName(["קיסריה", "זכרון יעקב"], fmt)).toBe("קיסריה וזכרון יעקב");
+    expect(suggestZoneName(["פרדס חנה-כרכור", "בנימינה-גבעת עדה", "קיסריה"], fmt)).toBe("פרדס חנה-כרכור ועוד 2");
+  });
+
+  it("the name follows the cities until the owner types one", () => {
+    const empty = { key: "n1", name: "", cities: [], days: [], min: "", fee: "", free: "", dmin: "", dmax: "", cutDay: "", cutTime: "" };
+    const suggest = (c) => suggestZoneName(c, fmt);
+    let zones = pickCities([empty], 0, ["קיסריה"], suggest);
+    expect(zones[0].name).toBe("קיסריה");
+    zones = pickCities(zones, 0, ["קיסריה", "זכרון יעקב"], suggest);
+    expect(zones[0].name).toBe("קיסריה וזכרון יעקב");
+    zones = pickCities([{ ...zones[0], name: "הצפון שלי" }], 0, ["קיסריה"], suggest);
+    expect(zones[0].name).toBe("הצפון שלי");
+  });
+
+  it("a new nationwide zone shows the area example as its name placeholder", async () => {
+    renderCard({ ...nationwide, delivery_zones: [] });
+    fireEvent.click(screen.getByTestId("delivery-zone-add"));
+    expect(screen.getByTestId("delivery-zone-0-name").getAttribute("placeholder")).toBe(D.zone_name_placeholder_nationwide);
   });
 });

@@ -13,7 +13,9 @@
  *           one-day shortcut for cities outside a zone).
  * History:  MEH-3484 (creation); MEH-3511 (delivery time + own order cutoff
  *           per zone; a nationwide business gets zones too — «אזורים בתנאים
- *           אחרים», cities picked freely since there is no city list).
+ *           אחרים», cities picked freely since there is no city list);
+ *           MEH-4056 (nationwide: owner-language title and example, its own
+ *           empty line; an empty name is filled from the zone's cities).
  */
 import { useTranslations } from "next-intl";
 import { Trash } from "@phosphor-icons/react";
@@ -33,8 +35,37 @@ const ZONE_NAME_MAX = 40;
 /**
  * @typedef {{ key: string, name: string, cities: string[], days: string[],
  *   min: string|number, fee: string|number, free: string|number,
- *   dmin: string|number, dmax: string|number, cutDay: string, cutTime: string }} ZoneForm
+ *   dmin: string|number, dmax: string|number, cutDay: string, cutTime: string,
+ *   autoName?: string }} ZoneForm
  */
+
+/**
+ * MEH-4056: a name for a zone from its cities, so a zone the owner never named
+ * still saves (the server requires a name, catalog.py `_name`). The caller
+ * passes the words ("{a} ו{b}" / "{a} ועוד {n}") so this stays pure.
+ * @param {string[]} cities
+ * @param {(key: "two"|"more", v: Record<string, string|number>) => string} fmt
+ * @returns {string}
+ */
+export function suggestZoneName(cities, fmt) {
+  const [a, b] = cities;
+  const name = !a ? "" : !b ? a : cities.length === 2 ? fmt("two", { a, b }) : fmt("more", { a, n: cities.length - 1 });
+  return name.slice(0, ZONE_NAME_MAX);
+}
+
+/**
+ * The zone list after picking `picked` for zone i; an empty name, or one this
+ * code filled before, follows the cities (a name the owner typed is kept).
+ * @param {ZoneForm[]} zones @param {number} i @param {string[]} picked
+ * @param {(cities: string[]) => string} suggest
+ */
+export function pickCities(zones, i, picked, suggest) {
+  const next = withCities(zones, i, picked);
+  const z = next[i];
+  if (z.name.trim() !== "" && z.name !== z.autoName) return next;
+  const autoName = suggest(picked);
+  return next.map((zone, j) => (j === i ? { ...zone, name: autoName, autoName } : zone));
+}
 
 /** @param {any[] | null | undefined} zones @returns {ZoneForm[]} */
 export function zonesFromProfile(zones) {
@@ -96,6 +127,9 @@ function withCities(zones, i, picked) {
  */
 export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange }) {
   const t = useTranslations("dashboard.producer.delivery");
+  /** @param {string[]} picked */
+  const suggest = (picked) =>
+    suggestZoneName(picked, (key, v) => t(`zone_name_suggest_${key}`, v));
 
   /** @param {number} i @param {Partial<ZoneForm>} patch */
   const update = (i, patch) => onChange(zones.map((z, j) => (j === i ? { ...z, ...patch } : z)));
@@ -109,7 +143,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
   /** @param {number} i @param {string} city */
   const toggleCity = (i, city) => {
     const now = zones[i].cities;
-    onChange(withCities(zones, i, now.includes(city) ? now.filter((c) => c !== city) : [...now, city]));
+    onChange(pickCities(zones, i, now.includes(city) ? now.filter((c) => c !== city) : [...now, city], suggest));
   };
 
   /** @param {number} i @param {string} day */
@@ -124,17 +158,17 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
       <p className="text-xs text-fg-muted mb-2">{t(nationwide ? "zones_hint_nationwide" : "zones_hint")}</p>
       {zones.length === 0 && (
         <p className="text-xs text-fg-muted mb-2" data-testid="delivery-zones-empty">
-          {t("zone_empty")}
+          {t(nationwide ? "zone_empty_nationwide" : "zone_empty")}
         </p>
       )}
       <ul className="space-y-3">
         {zones.map((z, i) => (
           <li key={z.key} className="rounded-sm bg-surface-card p-3 space-y-3" data-testid={`delivery-zone-${i}`}>
-            <ZoneHeader t={t} zone={z} index={i} onName={(name) => update(i, { name })} onRemove={() => onChange(zones.filter((_, j) => j !== i))} />
+            <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => onChange(zones.filter((_, j) => j !== i))} />
             {nationwide ? (
               <div data-testid={`delivery-zone-${i}-cities-free`}>
                 <span className="block text-xs text-muted mb-1">{t("zone_cities_label")}</span>
-                <CitiesAutocomplete value={z.cities} onChange={(picked) => onChange(withCities(zones, i, picked))} showRegionChips />
+                <CitiesAutocomplete value={z.cities} onChange={(picked) => onChange(pickCities(zones, i, picked, suggest))} showRegionChips />
               </div>
             ) : (
               <CheckGroup
@@ -190,9 +224,9 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
 }
 
 /**
- * @param {{ t: any, zone: ZoneForm, index: number, onName: (v: string) => void, onRemove: () => void }} props
+ * @param {{ t: any, zone: ZoneForm, index: number, nationwide: boolean, onName: (v: string) => void, onRemove: () => void }} props
  */
-function ZoneHeader({ t, zone, index, onName, onRemove }) {
+function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
   return (
     <div className="flex items-end gap-2">
       <label className="flex-1 text-xs text-muted">
@@ -202,7 +236,7 @@ function ZoneHeader({ t, zone, index, onName, onRemove }) {
           size="sm"
           value={zone.name}
           maxLength={ZONE_NAME_MAX}
-          placeholder={t("zone_name_placeholder")}
+          placeholder={t(nationwide ? "zone_name_placeholder_nationwide" : "zone_name_placeholder")}
           onChange={(e) => onName(e.target.value)}
           data-testid={`delivery-zone-${index}-name`}
           className="w-full"
