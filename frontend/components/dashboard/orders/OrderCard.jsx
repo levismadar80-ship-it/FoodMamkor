@@ -10,7 +10,8 @@
  *           a refused move comes back as a Hebrew 409 and is shown inline).
  * Related:  lib/product-orders.js (formatting), OrderActions.jsx
  * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-3216 gaps
- *           («וואטסאפ ללקוח» next to the phone); MEH-3933 («הזמנה קבועה»)
+ *           («וואטסאפ ללקוח» next to the phone); MEH-3933 («הזמנה קבועה»);
+ *           MEH-4033 («היסטוריית ההזמנה» at the foot)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -24,6 +25,7 @@ import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
+import OrderHistory from "./OrderHistory";  // MEH-4033
 
 /** @param {{ order: any }} props */
 function OrderLines({ order }) {
@@ -134,6 +136,7 @@ export default function OrderCard({ order, onChanged }) {
       )}
       <OrderRepeatControl order={order} onChanged={onChanged} />
       <OrderActions order={order} onChanged={onChanged} />
+      <OrderHistory orderId={order.id} />
     </li>
   );
 }

@@ -280,6 +280,19 @@ class BusinessCustomersOut(BaseModel):
     customers: list[BusinessCustomerOut]
 
 
+class OrderHistoryEventOut(BaseModel):
+    """«היסטוריית ההזמנה»: one status change of one order."""
+
+    to_status: str
+    actor: str
+    actor_name: str | None
+    at: datetime
+
+
+class OrderHistoryOut(BaseModel):
+    events: list[OrderHistoryEventOut]
+
+
 class ConfirmIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

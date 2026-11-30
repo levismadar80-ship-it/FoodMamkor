@@ -6598,6 +6598,17 @@
             "order": "להזמנה: {url}",
             "only": "רק ל{days}"
           }
+        },
+        "history": {
+          "title": "היסטוריית ההזמנה",
+          "created": "ההזמנה התקבלה",
+          "row": "{status} · {who} · {when}",
+          "who_customer": "הלקוח",
+          "who_business": "בית העסק",
+          "who_admin": "צוות מהמקור",
+          "who_system": "אוטומטית",
+          "empty": "אין עדיין שינויים בהזמנה הזו",
+          "failed": "לא הצלחנו לטעון את ההיסטוריה. נסו שוב."
         }
       },
       "weekly_summary": {

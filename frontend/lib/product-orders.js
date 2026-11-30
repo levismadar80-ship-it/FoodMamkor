@@ -15,13 +15,14 @@
  *           One switch, on the server — no second env var to keep in step.
  * Related:  lib/generated/api.zod.js (response schemas, generated),
  *           backend/app/routers/product_order_business.py
- * History:  MEH-3316 (creation; stage 4 of MEH-3216)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory)
  */
 
 import api from "@/lib/api";
 import {
   GetMyOrderSettingsProducersMeOrderSettingsGetResponse,
   GetMyOrderWindowsProducersMeOrderWindowsGetResponse,
+  GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse,
   GetOrderMenuProducersProducerIdOrderMenuGetResponse,
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
 } from "@/lib/generated/api.zod";
@@ -285,6 +286,15 @@ export async function pendingCount() {
 export async function act(orderId, action, body = {}) {
   const { data } = await api.post(`/producers/me/product-orders/${orderId}/${action}`, body);
   return data;
+}
+
+/**
+ * MEH-4033: «היסטוריית ההזמנה» — one order's status changes, oldest first.
+ * @param {string} orderId
+ */
+export async function loadOrderHistory(orderId) {
+  const { data } = await api.get(`/producers/me/product-orders/${orderId}/history`);
+  return GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse.parse(data).events;
 }
 
 /** The slots a proposed change may move to (the business's own windows). */
