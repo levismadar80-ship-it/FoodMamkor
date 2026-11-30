@@ -14,7 +14,8 @@
  * History:  MEH-3316 (creation; stage 4 of MEH-3216) · MEH-3752 (the lead
  *           carries a «?»; an order-setup draft replaces the rows, saved
  *           with the usual button) · MEH-3970 (a delivery row with no
- *           city priced says buyers will see pickup only)
+ *           city priced says buyers will see pickup only) · MEH-4011 (the
+ *           `style` prop: pickup or delivery for every row)
  */
 
 import { useState } from "react";
@@ -83,13 +84,15 @@ function WindowRow({ row, onChange, onRemove }) {
 }
 
 /**
- * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean }} props
+ * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any }} props
  *   collapsed: see OrderSettingsCard · onSaved: the week as saved · draft: an
  *   order-setup draft (MEH-3752); one with windows replaces the rows ·
  *   deliveryPriced: false when no city can be priced for a delivery
- *   (MEH-3970, from GET /producers/me/order-windows).
+ *   (MEH-3970, from GET /producers/me/order-windows) · style: an «איך
+ *   מזמינים אצלכם?» answer (MEH-4011); each new one sets every row, and a new
+ *   row, to pickup or delivery.
  */
-export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true }) {
+export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true, style = null }) {
   const t = useTranslations("dashboard.producer.orders.windows");
   const tHours = useTranslations("dashboard.producer.order_window");
   const tHelp = useTranslations("dashboard.producer.orders.help");
@@ -107,6 +110,15 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       setState({});
     }
   }
+
+  // MEH-4011: her answer turns every row to pickup or delivery, once per tap.
+  const [styled, setStyled] = useState(/** @type {any} */ (null));
+  if (style && style !== styled) {
+    setStyled(style);
+    setRows((old) => old.map((row) => ({ ...row, fulfilment: style.fulfilment })));
+    setState({});
+  }
+  const fulfilment = styled?.fulfilment ?? NEW_ROW.fulfilment;
 
   const update = (/** @type {number} */ index, /** @type {any} */ row) => setRows((old) => old.map((item, i) => (i === index ? row : item)));
   const remove = (/** @type {number} */ index) => setRows((old) => old.filter((_, i) => i !== index));
@@ -149,7 +161,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       )}
       <div className="flex flex-wrap gap-2">
         {rows.length < MAX_WINDOWS && (
-          <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setRows((old) => [...old, NEW_ROW])}>
+          <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setRows((old) => [...old, { ...NEW_ROW, fulfilment }])}>
             {t("add")}
           </Button>
         )}

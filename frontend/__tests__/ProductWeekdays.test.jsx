@@ -150,7 +150,10 @@ const pickedSlot = () => screen.getByTestId("order-sheet-slot").querySelector("[
 describe("OrderSheet — days (MEH-3618)", () => {
   it("null masks: both slots, as before", () => {
     renderSheet([product(BREAD, "חלה")], { [BREAD]: 1 });
-    expect(slotOptions().map((o) => o.value)).toEqual([THU_SLOT.start, FRI_SLOT.start]);
+    // MEH-4010: two days → a day row (Thursday in view), then that day's time.
+    const days = [...screen.getByTestId("order-sheet-day").querySelectorAll("[role=radio]")].map((b) => b.getAttribute("data-value"));
+    expect(days).toEqual(["2026-11-19", "2026-11-20"]);
+    expect(slotOptions().map((o) => o.value)).toEqual([THU_SLOT.start]);
     expect(screen.queryByTestId("order-sheet-day-conflict")).toBeNull();
   });
 
