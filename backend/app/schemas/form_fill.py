@@ -30,5 +30,6 @@ class FormFillOut(BaseModel):
     # MEH-4057: delivery's `zones` is a list of {cities: [..], delivery_fee,
     # free_delivery_above, delivery_min_order}, a term null when not stated.
     draft: dict[
-        str, str | int | list[str] | list[dict[str, str | int | list[str] | None]] | None
+        str,
+        str | int | list[str] | list[dict[str, str | int | list[str] | None]] | None,
     ]

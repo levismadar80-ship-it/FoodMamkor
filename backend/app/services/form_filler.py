@@ -115,7 +115,9 @@ def _json_type(field: dict[str, Any]) -> dict[str, object]:
 def _zones_type(field: dict[str, Any]) -> dict[str, object]:
     """MEH-4057: a list of areas, each its cities and its own money terms."""
     terms = [t["key"] for t in field["terms"]]
-    props: dict[str, object] = {"cities": {"type": "array", "items": {"type": "string"}}}
+    props: dict[str, object] = {
+        "cities": {"type": "array", "items": {"type": "string"}}
+    }
     props.update({k: {"type": ["integer", "null"]} for k in terms})
     return {
         "type": "array",
@@ -305,7 +307,9 @@ def _time(value: object, source: str) -> str | None:
     return hhmm if hour_stated(hhmm, source) else None
 
 
-def _city(value: object, source: str, known: frozenset[str] = frozenset()) -> str | None:
+def _city(
+    value: object, source: str, known: frozenset[str] = frozenset()
+) -> str | None:
     """A city on the site's list (the static list, plus `known` keys from the
     cities table) that the text itself names (REUSES: services/page_filler.py
     `_cities`)."""
