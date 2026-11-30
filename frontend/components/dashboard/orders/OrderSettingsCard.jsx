@@ -14,7 +14,11 @@
  *           per-slot cap is always shown and holds for manual confirm too);
  *           MEH-3216 «מספר עוסק או ח״פ» (needed to switch ordering on);
  *           MEH-3752 (a «?» on the five numbers; an order-setup draft fills
- *           them, never the on/off switches or the business ID)
+ *           them, never the on/off switches or the business ID); MEH-4021
+ *           (both hour lists up to a week, plus «אחר» — HoursChoice.jsx);
+ *           MEH-4009 (in view: on/off, business ID, how far ahead, auto-confirm;
+ *           the rest under «הגדרות מתקדמות», OrderSettingsAdvanced.jsx; the
+ *           auto-confirm label names a cap only when one is set)
  */
 
 import { useId, useState } from "react";
@@ -22,20 +26,31 @@ import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 
-import FieldHelpLabel from "@/components/FieldHelpLabel";
-
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
-import Select from "@/components/ui/Select";
-import Switch from "@/components/ui/Switch";
 import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
+import { filledKeys } from "@/lib/form-draft";
+import HoursChoice from "./HoursChoice";
+import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
+import { Helped, SwitchRow } from "./OrderSettingsFields";
 
-const SLOT_MINUTES = [30, 60, 120];
-const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48];
+// MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS = 168).
+const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168];
 const DEFAULT_CAP = 3;
+// MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
+// Keep in step with the problem keys toBody returns.
+const ADVANCED_PROBLEMS = new Set(["bad_amount", "cap_required"]);
+// The draft fields that land under «הגדרות מתקדמות» (lead time is in view).
+const ADVANCED_DRAFT_KEYS = ["slot_cap", "cancel_cutoff_hours", "min_order", "slot_minutes"];
+
+/** The cap she typed as a whole number of 1 or more, or null. */
+function namedCap(typed) {
+  const cap = Number(typed);
+  return String(typed ?? "").trim() !== "" && Number.isInteger(cap) && cap >= 1 ? cap : null;
+}
 // MEH-3216: «מספר עוסק או ח״פ» — 9 digits; 8 is a ת״ז-based number typed
 // without its leading zero. The server applies the same rule.
 const BUSINESS_ID_DIGITS = 9;
@@ -49,21 +64,6 @@ export function businessIdFromInput(typed) {
   if (!digits) return null;
   if (!/^[0-9]+$/.test(digits) || digits.length < BUSINESS_ID_SHORT || digits.length > BUSINESS_ID_DIGITS) return Number.NaN;
   return digits.padStart(BUSINESS_ID_DIGITS, "0");
-}
-
-/** The choices, plus the stored value when it is not one of them. */
-function withCurrent(choices, current) {
-  return choices.includes(current) ? choices : [...choices, current].sort((a, b) => a - b);
-}
-
-/** @param {{ id: string, label: string, checked: boolean, onChange: (value: boolean) => void }} props */
-function SwitchRow({ id, label, checked, onChange }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-1">
-      <span id={id} className="text-sm text-text">{label}</span>
-      <Switch checked={checked} aria-labelledby={id} onClick={() => onChange(!checked)} data-testid={id} />
-    </div>
-  );
 }
 
 /** Settings → the form's string fields. */
@@ -101,52 +101,6 @@ export function toBody(form) {
 }
 
 /**
- * A label with its «?» (MEH-3752), over the control the caller renders.
- * @param {{ id: string, field: string, label: string, children: import("react").ReactNode }} props
- */
-function Helped({ id, field, label, children }) {
-  const tHelp = useTranslations("dashboard.producer.orders.help");
-  return (
-    <div>
-      <FieldHelpLabel htmlFor={id} label={label} help={tHelp(field)} testId={`order-help-${field}`} />
-      {children}
-    </div>
-  );
-}
-
-/** @param {{ form: any, set: (key: string, value: any) => void }} props */
-function TimingFields({ form, set }) {
-  const t = useTranslations("dashboard.producer.orders.settings");
-  const uid = useId();
-  const number = (/** @type {any} */ e) => Number(e.target.value);
-  return (
-    <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
-      <Helped id={`${uid}cutoff`} field="cancel_cutoff_hours" label={t("cutoff_label")}>
-        <Select id={`${uid}cutoff`} value={form.cancel_cutoff_hours} onChange={(e) => set("cancel_cutoff_hours", number(e))}>
-          {withCurrent(HOUR_CHOICES, form.cancel_cutoff_hours).map((hours) => (
-            <option key={hours} value={hours}>{t("cutoff", { hours })}</option>
-          ))}
-        </Select>
-      </Helped>
-      <Helped id={`${uid}slot`} field="slot_minutes" label={t("slot_minutes")}>
-        <Select id={`${uid}slot`} value={form.slot_minutes} onChange={(e) => set("slot_minutes", number(e))}>
-          {SLOT_MINUTES.map((minutes) => (
-            <option key={minutes} value={minutes}>{t(`slot_${minutes}`)}</option>
-          ))}
-        </Select>
-      </Helped>
-      <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
-        <Select id={`${uid}lead`} value={form.lead_time_hours} onChange={(e) => set("lead_time_hours", number(e))}>
-          {withCurrent(HOUR_CHOICES, form.lead_time_hours).map((hours) => (
-            <option key={hours} value={hours}>{t("lead_hours", { hours })}</option>
-          ))}
-        </Select>
-      </Helped>
-    </div>
-  );
-}
-
-/**
  * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null }} props
  *   collapsed: start closed — the page closes it once ordering is set up,
  *   so the tab opens on the orders and the one-time settings wait a tap away.
@@ -159,6 +113,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
+  const [advanced, setAdvanced] = useState(false);
   // A new draft fills the form while rendering (React's "adjust state on a
   // prop change"), once per draft.
   const [applied, setApplied] = useState(/** @type {any} */ (null));
@@ -166,17 +121,23 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
     setApplied(draft);
     setForm((old) => applySettingsDraft(old, draft));
     setState({});
+    // Show what the draft filled when it filled a field in there.
+    if (filledKeys(draft, { number: ADVANCED_DRAFT_KEYS }).length > 0) setAdvanced(true);
   }
   const set = (/** @type {string} */ key, /** @type {any} */ value) => setForm((old) => ({ ...old, [key]: value }));
 
   const save = async () => {
     const { body, problem } = toBody(form);
-    if (problem) return setState({ error: t(problem) });
+    if (problem) {
+      if (ADVANCED_PROBLEMS.has(problem)) setAdvanced(true);
+      return setState({ error: t(problem) });
+    }
     setState({ busy: true });
     try {
       onSaved(await saveSettings(body));
       return setState({ saved: true });
     } catch (err) {
+      setAdvanced(true); // the server's refusal may concern a field in there
       return setState({ error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tActions("failed") });
     }
   };
@@ -217,9 +178,14 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         onChange={(e) => set("businessId", e.target.value)}
         data-testid="orders-business-id"
       />
+      <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
+        <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
+          optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
+      </Helped>
       <SwitchRow
         id="orders-auto"
-        label={t("auto_confirm", { count: form.cap || DEFAULT_CAP })}
+        // MEH-4009: «עד 3» only when a cap is set — an empty field is no limit.
+        label={namedCap(form.cap) ? t("auto_confirm", { count: namedCap(form.cap) }) : t("auto_confirm_any")}
         checked={form.auto_confirm}
         onChange={(on) =>
           setForm((old) =>
@@ -231,16 +197,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
           )
         }
       />
-      {/* MEH-3216 gaps: one cap per slot, by hand or automatic — the server
-          stops offering a slot that holds this many open orders. */}
-      <Helped id={`${uid}cap`} field="slot_cap" label={t("slot_cap")}>
-        <Input id={`${uid}cap`} inputMode="numeric" dir="ltr" value={form.cap} onChange={(e) => set("cap", e.target.value)} data-testid="orders-slot-cap" />
-      </Helped>
-      <SwitchRow id="orders-shabbat" label={t("shabbat")} checked={form.shabbat_observant} onChange={(on) => set("shabbat_observant", on)} />
-      <Helped id={`${uid}min`} field="min_order" label={t("min_order")}>
-        <Input id={`${uid}min`} inputMode="decimal" dir="ltr" value={form.minimum} onChange={(e) => set("minimum", e.target.value)} data-testid="orders-min-order" />
-      </Helped>
-      <TimingFields form={form} set={set} />
+      <OrderSettingsAdvanced form={form} set={set} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
       <Button onClick={save} loading={state.busy} data-testid="orders-settings-save">{t("save")}</Button>

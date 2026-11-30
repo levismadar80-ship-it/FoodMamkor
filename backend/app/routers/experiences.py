@@ -49,6 +49,7 @@ from app.services import capabilities  # MEH-3180
 from app.services import indexnow  # MEH-2852
 from app.services import course_meetings as course_svc  # MEH-3898
 from app.services import experience_sessions as sessions_svc  # MEH-3441
+from app.services import experience_interest as interest_svc  # MEH-4019
 from app.services.booking_cancellations import (  # MEH-3227
     after_item_edit,
     notify_course_changed,
@@ -165,6 +166,7 @@ def _serialize_list(ex: Experience, registered: int | None = None) -> dict[str, 
         "registration_url": ex.registration_url,
         "price_per_person": ex.price_per_person,
         "is_recurring": bool(ex.is_recurring),
+        "by_arrangement": bool(ex.by_arrangement),  # MEH-4019
         "recurring_schedule": ex.recurring_schedule,
         "status": ex.status,
         "host": _serialize_host(ex.host),
@@ -330,7 +332,10 @@ def list_experiences(
         q = q.filter(Experience.category.in_(known))
     if city:
         q = q.filter(func.lower(Experience.city) == city.lower())
-    rows = q.order_by(Experience.event_date.asc()).all()
+    # MEH-4019: «בתיאום מראש» after the dated ones (its date is a placeholder).
+    rows = q.order_by(
+        Experience.by_arrangement.asc(), Experience.event_date.asc()
+    ).all()
     counts = registered_counts(db, experience_ids=[ex.id for ex in rows])  # type: ignore[misc]
     return [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[call-overload]
 
@@ -490,6 +495,7 @@ def submit_experience_for(
     """
     if _min_above_max(data.min_participants, data.max_participants):
         raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
+    _by_arrangement_create(data)  # MEH-4019
     refuse_past_date(data.event_date)  # MEH-3224 (D6)
     assert_own_new_images(actor, data.image_url)  # MEH-3247
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
@@ -559,6 +565,7 @@ def submit_experience_for(
         price_per_person=data.price_per_person,
         requirements=data.requirements,
         is_recurring=data.is_recurring,
+        by_arrangement=data.by_arrangement,  # MEH-4019
         recurring_schedule=data.recurring_schedule,
         # MEH-3441: dates only on a recurring workshop.
         sessions=(
@@ -601,6 +608,19 @@ def submit_experience_for(
     return _serialize_detail(ex)
 
 
+def _by_arrangement_create(data: ExperienceCreate) -> None:
+    """MEH-4019: «בתיאום מראש» has no date field. The API sets the placeholder
+    (today, Israel clock), makes it recurring so the feed keeps it, and
+    starts it with no dates and no course; the owner opens dates later."""
+    if not data.by_arrangement:
+        return
+    data.event_date = israel_today()
+    data.event_time = None
+    data.is_recurring = True
+    data.sessions = None
+    data.course_meetings = None
+
+
 # ---------- Update ----------
 
 # MEH-2665: min_participants is a number the host sets, like the count — it
@@ -615,6 +635,8 @@ _NON_CONTENT_FIELDS = frozenset(
         "registration_method",
         # MEH-3441: dates are scheduling, like the tally — no re-moderation.
         "sessions",
+        # MEH-4019: «בתיאום מראש» is scheduling too.
+        "by_arrangement",
     }
 )
 
@@ -700,6 +722,41 @@ def _course_edit(ex: Experience, payload: dict[str, Any]) -> None:
         payload.pop("event_time", None)
 
 
+_NEEDS_A_DATE = "בחרו תאריך עתידי."  # approved (experience_sessions._PAST)
+
+
+def _by_arrangement_edit(ex: Experience, payload: dict[str, Any]) -> set[str]:
+    """MEH-4019: keep «בתיאום מראש» whole on an edit. Mutates `payload` and
+    returns the keys it set, which are scheduling, not content (review: a
+    one-off switched to «בתיאום מראש» must not go back to moderation).
+
+    While it is on, the workshop is recurring and not a course, and a date
+    sent with it is ignored (the stored placeholder stays — a date change
+    would send it back to moderation, routers/experiences.py content rule).
+    Dates (`sessions`) stay editable: opening one is how interested visitors
+    get their email. Turning it off needs a real date or dates in the same
+    edit (422), or the placeholder would show as the date. null = unchanged
+    (NOT NULL column)."""
+    if "by_arrangement" in payload and payload["by_arrangement"] is None:
+        payload.pop("by_arrangement")
+    if not payload.get("by_arrangement", ex.by_arrangement):
+        if ex.by_arrangement and not (
+            payload.get("event_date") or payload.get("sessions")
+        ):
+            raise HTTPException(status_code=422, detail=_NEEDS_A_DATE)
+        return set()
+    set_here: set[str] = set()
+    payload.pop("event_date", None)
+    payload.pop("event_time", None)
+    if not ex.is_recurring or "is_recurring" in payload:
+        payload["is_recurring"] = True
+        set_here.add("is_recurring")
+    if ex.course_meetings or payload.get("course_meetings"):
+        payload["course_meetings"] = []
+        set_here.add("course_meetings")
+    return set_here
+
+
 def _experience_for_edit(
     db: Session, experience_id: UUID, data: ExperienceUpdate
 ) -> Experience | None:
@@ -707,7 +764,9 @@ def _experience_for_edit(
     before it counts a date (registrations.py::_experience_for_signup), so a
     sign-up cannot land on a date this edit is removing."""
     query = db.query(Experience).filter(Experience.id == experience_id)
-    if {"sessions", "is_recurring"} & data.model_fields_set:
+    # MEH-4019: by_arrangement too — the date-opened email reads the
+    # interested rows a concurrent sign-up could be adding.
+    if {"sessions", "is_recurring", "by_arrangement"} & data.model_fields_set:
         query = query.with_for_update()
     return query.first()
 
@@ -752,6 +811,7 @@ def update_experience_row(
     # experience to pending, which takes its public page down.
     was_public = _is_public(ex)
     payload = data.model_dump(exclude_unset=True)
+    scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
     _course_edit(ex, payload)  # MEH-3898: before the date rules read it
     # MEH-3224 (D6): same rule as events.update_event.
     refuse_past_date(payload.get("event_date"), ex.event_date)  # type: ignore[arg-type]
@@ -826,7 +886,11 @@ def update_experience_row(
     # experience toggle needs this guard because content edits below reset.
     # MEH-2663: participants_count is the host's own sign-up tally (sign-up
     # is on WhatsApp) — bookkeeping like is_active, not content to moderate.
-    content_changed = any(field not in _NON_CONTENT_FIELDS for field in payload)
+    # MEH-4019: what «בתיאום מראש» set by itself is scheduling too.
+    content_changed = any(
+        field not in _NON_CONTENT_FIELDS and field not in scheduling
+        for field in payload
+    )
 
     # Any content edit after a negative moderation verdict sends the
     # experience back to `pending` and clears the admin-written feedback so
@@ -853,6 +917,8 @@ def update_experience_row(
         ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
         ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
 
+    # MEH-4019: an open date on a public page emails the interested (once).
+    interest_svc.notify_date_opened(db, ex)
     db.commit()
     db.refresh(ex)
 

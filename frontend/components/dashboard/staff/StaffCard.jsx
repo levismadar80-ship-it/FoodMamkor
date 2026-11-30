@@ -11,6 +11,7 @@
  *           MAX_STAFF, producer_staff.py); its Hebrew 409 is shown as is.
  *           Never shown to staff: the tools tab is the owner's.
  * Related:  lib/staff.js · app/[locale]/staff-invite/StaffInviteClient.jsx.
+ * History:  MEH-3526 (creation); MEH-4031 (its own «צוות» group heading).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -118,6 +119,7 @@ function InviteForm({ onSend, busy, full }) {
 export default function StaffCard() {
   const t = useTranslations("dashboard.producer.staff");
   const tErr = useTranslations("dashboard.producer.section_errors");
+  const tGroups = useTranslations("dashboard.producer.quick_links.groups");
   const { state, reload } = useStaff();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(/** @type {{ tone: "error" | "success", text: string } | null} */ (null));
@@ -143,32 +145,38 @@ export default function StaffCard() {
   // An expired invite stops counting toward the cap (producer_staff.py `_counted`).
   const counted = state.staff.filter((row) => !row.expired).length;
   return (
-    <section data-testid="tools-group-staff" className="mt-8 bg-surface border border-border rounded-lg p-5 space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Heading level={2} className="text-lg">{t("heading")}</Heading>
-        {!state.failed && <span data-testid="staff-count" className="text-sm text-fg-muted">{t("count", { count: counted, max: state.max })}</span>}
-      </div>
-      {state.failed ? (
-        <div className="space-y-2" data-testid="staff-load-error">
-          <InlineMessage tone="error">{t("load_error")}</InlineMessage>
-          <Button variant="outlined" size="sm" onClick={reload}>{tErr("retry_cta")}</Button>
+    // MEH-4031: its own «צוות» group on the tab, so it no longer reads as part
+    // of «תוכן» above it. The heading lives here, not in the page, so it hides
+    // with the card (organizer, ordering off) and never stands alone.
+    <section data-testid="tools-group-staff" className="mt-8">
+      <Heading level={2} className="text-lg mb-4">{tGroups("staff_heading")}</Heading>
+      <div data-testid="staff-card" className="bg-surface border border-border rounded-lg p-5 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <Heading level={3} className="text-lg">{t("heading")}</Heading>
+          {!state.failed && <span data-testid="staff-count" className="text-sm text-fg-muted">{t("count", { count: counted, max: state.max })}</span>}
         </div>
-      ) : (
-        <>
-          <p className="text-sm text-fg-muted">{t("intro", { max: state.max })}</p>
-          {state.staff.length === 0 ? (
-            <p data-testid="staff-empty" className="text-sm text-fg-muted">{t("empty")}</p>
-          ) : (
-            <ul className="divide-y divide-border" data-testid="staff-list">
-              {state.staff.map((row) => (
-                <StaffRow key={row.id} row={row} busy={busy} onRemove={(id) => run(() => removeStaff(id), null)} onResend={send} />
-              ))}
-            </ul>
-          )}
-          <InviteForm onSend={send} busy={busy} full={counted >= state.max} />
-        </>
-      )}
-      {message && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}
+        {state.failed ? (
+          <div className="space-y-2" data-testid="staff-load-error">
+            <InlineMessage tone="error">{t("load_error")}</InlineMessage>
+            <Button variant="outlined" size="sm" onClick={reload}>{tErr("retry_cta")}</Button>
+          </div>
+        ) : (
+          <>
+            <p className="text-sm text-fg-muted">{t("intro", { max: state.max })}</p>
+            {state.staff.length === 0 ? (
+              <p data-testid="staff-empty" className="text-sm text-fg-muted">{t("empty")}</p>
+            ) : (
+              <ul className="divide-y divide-border" data-testid="staff-list">
+                {state.staff.map((row) => (
+                  <StaffRow key={row.id} row={row} busy={busy} onRemove={(id) => run(() => removeStaff(id), null)} onResend={send} />
+                ))}
+              </ul>
+            )}
+            <InviteForm onSend={send} busy={busy} full={counted >= state.max} />
+          </>
+        )}
+        {message && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}
+      </div>
     </section>
   );
 }
