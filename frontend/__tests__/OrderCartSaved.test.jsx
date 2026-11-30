@@ -120,6 +120,50 @@ describe("a reload keeps the cart", () => {
     const { result } = open();
     await waitFor(() => expect(result.current.count).toBe(2));
     expect(result.current.picks).toEqual({ [BREAD]: 2 });
+    expect(readSavedCart(SHOP)).toEqual({ [BREAD]: 2 });
+  });
+
+  it("a product sold out today drops from the cart but stays saved for its return", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 2 });
+    const { result } = open();
+    await waitFor(() => expect(result.current.menu).not.toBeNull());
+    expect(result.current.picks).toEqual({ [BREAD]: 1 });
+    expect(readSavedCart(SHOP)).toEqual({ [BREAD]: 1, [CHEESE]: 2 });
+  });
+
+  it("switching business in the same hook shows the new business's own cart", async () => {
+    menuRead.mockImplementation((id) => Promise.resolve({ producer_id: id, products: [bread, cheese] }));
+    saveCart(OTHER, { [CHEESE]: 4 });
+    const { result, rerender } = renderHook(({ id }) => useOrderCart(takes(id)), { wrapper, initialProps: { id: SHOP } });
+    await waitFor(() => expect(result.current.menu?.producer_id).toBe(SHOP));
+    act(() => result.current.change(BREAD, 2));
+    rerender({ id: OTHER });
+    await waitFor(() => expect(result.current.menu?.producer_id).toBe(OTHER));
+    expect(result.current.picks).toEqual({ [CHEESE]: 4 });
+    expect(readSavedCart(SHOP)).toEqual({ [BREAD]: 2 });
+    expect(readSavedCart(OTHER)).toEqual({ [CHEESE]: 4 });
+  });
+
+  it("reading the menu again keeps the picks in hand, not the stored ones", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    saveCart(SHOP, { [BREAD]: 1 });
+    const { result } = open();
+    await waitFor(() => expect(result.current.count).toBe(1));
+    act(() => result.current.change(CHEESE, 3));
+    act(() => result.current.reload());
+    await waitFor(() => expect(menuRead).toHaveBeenCalledTimes(2));
+    expect(result.current.picks).toEqual({ [BREAD]: 1, [CHEESE]: 3 });
+    expect(readSavedCart(SHOP)).toEqual({ [BREAD]: 1, [CHEESE]: 3 });
+  });
+
+  it("«להזמין שוב» with nothing orderable keeps the saved cart", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [cheese] });
+    saveCart(SHOP, { [CHEESE]: 2 });
+    stashOrderAgain(SHOP, [{ product_id: BREAD, variant_id: null, name: "חלה", variant_name: null, qty: 2 }]);
+    const { result } = open();
+    await waitFor(() => expect(result.current.count).toBe(2));
+    expect(result.current.picks).toEqual({ [CHEESE]: 2 });
   });
 
   it("the owner's preview neither reads nor writes a saved cart", async () => {

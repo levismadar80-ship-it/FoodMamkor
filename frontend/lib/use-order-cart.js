@@ -10,6 +10,8 @@
  *           The picks are kept per business in localStorage
  *           (lib/order-cart-saved.js) and restored on the first menu load,
  *           checked against the menu read then; never inside the preview.
+ *           Only her own changes (and «להזמין שוב») write it, so a product
+ *           sold out for today stays saved. Two tabs: last write wins.
  * Does NOT: hold anything but product keys and quantities. The other
  *           hand-off in is «להזמין שוב» (lib/order-again.js): a stash left
  *           by the order page, merged once when the menu loads.
@@ -96,11 +98,24 @@ export function useOrderCart(producer) {
       const stash = loaded ? takeOrderAgain(producerId) : null;
       // The saved cart joins on the first load only; a reload of the menu
       // (generation) keeps what is in memory.
-      const saved = loaded && !preview && restoredFor.current !== producerId ? readSavedCart(producerId) : null;
-      if (loaded && !preview) restoredFor.current = producerId;
+      // The first load of a business replaces whatever the hook held, so a
+      // cart never carries over from one business to the next.
+      const first = Boolean(loaded) && !preview && restoredFor.current !== producerId;
+      const saved = first ? readSavedCart(producerId) : null;
+      if (first) restoredFor.current = producerId;
       const kept = (/** @type {Record<string, number>} */ current) => (loaded ? keepOrderable(current, loaded.products) : {});
+      // Restoring writes nothing back: a product sold out for today stays in
+      // storage and returns when it is back (only her own changes save).
+      const restore = (/** @type {Record<string, number>} */ current) => kept(first ? (saved ?? {}) : current);
       if (!stash || !loaded) {
-        setPicks((current) => kept(saved && Object.keys(current).length === 0 ? saved : current));
+        setPicks(restore);
+        return;
+      }
+      const again = applyOrderAgain({}, stash.lines, loaded.products);
+      if (again.added === 0) {
+        // Nothing from that order can be ordered now: keep the saved cart.
+        setPicks(restore);
+        orderAgainToast(t, again);
         return;
       }
       // «להזמין שוב» starts from that order, not from a cart saved earlier
@@ -109,8 +124,12 @@ export function useOrderCart(producer) {
       // first menu load after the order page sent her here, before any pick
       // could be made (picking needs the menu). The cart itself merges into
       // whatever it holds, to stay right if that ever changes.
-      setPicks((current) => applyOrderAgain(kept(current), stash.lines, loaded.products).picks);
-      orderAgainToast(t, applyOrderAgain({}, stash.lines, loaded.products));
+      setPicks((current) => {
+        const next = applyOrderAgain(kept(first ? {} : current), stash.lines, loaded.products).picks;
+        if (!preview) saveCart(producerId, next);
+        return next;
+      });
+      orderAgainToast(t, again);
     });
     return () => {
       live = false;
@@ -129,18 +148,21 @@ export function useOrderCart(producer) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
 
-  // Written after the restore only, and never from the owner's preview.
-  useEffect(() => {
-    if (!producerId || preview || restoredFor.current !== producerId) return;
-    saveCart(producerId, picks);
-  }, [producerId, preview, picks]);
-
   const open = takesOrders ? menu : null;
   const shown = open ? picks : NO_PICKS;
   const byId = useMemo(() => new Map((open?.products ?? []).map((p) => [p.id, p])), [open]);
-  const change = useCallback((/** @type {string} */ id, /** @type {number} */ qty) => {
-    setPicks((current) => setQty(current, { id, qty }));
-  }, []);
+  const change = useCallback(
+    (/** @type {string} */ id, /** @type {number} */ qty) => {
+      setPicks((current) => {
+        const next = setQty(current, { id, qty });
+        // Her own change is what is saved (an empty cart removes the entry);
+        // never from the owner's preview, never before this business's menu.
+        if (producerId && !preview && restoredFor.current === producerId) saveCart(producerId, next);
+        return next;
+      });
+    },
+    [producerId, preview],
+  );
 
   return {
     menu: open,

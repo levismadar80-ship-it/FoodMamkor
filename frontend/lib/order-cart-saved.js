@@ -5,8 +5,9 @@
  *           back-swipe or a visit to another page, the way Wolt's saved
  *           basket does: one cart per business, kept on this browser only.
  * Touches:  browser localStorage `meh_cart_<producerId>`, one entry per
- *           business, written on every change and removed when the order is
- *           sent or the cart is emptied.
+ *           business, written on every change she makes and removed when the
+ *           order is sent or the cart is emptied. Two tabs on one business:
+ *           the last write wins (no `storage` listener).
  * Does NOT: decide what is still orderable. A saved cart is passed through
  *           lib/order-cart.js `keepOrderable` against the menu read now, so a
  *           product that sold out or left the menu drops out on restore.
