@@ -175,6 +175,8 @@ const DatedSchema = z.object({
   title: z.string().min(1),
   event_date: z.string(),
   event_time: z.string().nullish(),
+  // MEH-4020: a by-arrangement workshop's date is a placeholder.
+  by_arrangement: z.boolean().nullish(),
   category: Text,
   city: Text,
   image_url: Text,
@@ -270,7 +272,8 @@ const SOURCES = Object.freeze([
       type: "experience",
       title: row.title,
       href: `/experiences/${row.id}`,
-      at: israelWallClockInstant(row.event_date, row.event_time),
+      // MEH-4020: no date → no «when», so the strip drops it (loadSource).
+      at: row.by_arrangement ? null : israelWallClockInstant(row.event_date, row.event_time),
       time: hhmm(row.event_time),
       day: row.event_date,
       category: row.category || null,

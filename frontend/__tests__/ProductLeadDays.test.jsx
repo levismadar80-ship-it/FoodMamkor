@@ -116,21 +116,30 @@ describe("OrderSheet — lead days", () => {
 });
 
 describe("the owner's field", () => {
-  it("offers «אין צורך» and the days up to the server's cap of 7, shows the saved value, and saves a change", () => {
+  it("offers «אין צורך» and the days up to the server's cap of 30, shows the saved value, and saves a change", () => {
     const onSave = vi.fn();
     render(withIntl(<LeadDaysField id="x" value={2} busy={false} onSave={onSave} />));
     const select = /** @type {HTMLSelectElement} */ (screen.getByTestId("lead-days-x"));
     expect(select.value).toBe("2");
     expect([...select.options].map((o) => o.textContent)).toEqual([
       "אין צורך להזמין מראש", "יום אחד מראש", "יומיים מראש", "3 ימים מראש", "4 ימים מראש",
-      "5 ימים מראש", "6 ימים מראש", "7 ימים מראש",
+      "5 ימים מראש", "6 ימים מראש", "7 ימים מראש", "10 ימים מראש", "14 ימים מראש",
+      "21 ימים מראש", "30 ימים מראש",
     ]);
-    // products.lead_days CHECK 1..7: slots go 14 days out, so 7 leaves a week.
-    expect(Math.max(...LEAD_DAY_CHOICES)).toBe(7);
+    // products.lead_days CHECK 1..30 (MEH-4012); the slots reach a week past it.
+    expect(Math.max(...LEAD_DAY_CHOICES)).toBe(30);
     fireEvent.change(select, { target: { value: "3" } });
     expect(onSave).toHaveBeenLastCalledWith(3);
     fireEvent.change(select, { target: { value: "" } });
     expect(onSave).toHaveBeenLastCalledWith(null);
+  });
+
+  it("a saved value between the steps (8) is shown in its place, not as a blank select", () => {
+    render(withIntl(<LeadDaysField id="x" value={8} busy={false} onSave={vi.fn()} />));
+    const select = /** @type {HTMLSelectElement} */ (screen.getByTestId("lead-days-x"));
+    expect(select.value).toBe("8");
+    const labels = [...select.options].map((o) => o.textContent);
+    expect(labels.indexOf("8 ימים מראש")).toBe(labels.indexOf("7 ימים מראש") + 1);
   });
 
   it("the select is sized to its longest option and its row wraps, so «אין צורך להזמין מראש» is never cut (MEH-3957)", () => {

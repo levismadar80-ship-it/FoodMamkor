@@ -206,6 +206,7 @@ REPLACE_TABLES = frozenset(
         "producer_review_checks",
         "product_orders",
         "product_order_repeats",
+        "producer_customer_notes",
         "producer_reviews",
         "favorites",
         "favorite_alerts",

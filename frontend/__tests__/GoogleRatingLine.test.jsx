@@ -1,139 +1,132 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
-import GoogleRatingLine from "@/components/GoogleRatingLine";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { SWRConfig } from "swr";
+import GoogleRatingLine, { GoogleRatingChip } from "@/components/GoogleRatingLine";
 
-// MEH-1490 — the quiet Google-rating SENTENCE: renders ONLY on a 200 with a
-// rating; 204 / 404 / network error → renders nothing (no placeholder, no
-// layout hole). Producer name (a prop, not from the endpoint) + attribution +
-// the "לצפייה בהן ‹" out-link are asserted on the eligible render. No star glyph.
+// MEH-4050 — the Google Maps rating, made prominent: a bordered chip in the
+// header and a bordered card at the top of the reviews area, fed by ONE
+// request. Renders only on a 200 with a rating; 204 / error / no id → nothing.
+// (Replaces MEH-1490's muted sentence and MEH-2581's scroll gate: the header
+// needs the number at load.)
 
 const apiMock = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
-// Key-path passthrough — assert on i18n KEYS + interpolation, not copy.
-vi.mock("next-intl", () => ({
-  useTranslations:
-    (ns) =>
-    (key, vals) =>
-      (vals ? `${ns}.${key}:${JSON.stringify(vals)}` : `${ns}.${key}`),
+// Key-path passthrough — assert on i18n KEYS + interpolation, not copy. Rich
+// messages render the `google` tag so the "Google Maps" word is asserted too.
+vi.mock("next-intl", () => {
+  const t = (ns) => {
+    const fn = (key, vals) => (vals ? `${ns}.${key}:${JSON.stringify(vals)}` : `${ns}.${key}`);
+    fn.rich = (key, vals) => {
+      const { google, ...rest } = vals;
+      return (
+        <>
+          {fn(key, Object.keys(rest).length ? rest : undefined)}
+          {google()}
+        </>
+      );
+    };
+    return fn;
+  };
+  return { useTranslations: t, useLocale: () => "he" };
+});
+vi.mock("@/i18n/navigation", () => ({
+  // eslint-disable-next-line design-system/no-html-anchor -- test stand-in for next-intl's Link
+  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
+
+const NS = "producer.detail.google_rating";
+const ELIGIBLE = {
+  status: 200,
+  data: { rating: 4.5, user_rating_count: 610, google_maps_uri: "https://maps.google.com/?cid=42" },
+};
+
+function renderBoth(producerId = "p1") {
+  return render(
+    <SWRConfig value={{ provider: () => new Map() }}>
+      <div data-testid="header">
+        <GoogleRatingChip producerId={producerId} />
+      </div>
+      <div data-testid="reviews">
+        <GoogleRatingLine producerId={producerId} />
+      </div>
+    </SWRConfig>,
+  );
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("GoogleRatingLine (MEH-1490)", () => {
-  it("renders the sentence (name/count/rating) + out-link on a 200, no star", async () => {
-    apiMock.get.mockResolvedValue({
-      status: 200,
-      data: {
-        rating: 4.7,
-        user_rating_count: 128,
-        google_maps_uri: "https://maps.google.com/?cid=42",
-      },
-    });
+describe("GoogleRatingChip + card (MEH-4050)", () => {
+  it("header chip: stars, 4.5, count, 'Google Maps', link out in a new tab", async () => {
+    apiMock.get.mockResolvedValue(ELIGIBLE);
+    renderBoth();
+    const chip = await screen.findByTestId("google-rating-chip");
+    expect(chip).toHaveAttribute("href", "https://maps.google.com/?cid=42");
+    expect(chip).toHaveAttribute("target", "_blank");
+    expect(chip.getAttribute("rel")).toContain("noopener");
+    expect(chip.textContent).toContain("4.5");
+    expect(chip.textContent).toContain(`${NS}.chip_count:{"count":610}`);
+    expect(chip.textContent).toContain("Google Maps");
+    // 4.5 → four full stars + one half star.
+    expect(chip.querySelectorAll('[data-testid="google-rating-half-star"]')).toHaveLength(1);
+  });
 
-    const { container } = render(
-      <GoogleRatingLine producerId="p1" producerName="חוות השקמה" />,
-    );
-
-    // The out-link is the "לצפייה בהן ‹" CTA (cta key), pointing at the profile.
-    const link = await screen.findByRole("link");
+  it("reviews card: title, big number, count and the read-on-Google link", async () => {
+    apiMock.get.mockResolvedValue(ELIGIBLE);
+    renderBoth();
+    const card = await screen.findByTestId("google-rating-card");
+    expect(card.textContent).toContain(`${NS}.card_title`);
+    expect(card.textContent).toContain("4.5");
+    expect(card.textContent).toContain(`${NS}.card_count:{"count":610}`);
+    const link = card.querySelector("a");
     expect(link).toHaveAttribute("href", "https://maps.google.com/?cid=42");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link.getAttribute("rel")).toContain("noopener");
-    expect(link.textContent).toContain("producer.detail.google_rating.cta");
-
-    // The sentence (name + count + rating, with "Google Maps" attribution) is
-    // muted text OUTSIDE the link.
-    expect(container.textContent).toContain(
-      'producer.detail.google_rating.summary:{"name":"חוות השקמה","count":128,"rating":4.7}',
-    );
-    // No star glyph (nor any icon) — the component renders no SVGs.
-    expect(container.querySelector("svg")).toBeNull();
-    expect(apiMock.get).toHaveBeenCalledWith("/producers/p1/google-rating");
+    expect(link.textContent).toContain("Google Maps");
   });
 
-  it("renders nothing on a 204 (below threshold / no key / API error)", async () => {
+  it("header and card share ONE request (each is a billed Google call)", async () => {
+    apiMock.get.mockResolvedValue(ELIGIBLE);
+    renderBoth();
+    await screen.findByTestId("google-rating-chip");
+    await screen.findByTestId("google-rating-card");
+    expect(apiMock.get).toHaveBeenCalledTimes(1);
+    expect(apiMock.get.mock.calls[0][0]).toBe("/producers/p1/google-rating");
+  });
+
+  it("4.0 draws no half star; 4.3 rounds to 4.5 (nearest half)", async () => {
+    apiMock.get.mockResolvedValue({ ...ELIGIBLE, data: { ...ELIGIBLE.data, rating: 4.0 } });
+    const first = renderBoth("p-four");
+    const chip = await screen.findByTestId("google-rating-chip");
+    expect(chip.querySelectorAll('[data-testid="google-rating-half-star"]')).toHaveLength(0);
+    expect(chip.textContent).toContain("4.0");
+    first.unmount();
+
+    apiMock.get.mockResolvedValue({ ...ELIGIBLE, data: { ...ELIGIBLE.data, rating: 4.3 } });
+    renderBoth("p-three");
+    const chip2 = await screen.findByTestId("google-rating-chip");
+    expect(chip2.querySelectorAll('[data-testid="google-rating-half-star"]')).toHaveLength(1);
+  });
+
+  it("renders neither on a 204 (below 10 reviews / no key / API error)", async () => {
     apiMock.get.mockResolvedValue({ status: 204, data: "" });
-    const { container } = render(<GoogleRatingLine producerId="p1" />);
+    renderBoth();
     await waitFor(() => expect(apiMock.get).toHaveBeenCalled());
-    expect(container.querySelector("a")).toBeNull();
-    expect(container.textContent).toBe("");
+    expect(screen.getByTestId("header").textContent).toBe("");
+    expect(screen.getByTestId("reviews").textContent).toBe("");
   });
 
-  it("renders nothing when the request rejects (404 / network)", async () => {
+  it("renders neither when the request rejects (404 / network)", async () => {
     apiMock.get.mockRejectedValue(new Error("Not Found"));
-    const { container } = render(<GoogleRatingLine producerId="p1" />);
+    renderBoth();
     await waitFor(() => expect(apiMock.get).toHaveBeenCalled());
-    expect(container.querySelector("a")).toBeNull();
+    expect(screen.getByTestId("header").querySelector("a")).toBeNull();
+    expect(screen.getByTestId("reviews").querySelector("section")).toBeNull();
   });
 
   it("does not fetch when producerId is missing", () => {
-    render(<GoogleRatingLine producerId={null} />);
+    renderBoth(null);
     expect(apiMock.get).not.toHaveBeenCalled();
-  });
-});
-
-// MEH-2581 — every fetch is one billed Google Enterprise call (nothing may be
-// cached, ToS), so the line asks only once it nears the viewport. The
-// IntersectionObserver is stubbed so each test decides WHEN it intersects.
-describe("GoogleRatingLine lazy fetch (MEH-2581)", () => {
-  let observers;
-  let originalIO;
-
-  beforeEach(() => {
-    observers = [];
-    originalIO = global.IntersectionObserver;
-    global.IntersectionObserver = class {
-      constructor(cb, opts) {
-        this.cb = cb;
-        this.opts = opts;
-        this.disconnect = vi.fn();
-        observers.push(this);
-      }
-      observe(el) {
-        this.el = el;
-      }
-    };
-    apiMock.get.mockResolvedValue({ status: 204, data: "" });
-  });
-
-  afterEach(() => {
-    global.IntersectionObserver = originalIO;
-  });
-
-  it("does not call the API before the line scrolls near the viewport", () => {
-    render(<GoogleRatingLine producerId="p1" producerName="x" />);
-    expect(observers).toHaveLength(1);
-    expect(observers[0].el).toBeTruthy();
-    expect(apiMock.get).not.toHaveBeenCalled();
-  });
-
-  it("does not call the API on a non-intersecting callback", () => {
-    render(<GoogleRatingLine producerId="p1" producerName="x" />);
-    act(() => observers[0].cb([{ isIntersecting: false }]));
-    expect(apiMock.get).not.toHaveBeenCalled();
-  });
-
-  it("calls the API exactly once when it intersects, then stops observing", async () => {
-    render(<GoogleRatingLine producerId="p1" producerName="x" />);
-    act(() => observers[0].cb([{ isIntersecting: true }]));
-    act(() => observers[0].cb([{ isIntersecting: true }]));
-    await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(1));
-    expect(apiMock.get).toHaveBeenCalledWith("/producers/p1/google-rating");
-    expect(observers[0].disconnect).toHaveBeenCalled();
-  });
-
-  it("fetches on mount when the browser has no IntersectionObserver", async () => {
-    delete global.IntersectionObserver;
-    render(<GoogleRatingLine producerId="p1" producerName="x" />);
-    await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/producers/p1/google-rating"));
-  });
-
-  it("renders no visible box while waiting (the sentinel has no text, no classes)", () => {
-    const { container } = render(<GoogleRatingLine producerId="p1" producerName="x" />);
-    expect(container.textContent).toBe("");
-    expect(container.querySelector("[class]")).toBeNull();
   });
 });

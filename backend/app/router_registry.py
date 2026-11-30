@@ -15,6 +15,7 @@ from app.routers import (
     admin_product_import,
     admin_product_organize,
     admin_recipes,
+    admin_review_link,
     admin_test_business,
     admin_whatsapp,
     alerts,
@@ -62,9 +63,11 @@ from app.routers import (
     page_fill,
     form_fill,
     product_order_business,
+    product_order_notes,
     producer_staff,
     product_order_buyer,
     product_order_offer,
+    product_restock,  # MEH-4000 follow-up: «לעדכן אותי»
     product_variants,
     product_orders,
     rescue,
@@ -143,6 +146,8 @@ def _include_admin(app: FastAPI) -> None:
     app.include_router(admin_draft_merge.router)
     # MEH-2952 chunk 4: the «עסק בדיקה» switch. Here for the same reason.
     app.include_router(admin_test_business.router)
+    # MEH-4026: the admin's «request a review» link. Here for the same reason.
+    app.include_router(admin_review_link.router)
     # MEH-3690: POST /auth/google/code, our own Google button's code swap.
     # Here only to keep register_routers under the statement limit.
     app.include_router(auth_google_code.router)
@@ -179,10 +184,13 @@ def _register_flagged_features(app: FastAPI) -> None:
     # MEH-3617: a product's sizes or flavours (owner or admin). Not behind
     # the ordering flag: the business page shows them either way.
     app.include_router(product_variants.router)
+    app.include_router(product_restock.router)
     # MEH-3263: stage 2b — the order itself: the buyer sends and follows it,
     # the business acts on it. Same flag, same 404 while off.
     app.include_router(product_order_buyer.router)
     app.include_router(product_order_business.router)
+    # MEH-4038: the business's private notes on an order and on a customer.
+    app.include_router(product_order_notes.router)
     # MEH-3526: order staff — invite, accept, remove, leave.
     app.include_router(producer_staff.owner_router)
     app.include_router(producer_staff.invite_router)
