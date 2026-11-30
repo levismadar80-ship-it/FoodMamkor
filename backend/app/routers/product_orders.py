@@ -42,6 +42,7 @@ from app.schemas.product_orders import (
     ProducerOrderSettingsIn,
     ProducerOrderSettingsOut,
 )
+from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
 me_router = APIRouter(tags=["product-orders"])
 admin_router = APIRouter(prefix="/admin", tags=["product-orders"])
@@ -161,6 +162,9 @@ def put_my_order_settings(
     for field, value in body.model_dump().items():
         setattr(row, field, value)
     db.commit()
+    # MEH-4000 follow-up: ordering may have just reopened — requests kept
+    # while it was off go out now (services/product_restock.take_due).
+    product_restock.take_due_for_producer(db, producer_id)
     db.refresh(row)
     return row
 

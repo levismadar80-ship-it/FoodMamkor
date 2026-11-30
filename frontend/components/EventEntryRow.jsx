@@ -15,7 +15,7 @@
  */
 
 import Avatar from "@/components/ui/Avatar";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Basket,
   CalendarBlank,
@@ -60,6 +60,22 @@ const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
 // server-rendered organizer page can build rows too; re-exported for the
 // existing client callers.
 export { toEventEntry } from "@/lib/event-entry";
+
+/** MEH-4020: the rail of a by-arrangement workshop — its own component so
+ * rows without one never ask for the translations. */
+function ByArrangementRail({ className }) {
+  const t = useTranslations("experiences.new");
+  return (
+    <div className="py-4 md:py-5 grid justify-items-center content-start">
+      <span
+        className={`text-2xs font-semibold text-center leading-tight px-1.5 py-1 rounded-md ${className}`}
+        data-testid="event-row-by-arrangement"
+      >
+        {t("when_by_arrangement")}
+      </span>
+    </div>
+  );
+}
 
 // The date-rail row — the page's signature gesture. Date leads (Frank
 // Ruhl day numeral on a colored tick down the start edge); Latin
@@ -157,6 +173,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
         {/* species tick — start edge, full height */}
         <span aria-hidden="true" className={`absolute start-0 inset-y-0 w-[3px] ${tickBg}`} />
         {/* date rail */}
+        {/* MEH-4020: a by-arrangement workshop's date is a placeholder —
+            the rail names the arrangement instead. */}
+        {entry.byArrangement ? (
+          <ByArrangementRail className={catChip} />
+        ) : (
         <div className="py-4 md:py-5 grid justify-items-center content-start gap-0.5">
           <span className="font-headline-display font-black text-3xl md:text-5xl leading-none text-text numeric">
             {day}
@@ -169,6 +190,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             </span>
           )}
         </div>
+        )}
         {/* body */}
         <div className={`py-4 md:py-5 ps-3 pe-4 min-w-0${fill.body}`}>
           {/* MEH-858 F5: category eyebrow removed — it duplicated the pill chip

@@ -18,7 +18,8 @@ Related:  backend/app/routers/producer_me_analytics.py `producer_analytics` (cal
 History:  MEH-3079 (extracted from producer_me.py, no behaviour change —
           WindowFilter / _count_in_window moved here verbatim); then an
           optional `now` threaded through weekly_numbers → metric_count →
-          WindowFilter.now, defaulting to utc_now() (dashboard unchanged).
+          WindowFilter.now, defaulting to utc_now() (dashboard unchanged);
+          MEH-4036 previous_windows (the period just before each window).
 """
 
 from __future__ import annotations
@@ -227,6 +228,39 @@ def metric_windows(db: Session, producer_id: UUID) -> dict[str, dict[str, int]]:
         }
         for metric in _metric_specs()
     }
+
+
+# MEH-4036: the four metrics the «תובנות» cards show next to their previous
+# period. share_visits has its own line (30 days only) and no comparison.
+COMPARED_METRICS: tuple[str, ...] = (
+    "profile_views",
+    "search_appearances",
+    "whatsapp_clicks",
+    "contact_clicks",
+)
+
+
+def previous_windows(
+    db: Session, producer_id: UUID, now: datetime | None = None
+) -> dict[str, dict[str, int]]:
+    """MEH-4036: each compared metric over the same length immediately before
+    its current window — [now-2N, now-N) for last_7d (N=7) and last_30d
+    (N=30). Rolling, exactly like the current `days=N` arm it is compared
+    with (count_in_window measures `now - N days`), so the two windows touch
+    and never overlap. `total` has no previous period.
+
+    DO NOT read the roll-up here: metric_count_between is raw-only, and 60
+    days back is inside the 90-day raw retention (RAW_RETENTION_DAYS)."""
+    anchor = now or utc_now()
+    out: dict[str, dict[str, int]] = {}
+    for metric in COMPARED_METRICS:
+        out[metric] = {}
+        for label, days in WINDOWS:
+            if days is None:
+                continue
+            span = (anchor - timedelta(days=2 * days), anchor - timedelta(days=days))
+            out[metric][label] = metric_count_between(db, producer_id, metric, span)
+    return out
 
 
 def new_followers_since(db: Session, producer_id: UUID, since: datetime) -> int:

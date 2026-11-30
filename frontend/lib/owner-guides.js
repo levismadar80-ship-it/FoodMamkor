@@ -1,0 +1,55 @@
+// @ts-check
+/**
+ * Module:   owner-guides
+ * Purpose:  The business guides: one list for the public index
+ *           (/about/for-businesses/guides) and the «מדריכים» group in the
+ *           dashboard's tools tab, so a guide added here shows in both.
+ * Does NOT: hold copy. Titles live in `guides.<nsKey>.title`; the short
+ *           dashboard labels in `dashboard.producer.guides.rows.<nsKey>`.
+ * History:  29/11/2026 (Sapir chose placement A: next to the action + a
+ *           guides group in «כלים»). Refs MEH-3429.
+ */
+import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
+
+const GUIDES_INDEX_PATH = "/about/for-businesses/guides";
+
+/**
+ * The guides with a page under GUIDES_INDEX_PATH, in index order.
+ * `cardKey` (under `guides`) is the index card's text: its own card_previews
+ * entry, or the page preview when the two would say the same thing (MEH-4039,
+ * messages-hygiene: one string, one key).
+ */
+export const BUSINESS_GUIDES = Object.freeze([
+  { slug: "business-story", nsKey: "business_story", readMinutes: 4, cardKey: "index.card_previews.business_story" },
+  { slug: "product-photography", nsKey: "product_photography", readMinutes: 3, cardKey: "product_photography.preview" },
+  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6, cardKey: "index.card_previews.customer_messages" },
+  { slug: "asking-for-reviews", nsKey: "asking_for_reviews", readMinutes: 3, cardKey: "index.card_previews.asking_for_reviews" },
+]);
+
+/** @param {string} slug */
+export const guidePath = (slug) => `${GUIDES_INDEX_PATH}/${slug}`;
+
+export const PHOTO_GUIDE_PATH = guidePath("product-photography");
+export const REVIEWS_GUIDE_PATH = guidePath("asking-for-reviews");
+
+/**
+ * The rows of the dashboard «מדריכים» group, in the order an owner meets the
+ * tasks: photos, story, orders, messages, reviews. The orders guide is a
+ * /join page, not an article, and organizers take no orders.
+ * @param {{ isOrganizer?: boolean }} [opts]
+ */
+export function dashboardGuideRows({ isOrganizer = false } = {}) {
+  const byKey = Object.fromEntries(BUSINESS_GUIDES.map((g) => [g.nsKey, g]));
+  const article = (/** @type {string} */ k) => ({
+    key: k,
+    href: guidePath(byKey[k].slug),
+    readMinutes: byKey[k].readMinutes,
+  });
+  return [
+    article("product_photography"),
+    article("business_story"),
+    ...(isOrganizer ? [] : [{ key: "orders", href: ORDERS_GUIDE_PATH, readMinutes: 3 }]),
+    article("customer_messages"),
+    article("asking_for_reviews"),
+  ];
+}

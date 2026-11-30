@@ -4,7 +4,7 @@ bakery, 27/11/2026).
 The cells: no rule = no change · a slot sooner than the lead is refused with
 the product's name · the boundary day (exactly lead days ahead) is open ·
 with two lines, the limited one is named · days are counted on the Israel
-clock · the owner sets, keeps and clears it on her own product only, 1..14 ·
+clock · the owner sets, keeps and clears it on her own product only, 1..PRODUCT_LEAD_DAYS_MAX ·
 the menu carries it · a time the business proposes herself is not checked.
 """
 
@@ -17,7 +17,7 @@ from app.routers import product_order_offer as offer_router
 from app.services import chat_business_context
 from app.services import product_lead_days as ld
 from app.services import product_order_create as create_service
-from app.services.product_order_slots import SLOT_HORIZON_DAYS
+from app.services.product_order_slots import horizon_days
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
     code_for,
@@ -191,8 +191,9 @@ def test_lead_out_of_range_is_refused(client, db, flag_on):
 
 
 def test_the_longest_lead_still_leaves_slots_to_order(client, db, flag_on, sent):
-    """The review's high finding: a cap at the 14-day slot horizon left none."""
-    assert PRODUCT_LEAD_DAYS_MAX < SLOT_HORIZON_DAYS
+    """The review's high finding: a cap at the 14-day slot horizon left none.
+    Since MEH-4012 the horizon grows with the longest lead (horizon_days)."""
+    assert PRODUCT_LEAD_DAYS_MAX < horizon_days(PRODUCT_LEAD_DAYS_MAX)
     shop = Shop(db)
     shop.bread.lead_days = PRODUCT_LEAD_DAYS_MAX
     db.commit()
