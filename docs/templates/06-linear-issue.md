@@ -104,6 +104,22 @@
 
 ---
 
+## הפריים הראשון (חובה כשהכרטיס מוסיף או משנה משהו שעמוד ציבורי מציג, MEH-4064)
+
+שלוש שאלות, שורה לכל חלק במסך שהכרטיס מוסיף או משנה (קישור, צ'יפ, שורה, מספר, כרטיס). כרטיס שלא עונה עליהן מתגלה אחרי ההשקה כ«העמוד מרצד בטעינה».
+
+| חלק במסך | מה רואים בשנייה הראשונה, לפני שהנתונים הגיעו | מה רואים כשחוזרים אחורה לעמוד | מאיפה הנתון מגיע |
+| -- | -- | -- | -- |
+| [שם החלק] | התוכן עצמו מהשרת / מקום שמור בגודל הסופי / כלום, ואז למה מותר | אותו מצב שעזבו (גלילה, סינון, מה שנטען) / נטען מחדש, ואז למה | השרת, עם הדף / הדפדפן אחרי הטעינה / האחסון של הדפדפן |
+
+* **השנייה הראשונה.** מה שהשרת יודע נשלח עם הדף. מה שרק הדפדפן יודע (מי מחוברת, מה שמרה) מקבל מקום שמור בגודל הסופי. «מופיע כשהבקשה חוזרת» בלי מקום שמור הוא ריצוד.
+* **חזרה אחורה.** רשימה שחוזרים אליה מראה את הכרטיסים ואת המיקום שעזבו כבר בפריים הראשון.
+* **מקור הנתון.** נתון שהדפדפן מביא אחרי הטעינה צריך סיבה כתובה למה השרת לא יכול לשלוח אותו.
+
+הטסט `frontend/e2e/flows/57-first-frame-controls.spec.ts` אוכף את החלק שמכונה יכולה לבדוק: בכל עמוד ציבורי, קישור או צ'יפ שמגיע או נעלם אחרי הפריים הראשון מאדים אותו, וחזרה אחורה ל-`/producers` ולדף הבית חייבת להראות את הכרטיסים ואת המיקום בפריים הראשון. טקסט, מספרים והשאלה השלישית נבדקים על ידי הסוקרת (כלל 5a).
+
+---
+
 ## מיקום בלוח הבקרה (חובה כשה-PR נוגע ב-`/producer/dashboard`, MEH-2885)
 
 שורה לכל כלי שהכרטיס מוסיף, מזיז או משנה. הסוקר הטרי בודק את הטבלה מול מה שנבנה, ו-`DashboardPlacementGuard.test.js` אוכף את הדפים (מקום ב-registry, קישור נכנס, עד 2 לחיצות).
@@ -281,6 +297,7 @@ Read .claude/rules/. Read HANDOFF.md. Read docs/DATA.md.
 - ProducerDetail integration (after description, before similar_producers)
 - pytest: happy path + invalid token + duplicate + expired token
 - Conditional UI? declare 0/1/many + open/closed states.
+- Public page changes? answer the three first-frame questions per part: first second before data / after Back / where the datum comes from (MEH-4064).
 - New AdminSetting key / feature flag? name its reader (file path) + removal condition.
 - npm run build + 375/1440 screenshots read by CC (workflow rule 23)
 </acceptance_criteria>

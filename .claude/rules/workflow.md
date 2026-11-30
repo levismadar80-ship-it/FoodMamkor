@@ -633,6 +633,23 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Linear grooming | `backlog-groom` |
     | Any code PR | `mehamakor-dod`, `adversarial-review` (+ variant, rule 5a), `security-review` for auth / upload / routers |
 
+44. **Three first-frame questions before code that changes a public page
+    (Sapir 30/11, MEH-4064).** For every part the card adds or changes on a
+    page a visitor can open (a link, a chip, a row, a number, a card), the
+    card answers, in template 06's «הפריים הראשון» table: (1) what she sees in
+    the first second, before the data arrives; (2) what she sees when she
+    comes Back to the page; (3) where the datum comes from (the server with
+    the page, the browser after load, browser storage). What the server knows
+    is sent with the page; what only the browser knows gets a reserved slot at
+    its final size; a read the browser makes after load says why the server
+    cannot send it. `frontend/e2e/flows/57-first-frame-controls.spec.ts` holds
+    the checkable part: on every public page a link or chip that arrives or
+    leaves after the first frame fails it, and Back to `/producers` and `/`
+    must show the cards and the position on the first frame; its `KNOWN`
+    lists only shrink. Text, numbers and (3) no machine checks, so the
+    rule-5a reviewer reads the table against the diff.
+    A card with no such part says so in one line.
+
 ---
 
 ## Launch tier (/join tool list) — MEH-2830
