@@ -37,7 +37,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import AdminDuplicateMatches, { duplicateMatchesOf } from "@/components/admin/AdminDuplicateMatches";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
-import { placeChecks, togglePlace } from "@/lib/fulfillment-tags";
+import PlaceWhenField from "@/components/PlaceWhenField";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Mirrors the backend cap
@@ -1152,22 +1152,28 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       <Section title={t("producers.form.sections.business_type")} testId="business-type-section">
         <div className="space-y-3">
           {/* MEH-2447: fixed hours or by arrangement, so a farm is no longer
-              saved as «חנות פיזית». Same pair as the owner's DeliveryCard. */}
-          {/** @type {("onsite"|"arranged")[]} */ (["onsite", "arranged"]).map((axis) => (
-            <Checkbox
-              key={axis}
-              className="flex items-center gap-2 text-sm"
-              data-testid={`admin-place-${axis}`}
-              checked={placeChecks(form.has_physical_location, form.by_arrangement)[axis]}
-              onChange={(e) => {
-                const next = togglePlace(axis, e.target.checked);
-                update("has_physical_location", next.hasPhysical);
-                update("by_arrangement", next.byArrangement);
-              }}
-            >
-              {t(`producers.form.fields.place_${axis}`)}
-            </Checkbox>
-          ))}
+              saved as «חנות פיזית». MEH-4006: the same field as the owner's
+              DeliveryCard and /join — the place box, «מתי» only after it. */}
+          <PlaceWhenField
+            testIdPrefix="admin-place"
+            boxClassName="flex items-center gap-2 text-sm"
+            hasPlace={form.has_physical_location}
+            arranged={form.has_physical_location && form.by_arrangement}
+            labels={{
+              place: t("producers.form.fields.place_onsite"),
+              when: t("producers.form.fields.place_when"),
+              onsite: t("producers.form.fields.when_onsite"),
+              arranged: t("producers.form.fields.when_arranged"),
+            }}
+            onPlace={(on) => {
+              update("has_physical_location", on);
+              update("by_arrangement", false);
+            }}
+            onWhen={(v) => {
+              update("has_physical_location", true);
+              update("by_arrangement", v === "arranged");
+            }}
+          />
           <Checkbox
             className="flex items-center gap-2 text-sm"
             checked={form.offers_delivery}

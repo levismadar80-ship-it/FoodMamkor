@@ -800,6 +800,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `PasswordStrength.jsx` | — אין כותרת — |
 | `PhoneVerifyCard.jsx` | — אין כותרת — |
 | `PickupSchedule.jsx` | Under a pickup point on the business page: its pickup days («איסוף ביום שלישי»), its own order cutoff («מקבלים הזמנות עד יום רביעי 15:00») and the next pickup … |
+| `PlaceWhenField.jsx` | The «can customers come to you?» part of the fulfilment question, asked the Google Business way: one box for the place, and only when it is ticked, «מתי אפשר … |
 | `PrehydrationInputReplay.jsx` | — אין כותרת — |
 | `PrimaryContactButton.jsx` | — אין כותרת — |
 | `ProducerCard.jsx` | — אין כותרת — |

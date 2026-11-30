@@ -327,17 +327,18 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
   });
 
-  it("MEH-2447: «בתיאום מראש» unticks «בשעות קבועות» and saves by_arrangement", async () => {
+  it("MEH-4006: «מתי» opens under the place box; «בתיאום מראש» saves by_arrangement", async () => {
     renderCard(DeliveryCard, {
       profile: { has_physical_location: true, offers_delivery: false, delivery_areas: [] },
     });
-    const onsite = screen.getByRole("checkbox", { name: D.place_onsite });
-    const arranged = screen.getByRole("checkbox", { name: D.place_arranged });
-    expect(onsite).toBeChecked();
-    expect(arranged).not.toBeChecked();
-    fireEvent.click(arranged);
-    expect(arranged).toBeChecked();
-    expect(onsite).not.toBeChecked();
+    const place = screen.getByRole("checkbox", { name: D.place_onsite });
+    expect(place).toBeChecked();
+    const when = screen.getByRole("radiogroup", { name: D.place_when });
+    expect(screen.getByRole("radio", { name: D.when_onsite })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: D.when_arranged }));
+    expect(screen.getByRole("radio", { name: D.when_arranged })).toHaveAttribute("aria-checked", "true");
+    expect(place).toBeChecked();
+    expect(when).toBeInTheDocument();
     // Her own answer — the "how to earn a green tag" hint is not for her.
     expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
@@ -347,6 +348,23 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         expect.objectContaining({ has_physical_location: true, by_arrangement: true }),
       ),
     );
+  });
+
+  it("MEH-4006: a saved «by arrangement» loads picked; unticking the place closes «מתי»", () => {
+    renderCard(DeliveryCard, {
+      profile: { has_physical_location: true, by_arrangement: true, offers_delivery: true, delivery_nationwide: true, delivery_areas: [] },
+    });
+    expect(screen.getByRole("radio", { name: D.when_arranged })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("checkbox", { name: D.place_onsite }));
+    expect(screen.queryByRole("radiogroup", { name: D.place_when })).toBeNull();
+  });
+
+  it("MEH-4006: no place → no «מתי»", () => {
+    renderCard(DeliveryCard, {
+      profile: { has_physical_location: false, offers_delivery: true, delivery_nationwide: true, delivery_areas: [] },
+    });
+    expect(screen.getByRole("checkbox", { name: D.place_onsite })).not.toBeChecked();
+    expect(screen.queryByRole("radiogroup", { name: D.place_when })).toBeNull();
   });
 
   it("clearing both physical + delivery blocks save with the type-validation hint", () => {

@@ -13,11 +13,12 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
+import PlaceWhenField from "@/components/PlaceWhenField";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { makeDeliveryCodeResolver } from "@/lib/delivery-errors";
-import { fulfillmentTags, placeChecks, togglePlace, FULFILLMENT_WASH_GREEN, FULFILLMENT_WASH_NEUTRAL, FULFILLMENT_ICON_PX } from "@/lib/fulfillment-tags";
+import { fulfillmentTags, FULFILLMENT_WASH_GREEN, FULFILLMENT_WASH_NEUTRAL, FULFILLMENT_ICON_PX } from "@/lib/fulfillment-tags";
 import { resolveStoreHours } from "@/lib/hours";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
@@ -191,7 +192,6 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   // The hint explains how to earn a green tag — not shown to an owner who
   // chose «בתיאום מראש» herself.
   const mapArranged = mapTags.length === 1 && mapTags[0].key === "arranged" && !form.byArrangement;
-  const place = placeChecks(form.hasPhysical, form.byArrangement);
   // MEH-3972: delivery with no cities saves — the page then reads
   // «משלוחים בתיאום מראש» (DeliveryBlock `arranged`), not an error.
   const blocked = neitherType;
@@ -371,19 +371,18 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       </div>
 
       <div className="space-y-3">
-        {/* MEH-2447: the place as two exclusive answers — fixed hours, or by
-            arrangement — instead of one «חנות פיזית» box farms ticked to save. */}
-        {/** @type {("onsite"|"arranged")[]} */ (["onsite", "arranged"]).map((axis) => (
-          <Checkbox
-            key={axis}
-            className="flex items-center gap-2 text-sm"
-            data-testid={`delivery-place-${axis}`}
-            checked={place[axis]}
-            onChange={(e) => set(togglePlace(axis, e.target.checked))}
-          >
-            {t(`place_${axis}`)}
-          </Checkbox>
-        ))}
+        {/* MEH-2447: fixed hours or by arrangement. MEH-4006: asked the
+            Google Business way, as on /join — the place box, then «מתי
+            אפשר להגיע?» only when it is ticked. */}
+        <PlaceWhenField
+          testIdPrefix="delivery-place"
+          boxClassName="flex items-center gap-2 text-sm"
+          hasPlace={form.hasPhysical}
+          arranged={form.byArrangement}
+          labels={{ place: t("place_onsite"), when: t("place_when"), onsite: t("when_onsite"), arranged: t("when_arranged") }}
+          onPlace={(on) => set(on ? { hasPhysical: true, byArrangement: false } : { hasPhysical: false, byArrangement: false })}
+          onWhen={(v) => set({ hasPhysical: true, byArrangement: v === "arranged" })}
+        />
         <Checkbox
           className="flex items-center gap-2 text-sm"
           checked={form.offersDelivery}
