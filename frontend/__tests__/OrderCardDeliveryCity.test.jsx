@@ -49,12 +49,12 @@ function show(over) {
 describe("OrderCard: where a delivery goes (MEH-3971)", () => {
   it("street and city", () => {
     show({ delivery_address: "הרצל 12 דירה 3", delivery_city: "חדרה" });
-    expect(screen.getByTestId("order-address")).toHaveTextContent("כתובת למשלוח: הרצל 12 דירה 3, חדרה");
+    expect(screen.getByTestId("order-address")).toHaveTextContent("כתובת למשלוח: \u2068הרצל 12 דירה 3, חדרה\u2069");  // MEH-3978: isolate()
   });
 
   it("an older row with the street only", () => {
     show({ delivery_address: "הרצל 12" });
-    expect(screen.getByTestId("order-address").textContent).toBe("כתובת למשלוח: הרצל 12");
+    expect(screen.getByTestId("order-address").textContent).toBe("כתובת למשלוח: \u2068הרצל 12\u2069");  // MEH-3978: isolate()
   });
 
   it("a pickup has no address line", () => {

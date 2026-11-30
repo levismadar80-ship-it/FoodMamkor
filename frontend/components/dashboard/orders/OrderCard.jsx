@@ -11,9 +11,9 @@
  * Related:  lib/product-orders.js (formatting), OrderActions.jsx
  * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-3216 gaps
  *           («וואטסאפ ללקוח» next to the phone); MEH-3933 («הזמנה קבועה»);
- *           MEH-4033 («היסטוריית ההזמנה» at the foot)
- *           MEH-3971 (the delivery city beside the street)
- *           MEH-4038 («הערה פנימית», OwnerNoteField)
+ *           MEH-4033 («היסטוריית ההזמנה» at the foot);
+ *           MEH-3971 (the delivery city beside the street);
+ *           MEH-4038 («הערה פנימית», OwnerNoteField);
  *           MEH-3962 («לא שולם» badge, OrderPaidControl)
  */
 

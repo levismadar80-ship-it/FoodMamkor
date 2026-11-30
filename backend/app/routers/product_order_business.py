@@ -15,7 +15,7 @@ Related:  app/services/product_order_actions.py (the moves),
           app/services/product_order_views.py (business_view),
           app/routers/product_orders.py (the flag gate)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
-          MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history)
+          MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history);
           MEH-4034 (GET /customer-messages); MEH-3962 (POST /{id}/paid,
           GET ?payment=unpaid)
 """
