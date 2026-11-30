@@ -182,9 +182,8 @@ def _stop(db: Session, repeat: ProductOrderRepeat, by: str, now: datetime) -> No
     repeat.note = None  # type: ignore[assignment]
     # MEH-4073: and the dish notes inside its lines (reassigned: a JSON column
     # does not see an in-place edit).
-    repeat.items = [  # type: ignore[assignment]
-        {k: v for k, v in item.items() if k != "note"} for item in repeat.items or []
-    ]
+    lines: list[dict[str, Any]] = list(repeat.items or [])
+    repeat.items = [{k: v for k, v in item.items() if k != "note"} for item in lines]  # type: ignore[assignment]
     _mail_stopped(db, repeat, by)
 
 
