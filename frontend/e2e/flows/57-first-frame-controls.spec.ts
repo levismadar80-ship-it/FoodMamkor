@@ -74,9 +74,10 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4059",
   },
   {
-    page: /^\/events$/,
+    page: /^\/(events|experiences)$/,
     control: /^chip /,
-    reason: "The events hub drops the category chips that have no upcoming event after its list loads.",
+    reason:
+      "The events hub and the experiences hub are one component (app/[locale]/events/EventsClient.jsx); it drops the category chips that have nothing upcoming after its list loads. /experiences passed against production data on 30/11 and lost all eight chips on the staging backend (PR run 46518369815).",
     card: "MEH-4059",
   },
   {
