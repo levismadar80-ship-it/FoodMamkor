@@ -1363,3 +1363,6 @@ import app.models.share_links  # noqa: E402,F401
 
 # MEH-3933: a buyer's weekly repeat of an order (own module, same reason).
 import app.models.product_order_repeats  # noqa: E402,F401
+
+# MEH-4038: a business's private note on a customer (own module, same reason).
+import app.models.product_order_notes  # noqa: E402,F401

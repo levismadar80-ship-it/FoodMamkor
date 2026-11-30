@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-71 tables, 856 columns.
+72 tables, 862 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -55,6 +55,7 @@
 | `producer_analytics_daily` | 6 | producers |
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
+| `producer_customer_notes` | 5 | producers |
 | `producer_locations` | 19 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
@@ -73,7 +74,7 @@
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 16 | producers, users |
-| `product_orders` | 31 | producers, product_order_repeats, users |
+| `product_orders` | 32 | producers, product_order_repeats, users |
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
 | `registrations` | 17 | events, experiences |
@@ -809,6 +810,20 @@
 - `ix_producer_contact_clicks_producer_id` (producer_id)
 - `ix_producer_contact_clicks_user_id` (user_id)
 
+### `producer_customer_notes`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
+| `phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
+| `note` | `VARCHAR(500)` | NOT NULL |  |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+
+**UNIQUE**
+
+- `uq_producer_customer_notes_producer_phone`: (producer_id, phone)
+
 ### `producer_locations`
 
 | column | type | null | default | key | privacy |
@@ -1392,6 +1407,7 @@
 | `proposed_slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `proposed_total_agorot` | `INTEGER` | yes |  |  | orders |
 | `proposal_note` | `TEXT` | yes |  |  | orders |
+| `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |

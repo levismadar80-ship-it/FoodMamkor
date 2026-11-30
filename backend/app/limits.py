@@ -40,6 +40,9 @@ MAX_STAFF = 5
 MAX_VARIANTS_PER_PRODUCT = 10
 # MEH-3933: active weekly repeats of an order, per business.
 MAX_ACTIVE_ORDER_REPEATS = 300
+# MEH-4038: private notes on customers — one per customer, so the same bound
+# as the customer list (services/product_order_customers.py MAX_CUSTOMERS).
+MAX_CUSTOMER_NOTES = 2000
 # MEH-3055: product groups live in producers.product_groups (JSONB), so this
 # is a request-list cap, not a table cap.
 MAX_PRODUCT_GROUPS = 20
@@ -74,6 +77,7 @@ _CAP_DETAIL = {
     "variants": f"אפשר להוסיף עד {MAX_VARIANTS_PER_PRODUCT} אפשרויות למוצר אחד. כדי להוסיף אפשרות חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
+    "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
 }
 
 GALLERY_IMAGES_DETAIL = f"אפשר להוסיף עד {MAX_GALLERY_IMAGES} תמונות. כדי להוסיף תמונה חדשה, צריך קודם למחוק אחת קיימת."
@@ -104,6 +108,7 @@ CAPS = {
     "staff": MAX_STAFF,
     "variants": MAX_VARIANTS_PER_PRODUCT,
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
+    "customer_notes": MAX_CUSTOMER_NOTES,
 }
 
 
@@ -128,6 +133,8 @@ OWNED_TABLE_CAPS = {
     "producer_staff": "staff",
     # MEH-3933: active ones; a stopped repeat is history, like a closed order.
     "product_order_repeats": "order_repeats",
+    # MEH-4038: one row per customer; an empty note deletes it.
+    "producer_customer_notes": "customer_notes",
 }
 
 OWNED_TABLE_EXEMPT = {

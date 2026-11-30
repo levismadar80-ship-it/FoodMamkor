@@ -10,7 +10,8 @@
  *           a refused move comes back as a Hebrew 409 and is shown inline).
  * Related:  lib/product-orders.js (formatting), OrderActions.jsx
  * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-3216 gaps
- *           («וואטסאפ ללקוח» next to the phone); MEH-3933 («הזמנה קבועה»)
+ *           («וואטסאפ ללקוח» next to the phone); MEH-3933 («הזמנה קבועה»);
+ *           MEH-4038 («הערה פנימית», OwnerNoteField)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -24,6 +25,8 @@ import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
+import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
+import { saveOrderNote } from "@/lib/owner-notes";
 
 /** @param {{ order: any }} props */
 function OrderLines({ order }) {
@@ -132,6 +135,16 @@ export default function OrderCard({ order, onChanged }) {
           {t("expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
         </p>
       )}
+      {/* MEH-4038: the business's private note; the buyer never sees it. */}
+      <OwnerNoteField
+        kind="order"
+        note={order.owner_note ?? null}
+        onSave={async (text) => {
+          const updated = await saveOrderNote(order.id, text);
+          onChanged(updated);
+          return updated.owner_note ?? null;
+        }}
+      />
       <OrderRepeatControl order={order} onChanged={onChanged} />
       <OrderActions order={order} onChanged={onChanged} />
     </li>

@@ -9,7 +9,8 @@ Touches:  Reads product_orders and its lines; reads the business name and,
 Does NOT: decide who may read — the routes resolve the order first.
 Related:  app/schemas/product_order_buy.py (BuyerOrderOut, BusinessOrderOut)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3216 stage 5a
-          (pickup_address for the buyer's status page)
+          (pickup_address for the buyer's status page); MEH-4038 (owner_note,
+          business_view only)
 """
 
 from datetime import UTC, datetime, timedelta
@@ -188,4 +189,7 @@ def business_view(order: ProductOrder) -> dict[str, Any]:
         "delivery_address": order.delivery_address,
         "age_declared": order.age_declared,
         "has_estimate": any(line.price_is_estimate for line in order.items),
+        # MEH-4038: here and nowhere in _common / buyer_view — the buyer never
+        # sees the business's private note.
+        "owner_note": order.owner_note,
     }

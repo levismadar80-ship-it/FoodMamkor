@@ -1988,6 +1988,17 @@
             "title": "Name",
             "type": "string"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "order_count": {
             "title": "Order Count",
             "type": "integer"
@@ -2124,6 +2135,17 @@
               }
             ],
             "title": "Note"
+          },
+          "owner_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Note"
           },
           "producer_id": {
             "format": "uuid",
@@ -3161,6 +3183,60 @@
           "time"
         ],
         "title": "CourseMeetingOut",
+        "type": "object"
+      },
+      "CustomerNoteIn": {
+        "additionalProperties": false,
+        "description": "The note on one customer, named by the phone the customer list sent.",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "title": "CustomerNoteIn",
+        "type": "object"
+      },
+      "CustomerNoteOut": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "note"
+        ],
+        "title": "CustomerNoteOut",
         "type": "object"
       },
       "DeliveryAreaCreate": {
@@ -10740,6 +10816,26 @@
           "requires_farmer_declaration"
         ],
         "title": "OwnerInvitePublicOut",
+        "type": "object"
+      },
+      "OwnerNoteIn": {
+        "additionalProperties": false,
+        "description": "The note on one order. `null` or blank clears it.",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "OwnerNoteIn",
         "type": "object"
       },
       "PageDraft": {
@@ -37868,6 +37964,53 @@
         ]
       }
     },
+    "/producers/me/product-orders/customers/note": {
+      "put": {
+        "description": "The owner's note on one customer. A blank note deletes it.",
+        "operationId": "put_customer_note_producers_me_product_orders_customers_note_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerNoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerNoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Customer Note",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/{order_id}/cancel": {
       "post": {
         "operationId": "cancel_order_producers_me_product_orders__order_id__cancel_post",
@@ -38143,6 +38286,65 @@
           }
         ],
         "summary": "Report No Show",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/owner-note": {
+      "put": {
+        "description": "The private note on one order. Order staff may write it too: they are\nthe ones packing it. Blank clears it.",
+        "operationId": "put_order_owner_note_producers_me_product_orders__order_id__owner_note_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerNoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Order Owner Note",
         "tags": [
           "product-orders"
         ]
