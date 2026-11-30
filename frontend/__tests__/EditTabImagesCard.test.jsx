@@ -211,3 +211,13 @@ describe("ImagesCard free-plan cap UI (MEH-1352)", () => {
     expect(container.querySelector('input[type="file"]')).not.toBeDisabled();
   });
 });
+
+// Owner guides (MEH-4039): under the three tips, a link to the full photo guide.
+describe("Edit-tab ImagesCard — link to the photo guide", () => {
+  it.each([[[]], [["https://cdn/a.jpg"]]])("with images %j → links the photo guide", (images) => {
+    renderCard(images);
+    const link = screen.getByTestId("images-photo-guide-link");
+    expect(link).toHaveAttribute("href", "/about/for-businesses/guides/product-photography");
+    expect(link).toHaveTextContent(I.guide_link);
+  });
+});

@@ -1,0 +1,196 @@
+"""
+Module:   product_restock
+Purpose:  «לעדכן אותי» (MEH-4000 follow-up, Sapir 29/11): who may ask to hear
+          when a product is back, how many wait for each product, and the one
+          email each of them gets when the owner puts it back in stock.
+Touches:  DB table product_restock_requests (insert, delete) and email_outbox
+          (services/email_outbox.enqueue_email, sent by its drain).
+Does NOT: decide what "in stock" means (services/product_variants.has_stock)
+          or what is on the order menu (services/product_order_menu). Does
+          NOT react to daily stock: a product sold out only for today has
+          in_stock true and gets no button and no email.
+Related:  app/models/product_restock.py, app/routers/product_restock.py,
+          app/routers/product_order_offer.put_product_ordering and
+          app/routers/product_variants.put_product_variants and
+          app/routers/product_orders.put_my_order_settings (the writes that
+          can bring a product back)
+History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
+          «מאשרת כל מה שתחליט», 29/11 19:10); rule-5a review 30/11 (decide
+          by state, outbox, verified recipients only, neutral subject)
+"""
+
+from html import escape as html_escape
+from typing import Any
+
+from sqlalchemy import delete, func
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models.catalog import Product
+from app.models.models import Producer, User
+from app.models.product_orders import ProducerOrderSettings
+from app.models.product_restock import ProductRestockRequest
+from app.services.email_outbox import enqueue_email
+from app.services.email_layout import button, frame, note_row
+from app.services.product_order_menu import menu_product_clause, takes_orders
+from app.services.product_variants import has_stock
+
+# Open requests one account may hold (MEH-3022: nothing grows without bound).
+MAX_OPEN_RESTOCK_REQUESTS = 50
+
+
+def _order_settings(db: Session, producer_id: Any) -> ProducerOrderSettings | None:
+    return (
+        db.query(ProducerOrderSettings)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .first()
+    )
+
+
+def on_open_menu(db: Session, product: Product) -> bool:
+    """The product is on the order menu of a business that takes orders now:
+    the only place «לעדכן אותי» is shown, and the only case an email goes."""
+    if not getattr(settings, "product_orders_enabled", False):
+        return False
+    producer = db.get(Producer, product.producer_id)
+    row = _order_settings(db, product.producer_id)
+    if row is None or not takes_orders(producer, row):
+        return False
+    clause = menu_product_clause(bool(row.alcohol_licensed))
+    return (
+        db.query(Product.id).filter(Product.id == product.id, clause).first()
+        is not None
+    )
+
+
+def can_request(db: Session, product: Product) -> bool:
+    """Sold out by the owner (or every variant out), on an open menu."""
+    return not has_stock(product) and on_open_menu(db, product)
+
+
+def open_count(db: Session, user_id: Any) -> int:
+    return int(
+        db.query(func.count(ProductRestockRequest.id))
+        .filter(ProductRestockRequest.user_id == user_id)
+        .scalar()
+        or 0
+    )
+
+
+def waiting_counts(db: Session, product_ids: list[Any]) -> dict[Any, int]:
+    """Product id → buyers waiting for it. One query for the owner's list."""
+    if not product_ids:
+        return {}
+    rows = (
+        db.query(ProductRestockRequest.product_id, func.count(ProductRestockRequest.id))
+        .filter(ProductRestockRequest.product_id.in_(product_ids))
+        .group_by(ProductRestockRequest.product_id)
+        .all()
+    )
+    return {pid: int(n) for pid, n in rows}
+
+
+def mine_for_producer(db: Session, user_id: Any, producer_id: Any) -> list[Any]:
+    """The products of one business this account waits for."""
+    rows = (
+        db.query(ProductRestockRequest.product_id)
+        .join(Product, Product.id == ProductRestockRequest.product_id)
+        .filter(
+            ProductRestockRequest.user_id == user_id,
+            Product.producer_id == producer_id,
+        )
+        .all()
+    )
+    return [pid for (pid,) in rows]
+
+
+def take_due(db: Session, product: Product) -> int:
+    """Called after any owner save that can bring a product back (its ordering
+    fields, its variants, the business's order settings). When the product is
+    in stock and on an open menu, delete its requests and owe one email per
+    waiting buyer, in one transaction (services/email_outbox: a lost send is
+    retried, never dropped). Decided by state, not by «was it out a moment
+    ago», so a request kept while ordering was off goes out when ordering
+    reopens (rule-5a review, 30/11). DELETE … RETURNING takes each row once,
+    so two racing saves cannot both send it. Returns how many were owed."""
+    if not has_stock(product) or not on_open_menu(db, product):
+        return 0
+    taken = db.execute(
+        delete(ProductRestockRequest)
+        .where(ProductRestockRequest.product_id == product.id)
+        .returning(ProductRestockRequest.user_id)
+    ).all()
+    if not taken:
+        db.rollback()
+        return 0
+    producer = db.get(Producer, product.producer_id)
+    business = str(producer.name) if producer is not None else ""
+    test_cause = bool(getattr(producer, "is_test", False))
+    users = db.query(User).filter(User.id.in_([uid for (uid,) in taken])).all()
+    link = _page_url(str(product.producer_id))
+    name = str(product.name)
+    owed = 0
+    for buyer in users:
+        if not buyer.email or not buyer.email_verified:
+            continue
+        enqueue_email(
+            db,
+            "back_in_stock",
+            str(buyer.email),
+            _restock_subject(name, business),
+            _restock_body(name, business, link),
+            html=_restock_html(name, business, link),
+            test_cause=test_cause or bool(getattr(buyer, "is_test", False)),
+        )
+        owed += 1
+    db.commit()
+    return owed
+
+
+def take_due_for_producer(db: Session, producer_id: Any) -> int:
+    """The order settings were saved: ordering may have just reopened, so every
+    product of this business that buyers wait for gets take_due."""
+    waited = (
+        db.query(Product)
+        .join(ProductRestockRequest, ProductRestockRequest.product_id == Product.id)
+        .filter(Product.producer_id == producer_id)
+        .distinct()
+        .all()
+    )
+    return sum(take_due(db, product) for product in waited)
+
+
+# --- The email (copy approved by Sapir 29/11, «מאשרת כל מה שתחליט») ---------
+
+
+def _page_url(producer_id: str) -> str:
+    # The UUID route, not the slug: it always resolves (REUSES:
+    # app/services/delivery_waitlist.py:185).
+    return f"{settings.frontend_url}/producer/{producer_id}"
+
+
+def _restock_subject(product: str, business: str) -> str:
+    return f"{product} שוב במלאי אצל {business}"
+
+
+def _restock_body(product: str, business: str, link: str) -> str:
+    return (
+        f"{product} שוב במלאי אצל {business}, ואפשר להזמין שוב מהדף של העסק.\n\n"
+        f"[לדף של {business}]\n{link}\n\n"
+        "המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.\n\n"
+        "צוות מהמקור"
+    )
+
+
+def _restock_html(product: str, business: str, link: str) -> str:
+    p, b = html_escape(product), html_escape(business)
+    para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    return frame(
+        f"{p} שוב במלאי אצל {b}",
+        f"<p {para}>{p} שוב במלאי אצל {b}, ואפשר להזמין שוב מהדף של העסק.</p>",
+        button(link, f"לדף של {business}")
+        + note_row(
+            f"<p {small}>המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.</p>"
+        ),
+    )

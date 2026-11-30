@@ -217,6 +217,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "the owner's own dashboard (moved from routers/producer_me.py, MEH-3841)",
     ),
     "backend/app/routers/producer_me_review.py": (1, "the owner's own dashboard"),
+    "backend/app/routers/admin_review_link.py": (
+        1,
+        "admin mints an approved business's review link (MEH-4026); not a public read",
+    ),
     "backend/app/routers/producer_me.py": (
         1,
         "the owner's own dashboard: the business-community invite row "

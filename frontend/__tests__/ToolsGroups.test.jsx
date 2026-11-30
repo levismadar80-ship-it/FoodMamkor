@@ -99,6 +99,18 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     expect(hrefs(reach)).toEqual(["/producer/dashboard/share", "/producer/dashboard/recipes"]);
   });
 
+  // 29/11/2026: the guides card closes the tab (Sapir chose placement A).
+  it("ends with the «מדריכים» card, after the tools grid", async () => {
+    render(<ToolsPage />);
+    const guides = await screen.findByTestId("tools-group-guides");
+    const grid = screen.getByTestId("tools-grid");
+    expect(grid.compareDocumentPosition(guides) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(guides).getByText("dashboard.producer.guides.heading")).toBeTruthy();
+    // Reading, not tools: outside the grid whose link count is the tools count
+    // (dashboard-shell.spec.ts «the grid links five tools»).
+    expect(grid.contains(guides)).toBe(false);
+  });
+
   // MEH-4031: recipes show to every business, so a pending one keeps the
   // group with recipes alone (1 item) and no share tile.
   it("a pending business: «להביא לקוחות» holds recipes only, no share tile", async () => {
@@ -226,7 +238,9 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     const { unmount } = render(<ToolsPage />);
     await screen.findByTestId("tools-grid");
     for (const btn of within(screen.getByTestId("tools-grid")).queryAllByRole("button")) fireEvent.click(btn);
-    const spokes = [...new Set(hrefs(screen.getByTestId("tools-grid")))];
+    // Only dashboard spokes keep the tab lit (the guides card sits outside
+    // the grid and links public pages).
+    const spokes = [...new Set(hrefs(screen.getByTestId("tools-grid")))].filter((h) => h.startsWith("/producer/dashboard"));
     unmount();
     expect(spokes).toEqual(expect.arrayContaining([
       "/producer/dashboard/events", "/producer/dashboard/experiences", "/producer/dashboard/group-buys",

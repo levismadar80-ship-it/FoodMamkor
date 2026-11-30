@@ -18,7 +18,8 @@
  *           (both hour lists up to a week, plus «אחר» — HoursChoice.jsx);
  *           MEH-4009 (in view: on/off, business ID, how far ahead, auto-confirm;
  *           the rest under «הגדרות מתקדמות», OrderSettingsAdvanced.jsx; the
- *           auto-confirm label names a cap only when one is set)
+ *           auto-confirm label names a cap only when one is set); MEH-4011
+ *           (the `style` prop: an «איך מזמינים אצלכם?» answer fills the form)
  */
 
 import { useId, useState } from "react";
@@ -26,20 +27,21 @@ import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 
+import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
+
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Input from "@/components/ui/Input";
 import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
 import { filledKeys } from "@/lib/form-draft";
+import { DEFAULT_CAP, applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
 import { Helped, SwitchRow } from "./OrderSettingsFields";
 
 // MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS = 168).
 const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168];
-const DEFAULT_CAP = 3;
 // MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
 // Keep in step with the problem keys toBody returns.
 const ADVANCED_PROBLEMS = new Set(["bad_amount", "cap_required"]);
@@ -54,7 +56,6 @@ function namedCap(typed) {
 // MEH-3216: «מספר עוסק או ח״פ» — 9 digits; 8 is a ת״ז-based number typed
 // without its leading zero. The server applies the same rule.
 const BUSINESS_ID_DIGITS = 9;
-const BUSINESS_ID_INPUT_MAX = 20; // the server's limit: a pasted «51 234 567 8» is never cut short
 const BUSINESS_ID_SHORT = 8;
 
 /** What she typed → nine digits, null when blank, or NaN when it is not a number. */
@@ -101,13 +102,15 @@ export function toBody(form) {
 }
 
 /**
- * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null }} props
+ * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null, style?: any }} props
  *   collapsed: start closed — the page closes it once ordering is set up,
  *   so the tab opens on the orders and the one-time settings wait a tap away.
  *   draft: an order-setup draft (MEH-3752); each new one fills the numbers,
  *   and she saves with the usual button.
+ *   style: an «איך מזמינים אצלכם?» answer (MEH-4011, lib/order-style.js);
+ *   each new one fills the timings and auto-confirm, which she then saves.
  */
-export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null }) {
+export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null }) {
   const t = useTranslations("dashboard.producer.orders.settings");
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const uid = useId();
@@ -123,6 +126,13 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
     setState({});
     // Show what the draft filled when it filled a field in there.
     if (filledKeys(draft, { number: ADVANCED_DRAFT_KEYS }).length > 0) setAdvanced(true);
+  }
+  // MEH-4011: her answer to «איך מזמינים אצלכם?», once per tap.
+  const [styled, setStyled] = useState(/** @type {any} */ (null));
+  if (style && style !== styled) {
+    setStyled(style);
+    setForm((old) => applyStyle(old, style));
+    setState({});
   }
   const set = (/** @type {string} */ key, /** @type {any} */ value) => setForm((old) => ({ ...old, [key]: value }));
 
@@ -166,18 +176,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         })}
       </p>
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)} />
-      <Input
-        label={t("business_id")}
-        helperText={t("business_id_help")}
-        placeholder="123456789"
-        inputMode="numeric"
-        autoComplete="off"
-        dir="ltr"
-        maxLength={BUSINESS_ID_INPUT_MAX}
-        value={form.businessId}
-        onChange={(e) => set("businessId", e.target.value)}
-        data-testid="orders-business-id"
-      />
+      <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
       <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
         <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
           optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />

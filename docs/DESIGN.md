@@ -668,8 +668,15 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   status colour; text on its own tint measured 29/10: primary 5.01:1,
   gold-deep 4.90:1; the grey states use `fg-muted` in the tag (5.43:1)
   because `muted` drops to 4.33:1 on its tint]. The
-  page's ONLY order status is that coloured tag on the status line — open=`primary`,
-  "לא מקבל הזמנות כרגע"=`muted`, "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
+  page's ONLY order status is that coloured tag on the status line — «פתוח
+  להזמנות · עד {שעה}»=`primary`, closed / «ההזמנות סגורות עכשיו · נפתחות
+  …»=`muted`. **The line renders only when it says something (MEH-4052, Sapir
+  30/11):** a business with no order window that is not on vacation shows no
+  status line at all (the old always-open «מקבל הזמנות» told the customer
+  nothing; Wolt / Google Maps show a status only when it carries
+  information). With a window, the server pass reserves the line's height
+  (`producer-header-status-reserve`) so it does not shift the page when it
+  appears after mount. Vacation: "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
   #7a5a10** (5.61:1 on cream, AA; the vacation banner was removed — the status
   owns the return date, "one home per fact"). Dropped from the header: premium
   chip, favorites count, TrustBadge, secondary-category chips,

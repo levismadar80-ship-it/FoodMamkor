@@ -6,7 +6,8 @@
  * window that closed at 14:00 would assert both "open for orders" and
  * "orders closed now" at 16:00). So order_window feeds the existing single
  * element via resolveHeaderStatus, and these are its branches (four since
- * MEH-2759 removed the full_this_week one).
+ * MEH-2759 removed the full_this_week one; since MEH-4052 the windowless
+ * default returns null and renders no line).
  *
  * Pure mapper — no React, no i18n. Copy lives in he/en; this pins precedence,
  * tone (one green) and the data-testid contract.
@@ -50,12 +51,8 @@ describe("resolveHeaderStatus — precedence, first match wins", () => {
     expect(s.nextChange).toBe(OPEN.nextChange);
   });
 
-  it("5) no order window → the pre-MEH-1546 output, unchanged", () => {
-    const s = resolveHeaderStatus({ isVacation: false, orderStatus: null });
-    expect(s.branch).toBe("open");
-    expect(s.tone).toBe("text-primary");
-    expect(s.testid).toBe("status-open");
-    expect(s.nextChange).toBeUndefined();
+  it("5) no order window → null: no status line at all (MEH-4052, Sapir 30/11)", () => {
+    expect(resolveHeaderStatus({ isVacation: false, orderStatus: null })).toBeNull();
   });
 });
 
@@ -92,7 +89,7 @@ describe("closing_soon is dropped as a VISUAL state", () => {
 });
 
 describe("SSR safety", () => {
-  it("a null orderStatus (server pass / pre-mount) resolves to branch 5", () => {
+  it("a null orderStatus (server pass / pre-mount) resolves to branch 5 (null, MEH-4052)", () => {
     // The server cannot know the time-derived state, so it must render exactly
     // what a windowless producer renders — otherwise hydration mismatches.
     expect(resolveHeaderStatus({ isVacation: false, orderStatus: null }))
@@ -101,16 +98,19 @@ describe("SSR safety", () => {
 });
 
 describe("one green per page", () => {
-  it("only the two open branches use the primary tone", () => {
+  it("only the open-until branch uses the primary tone", () => {
     const cases = [
       { isVacation: true, orderStatus: null },
       { isVacation: false, orderStatus: CLOSED },
       { isVacation: false, orderStatus: OPEN },
       { isVacation: false, orderStatus: null },
     ].map(resolveHeaderStatus);
-    expect(cases.filter((c) => c.tone === "text-primary")).toHaveLength(2);
-    // …and every case yields exactly ONE element (one branch, one testid).
-    expect(new Set(cases.map((c) => c.branch)).size).toBe(4);
+    // MEH-4052: the windowless default is null (no line), so ONE green remains.
+    expect(cases[3]).toBeNull();
+    const shown = cases.filter(Boolean);
+    expect(shown.filter((c) => c.tone === "text-primary")).toHaveLength(1);
+    // …and every shown case yields exactly ONE element (one branch, one testid).
+    expect(new Set(shown.map((c) => c.branch)).size).toBe(3);
   });
 });
 

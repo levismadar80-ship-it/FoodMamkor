@@ -9,6 +9,8 @@ import { showToast } from "@/lib/toast";
 import { ReviewInviteLinkSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import { copyOrThrow } from "@/lib/clipboard";
+import { Link } from "@/i18n/navigation";
+import { REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
 
 /**
  * Module:   RequestReviewCard
@@ -26,7 +28,8 @@ import { copyOrThrow } from "@/lib/clipboard";
  *           customer side); app/[locale]/producer/dashboard/followers/page.js
  *           (the copy-link pattern this mirrors, incl. the rejected-clipboard
  *           toast).
- * History:  MEH-1428 chunk 2 (MEH-2330).
+ * History:  MEH-1428 chunk 2 (MEH-2330). 29/11/2026: link to the «איך לבקש
+ *           ביקורות» guide under the button (Refs MEH-3429).
  *
  * The link is fetched on mount, not on click: Safari only lets
  * clipboard.writeText run inside the user gesture, and an await between the
@@ -95,6 +98,13 @@ export default function RequestReviewCard() {
           {copied ? t("cta_copied") : t("cta")}
         </Button>
       )}
+      <Link
+        href={REVIEWS_GUIDE_PATH}
+        data-testid="request-review-guide-link"
+        className="block mt-3 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring w-fit"
+      >
+        {t("guide_link")}
+      </Link>
     </section>
   );
 }

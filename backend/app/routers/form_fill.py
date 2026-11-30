@@ -13,7 +13,8 @@ Does NOT: save — the screen fills its form and the owner saves through the
           reader (routers/menu_import.py) keep their routes (the card's scope).
 Related:  routers/page_fill.py (same limits, REUSES _business_key and
           _mark_owner) · schemas/form_fill.py
-History:  MEH-3740 (creation) · MEH-3752 (order_setup gets the owner's products)
+History:  MEH-3740 (creation) · MEH-3752 (order_setup gets the owner's products) ·
+          MEH-4057 (delivery gets the cities table, to check a drafted city)
 """
 
 import asyncio
@@ -23,7 +24,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.data.cities import city_key
 from app.models import Product, User
+from app.models.models import City
 from app.rate_limit import limiter
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
 from app.schemas.form_fill import FormFillIn, FormFillOut
@@ -48,10 +51,18 @@ def _owner_products(db: Session, user: User) -> list[tuple[str, str]]:
     return [(str(pid), str(name)) for pid, name in rows]
 
 
-# form -> {field key: the owner's own options}. Only lists the owner owns.
+def _known_cities(db: Session, _user: User) -> list[tuple[str, str]]:
+    """MEH-4057: the seeded cities table, so a drafted city off the short
+    static list («פרדס חנה-כרכור», «אור עקיבא») is not dropped."""
+    return [(city_key(n), str(n)) for (n,) in db.query(City.name_he).all()]
+
+
+# form -> {field key: the owner's own options}. Only lists the owner owns,
+# and the site's own city list (form_filler.KNOWN_CITIES, never in the prompt).
 _CHOICES: dict[str, dict[str, Callable[[Session, User], list[tuple[str, str]]]]] = {
     "recipe": {"product_ids": _owner_products},
     "order_setup": {"product_ids": _owner_products},  # MEH-3752
+    "delivery": {form_filler.KNOWN_CITIES: _known_cities},  # MEH-4057
 }
 
 

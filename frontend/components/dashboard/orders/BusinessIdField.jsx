@@ -1,0 +1,43 @@
+// @ts-check
+"use client";
+/**
+ * Module:   BusinessIdField
+ * Purpose:  The business number field on the order settings card, with a «?»
+ *           that says why the law asks for it and where buyers see it.
+ * Does NOT: validate or save the number — OrderSettingsCard does
+ *           (businessIdFromInput, saveSettings).
+ * Related:  components/dashboard/orders/OrderSettingsCard.jsx (the card) ·
+ *           components/public/SellerDetails.jsx (where buyers see it).
+ * History:  MEH-4008 (moved out of OrderSettingsCard, «?» added).
+ */
+
+import { useId } from "react";
+import { useTranslations } from "next-intl";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
+import Input from "@/components/ui/Input";
+
+const BUSINESS_ID_INPUT_MAX = 20; // the server's limit: a pasted «51 234 567 8» is never cut short
+
+/** @param {{ value: string, onChange: (value: string) => void }} props */
+export default function BusinessIdField({ value, onChange }) {
+  const t = useTranslations("dashboard.producer.orders.settings");
+  const tHelp = useTranslations("dashboard.producer.orders.help");
+  const id = useId();
+  return (
+    <div>
+      <FieldHelpLabel htmlFor={id} label={t("business_id")} help={tHelp("business_id_number")} testId="order-help-business_id_number" />
+      <Input
+        id={id}
+        helperText={t("business_id_help")}
+        placeholder="123456789"
+        inputMode="numeric"
+        autoComplete="off"
+        dir="ltr"
+        maxLength={BUSINESS_ID_INPUT_MAX}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        data-testid="orders-business-id"
+      />
+    </div>
+  );
+}

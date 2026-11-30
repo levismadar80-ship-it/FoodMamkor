@@ -150,13 +150,16 @@ describe("ExperienceForm — a course", () => {
     expect(body.event_time).toBe("18:00");
   });
 
-  it("a course is never recurring: ticking «חוזרת» unticks the course", () => {
+  // MEH-4020: «כמה מועדים» replaced the «החוויה חוזרת» checkbox.
+  it("a course is never recurring: picking «כמה מועדים» drops the course", async () => {
     editForm({ course_meetings: [m("2027-01-05"), m("2027-01-12")] });
-    const course = screen.getByRole("checkbox", { name: N.is_course });
-    expect(course).toBeChecked();
-    fireEvent.click(screen.getByRole("checkbox", { name: N.is_recurring }));
-    expect(course).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: N.is_course })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: N.when_many }));
+    expect(screen.queryByRole("checkbox", { name: N.is_course })).toBeNull();
     expect(screen.queryByTestId("experience-course-meetings")).toBeNull();
+    const body = await save();
+    expect(body.is_recurring).toBe(true);
+    expect(body.course_meetings).toEqual([]);
   });
 });
 

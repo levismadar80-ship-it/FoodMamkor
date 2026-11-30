@@ -129,9 +129,11 @@ describe("the orders tab header (MEH-3981)", () => {
 });
 
 describe("the «?» on the seven order-setup fields (MEH-3752)", () => {
-  it("has help text in he and en for exactly the map's keys", () => {
-    expect(Object.keys(O.help).sort()).toEqual([...KEYS].sort());
-    expect(Object.keys(en.dashboard.producer.orders.help).sort()).toEqual([...KEYS].sort());
+  it("has help text in he and en for exactly the map's keys, plus the business ID", () => {
+    // MEH-4008: the business ID got a «?» too; the draft never fills it.
+    const helped = [...KEYS, "business_id_number"].sort();
+    expect(Object.keys(O.help).sort()).toEqual(helped);
+    expect(Object.keys(en.dashboard.producer.orders.help).sort()).toEqual(helped);
   });
 
   it("opens each field's own text with no server call", async () => {

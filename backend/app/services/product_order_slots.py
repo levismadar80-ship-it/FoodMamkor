@@ -33,6 +33,20 @@ from app.services.hebrew_calendar import rest_windows
 from app.utils.clock import ISRAEL_TZ
 
 SLOT_HORIZON_DAYS = 14
+# MEH-4012: a product ordered weeks ahead (a cake, a holiday tray) moves the
+# horizon out to a week past its lead, never beyond two months.
+SLOT_HORIZON_MAX_DAYS = 60
+LEAD_DAYS_TO_CHOOSE_FROM = 7
+
+
+def horizon_days(longest_lead_days: int | None) -> int:
+    """How many Israel days ahead slots are offered: 14, or a week past the
+    longest product lead on the menu, capped at 60 (MEH-4012)."""
+    lead = longest_lead_days or 0
+    return min(
+        SLOT_HORIZON_MAX_DAYS, max(SLOT_HORIZON_DAYS, lead + LEAD_DAYS_TO_CHOOSE_FROM)
+    )
+
 
 # Sapir's decision of 14/11, on the strictest reading of the retail rule: an
 # order that contains alcohol is never handed over between 23:00 and 07:00.
@@ -156,8 +170,10 @@ def compute_slots(
     rules: SlotRules,
     now_utc: datetime,
     closed: ClosedDays | None = None,
+    horizon: int = SLOT_HORIZON_DAYS,
 ) -> list[Slot]:
-    """Every slot the business offers from `now` over the next 14 Israel days.
+    """Every slot the business offers from `now` over the next `horizon`
+    Israel days (14 unless a long product lead widens it, horizon_days).
 
     `now_utc` is naive UTC (`utc_now()`). A slot is offered only when it
     starts at least `lead_time_hours` from now.
@@ -165,7 +181,7 @@ def compute_slots(
     earliest = now_utc + timedelta(hours=rules.lead_time_hours)
     today = now_utc.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
     slots: list[Slot] = []
-    for offset in range(SLOT_HORIZON_DAYS):
+    for offset in range(horizon):
         day = today + timedelta(days=offset)
         if closed is not None and closed.covers(day):
             continue

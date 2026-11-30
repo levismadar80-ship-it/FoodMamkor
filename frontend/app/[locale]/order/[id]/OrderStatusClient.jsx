@@ -15,6 +15,7 @@
  * History:  MEH-3216 stage 5a (creation); MEH-3616 («הוספה ליומן»); MEH-3620 («כתבו ביקורת» once handed);
  *           MEH-3755 (business link, contact, nav — OrderBusinessLinks.jsx);
  *           MEH-3764 («להזמין שוב» once finished); MEH-3933 (the weekly repeat);
+ *           MEH-4008 (the seller's details behind «פרטי המוכר»)
  *           MEH-4005 (an account offer for a guest, OrderAccountOffer.jsx)
  */
 
@@ -39,6 +40,7 @@ import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderBusinessLinks from "./OrderBusinessLinks";  // MEH-3755
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
+import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 
 const Skeleton = /** @type {any} */ (SkeletonList);
@@ -193,6 +195,12 @@ export function OrderStatusView({ order, onChange, refOf }) {
       )}
       {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
       <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_address : null} />
+      {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
+      {order.seller_id_number && (
+        <div className="text-xs text-fg-muted">
+          <SellerDetails name={order.producer_name} number={order.seller_id_number} testId="order-seller" />
+        </div>
+      )}
       {state.error && !state.asking && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {view.cancel === "cancel" && !view.proposal && (
         <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>

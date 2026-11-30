@@ -729,9 +729,14 @@ test.describe("dashboard shell — tools tab", () => {
     await stubSession(page);
     const grid = await openTools(page);
 
-    await expect(grid.getByRole("link")).toHaveCount(5);
+    // 29/11/2026 (Refs MEH-3429): the request-review card carries a link to
+    // the public reviews guide. It is reading, not a tool, so the tool count
+    // leaves it out and asserts it on its own.
+    const tools = grid.locator('a:not([data-testid="request-review-guide-link"])');
+    await expect(grid.getByTestId("request-review-guide-link")).toHaveCount(1);
+    await expect(tools).toHaveCount(5);
     await grid.getByTestId("tool-group-events").getByRole("button").click();
-    await expect(grid.getByRole("link")).toHaveCount(7);
+    await expect(tools).toHaveCount(7);
 
     for (const href of [
       "/producer/dashboard/events",

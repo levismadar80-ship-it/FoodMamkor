@@ -206,7 +206,7 @@ async function stubPublic(page: Page, cityCalls?: string[]): Promise<Stub> {
   // MEH-2369: the footer's «אירועים» link is gated on this public feed (use-events-nav-gate).
   await page.route((u) => /\/api\/events\/upcoming\/?$/.test(u.pathname), (r) => json(r, []));
   // MEH-2858: the footer's «קבוצות רכישה» / «סלי הפתעה» links are gated on these two public feeds
-  // (lib/use-hub-nav-gate.js) — empty, so both links stay hidden, same as the events gate above.
+  // (lib/use-hub-nav-gate.js) — empty, so both links end hidden (MEH-4060: the server may draw them first), same as the events gate above.
   await page.route((u) => /\/api\/group-buys\/?$/.test(u.pathname), (r) => json(r, []));
   await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (r) => json(r, []));
   await page.route((u) => /\/api\/cities\/?$/.test(u.pathname), (r) => {
@@ -294,7 +294,7 @@ async function openNewProducer(page: Page): Promise<void> {
 }
 const saveBtn = (page: Page) => page.getByRole("button", { name: "צור עסק" });
 const typeSection = (page: Page) => page.getByTestId("business-type-section");
-const physical = (page: Page) => page.getByTestId("admin-place-onsite"); // MEH-2447: «קנייה או איסוף במקום, בשעות קבועות»
+const physical = (page: Page) => page.getByTestId("admin-place-onsite"); // MEH-4006: «קנייה או איסוף במקום»
 const delivery = (page: Page) => page.getByRole("checkbox", { name: "משלוחים", exact: true });
 const nationwide = (page: Page) => page.getByRole("checkbox", { name: "משלוחים לכל הארץ" });
 /** The delivery-cities block (not the nationwide exclusion block, which has its own combobox). */
@@ -398,15 +398,15 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
 
 test.describe("/admin/producers/new — «סוג העסק»", () => {
   // MT:MEH-213:1 — defaults: physical checked, delivery unchecked, save enabled.
-  test("defaults: «בשעות קבועות» checked, «משלוחים» unchecked, «צור עסק» enabled", async ({ page }) => {
+  test("defaults: «קנייה או איסוף במקום» ticked on «בשעות קבועות», «משלוחים» unchecked, «צור עסק» enabled", async ({ page }) => {
     await stubAdmin(page);
     await openNewProducer(page);
-    // MEH-2447: «בשעות קבועות», «בתיאום מראש», «משלוחים»; MEH-3977 adds
-    // «נמכר דרך חנויות אחרות», unchecked.
-    await expect(typeSection(page).getByRole("checkbox")).toHaveCount(4);
+    // MEH-4006: «קנייה או איסוף במקום» (with «מתי» under it), «משלוחים»;
+    // MEH-3977 adds «נמכר דרך חנויות אחרות», unchecked.
+    await expect(typeSection(page).getByRole("checkbox")).toHaveCount(3);
     await expect(page.getByTestId("admin-partner-stores-toggle")).not.toBeChecked();
     await expect(physical(page)).toBeChecked();
-    await expect(page.getByTestId("admin-place-arranged")).not.toBeChecked();
+    await expect(page.getByTestId("admin-place-when").locator('[data-value="onsite"]')).toHaveAttribute("aria-checked", "true");
     await expect(delivery(page)).not.toBeChecked();
     await expect(saveBtn(page)).toBeEnabled();
     await expect(nationwide(page)).toHaveCount(0);
