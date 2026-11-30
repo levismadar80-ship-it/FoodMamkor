@@ -10243,7 +10243,8 @@ export const JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse
  * Live Google rating for a producer, or 204 when the line must not render.
  *
  * 204 (empty, no layout hole client-side) when: no mapped place_id, the live
- * profile has < MIN_REVIEWS reviews, no server key, or any Google API error.
+ * profile has < MIN_REVIEWS reviews, no server key, any Google API error, or
+ * today's GOOGLE_DAILY_CALL_CAP is spent (MEH-4061).
  * 404 when the producer id does not exist or is an organizer (MEH-2465).
  * @summary Get Google Rating
  */

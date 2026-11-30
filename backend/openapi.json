@@ -40654,7 +40654,7 @@
     },
     "/producers/{producer_id}/google-rating": {
       "get": {
-        "description": "Live Google rating for a producer, or 204 when the line must not render.\n\n204 (empty, no layout hole client-side) when: no mapped place_id, the live\nprofile has < MIN_REVIEWS reviews, no server key, or any Google API error.\n404 when the producer id does not exist or is an organizer (MEH-2465).",
+        "description": "Live Google rating for a producer, or 204 when the line must not render.\n\n204 (empty, no layout hole client-side) when: no mapped place_id, the live\nprofile has < MIN_REVIEWS reviews, no server key, any Google API error, or\ntoday's GOOGLE_DAILY_CALL_CAP is spent (MEH-4061).\n404 when the producer id does not exist or is an organizer (MEH-2465).",
         "operationId": "get_google_rating_producers__producer_id__google_rating_get",
         "parameters": [
           {
