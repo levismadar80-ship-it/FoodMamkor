@@ -739,6 +739,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `EventForm.jsx` | Shared create/edit form for producer events. Owns the form state, image upload, and submit (POST /events on create, PUT /events/{id} on edit). … |
 | `ExperienceForm.jsx` | Shared create/edit form for community experiences. Owns form state, the debounced live-moderation check, and submit (POST /experiences on create, PUT … |
 | `ExperienceSessionsField.jsx` | MEH-3447 (stage 4 of MEH-3264) — the dates of a recurring workshop, inside the «החוויה חוזרת» block of the owner's form (placement option א of the MEH-3264 … |
+| `ExperienceWhenField.jsx` | «מתי זה קורה?» on the experience form: one date, several dates, or «בתיאום מראש» (no date; interested visitors leave details). |
 | `FadeInSection.jsx` | — אין כותרת — |
 | `FarmerDeclarationCheckbox.jsx` | The grower line («גידלתי בחלקתי בלבד») as a checkbox, for a business that moves into ירקות/פירות after registration. |
 | `FavoriteButton.jsx` | — אין כותרת — |

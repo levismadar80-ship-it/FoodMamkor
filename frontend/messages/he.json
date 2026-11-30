@@ -3599,7 +3599,9 @@
       "recurring_bare": "מתקיימת באופן קבוע",
       "starts_from": "החל מ-{date}",
       "course_meeting": "מפגש {n}",
-      "course_starts": "הקורס מתחיל ב{date}"
+      "course_starts": "הקורס מתחיל ב{date}",
+      "by_arrangement": "מועד בתיאום מראש",
+      "usual_days": "בדרך כלל: {schedule}"
     },
     "new": {
       "crumb_current": "חוויה חדשה",
@@ -3639,6 +3641,13 @@
       "field_requirements": "מה להביא / דרישות מוקדמות",
       "field_requirements_placeholder": "סינר, נעליים סגורות, יכולת עמידה של שעתיים…",
       "is_recurring": "החוויה חוזרת (שבועי / חודשי)",
+      "when_label": "מתי זה קורה?",
+      "when_single": "תאריך אחד",
+      "when_many": "כמה מועדים",
+      "when_by_arrangement": "בתיאום מראש",
+      "by_arrangement_hint": "החוויה תופיע בלי תאריך. מי שרוצים להשתתף משאירים פרטים, אתם חוזרים אליהם לתאם, וכשתוסיפו מועד נשלח להם מייל.",
+      "usual_days_label": "בדרך כלל בימים (לא חובה)",
+      "usual_days_placeholder": "למשל: שישי בבוקר",
       "recurring_placeholder": "לדוגמה: כל יום שישי 9:00–12:00",
       "sessions_title": "מועדים",
       "sessions_hint": "הוסיפו כל מועד בנפרד. לכל מועד יש מקומות משלו, לפי מספר המשתתפים שהגדרתם.",
@@ -4877,7 +4886,7 @@
           },
           "registrations": {
             "label": "הרשמה לאירוע או לסדנה:",
-            "value": "שם, טלפון ומייל. הפרטים עוברים לבית העסק רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד."
+            "value": "שם, טלפון ומייל. הפרטים עוברים לבית העסק רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד. בסדנה בתיאום מראש הם נמחקים 180 יום אחרי שהשארתם אותם."
           },
           "orders": {
             "label": "הזמנות וסלי הפתעה:",
@@ -8007,7 +8016,8 @@
       "attended": "הגיעו",
       "no_show": "לא הגיעו",
       "attendance_error": "לא הצלחנו לשמור. נסו שוב.",
-      "session_group": "{date}, {time} · {count} רשומים"
+      "session_group": "{date}, {time} · {count} רשומים",
+      "interested": "מחכים למועד ({count})"
     },
     "cta": {
       "signup_experience": "הרשמה לסדנה",
@@ -8019,7 +8029,10 @@
       "full": "אין יותר מקומות",
       "whatsapp_message": "היי! אני רוצה להירשם ל-\"{title}\"",
       "question_message": "היי! יש לי שאלה על \"{title}\"",
-      "waitlist_join": "להצטרף לרשימת ההמתנה"
+      "waitlist_join": "להצטרף לרשימת ההמתנה",
+      "interest": "אני רוצה להשתתף",
+      "interest_note": "הפרטים עוברים לבית העסק לתיאום מועד, ונעדכן אתכם במייל כשייפתח מועד.",
+      "interest_message": "היי, ראיתי באתר מהמקור את {title} ואשמח לתאם מועד."
     },
     "signup": {
       "name": "שם",
@@ -8041,7 +8054,12 @@
       "session_placeholder": "בחרו מועד",
       "session_option": "{date}, {time}",
       "session_full": "{date}, {time} · מלא",
-      "session_required": "בחרו מועד."
+      "session_required": "בחרו מועד.",
+      "interest_submit": "שליחה",
+      "party_size_optional": "כמה תהיו? (לא חובה)",
+      "interest_privacy": "הפרטים עוברים לבית העסק רק לצורך תיאום המועד, ונמחקים 180 יום אחרי שהשארתם אותם.",
+      "interest_success": "קיבלנו. הפרטים עברו אל {name} לתיאום מועד.",
+      "interest_success_bare": "קיבלנו. הפרטים עברו לבית העסק לתיאום מועד."
     },
     "cancel": {
       "title": "ביטול הרשמה ל-\"{title}\"",
@@ -8055,7 +8073,9 @@
       "page_title": "ביטול הרשמה",
       "waitlisted": "זו הרשמה לרשימת ההמתנה. אם יתפנה מקום, נשלח מייל עם קישור להרשמה.",
       "confirm_waitlist": "יציאה מרשימת ההמתנה",
-      "done_waitlist": "הוסרתם מרשימת ההמתנה."
+      "done_waitlist": "הוסרתם מרשימת ההמתנה.",
+      "confirm_interest": "הסרת הפרטים שלי",
+      "done_interest": "הפרטים הוסרו. לא נשלח לכם מייל כשייפתח מועד."
     }
   },
   "filter_axes": {

@@ -74,7 +74,8 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
   const itemsByDate = useMemo(() => {
     const map = new Map();
     for (const it of items) {
-      if (!it.event_date) continue;
+      // MEH-4020: a by-arrangement workshop's date is a placeholder.
+      if (!it.event_date || it.by_arrangement) continue;
       const d = new Date(it.event_date);
       if (Number.isNaN(d.getTime())) continue;
       const key = dateKey(d);
