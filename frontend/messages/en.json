@@ -8912,7 +8912,6 @@
   },
   "my_orders": {
     "title": "My orders",
-    "row": "{business} · {date} · {status}",
     "row_no_status": "{business} · {date}",
     "empty": "You haven't ordered through Mehamakor yet.",
     "empty_cta": "Browse businesses",

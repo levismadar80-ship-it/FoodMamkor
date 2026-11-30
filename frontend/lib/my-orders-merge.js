@@ -12,7 +12,7 @@
  *           backend/app/routers/product_order_buyer.py (orders),
  *           backend/app/routers/group_buy_mine.py (group buys),
  *           backend/app/services/rescue_reads.py `my_reservation_history` (bags)
- * History:  MEH-3698 (creation)
+ * History:  MEH-3698 (creation); MEH-4066 (what + image per row)
  */
 
 import { parseNaiveUtc } from "@/lib/dates";
@@ -26,6 +26,8 @@ const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_
  *   id: string,
  *   href: string,
  *   business: string,
+ *   what: { name: string, more: number } | null,
+ *   image: string | null,
  *   status: string,
  *   when: Date | string,
  *   sortAt: number,
@@ -33,9 +35,20 @@ const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_
  * }} MyOrderRow
  * `when` is what the row prints (a Date, or a calendar day "YYYY-MM-DD");
  * `sortAt` is the same moment in ms, for ordering.
+ * MEH-4066: `what` is what was ordered — the first line's name and how many
+ * more lines it has (null for a bag, which has no name of its own); `image`
+ * is the business's first photo, or null.
  */
 
 /** @param {string} day "YYYY-MM-DD" @returns {number} noon UTC that day */
+/** @param {any[] | undefined} items @returns {{ name: string, more: number } | null} */
+function orderWhat(items) {
+  const first = (items ?? []).find((i) => i?.name?.trim());
+  if (!first) return null;
+  const variant = first.variant_name?.trim();
+  return { name: variant ? `${first.name.trim()} · ${variant}` : first.name.trim(), more: items.length - 1 };
+}
+
 function rescueDayNoonMs(day) {
   return new Date(`${day}T12:00:00Z`).getTime();
 }
@@ -49,6 +62,7 @@ function orderRow(o) {
   const at = new Date(active && o.slot_start ? o.slot_start : o.created_at);
   return {
     kind: "order", id: o.id, href: `/order/${o.id}`, business: o.producer_name,
+    what: orderWhat(o.items), image: o.producer_image_url ?? null,
     status: o.status, when: at, sortAt: at.getTime(), active,
   };
 }
@@ -65,8 +79,10 @@ function groupBuyRow(gb, now) {
   const at = active && pickup ? pickup : deadline;
   return {
     kind: "group_buy", id: gb.id, href: `/group-buys/${gb.id}`,
-    // A group always has a title; the business name can be missing.
-    business: gb.producer_name || gb.title, status: gb.status,
+    // A group always has a title; the business name can be missing (MEH-4066:
+    // then the row prints the title once, not twice).
+    business: gb.producer_name || "", what: gb.title ? { name: gb.title, more: 0 } : null,
+    image: gb.producer_image_url ?? null, status: gb.status,
     when: at, sortAt: at.getTime(), active,
   };
 }
@@ -79,7 +95,8 @@ function bagRow(b, now, today) {
   // on purpose also for a bag still running past midnight.
   const href = b.date === today ? `/rescue/${b.offer_id}` : `/producer/${b.producer_id}`;
   return {
-    kind: "bag", id: b.id, href, business: b.producer_name,
+    kind: "bag", id: b.id, href, business: b.producer_name, what: null,
+    image: b.producer_image_url ?? null,
     status: b.cancelled_by_business ? "cancelled_by_business" : b.status,
     when: b.date,
     sortAt: active ? new Date(b.pickup_start).getTime() : rescueDayNoonMs(b.date),

@@ -26,6 +26,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderEvent,
 )
+from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
 from app.services.product_order_actions import buyer_can_cancel, cutoff_hours
 from app.services.product_order_menu import seller_id_number
@@ -176,6 +177,8 @@ def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
     return {
         **_common(order),
         "producer_name": name or "",
+        # MEH-4066: the row photo in «ההזמנות שלי» (same pick as the cards).
+        "producer_image_url": first_image(producer.images) if producer is not None else None,
         "review_url": review_url(producer, order),
         "pickup_address": pickup_address(db, order),
         "phone_masked": mask_phone(str(order.customer_phone)),

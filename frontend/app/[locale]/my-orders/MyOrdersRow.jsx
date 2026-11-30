@@ -3,11 +3,12 @@
 
 /**
  * Module:   MyOrdersRow
- * Purpose:  MEH-3698 — one row of «ההזמנות שלי»: what it is (a tag), the
- *           business, the date and the status, linking to the item's own page.
+ * Purpose:  MEH-3698 — one row of «ההזמנות שלי»: the business's photo, what
+ *           was ordered, the business and the date, a kind tag and a status
+ *           tag, linking to the item's own page.
  * Does NOT: decide which section a row is in or its order — lib/my-orders-merge.js.
  * Related:  app/[locale]/my-orders/MyOrdersClient.jsx (the list)
- * History:  MEH-3698 (creation)
+ * History:  MEH-3698 (creation); MEH-4066 (photo, what, status tag)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -15,6 +16,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format-date";
 import Badge from "@/components/ui/Badge";
+import ProductThumb from "@/components/ui/ProductThumb";
+
+// MEH-4066: the row photo, drawn at 56px (w-14).
+const THUMB_PX = 56;
 
 // Per kind: the tag, and the key of each status word. A status with no word
 // shows no status, never a wrong one (the MEH-3525 rule). Shared words come
@@ -43,22 +48,51 @@ const KINDS = {
   },
 };
 
+/**
+ * MEH-4066: the row's two text lines. Line 1 is what was ordered (the group's
+ * title, the order's first item and «ועוד N»), or the business when there is
+ * no name of its own (a bag). Line 2 is the business and the date, or the date
+ * alone when line 1 already named the business.
+ * @param {import("@/lib/my-orders-merge").MyOrderRow} row
+ * @param {string} date
+ * @param {(key: string, values?: Record<string, any>) => string} tRoot
+ */
+function rowLines(row, date, tRoot) {
+  if (!row.what) return { title: row.business, meta: date };
+  const title = row.what.more > 0
+    // Shared wording, one key (messages-hygiene): «{a} ועוד {n}».
+    ? tRoot("dashboard.producer.delivery.zone_name_suggest_more", { a: row.what.name, n: row.what.more })
+    : row.what.name;
+  const meta = row.business ? tRoot("my_orders.row_no_status", { business: row.business, date }) : date;
+  return { title, meta };
+}
+
 /** @param {{ row: import("@/lib/my-orders-merge").MyOrderRow }} props */
 export default function MyOrdersRow({ row }) {
-  const t = useTranslations("my_orders");
   const tRoot = useTranslations();
   const locale = useLocale();
   const kind = KINDS[row.kind];
   const statusKey = Object.hasOwn(kind.status, row.status) ? kind.status[row.status] : null;
-  const date = formatDate(row.when, locale);
-  const text = statusKey
-    ? t("row", { business: row.business, date, status: tRoot(statusKey) })
-    : t("row_no_status", { business: row.business, date });
+  const { title, meta } = rowLines(row, formatDate(row.when, locale), tRoot);
   return (
     <li>
-      <Link href={row.href} className="flex flex-col items-start gap-1 px-4 py-3 min-h-touch hover:bg-background" data-testid="my-orders-row" data-kind={row.kind}>
-        <Badge size="sm">{tRoot(kind.tag)}</Badge>
-        <span className="text-text">{text}</span>
+      <Link href={row.href} className="flex items-center gap-3 px-4 py-3 min-h-touch hover:bg-background" data-testid="my-orders-row" data-kind={row.kind}>
+        {/* MEH-4066: the business's first photo, or its initial on a tint.
+            Decorative: the business is named in the row's text. */}
+        <ProductThumb src={row.image} name={row.business || title} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
+        <span className="flex flex-col gap-1 min-w-0 flex-1">
+          <span className="text-text font-medium truncate" data-testid="my-orders-row-title">{title}</span>
+          <span className="text-sm text-muted truncate" data-testid="my-orders-row-meta">{meta}</span>
+          <span className="flex flex-wrap gap-1.5">
+            <Badge size="sm">{tRoot(kind.tag)}</Badge>
+            {/* A running row's status in the brand green; a past one quiet. */}
+            {statusKey && (
+              <Badge size="sm" variant={row.active ? "primary" : "muted"}>
+                {tRoot(statusKey)}
+              </Badge>
+            )}
+          </span>
+        </span>
       </Link>
     </li>
   );
