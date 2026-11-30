@@ -59,7 +59,12 @@ from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_variants  # MEH-3617
 from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.order_access import OrderAccess, require_order_access
-from app.services.product_order_menu import offered_slots, takes_orders, windows
+from app.services.product_order_menu import (
+    menu_product_clause,
+    offered_slots,
+    takes_orders,
+    windows,
+)
 from app.utils.clock import israel_today, utc_now
 from app.utils.money import agorot_from_shekels as _agorot
 
@@ -258,14 +263,12 @@ def _menu_product(product: Product) -> dict[str, Any]:
 def _menu_products(
     db: Session, producer_id: Any, alcohol_licensed: bool
 ) -> list[Product]:
+    # MEH-4000 follow-up: the one definition of "on the menu", shared with
+    # takes_site_orders (draft MEH-2312, orderable, priced, alcohol licence).
     query = db.query(Product).filter(
         Product.producer_id == producer_id,
-        Product.is_draft.is_(False),  # MEH-2312: an unapproved draft is not public
-        Product.is_orderable.is_(True),
-        Product.price_min.isnot(None),
+        menu_product_clause(alcohol_licensed),
     )
-    if not alcohol_licensed:
-        query = query.filter(Product.contains_alcohol.is_(False))
     return query.order_by(Product.position.asc().nullslast(), Product.name).all()
 
 

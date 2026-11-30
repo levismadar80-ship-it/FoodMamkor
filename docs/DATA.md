@@ -155,7 +155,7 @@
 >
 > **MEH-2598 (2026-10-29) — «קנייה במקום» filter:** `GET /producers?on_site=true` (`producer_listing._on_site_condition`) = `has_physical_location` AND NOT `by_arrangement` (MEH-2447) AND non-blank opening hours on the primary location, else the legacy `producers.opening_hours` (the same resolver as `frontend/lib/hours.js` `resolveStoreHours`). A third peer of the service group: OR-ed with the delivery axes and `pickup_points`, never AND-ed. No migration. `ProducerListOut.sells_on_site` (computed in `attach_badge_fields`) mirrors the predicate; `tests/test_meh2598_on_site_filter.py` asserts flag = filter membership. The map card's «קנייה במקום» tag reads `sells_on_site` and now shows beside «משלוח» / «איסוף עצמי» instead of only when neither is declared. The chip is data-gated (≥ 5 businesses) like every new axis.
 
-> **MEH-4000 (2026-11-29) — «הזמנה במהמקור» filter:** `GET /producers?site_orders=true` (`producer_listing.site_orders_condition`) = a live business (`is_business()`) with a `producer_order_settings` row that is `enabled` and carries a `business_id_number`; nothing matches while `PRODUCT_ORDERS_ENABLED` is off. AND-ed with every other filter (not a service-group peer). The same answer as the business page's «הוספה» (`product_order_menu.takes_orders`). `ProducerListOut.takes_site_orders` (moved up from `ProducerDetailOut`) is set per page by `product_order_menu.attach_takes_site_orders_list`; `tests/test_meh4000_site_orders_filter.py` asserts flag = filter membership = the business page's answer. Not `open_for_orders_now` (the WhatsApp order window). The chip is gated at 1 business (`gateMin: 1`). No migration.
+> **MEH-4000 (2026-11-29) — «הזמנה במהמקור» filter:** `GET /producers?site_orders=true` (`producer_listing.site_orders_condition`) = a live business (`is_business()`) with a `producer_order_settings` row that is `enabled` and carries a `business_id_number`; nothing matches while `PRODUCT_ORDERS_ENABLED` is off. AND-ed with every other filter (not a service-group peer). **Follow-up 29/11:** the business also needs one product the order menu lists (`product_order_menu.menu_product_clause`: not a draft, orderable, priced, no alcohol unless `alcohol_licensed`), the same clause the menu route uses, so «להזמנה» never leads to a list with nothing to add. The order-menu route itself still answers on `takes_orders` alone. `ProducerListOut.takes_site_orders` (moved up from `ProducerDetailOut`) is set per page by `product_order_menu.attach_takes_site_orders_list`; `tests/test_meh4000_site_orders_filter.py` asserts flag = filter membership = the business page's answer. Not `open_for_orders_now` (the WhatsApp order window). The chip is gated at 1 business (`gateMin: 1`). No migration.
 
 > **MEH-1645 (2026-07-27):** consumer delivery-day filter. `GET /producers?delivery_day=` accepts ONE canonical Hebrew day (`schemas.DELIVERY_DAYS` — the MEH-1644 vocabulary; anything else 422 `יום משלוח לא מוכר`). **v1 semantics:** only EXPLICIT `delivery_areas` rows with a matching day count — nationwide producers and day-less rows ("בתיאום מראש") are excluded from day filtering (integrity of "משלוח ביום X" over recall). With `delivery_city` the city+day must match on the SAME row — a single EXISTS (`producer_listing._delivery_day_condition`), which REPLACES the `_delivery_city_condition` (its nationwide OR-branch is deliberately dropped when a day is present; the MEH-1487 shared helper is untouched). Home UI: progressive-disclosure day-pill row beside the ActiveFilterChip (renders only while a city filter is active — never a primary chip), chip label "משלוח ל{city} · יום {day}", `?day=` deep-link (city-guarded: a day-only URL drops the day — invisible-filter guard), and a zero-result "הסרת סינון היום" suggestion above the region fallback.
 
@@ -518,7 +518,8 @@ registrations (
   experience_id FK experiences ON DELETE CASCADE,-- (CHECK ck_registrations_one_item)
   name varchar(100), phone varchar(20), email varchar(200),  -- what the visitor typed; no account
   cancel_token varchar(64) UNIQUE,               -- the visitor's only credential (cancel link in her email)
-  status: registered|cancelled|waitlisted,     -- waitlisted: MEH-3314
+  status: registered|cancelled|waitlisted|interested, -- waitlisted: MEH-3314; interested: MEH-4019
+  interest_notified_at,                          -- MEH-4019: the one «נפתח מועד» email went out
   created_at, cancelled_at,
   reminder_sent_at,                              -- MEH-3312
   waitlist_offered_at,                           -- MEH-3314: the one offer email went out
@@ -530,7 +531,8 @@ registrations (
 
 Only items whose owner picked `registration_method = 'site_form'` take rows.
 PII is returned to the owner/admin only. Purged 30 days after the item's
-date (`retention_purge._purge_registrations`, the promise under the form).
+date (`retention_purge._purge_registrations`, the promise under the form);
+an `interested` row 180 days after it was left (MEH-4019, below).
 
 ### Billable events (ledger of bookings through the site — MEH-3179, migration `d5b8f2a6c341`; kept after the business is deleted — MEH-3208, migration `e6c9a3b7d452`)
 
@@ -670,6 +672,7 @@ experiences (
 
   event_date date NOT NULL, event_time time, duration_minutes int,
   is_recurring bool, recurring_schedule text,
+  by_arrangement bool NOT NULL DEFAULT false, -- MEH-4019: «בתיאום מראש»; event_date is then a placeholder (the save day), is_recurring true
   sessions jsonb NULL,               -- MEH-3440: [{date, time, participants_count}] a recurring workshop's dates; NULL/[] = one pool of places
   course_meetings jsonb NULL,        -- MEH-3898: [{date, time}] a course's meetings, ONE sign-up for all; event_date/event_time = the first; NULL = not a course
 
@@ -984,7 +987,7 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-3746 — the owner's preview of her order menu (24/11/2026):** `GET /producers/me/order-menu/preview` 👤 producer, 60/minute, 404 while `PRODUCT_ORDERS_ENABLED` is off. The same body as `GET /producers/{producer_id}/order-menu` (one builder, `_menu_body` in `app/routers/product_order_offer.py`), for the caller's own business only (no id in the request), **without** the `takes_orders()` gate: ordering may be off and the business number missing (then `business_id_number` is `""`). A business that never saved settings gets the defaults of `product_orders._defaults`, unsaved (nothing is written). Read only; the dashboard page `/producer/dashboard/orders/preview` reads it.
 
-> **MEH-3216 stage 5b — the business page learns whether it takes orders (19/11/2026):** `GET /producers/{producer_id}` and `GET /producers/by-slug/{slug}` carry `takes_site_orders` (bool, default false), set by `services/product_order_menu.py::attach_takes_site_orders`: false while `PRODUCT_ORDERS_ENABLED` is off (no query runs), otherwise the same answer as the order menu (`takes_orders`: a public business, not a test row, ordering switched on). The page reads `GET /producers/{producer_id}/order-menu` only when it is true, so a business that takes no orders costs no extra read.
+> **MEH-3216 stage 5b — the business page learns whether it takes orders (19/11/2026):** `GET /producers/{producer_id}` and `GET /producers/by-slug/{slug}` carry `takes_site_orders` (bool, default false), set by `services/product_order_menu.py::attach_takes_site_orders`: false while `PRODUCT_ORDERS_ENABLED` is off (no query runs), otherwise the same answer as the order menu (`takes_orders`: a public business, not a test row, ordering switched on) and, since 29/11, at least one product the menu lists (`menu_product_clause`). The page reads `GET /producers/{producer_id}/order-menu` only when it is true, so a business that takes no orders costs no extra read.
 
 > **MEH-3216 gaps (18/11/2026):** `GET /producers/me/products/ordering` 👤 lists the caller's own products (`id`, `name`, `has_price`, `is_orderable`, `in_stock`, `price_unit`, `contains_alcohol`; bounded by the products cap; 404 while the flag is off) for the two switches in the orders tab. **`producer_order_settings.auto_confirm_slot_cap` is now the business's one cap per slot**, whether she confirms by hand or automatically: a slot holding that many open orders (pending · change_proposed · confirmed · ready) is not offered on the menu, so the order route answers `SLOT_GONE_DETAIL`. Auto-confirm still needs the cap. The business proposing a new time may go past her own cap. No schema change; the column keeps its stage-1 name.
 
@@ -1287,6 +1290,33 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > first waitlisted visitor not yet offered, once, with the item link; the spot
 > is not held. Re-submitting the form with the same email promotes her row.
 > Service: `app/services/registration_waitlist.py`.
+>
+> **MEH-4019 — a workshop «בתיאום מראש» (2026-11-29, parent MEH-4018).**
+> Migration `d7e1a3c5b9f2` adds `experiences.by_arrangement` (BOOLEAN NOT NULL
+> DEFAULT false), `registrations.interest_notified_at` (TIMESTAMP NULL) and
+> `'interested'` to `ck_registrations_status`; expand-only, no backfill,
+> `EXPECTED_TABLES` unchanged. `POST /experiences` takes `by_arrangement` and
+> then needs no `event_date`: the API stores today (Israel) as a placeholder,
+> `is_recurring=true`, no dates, no course. `PUT` keeps it whole (a date sent
+> with it is ignored, and the keys it sets by itself are not content, so no
+> re-moderation; it cannot be made one-off or a course; turning it off needs
+> an `event_date` or `sessions` in the same edit, else 422 «בחרו תאריך
+> עתידי.»); `by_arrangement` is not a content field. `ExperienceListOut` gains
+> `by_arrangement`; `GET /experiences` sorts these after the dated ones. They
+> still count in the host's cap of 30 upcoming/recurring experiences.
+> `POST /experiences/{id}/registrations` on one with no upcoming date answers
+> `{"status": "interested"}`: the row holds no place, writes no ledger row,
+> at most 50 still waiting per workshop (409 `interest_full` «אין יותר
+> מקומות»; rows already mailed don't count), a repeat address is a silent
+> success, and the host gets `owner_new_interest` «מתעניין חדש ב…». After
+> every owner/admin edit and on admin approval, a workshop that is public
+> (approved, active, live business) and has an upcoming date stamps
+> `interest_notified_at` and queues `interest_date_opened` «נפתח מועד ל…» for
+> each interested row not yet stamped: once ever, also after a second date or
+> a remove-and-re-add, and a date opened while the page was pending or
+> cancelled is sent when it is public again. Its
+> «הסרה» link is the cancel token (`POST /registrations/{token}/cancel`:
+> interested → cancelled). Service: `app/services/experience_interest.py`.
 >
 > **MEH-3440 — a recurring workshop's dates (2026-11-19, stage 1 of MEH-3264).**
 > Migration `f2c8a4d6e9b1` adds `experiences.sessions` (JSONB, a list of
