@@ -18,6 +18,8 @@ export function toEventEntry(row, tab, t) {
     id: row.id,
     title: row.title,
     date: row.event_date,
+    // MEH-4020: «בתיאום מראש» — the date is a placeholder, the row says so.
+    byArrangement: isExp && Boolean(row.by_arrangement),
     time: row.event_time,
     endTime: row.end_time ?? null, // MEH-2469
     // MEH-2666: the experience page names the host's business (MEH-2476);

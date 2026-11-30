@@ -19,6 +19,7 @@ const OWNER = "components/ui/RatingCompact.jsx";
 const ALLOWED = {
   "app/[locale]/producer/[id]/components/ProducerHeader.jsx": "business page: big number + review-count link",
   "components/ReviewsSection.jsx": "reviews section summary + star aria",
+  "components/GoogleRatingLine.jsx": "Google Maps rating: half-star row + number + «ביקורות ב-Google Maps» (MEH-4050)",
   "app/[locale]/producer/dashboard/page.js": "owner dashboard stat",
   "app/[locale]/producer/dashboard/insights/page.js": "owner insights stat",
 };

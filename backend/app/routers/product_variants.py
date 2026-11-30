@@ -26,6 +26,7 @@ from app.models.catalog import Product, ProductVariant
 from app.models.models import User
 from app.rate_limit import limiter
 from app.schemas.product_variants import ProductVariantsIn, ProductVariantsOut
+from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
 router = APIRouter(tags=["product-variants"])
 
@@ -93,4 +94,6 @@ def put_product_variants(
         db.delete(gone)
     db.commit()
     db.refresh(product)
+    # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
+    product_restock.take_due(db, product)
     return {"variants": product.variants}

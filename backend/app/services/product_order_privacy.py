@@ -2,9 +2,10 @@
 Module:   product_order_privacy
 Purpose:  What happens to a buyer's orders when she deletes her account: the
           open ones are cancelled, and every one of them loses her name,
-          phone, address, note and status link; her weekly repeats are deleted.
+          phone, address, note and status link; her weekly repeats are deleted,
+          and so are the businesses' private notes about her (MEH-4038).
 Touches:  DB tables product_orders (the personal columns),
-          product_order_repeats (deleted) and, through
+          product_order_repeats and producer_customer_notes (deleted) and, through
           product_order_state, the status and the event log of open orders.
           Does not commit — the account deletion owns the transaction.
 Does NOT: delete an order row: the business's record that it handed
@@ -15,18 +16,23 @@ Does NOT: delete an order row: the business's record that it handed
 Related:  app/services/user_deletion.py (the caller),
           app/services/product_order_guards.py (the business side of delete)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
-          repeats are deleted)
+          repeats are deleted); MEH-4038 (owner notes about her are deleted,
+          including those on her verified phone at any business)
 """
 
 from typing import Any
 
+from sqlalchemy import tuple_
 from sqlalchemy.orm import Session
 
+from app.models.models import User
+from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES, ProductOrder
 from app.services.product_order_actions import clear_proposal
 from app.services.product_order_outbox import ACCOUNT_DELETED_NOTE as outbox_note
 from app.services.product_order_state import SYSTEM, apply_transition
+from app.utils.phone import canonical_il_msisdn
 
 DELETED_BUYER_NAME = "חשבון שנמחק"
 # The note the outbox recognises: no message goes to a buyer who left.
@@ -42,6 +48,8 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
         .with_for_update()
         .all()
     )
+    # MEH-4038: who she was to each business, read before her phone is blanked.
+    known = {(o.producer_id, o.customer_phone) for o in orders if o.customer_phone}
     for order in orders:
         if order.status in PRODUCT_ORDER_OPEN_STATUSES:
             # Logged as the system, with the reason: it was not her tapping
@@ -52,6 +60,7 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
         order.customer_phone = ""  # type: ignore[assignment]
         order.delivery_address = None  # type: ignore[assignment]
         order.note = None  # type: ignore[assignment]
+        order.owner_note = None  # type: ignore[assignment]  # MEH-4038
         order.status_token_hash = None  # type: ignore[assignment]
         order.idempotency_key = None  # type: ignore[assignment]
         order.pickup_code = None  # type: ignore[assignment]
@@ -61,4 +70,25 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
     db.query(ProductOrderRepeat).filter(ProductOrderRepeat.user_id == user_id).delete(
         synchronize_session=False
     )
+    # MEH-4038: the businesses' private notes about her go too.
+    if known:
+        pair = tuple_(ProducerCustomerNote.producer_id, ProducerCustomerNote.phone)
+        db.query(ProducerCustomerNote).filter(pair.in_(sorted(known))).delete(
+            synchronize_session=False
+        )
+    # MEH-4038 review: a note at a business she ordered from as a guest is
+    # keyed by her phone, not her account. Her VERIFIED phone is proved hers,
+    # so every note on it goes; an unverified number may be someone else's.
+    _delete_notes_on_verified_phone(db, user_id)
     return len(orders)
+
+
+def _delete_notes_on_verified_phone(db: Session, user_id: Any) -> None:
+    user = db.get(User, user_id)
+    if user is None or not user.phone_verified:
+        return
+    phone = canonical_il_msisdn(str(user.phone))
+    if phone:
+        db.query(ProducerCustomerNote).filter(
+            ProducerCustomerNote.phone == phone
+        ).delete(synchronize_session=False)

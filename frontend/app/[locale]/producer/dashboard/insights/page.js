@@ -38,6 +38,7 @@ import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
 import ShareVisitsLine from "@/components/producer/ShareVisitsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
+import PeriodChange from "@/components/producer/PeriodChange";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -207,6 +208,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
     pickup_hosts = [],
     // MEH-3331: absent on a pre-MEH-3331 payload → the line stays hidden.
     share_visits,
+    // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
+    previous_windows: previous = {},
   } = analytics;
 
   return (
@@ -239,6 +242,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
           label={t("windowed.profile_views")}
           icon={Eye}
           windows={profile_views}
+          previous={previous["profile_views"]}
           period={period}
           tooltip={t("windowed.profile_views_tooltip")}
         />
@@ -246,6 +250,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
           label={t("windowed.search_appearances")}
           icon={MagnifyingGlass}
           windows={search_appearances}
+          previous={previous["search_appearances"]}
           period={period}
           tooltip={t("windowed.search_appearances_tooltip")}
         />
@@ -257,6 +262,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
           label={t("windowed.whatsapp_clicks")}
           icon={ChatCircle}
           windows={whatsapp_clicks}
+          previous={previous["whatsapp_clicks"]}
           period={period}
           tooltip={t("windowed.whatsapp_clicks_tooltip")}
         />
@@ -264,6 +270,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
           label={t("windowed.contact_clicks")}
           icon={Phone}
           windows={contact_clicks}
+          previous={previous["contact_clicks"]}
           period={period}
           tooltip={t("windowed.contact_clicks_tooltip")}
         />
@@ -439,7 +446,7 @@ function CoverageRequestsCard({ data }) {
   );
 }
 
-function WindowedMetricCard({ label, icon: Icon, windows, tooltip, period }) {
+function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, period }) {
   const locale = useLocale();
   return (
     <div className="bg-surface border border-border rounded-lg p-5" data-testid="windowed-card">
@@ -457,6 +464,7 @@ function WindowedMetricCard({ label, icon: Icon, windows, tooltip, period }) {
       <p className="font-headline-lg text-4xl font-bold text-primary tabular-nums" data-testid="windowed-value">
         {new Intl.NumberFormat(locale).format(windows?.[period] ?? 0)}
       </p>
+      <PeriodChange current={windows?.[period]} previous={previous} period={period} />
     </div>
   );
 }

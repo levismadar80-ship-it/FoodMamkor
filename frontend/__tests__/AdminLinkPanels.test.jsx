@@ -1,6 +1,7 @@
 // MEH-3464: the owner-claim panel and the draft-preview panel are one
 // AdminLinkPanel. Each wrapper still posts to its own endpoint, with its own
 // copy and test-id prefix (AdminClaimLink.test.jsx covers the panel's states).
+// MEH-4026 adds the review-request panel, the third wrapper.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -8,6 +9,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import ClaimLinkPanel from "@/components/admin/ClaimLinkPanel";
 import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
+import ReviewLinkPanel from "@/components/admin/ReviewLinkPanel";
 
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
@@ -16,6 +18,8 @@ const LINK = { url: "https://example.test/x/tok", expires_at: "2026-12-03T10:00:
 describe.each([
   ["claim", ClaimLinkPanel, "/admin/producers/p-9/claim-link", "claim-link", he.admin.producers.claim],
   ["preview", DraftPreviewLinkPanel, "/admin/producers/p-9/preview-link", "draft-preview-link", he.admin.producers.draft_preview],
+  // MEH-4026
+  ["review", ReviewLinkPanel, "/admin/producers/p-9/review-link", "review-link", he.admin.producers.review_link],
 ])("%s panel", (_n, Panel, endpoint, prefix, copy) => {
   beforeEach(() => api.post.mockReset());
 

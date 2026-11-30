@@ -19,7 +19,6 @@ duplicate	17	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
 duplicate	2	2–3 תמונות של העסק או המוצרים
-duplicate	2	5 העקרונות
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
@@ -28,6 +27,7 @@ duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אומרים את הקוד בקופה
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן
 duplicate	2	אושרה
+duplicate	2	אזל כרגע
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך נוכל לעזור?
@@ -51,7 +51,6 @@ duplicate	2	בבדיקה…
 duplicate	2	בדוק
 duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בחיפוש…
-duplicate	2	בחירה
 duplicate	2	בחירת מוצר
 duplicate	2	ביטול שינויים
 duplicate	2	ביצים
@@ -63,6 +62,7 @@ duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
 duplicate	2	ברוכים הבאים למהמקור
+duplicate	2	בשעות קבועות
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
@@ -169,6 +169,7 @@ duplicate	2	לא הצלחנו לטעון את המוצרים
 duplicate	2	לא הצלחנו ליצור קישור
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל ולא להעתיק — נסו שוב
 duplicate	2	לא הצלחנו לקבל את המיקום
+duplicate	2	לא הצלחנו לשמור. אפשר לנסות שוב.
 duplicate	2	לא מקבלים הזמנות
 duplicate	2	לא נמצאו תוצאות בגוגל
 duplicate	2	לא עכשיו
@@ -243,6 +244,7 @@ duplicate	2	משלוחים ואיסוף
 duplicate	2	משתמשת
 duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
+duplicate	2	מתוך {count} ביקורות
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
 duplicate	2	ניתוק
@@ -337,8 +339,8 @@ duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
-duplicate	22	ביטול
 duplicate	22	בשמירה…
+duplicate	23	ביטול
 duplicate	3	FAQ לבתי עסק
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין
@@ -438,7 +440,6 @@ duplicate	4	בחירת העורכות
 duplicate	4	ביקורות
 duplicate	4	בית עסק
 duplicate	4	בתוקף עד {date}
-duplicate	4	בתיאום מראש
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
@@ -467,7 +468,6 @@ duplicate	4	צמחוני
 duplicate	4	רכיבים
 duplicate	4	שאלות נפוצות
 duplicate	4	שומרת…
-duplicate	4	שליחה
 duplicate	4	תהליך הקבלה
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
@@ -485,11 +485,13 @@ duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
 duplicate	5	שולחים…
 duplicate	5	שומרים…
+duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
 duplicate	6	אשרי
 duplicate	6	בוטלה
+duplicate	6	בתיאום מראש
 duplicate	6	הוסיפו את העסק שלכם
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק

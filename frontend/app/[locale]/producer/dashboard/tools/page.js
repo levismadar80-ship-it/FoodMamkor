@@ -29,7 +29,8 @@
  *           ללקוחות», its page moved out of עריכה); MEH-3787 (the «שיתוף»
  *           tile got its own group, «להביא לקוחות»); MEH-3526 (the «צוות
  *           להזמנות» card, StaffCard); MEH-4031 (recipes moved into «להביא
- *           לקוחות» and the one-tile «תוכן» group is gone).
+ *           לקוחות» and the one-tile «תוכן» group is gone); 29/11/2026 (the
+ *           «מדריכים» group, OwnerGuidesCard, after the grid).
  *
  * Auth: producer-role guard via useAuth() — kept per-page until Phase 2.
  * RTL: logical properties only — see .claude/rules/rtl.md.
@@ -46,6 +47,7 @@ import RequestReviewCard from "@/components/producer/RequestReviewCard";
 import NewToolPill from "@/components/producer/NewToolPill";
 import ToolGroupCard from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
+import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
 
 // MEH-3669: one look for every group heading and grid on the tab; the
 // «שיתוף» heading below already used this h2.
@@ -263,6 +265,14 @@ export default function ProducerDashboardToolsPage() {
             the card hides itself while on-site ordering is off. */}
         {!isOrganizer && <StaffCard />}
       </div>
+      {/* 29/11/2026: the business guides in one place (Sapir chose this
+          placement; Wolt / DoorDash / Airbnb keep a learning library beside
+          the tips at the point of action). Open before approval: the guides
+          are public pages. Outside «tools-grid» on purpose: they are reading,
+          not tools, and the grid's link count is the tools count. Refs MEH-3429. */}
+      <section data-testid="tools-group-guides" className="mt-8 max-w-xl">
+        <OwnerGuidesCard isOrganizer={isOrganizer} />
+      </section>
 
     </div>
   );

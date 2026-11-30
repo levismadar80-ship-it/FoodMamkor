@@ -15,17 +15,19 @@
  *           One switch, on the server — no second env var to keep in step.
  * Related:  lib/generated/api.zod.js (response schemas, generated),
  *           backend/app/routers/product_order_business.py
- * History:  MEH-3316 (creation; stage 4 of MEH-3216)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory)
  */
 
 import api from "@/lib/api";
 import {
   GetMyOrderSettingsProducersMeOrderSettingsGetResponse,
   GetMyOrderWindowsProducersMeOrderWindowsGetResponse,
+  GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse,
   GetOrderMenuProducersProducerIdOrderMenuGetResponse,
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
 } from "@/lib/generated/api.zod";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
+import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
 const TZ = "Asia/Jerusalem";
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -258,8 +260,12 @@ async function latestOf(/** @type {string} */ status) {
  * per status keeps a busy business's open orders from falling off the page.
  */
 export async function loadOrders() {
-  const lists = await Promise.all([...OPEN_STATUSES.map(allOf), ...DONE_STATUSES.map(latestOf)]);
-  return lists.flat();
+  const [owed, ...lists] = await Promise.all([
+    loadOwedOrders(), // MEH-3962: an owed handed order older than the latest page
+    ...OPEN_STATUSES.map(allOf),
+    ...DONE_STATUSES.map(latestOf),
+  ]);
+  return withOwed(lists.flat(), owed);
 }
 
 /** MEH-3770: every order the business already accepted (confirmed, ready). */
@@ -285,6 +291,15 @@ export async function pendingCount() {
 export async function act(orderId, action, body = {}) {
   const { data } = await api.post(`/producers/me/product-orders/${orderId}/${action}`, body);
   return data;
+}
+
+/**
+ * MEH-4033: «היסטוריית ההזמנה» — one order's status changes, oldest first.
+ * @param {string} orderId
+ */
+export async function loadOrderHistory(orderId) {
+  const { data } = await api.get(`/producers/me/product-orders/${orderId}/history`);
+  return GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse.parse(data).events;
 }
 
 /** The slots a proposed change may move to (the business's own windows). */

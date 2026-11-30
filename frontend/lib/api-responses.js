@@ -63,6 +63,7 @@ import {
   ListPickupsProducersMeGroupBuysGroupBuyIdPickupsGetResponse,
   ListReviewsNestedProducersProducerIdReviewsGetResponse,
   ListStaffProducersMeStaffGetResponse,
+  GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse,
   PreviewClaimProducerClaimPreviewPostResponse,
   ProducerNameCheckProducerNameCheckGetResponse,
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
@@ -220,3 +221,6 @@ export const GoogleCodeResponseSchema = GoogleCodeAuthGoogleCodePostResponse;
 // MEH-3526: the owner's order-staff list, and the row an invite answers with.
 export const StaffListOutSchema = ListStaffProducersMeStaffGetResponse;
 export const StaffMemberOutSchema = InviteStaffProducersMeStaffPostResponse;
+
+// MEH-4000 follow-up: the products of one business the buyer waits for.
+export const MyRestockRequestsSchema = GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse;

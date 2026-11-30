@@ -1,0 +1,85 @@
+// @ts-check
+"use client";
+/**
+ * Module:   RestockControl
+ * Purpose:  «לעדכן אותי» where «הוספה» would be, on a product the business
+ *           marked «אזל כרגע» (MEH-4000 follow-up, Sapir 29/11, placement A):
+ *           compact in the product row, wide in the product sheet. After the
+ *           tap: «נשלח מייל כשיחזור» and «ביטול». Signed out: to login and back.
+ * Does NOT: show for a product sold out only for today (daily stock): that
+ *           product has `in_stock` true, and OrderStepper says «אזל להיום».
+ * Related:  lib/restock-requests.js, components/public/RowOrderControl.jsx,
+ *           components/public/ProductSheet.jsx
+ * History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
+ *           «מאשרת כל מה שתחליט», 29/11 19:10)
+ */
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+
+import Button from "@/components/ui/Button";
+import { useOptionalAuth } from "@/lib/auth-context";
+import { useRestockRequest } from "@/lib/restock-requests";
+import { loginHrefBackHere } from "@/lib/safe-redirect";
+import { showToast } from "@/lib/toast";
+
+/**
+ * @param {{ producerId?: string, productId: string, productName: string, wide?: boolean }} props
+ */
+export default function RestockControl({ producerId, productId, productName, wide = false }) {
+  const t = useTranslations("restock");
+  const auth = useOptionalAuth();
+  const signedIn = Boolean(auth?.user);
+  const { waits, ask, cancel } = useRestockRequest(producerId, productId, signedIn);
+  const [busy, setBusy] = useState(false);
+
+  /** @param {() => Promise<void>} action */
+  const run = async (action) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch {
+      showToast.error(t("error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onAsk = () => {
+    if (!signedIn) {
+      // A full load, not the app router: the row also renders outside one
+      // (unit tests, the owner's preview), and login reads the token on load.
+      window.location.assign(loginHrefBackHere());
+      return;
+    }
+    run(ask);
+  };
+
+  const box = wide ? "flex flex-col gap-2" : "flex flex-col items-center gap-0.5 text-center";
+  return (
+    <span className={box} data-testid="restock-control">
+      <span className="text-sm text-fg-muted" data-testid="order-sold-out">{t("sold_out")}</span>
+      {waits ? (
+        <span className={wide ? "flex items-center gap-2" : "flex flex-col items-center"}>
+          <span className="text-xs text-primary" data-testid="restock-waiting">{t("waiting")}</span>
+          <Button variant="text" size="sm" disabled={busy} onClick={() => run(cancel)} data-testid="restock-cancel">
+            {t("cancel")}
+            <span className="sr-only"> {productName}</span>
+          </Button>
+        </span>
+      ) : (
+        <Button
+          variant={wide ? "primary" : "outlined"}
+          size={wide ? "md" : "sm"}
+          className={wide ? "w-full" : undefined}
+          disabled={busy}
+          onClick={onAsk}
+          data-testid="restock-ask"
+        >
+          {wide ? t("ask_wide") : t("ask")}
+          <span className="sr-only"> {productName}</span>
+        </Button>
+      )}
+    </span>
+  );
+}
