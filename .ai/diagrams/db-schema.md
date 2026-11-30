@@ -257,6 +257,7 @@ erDiagram
         int proposed_total_agorot
         text proposal_note
         uuid repeat_id FK "MEH-3933: nullable, SET NULL; the weekly repeat it came from"
+        string owner_note "MEH-4038: nullable, the business's private note; never in a buyer view"
         timestamp created_at
         timestamp updated_at
     }
@@ -285,6 +286,14 @@ erDiagram
         string stopped_by "customer|business|system, nullable"
         timestamp stopped_at
         timestamp created_at
+    }
+
+    producer_customer_notes {
+        uuid id PK
+        uuid producer_id FK "CASCADE"
+        string phone "= product_orders.customer_phone; UNIQUE with producer_id"
+        string note "MEH-4038: the business's private note on a customer"
+        timestamp updated_at
     }
 
     product_order_phone_codes {
@@ -832,6 +841,7 @@ erDiagram
     producers ||--o{ product_order_repeats : "CASCADE"
     products ||--o{ product_restock_requests : "«לעדכן אותי», CASCADE (MEH-4000 follow-up)"
     users ||--o{ product_restock_requests : "CASCADE"
+    producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"

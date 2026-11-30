@@ -13,6 +13,7 @@
  *           («וואטסאפ ללקוח» next to the phone); MEH-3933 («הזמנה קבועה»);
  *           MEH-4033 («היסטוריית ההזמנה» at the foot)
  *           MEH-3971 (the delivery city beside the street)
+ *           MEH-4038 («הערה פנימית», OwnerNoteField)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -29,6 +30,8 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
+import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
+import { saveOrderNote } from "@/lib/owner-notes";
 
 /** @param {{ order: any }} props */
 function OrderLines({ order }) {
@@ -140,6 +143,16 @@ export default function OrderCard({ order, onChanged }) {
           {t("expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
         </p>
       )}
+      {/* MEH-4038: the business's private note; the buyer never sees it. */}
+      <OwnerNoteField
+        kind="order"
+        note={order.owner_note ?? null}
+        onSave={async (text) => {
+          const updated = await saveOrderNote(order.id, text);
+          onChanged(updated);
+          return updated.owner_note ?? null;
+        }}
+      />
       <OrderRepeatControl order={order} onChanged={onChanged} />
       <OrderActions order={order} onChanged={onChanged} />
       <OrderHistory orderId={order.id} />

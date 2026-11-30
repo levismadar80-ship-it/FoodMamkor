@@ -4894,7 +4894,7 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, a note for the order and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. When you delete your account, the name, phone, address and note are removed from your orders."
+            "value": "Name, phone, and for delivery also address and city, a note for the order and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
           },
           "messages": {
             "label": "WhatsApp and email messages:",
@@ -6661,6 +6661,16 @@
             "late": "Hi {name}, we're running a bit late, your order will be ready in a few minutes. We'll let you know when you can come by.",
             "thanks": "Hi {name}, thank you for your order. We'd love to see you again."
           }
+        },
+        "owner_note": {
+          "order_title": "Internal note",
+          "order_add": "Add an internal note",
+          "order_label": "Internal note (only you see it)",
+          "customer_title": "Note about the customer",
+          "customer_add": "Add a note about the customer",
+          "customer_label": "Note about the customer (only you see it)",
+          "placeholder": "For example: nut allergy, regular customer",
+          "saved": "Note saved"
         }
       },
       "weekly_summary": {

@@ -260,6 +260,9 @@ class BusinessOrderOut(_OrderOut):
     delivery_address: str | None
     age_declared: bool
     has_estimate: bool
+    # MEH-4038: the business's private note. Business view only — never on
+    # _OrderOut, which the buyer's shapes extend.
+    owner_note: str | None = None
 
 
 class BusinessOrdersOut(BaseModel):
@@ -274,6 +277,8 @@ class BusinessCustomerOut(BaseModel):
     phone: str
     order_count: int
     last_order_at: datetime
+    # MEH-4038: the business's private note on this customer.
+    note: str | None = None
 
 
 class BusinessCustomersOut(BaseModel):
