@@ -133,7 +133,7 @@ export default function GoogleRatingLine({ producerId }) {
   if (!data) return null;
   return (
     <section
-      className="mb-6 rounded-2xl border border-border bg-surface px-4 py-3.5"
+      className="mb-6 rounded-lg border border-border bg-surface px-4 py-3.5"
       data-testid="google-rating-card"
       aria-label={t("card_label")}
     >
