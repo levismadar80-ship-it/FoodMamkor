@@ -12,6 +12,8 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
+from pydantic import model_validator  # MEH-4019
+from pydantic_core import PydanticCustomError
 from app.services.sanitization import sanitize_text
 from app.schemas.schemas import (
     _LETTER_REGEX,
@@ -114,7 +116,9 @@ class RegistrationCreatedOut(BaseModel):
 
     # MEH-3314: "waitlisted" only when she asked for the waitlist and the item
     # was full — decided by capacity alone, so it reveals nothing about others.
-    status: Literal["registered", "waitlisted"] = "registered"
+    # MEH-4019: "interested" on a workshop «בתיאום מראש» with no date yet —
+    # every sign-up there gets it, so it reveals nothing about others either.
+    status: Literal["registered", "waitlisted", "interested"] = "registered"
 
 
 class RegistrationOwnerOut(BaseModel):
@@ -206,8 +210,11 @@ class ExperienceCreate(BaseModel):
     def _check_category(cls, v: str | None) -> str | None:
         return _experience_category(v)
 
-    event_date: date
+    # MEH-4019: required unless by_arrangement (checked below); the API sets
+    # a placeholder date for a workshop «בתיאום מראש».
+    event_date: date | None = None
     event_time: time | None = None
+    by_arrangement: bool = False
     duration_minutes: int | None = Field(None, ge=15, le=1440)
     # MEH-2013: no default. "סוג מיקום *" is labelled required and the pills
     # now render unselected, so the choice must come from the submitter — a
@@ -289,6 +296,14 @@ class ExperienceCreate(BaseModel):
     def _validate_image_url(cls, v: str | None) -> str | None:
         return _image_url_validator(v)
 
+    # MEH-4019: the same "Field required" a missing date always got — only a
+    # workshop «בתיאום מראש» may leave it out.
+    @model_validator(mode="after")
+    def _date_unless_by_arrangement(self) -> "ExperienceCreate":
+        if self.event_date is None and not self.by_arrangement:
+            raise PydanticCustomError("missing", "Field required")
+        return self
+
 
 class ExperienceUpdate(BaseModel):
     title: str | None = Field(None, min_length=4, max_length=300)
@@ -314,6 +329,7 @@ class ExperienceUpdate(BaseModel):
     price_per_person: Decimal | None = None
     requirements: str | None = None
     is_recurring: bool | None = None
+    by_arrangement: bool | None = None  # MEH-4019: null = unchanged
     recurring_schedule: str | None = None
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
     # (MEH-3022); the rule of 12 upcoming is checked against what is stored.
@@ -444,6 +460,8 @@ class ExperienceListOut(BaseModel):
     registration_url: str | None = None
     price_per_person: Decimal | None = None
     is_recurring: bool = False
+    # MEH-4019: «בתיאום מראש» — event_date is a placeholder; don't show it.
+    by_arrangement: bool = False
     recurring_schedule: str | None = None
     # MEH-3441: upcoming dates with places left; [] = no dates (one pool).
     sessions: list[ExperienceSessionOut] = []

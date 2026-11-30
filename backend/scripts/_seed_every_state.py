@@ -58,6 +58,8 @@ COPY = {
     "exp_cancelled": "ערב טעימות שמן זית",
     "exp_past": "סדנת ריבות עונתיות",
     "exp_full": "סדנת גבינות בית",
+    # MEH-4019: Sapir's blanket approval 29/11 21:10 («מאשרת כל מה שתחליט»).
+    "exp_by_arrangement": "סדנת קומבוצ'ה, בתיאום מראש",
     "gb_funded": 'ארגז תפוזים מהפרדס, 10 ק"ג',
     "gb_fulfilled": "שמן זית כתית, פח 4 ליטר",
     "gb_cancelled": 'ארגז אבוקדו, 5 ק"ג',
@@ -194,6 +196,34 @@ def _seed_registrations(db: Any, full: Experience) -> list[Registration]:
         )
         db.add(row)
         rows.append(row)
+    # MEH-4019: a workshop «בתיאום מראש» (no date yet) and one visitor who
+    # left her details on it — the 'interested' status.
+    waiting = Experience(
+        title=COPY["exp_by_arrangement"],
+        description=COPY["exp_by_arrangement"],
+        host_user_id=full.host_user_id,
+        event_date=israel_today(),
+        event_time=None,
+        city="תל אביב",
+        status="approved",
+        moderation_status="APPROVED",
+        max_participants=12,
+        is_recurring=True,
+        by_arrangement=True,
+    )
+    db.add(waiting)
+    db.flush()
+    row = Registration(
+        experience_id=waiting.id,
+        name="Demo guest 4",
+        phone="0500000000",
+        email=STATE_EMAIL.format("guest-4"),
+        cancel_token=secrets.token_urlsafe(32)[:64],
+        status="interested",
+        party_size=2,
+    )
+    db.add(row)
+    rows.append(row)
     db.flush()
     return rows
 
