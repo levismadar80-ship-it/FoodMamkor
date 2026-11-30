@@ -29,13 +29,19 @@ import { holidayDatesOn } from "@/lib/hebrew-holidays";
 // MEH-3017: everything here except the dates. The dates come from
 // lib/hebrew-holidays.js, computed from the Hebrew calendar for the year in
 // force — nobody types next year's table. Key order = calendar order.
+//
+// MEH-4051: `categorySlug` = the DB category the homepage holiday shelf lists
+// (backend category_slug.NAME_TO_SLUG; the id resolves at runtime against
+// GET /categories, like lib/home-categories.js). The free-text `q` matched any
+// business whose description mentions the word — a bakery and a vegetable box
+// under «שמן זית» (prod, 29/11). Pesach has none: «כשר לפסח» is not a category.
 const HOLIDAY_META = {
-  rosh_hashana: { icon: "Jar", searchParams: { q: "דבש" }, color: "#B45309" },
-  sukkot: { icon: "Leaf", searchParams: { q: "פירות" }, color: "#15803D" },
-  chanuka: { icon: "Flame", searchParams: { q: "שמן זית" }, color: "#1D4ED8" },
-  tu_bishvat: { icon: "Tree", searchParams: { q: "דבש" }, color: "#15803D" },
+  rosh_hashana: { icon: "Jar", searchParams: { q: "דבש" }, categorySlug: "honey", color: "#B45309" },
+  sukkot: { icon: "Leaf", searchParams: { q: "פירות" }, categorySlug: "fruit", color: "#15803D" },
+  chanuka: { icon: "Flame", searchParams: { q: "שמן זית" }, categorySlug: "oil", color: "#1D4ED8" },
+  tu_bishvat: { icon: "Tree", searchParams: { q: "דבש" }, categorySlug: "honey", color: "#15803D" },
   pesach: { icon: "Sparkle", searchParams: { q: "כשר לפסח" }, color: "#B45309" }, // amber-700
-  shavuot: { icon: "Cheese", searchParams: { q: "גבינות" }, color: "#1D4ED8" }, // blue-700
+  shavuot: { icon: "Cheese", searchParams: { q: "גבינות" }, categorySlug: "dairy", color: "#1D4ED8" }, // blue-700
 };
 
 /**

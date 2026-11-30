@@ -6,7 +6,8 @@
  * Purpose:  MEH-4037 — «מה תרצו לעשות?» on the dashboard home: type a word,
  *           get a link to every tool or tab that matches. Local only, over the
  *           tools that have a dashboard page (business-features.js
- *           `dashboard.href`) and the tabs (and «הזמנות» while it is shown). No match → «לא מצאנו» and a
+ *           `dashboard.href`), the tabs (and «הזמנות» while it is shown) and,
+ *           since MEH-4055, every «עריכה» card by its deep link. No match → «לא מצאנו» and a
  *           button that opens the dashboard assistant.
  * Does NOT: search on the server or with AI (the card's guard), own the tool
  *           list (business-features.js does) or its words (he.json
@@ -14,7 +15,7 @@
  * Related:  lib/business-features.js (visibleBusinessFeatures);
  *           lib/owner-page-updated.js (openOwnerAssistant);
  *           app/[locale]/producer/dashboard/DashboardLayoutClient.jsx (mount).
- * History:  MEH-4037 (creation).
+ * History:  MEH-4037 (creation); MEH-4055 (the «עריכה» cards).
  */
 
 import { useId, useMemo, useState } from "react";
@@ -57,6 +58,30 @@ export function matchDashboardTools(query, items) {
 
 const TOOL_TEXT_KEYS = ["label", "tile_title", "tile_line"];
 
+// MEH-4055: the «עריכה» cards, each opened by its deep link
+// (lib/dashboard-edit-anchors.js ANCHOR_TO_KEY). Label = the card's own title
+// key, so a renamed card renames its result; extra words live in
+// `dashboard.producer.search.card_words.<anchor>`. Meshek 24 typed «משלוח» and
+// found nothing (30/11): the delivery settings are a card, not a tool page.
+export const EDIT_CARDS = [
+  ["delivery", "dashboard.producer.delivery.heading"],
+  ["hours", "producer.detail.hours.heading"],
+  ["locations", "settings.locations.section_heading"],
+  ["images", "dashboard.producer.images.heading"],
+  ["products", "settings.products.section_heading"],
+  ["pricing", "dashboard.producer.pricing.heading"],
+  ["bio", "dashboard.producer.description_card.heading"],
+  ["categories", "dashboard.producer.categories.heading"],
+  ["owner-story", "dashboard.producer.owner_story.heading"],
+  ["tags", "dashboard.producer.tags.heading"],
+  ["contact-channels", "dashboard.producer.contact_channels.heading"],
+  ["questions", "dashboard.producer.custom_questions.heading"],
+  ["payment-info", "dashboard.producer.payment_info.heading"],
+  ["license", "dashboard.producer.edit_accordion.hub_trust_card"],
+  ["business-name", "dashboard.producer.name_change.heading"],
+];
+const EDIT_HREF = "/producer/dashboard/edit";
+
 /**
  * @param {boolean} ordersTab
  * @returns {SearchItem[]}
@@ -64,6 +89,7 @@ const TOOL_TEXT_KEYS = ["label", "tile_title", "tile_line"];
 function useSearchItems(ordersTab) {
   const tItem = useTranslations("business_features.items");
   const tTab = useTranslations("dashboard.producer.search.tabs");
+  const tAll = useTranslations();
   return useMemo(() => {
     // Some tests mock useTranslations without `.has`; then only the label is read.
     const has = typeof tItem.has === "function" ? (/** @type {string} */ k) => tItem.has(k) : (/** @type {string} */ k) => k.endsWith(".label");
@@ -83,8 +109,13 @@ function useSearchItems(ordersTab) {
         ? { ...prev, haystack: `${prev.haystack} ${words}` }
         : { key: f.id, href, label: tItem(`${f.id}.label`), haystack: words });
     }
+    for (const [anchor, titleKey] of EDIT_CARDS) {
+      const label = tAll(titleKey);
+      const href = `${EDIT_HREF}#${anchor}`;
+      byHref.set(href, { key: `edit:${anchor}`, href, label, haystack: `${label} ${tAll(`dashboard.producer.search.card_words.${anchor}`)}` });
+    }
     return [...byHref.values()];
-  }, [tItem, tTab, ordersTab]);
+  }, [tItem, tTab, tAll, ordersTab]);
 }
 
 /** @param {{ canAsk?: boolean, ordersTab?: boolean }} props */

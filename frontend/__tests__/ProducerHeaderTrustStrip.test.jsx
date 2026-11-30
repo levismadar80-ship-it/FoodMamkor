@@ -134,13 +134,14 @@ describe("ProducerHeader declared tier — no badge-absence line (MEH-2710)", ()
 // meta line — 3 states (open / closed / vacation), plus the zero-reviews
 // "חדש" fallback in the rating slot.
 describe("ProducerHeader status line + חדש fallback (MEH-1334)", () => {
-  it("renders the open status by default (accepting_orders)", () => {
+  it("MEH-4052: no status line by default (accepting_orders, no order window)", () => {
     render(<ProducerHeader producer={baseProducer} primaryCategory={null} hasImages />);
-    expect(screen.getByTestId("status-open")).toBeInTheDocument();
+    expect(screen.queryByTestId("producer-header-status-line")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("status-open")).not.toBeInTheDocument();
     expect(screen.queryByTestId("status-closed")).not.toBeInTheDocument();
   });
 
-  it("MEH-2759: full_this_week renders the open status — no closed status, no slow-response box", () => {
+  it("MEH-2759: full_this_week is not a closed status — no status line (MEH-4052), no slow-response box", () => {
     const { container } = render(
       <ProducerHeader
         producer={{ ...baseProducer, availability_state: "full_this_week" }}
@@ -148,7 +149,7 @@ describe("ProducerHeader status line + חדש fallback (MEH-1334)", () => {
         hasImages
       />,
     );
-    expect(screen.getByTestId("status-open")).toBeInTheDocument();
+    expect(screen.queryByTestId("status-open")).not.toBeInTheDocument();
     expect(screen.queryByTestId("status-closed")).not.toBeInTheDocument();
     expect(container.textContent).not.toMatch(/slow_response/);
   });

@@ -15,10 +15,12 @@ import { pickCity } from "./_pick-city";
  * Does NOT: assert delivery areas — they moved to the dashboard
  *           (EditTabDeliveryCard.test.jsx owns them), nor Hebrew copy: every
  *           locator is a data-testid.
- * History:  MEH-2107 (creation) · MEH-2668 (re-cut after #3960).
+ * History:  MEH-2107 (creation) · MEH-2668 (re-cut after #3960) · MEH-4006
+ *           (arranged moved under the place box as a «when» pick).
  *
  * ── STATES ──────────────────────────────────────────────────────────────────
- *   radio : none selected (default) / one of three selected
+ *   boxes : none ticked (default) / place, delivery, or both
+ *   when  : closed until the place box is ticked (MEH-4006) / open, fixed hours picked / «בתיאום מראש» picked
  *   error : hidden (default) / shown (advance with nothing selected) / cleared
  *   body  : each option maps to its own (has_physical_location, offers_delivery)
  */
@@ -82,21 +84,24 @@ async function advanceAndSubmit(page: Page): Promise<void> {
 }
 
 // MEH-2939: checkboxes, not radios. «גם וגם» is two boxes ticked.
-// MEH-2447: a third box, «בתיאום מראש» (arranged), exclusive with onsite.
-const AXES = ["onsite", "arranged", "delivery"] as const;
-type Case = { name: string; tick: (typeof AXES)[number][]; has_physical_location: boolean; offers_delivery: boolean; by_arrangement: boolean };
+// MEH-2447 added «בתיאום מראש» (arranged); MEH-4006 moved it under the place
+// box as the «when» pick, so the boxes are two again.
+const BOXES = ["onsite", "delivery"] as const;
+type Case = { name: string; tick: (typeof BOXES)[number][]; when: "arranged"[]; has_physical_location: boolean; offers_delivery: boolean; by_arrangement: boolean };
 const CASES: Case[] = [
-  { name: "onsite", tick: ["onsite"], has_physical_location: true, offers_delivery: false, by_arrangement: false },
-  { name: "delivery", tick: ["delivery"], has_physical_location: false, offers_delivery: true, by_arrangement: false },
-  { name: "both boxes", tick: ["onsite", "delivery"], has_physical_location: true, offers_delivery: true, by_arrangement: false },
-  { name: "arranged + delivery", tick: ["arranged", "delivery"], has_physical_location: true, offers_delivery: true, by_arrangement: true },
+  { name: "onsite", tick: ["onsite"], when: [], has_physical_location: true, offers_delivery: false, by_arrangement: false },
+  { name: "delivery", tick: ["delivery"], when: [], has_physical_location: false, offers_delivery: true, by_arrangement: false },
+  { name: "both boxes", tick: ["onsite", "delivery"], when: [], has_physical_location: true, offers_delivery: true, by_arrangement: false },
+  { name: "arranged + delivery", tick: ["onsite", "delivery"], when: ["arranged"], has_physical_location: true, offers_delivery: true, by_arrangement: true },
 ];
 
 test.describe("MEH-2640 — «איך קונים אצלכם?» on DETAILS", () => {
   test("default: no option pre-selected, no error", async ({ page }) => {
     await mockBackend(page, { body: null });
     await reachDetails(page);
-    for (const v of AXES) await expect(page.getByTestId(`register-fulfilment-${v}`)).not.toBeChecked();
+    for (const v of BOXES) await expect(page.getByTestId(`register-fulfilment-${v}`)).not.toBeChecked();
+    // MEH-4006: «מתי אפשר להגיע?» opens only after the place box is ticked.
+    await expect(page.getByTestId("register-fulfilment-when")).toHaveCount(0);
     await expect(page.getByTestId("register-fulfilment-both")).toHaveCount(0);
     await expect(page.getByTestId("register-fulfilment-error")).toHaveCount(0);
   });
@@ -157,7 +162,14 @@ test.describe("MEH-2640 — «איך קונים אצלכם?» on DETAILS", () =>
       const capture = { body: null as unknown };
       await mockBackend(page, capture);
       await reachDetails(page);
+      // MEH-4006: «arranged» is not a box any more: it is the «when» pick
+      // under the ticked place box (onsite). The case lists the boxes and the pick.
       for (const v of c.tick) await page.getByTestId(`register-fulfilment-${v}`).check();
+      for (const v of c.when) {
+        const opt = page.getByTestId("register-fulfilment-when").locator(`[data-value="${v}"]`);
+        await opt.click();
+        await expect(opt).toHaveAttribute("aria-checked", "true");
+      }
       await advanceAndSubmit(page);
       const body = capture.body as Record<string, unknown>;
       expect(body, "the register POST must have been captured").not.toBeNull();

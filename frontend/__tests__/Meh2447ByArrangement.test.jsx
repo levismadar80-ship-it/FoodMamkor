@@ -10,7 +10,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import MapProducerCard from "@/components/MapProducerCard";
-import { fulfillmentTags, placeChecks, togglePlace } from "@/lib/fulfillment-tags";
+import { fulfillmentTags } from "@/lib/fulfillment-tags";
 import {
   fulfilmentBooleans,
   fulfilmentHasAxis,
@@ -55,17 +55,6 @@ describe("MapProducerCard reads by_arrangement only with a place", () => {
     render(<MapProducerCard producer={{ ...base, delivers: true, by_arrangement: true, has_physical_location: false }} />);
     expect(screen.getByTestId("map-fulfillment-delivery_only")).toBeInTheDocument();
     expect(screen.queryByTestId("map-fulfillment-arranged")).toBeNull();
-  });
-});
-
-describe("place checkboxes (dashboard + admin)", () => {
-  it("the two are exclusive and unticking leaves no place", () => {
-    expect(placeChecks(true, false)).toEqual({ onsite: true, arranged: false });
-    expect(placeChecks(true, true)).toEqual({ onsite: false, arranged: true });
-    expect(placeChecks(false, true)).toEqual({ onsite: false, arranged: false });
-    expect(togglePlace("arranged", true)).toEqual({ hasPhysical: true, byArrangement: true });
-    expect(togglePlace("onsite", true)).toEqual({ hasPhysical: true, byArrangement: false });
-    expect(togglePlace("arranged", false)).toEqual({ hasPhysical: false, byArrangement: false });
   });
 });
 

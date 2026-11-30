@@ -7727,7 +7727,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
  * @summary Fill My Form
  */
 export const FillMyFormProducersMeAiFillFormPostResponse = /*#__PURE__*/ zod.object({
-  "draft": /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int()]))),/*#__PURE__*/ zod.null()])),
+  "draft": /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()]))),/*#__PURE__*/ zod.null()])),
   "form": /*#__PURE__*/ zod.string()
 }).check(/*#__PURE__*/ zod.describe('Field key -> value. A field the text does not state is null, or an\nempty list for a list field; the form decides which keys it reads.'))
 
@@ -10243,7 +10243,8 @@ export const JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse
  * Live Google rating for a producer, or 204 when the line must not render.
  *
  * 204 (empty, no layout hole client-side) when: no mapped place_id, the live
- * profile has < MIN_REVIEWS reviews, no server key, or any Google API error.
+ * profile has < MIN_REVIEWS reviews, no server key, any Google API error, or
+ * today's GOOGLE_DAILY_CALL_CAP is spent (MEH-4061).
  * 404 when the producer id does not exist or is an organizer (MEH-2465).
  * @summary Get Google Rating
  */
