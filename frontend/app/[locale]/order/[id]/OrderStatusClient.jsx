@@ -151,14 +151,20 @@ export function OrderStatusView({ order, onChange, refOf }) {
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
       {/* MEH-4066: the same business photo as its «ההזמנות שלי» row, beside the
-          headline. Decorative: the headline names the business. */}
+          headline, and the business's name under it unless the headline says
+          it already. Decorative: the name beside it is read. */}
       <div className="flex items-center gap-3">
         <span data-testid="order-business-photo" className="shrink-0">
           <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
         </span>
-        <SectionHeading size="content" data-testid="order-headline">
-          {t(view.headline, { business_name: isolate(order.producer_name) })}
-        </SectionHeading>
+        <div className="min-w-0">
+          <SectionHeading size="content" data-testid="order-headline">
+            {t(view.headline, { business_name: isolate(order.producer_name) })}
+          </SectionHeading>
+          {order.producer_name && !String(t.raw(view.headline)).includes("{business_name}") && (
+            <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{order.producer_name}</p>
+          )}
+        </div>
       </div>
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (

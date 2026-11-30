@@ -269,14 +269,21 @@ describe("the business photo", () => {
   const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/first.jpg";
 
   it("shows the business's first photo beside the headline", () => {
-    const { container } = show(order({ producer_image_url: PHOTO }));
+    const { container } = show(order({ status: "confirmed", producer_image_url: PHOTO }));
     const cell = screen.getByTestId("order-business-photo");
     const img = cell.querySelector("img");
     expect(img).not.toBeNull();
     expect(decodeURIComponent(img.getAttribute("src"))).toContain("first.jpg");
-    // The headline already names the business, so the photo is decorative.
+    // The business is named beside it, so the photo is decorative.
     expect(img.getAttribute("alt")).toBe("");
-    expect(container.querySelector("[data-testid='order-headline']").textContent).toContain("המאפייה של רותי");
+    expect(container.querySelector("[data-testid='order-headline']").textContent).toBe("ההזמנה אושרה");
+    expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
+  });
+
+  it("does not name the business twice when the headline already does", () => {
+    show(order({ status: "cancelled", can_cancel: false, producer_image_url: PHOTO }));
+    expect(screen.getByTestId("order-headline").textContent).toContain("המאפייה של רותי");
+    expect(screen.queryByTestId("order-business-name")).toBeNull();
   });
 
   it("shows the business's initial when it has no photo", () => {
