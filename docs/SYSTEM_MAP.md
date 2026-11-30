@@ -123,6 +123,12 @@ inventory.
    Claude answers.
    A request body above 6 MB is refused with 413 before it reaches the
    bulkhead (`backend/app/body_limit.py`), so it never holds a slot.
+   `GET /producers?order_date=` (MEH-4074, «למתי?») runs the slot engine in
+   the request for every business that takes site orders and could open that
+   day (`backend/app/services/order_date_filter.py`): six queries whatever the
+   count, then CPU per business. Businesses closed that day, or with no window
+   on its weekday, are skipped before the engine. There is no cache yet; at a
+   few hundred such businesses, cache the answer per date and fulfilment.
 3. **Per-IP rate limits behind one address.** Limits are per IP and held in
    memory. Many real users behind one NAT, or the whole CI run, share one
    bucket and get 429s on ordinary reads.

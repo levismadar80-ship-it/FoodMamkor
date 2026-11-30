@@ -9,7 +9,9 @@ open without it, so a missing rule turns its case red.
 The clock is frozen: `utc_now` and `israel_today` in the module under test.
 Discrimination: drop the cap step in order_date_filter → the full-slot case goes
 red; drop `closed_days` → the closed-day case; pass `lead_time_hours=0` → the
-lead case; drop the date bound in the router → the 422 cases.
+lead case; drop the date bound in the router → the 422 cases; the unpriced
+delivery drop, the horizon and the batched price query each have their own case,
+and the parity case holds the filter equal to `offered_slots` day by day.
 """
 
 import uuid
@@ -153,7 +155,95 @@ def test_a_past_date_or_one_past_60_days_is_refused(client, db, day):
     assert "תאריך" in res.json()["detail"]
 
 
-def test_today_and_the_60th_day_are_accepted(client, db):
-    for day in (TODAY, TODAY + timedelta(days=60)):
+def test_today_and_the_last_day_with_a_slot_are_accepted(client, db):
+    # compute_slots offers offsets 0..59, so day 59 is the last one (review).
+    for day in (TODAY, TODAY + timedelta(days=59)):
         res = client.get("/producers", params={"order_date": day.isoformat()})
         assert res.status_code == 200, res.text
+    res = client.get("/producers", params={"order_date": (TODAY + timedelta(days=60)).isoformat()})
+    assert res.status_code == 422
+
+
+def test_a_delivery_no_city_can_be_priced_for_is_not_offered(db):
+    unpriced = _business(db, fulfilment="delivery")
+    unpriced.offers_delivery = True  # no fee on the business or on any city
+    priced = _business(db, fulfilment="delivery")
+    priced.offers_delivery, priced.delivery_fee, priced.delivery_nationwide = True, 20, True
+    db.commit()
+    assert order_date_filter.producer_ids_open_on(db, date(2026, 12, 2)) == {priced.id}
+
+
+def test_a_vacation_hides_the_business_until_its_return(db):
+    away = _business(db)
+    away.availability_state, away.vacation_until = "on_vacation", date(2026, 12, 3)
+    db.commit()
+    assert order_date_filter.producer_ids_open_on(db, date(2026, 12, 2)) == set()
+    assert order_date_filter.producer_ids_open_on(db, date(2026, 12, 9)) == {away.id}
+
+
+def test_a_long_product_lead_opens_days_past_two_weeks(db):
+    short = _business(db)
+    long_lead = _business(db)
+    db.query(Product).filter_by(producer_id=long_lead.id).update({"lead_days": 30})
+    db.commit()
+    day = date(2026, 12, 23)  # a Wednesday 22 days ahead
+    assert order_date_filter.producer_ids_open_on(db, day) == {long_lead.id}
+    assert short.id not in order_date_filter.producer_ids_open_on(db, day)
+
+
+def test_the_route_reads_the_fulfilment_from_the_other_filters(client, db):
+    pickup = _business(db)
+    deliver = _business(db, fulfilment="delivery")
+    deliver.offers_delivery, deliver.delivery_fee, deliver.delivery_nationwide = True, 20, True
+    db.commit()
+    assert _ids(client, WEDNESDAY, has_delivery="true") == {str(deliver.id)}
+    assert _ids(client, WEDNESDAY) == {str(pickup.id), str(deliver.id)}
+
+
+def _shapes(db):
+    plain = _business(db)
+    observant = _business(db, weekday=SAT, shabbat_observant=True)
+    leady = _business(db, weekday=2, lead_time_hours=48)
+    closed = _business(db)
+    closed.special_hours = {WEDNESDAY: {"ranges": []}}
+    unpriced = _business(db, fulfilment="delivery")
+    unpriced.offers_delivery = True
+    db.commit()
+    return [plain, observant, leady, closed, unpriced]
+
+
+def test_the_filter_agrees_with_the_order_menu_on_every_day(db):
+    """The two answers together: a business is kept for a day exactly when its
+    own order menu (product_order_menu.offered_slots) has a slot that day."""
+    from app.services.product_order_menu import offered_slots
+
+    shapes = _shapes(db)
+    for offset in range(14):
+        day = TODAY + timedelta(days=offset)
+        kept = order_date_filter.producer_ids_open_on(db, day)
+        for producer in shapes:
+            row = db.query(ProducerOrderSettings).filter_by(producer_id=producer.id).one()
+            menu = offered_slots(db, producer, row, NOW_UTC)
+            has_slot = any(order_date_filter._slot_day(slot) == day for slot in menu)
+            assert (producer.id in kept) == has_slot, (producer.name, day)
+
+
+def test_the_query_count_does_not_grow_with_the_businesses(db):
+    from sqlalchemy import event
+
+    def count(n_extra):
+        for _ in range(n_extra):
+            deliver = _business(db, fulfilment="delivery")
+            deliver.offers_delivery, deliver.delivery_fee = True, 20
+            deliver.delivery_nationwide = True
+        db.commit()
+        statements = []
+        listener = lambda *args: statements.append(1)  # noqa: E731
+        event.listen(db.get_bind(), "before_cursor_execute", listener)
+        try:
+            order_date_filter.producer_ids_open_on(db, date(2026, 12, 2))
+        finally:
+            event.remove(db.get_bind(), "before_cursor_execute", listener)
+        return len(statements)
+
+    assert count(1) == count(5)

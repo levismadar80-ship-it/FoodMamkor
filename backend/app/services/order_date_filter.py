@@ -27,7 +27,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models.catalog import Product
+from app.models.catalog import DeliveryArea, Product
 from app.models.models import Producer
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
@@ -42,6 +42,7 @@ from app.services.product_order_slots import (
     SlotRules,
     compute_slots,
     horizon_days,
+    israel_weekday,
 )
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
@@ -53,7 +54,9 @@ def validate_order_date(order_date: date | None) -> None:
     if order_date is None:
         return
     today = israel_today()
-    if not today <= order_date <= today + timedelta(days=SLOT_HORIZON_MAX_DAYS):
+    # compute_slots offers offsets 0..horizon-1, so the last day with a slot
+    # is today + 59 (review of MEH-4074: day 60 was accepted and always empty).
+    if not today <= order_date < today + timedelta(days=SLOT_HORIZON_MAX_DAYS):
         raise HTTPException(status_code=422, detail=ORDER_DATE_DETAIL)
 
 
@@ -138,11 +141,46 @@ def _day_bounds_utc(day: date) -> tuple[datetime, datetime]:
     )
 
 
+def _areas_by_producer(db: Session, ids: list[Any]) -> dict[Any, list[Any]]:
+    """delivery_areas rows for `ids`, one query (can_price_some_city's input)."""
+    grouped: dict[Any, list[Any]] = {pid: [] for pid in ids}
+    if ids:
+        for area in db.query(DeliveryArea).filter(DeliveryArea.producer_id.in_(ids)):
+            grouped[area.producer_id].append(area)
+    return grouped
+
+
+def _may_open(
+    windows: list[Any], closed: Any, offset: int, horizon: int, day: date
+) -> bool:
+    """Cheap answers before the slot engine: past the horizon, a closed day,
+    or no window on that weekday can never give a slot (review of MEH-4074)."""
+    if not 0 <= offset < horizon or closed.covers(day):
+        return False
+    return any(w.weekday == israel_weekday(day) for w in windows)
+
+
+def _slots_on(
+    row: ProducerOrderSettings, windows: list[Any], closed: Any, horizon: int, day: date
+) -> list[Slot]:
+    rules = SlotRules(
+        slot_minutes=int(row.slot_minutes),
+        lead_time_hours=int(row.lead_time_hours),
+        shabbat_observant=bool(row.shabbat_observant),
+    )
+    return [
+        slot
+        for slot in compute_slots(windows, rules, utc_now(), closed, horizon)
+        if _slot_day(slot) == day
+    ]
+
+
 def producer_ids_open_on(
     db: Session, day: date, fulfilment: str | None = None
 ) -> set[Any]:
     """The businesses with at least one slot a buyer can pick on `day`
-    (Israel date), optionally of one fulfilment ("pickup" / "delivery")."""
+    (Israel date), optionally of one fulfilment ("pickup" / "delivery").
+    A fixed number of queries, whatever the number of businesses."""
     # Imported here for the same cycle as _site_order_rows.
     from app.services.product_order_menu import closed_days  # noqa: PLC0415
 
@@ -152,33 +190,21 @@ def producer_ids_open_on(
     ids = [row.producer_id for row, _ in candidates]
     windows = _windows_by_producer(db, ids)
     leads = _longest_leads(db, [row for row, _ in candidates])
-    now = utc_now()
+    offset = (day - israel_today()).days
     day_slots: dict[Any, list[Slot]] = {}
     for row, producer in candidates:
-        rules = SlotRules(
-            slot_minutes=int(row.slot_minutes),
-            lead_time_hours=int(row.lead_time_hours),
-            shabbat_observant=bool(row.shabbat_observant),
-        )
+        mine, closed = windows.get(row.producer_id, []), closed_days(producer)
+        horizon = horizon_days(leads.get(row.producer_id))
+        if not _may_open(mine, closed, offset, horizon, day):
+            continue
         slots = [
-            slot
-            for slot in compute_slots(
-                windows.get(row.producer_id, []),
-                rules,
-                now,
-                closed_days(producer),
-                horizon_days(leads.get(row.producer_id)),
-            )
-            if _slot_day(slot) == day
-            and (fulfilment is None or slot.fulfilment == fulfilment)
+            s
+            for s in _slots_on(row, mine, closed, horizon, day)
+            if fulfilment is None or s.fulfilment == fulfilment
         ]
-        # MEH-3970: a delivery no city can be priced for is not offered.
-        if any(s.fulfilment == "delivery" for s in slots) and not (
-            delivery.can_price_some_city(db, producer)
-        ):
-            slots = [s for s in slots if s.fulfilment != "delivery"]
         if slots:
             day_slots[row.producer_id] = slots
+    _drop_unpriced_delivery(db, day_slots, {p.id: p for _, p in candidates})
     caps = {
         row.producer_id: int(row.auto_confirm_slot_cap)
         for row, _ in candidates
@@ -190,6 +216,24 @@ def producer_ids_open_on(
         for pid, slots in day_slots.items()
         if any((pid, slot.start) not in full for slot in slots)
     }
+
+
+def _drop_unpriced_delivery(
+    db: Session, day_slots: dict[Any, list[Slot]], producers: dict[Any, Producer]
+) -> None:
+    """MEH-3970: a delivery no city can be priced for is not offered. One
+    delivery_areas query for every business that has a delivery slot."""
+    ids = [
+        pid
+        for pid, slots in day_slots.items()
+        if any(s.fulfilment == "delivery" for s in slots)
+    ]
+    areas = _areas_by_producer(db, ids)
+    for pid in ids:
+        if not delivery.can_price_some_city(db, producers[pid], areas[pid]):
+            day_slots[pid] = [s for s in day_slots[pid] if s.fulfilment != "delivery"]
+            if not day_slots[pid]:
+                del day_slots[pid]
 
 
 def order_date_fulfilment(filters: dict[str, Any]) -> str | None:

@@ -12,8 +12,8 @@
  * History:  MEH-4074 (creation)
  */
 
-// The backend refuses a date past this (order_date_filter.validate_order_date).
-export const ORDER_DATE_MAX_DAYS = 60;
+// The slot engine offers days 0..59 (order_date_filter.validate_order_date).
+export const ORDER_DATE_MAX_DAYS = 59;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 

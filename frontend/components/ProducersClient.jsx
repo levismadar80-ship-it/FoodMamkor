@@ -76,7 +76,7 @@ function initChipsFromParams(searchParams) {
 }
 
 function initDaysFromParams(searchParams) {
-  if (!searchParams.get("city")) return [];
+  if (!searchParams.get("city") || initOrderDate(searchParams)) return []; // MEH-4074: a date hides the days
   const raw = searchParams.getAll("delivery_days");
   const legacy = searchParams.get("delivery_day");
   const values = raw.length ? raw : legacy ? [legacy] : [];
@@ -135,7 +135,7 @@ export default function ProducersClient({
   useEffect(() => { dayFilterRef.current = dayFilters; }, [dayFilters]);
   // MEH-4074: «למתי?» — a date replaces the weekday chip; the ref as dayFilterRef.
   const [orderDate, setOrderDate] = useState(() => initOrderDate(searchParams));
-  const orderDateRef = useRef(orderDate);
+  const orderDateRef = useRef(orderDate); const [orderDateEpoch, bumpOrderDate] = useState(0); // remounts the row on clear / Back
   const [filteredItems, setFilteredItems] = useState(null);
   // MEH-1483: sort axis. `sortOrderRef` mirrors it so the stable-identity
   // callbacks (syncUrl / fetchFiltered / loadNextPage, all useCallback([])) can
@@ -364,7 +364,7 @@ export default function ProducersClient({
       setCityFilter(nextCity);
       dayFilterRef.current = nextDays;
       setDayFilters(nextDays);
-      setOrderDate((orderDateRef.current = initOrderDate(sp)));
+      setOrderDate((orderDateRef.current = initOrderDate(sp))); bumpOrderDate((n) => n + 1);
       setSearchQ(nextQ);
       setSearchInput(nextQ);
       setCategoryFilter(nextCategory);
@@ -758,7 +758,7 @@ export default function ProducersClient({
     // MEH-1825: day is part of "everything". MEH-4074: and the date.
     dayFilterRef.current = [];
     setDayFilters([]);
-    setOrderDate((orderDateRef.current = ""));
+    setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
     setCategoryFilter([]);
     setFilteredItems(null);
@@ -1150,7 +1150,7 @@ export default function ProducersClient({
           inRow
           panelHost={dayPanelHost}
         />}
-        <OrderDateRow value={orderDate} onChange={handleOrderDate} />
+        <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} />
       </div>
       {/* MEH-3075: inside the sticky bar below lg, so a panel taller than the
           screen would be unreachable — cap it and let it scroll. */}

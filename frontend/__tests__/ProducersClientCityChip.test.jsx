@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
 
@@ -230,12 +230,12 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
     expect(screen.queryByTestId("delivery-day-row")).toBeNull();
   });
 
-  it("«תאריך אחר» opens a date field bounded to 60 days, and its date is sent", () => {
+  it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", () => {
     render(<ProducersClient {...PROPS} />);
     pick("other");
     const field = screen.getByTestId("order-date-field");
     expect(field).toHaveAttribute("min", "2026-12-01");
-    expect(field).toHaveAttribute("max", "2027-01-30");
+    expect(field).toHaveAttribute("max", "2027-01-29");
     fireEvent.change(field, { target: { value: "2026-12-24" } });
     expect(sentDates()).toContain("2026-12-24");
   });
@@ -248,6 +248,34 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
     fireEvent.click(screen.getByTestId("order-date-clear"));
     expect(window.location.search).not.toContain("order_date");
     expect(screen.getByTestId("delivery-day-row")).toBeInTheDocument();
+  });
+
+  it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", () => {
+    render(<ProducersClient {...PROPS} />);
+    pick("today");
+    pick("other");
+    const field = screen.getByTestId("order-date-field");
+    expect(field).toHaveValue("2026-12-01");
+    fireEvent.change(field, { target: { value: "2027-03-01" } });
+    expect(sentDates()).not.toContain("2027-03-01");
+    expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
+  });
+
+  it("Back to a link without a date closes an open, empty «תאריך אחר»", () => {
+    window.history.pushState({}, "", "/producers");
+    render(<ProducersClient {...PROPS} />);
+    pick("other");
+    expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
+    act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(screen.queryByTestId("order-date-field")).toBeNull();
+  });
+
+  it("a link with a city, days and a date sends the date and not the hidden days", () => {
+    params = { city: "חיפה", delivery_days: "ראשון", order_date: "2026-12-24" };
+    render(<ProducersClient {...PROPS} />);
+    const calls = api.get.mock.calls.map(([, c]) => c?.params || {});
+    expect(calls.some((p) => p.order_date === "2026-12-24")).toBe(true);
+    expect(calls.some((p) => p.delivery_days)).toBe(false);
   });
 
   it("a link with a past date shows no date and sends none", () => {

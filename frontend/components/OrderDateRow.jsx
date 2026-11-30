@@ -41,7 +41,8 @@ export default function OrderDateRow({ value, onChange }) {
   const today = useIsraelToday();
   const tomorrow = addDays(today, 1);
   const [otherOpen, setOtherOpen] = useState(false);
-  const choice = value === today ? "today" : value === tomorrow ? "tomorrow" : value || otherOpen ? "other" : "";
+  // «תאריך אחר» stays open while its field is in use, even on today's date (review of MEH-4074).
+  const choice = otherOpen ? "other" : value === today ? "today" : value === tomorrow ? "tomorrow" : value ? "other" : "";
   const pick = (/** @type {string} */ next) => {
     setOtherOpen(next === "other");
     if (next === "today") onChange(today);
@@ -75,7 +76,11 @@ export default function OrderDateRow({ value, onChange }) {
           value={value}
           min={today}
           max={addDays(today, ORDER_DATE_MAX_DAYS)}
-          onChange={(event) => event.target.value && onChange(event.target.value)}
+          onChange={(event) => {
+            // A typed date can pass min/max; the backend would 422 it (review of MEH-4074).
+            const typed = readOrderDate(event.target.value, today);
+            if (typed) onChange(typed);
+          }}
           data-testid="order-date-field"
         />
       )}
