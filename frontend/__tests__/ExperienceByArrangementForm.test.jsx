@@ -1,0 +1,129 @@
+/**
+ * MEH-4020 — «מתי זה קורה?» on the experience form: «תאריך אחד» /
+ * «כמה מועדים» / «בתיאום מראש». A by-arrangement workshop has no date: the
+ * form hides it, explains what happens, asks for the usual days, and sends
+ * `by_arrangement: true` with no date. Turning it off asks for a real date.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+import api from "@/lib/api";
+import ExperienceForm from "@/components/ExperienceForm";
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...rest }) => (
+    <a href={typeof href === "string" ? href : "#"} {...rest}>
+      {children}
+    </a>
+  ),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+vi.mock("@/lib/api", () => ({
+  default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() },
+}));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
+vi.mock("@/components/CitySearch", () => ({
+  default: ({ id, value, onChange }) => <input id={id} value={value} onChange={(e) => onChange(e.target.value)} />,
+}));
+vi.mock("@/components/AddressSearch", () => ({
+  default: ({ id, value, onChange }) => <input id={id} value={value} onChange={(e) => onChange(e.target.value)} />,
+}));
+
+const N = he.experiences.new;
+const wrap = (ui) =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      {ui}
+    </NextIntlClientProvider>,
+  );
+
+const BASE = {
+  id: "11111111-1111-1111-1111-111111111111",
+  title: "סדנת קומבוצ'ה",
+  description: "סדנה להכנת קומבוצ'ה בבית, מהתה ועד הבקבוק המוגז והמוכן לשתייה",
+  event_date: "2027-01-05",
+  city: "תל אביב",
+  location_type: "public",
+};
+const editForm = (initial) => wrap(<ExperienceForm mode="edit" initial={{ ...BASE, ...initial }} />);
+const pill = (name) => screen.getByRole("button", { name });
+const saveClick = () => fireEvent.click(screen.getByRole("button", { name: N.save_cta }));
+const save = async () => {
+  api.put.mockResolvedValue({ data: {} });
+  saveClick();
+  await waitFor(() => expect(api.put).toHaveBeenCalled());
+  return api.put.mock.calls[0][1];
+};
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("ExperienceForm — «מתי זה קורה?»", () => {
+  it("three pills, «תאריך אחד» pressed on a one-off; the old recurring checkbox is gone", () => {
+    editForm({});
+    expect(screen.getByText(N.when_label)).toBeInTheDocument();
+    expect(pill(N.when_single)).toHaveAttribute("aria-pressed", "true");
+    expect(pill(N.when_many)).toHaveAttribute("aria-pressed", "false");
+    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("checkbox", { name: N.is_recurring })).toBeNull();
+    expect(document.getElementById("experience-date")).not.toBeNull();
+    expect(screen.queryByTestId("experience-by-arrangement-hint")).toBeNull();
+  });
+
+  it("«בתיאום מראש» on a new workshop: no date, the hint, the usual days, no dates list", () => {
+    wrap(<ExperienceForm />);
+    fireEvent.click(pill(N.when_by_arrangement));
+    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-pressed", "true");
+    expect(document.getElementById("experience-date")).toBeNull();
+    expect(screen.getByTestId("experience-by-arrangement-hint").textContent).toBe(N.by_arrangement_hint);
+    expect(screen.getByLabelText(N.usual_days_label)).toHaveAttribute("placeholder", N.usual_days_placeholder);
+    expect(screen.queryByRole("checkbox", { name: N.is_course })).toBeNull();
+    expect(screen.queryByTestId("experience-session-add")).toBeNull();
+  });
+
+  it("one-off → «בתיאום מראש»: sends by_arrangement with no date and the usual days", async () => {
+    editForm({});
+    fireEvent.click(pill(N.when_by_arrangement));
+    fireEvent.change(screen.getByLabelText(N.usual_days_label), { target: { value: "שישי בבוקר" } });
+    const body = await save();
+    expect(body.by_arrangement).toBe(true);
+    expect(body.event_date).toBeNull();
+    expect(body.is_recurring).toBe(true);
+    expect(body.recurring_schedule).toBe("שישי בבוקר");
+  });
+
+  it("a saved by-arrangement workshop opens pressed, without its placeholder date, with the dates list", async () => {
+    editForm({ by_arrangement: true, is_recurring: true, event_date: "2026-11-29", recurring_schedule: "שישי" });
+    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText(N.usual_days_label)).toHaveValue("שישי");
+    // Opening a date is how the people who asked get their email.
+    expect(screen.getByTestId("experience-session-add")).toBeInTheDocument();
+    const body = await save();
+    expect(body.by_arrangement).toBe(true);
+    expect(body.sessions).toEqual([]);
+  });
+
+  it("by-arrangement → «תאריך אחד» asks for a real date (the placeholder is not offered)", async () => {
+    editForm({ by_arrangement: true, is_recurring: true, event_date: "2026-11-29" });
+    fireEvent.click(pill(N.when_single));
+    const date = document.getElementById("experience-date");
+    expect(date).toHaveValue("");
+    saveClick();
+    expect(api.put).not.toHaveBeenCalled();
+    fireEvent.change(date, { target: { value: "2027-02-01" } });
+    const body = await save();
+    expect(body.by_arrangement).toBe(false);
+    expect(body.is_recurring).toBe(false);
+    expect(body.event_date).toBe("2027-02-01");
+  });
+
+  it("«כמה מועדים»: the date, the schedule line and the dates list; not by arrangement", async () => {
+    editForm({});
+    fireEvent.click(pill(N.when_many));
+    expect(document.getElementById("experience-date")).not.toBeNull();
+    expect(screen.getByTestId("experience-session-add")).toBeInTheDocument();
+    const body = await save();
+    expect(body.by_arrangement).toBe(false);
+    expect(body.is_recurring).toBe(true);
+  });
+});

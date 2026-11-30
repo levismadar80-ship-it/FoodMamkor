@@ -484,8 +484,12 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     posts it and the expected ack (`OK, I won't notify you…`).
 36. **Multi-PR work is split into Linear sub-issues, one per chunk — each PR
     `Closes` its sub-issue; the parent carries no `Closes` and is closed by
-    Linear's auto-close-parent setting (MEH-2244).** Create the sub-issue before
-    the branch; slug = sub-issue id; body ends `Closes MEH-<sub>` on its own
+    Linear's auto-close-parent setting (MEH-2244).** **A sub-issue is opened
+    just in time — when work on that chunk starts, right before its branch —
+    never up front for every chunk** (MEH-4048: pre-opened chunk cards that
+    nobody started filled the 250-card Linear limit; 21 were merged 29/11).
+    Until then the chunks are a list (A/B/C) in the parent's description.
+    Slug = sub-issue id; body ends `Closes MEH-<sub>` on its own
     line. Auto-close-parent is ON — so a parent that must stay open (e.g. a
     drain control card) never gets its docs sub-issue as a child.
 37. **Placement research before code for every new UI feature (MEH-2725).**

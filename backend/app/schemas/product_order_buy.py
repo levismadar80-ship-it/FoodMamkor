@@ -242,6 +242,8 @@ class BuyerOrderOut(_OrderOut):
     review_url: str | None = None
     # MEH-3976: what the business wrote when it declined or cancelled.
     business_note: str | None = None
+    # MEH-4008: the seller's business number (§14ג record after the order).
+    seller_id_number: str | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):
@@ -258,6 +260,13 @@ class BusinessOrderOut(_OrderOut):
     delivery_address: str | None
     age_declared: bool
     has_estimate: bool
+    # MEH-4038: the business's private note. Business view only — never on
+    # _OrderOut, which the buyer's shapes extend.
+    owner_note: str | None = None
+    # MEH-3962: when the business marked the order paid; None = not marked.
+    paid_at: datetime | None = None
+    # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
+    owed: bool = False
 
 
 class BusinessOrdersOut(BaseModel):
@@ -272,10 +281,39 @@ class BusinessCustomerOut(BaseModel):
     phone: str
     order_count: int
     last_order_at: datetime
+    # MEH-4038: the business's private note on this customer.
+    note: str | None = None
 
 
 class BusinessCustomersOut(BaseModel):
     customers: list[BusinessCustomerOut]
+
+
+class OrderHistoryEventOut(BaseModel):
+    """«היסטוריית ההזמנה»: one status change of one order."""
+
+    to_status: str
+    actor: str
+    actor_name: str | None
+    at: datetime
+
+
+class OrderHistoryOut(BaseModel):
+    events: list[OrderHistoryEventOut]
+
+
+class CustomerMessageOut(BaseModel):
+    """«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034)."""
+
+    kind: Literal[
+        "confirmed", "day_before", "change_proposed", "closed", "review_request"
+    ]
+    channel: Literal["whatsapp", "email"]
+    text: str
+
+
+class CustomerMessagesOut(BaseModel):
+    messages: list[CustomerMessageOut]
 
 
 class ConfirmIn(BaseModel):
@@ -283,6 +321,14 @@ class ConfirmIn(BaseModel):
 
     # Required when a line was an estimate (weighed goods, a price range).
     final_total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
+
+
+class PaidIn(BaseModel):
+    """MEH-3962: true marks the order paid, false takes the mark back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    paid: bool
 
 
 class NoteIn(BaseModel):

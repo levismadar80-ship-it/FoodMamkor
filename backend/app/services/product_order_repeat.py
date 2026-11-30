@@ -3,8 +3,9 @@ Module:   product_order_repeat
 Purpose:  A buyer's weekly repeat of an order (MEH-3933): start one from her
           order, stop one (her, the business, or three skipped weeks in a
           row), and make next week's order once this week's slot has begun:
-          seven days ahead, so the longest product lead (MEH-3932) still fits,
-          and never two orders ahead of the buyer.
+          seven days ahead, and never two orders ahead of the buyer. A product
+          asked for more than seven days ahead (MEH-4012) cannot repeat
+          weekly: next week's order would always be too soon.
 Touches:  DB tables product_order_repeats, product_orders (through
           create_order, which commits), email_outbox (a skipped week, a
           stop). A week's order has a fixed idempotency key, and the repeat row
@@ -19,7 +20,8 @@ Related:  app/models/product_order_repeats.py, app/routers/product_order_buyer.p
           business's stop), app/services/product_order_outbox.py (_day, _hhmm)
 History:  MEH-3933 (creation, 27/11/2026); review round 1: a logged-in buyer
           only, no alcohol, a declined or unanswered week counts as skipped,
-          weeks missed while the job was off are passed over, not counted
+          weeks missed while the job was off are passed over, not counted;
+          MEH-4012 (no repeat for a product asked for over a week ahead)
 """
 
 import logging
@@ -34,6 +36,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.limits import enforce_cap
+from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import ProductOrder
@@ -46,6 +49,8 @@ from app.utils.clock import ISRAEL_TZ, utc_now
 log = logging.getLogger(__name__)
 
 SKIP_LIMIT = 3
+# A week's order is made seven days before its slot (next_slot_start).
+REPEAT_LEAD_DAYS_MAX = 7
 MAX_REPEATS_PER_PHONE = 3
 # A clock week of the 1st of the namespace: the key of one week's order.
 _KEY_NS = uuid.UUID("0b2f7a4e-3933-4c1e-9a55-7e2a1c0d3933")
@@ -57,6 +62,10 @@ TOO_MANY_FOR_PHONE_DETAIL = (
 NOT_REPEATING_DETAIL = "ההזמנה הזאת לא חוזרת כל שבוע"
 LOGIN_DETAIL = (
     "כדי שההזמנה תחזור כל שבוע צריך להתחבר לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה."
+)
+LONG_LEAD_DETAIL = (
+    "על הזמנה עם מוצר שמזמינים יותר משבוע מראש אי אפשר לחזור כל שבוע. "
+    "אפשר לשלוח אותה בלי לחזור עליה."
 )
 ALCOHOL_DETAIL = (
     "על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה."
@@ -100,6 +109,7 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=LOGIN_DETAIL)
     if order.age_declared:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALCOHOL_DETAIL)
+    _refuse_long_lead(db, body)
     active = db.query(func.count(ProductOrderRepeat.id)).filter(
         ProductOrderRepeat.producer_id == order.producer_id,
         ProductOrderRepeat.state == "active",
@@ -134,6 +144,17 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
     db.add(repeat)
     db.flush()
     order.repeat_id = repeat.id
+
+
+def _refuse_long_lead(db: Session, body: OrderCreateIn) -> None:
+    """MEH-4012: next week's order is made seven days ahead, so a line whose
+    product asks for more notice than that would be refused every week."""
+    ids = [line.product_id for line in body.items]
+    longest = db.query(func.max(Product.lead_days)).filter(Product.id.in_(ids)).scalar()
+    if longest is not None and int(longest) > REPEAT_LEAD_DAYS_MAX:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=LONG_LEAD_DETAIL
+        )
 
 
 def stop_repeat(db: Session, order: ProductOrder, by: str) -> ProductOrderRepeat:

@@ -12,6 +12,7 @@
 * `backend/app/routers/producer_google_profile.py` — ארבעת ה-routes של הבעלים תחת `/producers/me/google-profile`, כל אחד מהם (חוץ מקריאת המצב) 10 בשעה.
 * `backend/app/services/google_profile.py` — הקריאות לגוגל וההשוואה: שם (זהה אחרי ניקוי, או לפחות שתי מילים שלמות של השם הקצר ברצף בתוך הארוך), טלפון (נייד או קווי), אתר (כל עמוד באתר שלה, או העמוד שלה כאן ולא של עסק אחר).
 * `backend/app/routers/google_rating.py` — הצד של האדמין ושורת הדירוג הציבורית, שקוראת את אותו place_id.
+* `frontend/components/GoogleRatingLine.jsx` — הדירוג מ-Google בדף בית העסק (MEH-4050): תגית בראש הדף כשב-Google יש יותר ביקורות מאשר אצלנו, וכרטיס בראש אזור הביקורות. בקשה אחת לשניהם.
 
 **Flags.** אין. משתמש ב-`GOOGLE_PLACES_API_KEY` הקיים.
 

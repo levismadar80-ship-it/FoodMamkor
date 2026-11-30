@@ -193,20 +193,30 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const bringItems = splitBringList(ex.requirements);
   // A recurring experience's date is its first occasion — no «מחר» chip, and
   // no single-date calendar entry that would read as the only one.
-  const when = ex.is_recurring ? null : eventWhen(ex.event_date, today);
+  const when = ex.is_recurring || ex.by_arrangement ? null : eventWhen(ex.event_date, today);
   // MEH-3898: a course meets several times on one sign-up; its date is the
   // first meeting, so the date row reads «starts from» and the meetings list
   // comes under it.
   const meetings = Array.isArray(ex.course_meetings) ? ex.course_meetings : [];
+  // MEH-4020: «בתיאום מראש» — event_date is the API's placeholder, never
+  // shown. With no upcoming date the sign-up is «אני רוצה להשתתף».
+  const byArrangement = Boolean(ex.by_arrangement);
+  const interest = byArrangement && !(ex.sessions ?? []).length;
+  const usualDays = ex.recurring_schedule?.trim();
+  // With a date open it reads like any recurring workshop, from that date —
+  // never from the placeholder.
+  const firstSession = byArrangement ? (ex.sessions ?? [])[0] : null;
+  const shownDate = firstSession?.date ?? ex.event_date;
+  const shownTime = firstSession ? firstSession.time : ex.event_time;
   const isCourse = meetings.length > 0;
   const isPast = when === "past";
   const hasCoords = ex.lat != null && ex.lng != null;
   // Address-built Waze / Google only for a public venue: a home address is
   // gated (MEH-1417) and must not leak through a link either.
   const nav = !hasCoords && ex.location_type === "public" ? addressNavLinks(ex.address, ex.city) : null;
-  const day = formatEventDate(ex.event_date, locale, { day: "numeric" });
+  const day = formatEventDate(shownDate, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
-  const month = formatEventDate(ex.event_date, locale, { month: locale === "he" ? "long" : "short" });
+  const month = formatEventDate(shownDate, locale, { month: locale === "he" ? "long" : "short" });
   // A full experience swaps the sign-up CTA for a WhatsApp waitlist message.
   const isFull = ex.max_participants != null && ex.spots_left === 0;
   const fewLeft = !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
@@ -219,7 +229,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // MEH-2768: the host's own tally plus the on-site sign-ups.
   const signedUp = (ex.participants_count ?? 0) + (ex.registered_count ?? 0);
   const minReached = showMin && signedUp >= ex.min_participants;
-  const canCalendar = isApproved && !ex.is_recurring && !isCourse && !isPast;
+  const canCalendar = isApproved && !ex.is_recurring && !byArrangement && !isCourse && !isPast;
   const icsEvent = {
     id: `experience-${ex.id}`,
     title: ex.title,
@@ -338,7 +348,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           <div className="bg-surface border border-border rounded-lg overflow-hidden lg:shadow-lg" data-testid="experience-info">
             {/* MEH-2476: a recurring experience leads with its schedule, so the
                 date below reads as a start, not as the only occasion. */}
-            {ex.is_recurring && (
+            {ex.is_recurring && !interest && (
               <div className={infoRow}>
                 <span className={infoIcon}><ArrowsClockwise size={18} aria-hidden="true" /></span>
                 <p className="text-text font-semibold" data-testid="experience-recurring">
@@ -356,6 +366,19 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 </p>
               </div>
             )}
+            {interest ? (
+              <div className={infoRow}>
+                <span className={infoIcon}><CalendarBlank size={18} aria-hidden="true" /></span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-text" data-testid="experience-by-arrangement">{t("by_arrangement")}</p>
+                  {usualDays && (
+                    <p className="text-sm text-fg-muted" data-testid="experience-usual-days">
+                      {t("usual_days", { schedule: usualDays })}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
             <div className={`${infoRow} ${ex.is_recurring || isCourse ? "border-t border-border" : ""}`}>
               {/* MEH-2989: the date tile is this row's icon (Luma) — the
                   date used to repeat on the cover and in a desktop header. */}
@@ -368,9 +391,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 {isCourse
                   ? t("course_starts", { date: longDate(ex.event_date, locale) })
                   : ex.is_recurring
-                    ? t("starts_from", { date: longDate(ex.event_date, locale) })
+                    ? t("starts_from", { date: longDate(shownDate, locale) })
                     : formatEventDate(ex.event_date, locale, { weekday: "long" })}
-                {ex.event_time && ` · ${formatTime(ex.event_time)}`}
+                {shownTime && ` · ${formatTime(shownTime)}`}
               </p>
               {when && when !== "past" && (
                 <span data-testid="experience-when" className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-surface-card text-accent">
@@ -378,6 +401,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 </span>
               )}
             </div>
+            )}
             <CourseMeetingsList meetings={meetings} />
             {duration && (
               <div className={`${infoRow} border-t border-border`}>
@@ -453,9 +477,10 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     waitlistHref={waitlistHref}
                     onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
                     waitlistLabel={t("waitlist_cta")}
-                    barNote={[
-                      formatEventDate(ex.event_date, locale, BAR_DATE_OPTIONS),
-                      ex.event_time ? formatTime(ex.event_time) : null,
+                    interest={interest}
+                    barNote={interest ? t("by_arrangement") : [
+                      formatEventDate(shownDate, locale, BAR_DATE_OPTIONS),
+                      shownTime ? formatTime(shownTime) : null,
                     ].filter(Boolean).join(" · ")}
                   />
                 )}

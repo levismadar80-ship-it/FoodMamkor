@@ -47,6 +47,7 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
+from app.services.product_order_menu import seller_id_number
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
 from app.utils.phone import canonical_il_msisdn
@@ -88,6 +89,17 @@ REVIEW_REQUEST_BODY = (
     "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם. "
     "לכתיבת ביקורת: {link}"
 )
+
+# MEH-4008: the written record after the order (Consumer Protection Law
+# §14ג): who sold it and her number. The WhatsApp template's approved text
+# cannot carry it, so the email does, and the order page its link opens.
+CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
+CONFIRMED_BODY = (
+    "{business_name} אישרו את ההזמנה: {fulfilment} ב{day} {starts}–{ends}, "
+    "לתשלום {total} ₪. פרטי ההזמנה: {link}\n\n{seller}"
+)
+SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
+SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
 
 _BUSINESS_KINDS = ("new_order", "business_reminder", "buyer_cancelled")
 
@@ -131,7 +143,10 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
             active_deadline(now, REMIND_BUSINESS_AFTER_HOURS),
         )
     elif to_status == "confirmed":
-        _owe(db, order, "confirmed", ("whatsapp",), now)
+        # MEH-4008: an account buyer also gets it by email, with the seller's
+        # details; a guest has no address on file.
+        channels = ("whatsapp", "email") if order.user_id is not None else ("whatsapp",)
+        _owe(db, order, "confirmed", channels, now)
         slot_start = order.slot_start
         if (
             isinstance(slot_start, datetime)
@@ -387,6 +402,36 @@ def _review_request(
     return _Message(_mail(str(buyer.email), subject, body, test, "review_request"))
 
 
+def _confirmed_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4008: «ההזמנה אושרה» by email, naming the seller and her number."""
+    if buyer is None or not buyer.email or not buyer.email_verified:
+        return "no_address"  # an unverified address may be someone else's
+    link = buyer_link(order)
+    if link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    number = seller_id_number(db, producer.id)
+    seller = (
+        SELLER_LINE.format(name=name, number=number)
+        if number
+        else SELLER_LINE_NO_NUMBER.format(name=name)
+    )
+    body = CONFIRMED_BODY.format(
+        business_name=name,
+        fulfilment=_FULFILMENT[str(order.fulfilment)],
+        day=_day(order.slot_start),
+        starts=_hhmm(order.slot_start),
+        ends=_hhmm(order.slot_end),
+        total=shekels_text(_to_pay(order)),
+        link=link,
+        seller=seller,
+    )
+    subject = CONFIRMED_SUBJECT.format(business_name=name)
+    return _Message(_mail(str(buyer.email), subject, body, test, "order_confirmed"))
+
+
 def _owner_mobile(owner: User | None) -> str | None:
     """MEH-3965: a shop whose public number is a landline still gets its
     WhatsApp, on the owner's own mobile — only one she verified with a code
@@ -422,8 +467,12 @@ def _compose(
         or (owner is not None and owner.is_test)
         or (buyer is not None and buyer.is_test)
     )
-    if row.kind == "review_request":
-        return _review_request(db, order, producer, buyer, test)
+    buyer_email = row.kind == "review_request" or (
+        row.kind == "confirmed" and row.channel == "email"
+    )
+    if buyer_email:
+        writer = _review_request if row.kind == "review_request" else _confirmed_email
+        return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
         template, subject, body = _business_text(str(row.kind), order, now)
         if row.channel == "email":
@@ -462,6 +511,9 @@ def _still_relevant(
         # news to the business. Auto-confirmed stays relevant: the email still
         # tells her about it, the WhatsApp is skipped in _compose.
         return str(order.status) not in ("cancelled", "declined", "expired")
+    if row.kind == "confirmed" and row.channel == "email":
+        # MEH-4008: an order closed before the email went out is not news.
+        return str(order.status) in ("confirmed", "ready", "handed")
     if row.kind == "day_before":
         return str(order.status) in ("confirmed", "ready") and bool(
             order.slot_start > now
