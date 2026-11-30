@@ -144,7 +144,7 @@ def test_a_save_without_contact_fields_never_looks(
     user, _ = _owner(db, phone=FARMERIM_PHONE)
     calls = []
     monkeypatch.setattr(
-        "app.services.producer_owner_update.matched_ids",
+        "app.services.business_identity.matched_ids",
         lambda *a, **k: calls.append(a) or (),
     )
     r = _put(client, user, {"description": "תיאור חדש של המשק שלנו"})
@@ -159,3 +159,82 @@ def test_a_new_unrelated_phone_sends_nothing(client, db, admin_alerts):
     r = _put(client, user, {"phone": "0547778888"})
     assert r.status_code == 200, r.text
     assert admin_alerts == []
+
+
+def test_a_failed_lookup_before_the_edit_still_saves(
+    client, db, admin_alerts, monkeypatch
+):
+    """The lookup runs in a savepoint: its failure must not roll back the
+    owner's save or the update lock (rule-5a review)."""
+    _existing(db)
+    user, biz = _owner(db)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr("app.services.business_identity.matches_for_producer", boom)
+    r = _put(
+        client, user, {"phone": "0547778888", "description": "תיאור חדש של המשק שלנו"}
+    )
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    assert biz.phone == "0547778888"
+    assert admin_alerts == []
+
+
+# --- PATCH /users/me (the owner's own account) ------------------------------------
+
+
+def test_owner_account_phone_matching_another_business_alerts(client, db, admin_alerts):
+    """A business's identity includes its accounts' phones, so the owner's
+    own account phone can make it match another business."""
+    _existing(db)
+    user, _ = _owner(db)
+    r = client.patch(
+        "/users/me", json={"phone": FARMERIM_PHONE}, headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    assert [(a[1], a[3]) for a in admin_alerts] == [("Farmerim", "edit")]
+
+
+def test_a_consumer_changing_her_phone_never_looks(
+    client, db, admin_alerts, monkeypatch
+):
+    _existing(db)
+    consumer = make_user(db, email="consumer@example.com")
+    calls = []
+    monkeypatch.setattr(
+        "app.services.business_identity.matched_ids",
+        lambda *a, **k: calls.append(a) or (),
+    )
+    r = client.patch(
+        "/users/me", json={"phone": FARMERIM_PHONE}, headers=auth_header(consumer)
+    )
+    assert r.status_code == 200, r.text
+    assert calls == []
+    assert admin_alerts == []
+
+
+def test_a_failed_lookup_keeps_the_callers_transaction_lock(db, monkeypatch):
+    """The owner PUT holds a transaction-level advisory lock (MEH-2007) when it
+    looks. A failed lookup must roll back only its own savepoint, never the
+    caller's transaction, or the lock is released mid-save."""
+    from sqlalchemy import text
+
+    from app.services import business_identity
+
+    biz = _existing(db)
+    db.execute(text("SELECT pg_advisory_xact_lock(4077)"))
+
+    def boom(*_a, **_k):
+        db.execute(text("SELECT 1/0"))  # a real SQL error aborts the transaction
+
+    monkeypatch.setattr(business_identity, "matches_for_producer", boom)
+    assert business_identity.matched_ids(db, biz.id) == ()
+    held = db.execute(
+        text(
+            "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' "
+            "AND objid = 4077 AND pid = pg_backend_pid()"
+        )
+    ).scalar()
+    assert held == 1

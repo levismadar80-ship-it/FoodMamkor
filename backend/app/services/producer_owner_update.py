@@ -19,7 +19,6 @@ History:  MEH-3841 (moved out of routers/producer_me.py, MEH-3537; no
 
 import logging
 from typing import Any
-from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
@@ -31,9 +30,8 @@ from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
 from app.services.business_identity import (  # MEH-4077
     CONTACT_FIELDS,
-    AlertContext,
-    matched_ids,
-    queue_identity_alerts,
+    alert_after_edit,
+    snapshot_before_edit,
 )
 from app.services.auth_notifications import (
     notify_admin_producer_review_ready,
@@ -268,36 +266,6 @@ def _free_replaced_logo(
     )
 
 
-def _identity_before(
-    db: Session, producer: Producer, payload: dict[str, Any]
-) -> tuple[UUID, ...] | None:
-    """MEH-4077: who this business matched BEFORE the save, so the admin email
-    after it names only the matches the new contact details created. None when
-    the save sends no contact field: nothing it changes can create a match."""
-    if not CONTACT_FIELDS & payload.keys():
-        return None
-    return matched_ids(db, producer.id)  # type: ignore[arg-type]
-
-
-def _queue_edit_identity(
-    db: Session,
-    background_tasks: BackgroundTasks,
-    producer: Producer,
-    user: User,
-    before: tuple[UUID, ...] | None,
-) -> None:
-    """MEH-4077: a new phone / website / Instagram … can make this business
-    match another one (Farmerim, 26/11). One admin email, new matches only."""
-    if before is None:
-        return
-    queue_identity_alerts(
-        db,
-        background_tasks,
-        producer.id,  # type: ignore[arg-type]
-        AlertContext("edit", test_cause=_test_cause(producer, user), skip_ids=before),
-    )
-
-
 def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339 (second phone) each add steps; moved verbatim from the router (MEH-3841)
     db: Session,
     user: User,
@@ -529,7 +497,13 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "delivery_min_order",
     }
     payload = data.model_dump(exclude_unset=True)
-    identity_before = _identity_before(db, producer, payload)  # MEH-4077
+    # MEH-4077: who this business matched before the save, so the admin
+    # email after it names only matches the new contact details created.
+    identity_before = snapshot_before_edit(
+        db,
+        producer.id,  # type: ignore[arg-type]
+        bool(CONTACT_FIELDS & payload.keys()),
+    )
     category_ids = payload.pop("category_ids", None)
     delivery_cities = payload.pop("delivery_area_cities", None)
     # MEH-1644: structured rows (city · min_order · delivery_day) from the
@@ -709,7 +683,13 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # locations CRUD pings "city" through the same gate).
     if organizer_city_changed:
         _fire_sensitive_edit(background_tasks, producer, ["city"], actor=user)
-    _queue_edit_identity(db, background_tasks, producer, user, identity_before)
+    alert_after_edit(  # MEH-4077: Farmerim, 26/11, was a phone
+        db,
+        background_tasks,
+        producer.id,  # type: ignore[arg-type]
+        identity_before,
+        _test_cause(producer, user),
+    )
     # MEH-2852: the public profile changed — tell IndexNow (production only).
     indexnow.schedule_public_producer(background_tasks, producer)
 
