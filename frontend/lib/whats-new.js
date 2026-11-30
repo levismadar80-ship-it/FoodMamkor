@@ -38,6 +38,13 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.24 (30/11): four lines for businesses from the tier ב׳ PRs of 29-30/11:
+  // the shorter product form (#5507), order settings in view vs «הגדרות
+  // מתקדמות» (#5524), «להזמנה» + the «הזמנה במהמקור» filter (#5504, #5503,
+  // #5522), rescue free-cancel at 3, 6 or 12 hours (#5513). Pending list empty.
+  // Copy checked by the release thread and a fresh reviewer under Sapir's
+  // standing approval for this release (29/11 19:10Z, «מאשרת כל מה שתחליט»).
+  { version: "1.5.24", key: "v1_5_24", date: "2026-11-30", items: 4 },
   // 1.5.23 (28/11): the «אמיתי» copy pass after the /about release (#5491),
   // plus delivery-unset (#5468), product without a price (#5473) and «נמכר
   // דרך חנויות אחרות» (#5475). docs/release/whats-new-pending.md is empty, so
