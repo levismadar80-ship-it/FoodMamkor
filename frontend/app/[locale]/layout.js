@@ -24,6 +24,7 @@ import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
+import { israelToday } from "@/lib/israel-date";
 import { env, SITE_URL } from "@/lib/env";
 import { rootClientMessages } from "@/lib/client-messages";
 import { BRAND_NAME, BRAND_NAME_LATIN, CANONICAL_SENTENCE, SITE_DESCRIPTION } from "@/lib/constants";
@@ -350,11 +351,11 @@ export default async function LocaleLayout({ children, params }) {
 }
 
 
-// SPIKE (MEH-3987): the render time is cached with the shell instead of read
-// as synchronous IO during prerender.
+// MEH-3987: the render time is cached with the shell (`renderTimeIso`); a
+// prerender under cacheComponents may not read the clock on its own.
 /** @param {string} iso */
 function israelYearOf(iso) {
-  return Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", year: "numeric" }).format(new Date(iso)));
+  return Number(israelToday(new Date(iso)).slice(0, 4));
 }
 
 // MEH-3987: with cacheComponents a fetch is cached only inside "use cache",

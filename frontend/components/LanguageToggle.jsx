@@ -91,7 +91,9 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
 }
 
 
-// SPIKE (MEH-3987): useSearchParams needs a Suspense boundary under cacheComponents.
+// MEH-3987: `useSearchParams` needs a Suspense boundary under cacheComponents.
+// The toggle is still in the server HTML of every page (checked on a build:
+// the button is in the response of /, /producers, /about and /en/about).
 export default function LanguageToggle(props) {
   return (
     <Suspense fallback={null}>
