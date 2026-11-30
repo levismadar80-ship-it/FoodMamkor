@@ -6699,6 +6699,19 @@
           "asking_for_reviews": "How to ask for reviews"
         },
         "minutes": "About {minutes} min read"
+      },
+      "search": {
+        "label": "What would you like to do?",
+        "placeholder": "For example: group buy, hours, reviews",
+        "count": "{count, plural, =0 {No tools found} one {One tool found} other {# tools found}}",
+        "none": "We didn't find a tool like that.",
+        "ask": "Ask the assistant",
+        "tabs": {
+          "orders": "Orders: site orders, products, hand-over times and customers",
+          "edit": "Edit the page: details, photos, hours, products and contact",
+          "insights": "Insights: visits, searches, clicks and followers",
+          "tools": "All tools"
+        }
       }
     },
     "page_preview": {
