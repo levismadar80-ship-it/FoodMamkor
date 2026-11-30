@@ -300,6 +300,8 @@ class OrderHistoryEventOut(BaseModel):
 
 class OrderHistoryOut(BaseModel):
     events: list[OrderHistoryEventOut]
+
+
 class CustomerMessageOut(BaseModel):
     """«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034)."""
 

@@ -159,6 +159,8 @@ def get_order_history(
     own = _own_order_id(db, order_id, access)
     response.headers["Cache-Control"] = "no-store"
     return {"events": order_history(db, own)}
+
+
 @router.get("/customer-messages", response_model=CustomerMessagesOut)
 @limiter.limit("30/minute")
 def list_customer_messages(

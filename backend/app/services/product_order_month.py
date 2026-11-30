@@ -12,6 +12,7 @@ Related:  app/services/billing_summary.py (Month) · app/routers/billing.py
           (my_billing_summary merges this in)
 History:  MEH-3980 (creation).
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -29,7 +30,9 @@ def _utc_naive(moment: datetime) -> datetime:
     return moment.astimezone(timezone.utc).replace(tzinfo=None)
 
 
-def month_product_orders(db: Session, producer_id: UUID, month: Month) -> dict[str, int]:
+def month_product_orders(
+    db: Session, producer_id: UUID, month: Month
+) -> dict[str, int]:
     """Handed orders in the month and their value: the final total, or the
     estimate when the business never set one."""
     count, value = (
