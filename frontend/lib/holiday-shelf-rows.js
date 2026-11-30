@@ -35,20 +35,38 @@ const PHRASE_FIELDS = /** @type {const} */ (["name", "short_description", "descr
  * not as a match (Amazon Science, "Improving the relevance of product search
  * for queries with negations"); here it is the business text that negates.
  */
-const NEGATIONS = new Set(["בלי", "ללא", "לא", "אין", "נטול", "נטולי", "נטולת"]);
+const NEGATIONS = new Set(["בלי", "מבלי", "ללא", "לא", "אין", "נטול", "נטולי", "נטולת", "חסר"]);
 /** How many words before the phrase a negation still reaches («בלי סוכר ושמן זית»). */
 const NEGATION_REACH = 3;
+/** A negation never reaches across a sentence («ללא סוכר. שמן זית כתית»). */
+const SENTENCE_END = /[.!?\n]/;
+const HEBREW_LETTER = /[\u05D0-\u05EA]/;
 
 /**
- * One occurrence of the phrase counts when it is not used as an ingredient
- * («אפוי בשמן זית» — the ב prefix) and no negation sits just before it.
+ * One occurrence of the phrase counts when it stands as its own word (at most
+ * a ו / ה / ל / ש prefix: «ושמן זית» yes, «מדבש» and «דבשת» no), is not used
+ * as an ingredient («אפוי בשמן זית» — the ב prefix), and no negation sits
+ * before it in the same sentence.
  * @param {string} text @param {number} at index of the phrase in `text`
+ * @param {number} end index just after the phrase
  */
-function occurrenceSells(text, at) {
+function occurrenceSells(text, at, end) {
+  if (HEBREW_LETTER.test(text.charAt(end))) return false;
   const before = text.slice(0, at);
-  if (/ב$/.test(before)) return false;
-  const words = before.split(/[\s,.;:()־-]+/).filter(Boolean).slice(-NEGATION_REACH);
-  return !words.some((w) => NEGATIONS.has(w.replace(/^ו/, "")));
+  const prev = before.charAt(at - 1);
+  const joinedPrefix = "והלש".includes(prev) && !HEBREW_LETTER.test(before.charAt(at - 2));
+  if (HEBREW_LETTER.test(prev) && !joinedPrefix) return false;
+  const sentence = before.split(SENTENCE_END).at(-1) ?? "";
+  const words = sentence.split(/[\s,;:()־-]+/).filter(Boolean).slice(-NEGATION_REACH);
+  return !words.some(isNegation);
+}
+
+/**
+ * A negation word, alone or behind a ו / ש prefix («ולא», «שאין», «ושלא»).
+ * @param {string} word
+ */
+function isNegation(word) {
+  return [0, 1, 2].some((n) => /^[וש]*$/.test(word.slice(0, n)) && NEGATIONS.has(word.slice(n)));
 }
 
 /**
@@ -63,7 +81,7 @@ function namesPhrase(producer, phrase) {
     const text = producer?.[f];
     if (typeof text !== "string") return false;
     for (let at = text.indexOf(phrase); at !== -1; at = text.indexOf(phrase, at + 1)) {
-      if (occurrenceSells(text, at)) return true;
+      if (occurrenceSells(text, at, at + phrase.length)) return true;
     }
     return false;
   });

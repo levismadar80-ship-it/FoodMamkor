@@ -85,7 +85,8 @@ async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mo
       // `text` answers the free-text fill of a holiday that has a category.
       const fill = opts.params.category == null && holiday?.categorySlug;
       if (fill) return Promise.resolve({ data: text });
-      return Promise.resolve({ data: typeof rows === "function" ? rows(opts.params) : rows });
+      const data = typeof rows === "function" ? rows(opts.params) : rows;
+      return data instanceof Promise ? data : Promise.resolve({ data });
     }
     return Promise.resolve({ data: [] });
   });
@@ -153,6 +154,20 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "עסק 4"]);
   });
 
+  it.each([
+    ["a negation with a prefix", "מאפים שאין בהם שמן זית", 0],
+    ["«מבלי»", "מבלי שמן זית", 0],
+    ["the phrase running into more letters («שמן זיתים»)", "עוגה עם שמן זיתים", 0],
+    ["a joined letter that is not a prefix («מ», like «מדבש»)", "ממשמן זית", 0],
+    ["a negation in the sentence before", "אנחנו ללא סוכר. שמן זית כתית מהגליל", 1],
+    ["«ה» prefix", "השמן זית שלנו", 1],
+  ])("%s → counts: %s", async (_label, description, extra) => {
+    await mount({ rows: many(2), text: [producer(80, { name: "עסק", description }), NAMES_IT] });
+    // NAMES_IT always fills one slot; the probe adds a fourth card only if it counts.
+    expect(screen.getAllByTestId("card")).toHaveLength(3 + extra);
+    expect(screen.queryByText("עסק") !== null).toBe(extra === 1);
+  });
+
   it("a business that negates the phrase once and sells it elsewhere still counts", async () => {
     await mount({ rows: many(2), text: [producer(70, { name: "עסק", description: "עוגות בלי שמן זית. בחנות גם שמן זית כתית" })] });
     expect(screen.getAllByTestId("card")).toHaveLength(3);
@@ -186,7 +201,7 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
   });
 
   it("the category request fails → the fill still counts", async () => {
-    await mount({ rows: () => { throw new Error("503"); }, text: [NAMES_IT] });
+    await mount({ rows: () => Promise.reject(new Error("503")), text: [NAMES_IT] });
     expect(textCalls(), "control: the fill ran").toHaveLength(1);
     expect(shelf()).toBeNull();
   });
