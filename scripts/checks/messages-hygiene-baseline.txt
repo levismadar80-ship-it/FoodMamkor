@@ -158,6 +158,7 @@ duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יש להזין מספר שלם
 duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור עסקים אוהבים — היכנסו
+duplicate	2	כל הכלים לבתי עסק
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
@@ -252,6 +253,7 @@ duplicate	2	נרות וארומה
 duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	נשמר למועדפים
 duplicate	2	סבונים טבעיים
+duplicate	2	סה״כ
 duplicate	2	סוכות
 duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
@@ -271,7 +273,7 @@ duplicate	2	עריכת מתכון
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
 duplicate	2	פחות
-duplicate	2	פחות מ-20 ביקורות — השורה לא תוצג
+duplicate	2	פחות מ-10 ביקורות — השורה לא תוצג
 duplicate	2	פייבוקס
 duplicate	2	פייסבוק (קישור)
 duplicate	2	פירות
@@ -344,7 +346,6 @@ duplicate	3	אוכל מבתי עסק מקומיים שבחרנו אישית — 
 duplicate	3	אזורי משלוח
 duplicate	3	אירוע חדש
 duplicate	3	בטלו
-duplicate	3	בתיאום מראש
 duplicate	3	גלו בתי עסק במפה
 duplicate	3	דגים
 duplicate	3	דחייה
@@ -426,6 +427,7 @@ duplicate	3	שמרו במועדפים
 duplicate	3	שעות פתיחה
 duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת
+duplicate	3	תוכן
 duplicate	3	תיאור קצר
 duplicate	4	7 הימים האחרונים
 duplicate	4	איך זה עובד
@@ -436,11 +438,11 @@ duplicate	4	בחירת העורכות
 duplicate	4	ביקורות
 duplicate	4	בית עסק
 duplicate	4	בתוקף עד {date}
+duplicate	4	בתיאום מראש
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
 duplicate	4	חזרו לדף הבית
-duplicate	4	חינם
 duplicate	4	חיפוש
 duplicate	4	חפשו עיר…
 duplicate	4	טבעוני
@@ -467,13 +469,13 @@ duplicate	4	שאלות נפוצות
 duplicate	4	שומרת…
 duplicate	4	שליחה
 duplicate	4	תהליך הקבלה
-duplicate	4	תוכן
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	אישור
 duplicate	5	גראס פד
 duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
+duplicate	5	חינם
 duplicate	5	כותרת
 duplicate	5	למה מקומי?
 duplicate	5	נדחה
@@ -499,11 +501,11 @@ duplicate	7	אירועים
 duplicate	7	הועתק
 duplicate	7	וואטסאפ
 duplicate	7	מאומת
-duplicate	7	מוצרים
 duplicate	7	סיסמה
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
 duplicate	8	בתי עסק
+duplicate	8	מוצרים
 duplicate	8	מחיקה
 duplicate	8	סלי הפתעה
 duplicate	8	פעולות
@@ -523,7 +525,6 @@ unused	admin.reports.flagged.removing
 unused	admin.reports.hidden.restore
 unused	admin.reports.remove_reason_prompt
 unused	admin.reports.tabs.flagged
-unused	auth.register.consumer.validation.valid_hint
 unused	auth.register.producer.preflight.after_link
 unused	auth.register.producer.preflight.duration
 unused	auth.register.producer.preflight.join_link
@@ -563,7 +564,6 @@ unused	group_buys.availability.card_label.busy_week
 unused	group_buys.availability.card_label.open_orders
 unused	group_buys.card.cta_funded_details
 unused	group_buys.card.cta_join
-unused	group_buys.card.min_hint
 unused	group_buys.detail.back_to_list_arrow
 unused	group_buys.detail.share_wa
 unused	map.client.aria.my_location
@@ -598,6 +598,5 @@ unused	search.smart.section_products
 unused	share_page.native
 unused	sweep_tail.followers.share_cta
 unused	sweep_tail.followers.share_cta_copied
-unused	sweep_tail.followers.share_hint
 unused	sweep_tail.followers.share_locked
 unused	whatsapp.question_chips.ask_us

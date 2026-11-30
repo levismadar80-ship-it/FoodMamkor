@@ -58,6 +58,9 @@ const RESERVED = new Set([
   "v", "c",
   // MEH-2461: public organizer pages (/organizers/{slug}).
   "organizers",
+  // MEH-3994: the stories (/stories/{slug}) — a business slug "stories"
+  // would collide, and isProducerDetail would drop the site chrome there.
+  "stories",
   // MEH-2576: where the middleware rewrites a deleted business's URL.
   "business-gone",
   // MEH-2618: the delivery-waitlist unsubscribe page.

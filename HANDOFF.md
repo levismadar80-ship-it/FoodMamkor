@@ -4,6 +4,16 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-11-29 — סינון «הזמנה במהמקור» וכפתור «להזמנה» (PR #5503, #5504)
+
+**שורה אחת:** שניהם ב-staging. בתי עסק שמקבלים הזמנות באתר אפשר למצוא בצ'יפ «הזמנה במהמקור», ובדף שלהם הכפתור הראשי הוא «להזמנה» והקשר עבר לעיגול.
+
+**מה צריך לדעת לפני עבודה:**
+- **«מקבל הזמנות» הוא `takes_orders` בלבד.** הסינון (`site_orders_condition` ב-`producer_listing.py`) הוא התאום שלו ב-SQL, ושניהם כבויים כש-`PRODUCT_ORDERS_ENABLED` כבוי. שינוי באחד מחייב שינוי בשני; הטסט המראה ב-`test_meh4000_site_orders_filter.py` יתפוס סטייה.
+- **פער פתוח:** «להזמנה» (`takesSiteOrdersFirst`) והסינון סופרים כל מוצר, לא רק מוצרים שהתפריט מציג (`_menu_products` ב-`product_order_offer.py`). הוצע לספיר כהמשך: לספור רק מוצרים שאפשר להזמין, בשרת.
+- **`ContactCircle`** חי ב-`OrderBar.jsx` ומשמש שלושה מקומות. העברה ל-`ui/` היא refactor נפרד.
+- **מה נבדק ומה לא:** צילומי המסך צולמו ב-build מקומי עם נתוני דמו; ב-preview של Vercel לא, כי הסביבה לא מגיעה אליו.
+
 ## 2026-11-29 — מדף החג בדף הבית, ו«אמיתי» מחוץ ל-`/about` (PR #5494, #5491)
 
 **שורה אחת:** שניהם ב-staging. באנר החג הכחול הפך למדף של בתי עסק לפני «עכשיו בעונה», ו«אמיתי» ירד מ-8 טקסטים ומהמייל לבתי עסק. גרסה 1.5.23 יוצאת עכשיו.

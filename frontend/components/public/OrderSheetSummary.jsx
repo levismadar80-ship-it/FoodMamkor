@@ -1,0 +1,92 @@
+// @ts-check
+"use client";
+/**
+ * Module:   OrderSheetSummary
+ * Purpose:  The order sheet's short lines around the send button: the money
+ *           (products / delivery / total, for a delivery), the last moment to
+ *           send for the picked slot, what happens after sending, and why
+ *           «שליחת הבקשה» is still grey.
+ * Does NOT: price anything (the quote from POST /product-orders/quote does),
+ *           or decide when the button is enabled (OrderSheet.jsx does, and
+ *           SendHint is given the same facts).
+ * Related:  components/public/OrderSheet.jsx, lib/order-sheet.js (orderByDeadline)
+ * History:  MEH-4004 (creation: the breakdown, the order-by line, the after-send
+ *           line, the grey-button hint)
+ */
+
+import { useLocale, useTranslations } from "next-intl";
+
+import { orderByDeadline } from "@/lib/order-sheet";
+import { dayLabel, hhmm, israelDay, shekelsText } from "@/lib/product-orders";
+
+/**
+ * For a delivery: «מוצרים / משלוח / סה״כ». A pickup's total is on the button.
+ * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean } | null, delivery: boolean }} props
+ */
+export function OrderTotals({ quote, delivery }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  if (!quote || !delivery) return null;
+  const upTo = quote.has_estimate;
+  return (
+    // The live region wraps the list: a role on the <dl> itself would drop its term/value pairing.
+    <div role="status" className="mt-4">
+    <dl className="space-y-1 text-sm" data-testid="order-sheet-totals">
+      <div className="flex justify-between gap-3 text-fg-muted">
+        <dt>{t("subtotal_label")}</dt>
+        <dd data-testid="order-sheet-subtotal">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot) })}</dd>
+      </div>
+      <div className="flex justify-between gap-3 text-fg-muted">
+        <dt>{t("delivery")}</dt>
+        <dd data-testid="order-sheet-fee">
+          {quote.delivery_fee_agorot > 0 ? t("amount", { amount: shekelsText(quote.delivery_fee_agorot) }) : t("delivery_free")}
+        </dd>
+      </div>
+      <div className="flex justify-between gap-3 font-medium text-text">
+        <dt>{t("total_label")}</dt>
+        <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>
+      </div>
+    </dl>
+    </div>
+  );
+}
+
+/**
+ * «כדי לקבל ב…, שלחו את הבקשה עד …» when the picked slot closes within a day.
+ * @param {{ slot: string, leadHours: number }} props
+ */
+export function OrderByLine({ slot, leadHours }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  const locale = useLocale();
+  const by = slot ? orderByDeadline(slot, { leadHours }) : null;
+  if (!by) return null;
+  // On the slot's own day the time is enough; else the deadline's day too.
+  const sameDay = israelDay(by) === israelDay(slot);
+  return (
+    <p className="text-sm text-text" data-testid="order-sheet-order-by">
+      {t("order_by", { day: dayLabel(slot, locale), by: sameDay ? hhmm(by) : `${dayLabel(by, locale)} ${hhmm(by)}` })}
+    </p>
+  );
+}
+
+/**
+ * Why the send button is grey, in the order she can fix it. Nothing when it
+ * is enabled, in the owner's preview (its own label says why), or when a
+ * message already explains it (no slots, a day conflict, a quote error).
+ * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean }} props
+ */
+export function SendHint({ explained, slot, quote, needsCity }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  // The order she meets them in the form: the time first, then the city.
+  const key = explained ? null : !slot ? "pick_slot" : needsCity ? "needs_city" : !quote ? "quote_pending" : null;
+  // The live region is always there and only its text changes: a region
+  // mounted already filled is often not announced.
+  return (
+    <div aria-live="polite" data-testid="order-sheet-send-hint-region">
+      {key && (
+        <p className="mt-2 text-sm text-fg-muted" data-testid={key === "needs_city" ? "order-sheet-needs-city" : "order-sheet-send-hint"}>
+          {t(key)}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -18,6 +18,7 @@ import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalNow from "@/app/[locale]/home/HomeSeasonalNow";
+import HomeHolidayStory from "@/app/[locale]/home/HomeHolidayStory";
 import { useTranslations } from "next-intl";
 import { useHomePage } from "@/lib/use-home-page";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
@@ -306,6 +307,11 @@ export default function HomeClient({
           the map).
           ========================= */}
       <HomeFeaturedProducer featured={featuredProducer} />
+
+      {/* MEH-3994: while a holiday is up and a published story is tied to it,
+          one story card (lib/stories.js). No story → renders nothing.
+          Above the shelf: the story first, then its businesses. */}
+      <HomeHolidayStory />
 
       {/* MEH-3993: the holiday shelf — around a holiday, 3–5 businesses for
           the holiday's search, with the other editorial rows. Self-hides below

@@ -81,6 +81,8 @@ const ROUTES = {
   // MEH-3981: linked through the ORDERS_GUIDE_PATH constant (lib/orders-guide.js)
   // from the /join tool list (the product_orders entry's `guide`).
   "/join/orders": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: ORDERS_GUIDE_PATH"] },
+  // MEH-4024: the full tool list, moved off /join.
+  "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },
   "/register/producer": { kind: "indexed" },
@@ -100,6 +102,8 @@ const ROUTES = {
   "/events/[id]": { kind: "family", sitemap: "`/events/${e.id}`", linkedFrom: ["lib/event-entry.js", "`/events/${row.id}`"] },
   "/experiences/[id]": { kind: "family", sitemap: "`/experiences/${x.id}`", linkedFrom: ["lib/event-entry.js", "`/experiences/${row.id}`"] },
   "/group-buys/[id]": { kind: "family", sitemap: "`/group-buys/${g.id}`", linkedFrom: ["app/[locale]/group-buys/GroupBuysClient.jsx", "`/group-buys/${gb.id}`"] },
+  // MEH-3994: published stories only; the home card links to each.
+  "/stories/[slug]": { kind: "family", sitemap: "storySitemapPages()", linkedFrom: ["app/[locale]/home/HomeHolidayStory.jsx", "storyPath(story)"] },
   "/organizers/[slug]": { kind: "family", sitemap: "`/organizers/${o.slug}`", linkedFrom: ["app/[locale]/events/[id]/EventDetailClient.jsx", "`/organizers/${event.owner_slug}`"] },
   "/producers/diet/[dietSlug]": { kind: "family", sitemap: "dietPagePath(", linkedFrom: ["app/[locale]/producers/diet/[dietSlug]/page.js", "dietPagePath("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },

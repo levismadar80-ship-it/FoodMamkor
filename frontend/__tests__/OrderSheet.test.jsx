@@ -168,7 +168,10 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-send").disabled).toBe(true);
     fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe("שליחת הבקשה · 86\u00a0₪"));
-    expect(screen.getByText("משלוח: 30 ₪")).toBeTruthy();
+    // MEH-4004: products / delivery / total, each a line of its own.
+    expect(screen.getByTestId("order-sheet-subtotal").textContent).toMatch(/^56\s₪$/);
+    expect(screen.getByTestId("order-sheet-fee").textContent).toMatch(/^30\s₪$/);
+    expect(screen.getByTestId("order-sheet-total").textContent).toMatch(/^86\s₪$/);
     expect(api.post).toHaveBeenLastCalledWith("/product-orders/quote", expect.objectContaining({ delivery_city: "חיפה" }));
     expect(screen.getByTestId("order-sheet-send").disabled).toBe(false);
   });
@@ -233,7 +236,7 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-send").disabled).toBe(false);
   });
 
-  it("shows four slots and «מועדים נוספים» for the rest", () => {
+  it("shows a day row when the slots span days, with no «more» up to seven", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     const many = Array.from({ length: 6 }, (_, i) => slot(`2026-11-2${i}T08:00:00Z`, `2026-11-2${i}T09:00:00Z`));
     const { unmount } = render(
@@ -241,16 +244,16 @@ describe("OrderSheet", () => {
         <OrderSheet producer={{ id: PRODUCER }} menu={{ ...MENU, slots: many }} picks={{ [BREAD]: 1 }} onClose={() => {}} />
       </NextIntlClientProvider>,
     );
-    const radios = () => screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]");
-    expect(radios()).toHaveLength(4);
-    fireEvent.click(screen.getByTestId("order-sheet-more-slots"));
-    expect(radios()).toHaveLength(6);
-    expect(screen.queryByTestId("order-sheet-more-slots")).toBeNull();
+    const days = () => screen.getByTestId("order-sheet-day").querySelectorAll("[role=radio]");
+    // MEH-4010: six days, one time each → a day row of six, no «more».
+    expect(days()).toHaveLength(6);
+    expect(screen.queryByTestId("order-sheet-more-days")).toBeNull();
+    expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(1);
     unmount();
-    // Three slots (pickup in MENU): all shown, no «more».
+    // Two days in MENU's pickup: Friday's two times in view.
     renderSheet();
-    expect(radios()).toHaveLength(3);
-    expect(screen.queryByTestId("order-sheet-more-slots")).toBeNull();
+    expect(days()).toHaveLength(2);
+    expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(2);
   });
 
   it("keeps the note behind «+ הוספת הערה» until she opens it, and sends what she wrote", async () => {
@@ -277,16 +280,9 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe("נשלח אליו קוד ועדכונים על ההזמנה בוואטסאפ");
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe("שליחת הבקשה · עד\u00a056\u00a0₪"));
   });
-  it("moves focus to the first new slot after «מועדים נוספים», and into the note when it opens", () => {
+  it("moves focus into the note when it opens", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
-    const many = Array.from({ length: 6 }, (_, i) => slot(`2026-11-2${i}T08:00:00Z`, `2026-11-2${i}T09:00:00Z`));
-    render(
-      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrderSheet producer={{ id: PRODUCER }} menu={{ ...MENU, slots: many }} picks={{ [BREAD]: 1 }} onClose={() => {}} />
-      </NextIntlClientProvider>,
-    );
-    fireEvent.click(screen.getByTestId("order-sheet-more-slots"));
-    expect(document.activeElement.getAttribute("data-value")).toBe("2026-11-24T08:00:00Z");
+    renderSheet();
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
     expect(document.activeElement).toBe(screen.getByTestId("order-sheet-note"));
   });
@@ -297,14 +293,14 @@ describe("OrderSheet", () => {
     const group = screen.getByTestId("order-sheet-slot");
     expect(group.getAttribute("aria-required")).toBe("true");
     const radios = () => [...group.querySelectorAll("[role=radio]")];
-    expect(radios().map((b) => b.tabIndex)).toEqual([0, -1, -1]);
+    // MEH-4010: Friday in view, its two times.
+    expect(radios().map((b) => b.tabIndex)).toEqual([0, -1]);
     fireEvent.keyDown(radios()[0], { key: "ArrowDown" });
-    expect(radios().map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
+    expect(radios().map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "true"]);
     expect(document.activeElement).toBe(radios()[1]);
-    expect(radios().map((b) => b.tabIndex)).toEqual([-1, 0, -1]);
-    fireEvent.keyDown(radios()[1], { key: "ArrowUp" });
-    fireEvent.keyDown(radios()[0], { key: "ArrowUp" });
-    expect(radios()[2].getAttribute("aria-checked")).toBe("true");
+    expect(radios().map((b) => b.tabIndex)).toEqual([-1, 0]);
+    fireEvent.keyDown(radios()[1], { key: "ArrowDown" });
+    expect(radios()[0].getAttribute("aria-checked")).toBe("true");
   });
 
   it("clears the picked slot when she switches the way", () => {
