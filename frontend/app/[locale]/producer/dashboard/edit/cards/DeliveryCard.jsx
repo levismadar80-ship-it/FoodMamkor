@@ -379,7 +379,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           boxClassName="flex items-center gap-2 text-sm"
           hasPlace={form.hasPhysical}
           arranged={form.byArrangement}
-          labels={{ place: t("place_onsite"), when: t("place_when"), onsite: t("when_onsite"), arranged: t("when_arranged") }}
+          labels={{ place: t("place_onsite"), when: t("place_when"), onsite: t("when_onsite"), arranged: t("day_arranged") }}
           onPlace={(on) => set(on ? { hasPhysical: true, byArrangement: false } : { hasPhysical: false, byArrangement: false })}
           onWhen={(v) => set({ hasPhysical: true, byArrangement: v === "arranged" })}
         />

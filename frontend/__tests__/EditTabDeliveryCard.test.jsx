@@ -335,8 +335,8 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     expect(place).toBeChecked();
     const when = screen.getByRole("radiogroup", { name: D.place_when });
     expect(screen.getByRole("radio", { name: D.when_onsite })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("radio", { name: D.when_arranged }));
-    expect(screen.getByRole("radio", { name: D.when_arranged })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: D.day_arranged }));
+    expect(screen.getByRole("radio", { name: D.day_arranged })).toHaveAttribute("aria-checked", "true");
     expect(place).toBeChecked();
     expect(when).toBeInTheDocument();
     // Her own answer — the "how to earn a green tag" hint is not for her.
@@ -354,7 +354,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     renderCard(DeliveryCard, {
       profile: { has_physical_location: true, by_arrangement: true, offers_delivery: true, delivery_nationwide: true, delivery_areas: [] },
     });
-    expect(screen.getByRole("radio", { name: D.when_arranged })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: D.day_arranged })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("checkbox", { name: D.place_onsite }));
     expect(screen.queryByRole("radiogroup", { name: D.place_when })).toBeNull();
   });
