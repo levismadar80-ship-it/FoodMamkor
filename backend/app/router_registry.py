@@ -66,6 +66,7 @@ from app.routers import (
     producer_staff,
     product_order_buyer,
     product_order_offer,
+    product_restock,  # MEH-4000 follow-up: «לעדכן אותי»
     product_variants,
     product_orders,
     rescue,
@@ -182,6 +183,7 @@ def _register_flagged_features(app: FastAPI) -> None:
     # MEH-3617: a product's sizes or flavours (owner or admin). Not behind
     # the ordering flag: the business page shows them either way.
     app.include_router(product_variants.router)
+    app.include_router(product_restock.router)
     # MEH-3263: stage 2b — the order itself: the buyer sends and follows it,
     # the business acts on it. Same flag, same 404 while off.
     app.include_router(product_order_buyer.router)

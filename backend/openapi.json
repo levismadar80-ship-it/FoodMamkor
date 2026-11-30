@@ -8723,6 +8723,11 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "restock_waiting": {
+            "default": 0,
+            "title": "Restock Waiting",
+            "type": "integer"
+          },
           "variants": {
             "default": [],
             "items": {
@@ -8758,6 +8763,23 @@
           "products"
         ],
         "title": "MyProductsOrderingOut",
+        "type": "object"
+      },
+      "MyRestockRequestsOut": {
+        "properties": {
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_ids"
+        ],
+        "title": "MyRestockRequestsOut",
         "type": "object"
       },
       "NameCheckOut": {
@@ -40515,6 +40537,55 @@
         ]
       }
     },
+    "/producers/{producer_id}/restock-requests/mine": {
+      "get": {
+        "description": "The products of this business the caller waits for (for the button's\n«נשלח מייל כשיחזור» state). Only the caller's own rows.",
+        "operationId": "get_my_restock_requests_producers__producer_id__restock_requests_mine_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRestockRequestsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Restock Requests",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/{producer_id}/reviews": {
       "get": {
         "description": "Paginated visible reviews for a producer (10 per page, newest first).",
@@ -41163,6 +41234,88 @@
           }
         ],
         "summary": "Stop Own Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/products/{product_id}/restock-request": {
+      "delete": {
+        "description": "Cancel. Only the caller's own request; none left is still 204.",
+        "operationId": "delete_restock_request_products__product_id__restock_request_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Restock Request",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "put": {
+        "description": "Ask for one email when the product is back. Idempotent: asking twice\nkeeps one request. 404 when the product is not on an open order menu,\n409 when it is in stock (nothing to wait for) or at the cap. 403 for an\naccount whose email is not verified.",
+        "operationId": "put_restock_request_products__product_id__restock_request_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Restock Request",
         "tags": [
           "product-orders"
         ]

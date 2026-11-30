@@ -57,6 +57,7 @@ from app.schemas.product_order_offer import (
 )
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_variants  # MEH-3617
+from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_menu import (
@@ -160,10 +161,13 @@ def get_my_products_ordering(
         .order_by(Product.position.asc().nullslast(), Product.name)
         .all()
     )
+    # MEH-4000 follow-up: buyers waiting for each product («לעדכן אותי»).
+    waiting = product_restock.waiting_counts(db, [p.id for p in rows])
     return {
         "products": [
             {
                 "id": p.id,
+                "restock_waiting": waiting.get(p.id, 0),
                 "name": p.name,
                 "has_price": p.price_min is not None,
                 "is_orderable": p.is_orderable,
@@ -220,6 +224,8 @@ def put_product_ordering(
         setattr(product, field, value)
     db.commit()
     db.refresh(product)
+    # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
+    product_restock.take_due(db, product)
     return product
 
 

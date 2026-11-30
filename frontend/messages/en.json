@@ -9003,5 +9003,15 @@
     "page_heading": "Where to buy",
     "page_line": "The products are sold through {stores}",
     "page_line_also": "The products are also sold through {stores}"
+  },
+  "restock": {
+    "sold_out": "Sold out for now",
+    "ask": "Notify me",
+    "ask_wide": "Notify me when it's back",
+    "waiting": "We'll email you when it's back",
+    "cancel": "Cancel",
+    "error": "We couldn't save that. Please try again.",
+    "owner_waiting": "{count, plural, one {1 update request} other {# update requests}}",
+    "owner_waiting_note": "When it's back in stock, we'll email them."
   }
 }
