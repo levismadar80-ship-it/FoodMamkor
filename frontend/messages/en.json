@@ -5663,7 +5663,7 @@
           "offer_heading": "Offer to customers",
           "reviews_heading": "Customer reviews",
           "reach_heading": "Bring in customers",
-          "content_heading": "Content",
+          "staff_heading": "Team",
           "events_sub": "A one-time event, or an experience people sign up for",
           "opportunities_sub": "A group buy, or surprise bags from what is left today"
         },
@@ -6414,7 +6414,7 @@
           "enabled": "Take orders on the site",
           "auto_confirm": "Confirm orders automatically, up to {count} per slot",
           "slot_cap": "Up to how many orders per slot (optional)",
-          "cutoff": "Customers can cancel up to {hours} hours before the slot",
+          "cutoff": "{hours, plural, =72 {Customers can cancel up to 3 days before the slot} =96 {Customers can cancel up to 4 days before the slot} =120 {Customers can cancel up to 5 days before the slot} =168 {Customers can cancel up to a week before the slot} one {Customers can cancel up to 1 hour before the slot} other {Customers can cancel up to {hours} hours before the slot}}",
           "cutoff_label": "Cancellation by customers",
           "shabbat": "No orders or messages on Shabbat and holidays",
           "min_order": "Minimum order in shekels (optional)",
@@ -6423,7 +6423,9 @@
           "slot_60": "An hour",
           "slot_120": "Two hours",
           "lead_time": "How far ahead customers must order",
-          "lead_hours": "{hours, plural, =0 {No minimum} one {An hour ahead} other {# hours ahead}}",
+          "lead_hours": "{hours, plural, =0 {No minimum} =72 {3 days ahead} =96 {4 days ahead} =120 {5 days ahead} =168 {A week ahead} one {An hour ahead} other {# hours ahead}}",
+          "other_option": "Other…",
+          "other_hours_label": "Number of hours (up to {max})",
           "save": "Save",
           "saved": "Saved",
           "cap_required": "To confirm automatically, choose how many orders per slot",
@@ -6432,7 +6434,10 @@
           "business_id_help": "Shown to customers on the order form, as the law requires. No business number? You can fill in your ID number.",
           "business_id_required": "To take orders on the site, fill in your business or ID number.",
           "business_id_format": "The number must have 9 digits.",
-          "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>."
+          "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>.",
+          "auto_confirm_any": "Confirm orders automatically",
+          "advanced_cta": "Advanced settings",
+          "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional."
         },
         "windows": {
           "title": "When orders are handed over",
