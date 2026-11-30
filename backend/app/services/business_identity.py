@@ -15,10 +15,12 @@ Related:  services/draft_twins.py (imports the keys from here) ·
           services/producer_duplicates.py phone_key ·
           routers/producer_identity_check.py (signup warning) ·
           routers/auth_register_producer.py + routers/producer_me_review.py
-          (admin email).
+          + routers/producers.py (POST /producers) +
+          services/producer_owner_update.py (contact edits) (admin email).
 History:  MEH-3865 (the key functions, in draft_twins). MEH-3884 (creation:
           keys moved here; the check covers owned businesses too, after
           Farmerim's staff member opened a second business on 26/11).
+          MEH-4077 (POST /producers and owner contact edits alert too).
 """
 
 from __future__ import annotations
@@ -364,6 +366,28 @@ def _match(
     return matches
 
 
+# MEH-4077: the owner-editable columns the identity reads. A dashboard save
+# that sends none of them cannot change what this business matches.
+CONTACT_FIELDS = frozenset(
+    {"phone", "secondary_phone", "contact_email", "instagram", "website", "facebook"}
+)
+
+
+def matched_ids(db: Session, producer_id: UUID) -> tuple[UUID, ...]:
+    """The businesses this one matches now (before an edit), so the alert
+    after the edit names only the new ones. Empty on any failure: a failed
+    lookup must not fail the owner's save, and the worst case is an email
+    that repeats an old match."""
+    try:
+        return tuple(m.producer_id for m in matches_for_producer(db, producer_id))
+    except Exception:  # noqa: BLE001 — fail-open, logged with context
+        logger.exception(
+            "[MEH-4077] identity lookup before edit failed for %s", producer_id
+        )
+        db.rollback()
+        return ()
+
+
 def matches_for_producer(db: Session, producer_id: UUID) -> list[IdentityMatch]:
     """The other businesses that look like this stored one (its own + its accounts)."""
     existing = _existing(db)
@@ -376,7 +400,8 @@ def matches_for_producer(db: Session, producer_id: UUID) -> list[IdentityMatch]:
 
 @dataclass
 class AlertContext:
-    """When the admin email is sent: `moment` is "signup" or "submit"."""
+    """When the admin email is sent: `moment` is "signup", "submit", "create"
+    (POST /producers) or "edit" (an owner changed a contact detail)."""
 
     moment: str
     test_cause: bool = False

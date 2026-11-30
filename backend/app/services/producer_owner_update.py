@@ -13,11 +13,13 @@ Related:  routers/producer_me.py (update_my_producer) ·
           routers/producer_me_locations.py (_fire_sensitive_edit) ·
           routers/producer_me_review.py (_test_cause).
 History:  MEH-3841 (moved out of routers/producer_me.py, MEH-3537; no
-          behaviour change).
+          behaviour change). MEH-4077 (a contact edit that makes the business
+          match another one sends the admin one identity email).
 """
 
 import logging
 from typing import Any
+from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
@@ -27,6 +29,12 @@ from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
+from app.services.business_identity import (  # MEH-4077
+    CONTACT_FIELDS,
+    AlertContext,
+    matched_ids,
+    queue_identity_alerts,
+)
 from app.services.auth_notifications import (
     notify_admin_producer_review_ready,
     notify_admin_producer_sensitive_edit,
@@ -257,6 +265,36 @@ def _free_replaced_logo(
 
     destroy_replaced(
         old, producer.logo_url, context="producer_me.update_my_producer logo", db=db
+    )
+
+
+def _identity_before(
+    db: Session, producer: Producer, payload: dict[str, Any]
+) -> tuple[UUID, ...] | None:
+    """MEH-4077: who this business matched BEFORE the save, so the admin email
+    after it names only the matches the new contact details created. None when
+    the save sends no contact field: nothing it changes can create a match."""
+    if not CONTACT_FIELDS & payload.keys():
+        return None
+    return matched_ids(db, producer.id)  # type: ignore[arg-type]
+
+
+def _queue_edit_identity(
+    db: Session,
+    background_tasks: BackgroundTasks,
+    producer: Producer,
+    user: User,
+    before: tuple[UUID, ...] | None,
+) -> None:
+    """MEH-4077: a new phone / website / Instagram … can make this business
+    match another one (Farmerim, 26/11). One admin email, new matches only."""
+    if before is None:
+        return
+    queue_identity_alerts(
+        db,
+        background_tasks,
+        producer.id,  # type: ignore[arg-type]
+        AlertContext("edit", test_cause=_test_cause(producer, user), skip_ids=before),
     )
 
 
@@ -491,6 +529,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "delivery_min_order",
     }
     payload = data.model_dump(exclude_unset=True)
+    identity_before = _identity_before(db, producer, payload)  # MEH-4077
     category_ids = payload.pop("category_ids", None)
     delivery_cities = payload.pop("delivery_area_cities", None)
     # MEH-1644: structured rows (city · min_order · delivery_day) from the
@@ -670,6 +709,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # locations CRUD pings "city" through the same gate).
     if organizer_city_changed:
         _fire_sensitive_edit(background_tasks, producer, ["city"], actor=user)
+    _queue_edit_identity(db, background_tasks, producer, user, identity_before)
     # MEH-2852: the public profile changed — tell IndexNow (production only).
     indexnow.schedule_public_producer(background_tasks, producer)
 

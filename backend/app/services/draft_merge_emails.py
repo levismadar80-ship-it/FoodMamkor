@@ -75,6 +75,9 @@ def notify_admin_draft_twin(
 IDENTITY_MOMENTS = {
     "signup": "נרשם עכשיו",
     "submit": "נשלח עכשיו לבדיקה",
+    # MEH-4077: copy waits for Sapir's word-by-word OK (rule 22).
+    "create": "נוצר עכשיו באתר",
+    "edit": "עדכן עכשיו פרטי קשר",
 }
 
 
