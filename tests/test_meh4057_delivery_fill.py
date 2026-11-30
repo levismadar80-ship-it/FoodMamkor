@@ -166,6 +166,44 @@ def test_a_number_the_text_does_not_state_for_that_term_is_dropped():
     assert draft["free_delivery_above"] == 500
 
 
+def test_a_number_written_for_another_term_does_not_back_this_one():
+    # Review finding: «500 ש״ח» is the free-above amount, «250 ש״ח» the minimum.
+    # A model that swaps them is not believed, whatever currency sits beside.
+    swapped = _draft(
+        _answer(delivery_fee=250, free_delivery_above=250, delivery_min_order=500)
+    )
+    assert swapped["delivery_fee"] is None
+    assert swapped["delivery_min_order"] is None
+    # «מעל 250» is also written, for the zone: the text states it, so it is kept.
+    # Telling a zone's clause from the root's is the prompt's job, not the check's.
+    right = _draft(_answer())
+    assert (
+        right["delivery_fee"],
+        right["free_delivery_above"],
+        right["delivery_min_order"],
+    ) == (29, 500, 250)
+
+
+def test_a_number_ending_a_sentence_is_kept():
+    text = "משלוח לכל הארץ, חינם מעל 300."
+    draft = _draft(
+        _answer(
+            delivery_fee=None,
+            delivery_min_order=None,
+            free_delivery_above=300,
+            zones=[],
+        ),
+        text,
+    )
+    assert draft["free_delivery_above"] == 300
+
+
+def test_a_zones_terms_are_checked_in_the_zones_own_sentence():
+    zone = {**ZONE, "delivery_fee": 500, "free_delivery_above": 250}
+    got = _draft(_answer(zones=[zone]))["zones"][0]
+    assert got["delivery_fee"] is None and got["free_delivery_above"] == 250
+
+
 def test_free_above_written_without_a_currency_is_kept():
     assert _draft(_answer())["zones"][0]["free_delivery_above"] == 250  # «מעל 250»
 

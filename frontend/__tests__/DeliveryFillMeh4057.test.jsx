@@ -81,6 +81,24 @@ describe("deliveryDraftPatch (MEH-4057)", () => {
     expect(p.cities).toEqual(["עכו", "חיפה", ...ZONE.cities]);
   });
 
+  it("applied twice: no emptied zone is left, and the names stay different", () => {
+    const first = deliveryDraftPatch(DRAFT, form0, suggest);
+    const second = deliveryDraftPatch(DRAFT, { ...form0, ...first }, suggest);
+    expect(second.zones).toHaveLength(1);
+    expect(new Set(second.zones.map((z) => z.name)).size).toBe(second.zones.length);
+    expect(second.zones.every((z) => z.cities.length > 0)).toBe(true);
+  });
+
+  it("a fee alone turns delivery on, or the card would save it as null", () => {
+    const p = deliveryDraftPatch({ nationwide: null, delivery_cities: [], excluded_cities: [], delivery_fee: 20, free_delivery_above: null, delivery_min_order: null, zones: [] }, form0, suggest);
+    expect(p).toMatchObject({ offersDelivery: true, nationwide: false, fee: 20 });
+  });
+
+  it("never more zones than the save allows", () => {
+    const many = Array.from({ length: 25 }, (_, i) => ({ cities: [`עיר ${i}`], delivery_fee: 10, free_delivery_above: null, delivery_min_order: null }));
+    expect(deliveryDraftPatch({ ...DRAFT, zones: many }, form0, suggest).zones).toHaveLength(20);
+  });
+
   it("an empty draft changes nothing", () => {
     const empty = { nationwide: null, delivery_cities: [], excluded_cities: [], delivery_fee: null, free_delivery_above: null, delivery_min_order: null, zones: [] };
     expect(deliveryDraftPatch(empty, form0, suggest)).toEqual({});

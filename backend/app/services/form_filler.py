@@ -193,6 +193,27 @@ def _stated(value: int, field: dict[str, Any], source: str) -> bool:
     return bool(field.get("hours")) and _hours_stated(value, text)
 
 
+NEAR_CHARS = 25
+BEFORE_CHARS = 12
+# A clause ends at . ; newline or a comma, but never inside a number («1,500», «29.5»).
+_CLAUSE_END = re.compile(r"(?<!\d)[.,;\n]|[.,;\n](?!\d)")
+
+
+def _near(value: int, field: dict[str, Any], source: str) -> bool:
+    """MEH-4057: `value` is written beside one of the term's own words in its
+    own clause («מעל 500», «29 ש״ח למשלוח», «מינימום הזמנה 250»), and not right
+    after another term's word («מעל 250» is no delivery fee). A number written
+    for another term, or in another clause, does not back this one."""
+    words, others = field["near"], field.get("not_near", [])
+    for clause in _CLAUSE_END.split(source):
+        for m in re.finditer(rf"(?<![\d.]){value}(?!\.?\d)", clause):
+            around = clause[max(0, m.start() - NEAR_CHARS) : m.end() + NEAR_CHARS]
+            before = clause[max(0, m.start() - BEFORE_CHARS) : m.start()]
+            if any(w in around for w in words) and not any(o in before for o in others):
+                return True
+    return False
+
+
 def _free(field: dict[str, Any], unit: str, text: str) -> bool:
     """«בחינם» states 0, unless the text also prices something («חינם לילדים,
     30 ש"ח למבוגרים»): then 0 is not the price per participant."""
@@ -227,7 +248,7 @@ def _hours_stated(value: int, source: str) -> bool:
 
 
 def _number_by(value: int, unit: str, source: str) -> bool:
-    n = rf"(?<![\d.]){value}(?![\d.])"
+    n = rf"(?<![\d.]){value}(?!\.?\d)"  # «250.» ends a sentence, «250.5» is another number
     return bool(
         # A whole unit word: «20 שח» but not «20 שחקנים».
         re.search(rf"{n}\s*[-־]?\s*(?:{unit})(?![א-ת])", source)
@@ -243,6 +264,8 @@ def _int(value: object, field: dict[str, Any], source: str) -> int | None:
         return None
     if "allowed" in field and value not in field["allowed"]:
         return None  # e.g. a slot is 30, 60 or 120 minutes, nothing between
+    if "near" in field and not _near(value, field, source):
+        return None
     return value if _stated(value, field, source) else None
 
 

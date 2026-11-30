@@ -19,6 +19,8 @@ import { useTranslations } from "next-intl";
 import FormFillBox from "@/components/FormFillBox";
 import { suggestZoneName } from "./DeliveryZonesEditor";
 
+const MAX_ZONES = 20; // backend MAX_DELIVERY_ZONES (app/limits.py)
+
 /** @param {unknown} v @returns {string[]} */
 const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
 /** @param {unknown} v @returns {string|number} "" = not stated, as the card holds money */
@@ -41,14 +43,22 @@ export function deliveryDraftPatch(draft, form, suggest) {
   /** @type {Record<string, unknown>} */
   const patch = {};
   const cities = nationwide ? [] : [...new Set([...form.cities, ...strings(draft.delivery_cities), ...zoneCities])];
-  if (nationwide || cities.length > 0) Object.assign(patch, { offersDelivery: true, nationwide, cities });
+  const moneyStated = ["delivery_fee", "free_delivery_above", "delivery_min_order"].some((k) => typeof draft[k] === "number");
+  // A fee alone turns delivery on too: with it off the card saves the money as null.
+  if (nationwide || cities.length > 0 || moneyStated || drafted.length > 0) {
+    Object.assign(patch, { offersDelivery: true, nationwide, cities: nationwide ? [] : cities });
+  }
   if (nationwide) patch.excluded = [...new Set([...form.excluded, ...strings(draft.excluded_cities)])];
   for (const [key, field] of [["fee", "delivery_fee"], ["freeAbove", "free_delivery_above"], ["minOrder", "delivery_min_order"]]) {
     if (typeof draft[field] === "number") patch[key] = draft[field];
   }
   if (drafted.length > 0) {
     // A city sits in one zone: a drafted zone takes its cities out of the old ones.
-    const old = form.zones.map((z) => ({ ...z, cities: z.cities.filter((c) => !zoneCities.includes(c)) }));
+    // A zone left with no city goes too: it would save with a name and nothing
+    // in it, and a second apply could then name two zones alike (MAX_DELIVERY_ZONES = 20).
+    const old = form.zones
+      .map((z) => ({ ...z, cities: z.cities.filter((c) => !zoneCities.includes(c)) }))
+      .filter((z) => z.cities.length > 0);
     const added = drafted.map((z, i) => {
       const zc = strings(z.cities);
       const name = suggest(zc);
@@ -58,7 +68,7 @@ export function deliveryDraftPatch(draft, form, suggest) {
         dmin: "", dmax: "", cutDay: "", cutTime: "",
       };
     });
-    patch.zones = [...old, ...added];
+    patch.zones = [...old, ...added].slice(0, MAX_ZONES);
   }
   return patch;
 }
