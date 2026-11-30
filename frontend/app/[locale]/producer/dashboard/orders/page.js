@@ -131,6 +131,16 @@ export default function OrdersPage() {
     }));
   };
 
+  // MEH-3752: beside the one-time setup it fills, not above the daily
+  // orders. A draft opens the setup cards.
+  const setupCards = data?.settings && (
+    <>
+      <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
+      <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} />
+    </>
+  );
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -183,15 +193,15 @@ export default function OrdersPage() {
           {/* MEH-3931: «מה יש השבוע», once ordering is set up; a link to an
               off ordering would open a page that takes no orders. */}
           {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
+          {/* MEH-4009: until ordering is set up, the setup (the hand-over
+              windows block switching it on) comes before the customers list,
+              which is empty until then. */}
+          {!setUp && setupCards}
           {/* MEH-3561: who ordered and who came back, with a CSV download. */}
           <OrderCustomersCard />
           {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}
           <OrderCustomerMessagesCard />
-          {/* MEH-3752: beside the one-time setup it fills, not above the
-              daily orders. A draft opens the setup cards. */}
-          <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
-          <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} />
-          <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} />
+          {setUp && setupCards}
         </>
       )}
     </div>
