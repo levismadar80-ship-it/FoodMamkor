@@ -34,6 +34,10 @@ const PHRASE_FIELDS = /** @type {const} */ (["name", "short_description", "descr
  * («בלי שמן זית», «ללא שמן זית»). Search engines read negation as a filter,
  * not as a match (Amazon Science, "Improving the relevance of product search
  * for queries with negations"); here it is the business text that negates.
+ * These Hebrew words (and the prefix letters in `occurrenceSells`) are words
+ * the code matches on, not copy the English locale translates — the 10
+ * literals are allowed for this file in
+ * __tests__/fixtures/hebrew-literals-baseline.json (MEH-4051).
  */
 const NEGATIONS = new Set(["בלי", "מבלי", "ללא", "לא", "אין", "נטול", "נטולי", "נטולת", "חסר"]);
 /** How many words before the phrase a negation still reaches («בלי סוכר ושמן זית»). */
