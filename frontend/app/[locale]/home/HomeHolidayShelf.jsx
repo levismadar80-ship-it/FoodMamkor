@@ -5,7 +5,10 @@
  *           editorial row of 3–5 businesses that match the holiday's search
  *           (chanuka → «שמן זית»), with an eyebrow, a serif heading, a subline
  *           and a link to all the results. Renders nothing below 3 businesses.
- * Touches:  GET /producers?q=<holiday query>&limit=5, once, when the shelf
+ *           MEH-4051: a holiday with a `categorySlug` lists that DB category
+ *           first, then businesses naming the holiday's phrase word for word.
+ * Touches:  through lib/holiday-shelf-rows.js (GET /categories, /producers),
+ *           once, when the shelf
  *           comes near the viewport (a home page load that never scrolls down
  *           sends no request — the suite and the visitors share one per-IP
  *           limit, testing.md «E2E flake prevention»). GET /holiday-mode for
@@ -18,7 +21,7 @@
  *           (the self-hiding section and the 3-business rule this repeats),
  *           HomeWhatsOn.jsx (the near-viewport fetch and the sideways row).
  * History:  MEH-55 (banner) · MEH-879 (single-slot) · MEH-3986 (dismissal) ·
- *           MEH-3993 (shelf).
+ *           MEH-3993 (shelf) · MEH-4051 (category, not free text).
  */
 "use client";
 
@@ -27,7 +30,7 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { getActiveHoliday } from "@/lib/holidays";
-import { ProducersFeedSchema } from "@/lib/schemas";
+import { loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
 import ProducerCard from "@/components/ProducerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import api from "@/lib/api";
@@ -47,7 +50,7 @@ export default function HomeHolidayShelf() {
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
   // heading while the new request is in flight.
-  const [result, setResult] = useState(/** @type {{ query: string | null, rows: any[] }} */ ({ query: null, rows: [] }));
+  const [result, setResult] = useState(/** @type {{ query: string | null, href: string | null, rows: any[] }} */ ({ query: null, href: null, rows: [] }));
 
   useEffect(() => {
     // MEH-882: the date-based holiday resolves without the network; the admin
@@ -64,27 +67,29 @@ export default function HomeHolidayShelf() {
       .catch(() => { /* fail-open — the date-based holiday stands */ });
   }, []);
 
-  const query = holiday?.searchParams?.q;
+  // MEH-4051: what the rows answer — the category when the holiday has one.
+  const query = holiday?.categorySlug ? `category:${holiday.categorySlug}` : holiday?.searchParams?.q;
   // Observe only while there is a holiday to fetch for.
   const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday);
   useEffect(() => {
     if (!near || !query) return undefined;
     let alive = true;
-    api
-      .get("/producers", { params: { q: query, limit: HOLIDAY_SHELF_MAX } })
-      .then((r) => {
-        const parsed = ProducersFeedSchema.safeParse(r.data);
-        if (alive) setResult({ query, rows: parsed.success ? parsed.data.slice(0, HOLIDAY_SHELF_MAX) : [] });
-      })
-      .catch(() => { if (alive) setResult({ query, rows: [] }); });
+    // MEH-4051: the holiday's category first, then businesses that name the
+    // holiday's phrase word for word (lib/holiday-shelf-rows.js).
+    loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX)
+      .then(({ rows, href }) => ({ query, href, rows }))
+      .catch(() => ({ query, href: null, rows: [] }))
+      .then((next) => { if (alive) setResult(next); });
     return () => { alive = false; };
+    // `holiday` changes only with `query` (the date or the admin override).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [near, query]);
 
   if (!holiday) return null;
   const rows = result.query === query ? result.rows : [];
   // Nothing on screen until there are enough businesses; the 1px sentinel is
   // what lets the shelf know the reader is getting close.
-  if (rows.length < SEASONAL_MIN_PRODUCERS) {
+  if (rows.length < SEASONAL_MIN_PRODUCERS || !result.href) {
     return <div ref={sentinelRef} aria-hidden="true" className="h-px" data-testid="home-holiday-shelf-sentinel" />;
   }
 
@@ -94,7 +99,7 @@ export default function HomeHolidayShelf() {
   // already has: heading → name, subline → tagline, link → cta.
   const heading = tHoliday.has(`${key}.shelf_heading`) ? tHoliday(`${key}.shelf_heading`) : name;
   const eyebrow = holiday.upcoming ? t("eyebrow", { name }) : name;
-  const href = `/producers?q=${encodeURIComponent(query)}`;
+  const href = result.href;
 
   return (
     <section
