@@ -13,7 +13,7 @@
 * `frontend/components/AiTextSuggest.jsx` — הכפתור והתצוגה המקדימה הניתנת לעריכה, משותפים עם «הצעת תיאור» של מוצר.
 * `backend/app/services/review_conflicts.py` — ביקורת של מי שהיא עכשיו הבעלים של העסק, או של עסק מאותה קטגוריה, יורדת מהרשימה הציבורית ומהדירוג. מחושב בכל קריאה, לא נשמר.
 * `frontend/components/ReviewsSection.jsx`
-* `frontend/components/producer/RequestReviewCard.jsx` — בקשת ביקורת מלקוחה.
+* `frontend/components/producer/RequestReviewCard.jsx` — בקשת ביקורת מלקוחה. מתחת לכפתור קישור למדריך `frontend/app/[locale]/about/for-businesses/guides/asking-for-reviews/` (29/11/2026).
 * `frontend/components/ReviewCardCanvas.jsx` — כרטיס שיתוף של ביקורת.
 
 **Flags.** אין. בדיקת ה-AI נכשלת פתוח בלי `ANTHROPIC_API_KEY`: ביקורת נשמרת בלי verdict ונבדקת שוב בשמירה הבאה. «הצעת תשובה» בלי מפתח עונה 503 בעברית, ובעלת העסק כותבת בעצמה.

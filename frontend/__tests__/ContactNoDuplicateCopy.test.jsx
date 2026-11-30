@@ -39,6 +39,8 @@ describe("MEH-2571 · copy said once, in Hebrew", () => {
     const walk = (o) => Object.values(o).forEach((v) => (typeof v === "string" ? values.push(v) : walk(v)));
     walk(he);
     expect(values.filter((v) => /workflow/i.test(v))).toEqual([]);
-    expect(JSON.stringify(he)).toContain("5 עקרונות + שגרת עבודה של 30 דקות");
+    // Control: the walk really read the catalogue (the old anchor string, the
+    // photo guide's «5 עקרונות + שגרת עבודה», left with that guide's rewrite, MEH-4039).
+    expect(values.length).toBeGreaterThan(1000);
   });
 });
