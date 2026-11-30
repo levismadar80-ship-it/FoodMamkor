@@ -6617,6 +6617,18 @@
           "who_system": "Automatic",
           "empty": "No changes on this order yet",
           "failed": "We couldn't load the history. Try again."
+        },
+        "customer_messages": {
+          "title": "What your customers receive",
+          "intro": "These are the messages customers get from us about every order. They are sent automatically, so you don't need to send them yourself.",
+          "rows": {
+            "confirmed": "When you confirm the order · WhatsApp",
+            "day_before": "The day before · WhatsApp",
+            "change_proposed": "When you propose a change · WhatsApp",
+            "closed": "When the order is declined, cancelled or not answered in time · WhatsApp",
+            "review_request": "The day after hand-over, to customers with an account · Email"
+          },
+          "failed": "We couldn't load the messages. Please try again."
         }
       },
       "weekly_summary": {

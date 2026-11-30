@@ -8470,6 +8470,20 @@ export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__
 
 
 /**
+ * MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an
+ * order, filled in with a sample order. Owner only, like /customers.
+ * @summary List Customer Messages
+ */
+export const ListCustomerMessagesProducersMeProductOrdersCustomerMessagesGetResponse = /*#__PURE__*/ zod.object({
+  "messages": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "channel": /*#__PURE__*/ zod.enum(['whatsapp', 'email']),
+  "kind": /*#__PURE__*/ zod.enum(['confirmed', 'day_before', 'change_proposed', 'closed', 'review_request']),
+  "text": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034).')))
+})
+
+
+/**
  * MEH-3561: «הלקוחות שלכם» — one row per customer who ordered.
  * @summary List Business Customers
  */

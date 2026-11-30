@@ -16,6 +16,7 @@ Related:  app/services/product_order_actions.py (the moves),
           app/routers/product_orders.py (the flag gate)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history)
+          MEH-4034 (GET /customer-messages)
 """
 
 from typing import Any, Literal
@@ -26,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_producer
 from app.database import get_db
-from app.models.models import User
+from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
 from app.routers.product_orders import (
@@ -38,12 +39,14 @@ from app.schemas.product_order_buy import (
     BusinessOrderOut,
     BusinessOrdersOut,
     ConfirmIn,
+    CustomerMessagesOut,
     HandedIn,
     NoteIn,
     OrderHistoryOut,
     ProposeChangeIn,
 )
 from app.services import product_order_actions as actions
+from app.services.product_order_customer_messages import customer_messages
 from app.services.product_order_customers import list_customers
 from app.services.product_order_history import order_history
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
@@ -150,6 +153,24 @@ def get_order_history(
     own = _own_order_id(db, order_id, access)
     response.headers["Cache-Control"] = "no-store"
     return {"events": order_history(db, own)}
+@router.get("/customer-messages", response_model=CustomerMessagesOut)
+@limiter.limit("30/minute")
+def list_customer_messages(
+    request: Request,
+    response: Response,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an
+    order, filled in with a sample order. Owner only, like /customers."""
+    # REUSES: list_business_customers above — owner-only + Hebrew 404
+    producer = db.get(Producer, user.producer_id) if user.producer_id else None
+    if producer is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return {"messages": customer_messages(producer)}
 
 
 def _actor(access: OrderAccess) -> Actor:
