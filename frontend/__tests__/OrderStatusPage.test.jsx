@@ -262,3 +262,27 @@ describe("the page around it", () => {
     expect(redactClaimPath(`%2Fhe%2Forder%2F${ID}%23t%3D${TOKEN}`)).toBe(`%2Fhe%2Forder%2F${ID}%23t%3D[token]`);
   });
 });
+
+// MEH-4066: the page a «ההזמנות שלי» row opens shows the same business photo
+// as the row, beside the headline; with no photo, the business's initial.
+describe("the business photo", () => {
+  const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/first.jpg";
+
+  it("shows the business's first photo beside the headline", () => {
+    const { container } = show(order({ producer_image_url: PHOTO }));
+    const cell = screen.getByTestId("order-business-photo");
+    const img = cell.querySelector("img");
+    expect(img).not.toBeNull();
+    expect(decodeURIComponent(img.getAttribute("src"))).toContain("first.jpg");
+    // The headline already names the business, so the photo is decorative.
+    expect(img.getAttribute("alt")).toBe("");
+    expect(container.querySelector("[data-testid='order-headline']").textContent).toContain("המאפייה של רותי");
+  });
+
+  it("shows the business's initial when it has no photo", () => {
+    show(order({ producer_image_url: null }));
+    const cell = screen.getByTestId("order-business-photo");
+    expect(cell.querySelector("img")).toBeNull();
+    expect(cell.textContent).toContain("ה");
+  });
+});
