@@ -263,6 +263,10 @@ class BusinessOrderOut(_OrderOut):
     # MEH-4038: the business's private note. Business view only — never on
     # _OrderOut, which the buyer's shapes extend.
     owner_note: str | None = None
+    # MEH-3962: when the business marked the order paid; None = not marked.
+    paid_at: datetime | None = None
+    # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
+    owed: bool = False
 
 
 class BusinessOrdersOut(BaseModel):
@@ -315,6 +319,14 @@ class ConfirmIn(BaseModel):
 
     # Required when a line was an estimate (weighed goods, a price range).
     final_total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
+
+
+class PaidIn(BaseModel):
+    """MEH-3962: true marks the order paid, false takes the mark back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    paid: bool
 
 
 class NoteIn(BaseModel):

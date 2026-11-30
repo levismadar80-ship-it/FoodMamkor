@@ -14,6 +14,7 @@
  *           MEH-4033 («היסטוריית ההזמנה» at the foot)
  *           MEH-3971 (the delivery city beside the street)
  *           MEH-4038 («הערה פנימית», OwnerNoteField)
+ *           MEH-3962 («לא שולם» badge, OrderPaidControl)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -32,6 +33,8 @@ import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { saveOrderNote } from "@/lib/owner-notes";
+import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
+import { isOwed } from "@/lib/order-paid";  // MEH-3962
 
 /** @param {{ order: any }} props */
 function OrderLines({ order }) {
@@ -71,6 +74,7 @@ function OrderHead({ order }) {
   const t = useTranslations("dashboard.producer.orders");
   const tWindows = useTranslations("dashboard.producer.orders.windows");
   const tRepeat = useTranslations("order_repeat");
+  const tPaid = useTranslations("dashboard.producer.orders.paid");
   const locale = useLocale();
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -88,6 +92,12 @@ function OrderHead({ order }) {
         <span data-testid="order-status">
           <Badge>{t(`status.${order.status}`)}</Badge>
         </span>
+        {/* MEH-3962: taken on and not marked paid. */}
+        {isOwed(order) && (
+          <span data-testid="order-unpaid-badge">
+            <Badge>{tPaid("unpaid")}</Badge>
+          </span>
+        )}
         {/* MEH-3933: an order of a weekly repeat. */}
         {order.repeat && (
           <span data-testid="order-repeat-badge">
@@ -154,6 +164,7 @@ export default function OrderCard({ order, onChanged }) {
         }}
       />
       <OrderRepeatControl order={order} onChanged={onChanged} />
+      <OrderPaidControl order={order} onChanged={onChanged} />
       <OrderActions order={order} onChanged={onChanged} />
       <OrderHistory orderId={order.id} />
     </li>
