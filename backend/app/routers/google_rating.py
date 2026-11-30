@@ -22,10 +22,15 @@ History:  MEH-1490 (creation) — external trust signal, live-fetch only.
           still fails one could not be mapped at all.
           MEH-2886 chunk 3 — both GET routes close the session before calling
           Google, so a slow Places API does not hold a DB pool connection.
+          MEH-4061 — daily cap on the billed Place Details call
+          (GOOGLE_DAILY_CALL_CAP per Israel day), so the page stays inside
+          Google's 1,000 free Enterprise calls a month (Sapir 30/11: no spend).
 """
 
+from datetime import date
 from typing import Any
 import logging
+import threading
 from uuid import UUID
 
 import httpx
@@ -38,6 +43,7 @@ from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
 from app.schemas.schemas import GooglePlaceIdIn, GooglePlaceIdOut, GoogleRatingOut
+from app.utils.clock import israel_today
 
 router = APIRouter(tags=["google-rating"])
 log = logging.getLogger(__name__)
@@ -67,6 +73,48 @@ _SEARCH_FIELD_MASK = (
     "places.id,places.displayName,places.formattedAddress,places.userRatingCount"
 )
 MAX_CANDIDATES = 3
+
+# MEH-4061: Place Details (Enterprise) is free for 1,000 calls a month, then
+# billed, and the rating may not be cached (ToS above) — every page view is a
+# call. Past the cap the route answers 204 until the next Israel day, so the
+# line simply does not render. 30 × 31 = 930 < 1,000. A constant, not an env
+# var. The counter lives in process memory: production runs one replica with
+# one uvicorn process (docs/SYSTEM_MAP.md), and a restart resets it, which
+# costs at most one extra day's cap per production deploy.
+# Admin Text Search is a separate SKU, rare, and is not counted here.
+GOOGLE_DAILY_CALL_CAP = 30
+_cap_lock = threading.Lock()
+_cap_day: date | None = None
+_cap_used = 0
+_cap_logged = False
+
+
+def _reset_daily_cap() -> None:
+    """Test hook: forget today's count."""
+    global _cap_day, _cap_used, _cap_logged
+    with _cap_lock:
+        _cap_day, _cap_used, _cap_logged = None, 0, False
+
+
+def _take_daily_slot() -> bool:
+    """Spend one of today's Google calls. False when the cap is reached."""
+    global _cap_day, _cap_used, _cap_logged
+    today = israel_today()
+    with _cap_lock:
+        if _cap_day != today:
+            _cap_day, _cap_used, _cap_logged = today, 0, False
+        if _cap_used >= GOOGLE_DAILY_CALL_CAP:
+            if not _cap_logged:
+                _cap_logged = True
+                log.warning(
+                    "[google_rating] daily cap of %d Google calls reached for %s"
+                    " — 204 until tomorrow",
+                    GOOGLE_DAILY_CALL_CAP,
+                    today,
+                )
+            return False
+        _cap_used += 1
+        return True
 
 
 def _fetch_place_details(place_id: str) -> dict[str, Any] | None:
@@ -117,7 +165,8 @@ def get_google_rating(
     """Live Google rating for a producer, or 204 when the line must not render.
 
     204 (empty, no layout hole client-side) when: no mapped place_id, the live
-    profile has < MIN_REVIEWS reviews, no server key, or any Google API error.
+    profile has < MIN_REVIEWS reviews, no server key, any Google API error, or
+    today's GOOGLE_DAILY_CALL_CAP is spent (MEH-4061).
     404 when the producer id does not exist or is an organizer (MEH-2465).
     """
     # MEH-2465: an organizer is not a business — no Google trust line (ADR-036).
@@ -137,6 +186,9 @@ def get_google_rating(
     # get_db's own close afterwards is a no-op on a closed session.
     db.close()
     if not place_id:
+        return Response(status_code=204)
+    # MEH-4061: count only a call that would really reach Google (a key is set).
+    if settings.google_places_api_key and not _take_daily_slot():
         return Response(status_code=204)
 
     details = _fetch_place_details(place_id)

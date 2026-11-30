@@ -321,3 +321,103 @@ def test_candidates_release_connection_before_google_call(client, db, monkeypatc
     assert readings == [(name, city, 0)], (
         f"{readings[0][2]} connection(s) checked out during the Google search"
     )
+
+
+# ---------------------------------------------------------------------------
+# MEH-4061 — daily cap on billed Place Details calls (stay in the free tier).
+# ---------------------------------------------------------------------------
+
+from datetime import date  # noqa: E402
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture
+def capped(monkeypatch):
+    """A key is set, the day is frozen, the counter starts at zero, and every
+    real Google call is recorded instead of made."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "google_places_api_key", "test-key", raising=False)
+    today = {"d": date(2026, 11, 30)}
+    monkeypatch.setattr(google_rating, "israel_today", lambda: today["d"])
+    google_rating._reset_daily_cap()
+    calls = []
+
+    def _fake(place_id):
+        calls.append(place_id)
+        return {
+            "rating": 4.6,
+            "user_rating_count": 110,
+            "google_maps_uri": "https://maps.google.com/?cid=1",
+        }
+
+    monkeypatch.setattr(google_rating, "_fetch_place_details", _fake)
+    yield today, calls
+    google_rating._reset_daily_cap()
+
+
+def test_cap_stops_google_calls_after_daily_limit(client, db, monkeypatch, capped):
+    """Call number CAP+1 on the same Israel day → 204 and Google is not called."""
+    _today, calls = capped
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 3)
+    p = make_producer(db)
+    _map_place(db, p)
+    statuses = [client.get(f"/producers/{p.id}/google-rating").status_code for _ in range(4)]
+    assert statuses == [200, 200, 200, 204]
+    assert len(calls) == 3
+
+
+def test_cap_resets_on_new_israel_day(client, db, monkeypatch, capped):
+    today, calls = capped
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 1)
+    p = make_producer(db)
+    _map_place(db, p)
+    assert client.get(f"/producers/{p.id}/google-rating").status_code == 200
+    assert client.get(f"/producers/{p.id}/google-rating").status_code == 204
+    today["d"] = date(2026, 12, 1)
+    assert client.get(f"/producers/{p.id}/google-rating").status_code == 200
+    assert len(calls) == 2
+
+
+def test_cap_does_not_count_unmapped_producer(client, db, monkeypatch, capped):
+    """No place_id → no Google call → the slot is not spent."""
+    _today, calls = capped
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 1)
+    unmapped = make_producer(db)
+    for _ in range(3):
+        assert client.get(f"/producers/{unmapped.id}/google-rating").status_code == 204
+    mapped = make_producer(db)
+    _map_place(db, mapped)
+    assert client.get(f"/producers/{mapped.id}/google-rating").status_code == 200
+    assert len(calls) == 1
+
+
+def test_cap_does_not_count_without_api_key(client, db, monkeypatch, capped):
+    """No server key → no billed call → the slot is not spent."""
+    from app.config import settings
+
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 1)
+    p = make_producer(db)
+    _map_place(db, p)
+    monkeypatch.setattr(settings, "google_places_api_key", "", raising=False)
+    for _ in range(3):
+        client.get(f"/producers/{p.id}/google-rating")
+    monkeypatch.setattr(settings, "google_places_api_key", "test-key", raising=False)
+    assert client.get(f"/producers/{p.id}/google-rating").status_code == 200
+
+
+def test_cap_logs_once_per_day(client, db, monkeypatch, capped, caplog):
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 1)
+    p = make_producer(db)
+    _map_place(db, p)
+    with caplog.at_level("WARNING", logger=google_rating.log.name):
+        for _ in range(4):
+            client.get(f"/producers/{p.id}/google-rating")
+    hits = [r for r in caplog.records if "daily cap" in r.getMessage()]
+    assert len(hits) == 1
+
+
+def test_default_cap_stays_inside_free_tier():
+    """31 days × the cap must stay under Google's 1,000 free Enterprise calls."""
+    assert google_rating.GOOGLE_DAILY_CALL_CAP * 31 < 1000
