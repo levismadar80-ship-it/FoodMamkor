@@ -39,10 +39,10 @@ const GATES = [
 test.describe("MEH-4060 nav links come in the server HTML", () => {
   // No browser is used, so one project is the whole test; the second would
   // only spend three more reads of feeds that are limited per IP (MEH-2972).
-  test.skip(({}, testInfo) => testInfo.project.name !== "desktop", "raw HTML, no viewport: one project is enough");
 
   for (const gate of GATES) {
-    test(`${gate.name}: the footer link in the HTML matches the supply`, async ({ request }) => {
+    test(`${gate.name}: the footer link in the HTML matches the supply`, async ({ request }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop", "raw HTML, no viewport: one project is enough");
       const feed = await request.get(gate.feed);
       expect(feed.ok(), `control: ${gate.feed} must answer, or there is nothing to compare`).toBe(true);
       const supply = gate.any(await feed.json());
