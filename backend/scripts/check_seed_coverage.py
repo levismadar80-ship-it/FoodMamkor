@@ -237,7 +237,12 @@ SEEDED_SURFACES = [
 _STATE_VALUES = {
     ("producers", "status"): ("draft", "pending", "approved", "rejected", "inactive"),
     ("experiences", "status"): ("pending", "approved", "rejected", "changes_requested"),
-    ("registrations", "status"): ("registered", "waitlisted", "cancelled"),
+    ("registrations", "status"): (
+        "registered",
+        "waitlisted",
+        "cancelled",
+        "interested",
+    ),
     ("rescue_offers", "status"): ("active", "cancelled"),
     ("rescue_orders", "status"): ("reserved", "handed", "no_show", "cancelled"),
     ("group_buys", "status"): ("open", "funded", "fulfilled", "cancelled"),

@@ -21,6 +21,8 @@ import { ViewOnPageLink } from "../cards";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
+import ContactPreview from "./ContactPreview"; // MEH-3999
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -44,6 +46,12 @@ export const METHOD_FIELD = {
 // surfaced inline. whatsapp + phone both back onto the `phone` value field.
 // ============================================================
 
+// MEH-3999: options whose bare name is already a key in edit_accordion.
+const SHARED_NAME = { whatsapp: "channel_whatsapp", phone: "channel_phone" };
+
+// MEH-3999: fields whose link leads OUT of the business page.
+const OWN_LINK_FIELDS = ["website", "external_order_form"];
+
 const PRIMARY_METHODS = [
   "whatsapp",
   "phone",
@@ -65,10 +73,15 @@ export function ContactChannelsCard({
   onMethodChange = () => {},
   // Grill B8: a live business that changed its number re-verifies here.
   onPhoneVerified = () => {},
+  // MEH-3999 follow-up: the live product count from the products card, so the
+  // orders preview knows about a product added in this visit.
+  productsCount = null,
 }) {
   const t = useTranslations("dashboard.producer.contact_channels");
   // MEH-1115: point-of-decision explainers (top-level whats_this namespace).
   const tWhat = useTranslations("whats_this");
+  // MEH-3999: a bare channel name already has a key (messages-hygiene).
+  const tAcc = useTranslations("dashboard.producer.edit_accordion");
   const seed = {
     phone: profile?.phone || "",
     // MEH-3339: optional second number + label (text line on the page).
@@ -161,7 +174,13 @@ export function ContactChannelsCard({
     }
   };
 
-  const fieldError = (field) => (hintField === field ? t("hint_empty") : undefined);
+  // MEH-3999: a link back to Mehamakor is named under its field before save
+  // (the server refuses a new one with the same sentence).
+  const fieldError = (field) => {
+    if (hintField === field) return t("hint_empty");
+    if (OWN_LINK_FIELDS.includes(field) && isMehamakorLink(form[field])) return t("own_link_warning");
+    return undefined;
+  };
 
   return (
     <div>
@@ -169,6 +188,8 @@ export function ContactChannelsCard({
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
       {/* MEH-1306: back-link to the public contact-card section. */}
       <ViewOnPageLink producerId={profile?.id} status={profile?.status} anchor="section-contact" />
+      {/* MEH-3999: the contact card as customers will see it, from the unsaved form. */}
+      <ContactPreview producer={{ ...profile, ...form }} productsCount={productsCount} />
 
       <div className="space-y-3">
         <Input type="tel" inputMode="tel" dir="ltr" label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}
@@ -197,7 +218,7 @@ export function ContactChannelsCard({
           placeholder={t("instagram_placeholder")}
           onChange={(e) => upd("instagram", e.target.value)} error={fieldError("instagram")} />
         <Input type="url" dir="ltr" label={t("field_website")} value={form.website}
-          placeholder={t("website_placeholder")}
+          placeholder={t("website_placeholder")} helperText={t("website_helper")}
           onChange={(e) => upd("website", e.target.value)} error={fieldError("website")} />
         {/* MEH-1242 PR3: WhatsApp group link — not a primary method, so no
             empty-primary guard applies (fieldError never targets it).
@@ -236,7 +257,7 @@ export function ContactChannelsCard({
               <label
                 key={m}
                 title={disabled ? t("hint_empty") : undefined}
-                className={`flex items-center gap-2 text-sm ${
+                className={`flex items-start gap-2 text-sm ${
                   disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
                 }`}
               >
@@ -247,9 +268,13 @@ export function ContactChannelsCard({
                   checked={form.primary_contact_method === m}
                   disabled={disabled}
                   onChange={() => upd("primary_contact_method", m)}
-                  className="accent-primary"
+                  className="accent-primary mt-1"
                 />
-                <span>{t(`primary_${m}`)}</span>
+                {/* MEH-3999: where the big button takes the customer, per option. */}
+                <span className="flex flex-col">
+                  <span>{SHARED_NAME[m] ? tAcc(SHARED_NAME[m]) : t(`primary_${m}`)}</span>
+                  <span className="text-xs text-fg-muted">{t(`primary_${m}_desc`)}</span>
+                </span>
               </label>
             );
           })}

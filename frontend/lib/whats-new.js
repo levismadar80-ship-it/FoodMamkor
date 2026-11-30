@@ -38,6 +38,24 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.24 (30/11): four lines for businesses from the tier ב׳ PRs of 29-30/11:
+  // the shorter product form (#5507), order settings in view vs «הגדרות
+  // מתקדמות» (#5524), «להזמנה» + the «הזמנה במהמקור» filter (#5504, #5503,
+  // #5522), rescue free-cancel at 3, 6 or 12 hours (#5513). Pending list empty.
+  // Copy checked by the release thread and a fresh reviewer under Sapir's
+  // standing approval for this release (29/11 19:10Z, «מאשרת כל מה שתחליט»).
+  { version: "1.5.24", key: "v1_5_24", date: "2026-11-30", items: 4 },
+  // 1.5.23 (28/11): the «אמיתי» copy pass after the /about release (#5491),
+  // plus delivery-unset (#5468), product without a price (#5473) and «נמכר
+  // דרך חנויות אחרות» (#5475). docs/release/whats-new-pending.md is empty, so
+  // items: 0; those changes speak in their own screens. Sapir's go for this
+  // version: 28/11 09:07Z («תתקן ואז תעלה גרסה אחרי»).
+  { version: "1.5.23", key: "v1_5_23", date: "2026-11-28", items: 0 },
+  // 1.5.22 (28/11): the night train of 27-28/11 (orders, delivery, banners,
+  // staging fixes). Nothing in docs/release/whats-new-pending.md, so items: 0;
+  // business-facing copy changes ride in their own screens. Sapir's go for
+  // this version: 27/11 23:13Z («חייבת לעלות גרסה עד הבוקר»).
+  { version: "1.5.22", key: "v1_5_22", date: "2026-11-28", items: 0 },
   // 1.5.21 (27/11): three lines for businesses, moved from
   // docs/release/whats-new-pending.md: «מה יש השבוע» (#5423), how far ahead
   // each product must be ordered (#5424, MEH-3932), repeat weekly orders

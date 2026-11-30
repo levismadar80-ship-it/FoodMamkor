@@ -278,6 +278,7 @@ export const AdminUpdateBusinessEventAdminEventsEventIdPutResponse = /*#__PURE__
 /**
  * @summary Admin List Experiences
  */
+export const adminListExperiencesAdminExperiencesGetResponseByArrangementDefault = false;
 export const adminListExperiencesAdminExperiencesGetResponseCourseMeetingsDefault = [];
 export const adminListExperiencesAdminExperiencesGetResponseIsActiveDefault = true;
 export const adminListExperiencesAdminExperiencesGetResponseIsRecurringDefault = false;
@@ -289,6 +290,7 @@ export const adminListExperiencesAdminExperiencesGetResponseSessionsDefault = []
 export const AdminListExperiencesAdminExperiencesGetResponseItem = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminListExperiencesAdminExperiencesGetResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -346,6 +348,7 @@ export const AdminListExperiencesAdminExperiencesGetResponse = /*#__PURE__*/ zod
 /**
  * @summary Admin Update Business Experience
  */
+export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseByArrangementDefault = false;
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseCourseMeetingsDefault = [];
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseIsActiveDefault = true;
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseIsRecurringDefault = false;
@@ -357,6 +360,7 @@ export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutRespons
 export const AdminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponse = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -413,6 +417,7 @@ export const AdminUpdateBusinessExperienceAdminExperiencesExperienceIdPutRespons
 /**
  * @summary Approve Experience
  */
+export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseByArrangementDefault = false;
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseCourseMeetingsDefault = [];
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseIsActiveDefault = true;
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseIsRecurringDefault = false;
@@ -424,6 +429,7 @@ export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseSes
 export const ApproveExperienceAdminExperiencesExperienceIdApprovePostResponse = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), approveExperienceAdminExperiencesExperienceIdApprovePostResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -480,6 +486,7 @@ export const ApproveExperienceAdminExperiencesExperienceIdApprovePostResponse = 
 /**
  * @summary Reject Experience
  */
+export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseByArrangementDefault = false;
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseCourseMeetingsDefault = [];
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseIsActiveDefault = true;
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseIsRecurringDefault = false;
@@ -491,6 +498,7 @@ export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseSessi
 export const RejectExperienceAdminExperiencesExperienceIdRejectPostResponse = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), rejectExperienceAdminExperiencesExperienceIdRejectPostResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -547,6 +555,7 @@ export const RejectExperienceAdminExperiencesExperienceIdRejectPostResponse = /*
 /**
  * @summary Request Changes
  */
+export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseByArrangementDefault = false;
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseCourseMeetingsDefault = [];
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseIsActiveDefault = true;
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseIsRecurringDefault = false;
@@ -558,6 +567,7 @@ export const requestChangesAdminExperiencesExperienceIdRequestChangesPostRespons
 export const RequestChangesAdminExperiencesExperienceIdRequestChangesPostResponse = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -1123,6 +1133,7 @@ export const listProducersAdminProducersGetResponseNoindexDefault = false;
 export const listProducersAdminProducersGetResponseOffersDeliveryDefault = false;
 export const listProducersAdminProducersGetResponseOffersPickupDefault = false;
 export const listProducersAdminProducersGetResponseOrganicCertifiedDefault = false;
+export const listProducersAdminProducersGetResponsePartnerStoresDefault = [];
 export const listProducersAdminProducersGetResponsePhoneVerifiedDefault = false;
 export const listProducersAdminProducersGetResponsePickupPointsDefault = false;
 export const listProducersAdminProducersGetResponsePlanDefault = `free`;
@@ -1313,6 +1324,7 @@ export const ListProducersAdminProducersGetResponseItem = /*#__PURE__*/ zod.obje
   "owner_invite_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_invite_sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), listProducersAdminProducersGetResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponsePhoneVerifiedDefault),
@@ -1462,6 +1474,7 @@ export const adminCreateProducerAdminProducersPostResponseNoindexDefault = false
 export const adminCreateProducerAdminProducersPostResponseOffersDeliveryDefault = false;
 export const adminCreateProducerAdminProducersPostResponseOffersPickupDefault = false;
 export const adminCreateProducerAdminProducersPostResponseOrganicCertifiedDefault = false;
+export const adminCreateProducerAdminProducersPostResponsePartnerStoresDefault = [];
 export const adminCreateProducerAdminProducersPostResponsePhoneVerifiedDefault = false;
 export const adminCreateProducerAdminProducersPostResponsePickupPointsDefault = false;
 export const adminCreateProducerAdminProducersPostResponsePlanDefault = `free`;
@@ -1652,6 +1665,7 @@ export const AdminCreateProducerAdminProducersPostResponse = /*#__PURE__*/ zod.o
   "owner_invite_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_invite_sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), adminCreateProducerAdminProducersPostResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponsePhoneVerifiedDefault),
@@ -1798,6 +1812,7 @@ export const pendingProducersAdminProducersPendingGetResponseNoindexDefault = fa
 export const pendingProducersAdminProducersPendingGetResponseOffersDeliveryDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseOffersPickupDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseOrganicCertifiedDefault = false;
+export const pendingProducersAdminProducersPendingGetResponsePartnerStoresDefault = [];
 export const pendingProducersAdminProducersPendingGetResponsePhoneVerifiedDefault = false;
 export const pendingProducersAdminProducersPendingGetResponsePickupPointsDefault = false;
 export const pendingProducersAdminProducersPendingGetResponsePlanDefault = `free`;
@@ -1988,6 +2003,7 @@ export const PendingProducersAdminProducersPendingGetResponseItem = /*#__PURE__*
   "owner_invite_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_invite_sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), pendingProducersAdminProducersPendingGetResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponsePhoneVerifiedDefault),
@@ -2207,6 +2223,7 @@ export const adminGetProducerAdminProducersProducerIdGetResponseNoindexDefault =
 export const adminGetProducerAdminProducersProducerIdGetResponseOffersDeliveryDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseOffersPickupDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseOrganicCertifiedDefault = false;
+export const adminGetProducerAdminProducersProducerIdGetResponsePartnerStoresDefault = [];
 export const adminGetProducerAdminProducersProducerIdGetResponsePhoneVerifiedDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponsePickupPointsDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponsePlanDefault = `free`;
@@ -2397,6 +2414,7 @@ export const AdminGetProducerAdminProducersProducerIdGetResponse = /*#__PURE__*/
   "owner_invite_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_invite_sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), adminGetProducerAdminProducersProducerIdGetResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponsePhoneVerifiedDefault),
@@ -2543,6 +2561,7 @@ export const adminUpdateProducerAdminProducersProducerIdPutResponseNoindexDefaul
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOffersDeliveryDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOffersPickupDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOrganicCertifiedDefault = false;
+export const adminUpdateProducerAdminProducersProducerIdPutResponsePartnerStoresDefault = [];
 export const adminUpdateProducerAdminProducersProducerIdPutResponsePhoneVerifiedDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponsePickupPointsDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponsePlanDefault = `free`;
@@ -2733,6 +2752,7 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
   "owner_invite_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_invite_sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), adminUpdateProducerAdminProducersProducerIdPutResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponsePhoneVerifiedDefault),
@@ -2932,6 +2952,7 @@ export const AdminCreateBusinessEventAdminProducersProducerIdEventsPostResponse 
  * host to the business's accounts. A business with no account has none.
  * @summary Admin List Business Experiences
  */
+export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseByArrangementDefault = false;
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseCourseMeetingsDefault = [];
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseIsActiveDefault = true;
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseIsRecurringDefault = false;
@@ -2943,6 +2964,7 @@ export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetR
 export const AdminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseItem = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -3000,6 +3022,7 @@ export const AdminListBusinessExperiencesAdminProducersProducerIdExperiencesGetR
 /**
  * @summary Admin Create Business Experience
  */
+export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseByArrangementDefault = false;
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseCourseMeetingsDefault = [];
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseIsActiveDefault = true;
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseIsRecurringDefault = false;
@@ -3011,6 +3034,7 @@ export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPos
 export const AdminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponse = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -3246,6 +3270,45 @@ export const SetAlcoholLicensedAdminProducersProducerIdOrderSettingsAlcoholPutRe
   "shabbat_observant": /*#__PURE__*/ zod.boolean(),
   "slot_minutes": /*#__PURE__*/ zod.int()
 })
+
+
+/**
+ * What the admin panel reads before it writes. Read only, creates no row.
+ * @summary Get Orders On Behalf
+ */
+export const GetOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfGetResponse = /*#__PURE__*/ zod.object({
+  "enabled": /*#__PURE__*/ zod.boolean(),
+  "has_business_id_number": /*#__PURE__*/ zod.boolean(),
+  "open_products": /*#__PURE__*/ zod.int(),
+  "priced_products": /*#__PURE__*/ zod.int(),
+  "unpriced_products": /*#__PURE__*/ zod.int(),
+  "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "end_time": /*#__PURE__*/ zod.iso.time({}),
+  "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
+  "start_time": /*#__PURE__*/ zod.iso.time({}),
+  "weekday": /*#__PURE__*/ zod.int()
+}))
+}).check(/*#__PURE__*/ zod.describe('What the admin panel shows: the switch, whether a business number is\nsaved, the week, and how many products are priced / unpriced / open.'))
+
+
+/**
+ * Switch the business's site orders on or off for it, in one commit:
+ * a refusal (no business number) writes nothing at all.
+ * @summary Put Orders On Behalf
+ */
+export const PutOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfPutResponse = /*#__PURE__*/ zod.object({
+  "enabled": /*#__PURE__*/ zod.boolean(),
+  "has_business_id_number": /*#__PURE__*/ zod.boolean(),
+  "open_products": /*#__PURE__*/ zod.int(),
+  "priced_products": /*#__PURE__*/ zod.int(),
+  "unpriced_products": /*#__PURE__*/ zod.int(),
+  "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "end_time": /*#__PURE__*/ zod.iso.time({}),
+  "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
+  "start_time": /*#__PURE__*/ zod.iso.time({}),
+  "weekday": /*#__PURE__*/ zod.int()
+}))
+}).check(/*#__PURE__*/ zod.describe('What the admin panel shows: the switch, whether a business number is\nsaved, the week, and how many products are priced / unpriced / open.'))
 
 
 /**
@@ -5120,7 +5183,7 @@ export const ListEventRegistrationsEventsEventIdRegistrationsGetResponse = /*#__
 export const registerForEventEventsEventIdRegistrationsPostResponseStatusDefault = `registered`;
 
 export const RegisterForEventEventsEventIdRegistrationsPostResponse = /*#__PURE__*/ zod.object({
-  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['registered', 'waitlisted']), registerForEventEventsEventIdRegistrationsPostResponseStatusDefault)
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['registered', 'waitlisted', 'interested']), registerForEventEventsEventIdRegistrationsPostResponseStatusDefault)
 }).check(/*#__PURE__*/ zod.describe('What the visitor gets back. Deliberately nothing she did not type, and\nnot the cancel token — that goes to her inbox only.'))
 
 
@@ -5130,6 +5193,7 @@ export const RegisterForEventEventsEventIdRegistrationsPostResponse = /*#__PURE_
  * experiences drop out of the public feed automatically.
  * @summary List Experiences
  */
+export const listExperiencesExperiencesGetResponseByArrangementDefault = false;
 export const listExperiencesExperiencesGetResponseCourseMeetingsDefault = [];
 export const listExperiencesExperiencesGetResponseIsRecurringDefault = false;
 export const listExperiencesExperiencesGetResponseParticipantsCountDefault = 0;
@@ -5138,6 +5202,7 @@ export const listExperiencesExperiencesGetResponseRegistrationMethodDefault = `s
 export const listExperiencesExperiencesGetResponseSessionsDefault = [];
 
 export const ListExperiencesExperiencesGetResponseItem = /*#__PURE__*/ zod.object({
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listExperiencesExperiencesGetResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -5187,6 +5252,7 @@ export const ListExperiencesExperiencesGetResponse = /*#__PURE__*/ zod.array(Lis
 /**
  * @summary Submit Experience
  */
+export const submitExperienceExperiencesPostResponseByArrangementDefault = false;
 export const submitExperienceExperiencesPostResponseCourseMeetingsDefault = [];
 export const submitExperienceExperiencesPostResponseIsActiveDefault = true;
 export const submitExperienceExperiencesPostResponseIsRecurringDefault = false;
@@ -5198,6 +5264,7 @@ export const submitExperienceExperiencesPostResponseSessionsDefault = [];
 export const SubmitExperienceExperiencesPostResponse = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), submitExperienceExperiencesPostResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -5273,6 +5340,7 @@ export const CountExperiencesExperiencesCountGetResponse = /*#__PURE__*/ zod.obj
 /**
  * @summary List My Experiences
  */
+export const listMyExperiencesExperiencesMineGetResponseByArrangementDefault = false;
 export const listMyExperiencesExperiencesMineGetResponseCourseMeetingsDefault = [];
 export const listMyExperiencesExperiencesMineGetResponseIsActiveDefault = true;
 export const listMyExperiencesExperiencesMineGetResponseIsRecurringDefault = false;
@@ -5284,6 +5352,7 @@ export const listMyExperiencesExperiencesMineGetResponseSessionsDefault = [];
 export const ListMyExperiencesExperiencesMineGetResponseItem = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listMyExperiencesExperiencesMineGetResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -5360,6 +5429,7 @@ export const DeleteExperienceExperiencesExperienceIdDeleteResponse = /*#__PURE__
 /**
  * @summary Get Experience
  */
+export const getExperienceExperiencesExperienceIdGetResponseByArrangementDefault = false;
 export const getExperienceExperiencesExperienceIdGetResponseCourseMeetingsDefault = [];
 export const getExperienceExperiencesExperienceIdGetResponseIsActiveDefault = true;
 export const getExperienceExperiencesExperienceIdGetResponseIsRecurringDefault = false;
@@ -5371,6 +5441,7 @@ export const getExperienceExperiencesExperienceIdGetResponseSessionsDefault = []
 export const GetExperienceExperiencesExperienceIdGetResponse = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getExperienceExperiencesExperienceIdGetResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -5427,6 +5498,7 @@ export const GetExperienceExperiencesExperienceIdGetResponse = /*#__PURE__*/ zod
 /**
  * @summary Update Experience
  */
+export const updateExperienceExperiencesExperienceIdPutResponseByArrangementDefault = false;
 export const updateExperienceExperiencesExperienceIdPutResponseCourseMeetingsDefault = [];
 export const updateExperienceExperiencesExperienceIdPutResponseIsActiveDefault = true;
 export const updateExperienceExperiencesExperienceIdPutResponseIsRecurringDefault = false;
@@ -5438,6 +5510,7 @@ export const updateExperienceExperiencesExperienceIdPutResponseSessionsDefault =
 export const UpdateExperienceExperiencesExperienceIdPutResponse = /*#__PURE__*/ zod.object({
   "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "admin_feedback": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateExperienceExperiencesExperienceIdPutResponseByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -5518,7 +5591,7 @@ export const ListExperienceRegistrationsExperiencesExperienceIdRegistrationsGetR
 export const registerForExperienceExperiencesExperienceIdRegistrationsPostResponseStatusDefault = `registered`;
 
 export const RegisterForExperienceExperiencesExperienceIdRegistrationsPostResponse = /*#__PURE__*/ zod.object({
-  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['registered', 'waitlisted']), registerForExperienceExperiencesExperienceIdRegistrationsPostResponseStatusDefault)
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['registered', 'waitlisted', 'interested']), registerForExperienceExperiencesExperienceIdRegistrationsPostResponseStatusDefault)
 }).check(/*#__PURE__*/ zod.describe('What the visitor gets back. Deliberately nothing she did not type, and\nnot the cancel token — that goes to her inbox only.'))
 
 
@@ -6043,6 +6116,7 @@ export const readDraftPreviewProducerPreviewTokenGetResponseNoindexDefault = fal
 export const readDraftPreviewProducerPreviewTokenGetResponseOffersDeliveryDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseOffersPickupDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseOrganicCertifiedDefault = false;
+export const readDraftPreviewProducerPreviewTokenGetResponsePartnerStoresDefault = [];
 export const readDraftPreviewProducerPreviewTokenGetResponsePhoneVerifiedDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponsePickupPointsDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponsePlanDefault = `free`;
@@ -6185,6 +6259,7 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), readDraftPreviewProducerPreviewTokenGetResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponsePhoneVerifiedDefault),
@@ -6310,6 +6385,7 @@ export const listProducersProducersGetResponseLocationsDefault = [];
 export const listProducersProducersGetResponseOffersDeliveryDefault = false;
 export const listProducersProducersGetResponseOffersPickupDefault = false;
 export const listProducersProducersGetResponseOrganicCertifiedDefault = false;
+export const listProducersProducersGetResponsePartnerStoresDefault = [];
 export const listProducersProducersGetResponsePhoneVerifiedDefault = false;
 export const listProducersProducersGetResponsePickupPointsDefault = false;
 export const listProducersProducersGetResponsePlanDefault = `free`;
@@ -6320,6 +6396,7 @@ export const listProducersProducersGetResponseReservistOwnedDefault = false;
 export const listProducersProducersGetResponseReviewsCountDefault = 0;
 export const listProducersProducersGetResponseSellsOnSiteDefault = false;
 export const listProducersProducersGetResponseStatusDefault = `pending`;
+export const listProducersProducersGetResponseTakesSiteOrdersDefault = false;
 export const listProducersProducersGetResponseTrustTierDefault = 1;
 export const listProducersProducersGetResponseVeganScopeDefault = `unknown`;
 export const listProducersProducersGetResponseVegetarianScopeDefault = `unknown`;
@@ -6427,6 +6504,7 @@ export const ListProducersProducersGetResponseItem = /*#__PURE__*/ zod.object({
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseOrganicCertifiedDefault),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), listProducersProducersGetResponsePartnerStoresDefault),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponsePhoneVerifiedDefault),
   "pickup_points": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponsePickupPointsDefault),
@@ -6451,6 +6529,7 @@ export const ListProducersProducersGetResponseItem = /*#__PURE__*/ zod.object({
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "special_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), listProducersProducersGetResponseStatusDefault),
+  "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseTakesSiteOrdersDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listProducersProducersGetResponseTrustTierDefault),
@@ -6523,6 +6602,7 @@ export const createProducerProducersPostResponseNoindexDefault = false;
 export const createProducerProducersPostResponseOffersDeliveryDefault = false;
 export const createProducerProducersPostResponseOffersPickupDefault = false;
 export const createProducerProducersPostResponseOrganicCertifiedDefault = false;
+export const createProducerProducersPostResponsePartnerStoresDefault = [];
 export const createProducerProducersPostResponsePhoneVerifiedDefault = false;
 export const createProducerProducersPostResponsePickupPointsDefault = false;
 export const createProducerProducersPostResponsePlanDefault = `free`;
@@ -6665,6 +6745,7 @@ export const CreateProducerProducersPostResponse = /*#__PURE__*/ zod.object({
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), createProducerProducersPostResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), createProducerProducersPostResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), createProducerProducersPostResponsePhoneVerifiedDefault),
@@ -6792,6 +6873,7 @@ export const getProducerBySlugProducersBySlugSlugGetResponseNoindexDefault = fal
 export const getProducerBySlugProducersBySlugSlugGetResponseOffersDeliveryDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseOffersPickupDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseOrganicCertifiedDefault = false;
+export const getProducerBySlugProducersBySlugSlugGetResponsePartnerStoresDefault = [];
 export const getProducerBySlugProducersBySlugSlugGetResponsePhoneVerifiedDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponsePickupPointsDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponsePlanDefault = `free`;
@@ -6934,6 +7016,7 @@ export const GetProducerBySlugProducersBySlugSlugGetResponse = /*#__PURE__*/ zod
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getProducerBySlugProducersBySlugSlugGetResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponsePhoneVerifiedDefault),
@@ -7077,6 +7160,7 @@ export const getMyProducerProducersMeGetResponseOffersDeliveryDefault = false;
 export const getMyProducerProducersMeGetResponseOffersPickupDefault = false;
 export const getMyProducerProducersMeGetResponseOrganicCertifiedDefault = false;
 export const getMyProducerProducersMeGetResponseOwnerEmailVerifiedDefault = false;
+export const getMyProducerProducersMeGetResponsePartnerStoresDefault = [];
 export const getMyProducerProducersMeGetResponsePhoneVerifiedDefault = false;
 export const getMyProducerProducersMeGetResponsePickupPointsDefault = false;
 export const getMyProducerProducersMeGetResponsePlanDefault = `free`;
@@ -7238,6 +7322,7 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_email_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOwnerEmailVerifiedDefault),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyProducerProducersMeGetResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponsePhoneVerifiedDefault),
@@ -7375,6 +7460,7 @@ export const updateMyProducerProducersMePutResponseOffersDeliveryDefault = false
 export const updateMyProducerProducersMePutResponseOffersPickupDefault = false;
 export const updateMyProducerProducersMePutResponseOrganicCertifiedDefault = false;
 export const updateMyProducerProducersMePutResponseOwnerEmailVerifiedDefault = false;
+export const updateMyProducerProducersMePutResponsePartnerStoresDefault = [];
 export const updateMyProducerProducersMePutResponsePhoneVerifiedDefault = false;
 export const updateMyProducerProducersMePutResponsePickupPointsDefault = false;
 export const updateMyProducerProducersMePutResponsePlanDefault = `free`;
@@ -7536,6 +7622,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_email_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOwnerEmailVerifiedDefault),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), updateMyProducerProducersMePutResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponsePhoneVerifiedDefault),
@@ -8102,7 +8189,10 @@ export const PutMyOrderSettingsProducersMeOrderSettingsPutResponse = /*#__PURE__
 /**
  * @summary Get My Order Windows
  */
+export const getMyOrderWindowsProducersMeOrderWindowsGetResponseDeliveryPricedDefault = true;
+
 export const GetMyOrderWindowsProducersMeOrderWindowsGetResponse = /*#__PURE__*/ zod.object({
+  "delivery_priced": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyOrderWindowsProducersMeOrderWindowsGetResponseDeliveryPricedDefault),
   "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "end_time": /*#__PURE__*/ zod.iso.time({}),
   "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
@@ -8117,7 +8207,10 @@ export const GetMyOrderWindowsProducersMeOrderWindowsGetResponse = /*#__PURE__*/
  * so the table cannot grow past 28 rows a business (MEH-3022).
  * @summary Put My Order Windows
  */
+export const putMyOrderWindowsProducersMeOrderWindowsPutResponseDeliveryPricedDefault = true;
+
 export const PutMyOrderWindowsProducersMeOrderWindowsPutResponse = /*#__PURE__*/ zod.object({
+  "delivery_priced": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), putMyOrderWindowsProducersMeOrderWindowsPutResponseDeliveryPricedDefault),
   "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "end_time": /*#__PURE__*/ zod.iso.time({}),
   "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
@@ -9683,6 +9776,7 @@ export const getProducerProducersProducerIdGetResponseNoindexDefault = false;
 export const getProducerProducersProducerIdGetResponseOffersDeliveryDefault = false;
 export const getProducerProducersProducerIdGetResponseOffersPickupDefault = false;
 export const getProducerProducersProducerIdGetResponseOrganicCertifiedDefault = false;
+export const getProducerProducersProducerIdGetResponsePartnerStoresDefault = [];
 export const getProducerProducersProducerIdGetResponsePhoneVerifiedDefault = false;
 export const getProducerProducersProducerIdGetResponsePickupPointsDefault = false;
 export const getProducerProducersProducerIdGetResponsePlanDefault = `free`;
@@ -9825,6 +9919,7 @@ export const GetProducerProducersProducerIdGetResponse = /*#__PURE__*/ zod.objec
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_photo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getProducerProducersProducerIdGetResponsePartnerStoresDefault),
   "payment_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponsePhoneVerifiedDefault),
@@ -11194,6 +11289,7 @@ export const getFavoritesUsersMeFavoritesGetResponseProducerLocationsDefault = [
 export const getFavoritesUsersMeFavoritesGetResponseProducerOffersDeliveryDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerOffersPickupDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerOrganicCertifiedDefault = false;
+export const getFavoritesUsersMeFavoritesGetResponseProducerPartnerStoresDefault = [];
 export const getFavoritesUsersMeFavoritesGetResponseProducerPhoneVerifiedDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerPickupPointsDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerPlanDefault = `free`;
@@ -11204,6 +11300,7 @@ export const getFavoritesUsersMeFavoritesGetResponseProducerReservistOwnedDefaul
 export const getFavoritesUsersMeFavoritesGetResponseProducerReviewsCountDefault = 0;
 export const getFavoritesUsersMeFavoritesGetResponseProducerSellsOnSiteDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerStatusDefault = `pending`;
+export const getFavoritesUsersMeFavoritesGetResponseProducerTakesSiteOrdersDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerTrustTierDefault = 1;
 export const getFavoritesUsersMeFavoritesGetResponseProducerVeganScopeDefault = `unknown`;
 export const getFavoritesUsersMeFavoritesGetResponseProducerVegetarianScopeDefault = `unknown`;
@@ -11313,6 +11410,7 @@ export const GetFavoritesUsersMeFavoritesGetResponseItem = /*#__PURE__*/ zod.obj
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerOrganicCertifiedDefault),
+  "partner_stores": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getFavoritesUsersMeFavoritesGetResponseProducerPartnerStoresDefault),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone_verified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerPhoneVerifiedDefault),
   "pickup_points": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerPickupPointsDefault),
@@ -11337,6 +11435,7 @@ export const GetFavoritesUsersMeFavoritesGetResponseItem = /*#__PURE__*/ zod.obj
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "special_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getFavoritesUsersMeFavoritesGetResponseProducerStatusDefault),
+  "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerTakesSiteOrdersDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getFavoritesUsersMeFavoritesGetResponseProducerTrustTierDefault),
@@ -11505,6 +11604,7 @@ export const ListOwnOrdersUsersMeProductOrdersGetResponse = /*#__PURE__*/ zod.ob
 export const getSavedUsersMeSavedGetResponseEventsItemOwnerKindDefault = `producer`;
 export const getSavedUsersMeSavedGetResponseEventsItemRegisteredCountDefault = 0;
 export const getSavedUsersMeSavedGetResponseEventsItemRegistrationMethodDefault = `site_form`;
+export const getSavedUsersMeSavedGetResponseExperiencesItemByArrangementDefault = false;
 export const getSavedUsersMeSavedGetResponseExperiencesItemCourseMeetingsDefault = [];
 export const getSavedUsersMeSavedGetResponseExperiencesItemIsActiveDefault = true;
 export const getSavedUsersMeSavedGetResponseExperiencesItemIsRecurringDefault = false;
@@ -11544,6 +11644,7 @@ export const GetSavedUsersMeSavedGetResponse = /*#__PURE__*/ zod.object({
   "title": /*#__PURE__*/ zod.string()
 })),
   "experiences": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "by_arrangement": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getSavedUsersMeSavedGetResponseExperiencesItemByArrangementDefault),
   "category": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "course_meetings": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({

@@ -19,11 +19,10 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { BRAND_NAME } from "@/lib/constants";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
 import { rescueBagsEnabled } from "@/lib/rescue";
-import { siteOgImageUrl } from "@/lib/og-site-image";
+import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 
 /**
  * Module:   join/pricing/page
@@ -49,20 +48,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "seo.pricing" });
-  return {
-    title: t("title"),
-    description: t("description"),
-    openGraph: {
-      title: buildEntityTitle(t("og_title"), locale),
-      description: t("og_description"),
-      type: "website",
-      siteName: BRAND_NAME,
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    alternates: buildAlternates(PRICING_PATH, locale),
-  };
+  return buildSeoPageMetadata(locale, { namespace: "seo.pricing", path: PRICING_PATH });
 }
 
 const CARD = "rounded-lg border border-border bg-surface-card p-5 sm:p-6";
@@ -166,7 +152,7 @@ export default async function PricingPage({ params }) {
               <p className="mt-1 leading-relaxed text-background/95">{t("launch_body")}</p>
               <p className="mt-3">
                 <Link
-                  href="/join#tools"
+                  href={JOIN_TOOLS_PATH}
                   className="rounded-sm font-semibold text-background underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
                   data-testid="pricing-tools-link"
                 >

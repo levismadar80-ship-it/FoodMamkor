@@ -84,8 +84,10 @@ left in v1" vs "what's planned for v2".
 
 | Route | What it is |
 |---|---|
-| `/join` | Recruitment landing for business owners: what you get, tools, how it works |
+| `/join` | Recruitment landing for business owners: three benefits, how it works, FAQ |
+| `/join/tools` | The full list of business tools, moved off /join (MEH-4024) |
 | `/join/pricing` | Pricing for business owners (ADR-042) |
+| `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
 | `/claim` | Claim an existing business page (after the token step) |
@@ -135,6 +137,7 @@ left in v1" vs "what's planned for v2".
 | `/about/for-businesses/guides/business-story` | Guide: writing your story |
 | `/about/for-businesses/guides/customer-messages` | Guide: answering customer messages |
 | `/about/for-businesses/guides/product-photography` | Guide: product photos |
+| `/stories/[slug]` | A story about one business, ending on its card (MEH-3994); only published stories are built |
 | `/contact` | Contact form |
 | `/accessibility` | Accessibility statement (IS 5568) |
 | `/privacy` | Privacy policy |
@@ -239,7 +242,7 @@ left in v1" vs "what's planned for v2".
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | Experiences moderation: Claude Haiku pre-check + admin approval gate | `backend/app/services/experience_moderation.py`, `backend/app/routers/admin_experiences.py` |
-| ✅ | v1 | Approved-business edit check (MEH-3261): changed description / tagline / owner story and product name / description / ingredients / storage («אחסון ותוקף», MEH-3444) / cereal and nut detail (MEH-3442) go through the AI check (REJECTED → 422, nothing saved; fail-open saves); one admin ping per content save, marked when FLAGGED | `backend/app/services/approved_edit_moderation.py`, `backend/app/routers/producer_me.py` |
+| ✅ | v1 | Approved-business edit check (MEH-3261): changed description / tagline / owner story and product name / description / ingredients / storage («אחסון ותוקף», MEH-3444) / cereal and nut detail (MEH-3442) go through the AI check (REJECTED → 422, nothing saved; fail-open saves); an admin email only when the AI FLAGGED the text (MEH-3995) | `backend/app/services/approved_edit_moderation.py`, `backend/app/routers/producer_me.py` |
 | ✅ | v1 | `/admin/experiences` queue with tabs, approve / request-changes / reject + feedback modal | `frontend/app/admin/experiences/page.js` |
 | ✅ | v1 | Address autocomplete via Nominatim (street + house number) | `frontend/components/AddressSearch.jsx` |
 

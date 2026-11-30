@@ -57,8 +57,14 @@ from app.schemas.product_order_offer import (
 )
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_variants  # MEH-3617
+from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.order_access import OrderAccess, require_order_access
-from app.services.product_order_menu import offered_slots, takes_orders, windows
+from app.services.product_order_menu import (
+    menu_product_clause,
+    offered_slots,
+    takes_orders,
+    windows,
+)
 from app.utils.clock import israel_today, utc_now
 from app.utils.money import agorot_from_shekels as _agorot
 
@@ -91,7 +97,7 @@ def get_my_order_windows(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    return {"windows": windows(db, _own_producer_id(user))}
+    return _week(db, _own_producer_id(user))
 
 
 @me_router.put(
@@ -109,6 +115,14 @@ def put_my_order_windows(
     """Replace the business's whole week. The list is capped by the schema,
     so the table cannot grow past 28 rows a business (MEH-3022)."""
     producer_id = _own_producer_id(user)
+    replace_week(db, producer_id, body)
+    db.commit()
+    return _week(db, producer_id)
+
+
+def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
+    """Swap the business's whole week for `body`, without committing. Shared
+    with the admin's on-behalf route (MEH-4022), so both write it one way."""
     # Two saves at once would each delete and then insert, leaving both weeks
     # (up to 56 rows, past the cap). The row lock makes the second one wait.
     db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().one()
@@ -117,8 +131,14 @@ def put_my_order_windows(
     ).delete(synchronize_session=False)
     for window in body.windows:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
-    db.commit()
-    return {"windows": windows(db, producer_id)}
+
+
+def _week(db: Session, producer_id: Any) -> dict[str, Any]:
+    producer = db.query(Producer).filter(Producer.id == producer_id).one()
+    return {
+        "windows": windows(db, producer_id),
+        "delivery_priced": delivery.can_price_some_city(db, producer),
+    }
 
 
 @me_router.get(
@@ -243,14 +263,12 @@ def _menu_product(product: Product) -> dict[str, Any]:
 def _menu_products(
     db: Session, producer_id: Any, alcohol_licensed: bool
 ) -> list[Product]:
+    # MEH-4000 follow-up: the one definition of "on the menu", shared with
+    # takes_site_orders (draft MEH-2312, orderable, priced, alcohol licence).
     query = db.query(Product).filter(
         Product.producer_id == producer_id,
-        Product.is_draft.is_(False),  # MEH-2312: an unapproved draft is not public
-        Product.is_orderable.is_(True),
-        Product.price_min.isnot(None),
+        menu_product_clause(alcohol_licensed),
     )
-    if not alcohol_licensed:
-        query = query.filter(Product.contains_alcohol.is_(False))
     return query.order_by(Product.position.asc().nullslast(), Product.name).all()
 
 

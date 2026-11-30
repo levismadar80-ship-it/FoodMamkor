@@ -6,7 +6,7 @@ import { Crosshair, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
-import { roundCoord, setUserLocation } from "@/lib/user-location";
+import { canLocate, locateCity } from "@/lib/locate-city";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -120,50 +120,21 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
     document.getElementById("location-modal-city")?.focus();
   };
 
-  const handleGeo = () => {
-    if (!navigator.geolocation) return;
+  // MEH-4017: the location → city flow lives in lib/locate-city.js, shared
+  // with the delivery checker. It keeps the GPS fix before the reverse
+  // geocode (MEH-1192 R1) and sends Nominatim the rounded point (MEH-3219).
+  const handleGeo = async () => {
+    if (!canLocate()) return;
     setGeoError("");
     setGeoLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        // MEH-1192 (R1): persist the GPS fix so /map "מרחק" sort + card distance
-        // labels unlock — BEFORE the Nominatim reverse-geocode below (which only
-        // resolves a city name for the filter), so persistence never depends on
-        // Nominatim succeeding. Third and last geolocate flow after MEH-1230.
-        setUserLocation(pos.coords.latitude, pos.coords.longitude);
-        // MEH-3219 (B17): OpenStreetMap gets the rounded point, never the raw fix.
-        const lat = roundCoord(pos.coords.latitude);
-        const lng = roundCoord(pos.coords.longitude);
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=he`,
-          );
-          const data = await res.json();
-          const city =
-            data.address?.city ||
-            data.address?.town ||
-            data.address?.village ||
-            data.address?.hamlet ||
-            "";
-          // No city resolved → never commit the literal fallback string (it
-          // matches zero businesses). Ask the user to pick a city manually.
-          if (city) {
-            setGeoLoading(false);
-            handleCityPick(city);
-          } else {
-            showGeoError(t("geo_failure"));
-          }
-        } catch {
-          showGeoError(t("geo_failure"));
-        }
-      },
-      (err) => {
-        // PERMISSION_DENIED (code 1) → stay in the modal, distinct message,
-        // focus the city search. Mirrors MapClient.jsx:296. Technical failures
-        // (position unavailable / timeout, codes 2/3) → generic detect message.
-        showGeoError(err?.code === 1 ? t("geo_denied") : t("geo_failure"));
-      },
-    );
+    const found = await locateCity();
+    if ("city" in found) {
+      setGeoLoading(false);
+      handleCityPick(found.city);
+    } else {
+      // PERMISSION_DENIED → distinct message; anything else → generic.
+      showGeoError(found.error === "denied" ? t("geo_denied") : t("geo_failure"));
+    }
   };
 
   return (

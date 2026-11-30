@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-71 tables, 853 columns.
+71 tables, 856 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -37,7 +37,7 @@
 | `email_events` | 9 | users |
 | `email_outbox` | 13 | — |
 | `events` | 19 | producers |
-| `experiences` | 34 | users |
+| `experiences` | 35 | users |
 | `favorite_alerts` | 13 | producers, users |
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
@@ -67,7 +67,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 124 | products, users |
+| `producers` | 125 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 11 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -76,7 +76,7 @@
 | `product_orders` | 31 | producers, product_order_repeats, users |
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
-| `registrations` | 16 | events, experiences |
+| `registrations` | 17 | events, experiences |
 | `reports` | 8 | producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
 | `rescue_offers` | 15 | producer_locations |
@@ -433,6 +433,7 @@
 | `duration_minutes` | `INTEGER` | yes |  |  | business |
 | `is_recurring` | `BOOLEAN` | yes | app: `False` |  | business |
 | `recurring_schedule` | `TEXT` | yes |  |  | business |
+| `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `sessions` | `JSONB` | yes |  |  | business |
 | `course_meetings` | `JSONB` | yes |  |  | business |
 | `location_type` | `VARCHAR(20)` | yes | app: `'home'` |  | business |
@@ -1176,6 +1177,7 @@
 | `delivery_nationwide` | `BOOLEAN` | NOT NULL | app: `False` |  | business |
 | `delivery_cities` | `TEXT[]` | NOT NULL | app: `[]` |  | business |
 | `delivery_excluded_cities` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
+| `partner_stores` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `delivery_fee` | `INTEGER` | yes |  |  | business |
 | `free_delivery_above` | `INTEGER` | yes |  |  | business |
 | `avg_rating` | `FLOAT` | yes | app: `0` |  | business |
@@ -1223,8 +1225,9 @@
 - `delivery_excluded_requires_nationwide`: `delivery_nationwide OR delivery_excluded_cities = '{}'::text[]`
 - `delivery_nationwide_xor_cities`: `NOT (delivery_nationwide AND array_length(delivery_cities, 1) > 0)`
 - `producer_kind_values`: `kind IN ('producer', 'organizer')`
-- `producer_location_mode`: `has_physical_location OR offers_delivery`
+- `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`
 - `producer_nationwide_requires_delivery`: `NOT (delivery_nationwide AND NOT offers_delivery)`
+- `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
 
 **UNIQUE**
 
@@ -1505,6 +1508,7 @@
 | `cancelled_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
 | `waitlist_offered_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
 | `reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
+| `interest_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | registrations |
 | `party_size` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | registrations |
 | `attendance` | `VARCHAR(10)` | yes |  |  | registrations |
 | `session_date` | `DATE` | yes |  |  | registrations |
@@ -1517,7 +1521,7 @@
 - `ck_registrations_party_size`: `party_size BETWEEN 1 AND 10`
 - `ck_registrations_session_experience`: `session_date IS NULL OR experience_id IS NOT NULL`
 - `ck_registrations_session_time_needs_date`: `session_time IS NULL OR session_date IS NOT NULL`
-- `ck_registrations_status`: `status IN ('registered', 'cancelled', 'waitlisted')`
+- `ck_registrations_status`: `status IN ('registered', 'cancelled', 'waitlisted', 'interested')`
 
 **UNIQUE**
 

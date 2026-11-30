@@ -12,6 +12,9 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => `order_status.${key}` }));
+// MEH-4005: the account offer reads sign-in; null = no provider, as before.
+const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 
 import { notFound } from "next/navigation";
 import api from "@/lib/api";
@@ -58,7 +61,10 @@ const show = (o, onChange = () => {}) =>
     </NextIntlClientProvider>,
   );
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  auth.value = null;
+});
 
 describe("the link", () => {
   it("reads the token from #t= and ignores anything that cannot be one", () => {
@@ -76,11 +82,11 @@ describe("the link", () => {
 
 describe("one approved headline per status", () => {
   const cases = [
-    ["pending", "הבקשה נשלחה. המאפייה של רותי יאשרו בקרוב."],
+    ["pending", "הבקשה נשלחה. \u2068המאפייה של רותי\u2069 יאשרו בקרוב."],
     ["confirmed", "ההזמנה אושרה"],
     ["ready", "ההזמנה מוכנה לאיסוף"],
     ["declined", "בית העסק לא יכול למלא את ההזמנה הזאת."],
-    ["cancelled", "ההזמנה מהמאפייה של רותי בוטלה."],
+    ["cancelled", "ההזמנה מ\u2068המאפייה של רותי\u2069 בוטלה."],
     ["expired", "בית העסק לא ענה בזמן, ולכן הבקשה בוטלה. לא חויבתם."],
     ["handed", "נמסר. בתיאבון."],
   ];
@@ -128,7 +134,7 @@ describe("what each status shows", () => {
     const when = screen.getByTestId("order-when").textContent;
     expect(when.startsWith("איסוף ב")).toBe(true);
     expect(when).toContain("09:00");
-    expect(when.endsWith(" · הרצל 12, רחובות")).toBe(true);
+    expect(when.endsWith(" · \u2068הרצל 12, רחובות\u2069")).toBe(true);
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
     expect(screen.getByText("אומרים את הקוד בקופה")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
@@ -155,6 +161,18 @@ describe("what each status shows", () => {
     for (const status of ["declined", "cancelled", "expired", "handed", "no_show"]) {
       expect(statusView(order({ status })).cancel).toBeNull();
     }
+  });
+});
+
+describe("the account offer (MEH-4005)", () => {
+  it("a guest sees it on the order page; a signed-in buyer does not", () => {
+    auth.value = { loading: false, user: null };
+    const { unmount } = show(order());
+    expect(screen.getByTestId("order-account-offer")).toBeTruthy();
+    unmount();
+    auth.value = { loading: false, user: { id: 1 } };
+    show(order());
+    expect(screen.queryByTestId("order-account-offer")).toBeNull();
   });
 });
 

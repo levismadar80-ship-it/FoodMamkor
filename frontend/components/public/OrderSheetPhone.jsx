@@ -12,7 +12,8 @@
  * Related:  components/public/OrderSheet.jsx, lib/order-sheet.js::askPhoneCode,
  *           backend/app/routers/product_order_buyer.py::send_order_phone_code
  * History:  MEH-3216 stage 5c (creation); MEH-3658 a short label + a help line;
- *           MEH-3680 no code for the account's verified phone
+ *           MEH-3680 no code for the account's verified phone; MEH-4015 a
+ *           pasted number loses its hidden direction marks
  */
 
 import { useState } from "react";
@@ -24,7 +25,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { askPhoneCode } from "@/lib/order-sheet";
 import { usePreviewMode } from "@/lib/preview-mode";
-import { validateIsraeliPhone } from "@/lib/validators";
+import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
 
 /**
  * @param {{
@@ -69,7 +70,8 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
           dir="ltr"
           value={phone}
           onChange={(e) => {
-            onChange({ phone: e.target.value, code: "" });
+            // MEH-4015: a pasted number's hidden direction marks never reach the server.
+            onChange({ phone: stripDirectionMarks(e.target.value), code: "" });
             setSentTo(null);
           }}
           className="flex-1"

@@ -10,16 +10,21 @@ Related:  app/routers/product_order_offer.py (the menu),
           app/services/product_order_create.py (the order route)
 History:  MEH-3263 (creation: lifted out of routers/product_order_offer.py so
           the order route offers exactly the slots the menu shows); MEH-3216
-          gaps (the per-slot cap hides a full slot, manual or automatic)
+          gaps (the per-slot cap hides a full slot, manual or automatic);
+          MEH-3970 (no delivery slot when no city can be priced); MEH-4000
+          (attach_takes_site_orders_list: the listing's per-card answer);
+          MEH-4000 follow-up 29/11 (menu_product_clause: takes_site_orders
+          also needs one product the menu lists)
 """
 
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import func
+from sqlalchemy import ColumnElement, and_, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.models.catalog import Product
 from app.models.models import Producer
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
@@ -28,6 +33,7 @@ from app.models.product_orders import (
     ProductOrder,
 )
 from app.services import indexnow
+from app.services import product_order_delivery as delivery
 from app.services.product_order_slots import (
     ClosedDays,
     Slot,
@@ -83,21 +89,106 @@ def takes_orders(producer: Producer | None, row: ProducerOrderSettings | None) -
     )
 
 
-def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> None:
-    """Set `takes_site_orders` on a business page payload.
+def menu_product_clause(
+    alcohol_licensed: bool | ColumnElement[bool],
+) -> ColumnElement[bool]:
+    """The products the order menu lists: not a draft (MEH-2312), orderable,
+    priced, and no alcohol unless the business holds a licence.
 
-    The same answer as the menu route, so the page never offers «הוספה» on a
-    business whose menu would 404. With the site flag off (its default) no
-    query runs at all.
+    One definition for the menu (routers/product_order_offer._menu_products)
+    and for takes_site_orders, so «להזמנה» and the «הזמנה במהמקור» filter never
+    point at a menu with nothing to add. `alcohol_licensed` is a plain bool for
+    one business, or a column for the listing's correlated query.
+    """
+    if alcohol_licensed is True:
+        alcohol_ok: ColumnElement[bool] = true()
+    elif alcohol_licensed is False:
+        alcohol_ok = Product.contains_alcohol.is_(False)
+    else:
+        alcohol_ok = or_(alcohol_licensed, Product.contains_alcohol.is_(False))
+    return and_(
+        Product.is_draft.is_(False),
+        Product.is_orderable.is_(True),
+        Product.price_min.isnot(None),
+        alcohol_ok,
+    )
+
+
+def _with_menu_products(db: Session, rows: list[ProducerOrderSettings]) -> set[Any]:
+    """The producer ids among `rows` whose menu lists at least one product.
+    One query for the whole batch."""
+    if not rows:
+        return set()
+    clauses = [
+        and_(
+            Product.producer_id == row.producer_id,
+            menu_product_clause(bool(row.alcohol_licensed)),
+        )
+        for row in rows
+    ]
+    found = db.execute(
+        select(Product.producer_id).where(or_(*clauses)).distinct()
+    ).scalars()
+    return set(found)
+
+
+def takes_site_orders(db: Session, producer: Any) -> bool:
+    """Does this business lead with «להזמנה» and appear in «הזמנה במהמקור»?
+
+    takes_orders, plus one product on the menu (follow-up 29/11), so the page
+    never points at a menu with nothing to add. The one answer for a single
+    business: the page (attach_takes_site_orders) and the chat
+    (chat_business_context) call it; the listing's batch twin is
+    attach_takes_site_orders_list and its SQL twin producer_listing.
+    site_orders_condition. The menu route itself keeps takes_orders alone.
+    False with no query while the site flag is off (its default).
     """
     if not getattr(settings, "product_orders_enabled", False):
-        return
+        return False
     row = (
         db.query(ProducerOrderSettings)
         .filter(ProducerOrderSettings.producer_id == producer.id)
         .first()
     )
-    result.takes_site_orders = takes_orders(producer, row)
+    if row is None or not takes_orders(producer, row):
+        return False
+    return row.producer_id in _with_menu_products(db, [row])
+
+
+def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> None:
+    """Set `takes_site_orders` on a business page payload (takes_site_orders).
+    Left at its default while the site flag is off."""
+    if not getattr(settings, "product_orders_enabled", False):
+        return
+    result.takes_site_orders = takes_site_orders(db, producer)
+
+
+def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:
+    """MEH-4000: batch-set `takes_site_orders` on one page of the listing.
+
+    The same answer as the business page (takes_orders and one product on the
+    menu), two queries for the page, so a card and the «הזמנה במהמקור» filter
+    (producer_listing.site_orders_condition) agree about every business.
+    None while the site flag is off.
+    """
+    for p in producers:
+        p.takes_site_orders = False
+    if not producers or not getattr(settings, "product_orders_enabled", False):
+        return producers
+    ids = [p.id for p in producers]
+    rows = (
+        db.query(ProducerOrderSettings)
+        .filter(ProducerOrderSettings.producer_id.in_(ids))
+        .all()
+    )
+    by_producer = {row.producer_id: row for row in rows}
+    takers = [
+        by_producer[p.id] for p in producers if takes_orders(p, by_producer.get(p.id))
+    ]
+    with_menu = _with_menu_products(db, takers)
+    for p in producers:
+        p.takes_site_orders = p.id in with_menu
+    return producers
 
 
 def offered_slots(
@@ -123,6 +214,16 @@ def offered_slots(
         now_utc,
         closed_days(producer),
     )
+    has_delivery = any(slot.fulfilment == "delivery" for slot in slots)
+    if (
+        has_delivery
+        and not as_business
+        and not delivery.can_price_some_city(db, producer)
+    ):
+        # MEH-3970: a delivery no city can be priced for is not offered. The
+        # business proposing a time keeps them: an order made before she
+        # removed her fee still needs a delivery slot to move to.
+        slots = [slot for slot in slots if slot.fulfilment != "delivery"]
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:
         return slots

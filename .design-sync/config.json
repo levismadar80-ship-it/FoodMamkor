@@ -49,7 +49,6 @@
     "GuideArticle": "components/GuideArticle.jsx",
     "Header": "components/Header.jsx",
     "HeroSearch": "components/HeroSearch.jsx",
-    "HolidayBanner": "components/HolidayBanner.jsx",
     "HomepageMiniMapSkeleton": "components/HomepageMiniMapSkeleton.jsx",
     "ImageGallery": "components/ImageGallery.jsx",
     "ImageWithFallback": "components/ImageWithFallback.jsx",

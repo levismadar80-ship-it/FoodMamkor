@@ -21,7 +21,7 @@ vi.mock("@/lib/api", () => ({
 const CANDIDATES = [
   { place_id: "ChIJ_a", display_name: "מאפיית הכפר", formatted_address: "בנימינה", user_rating_count: 57 },
   { place_id: "ChIJ_b", display_name: "מאפיית הכפר 2", formatted_address: null, user_rating_count: 4 },
-  { place_id: "ChIJ_c", display_name: "כפר אחר", formatted_address: "חדרה", user_rating_count: 20 },
+  { place_id: "ChIJ_c", display_name: "כפר אחר", formatted_address: "חדרה", user_rating_count: 10 },
 ];
 
 function mockSearch(candidates) {
@@ -115,13 +115,13 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     expect(screen.getByText("57 ביקורות")).toBeInTheDocument();
   });
 
-  it("search with many results flags the ones under 20 reviews only", async () => {
+  it("search with many results flags the ones under 10 reviews only", async () => {
     mockSearch(CANDIDATES);
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
     fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
     await screen.findByText("כפר אחר");
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.getAllByText("פחות מ-20 ביקורות — השורה לא תוצג")).toHaveLength(1);
+    expect(screen.getAllByText("פחות מ-10 ביקורות — השורה לא תוצג")).toHaveLength(1);
   });
 
   it("search error says try again", async () => {

@@ -20,6 +20,8 @@
  *           · MEH-3746 (the link to the order preview beside the title)
  *           · MEH-3752 («ספרו לנו איך אתם מקבלים הזמנות»: one draft for the
  *           three setup cards, each saved with its own button)
+ *           · MEH-4011 («איך מזמינים אצלכם?» above the setup cards; before
+ *           setup, the answer her category suggests fills them)
  *           · MEH-3526 (order staff: the orders board alone; the settings,
  *           windows, products and customers routes are the owner's)
  */
@@ -27,7 +29,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Eye } from "@phosphor-icons/react";
+import { Eye, Question } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import FormFillBox from "@/components/FormFillBox";
@@ -36,15 +38,19 @@ import { SkeletonList } from "@/components/Skeleton";
 import OrderSetupChecklist from "@/components/dashboard/orders/OrderSetupChecklist";
 import OrderProductsCard from "@/components/dashboard/orders/OrderProductsCard";
 import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
+import OrderStyleQuestion from "@/components/dashboard/orders/OrderStyleQuestion";
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import api from "@/lib/api";
+import useOrdersLive from "@/lib/use-orders-live";
 import { useAuth } from "@/lib/auth-context";
 import { Link } from "@/i18n/navigation";
+import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
+import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -57,7 +63,7 @@ async function loadStaff() {
 async function loadAll() {
   const settings = await loadSettings();
   if (settings === null) return { settings: null };
-  const [windows, orders, me] = await Promise.all([
+  const [{ windows, deliveryPriced }, orders, me] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
@@ -65,11 +71,14 @@ async function loadAll() {
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».
   const business = me ? { name: me.name, slug: me.slug, id: me.id } : null;
-  return { settings, windows, orders, orderWindow: me?.order_window ?? null, setUp, business };
+  // MEH-4011: before setup, the answer her category suggests fills the cards.
+  const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
+  return { settings, windows, deliveryPriced, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested };
 }
 
 export default function OrdersPage() {
   const t = useTranslations("dashboard.producer.orders");
+  const tGuide = useTranslations("join");
   // MEH-3526: the layout already sends staff here and nowhere else.
   const { user } = useAuth();
   const staffOf = user?.role !== "producer" ? user?.staff_of ?? null : null;
@@ -90,6 +99,8 @@ export default function OrdersPage() {
   const noProducts = useCallback(() => setProducts({ orderable: 0, total: 0 }), []);
   // MEH-3752: the last order-setup draft; each card fills from it and opens.
   const [draft, setDraft] = useState(/** @type {Record<string, unknown> | null} */ (null));
+  // MEH-4011: her answer to «איך מזמינים אצלכם?» (a new object per tap).
+  const [style, setStyle] = useState(/** @type {any} */ (null));
 
   useEffect(() => {
     let live = true;
@@ -105,12 +116,23 @@ export default function OrdersPage() {
     setAttempt((n) => n + 1);
   };
 
+  // MEH-3964: an open tab picks up a new order; the layout's badge and
+  // «(N) » title prefix follow through ORDERS_CHANGED_EVENT, as replace() does.
+  const fresh = useCallback((/** @type {any[]} */ orders) => {
+    setData((/** @type {any} */ old) => (old ? { ...old, orders } : old));
+    window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
+  }, []);
+  useOrdersLive(data?.orders ?? null, fresh);
+
   if (data && data.settings === null) notFound();
   // Until ordering is set up the settings are the first thing to do, so they
   // start open; after, closed (isSetUp). Decided at load only (loadAll), so
   // saving never snaps a card shut under her hand.
   const setUp = Boolean(data?.setUp);
-  const folded = setUp && !draft;
+  // MEH-4011: only her tap fills the cards; the category suggestion is a
+  // «מומלץ» mark and nothing else (auto-confirm never turns on from a guess).
+  const shownStyle = style;
+  const folded = setUp && !draft && !style;
   const replace = (/** @type {any} */ updated) => {
     window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
     return setData((/** @type {any} */ old) => ({
@@ -119,19 +141,41 @@ export default function OrdersPage() {
     }));
   };
 
+  // MEH-3752: beside the one-time setup it fills, not above the daily
+  // orders. A draft opens the setup cards.
+  const setupCards = data?.settings && (
+    <>
+      <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
+      <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
+      <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+    </>
+  );
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-headline-md text-xl font-black text-text">{t("title")}</h1>
+        {!staffOf && <div className="flex flex-wrap items-center gap-2">
         {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
-        {!staffOf && <Link
+        <Link
           href="/producer/dashboard/orders/preview"
           data-testid="orders-preview-link"
           className="inline-flex items-center gap-1.5 min-h-touch px-3 rounded-full text-sm font-medium bg-transparent hover:bg-primary/5 text-action-primary border border-action-primary transition-colors focus-ring"
         >
           <Eye size={16} aria-hidden="true" />
           {t("preview_link")}
-        </Link>}
+        </Link>
+        {/* MEH-3981: how ordering works, in plain words (/join/orders). */}
+        <Link
+          href={ORDERS_GUIDE_PATH}
+          data-testid="orders-guide-link"
+          className="inline-flex items-center gap-1.5 min-h-touch px-3 rounded-full text-sm font-medium bg-transparent hover:bg-primary/5 text-action-primary border border-action-primary transition-colors focus-ring"
+        >
+          <Question size={16} aria-hidden="true" />
+          {tGuide("guide_link")}
+        </Link>
+        </div>}
       </div>
       {staffOf && <p data-testid="orders-staff-note" className="text-sm text-fg-muted">{t("staff_note", { name: staffOf.name })}</p>}
       {failed && (
@@ -160,13 +204,13 @@ export default function OrdersPage() {
           {/* MEH-3931: «מה יש השבוע», once ordering is set up; a link to an
               off ordering would open a page that takes no orders. */}
           {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
+          {/* MEH-4009: until ordering is set up, the setup (the hand-over
+              windows block switching it on) comes before the customers list,
+              which is empty until then. */}
+          {!setUp && setupCards}
           {/* MEH-3561: who ordered and who came back, with a CSV download. */}
           <OrderCustomersCard />
-          {/* MEH-3752: beside the one-time setup it fills, not above the
-              daily orders. A draft opens the setup cards. */}
-          <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
-          <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} />
-          <OrderWindowsCard windows={data.windows} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} />
+          {setUp && setupCards}
         </>
       )}
     </div>

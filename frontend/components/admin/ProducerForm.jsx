@@ -30,11 +30,13 @@ import {
   hasLicenseFormatWarning,
   requiresProducerLicense,
 } from "@/lib/license-required-categories";
+import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import AdminDuplicateMatches, { duplicateMatchesOf } from "@/components/admin/AdminDuplicateMatches";
 import Checkbox from "@/components/ui/Checkbox";
+import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import { placeChecks, togglePlace } from "@/lib/fulfillment-tags";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
@@ -43,9 +45,9 @@ import { placeChecks, togglePlace } from "@/lib/fulfillment-tags";
 const MAX_CATEGORIES = 5;
 
 // MEH-1506: candidates under this review count are shown with a note that the
-// public rating line won't render for them (mirrors backend MIN_REVIEWS=20).
+// public rating line won't render for them (mirrors backend MIN_REVIEWS=10).
 // Still selectable — the admin decides.
-const GOOGLE_MIN_REVIEWS = 20;
+const GOOGLE_MIN_REVIEWS = 10;
 
 /**
  * MEH-530: license-number input with the same required/optional branching
@@ -234,6 +236,8 @@ const EMPTY = {
   delivery_cities: [],
   // MEH-1255: nationwide exclusion list ("לכל הארץ חוץ מ:").
   delivery_excluded_cities: [],
+  // MEH-3977: create only — on the edit page DeliveryCard owns it.
+  partner_stores: [],
   // MEH-291 — unified 4-state availability. Backend dual-writes to legacy
   // availability_status during the 7-day overlap; Phase 4 drops the legacy.
   availability_state: "accepting_orders",
@@ -636,6 +640,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       // MEH-903 A: delivery_area_cities → delivery_areas table (single SoT);
       // the legacy delivery_cities column is intentionally omitted.
       delivery_area_cities: form.delivery_cities,
+      ...(producerId ? {} : { partner_stores: form.partner_stores }), // MEH-3977: create only
       // MEH-1255: exclusion list only meaningful in nationwide mode; the
       // toggle already clears it otherwise, and the backend guard enforces it.
       delivery_excluded_cities: form.delivery_nationwide
@@ -814,7 +819,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           />
           {/* MEH-1490: admin-only Google Place ID mapping. The public trust
               line shows only when this is set AND the live Google profile has
-              ≥20 reviews. place_id only — never a Maps URL (validated server-side).
+              ≥10 reviews. place_id only — never a Maps URL (validated server-side).
               MEH-1506: "חפשי בגוגל" runs Places Text Search (name+city) and the
               admin PICKS a candidate to fill this field — no auto-select. */}
           <div className="md:col-span-2 space-y-2">
@@ -1089,6 +1094,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="unknown">{tDiet("opt_unknown")}</option>
             </select>
           </Field>
+          {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
+          <DietaryScopeNotes
+            axis="vegan"
+            scope={form.vegan_scope}
+            categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
+          />
           <Field label={tDiet("q_vegetarian")}>
             <select
               value={form.vegetarian_scope}
@@ -1100,6 +1111,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="unknown">{tDiet("opt_unknown")}</option>
             </select>
           </Field>
+          {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
+          <DietaryScopeNotes
+            axis="vegetarian"
+            scope={form.vegetarian_scope}
+            categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
+          />
           <Field label={tDiet("q_gluten")}>
             <select
               value={form.gluten_free_facility}
@@ -1111,6 +1128,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="unknown">{tDiet("opt_unknown")}</option>
             </select>
           </Field>
+          <DietaryScopeNotes
+            axis="gluten"
+            scope={form.gluten_free_facility}
+            categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
+            text={`${form.short_description ?? ""} ${form.description ?? ""}`}
+          />
         </div>
 
         {/* MEH-530: producer-license field — required when any selected
@@ -1172,9 +1195,6 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           >
             {t("producers.form.fields.offers_delivery")}
           </Checkbox>
-          {!form.has_physical_location && !form.offers_delivery && (
-            <p className="text-xs text-danger-600">{t("producers.form.fields.type_validation")}</p>
-          )}
           {form.offers_delivery && (
             <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
               <Checkbox
@@ -1197,8 +1217,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                     onChange={(cities) => update("delivery_cities", cities)}
                     showRegionChips
                   />
+                  {/* MEH-3972: no cities is a valid state («משלוחים בתיאום מראש»),
+                      not an error — an Instagram-only business says «יש משלוח»
+                      without saying where. */}
                   {form.delivery_cities.length === 0 && (
-                    <p className="text-xs text-danger-600 mt-1">{t("producers.form.fields.delivery_cities_required")}</p>
+                    <p className="text-xs text-muted mt-1">{tDelivery("delivery_cities_optional_hint")}</p>
                   )}
                 </div>
               )}
@@ -1215,6 +1238,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 </div>
               )}
             </div>
+          )}
+          {/* MEH-3977: same control as the owner's DeliveryCard. */}
+          <PartnerStoresField
+            value={form.partner_stores}
+            onChange={(stores) => update("partner_stores", stores)}
+            testId="admin-partner-stores"
+          />
+          {!form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && (
+            <p className="text-xs text-danger-600">{t("producers.form.fields.type_validation")}</p>
           )}
         </div>
       </Section>
@@ -1417,8 +1449,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             // MEH-3915: a save mid-upload wrote the gallery without the photos
             // still on their way and left the page.
             gallery.busy ||
-            (!producerId && !form.has_physical_location && !form.offers_delivery) ||
-            (!producerId && form.offers_delivery && !form.delivery_nationwide && form.delivery_cities.length === 0)
+            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0)
           }
           variant="primary" size="lg"
         >

@@ -159,6 +159,7 @@ events.registration_url	business	an event a business publishes
 events.title	business	an event a business publishes
 experiences.address	business	an experience or workshop a host publishes
 experiences.admin_feedback	business	an experience or workshop a host publishes
+experiences.by_arrangement	business	an experience or workshop a host publishes
 experiences.category	business	an experience or workshop a host publishes
 experiences.city	business	an experience or workshop a host publishes
 experiences.created_at	business	an experience or workshop a host publishes
@@ -500,6 +501,7 @@ producers.delivery_cities	business	a business page
 producers.delivery_days_max	business	a business page
 producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
+producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
 producers.delivery_fee	business	a business page
 producers.delivery_min_order	business	a business page
 producers.delivery_nationwide	business	a business page
@@ -715,6 +717,7 @@ registrations.email	registrations	a sign-up for an event or workshop
 registrations.event_id	registrations	a sign-up for an event or workshop
 registrations.experience_id	registrations	a sign-up for an event or workshop
 registrations.id	registrations	a sign-up for an event or workshop
+registrations.interest_notified_at	registrations	a sign-up for an event or workshop
 registrations.name	registrations	a sign-up for an event or workshop
 registrations.party_size	registrations	a sign-up for an event or workshop
 registrations.phone	registrations	a sign-up for an event or workshop

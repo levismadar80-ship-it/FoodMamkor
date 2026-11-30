@@ -46,6 +46,7 @@ This page links to those and does not repeat their numbers.
 | Browser | OpenStreetMap | map tiles (needs a Referer) | grey map |
 | Browser | Google Identity / Apple | sign-in tokens | password login still works |
 | Browser | Google Places or Nominatim | address autocomplete (`lib/places.js`) | falls back to settlement only |
+| Browser | Nominatim (reverse) | the city of the device location, rounded point only (`lib/locate-city.js`: the home city picker and «המיקום שלי» in the delivery checker) | the visitor types the city |
 | Browser | PostHog, Clarity, Sentry | analytics and errors, after consent | nothing visible |
 | Backend | Postgres | everything; the app may log in as `app_runtime` (rows only) while the boot migration step uses the schema owner (`MIGRATION_DATABASE_URL`, MEH-3307, DEPLOYMENT.md §1.3) | 5xx |
 | Backend | Anthropic | moderation of reviews, recipes, workshops, owner replies; chat (with one business's public page facts, named in the question or the page it was opened from, MEH-3481 / MEH-3489; MEH-3510 adds its public events, workshops, open group buys and reviews); reading an uploaded menu into product rows (MEH-3430); suggesting product groups from product names (MEH-3478); suggesting a product description (MEH-3479) or a reply to a review (MEH-3480); drafting the page fields from the owner's text (MEH-3483) | **fails open**: content publishes unchecked, chat answers offline; a menu read, a group suggestion, a description / reply suggestion or a page draft answers 503 and the owner does it by hand |
@@ -110,6 +111,9 @@ inventory.
    requests that hold a connection (an external call inside a route) exhaust
    it; the DB bulkhead middleware sheds load with a 503 before the process
    deadlocks. A new external call inside a route closes its DB session first.
+   An open «הזמנות» tab adds one light read a minute while it is visible
+   (MEH-3964, `frontend/lib/use-orders-live.js`), and a full board reload only
+   when the pending set changed.
    The public chat reads one business before its model calls and rolls the
    session back right after (MEH-3481), so a chat holds no connection while
    Claude answers.
