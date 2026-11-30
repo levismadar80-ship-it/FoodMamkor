@@ -19,7 +19,6 @@ duplicate	17	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
 duplicate	2	2–3 תמונות של העסק או המוצרים
-duplicate	2	5 העקרונות
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
@@ -51,7 +50,6 @@ duplicate	2	בבדיקה…
 duplicate	2	בדוק
 duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בחיפוש…
-duplicate	2	בחירה
 duplicate	2	בחירת מוצר
 duplicate	2	ביטול שינויים
 duplicate	2	ביצים

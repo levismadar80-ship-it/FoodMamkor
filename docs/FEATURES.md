@@ -137,6 +137,7 @@ left in v1" vs "what's planned for v2".
 | `/about/for-businesses/guides/business-story` | Guide: writing your story |
 | `/about/for-businesses/guides/customer-messages` | Guide: answering customer messages |
 | `/about/for-businesses/guides/product-photography` | Guide: product photos |
+| `/about/for-businesses/guides/asking-for-reviews` | Guide: asking customers for reviews |
 | `/stories/[slug]` | A story about one business, ending on its card (MEH-3994); only published stories are built |
 | `/contact` | Contact form |
 | `/accessibility` | Accessibility statement (IS 5568) |
