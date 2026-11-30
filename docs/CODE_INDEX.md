@@ -490,6 +490,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `guide-metadata.js` | MEH-3590: one generateMetadata for the three business guides — they were three copies, and the share image had to be added to each by hand. |
 | `hebrew-holidays.js` | Computes the Israeli dates of the food holidays from the Hebrew calendar, for any year, so nobody has to type next year's table (MEH-3017). … |
 | `highlight-match.js` | highlightMatch(text, query) — MEH-99 Enhancement 3. |
+| `holiday-shelf-rows.js` | The businesses on the homepage holiday shelf (MEH-4051): first the holiday's own category (chanuka → שמנים), then, to fill up to the shelf's max, businesses … |
 | `holidays.js` | MEH-55: Israel food holiday calendar. Holidays include advance window (7 days before) and active period. … |
 | `home-categories.js` | Category card data for the homepage category grid. Pure module (no React imports) so it can be consumed by both the HomeCategoryGrid component … |
 | `hours-serialize.js` | The inverse of lib/hours.parseHours — turn the structured 7-day opening-hours editor model into the canonical backend string ("Sun-Thu 09:00-18:00, Fri … |

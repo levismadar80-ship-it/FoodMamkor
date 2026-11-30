@@ -1,0 +1,139 @@
+// @ts-check
+/**
+ * Module:   holiday-shelf-rows
+ * Purpose:  The businesses on the homepage holiday shelf (MEH-4051): first
+ *           the holiday's own category (chanuka → שמנים), then, to fill up to
+ *           the shelf's max, businesses whose own text names the holiday's
+ *           phrase word for word (Sapir 30/11: «סנדרה גם מוכרת שמן זית»).
+ * Touches:  GET /categories, GET /producers?category=<id>, GET /producers?q=.
+ * Does NOT: decide whether the shelf shows (the rule of 3 is the component's,
+ *           app/[locale]/home/HomeHolidayShelf.jsx), or pick the holiday
+ *           (lib/holidays.js).
+ * Related:  lib/home-categories.js (ids resolve by slug at runtime) ·
+ *           backend/app/services/producer_listing.py `_token_search_filter`
+ *           (?q= is an AND of single words, not a phrase).
+ * History:  MEH-4051 (creation).
+ */
+import api from "@/lib/api";
+import { ProducersFeedSchema } from "@/lib/schemas";
+
+/**
+ * How many free-text results to read before the phrase check. The free text
+ * rarely finds more than a handful, and the phrase check keeps only some.
+ */
+const TEXT_CANDIDATES = 20;
+
+/**
+ * The fields a card's list payload carries that a business writes itself.
+ * Products are not in the list payload; `top_product_name` is.
+ */
+const PHRASE_FIELDS = /** @type {const} */ (["name", "short_description", "description", "top_product_name"]);
+
+/**
+ * Words that, just before the phrase, say the business does NOT sell it
+ * («בלי שמן זית», «ללא שמן זית»). Search engines read negation as a filter,
+ * not as a match (Amazon Science, "Improving the relevance of product search
+ * for queries with negations"); here it is the business text that negates.
+ */
+const NEGATIONS = new Set(["בלי", "ללא", "לא", "אין", "נטול", "נטולי", "נטולת"]);
+/** How many words before the phrase a negation still reaches («בלי סוכר ושמן זית»). */
+const NEGATION_REACH = 3;
+
+/**
+ * One occurrence of the phrase counts when it is not used as an ingredient
+ * («אפוי בשמן זית» — the ב prefix) and no negation sits just before it.
+ * @param {string} text @param {number} at index of the phrase in `text`
+ */
+function occurrenceSells(text, at) {
+  const before = text.slice(0, at);
+  if (/ב$/.test(before)) return false;
+  const words = before.split(/[\s,.;:()־-]+/).filter(Boolean).slice(-NEGATION_REACH);
+  return !words.some((w) => NEGATIONS.has(w.replace(/^ו/, "")));
+}
+
+/**
+ * True when one of the business's own fields holds the phrase as written, in a
+ * way that says it sells it. ?q= matches each word on its own, anywhere:
+ * «בלי סוכר, שמן ושמרים» plus a loaf «עם זיתים» put a bakery under «שמן זית»
+ * (prod, 29/11).
+ * @param {Record<string, any>} producer @param {string} phrase
+ */
+function namesPhrase(producer, phrase) {
+  return PHRASE_FIELDS.some((f) => {
+    const text = producer?.[f];
+    if (typeof text !== "string") return false;
+    for (let at = text.indexOf(phrase); at !== -1; at = text.indexOf(phrase, at + 1)) {
+      if (occurrenceSells(text, at)) return true;
+    }
+    return false;
+  });
+}
+
+/** @param {any} data */
+function parseFeed(data) {
+  const parsed = ProducersFeedSchema.safeParse(data);
+  return parsed.success ? parsed.data : [];
+}
+
+/** @param {string} slug @returns {Promise<number | null>} */
+async function categoryIdFor(slug) {
+  try {
+    const r = await api.get("/categories");
+    const id = (Array.isArray(r.data) ? r.data : []).find((c) => c?.slug === slug)?.id;
+    return id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {Record<string, any>} params
+ * @param {(row: any) => boolean} [keep] read on the RAW row: the parsed card
+ *   row drops `description` (lib/schemas.js ProducerSchema), which is where a
+ *   business most often names what it sells.
+ */
+async function fetchFeed(params, keep) {
+  const r = await api.get("/producers", { params });
+  const raw = Array.isArray(r.data) ? r.data : [];
+  return parseFeed(keep ? raw.filter(keep) : raw);
+}
+
+/**
+ * One half of the shelf failing leaves the other half on screen.
+ * @param {Record<string, any>} params @param {(row: any) => boolean} [keep]
+ */
+async function fetchFeedOrEmpty(params, keep) {
+  try {
+    return await fetchFeed(params, keep);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * @param {{ categorySlug?: string, searchParams?: { q?: string } }} holiday
+ * @param {number} max
+ * @returns {Promise<{ rows: any[], href: string | null }>}
+ */
+export async function loadHolidayShelfRows(holiday, max) {
+  const q = holiday?.searchParams?.q;
+  const slug = holiday?.categorySlug;
+  if (!slug) {
+    // A holiday with no category (pesach's «כשר לפסח») keeps its search.
+    if (!q) return { rows: [], href: null };
+    const rows = await fetchFeed({ q, limit: max });
+    return { rows: rows.slice(0, max), href: `/producers?q=${encodeURIComponent(q)}` };
+  }
+  const id = await categoryIdFor(slug);
+  const inCategory = id === null ? [] : await fetchFeedOrEmpty({ category: id, limit: max });
+  let rows = inCategory.slice(0, max);
+  if (rows.length < max && q) {
+    const seen = new Set(rows.map((p) => p.id));
+    const named = (await fetchFeedOrEmpty({ q, limit: TEXT_CANDIDATES }, (p) => namesPhrase(p, q))).filter(
+      (p) => !seen.has(p.id),
+    );
+    rows = [...rows, ...named].slice(0, max);
+  }
+  const href = id !== null ? `/producers?category=${id}` : q ? `/producers?q=${encodeURIComponent(q)}` : null;
+  return { rows, href };
+}

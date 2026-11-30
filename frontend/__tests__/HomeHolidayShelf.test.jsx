@@ -1,6 +1,7 @@
 // MEH-3993 — the homepage holiday shelf: around a holiday, 3–5 businesses for
 // the holiday's search, or nothing at all. Replaces the dismissable
 // HolidayBanner (MEH-3986's dismissal test lived in this file's place).
+// MEH-4051 — the shelf lists the holiday's DB category, not a free-text match.
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -56,30 +57,53 @@ vi.mock("@/lib/holidays", () => ({ getActiveHoliday: (...a) => getActiveHoliday(
 
 import HomeHolidayShelf, { HOLIDAY_SHELF_MAX } from "@/app/[locale]/home/HomeHolidayShelf";
 
-const SUKKOT = { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q: "פירות" } };
+const SUKKOT = { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q: "פירות" }, categorySlug: "fruit" };
 const FORCED = { sukkot: SUKKOT };
-const CHANUKA = { key: "chanuka", icon: "Flame", upcoming: true, searchParams: { q: "שמן זית" } };
-const producer = (i) =>
-  contractRow(FAV._zod.def.shape.producer, { id: uuidFor(`p${i}`), name: `בית בד ${i}`, city: "גליל", slug: `oil-${i}`, images: [] });
+const CHANUKA = { key: "chanuka", icon: "Flame", upcoming: true, searchParams: { q: "שמן זית" }, categorySlug: "oil" };
+// A holiday with no category (pesach's «כשר לפסח») keeps the free-text search.
+const PESACH = { key: "pesach", icon: "Sparkle", upcoming: false, searchParams: { q: "כשר לפסח" } };
+// Ids differ per environment, so the shelf resolves them by slug.
+const CATEGORIES = [{ id: 19, slug: "oil" }, { id: 7, slug: "fruit" }, { id: 4, slug: "bread" }];
+const producer = (i, extra = {}) =>
+  contractRow(FAV._zod.def.shape.producer, { id: uuidFor(`p${i}`), name: `בית בד ${i}`, city: "גליל", slug: `oil-${i}`, images: [], ...extra });
 const many = (n) => Array.from({ length: n }, (_, i) => producer(i + 1));
+// The free text's two kinds of hit, as measured on prod 30/11: a greengrocer
+// whose description names «שמן זית», and a bakery that has «שמן» and «זיתים»
+// only as separate words («בלי סוכר, שמן ושמרים» · «עם זיתים»).
+const NAMES_IT = producer(50, { name: "סנדרה", description: "טחינה וחלבה, שמן זית, נבטים ודבש" });
+const WORDS_APART = producer(51, { name: "מאפייה", description: "בלי סוכר, שמן ושמרים. אפשר להוסיף זיתים" });
 
-/** @param {{ rows?: any[], fail?: boolean, holiday?: any, mode?: any }} opts */
-async function mount({ rows = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }) } = {}) {
+/** @param {{ rows?: any, text?: any[], fail?: boolean, holiday?: any, mode?: any, categories?: any }} opts */
+async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }), categories = Promise.resolve({ data: CATEGORIES }) } = {}) {
   getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : holiday));
   apiGet.mockImplementation((url, opts) => {
     if (url === "/holiday-mode") return mode;
+    if (url === "/categories") return categories;
     if (url === "/producers") {
       if (fail) return Promise.reject(new Error("503"));
-      return Promise.resolve({ data: typeof rows === "function" ? rows(opts.params.q) : rows });
+      // `rows` answers the category (or a category-less holiday's search);
+      // `text` answers the free-text fill of a holiday that has a category.
+      const fill = opts.params.category == null && holiday?.categorySlug;
+      if (fill) return Promise.resolve({ data: text });
+      return Promise.resolve({ data: typeof rows === "function" ? rows(opts.params) : rows });
     }
     return Promise.resolve({ data: [] });
   });
   await act(async () => {
     render(<HomeHolidayShelf />);
   });
+  await settle();
+}
+// The shelf's load is a chain (categories → category → fill); let it finish.
+async function settle() {
+  for (let i = 0; i < 3; i += 1) {
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  }
 }
 const shelf = () => screen.queryByTestId("home-holiday-shelf");
 const producersCalls = () => apiGet.mock.calls.filter(([url]) => url === "/producers");
+const categoryCalls = () => producersCalls().filter(([, o]) => o.params.category != null);
+const textCalls = () => producersCalls().filter(([, o]) => o.params.q != null);
 
 beforeEach(() => {
   cleanup();
@@ -96,27 +120,106 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(screen.getByText("כתית מעולה, ישר מבית הבד.")).toBeTruthy();
     expect(shelf().querySelectorAll("li")).toHaveLength(3);
     const all = screen.getByRole("link", { name: /לכל השמנים/ });
-    expect(all.getAttribute("href")).toBe(`/producers?q=${encodeURIComponent("שמן זית")}`);
+    expect(all.getAttribute("href")).toBe("/producers?category=19");
   });
 
-  it("asks for the holiday's query with a limit of 5, and shows at most 5", async () => {
-    await mount({ rows: many(7) });
+  it("asks for the holiday's category (by its id here) with a limit of 5; a full category needs no free text; shows at most 5", async () => {
+    await mount({ rows: many(7), text: [NAMES_IT] });
     expect(producersCalls()).toHaveLength(1);
-    expect(producersCalls()[0][1]).toEqual({ params: { q: "שמן זית", limit: HOLIDAY_SHELF_MAX } });
+    expect(producersCalls()[0][1]).toEqual({ params: { category: 19, limit: HOLIDAY_SHELF_MAX } });
     expect(HOLIDAY_SHELF_MAX).toBe(5);
     expect(shelf().querySelectorAll("li")).toHaveLength(5);
   });
 
+  it("2 in the category + the free text → fills with the business that names «שמן זית», never the one with the words apart", async () => {
+    await mount({ rows: many(2), text: [WORDS_APART, NAMES_IT] });
+    expect(textCalls()[0][1]).toEqual({ params: { q: "שמן זית", limit: 20 } });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "סנדרה"]);
+    expect(screen.queryByText("מאפייה")).toBeNull();
+    expect(shelf().querySelector("a[href]").getAttribute("href")).toBe("/producers?category=19");
+  });
+
+  it("text that says it does NOT sell the phrase, or uses it as an ingredient, does not fill the shelf", async () => {
+    const said = (i, description) => producer(60 + i, { name: `עסק ${i}`, description });
+    await mount({
+      rows: many(2),
+      text: [
+        said(1, "לחם בלי שמן זית"),
+        said(2, "מאפים ללא סוכר ושמן זית"),
+        said(3, "פוקאצ'ה אפויה בשמן זית"),
+        said(4, "טחינה, ושמן זית מהגליל"),
+      ],
+    });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "עסק 4"]);
+  });
+
+  it("a business that negates the phrase once and sells it elsewhere still counts", async () => {
+    await mount({ rows: many(2), text: [producer(70, { name: "עסק", description: "עוגות בלי שמן זית. בחנות גם שמן זית כתית" })] });
+    expect(screen.getAllByTestId("card")).toHaveLength(3);
+  });
+
+  it("a business both in the category and in the free text appears once", async () => {
+    const both = producer(1, { description: "שמן זית מבית הבד" });
+    await mount({ rows: [both, producer(2)], text: [both, NAMES_IT] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "סנדרה"]);
+  });
+
+  it("the category alone is short and the free text names it nowhere → nothing on screen", async () => {
+    await mount({ rows: many(2), text: [WORDS_APART] });
+    expect(textCalls(), "control: the shelf did try to fill").toHaveLength(1);
+    expect(shelf()).toBeNull();
+  });
+
+  it("the holiday's category is missing from /categories → only businesses naming the phrase; the link searches it", async () => {
+    const named = [NAMES_IT, producer(52, { short_description: "שמן זית כתית" }), producer(53, { top_product_name: "שמן זית 750 מ״ל" })];
+    await mount({ rows: many(3), text: [...named, WORDS_APART], categories: Promise.resolve({ data: CATEGORIES.filter((c) => c.slug !== "oil") }) });
+    expect(categoryCalls()).toHaveLength(0);
+    expect(screen.getAllByTestId("card")).toHaveLength(3);
+    expect(screen.queryByText("מאפייה")).toBeNull();
+    expect(shelf().querySelector("a[href]").getAttribute("href")).toBe(`/producers?q=${encodeURIComponent("שמן זית")}`);
+  });
+
+  it("/categories fails → the free-text fill still runs; with 3 businesses naming the phrase the shelf shows", async () => {
+    await mount({ text: [NAMES_IT, producer(52, { name: "שמן זית מהגליל" }), producer(53, { description: "שמן זית" })], categories: Promise.reject(new Error("503")) });
+    expect(categoryCalls()).toHaveLength(0);
+    expect(screen.getAllByTestId("card")).toHaveLength(3);
+  });
+
+  it("the category request fails → the fill still counts", async () => {
+    await mount({ rows: () => { throw new Error("503"); }, text: [NAMES_IT] });
+    expect(textCalls(), "control: the fill ran").toHaveLength(1);
+    expect(shelf()).toBeNull();
+  });
+
+  it("a holiday with no category keeps its free-text search, and its link", async () => {
+    await mount({ rows: many(3), holiday: PESACH });
+    expect(producersCalls()[0][1]).toEqual({ params: { q: "כשר לפסח", limit: HOLIDAY_SHELF_MAX } });
+    expect(apiGet.mock.calls.filter(([url]) => url === "/categories")).toHaveLength(0);
+    expect(shelf().querySelector("a[href]").getAttribute("href")).toBe(`/producers?q=${encodeURIComponent("כשר לפסח")}`);
+  });
+
+  it("1 business → renders nothing", async () => {
+    await mount({ rows: many(1) });
+    expect(categoryCalls(), "control: the shelf did ask").toHaveLength(1);
+    expect(shelf()).toBeNull();
+  });
+
+  it("0 businesses → renders nothing", async () => {
+    await mount({ rows: [] });
+    expect(categoryCalls(), "control: the shelf did ask").toHaveLength(1);
+    expect(shelf()).toBeNull();
+  });
+
   it("2 businesses → renders nothing", async () => {
     await mount({ rows: many(2) });
-    expect(producersCalls(), "control: the shelf did ask").toHaveLength(1);
+    expect(categoryCalls(), "control: the shelf did ask").toHaveLength(1);
     expect(shelf()).toBeNull();
     expect(screen.queryByText("לקראת חנוכה")).toBeNull();
   });
 
-  it("the request fails → renders nothing", async () => {
+  it("the requests fail → renders nothing", async () => {
     await mount({ fail: true });
-    expect(producersCalls(), "control: the shelf did ask").toHaveLength(1);
+    expect(producersCalls(), "control: the shelf did ask, category and fill").toHaveLength(2);
     expect(shelf()).toBeNull();
   });
 
@@ -145,9 +248,12 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     apiGet.mockReset();
     await mount({ holiday: CHANUKA, mode, rows: () => many(3) });
     expect(screen.getByText("לקראת חנוכה"), "control: the date-based shelf rendered").toBeTruthy();
-    apiGet.mockImplementation((url) => (url === "/producers" ? pending : Promise.resolve({ data: [] })));
+    apiGet.mockImplementation((url) => {
+      if (url === "/producers") return pending;
+      return Promise.resolve({ data: url === "/categories" ? CATEGORIES : [] });
+    });
     await act(async () => { releaseMode({ data: { enabled: true, key: "sukkot" } }); });
-    expect(producersCalls().at(-1)[1].params.q, "control: the override's query was asked").toBe("פירות");
+    expect(producersCalls().at(-1)[1].params.category, "control: the override's category was asked").toBe(7);
     expect(shelf()).toBeNull();
   });
 
@@ -183,7 +289,8 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
     expect(observers[0].els).toEqual([sentinel]);
     expect(observers[0].opts.rootMargin).toBe("600px 0px");
     await act(async () => { observers[0].fire(); });
-    expect(producersCalls()).toHaveLength(1);
+    await settle();
+    expect(categoryCalls()).toHaveLength(1);
     expect(shelf()).not.toBeNull();
   });
 
