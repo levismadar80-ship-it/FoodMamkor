@@ -1,0 +1,140 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { SWRConfig } from "swr";
+
+// MEH-4050: ONE average at the top of the business page — the one backed by
+// more reviews (Sapir 30/11). Google has more → its chip, and our reviews keep
+// only their count as a link; we have more → our rating, no chip.
+vi.mock("next-intl", () => {
+  const fn = (key, vars) => (key.endsWith("review_count") ? `${key}:${vars?.count}` : key);
+  fn.rich = (key) => key;
+  return { useTranslations: () => fn, useLocale: () => "he" };
+});
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+}));
+const apiMock = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock("@/lib/api", () => ({ default: apiMock }));
+
+// Stub the child components + Phosphor icons ProducerHeader composes.
+vi.mock("@/components/BadgeRow", () => ({ default: () => <div data-testid="badge-row" /> }));
+vi.mock("@/components/CategoryTag", () => ({ default: () => <span data-testid="cat" /> }));
+vi.mock("@/components/KashrutBadgeStrip", () => ({ default: () => <div data-testid="kashrut" /> }));
+vi.mock("@/components/TrustBadge", () => ({ default: () => <div data-testid="trust" /> }));
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  // MEH-2592: the header now renders the category's registry glyph, which
+  // pulls the whole Phosphor family through lib/category-registry — keep the
+  // real module and override only the stubs this file always stubbed.
+  ...(await importOriginal()),
+  MapPin: () => <span />,
+  Heart: () => <span />,
+  Star: () => <span data-testid="star" />,
+  Truck: () => <span />,
+  StarOfDavid: () => <span />,
+  Bell: () => <span />,
+}));
+// MEH-1609: the header now reads auth + the favorites-cache to decide whether
+// to offer the alerts re-entry control. This suite is about the trust strip,
+// so it stays logged-out (control absent) — the control's own states are
+// covered in ProducerHeaderAlertsReentry.test.jsx.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
+vi.mock("@/lib/favorites-cache", () => ({
+  ensureFavoritesLoaded: () => Promise.resolve(),
+  isFavorited: () => false,
+  subscribeFavorites: () => () => {},
+}));
+vi.mock("@/components/AlertPrefsPanel", () => ({
+  default: () => <div data-testid="alert-prefs-panel" />,
+}));
+// MEH-1334: the quiet-actions row children are separately tested — stub them
+// so this suite stays focused on the header's own render logic.
+vi.mock("@/components/FavoriteButton", () => ({
+  default: () => <button data-testid="fav-quiet" />,
+}));
+vi.mock("@/components/ShareButton", () => ({
+  default: () => <button data-testid="share-quiet" />,
+}));
+
+import ProducerHeader from "@/app/[locale]/producer/[id]/components/ProducerHeader";
+
+const GOOGLE = {
+  status: 200,
+  data: { rating: 4.5, user_rating_count: 610, google_maps_uri: "https://maps.google.com/?cid=42" },
+};
+const base = {
+  id: "p1",
+  name: "פתפותים",
+  trust_tier: 1,
+  plan: "basic",
+  favorites_count: 0,
+  availability_state: "accepting_orders",
+  categories: [],
+  city: "עמיעד",
+};
+
+function renderHeader(producer) {
+  return render(
+    <SWRConfig value={{ provider: () => new Map() }}>
+      <ProducerHeader producer={producer} primaryCategory={null} hasImages />
+    </SWRConfig>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  apiMock.get.mockImplementation((path) =>
+    path.endsWith("/google-rating") ? Promise.resolve(GOOGLE) : Promise.resolve({ data: { reviews: [] } }),
+  );
+});
+
+const googleCalls = () => apiMock.get.mock.calls.filter(([p]) => p.endsWith("/google-rating"));
+
+describe("ProducerHeader Google chip (MEH-4050)", () => {
+  it("0 own reviews + mapped: the Google chip, no own rating fact", async () => {
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 0, avg_rating: null });
+    expect(await screen.findByTestId("google-rating-chip")).toBeTruthy();
+    expect(screen.queryByTestId("trust-strip-rating")).toBeNull();
+    expect(screen.queryByTestId("trust-strip-own-count")).toBeNull();
+  });
+
+  it("3 own vs 610 Google: Google chip carries the average, ours only its count", async () => {
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 3, avg_rating: 4.9 });
+    expect(await screen.findByTestId("google-rating-chip")).toBeTruthy();
+    expect(screen.queryByTestId("trust-strip-rating")).toBeNull();
+    const own = screen.getByTestId("trust-strip-own-count");
+    expect(own).toHaveAttribute("href", "#reviews");
+    expect(own.textContent).toBe("producer.detail.header.own_review_count:3");
+    // our 4.9 is not printed at the top — one average only
+    expect(screen.getByTestId("producer-header").textContent).not.toContain("4.9");
+  });
+
+  it("more own reviews than Google: our rating leads, no chip", async () => {
+    apiMock.get.mockImplementation((path) =>
+      path.endsWith("/google-rating")
+        ? Promise.resolve({ ...GOOGLE, data: { ...GOOGLE.data, user_rating_count: 12 } })
+        : Promise.resolve({ data: { reviews: [] } }),
+    );
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 40, avg_rating: 4.9 });
+    await waitFor(() => expect(googleCalls()).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByTestId("trust-strip-rating")).toBeTruthy();
+    expect(screen.queryByTestId("google-rating-chip")).toBeNull();
+  });
+
+  it("own reviews + Google ineligible (204): our rating stays, no chip", async () => {
+    apiMock.get.mockImplementation((path) =>
+      path.endsWith("/google-rating") ? Promise.resolve({ status: 204, data: "" }) : Promise.resolve({ data: { reviews: [] } }),
+    );
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 1, avg_rating: 5 });
+    await waitFor(() => expect(googleCalls()).toHaveLength(1));
+    expect(screen.getByTestId("trust-strip-rating")).toBeTruthy();
+    expect(screen.queryByTestId("google-rating-chip")).toBeNull();
+  });
+
+  it("not mapped: no Google request at all", async () => {
+    renderHeader({ ...base, google_place_id: null, reviews_count: 0, avg_rating: null });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(googleCalls()).toHaveLength(0);
+    expect(screen.queryByTestId("google-rating-chip")).toBeNull();
+  });
+});

@@ -848,8 +848,12 @@
       "breadcrumb_home": "בית",
       "back_to_map": "חזרה למפה",
       "google_rating": {
-        "summary": "ל{name} יש {count} ביקורות ב-Google Maps, בדירוג ממוצע {rating}.",
-        "cta": "לצפייה בהן ‹",
+        "chip_count": "{count} ביקורות ב-<google></google>",
+        "chip_label": "דירוג {rating} מתוך 5 ב-Google Maps, {count} ביקורות (נפתח בכרטיסייה חדשה)",
+        "card_label": "הדירוג ב-Google Maps",
+        "card_title": "הדירוג ב-<google></google>",
+        "card_count": "מתוך {count} ביקורות",
+        "card_cta": "לקריאה ב-<google></google> ‹",
         "link_label": "צפייה בביקורות ב-Google Maps (נפתח בכרטיסייה חדשה)"
       },
       "aria": {
@@ -941,6 +945,7 @@
       },
       "header": {
         "review_count": "{count, plural, =0 {אין ביקורות} one {ביקורת אחת} two {שתי ביקורות} other {# ביקורות}}",
+        "own_review_count": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {# ביקורות}} במהמקור",
         "review_excerpt_aria": "מעבר לכל הביקורות",
         "favorites_count": "{count, plural, one {אחת שמרה את העסק הזה} two {שניים שמרו את העסק הזה} other {# שמרו את העסק הזה}}",
         "behind": "מאחורי העסק: {name}",

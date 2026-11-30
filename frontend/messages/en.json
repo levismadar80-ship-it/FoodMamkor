@@ -848,8 +848,12 @@
       "breadcrumb_home": "Home",
       "back_to_map": "Back to map",
       "google_rating": {
-        "summary": "{name} has {count} reviews on Google Maps, averaging {rating}.",
-        "cta": "View them ‹",
+        "chip_count": "{count} reviews on <google></google>",
+        "chip_label": "Rated {rating} out of 5 on Google Maps, {count} reviews (opens in a new tab)",
+        "card_label": "Rating on Google Maps",
+        "card_title": "Rating on <google></google>",
+        "card_count": "from {count} reviews",
+        "card_cta": "Read on <google></google> ›",
         "link_label": "View the reviews on Google Maps (opens in a new tab)"
       },
       "aria": {
@@ -941,6 +945,7 @@
       },
       "header": {
         "review_count": "{count, plural, =0 {No reviews} one {1 review} other {# reviews}}",
+        "own_review_count": "{count, plural, one {1 review} other {# reviews}} on Mehamakor",
         "review_excerpt_aria": "Go to all reviews",
         "favorites_count": "{count, plural, one {1 saved this business} other {# saved this business}}",
         "behind": "Behind the business: {name}",
