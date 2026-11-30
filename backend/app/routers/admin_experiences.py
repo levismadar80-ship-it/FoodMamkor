@@ -23,6 +23,7 @@ from app.database import get_db
 from app.models import Experience, Producer, User
 from app.routers.experiences import _serialize_detail
 from app.services import indexnow  # MEH-2852
+from app.services import experience_interest as interest_svc  # MEH-4019
 from app.services.registrations import registered_counts
 from app.schemas.schemas import ExperienceDetailOut, ExperienceModerationAction
 from app.services.experience_notifications import (
@@ -90,6 +91,9 @@ def approve_experience(
     ex.status = "approved"  # type: ignore[assignment]
     ex.admin_feedback = None  # type: ignore[assignment]
     ex.rejection_reason = None  # type: ignore[assignment]
+    # MEH-4019: a date opened while it waited for approval reaches the
+    # interested visitors now that the page is up (once each).
+    interest_svc.notify_date_opened(db, ex)
     db.commit()
     db.refresh(ex)
     _ping_if_public(background_tasks, ex)  # MEH-2852: the page appeared
