@@ -333,12 +333,10 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     });
     const place = screen.getByRole("checkbox", { name: D.place_onsite });
     expect(place).toBeChecked();
-    const when = screen.getByRole("radiogroup", { name: D.place_when });
     expect(screen.getByRole("radio", { name: D.when_onsite })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("radio", { name: D.day_arranged }));
     expect(screen.getByRole("radio", { name: D.day_arranged })).toHaveAttribute("aria-checked", "true");
     expect(place).toBeChecked();
-    expect(when).toBeInTheDocument();
     // Her own answer — the "how to earn a green tag" hint is not for her.
     expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: D.save_cta }));

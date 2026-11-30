@@ -61,7 +61,7 @@ A field missing (2) or (3) where it applies is `missing-guidance` below.
 | kashrut certificate | `KashrutCard` | `upload_label` (format + size) | ✓ `filter_hint` — unlocks the כשר filter | — | ✓ `intro` | ok |
 | address | `LocationCard` | `heading` | ✓ `current_prefix` | — | ✓ `subtitle` — position on the map | ok |
 | `has_physical_location` | `DeliveryCard` | ✓ | ✓ `scope_helper` | — | ✓ `scope_helper` (MEH-1540) | ok |
-| `by_arrangement` | `DeliveryCard` | ✓ `place_arranged` | ✓ `subtitle` | — | ✓ `map_preview_label` — the «בתיאום מראש» tag shown live (MEH-2447) | ok |
+| `by_arrangement` | `DeliveryCard` | ✓ `place_when` + `day_arranged` (MEH-4006) | ✓ `subtitle` | — | ✓ `map_preview_label` — the «בתיאום מראש» tag shown live (MEH-2447) | ok |
 | `offers_delivery` | `DeliveryCard` | ✓ | ✓ `scope_helper` | — | ✓ | ok |
 | `delivery_nationwide` | `DeliveryCard` | ✓ | ✓ | — | ✓ | ok |
 | delivery cities | `DeliveryCard` | `delivery_cities_label` | ✓ `scope_helper` | — | ✓ | ok |

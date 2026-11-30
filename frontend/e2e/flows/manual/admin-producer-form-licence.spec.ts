@@ -398,7 +398,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
 
 test.describe("/admin/producers/new — «סוג העסק»", () => {
   // MT:MEH-213:1 — defaults: physical checked, delivery unchecked, save enabled.
-  test("defaults: «בשעות קבועות» checked, «משלוחים» unchecked, «צור עסק» enabled", async ({ page }) => {
+  test("defaults: «קנייה או איסוף במקום» ticked on «בשעות קבועות», «משלוחים» unchecked, «צור עסק» enabled", async ({ page }) => {
     await stubAdmin(page);
     await openNewProducer(page);
     // MEH-4006: «קנייה או איסוף במקום» (with «מתי» under it), «משלוחים»;
