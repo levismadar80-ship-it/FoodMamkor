@@ -3273,6 +3273,45 @@ export const SetAlcoholLicensedAdminProducersProducerIdOrderSettingsAlcoholPutRe
 
 
 /**
+ * What the admin panel reads before it writes. Read only, creates no row.
+ * @summary Get Orders On Behalf
+ */
+export const GetOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfGetResponse = /*#__PURE__*/ zod.object({
+  "enabled": /*#__PURE__*/ zod.boolean(),
+  "has_business_id_number": /*#__PURE__*/ zod.boolean(),
+  "open_products": /*#__PURE__*/ zod.int(),
+  "priced_products": /*#__PURE__*/ zod.int(),
+  "unpriced_products": /*#__PURE__*/ zod.int(),
+  "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "end_time": /*#__PURE__*/ zod.iso.time({}),
+  "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
+  "start_time": /*#__PURE__*/ zod.iso.time({}),
+  "weekday": /*#__PURE__*/ zod.int()
+}))
+}).check(/*#__PURE__*/ zod.describe('What the admin panel shows: the switch, whether a business number is\nsaved, the week, and how many products are priced / unpriced / open.'))
+
+
+/**
+ * Switch the business's site orders on or off for it, in one commit:
+ * a refusal (no business number) writes nothing at all.
+ * @summary Put Orders On Behalf
+ */
+export const PutOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfPutResponse = /*#__PURE__*/ zod.object({
+  "enabled": /*#__PURE__*/ zod.boolean(),
+  "has_business_id_number": /*#__PURE__*/ zod.boolean(),
+  "open_products": /*#__PURE__*/ zod.int(),
+  "priced_products": /*#__PURE__*/ zod.int(),
+  "unpriced_products": /*#__PURE__*/ zod.int(),
+  "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "end_time": /*#__PURE__*/ zod.iso.time({}),
+  "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
+  "start_time": /*#__PURE__*/ zod.iso.time({}),
+  "weekday": /*#__PURE__*/ zod.int()
+}))
+}).check(/*#__PURE__*/ zod.describe('What the admin panel shows: the switch, whether a business number is\nsaved, the week, and how many products are priced / unpriced / open.'))
+
+
+/**
  * Withdraw an invite that has not been accepted.
  *
  * Clears the PII too, not only the token. The address and the name belong to
