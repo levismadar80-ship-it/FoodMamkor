@@ -518,7 +518,8 @@ registrations (
   experience_id FK experiences ON DELETE CASCADE,-- (CHECK ck_registrations_one_item)
   name varchar(100), phone varchar(20), email varchar(200),  -- what the visitor typed; no account
   cancel_token varchar(64) UNIQUE,               -- the visitor's only credential (cancel link in her email)
-  status: registered|cancelled|waitlisted,     -- waitlisted: MEH-3314
+  status: registered|cancelled|waitlisted|interested, -- waitlisted: MEH-3314; interested: MEH-4019
+  interest_notified_at,                          -- MEH-4019: the one «נפתח מועד» email went out
   created_at, cancelled_at,
   reminder_sent_at,                              -- MEH-3312
   waitlist_offered_at,                           -- MEH-3314: the one offer email went out
@@ -530,7 +531,8 @@ registrations (
 
 Only items whose owner picked `registration_method = 'site_form'` take rows.
 PII is returned to the owner/admin only. Purged 30 days after the item's
-date (`retention_purge._purge_registrations`, the promise under the form).
+date (`retention_purge._purge_registrations`, the promise under the form);
+an `interested` row 180 days after it was left (MEH-4019, below).
 
 ### Billable events (ledger of bookings through the site — MEH-3179, migration `d5b8f2a6c341`; kept after the business is deleted — MEH-3208, migration `e6c9a3b7d452`)
 
@@ -670,6 +672,7 @@ experiences (
 
   event_date date NOT NULL, event_time time, duration_minutes int,
   is_recurring bool, recurring_schedule text,
+  by_arrangement bool NOT NULL DEFAULT false, -- MEH-4019: «בתיאום מראש»; event_date is then a placeholder (the save day), is_recurring true
   sessions jsonb NULL,               -- MEH-3440: [{date, time, participants_count}] a recurring workshop's dates; NULL/[] = one pool of places
   course_meetings jsonb NULL,        -- MEH-3898: [{date, time}] a course's meetings, ONE sign-up for all; event_date/event_time = the first; NULL = not a course
 
@@ -1292,6 +1295,33 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > first waitlisted visitor not yet offered, once, with the item link; the spot
 > is not held. Re-submitting the form with the same email promotes her row.
 > Service: `app/services/registration_waitlist.py`.
+>
+> **MEH-4019 — a workshop «בתיאום מראש» (2026-11-29, parent MEH-4018).**
+> Migration `d7e1a3c5b9f2` adds `experiences.by_arrangement` (BOOLEAN NOT NULL
+> DEFAULT false), `registrations.interest_notified_at` (TIMESTAMP NULL) and
+> `'interested'` to `ck_registrations_status`; expand-only, no backfill,
+> `EXPECTED_TABLES` unchanged. `POST /experiences` takes `by_arrangement` and
+> then needs no `event_date`: the API stores today (Israel) as a placeholder,
+> `is_recurring=true`, no dates, no course. `PUT` keeps it whole (a date sent
+> with it is ignored, and the keys it sets by itself are not content, so no
+> re-moderation; it cannot be made one-off or a course; turning it off needs
+> an `event_date` or `sessions` in the same edit, else 422 «בחרו תאריך
+> עתידי.»); `by_arrangement` is not a content field. `ExperienceListOut` gains
+> `by_arrangement`; `GET /experiences` sorts these after the dated ones. They
+> still count in the host's cap of 30 upcoming/recurring experiences.
+> `POST /experiences/{id}/registrations` on one with no upcoming date answers
+> `{"status": "interested"}`: the row holds no place, writes no ledger row,
+> at most 50 still waiting per workshop (409 `interest_full` «אין יותר
+> מקומות»; rows already mailed don't count), a repeat address is a silent
+> success, and the host gets `owner_new_interest` «מתעניין חדש ב…». After
+> every owner/admin edit and on admin approval, a workshop that is public
+> (approved, active, live business) and has an upcoming date stamps
+> `interest_notified_at` and queues `interest_date_opened` «נפתח מועד ל…» for
+> each interested row not yet stamped: once ever, also after a second date or
+> a remove-and-re-add, and a date opened while the page was pending or
+> cancelled is sent when it is public again. Its
+> «הסרה» link is the cancel token (`POST /registrations/{token}/cancel`:
+> interested → cancelled). Service: `app/services/experience_interest.py`.
 >
 > **MEH-3440 — a recurring workshop's dates (2026-11-19, stage 1 of MEH-3264).**
 > Migration `f2c8a4d6e9b1` adds `experiences.sessions` (JSONB, a list of

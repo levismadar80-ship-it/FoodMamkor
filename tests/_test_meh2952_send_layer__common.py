@@ -598,6 +598,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param",
     ),
+    # --- MEH-4019: a workshop «בתיאום מראש» ---
+    ("services/experience_interest.py", "sign_up", "enqueue_email"): (
+        1,
+        CON,
+        "host_test_cause(host) (owner «מתעניין חדש»)",
+    ),
+    ("services/experience_interest.py", "notify_date_opened", "enqueue_email"): (
+        1,
+        CON,
+        "host_test_cause(host) (each interested visitor «נפתח מועד»)",
+    ),
     ("services/email_outbox.py", "_handle", "send_email_result"): (
         1,
         NONE,

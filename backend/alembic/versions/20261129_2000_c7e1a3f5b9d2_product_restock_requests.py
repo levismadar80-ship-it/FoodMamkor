@@ -1,7 +1,7 @@
 """product_restock_requests
 
 Revision ID: c7e1a3f5b9d2
-Revises: b2d4f6a8c0e3
+Revises: d7e1a3c5b9f2
 Create Date: 2026-11-29 20:00:00.000000+00:00
 
 MEH-4000 follow-up (Sapir 29/11): «לעדכן אותי» on a product the business
@@ -24,7 +24,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "c7e1a3f5b9d2"
-down_revision: Union[str, None] = "b2d4f6a8c0e3"
+down_revision: Union[str, None] = "d7e1a3c5b9f2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

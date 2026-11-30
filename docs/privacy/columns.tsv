@@ -159,6 +159,7 @@ events.registration_url	business	an event a business publishes
 events.title	business	an event a business publishes
 experiences.address	business	an experience or workshop a host publishes
 experiences.admin_feedback	business	an experience or workshop a host publishes
+experiences.by_arrangement	business	an experience or workshop a host publishes
 experiences.category	business	an experience or workshop a host publishes
 experiences.city	business	an experience or workshop a host publishes
 experiences.created_at	business	an experience or workshop a host publishes
@@ -716,6 +717,7 @@ registrations.email	registrations	a sign-up for an event or workshop
 registrations.event_id	registrations	a sign-up for an event or workshop
 registrations.experience_id	registrations	a sign-up for an event or workshop
 registrations.id	registrations	a sign-up for an event or workshop
+registrations.interest_notified_at	registrations	a sign-up for an event or workshop
 registrations.name	registrations	a sign-up for an event or workshop
 registrations.party_size	registrations	a sign-up for an event or workshop
 registrations.phone	registrations	a sign-up for an event or workshop
