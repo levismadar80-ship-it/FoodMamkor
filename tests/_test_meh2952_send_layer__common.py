@@ -615,6 +615,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "_is_test(db, producer)",
     ),
+    # --- MEH-4000 follow-up: «לעדכן אותי», one email per waiting buyer ---
+    ("services/product_restock.py", "take_due", "enqueue_email"): (
+        1,
+        CON,
+        "test_cause or buyer.is_test (producer.is_test, MEH-2952)",
+    ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
         1,
