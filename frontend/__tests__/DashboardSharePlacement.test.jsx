@@ -10,7 +10,7 @@
  * approved business only.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 import ToolsPage from "@/app/[locale]/producer/dashboard/tools/page";
 import SharePage from "@/app/[locale]/producer/dashboard/share/page";
@@ -201,8 +201,9 @@ describe("review of #4263 — the gates on the slug's new source", () => {
     await screen.findByTestId("tools-grid");
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByTestId("tools-share-tile")).toBeNull();
-    // MEH-3787: and no «להביא לקוחות» heading left with nothing under it.
-    expect(screen.queryByTestId("tools-group-reach")).toBeNull();
+    // MEH-4031: the group stays for recipes, without the share tile.
+    const reachLinks = within(screen.getByTestId("tools-group-reach")).queryAllByRole("link");
+    expect(reachLinks.map((a) => a.getAttribute("href"))).toEqual(["/producer/dashboard/recipes"]);
   });
 
   it("share page: a failed profile fetch says so instead of rendering nothing", async () => {
