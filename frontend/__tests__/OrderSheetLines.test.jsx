@@ -174,6 +174,15 @@ describe("a note for one dish (MEH-4073)", () => {
     expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toBeInTheDocument();
   });
 
+  it("1 line, open: the field sits under the whole line, not in the name's column beside the stepper", () => {
+    renderSheet({ [BREAD]: 1 });
+    fireEvent.click(screen.getByTestId("order-sheet-add-line-note"));
+    const field = screen.getByTestId("order-sheet-line-note");
+    const column = within(lines()[0]).getByText("חלה").parentElement;
+    expect(lines()[0]).toContainElement(field);
+    expect(column).not.toContainElement(field);
+  });
+
   it("1 line, open by her tap: the field takes focus", () => {
     renderSheet({ [BREAD]: 1 });
     fireEvent.click(screen.getByTestId("order-sheet-add-line-note"));
