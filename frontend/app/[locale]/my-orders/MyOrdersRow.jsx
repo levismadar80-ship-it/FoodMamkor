@@ -60,8 +60,7 @@ const KINDS = {
 function rowLines(row, date, tRoot) {
   if (!row.what) return { title: row.business, meta: date };
   const title = row.what.more > 0
-    // Shared wording, one key (messages-hygiene): «{a} ועוד {n}».
-    ? tRoot("dashboard.producer.delivery.zone_name_suggest_more", { a: row.what.name, n: row.what.more })
+    ? tRoot("my_orders.items_more", { name: row.what.name, count: row.what.more })
     : row.what.name;
   const meta = row.business ? tRoot("my_orders.row_no_status", { business: row.business, date }) : date;
   return { title, meta };

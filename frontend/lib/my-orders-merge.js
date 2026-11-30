@@ -45,8 +45,11 @@ const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_
 function orderWhat(items) {
   const first = (items ?? []).find((i) => i?.name?.trim());
   if (!first) return null;
-  const variant = first.variant_name?.trim();
-  return { name: variant ? `${first.name.trim()} · ${variant}` : first.name.trim(), more: items.length - 1 };
+  const more = items.length - 1;
+  // The variant only on a one-item order: «קופסה של 12 ועוד 2» reads as one
+  // number (seen in the MEH-4066 screenshots).
+  const variant = more === 0 ? first.variant_name?.trim() : null;
+  return { name: variant ? `${first.name.trim()} · ${variant}` : first.name.trim(), more };
 }
 
 function rescueDayNoonMs(day) {

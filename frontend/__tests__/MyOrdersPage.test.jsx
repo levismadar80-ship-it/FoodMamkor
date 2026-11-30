@@ -8,6 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
+import { rootClientMessages } from "@/lib/client-messages";
 import MyOrdersClient from "@/app/[locale]/my-orders/MyOrdersClient";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -56,8 +57,11 @@ function serve(lists = {}) {
 }
 
 const copy = he.my_orders;
+// MEH-4066: the messages the page really gets (the root client set, without
+// /admin and /producer/dashboard), so a key from another namespace goes red.
+const clientHe = rootClientMessages(he);
 const mount = () => render(
-  <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+  <NextIntlClientProvider locale="he" messages={clientHe} onError={() => {}}>
     <MyOrdersClient />
   </NextIntlClientProvider>,
 );
@@ -251,8 +255,8 @@ describe("MyOrdersClient", () => {
       expect(lines(row)).toEqual(["לבנה · חצי קילו", "גבינות · 03.12.2026"]);
     });
 
-    it("many items: the first and how many more", async () => {
-      serve({ orders: [{ ...order(1, "confirmed", "גבינות", "2026-11-18T09:00:00+00:00", "2026-12-03T10:00:00+00:00"), items: [item("לבנה"), item("פטה"), item("ריקוטה")] }] });
+    it("many items: the first (without its variant) and how many more", async () => {
+      serve({ orders: [{ ...order(1, "confirmed", "גבינות", "2026-11-18T09:00:00+00:00", "2026-12-03T10:00:00+00:00"), items: [item("לבנה", "חצי קילו"), item("פטה"), item("ריקוטה")] }] });
       mount();
       const row = await screen.findByTestId("my-orders-row");
       expect(lines(row)[0]).toBe("לבנה ועוד 2");

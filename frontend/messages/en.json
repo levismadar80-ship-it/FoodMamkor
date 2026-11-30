@@ -8913,6 +8913,7 @@
   "my_orders": {
     "title": "My orders",
     "row_no_status": "{business} · {date}",
+    "items_more": "{name} and {count} more",
     "empty": "You haven't ordered through Mehamakor yet.",
     "empty_cta": "Browse businesses",
     "load_error": "We couldn't load your orders.",
