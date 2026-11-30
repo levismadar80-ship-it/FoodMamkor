@@ -40,18 +40,19 @@ const ORDER_CLOSED = new Set(["handed", "declined", "cancelled", "expired", "no_
  * is the business's first photo, or null.
  */
 
-/** @param {string} day "YYYY-MM-DD" @returns {number} noon UTC that day */
 /** @param {any[] | undefined} items @returns {{ name: string, more: number } | null} */
 function orderWhat(items) {
-  const first = (items ?? []).find((i) => i?.name?.trim());
+  const named = (items ?? []).filter((i) => i?.name?.trim());
+  const [first] = named;
   if (!first) return null;
-  const more = items.length - 1;
+  const more = named.length - 1;
   // The variant only on a one-item order: «קופסה של 12 ועוד 2» reads as one
   // number (seen in the MEH-4066 screenshots).
   const variant = more === 0 ? first.variant_name?.trim() : null;
   return { name: variant ? `${first.name.trim()} · ${variant}` : first.name.trim(), more };
 }
 
+/** @param {string} day "YYYY-MM-DD" @returns {number} noon UTC that day */
 function rescueDayNoonMs(day) {
   return new Date(`${day}T12:00:00Z`).getTime();
 }
