@@ -32,10 +32,14 @@ const TABS = [
   { key: "tools", href: "/producer/dashboard/tools" },
 ];
 
-/** @typedef {{ key: string, href: string, text: string }} SearchItem */
+/**
+ * `label` is what the result shows; `haystack` is everything it is found by
+ * (the label, and for a tool its tile title and tile line too).
+ * @typedef {{ key: string, href: string, label: string, haystack: string }} SearchItem
+ */
 
 /**
- * Every word of the query must appear in the item's text (case-insensitive).
+ * Every word of the query must appear in the item's haystack (case-insensitive).
  * @param {string} query
  * @param {SearchItem[]} items
  * @returns {SearchItem[]}
@@ -44,25 +48,35 @@ export function matchDashboardTools(query, items) {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return items.filter((item) => {
-    const text = item.text.toLocaleLowerCase();
+    const text = item.haystack.toLocaleLowerCase();
     return words.every((w) => text.includes(w));
   });
 }
+
+const TOOL_TEXT_KEYS = ["label", "tile_title", "tile_line"];
 
 /** @returns {SearchItem[]} */
 function useSearchItems() {
   const tItem = useTranslations("business_features.items");
   const tTab = useTranslations("dashboard.producer.search.tabs");
   return useMemo(() => {
+    // Some tests mock useTranslations without `.has`; then only the label is read.
+    const has = typeof tItem.has === "function" ? (/** @type {string} */ k) => tItem.has(k) : (/** @type {string} */ k) => k.endsWith(".label");
     /** @type {Map<string, SearchItem>} one result per page */
     const byHref = new Map();
-    for (const tab of TABS) byHref.set(tab.href, { key: tab.key, href: tab.href, text: tTab(tab.key) });
+    for (const tab of TABS) {
+      const text = tTab(tab.key);
+      byHref.set(tab.href, { key: tab.key, href: tab.href, label: text, haystack: text });
+    }
+    // MEH-4037: only live tools; a "soon" tool's page may not exist yet.
     for (const f of visibleBusinessFeatures()) {
       const href = f.dashboard?.href;
-      if (!href) continue;
-      const label = tItem(`${f.id}.label`);
+      if (!href || f.status !== "live") continue;
+      const words = TOOL_TEXT_KEYS.map((k) => `${f.id}.${k}`).filter(has).map((k) => tItem(k)).join(" ");
       const prev = byHref.get(href);
-      byHref.set(href, prev ? { ...prev, text: `${prev.text} · ${label}` } : { key: f.id, href, text: label });
+      byHref.set(href, prev
+        ? { ...prev, haystack: `${prev.haystack} ${words}` }
+        : { key: f.id, href, label: tItem(`${f.id}.label`), haystack: words });
     }
     return [...byHref.values()];
   }, [tItem, tTab]);
@@ -102,7 +116,7 @@ export default function DashboardSearch({ canAsk = false }) {
                 data-testid="dashboard-search-result"
                 className="flex items-center justify-between gap-3 min-h-touch px-4 py-2 text-sm text-text hover:bg-green-50 focus-ring"
               >
-                <span>{item.text.split(" · ")[0]}</span>
+                <span>{item.label}</span>
                 <CaretLeft size={16} aria-hidden="true" className="text-fg-muted shrink-0" />
               </Link>
             </li>

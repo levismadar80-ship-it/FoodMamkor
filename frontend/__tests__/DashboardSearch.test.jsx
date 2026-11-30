@@ -34,8 +34,8 @@ beforeEach(() => openAssistant.mockClear());
 
 describe("matchDashboardTools (MEH-4037)", () => {
   const items = [
-    { key: "a", href: "/a", text: "קבוצות רכישה" },
-    { key: "b", href: "/b", text: "ביקורות אמיתיות" },
+    { key: "a", href: "/a", label: "קבוצות רכישה", haystack: "קבוצות רכישה" },
+    { key: "b", href: "/b", label: "ביקורות", haystack: "ביקורות אמיתיות" },
   ];
   it("every word must match, case and spaces ignored", () => {
     expect(matchDashboardTools("  קבוצות  ", items).map((i) => i.key)).toEqual(["a"]);
@@ -107,5 +107,29 @@ describe("<DashboardSearch> (MEH-4037)", () => {
       type(he.business_features.items[f.id].label);
       expect(results().map((r) => r.getAttribute("href")), f.id).toContain(f.dashboard.href);
     }
+  });
+  it("a tool is found by its tile title and line too, and shows its name", () => {
+    show();
+    const tools = visibleBusinessFeatures().filter((f) => f.dashboard?.href && f.status === "live");
+    let checked = 0;
+    for (const f of tools) {
+      const copy = he.business_features.items[f.id];
+      const label = copy.label.toLocaleLowerCase();
+      const extra = `${copy.tile_title || ""} ${copy.tile_line || ""}`.split(/\s+/)
+        .find((w) => w.length > 3 && !label.includes(w.toLocaleLowerCase()));
+      if (!extra) continue;
+      type(extra);
+      expect(results().map((r) => r.getAttribute("href")), `${f.id}: ${extra}`).toContain(f.dashboard.href);
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThan(0); // at least one tool has a tile word its label lacks
+  });
+
+  it("two entries on one page give one result, under the page's name", () => {
+    show();
+    type(he.business_features.items.follower_updates.label);
+    const insights = results().filter((r) => r.getAttribute("href") === "/producer/dashboard/insights");
+    expect(insights).toHaveLength(1);
+    expect(insights[0].textContent).toBe(he.dashboard.producer.search.tabs.insights);
   });
 });
