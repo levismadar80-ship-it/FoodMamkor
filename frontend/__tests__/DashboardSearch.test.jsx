@@ -66,7 +66,9 @@ describe("<DashboardSearch> (MEH-4037)", () => {
     const hrefs = results().map((r) => r.getAttribute("href"));
     expect(hrefs.length).toBeGreaterThan(1);
     expect(hrefs).toContain("/producer/dashboard/events");
-    expect(screen.getByRole("status").textContent).toBe(`נמצאו ${hrefs.length} כלים`);
+    // Hebrew has a dual: exactly two reads «שני», not «2» (ICU `two` branch).
+    const expected = hrefs.length === 2 ? "נמצאו שני כלים" : `נמצאו ${hrefs.length} כלים`;
+    expect(screen.getByRole("status").textContent).toBe(expected);
   });
 
   it("the tabs are found by what is inside them", () => {
