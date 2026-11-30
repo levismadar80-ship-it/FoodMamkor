@@ -1104,6 +1104,84 @@
         "title": "AdminKashrutGrantIn",
         "type": "object"
       },
+      "AdminOrdersOnBehalfIn": {
+        "additionalProperties": false,
+        "description": "The admin switches the business's site orders on or off for it.\n\n`week` replaces the whole week of hand-over windows when sent (the\nowner's own shape and checks, OrderWindowsIn); left out, the week stays.\n`open_priced_products` opens every product that has a price; a product\nwithout one cannot be ordered (product_order_offer.py ORDERABLE_NEEDS_PRICE)\nand stays closed.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "open_priced_products": {
+            "default": false,
+            "title": "Open Priced Products",
+            "type": "boolean"
+          },
+          "owner_consent": {
+            "const": true,
+            "title": "Owner Consent",
+            "type": "boolean"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderWindowsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "owner_consent"
+        ],
+        "title": "AdminOrdersOnBehalfIn",
+        "type": "object"
+      },
+      "AdminOrdersOnBehalfOut": {
+        "description": "What the admin panel shows: the switch, whether a business number is\nsaved, the week, and how many products are priced / unpriced / open.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "has_business_id_number": {
+            "title": "Has Business Id Number",
+            "type": "boolean"
+          },
+          "open_products": {
+            "title": "Open Products",
+            "type": "integer"
+          },
+          "priced_products": {
+            "title": "Priced Products",
+            "type": "integer"
+          },
+          "unpriced_products": {
+            "title": "Unpriced Products",
+            "type": "integer"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/OrderWindowOut"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "has_business_id_number",
+          "windows",
+          "priced_products",
+          "unpriced_products",
+          "open_products"
+        ],
+        "title": "AdminOrdersOnBehalfOut",
+        "type": "object"
+      },
       "AdminProductPriceIn": {
         "description": "MEH-3942: the admin sets or clears a product's price on any business.\nBoth bounds are required keys; null clears (the page then shows «מחיר\nמשתנה לפי עונה», MEH-2924).",
         "properties": {
@@ -28694,6 +28772,112 @@
           }
         ],
         "summary": "Set Alcohol Licensed",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/orders-on-behalf": {
+      "get": {
+        "description": "What the admin panel reads before it writes. Read only, creates no row.",
+        "operationId": "get_orders_on_behalf_admin_producers__producer_id__orders_on_behalf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrdersOnBehalfOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Orders On Behalf",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "put": {
+        "description": "Switch the business's site orders on or off for it, in one commit:\na refusal (no business number) writes nothing at all.",
+        "operationId": "put_orders_on_behalf_admin_producers__producer_id__orders_on_behalf_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminOrdersOnBehalfIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrdersOnBehalfOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Orders On Behalf",
         "tags": [
           "product-orders"
         ]
