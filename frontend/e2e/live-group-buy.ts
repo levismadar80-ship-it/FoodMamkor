@@ -16,7 +16,8 @@
  * staging reseeds it, so every 14 days `GET /group-buys` went empty and the
  * staging E2E went red (381a795, 30/11/2026). The suite now refills it itself.
  * A PR run's backend is seeded fresh, so there the list is never empty and
- * this does nothing.
+ * this does nothing. Two shards that start together can both see an empty
+ * list and both add one: harmless (identical cards, the spec opens the first).
  */
 
 export const DAYS_AHEAD = 14;
@@ -85,7 +86,7 @@ export async function ensureLiveGroupBuy(
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!res.ok()) {
-      log(`[global-setup] /group-buys was empty and POST /api/group-buys returned ${res.status()}.`);
+      log(`[global-setup] /group-buys was empty and POST /api/group-buys returned ${res.status()} (429 = the 10/hour create limit).`);
       return "failed";
     }
     log(`[global-setup] /group-buys was empty; added the demo group buy (deadline in ${DAYS_AHEAD} days).`);
