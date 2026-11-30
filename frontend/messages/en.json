@@ -2043,7 +2043,8 @@
           "photos_hint": "Pick up to 3 photos of the business itself for the gallery, in order: the first becomes the main photo. A product photo goes on its product card, on the edit page after creating.",
           "photos_pick": "Photo {n}",
           "photos_add": "Add to gallery ({count})",
-          "notes_hours": "Hours on Google"
+          "notes_hours": "Hours on Google",
+          "photos_broken": "The photo could not be read. Try again from the profile, or upload it by hand."
         }
       },
       "edit": {

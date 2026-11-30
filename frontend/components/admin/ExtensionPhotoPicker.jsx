@@ -32,6 +32,7 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy }) {
   const t = useTranslations("admin.producers.new.import");
   const [picked, setPicked] = useState(/** @type {number[]} */ ([]));
   const [added, setAdded] = useState(/** @type {number[]} */ ([]));
+  const [broken, setBroken] = useState(false);
 
   if (photos === null) {
     return <InlineMessage tone="info" className="mt-3">{t("photos_waiting")}</InlineMessage>;
@@ -42,7 +43,15 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy }) {
   const toggle = (i) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
   const add = async () => {
     const order = [...picked];
-    await upload(order.map((i) => photoFile(photos[i], `extension-${i + 1}.jpg`)));
+    /** @type {File[]} */
+    let files;
+    try {
+      files = order.map((i) => photoFile(photos[i], `extension-${i + 1}.jpg`));
+    } catch {
+      setBroken(true);
+      return;
+    }
+    await upload(files);
     setAdded((a) => [...a, ...order]);
     setPicked([]);
   };
@@ -71,6 +80,7 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy }) {
       <Button type="button" variant="outlined" className="mt-3" disabled={!picked.length || busy} onClick={add}>
         {t("photos_add", { count: picked.length })}
       </Button>
+      {broken && <InlineMessage className="mt-2">{t("photos_broken")}</InlineMessage>}
     </div>
   );
 }

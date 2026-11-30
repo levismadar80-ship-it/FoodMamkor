@@ -2,9 +2,10 @@
   "manifest_version": 3,
   "name": "הוסף למהמקור",
   "description": "קורא את פרטי בית העסק מהפרופיל באינסטגרם או מגוגל מפות, ופותח טיוטה מוכנה באדמין של מהמקור.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "permissions": [
-    "storage"
+    "storage",
+    "unlimitedStorage"
   ],
   "options_page": "options.html",
   "content_scripts": [

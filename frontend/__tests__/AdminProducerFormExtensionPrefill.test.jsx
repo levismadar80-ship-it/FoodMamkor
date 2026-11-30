@@ -44,7 +44,7 @@ describe("ProducerForm prefill (MEH-4049)", () => {
     wrap(<ProducerForm prefill={PREFILL} />);
     const name = await screen.findByLabelText(FORM.fields.name, { exact: false });
     expect(name.value).toBe("דבש הרמה");
-    expect(screen.getByTestId("as-draft-checkbox").querySelector("input")?.checked ?? screen.getByTestId("as-draft-checkbox").checked).toBe(true);
+    expect(screen.getByTestId("as-draft-checkbox").checked).toBe(true);
     fireEvent.submit(screen.getByRole("button", { name: FORM.submit_create }).closest("form"));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post.mock.calls[0][1]).toMatchObject({ ...PREFILL, as_draft: true });
@@ -53,7 +53,26 @@ describe("ProducerForm prefill (MEH-4049)", () => {
   it("without a prefill the draft box starts unticked", async () => {
     wrap(<ProducerForm />);
     await screen.findByText(FORM.sections.basic);
-    const box = screen.getByTestId("as-draft-checkbox");
-    expect(box.querySelector("input")?.checked ?? box.checked).toBe(false);
+    expect(screen.getByTestId("as-draft-checkbox").checked).toBe(false);
+  });
+
+  it("on the edit form (producerId) a prefill is ignored", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    wrap(<ProducerForm producerId="22222222-2222-4222-8222-222222222222" initial={{ name: "שם שמור" }} prefill={PREFILL} />);
+    const name = await screen.findByLabelText(FORM.fields.name, { exact: false });
+    await waitFor(() => expect(name.value).toBe("שם שמור"));
+    expect(screen.queryByTestId("as-draft-checkbox")).toBeNull();
+  });
+
+  it("applies once: an edit after the prefill is not put back on re-render", async () => {
+    const { rerender } = wrap(<ProducerForm prefill={PREFILL} />);
+    const name = await screen.findByLabelText(FORM.fields.name, { exact: false });
+    fireEvent.change(name, { target: { value: "שם מתוקן" } });
+    rerender(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <ProducerForm prefill={{ ...PREFILL }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByLabelText(FORM.fields.name, { exact: false }).value).toBe("שם מתוקן");
   });
 });

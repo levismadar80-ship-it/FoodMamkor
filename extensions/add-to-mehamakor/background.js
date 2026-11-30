@@ -11,6 +11,16 @@
 const MAX_PHOTOS = 9;
 const MAX_SIDE = 1600;
 const TTL_MS = 60 * 60 * 1000;
+// Only the CDNs the readers take photos from (the same as host_permissions).
+const PHOTO_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net|googleusercontent\.com)$/;
+const isPhotoUrl = (s) => {
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" && PHOTO_HOST.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
 
 function base64(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -48,13 +58,17 @@ async function stash(srcs) {
   }
   if (!photos.length) return "";
   const key = crypto.randomUUID().replace(/-/g, "");
-  await chrome.storage.local.set({ ["photos:" + key]: { at: Date.now(), photos } });
+  try {
+    await chrome.storage.local.set({ ["photos:" + key]: { at: Date.now(), photos } });
+  } catch {
+    return "";
+  }
   return key;
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type !== "stash-photos" || !Array.isArray(msg.srcs)) return false;
-  stash(msg.srcs.filter((s) => typeof s === "string" && s.startsWith("https://"))).then(reply, () => reply(""));
+  stash(msg.srcs.filter((s) => typeof s === "string" && isPhotoUrl(s))).then(reply, () => reply(""));
   return true; // reply is async
 });
 

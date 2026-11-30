@@ -32,6 +32,9 @@ export default function NewProducerPage() {
   // React may run this effect twice (Strict Mode).
   const importRef = useRef(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
   useEffect(() => {
+    // Only once she is known to be an admin: a lapsed session goes to /login,
+    // and a fragment cleared before that would lose the import.
+    if (loading || user?.role !== "admin") return;
     importRef.current ??= readImportHash(window.location.hash);
     const found = importRef.current;
     if (!found) return;
@@ -40,7 +43,7 @@ export default function NewProducerPage() {
     if (!found.photos_key) return;
     setPhotos(null);
     return askForPhotos(window, found.photos_key, setPhotos);
-  }, []);
+  }, [loading, user?.role]);
 
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) router.push("/login");
