@@ -58,7 +58,7 @@ export function toggleFulfilmentAxis(value, axis) {
  * whichever of the two is there. Delivery is untouched.
  * @param {string} value
  */
-export function togglePlace(value) {
+export function toggleFulfilmentPlace(value) {
   const axes = axesOf(value);
   if (axes.includes("onsite") || axes.includes("arranged")) {
     return valueOf(axes.filter((a) => a !== "onsite" && a !== "arranged"));
