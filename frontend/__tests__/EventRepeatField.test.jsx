@@ -13,7 +13,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import EventForm from "@/components/EventForm";
-import { repeatCount, repeatProblem } from "@/components/EventRepeatField";
+import { repeatProblem } from "@/components/EventRepeatField";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
@@ -54,12 +54,11 @@ beforeEach(() => {
   api.get.mockResolvedValue({ data: { phone: "050-1234567" } });
 });
 
-describe("repeatCount / repeatProblem — the server's rules", () => {
-  it("counts the first date plus each whole week, last date inclusive", () => {
-    expect(repeatCount("2026-12-03", "2026-12-24")).toBe(4);
-    expect(repeatCount("2026-12-03", "2026-12-20")).toBe(3);
-    // Across the March clock change: still whole days.
-    expect(repeatCount("2027-03-18", "2027-04-01")).toBe(3);
+describe("repeatProblem — the server's rules", () => {
+  it("counts whole days across the March clock change", () => {
+    // 26 weeks to the day spans the 26/3/2027 switch: still allowed.
+    expect(repeatProblem("2026-12-03", "2027-06-03")).toBeNull();
+    expect(repeatProblem("2027-03-18", "2027-09-16")).toBeNull();
   });
 
   it("a last date on or before the event, or past 26 weeks, is refused", () => {

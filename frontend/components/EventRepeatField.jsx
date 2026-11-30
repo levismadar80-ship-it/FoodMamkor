@@ -19,22 +19,13 @@ import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 
 /** The most weeks a repeat may run (backend limits.MAX_EVENT_REPEAT_WEEKS). */
-export const MAX_REPEAT_WEEKS = 26;
+const MAX_REPEAT_WEEKS = 26;
 const DAYS_PER_WEEK = 7;
 const MS_PER_DAY = 86400000;
 
 /** Days from `a` to `b`, both "YYYY-MM-DD" (UTC midnight — no DST drift). */
 function daysBetween(a, b) {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / MS_PER_DAY);
-}
-
-/**
- * How many events a save makes: 1 + whole weeks to the last date.
- * @param {string} start  event_date
- * @param {string} until  the last date
- */
-export function repeatCount(start, until) {
-  return Math.floor(daysBetween(start, until) / DAYS_PER_WEEK) + 1;
 }
 
 /**
