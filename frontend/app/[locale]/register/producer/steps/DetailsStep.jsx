@@ -133,11 +133,17 @@ export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfil
                 {t("auth.register.producer.fields.fulfilment.legend")}
                 <span aria-hidden="true"> *</span>
               </legend>
-              {/* MEH-2939: two checkboxes, at least one — «גם וגם» is both ticked. */}
+              {/* MEH-2939: checkboxes, at least one. MEH-4006: the two "at our
+                  place" answers sit under one subheading, so it reads as one
+                  place with two kinds of hours (they still exclude each other)
+                  plus delivery, instead of three look-alike sentences. */}
+              <p className="text-sm text-fg-muted text-start" data-testid="register-fulfilment-place">
+                {t("auth.register.producer.fields.fulfilment.place")}
+              </p>
               {FULFILMENT_AXES.map((axis) => (
                 <Checkbox
                   key={axis}
-                  className="flex items-center gap-3"
+                  className={axis === "delivery" ? "flex items-center gap-3 pt-2" : "flex items-center gap-3 ps-4"}
                   id={`fulfilment-${axis}`}
                     name="fulfilment"
                     value={axis}

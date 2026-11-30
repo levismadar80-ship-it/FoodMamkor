@@ -317,9 +317,10 @@
           "producer_name_label": "Business name",
           "city": "e.g. Zikhron Ya'akov",
           "fulfilment": {
-            "legend": "How do customers get their order?",
-            "onsite": "Buy or pick up here, at set hours",
-            "arranged": "Pickup or visit, by arrangement",
+            "legend": "How do customers get your products?",
+            "place": "Buy or pick up from you:",
+            "onsite": "At set hours",
+            "arranged": "By arrangement",
             "delivery": "Delivery",
             "required": "Tick at least one option",
             "multi_hint": "You can tick both",
