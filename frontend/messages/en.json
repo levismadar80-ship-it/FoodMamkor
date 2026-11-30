@@ -7993,7 +7993,7 @@
       "question_message": "Hi! I have a question about \"{title}\"",
       "waitlist_join": "Join the waitlist",
       "interest": "I want to join",
-      "interest_note": "The business will get back to you to arrange a date, and we'll email you when one opens.",
+      "interest_note": "Your details go to the business to arrange a date, and we'll email you when one opens.",
       "interest_message": "Hi, I saw {title} on Mehamakor and would like to arrange a date."
     },
     "signup": {
@@ -8020,8 +8020,8 @@
       "interest_submit": "Send",
       "party_size_optional": "How many of you? (optional)",
       "interest_privacy": "Your details go to the business only to arrange a date, and are deleted 180 days after you leave them.",
-      "interest_success": "Got it. {name} will get back to you to arrange a date.",
-      "interest_success_bare": "Got it. The business will get back to you to arrange a date."
+      "interest_success": "Got it. Your details were sent to {name} to arrange a date.",
+      "interest_success_bare": "Got it. Your details were sent to the business to arrange a date."
     },
     "cancel": {
       "title": "Cancel sign-up for \"{title}\"",

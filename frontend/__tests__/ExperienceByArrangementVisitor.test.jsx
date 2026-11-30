@@ -126,7 +126,7 @@ describe("«אני רוצה להשתתף» by sign-up method", () => {
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "dana@example.com" } });
   };
 
-  it("form: the optional party, the 180-day line, and «קיבלנו. {business} יחזרו אליכם»", async () => {
+  it("form: the optional party, the 180-day line, and «קיבלנו. הפרטים עברו אל {business}»", async () => {
     api.post.mockResolvedValue({ data: { status: "interested" } });
     cta({ method: "site_form", phone: "050-1234567" });
     fireEvent.click(screen.getByTestId("registration-open"));
