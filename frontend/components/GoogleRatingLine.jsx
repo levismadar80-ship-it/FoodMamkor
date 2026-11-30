@@ -47,7 +47,10 @@ const eligibleOnly = (body) => (body && typeof body.rating === "number" ? body :
  * @param {string | null | undefined} producerId
  */
 export function useGoogleRating(producerId) {
-  const { data } = useApi(producerId ? `/producers/${producerId}/google-rating` : null, {
+  // A whole literal path + `enabled` (not a ternary), so the API-contract scan
+  // sees this caller of GET /producers/{id}/google-rating (unwired-route-guard).
+  const { data } = useApi(`/producers/${producerId}/google-rating`, {
+    enabled: Boolean(producerId),
     transform: eligibleOnly,
     view: "google-rating",
   });
@@ -108,7 +111,7 @@ export function GoogleRatingChip({ producerId, className = "" }) {
         target="_blank"
         rel="noopener noreferrer nofollow"
         data-testid="google-rating-chip"
-        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 !rounded-full border border-border bg-white px-3 py-1.5 text-sm hover:border-primary"
+        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 !rounded-full border border-border bg-surface px-3 py-1.5 text-sm hover:border-primary"
       >
         <Stars rating={data.rating} size={14} />
         <RatingNumber rating={data.rating} className="font-bold text-text" />
@@ -130,7 +133,7 @@ export default function GoogleRatingLine({ producerId }) {
   if (!data) return null;
   return (
     <section
-      className="mb-6 rounded-2xl border border-border bg-white px-4 py-3.5"
+      className="mb-6 rounded-2xl border border-border bg-surface px-4 py-3.5"
       data-testid="google-rating-card"
       aria-label={t("card_label")}
     >
