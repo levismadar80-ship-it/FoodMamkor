@@ -8489,7 +8489,7 @@ export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__
 export const ListCustomerMessagesProducersMeProductOrdersCustomerMessagesGetResponse = /*#__PURE__*/ zod.object({
   "messages": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "channel": /*#__PURE__*/ zod.enum(['whatsapp', 'email']),
-  "kind": /*#__PURE__*/ zod.enum(['confirmed', 'day_before', 'change_proposed', 'closed', 'review_request']),
+  "kind": /*#__PURE__*/ zod.enum(['confirmed', 'day_before', 'change_proposed', 'closed', 'review_request', 'received', 'closed_email']),
   "text": /*#__PURE__*/ zod.string()
 }).check(/*#__PURE__*/ zod.describe('«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034).')))
 })

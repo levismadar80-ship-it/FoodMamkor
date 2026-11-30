@@ -1,0 +1,232 @@
+"""
+Module:   test_meh4066_buyer_order_emails
+Purpose:  A buyer with an account hears about her order by email at every step
+          the big sites tell her about: when she sends it (`received`), when
+          it is confirmed (with what she ordered), and when it closes without
+          being handed over (`closed_email`). A guest has no address on file
+          and is owed none of them; the WhatsApps are unchanged.
+Related:  backend/app/services/product_order_outbox.py (on_status, _compose),
+          backend/app/services/product_order_customer_messages.py
+History:  MEH-4066 (creation)
+"""
+
+from app.models.product_orders import ProductOrderItem
+from app.services import product_order_outbox as outbox
+from app.services.product_order_customer_messages import customer_messages
+from app.services.product_order_state import Actor, apply_transition, record_created
+from tests.conftest import make_user
+from tests.test_meh3263_order_route import Shop
+from tests.test_meh3296_order_notifications import (
+    Wire,
+    due_order,
+    outcome_of,
+    owe_now,
+    owed,
+)
+
+BUSINESS = Actor("business")
+CUSTOMER = Actor("customer")
+SYSTEM = Actor("system")
+
+
+def _items(db, order, *lines):
+    for name, qty, variant in lines:
+        db.add(
+            ProductOrderItem(
+                order_id=order.id,
+                name=name,
+                qty=qty,
+                unit_price_agorot=2800,
+                variant_name=variant,
+            )
+        )
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def _buyer(db, email):
+    return make_user(db, email=email)
+
+
+def _born(db, shop, buyer):
+    order = due_order(db, shop, "pending", user_id=buyer.id if buyer else None)
+    record_created(db, order, CUSTOMER)
+    db.commit()
+    return order
+
+
+# --- received -----------------------------------------------------------------
+
+
+def test_sending_an_order_owes_an_account_buyer_a_received_email(db):
+    order = _born(db, Shop(db), _buyer(db, "sent-4066@example.com"))
+    assert ("received", "email") in owed(db, order.id)
+
+
+def test_a_guest_is_owed_no_received_email(db):
+    order = _born(db, Shop(db), None)
+    assert ("received", "email") not in owed(db, order.id)
+    assert ("new_order", "whatsapp") in owed(db, order.id)  # the business still hears
+
+
+def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    buyer = _buyer(db, "items-4066@example.com")
+    order = _items(
+        db,
+        due_order(db, shop, "pending", user_id=buyer.id),
+        ("חלה", 2, None),
+        ("עוגיות קראנץ׳", 1, "קופסה של 12"),
+    )
+    row = owe_now(db, order, "received", "email")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    to, subject, body, _ = wire.mail[0]
+    assert to == "items-4066@example.com"
+    assert subject == f"ההזמנה נשלחה ל{shop.producer.name}"
+    assert body.startswith(
+        f"ההזמנה שלכם נשלחה ל{shop.producer.name} ומחכה לאישור שלהם."
+    )
+    assert "מה הזמנתם:\n2 × חלה\n1 × עוגיות קראנץ׳ · קופסה של 12\n" in body
+    assert "לתשלום 56 ₪. התשלום נעשה ישירות מול בית העסק." in body
+    # On its own line, so the email frame turns it into a button.
+    assert "\nפרטי ההזמנה: http" in body and "/he/order/" in body
+
+
+def test_a_received_email_for_an_order_answered_since_is_dropped(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    buyer = _buyer(db, "fast-4066@example.com")
+    order = due_order(db, Shop(db), "confirmed", user_id=buyer.id)
+    row = owe_now(db, order, "received", "email")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("skipped", "not_relevant", 0)
+    assert wire.mail == []
+
+
+def test_an_unverified_address_gets_no_received_email(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    buyer = _buyer(db, "unverified-4066@example.com")
+    buyer.email_verified = False
+    db.commit()
+    order = due_order(db, Shop(db), "pending", user_id=buyer.id)
+    row = owe_now(db, order, "received", "email")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("skipped", "no_address", 0)
+    assert wire.mail == []
+
+
+# --- confirmed: the items -----------------------------------------------------
+
+
+def test_the_confirmation_email_lists_each_item(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    buyer = _buyer(db, "confirm-items-4066@example.com")
+    order = _items(
+        db, due_order(db, Shop(db), "confirmed", user_id=buyer.id), ("חלה", 2, None)
+    )
+    owe_now(db, order, "confirmed", "email")
+    outbox.dispatch_due(db)
+    body = wire.mail[0][2]
+    assert "מה הזמנתם:\n2 × חלה\n" in body
+    assert "המוכר:" in body  # MEH-4008's seller line is still there
+
+
+def test_an_order_with_no_lines_gets_no_empty_items_heading(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    buyer = _buyer(db, "no-lines-4066@example.com")
+    order = due_order(db, Shop(db), "confirmed", user_id=buyer.id)
+    owe_now(db, order, "confirmed", "email")
+    outbox.dispatch_due(db)
+    assert "מה הזמנתם" not in wire.mail[0][2]
+
+
+# --- closed -------------------------------------------------------------------
+
+
+def test_a_declined_order_owes_an_account_buyer_an_email_and_the_whatsapp(db):
+    buyer = _buyer(db, "declined-4066@example.com")
+    order = due_order(db, Shop(db), "pending", user_id=buyer.id)
+    apply_transition(db, order, "declined", BUSINESS, "אין מלאי")
+    db.commit()
+    assert ("closed_email", "email") in owed(db, order.id)
+    assert ("closed", "whatsapp") in owed(db, order.id)
+
+
+def test_a_guests_declined_order_owes_only_the_whatsapp(db):
+    order = due_order(db, Shop(db), "pending")
+    apply_transition(db, order, "declined", BUSINESS)
+    db.commit()
+    assert ("closed_email", "email") not in owed(db, order.id)
+    assert ("closed", "whatsapp") in owed(db, order.id)
+
+
+def test_a_buyer_who_cancelled_herself_gets_no_closed_email(db):
+    buyer = _buyer(db, "self-cancel-4066@example.com")
+    order = due_order(db, Shop(db), "pending", user_id=buyer.id)
+    apply_transition(db, order, "cancelled", CUSTOMER)
+    db.commit()
+    assert ("closed_email", "email") not in owed(db, order.id)
+
+
+def _closed_mail(db, monkeypatch, status, note=None, email="closed-4066@example.com"):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    buyer = _buyer(db, email)
+    # The business declines a pending order and cancels a confirmed one.
+    start = "confirmed" if status == "cancelled" else "pending"
+    order = due_order(db, shop, start, user_id=buyer.id)
+    actor = SYSTEM if status == "expired" else BUSINESS
+    apply_transition(db, order, status, actor, note)
+    db.commit()
+    db.query(outbox.ProductOrderNotification).filter_by(
+        order_id=order.id, kind="closed", channel="whatsapp"
+    ).delete()
+    db.commit()
+    rows = db.query(outbox.ProductOrderNotification).filter_by(order_id=order.id).all()
+    for r in rows:
+        r.send_after = outbox.utc_now() - outbox.timedelta(minutes=1)
+    db.commit()
+    outbox.dispatch_due(db)
+    (mail,) = [m for m in wire.mail if m[0] == email]
+    return shop.producer.name, mail
+
+
+def test_the_declined_email_says_the_business_cannot_fill_it_and_why(db, monkeypatch):
+    name, (_, subject, body, _) = _closed_mail(
+        db, monkeypatch, "declined", "נגמר המלאי"
+    )
+    assert subject == f"{name} לא יכולים למלא את ההזמנה"
+    assert body.startswith(f"{name} לא יכולים למלא את ההזמנה שלכם ליום ")
+    assert "לא חויבתם." in body
+    assert "\nמה כתבו: נגמר המלאי\n" in body
+    assert "\nפרטים: http" in body
+
+
+def test_the_cancelled_email_says_the_business_cancelled(db, monkeypatch):
+    name, (_, subject, body, _) = _closed_mail(db, monkeypatch, "cancelled")
+    assert subject == f"ההזמנה מ{name} בוטלה"
+    assert body.startswith(f"{name} ביטלו את ההזמנה שלכם ליום ")
+    assert "מה כתבו" not in body  # no note written, no empty line for one
+
+
+def test_the_expired_email_says_the_business_did_not_answer(db, monkeypatch):
+    name, (_, subject, body, _) = _closed_mail(db, monkeypatch, "expired")
+    assert subject == f"ההזמנה מ{name} לא אושרה בזמן"
+    assert body.startswith(f"{name} לא ענו על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.")
+
+
+# --- what the business sees ---------------------------------------------------
+
+
+def test_the_business_preview_lists_both_new_emails(db):
+    shop = Shop(db)
+    rows = {
+        (m["kind"], m["channel"]): m["text"] for m in customer_messages(shop.producer)
+    }
+    assert ("received", "email") in rows
+    assert ("closed_email", "email") in rows
+    assert rows[("received", "email")].startswith(
+        f"ההזמנה שלכם נשלחה ל{shop.producer.name}"
+    )
