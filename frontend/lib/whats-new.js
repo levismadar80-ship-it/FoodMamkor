@@ -38,6 +38,14 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.25 (30/11): five lines for businesses from the merge train #5556.
+  // i0, i1 moved from docs/release/whats-new-pending.md (#5532 «בתיאום מראש»,
+  // #5462 «שולם»); i2 the order card (#5523 history, #5540 internal notes,
+  // #5535 ready replies); i3 «מה הלקוחות מקבלים» (#5530); i4 dashboard search
+  // (#5538) and insights comparison (#5536). Pending list emptied. Copy under
+  // Sapir's standing approval (29/11 19:10Z, «מאשרת כל מה שתחליט») and her go
+  // for this version (30/11 09:43Z).
+  { version: "1.5.25", key: "v1_5_25", date: "2026-11-30", items: 5 },
   // 1.5.24 (30/11): four lines for businesses from the tier ב׳ PRs of 29-30/11:
   // the shorter product form (#5507), order settings in view vs «הגדרות
   // מתקדמות» (#5524), «להזמנה» + the «הזמנה במהמקור» filter (#5504, #5503,
