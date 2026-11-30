@@ -957,7 +957,6 @@
         "vacation_back_soon": "Back soon",
         "since_prefix": "Since",
         "status": {
-          "open": "Accepting orders",
           "closed": "Not taking orders right now",
           "vacation": "On break · back on {date}",
           "vacation_no_date": "On break",

@@ -957,7 +957,6 @@
         "vacation_back_soon": "חוזרת בקרוב",
         "since_prefix": "מאז",
         "status": {
-          "open": "מקבל הזמנות",
           "closed": "לא מקבל הזמנות כרגע",
           "vacation": "בחופשה · חוזרים ב־{date}",
           "vacation_no_date": "בחופשה",

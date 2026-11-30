@@ -15,7 +15,7 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { allBadges, isKashrutCurrent } from "@/lib/badges";
-import { getOrderWindowStatus } from "@/lib/order-window-status";
+import { getOrderWindowStatus, hasOrderWindow } from "@/lib/order-window-status";
 import { useUserLocation } from "@/lib/user-location";
 import { formatDistance, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
@@ -188,8 +188,14 @@ export default function ProducerHeader({
   const orderStatus = mounted
     ? getOrderWindowStatus(producer.order_window, new Date(), producer.special_hours)
     : null;
+  // MEH-4052: null = the always-open default, which renders no line at all.
   const status = resolveHeaderStatus({ isVacation, orderStatus });
-  const statusLabel = {
+  // Before mount a business WITH a window has no status yet, but will have one
+  // a frame later (getOrderWindowStatus is non-null exactly when hasOrderWindow
+  // is true). Reserve the line's height so it does not push the page down.
+  const reserveStatusLine =
+    !status && !mounted && hasOrderWindow(producer.order_window, producer.special_hours);
+  const statusLabel = status && {
     vacation: () =>
       vacationDate
         ? t("producer.detail.header.status.vacation", { date: vacationDate })
@@ -211,7 +217,6 @@ export default function ProducerHeader({
       t("producer.detail.header.status.orders_open", {
         time: humanTime(israelTime(status.nextChange)),
       }),
-    open: () => t("producer.detail.header.status.open"),
   }[status.branch]();
 
   // Single verified seal next to the name — every other earned badge left the
@@ -399,19 +404,28 @@ export default function ProducerHeader({
           branch precedence in resolveHeaderStatus; order_window feeds it
           instead of adding a second line) and the page's one green. MEH-2596
           tag styling: dot + 10% tint of its own colour via color-mix on
-          currentColor. */}
-      <p className="mt-2.5 text-sm" data-testid="producer-header-status-line">
-        <span
-          className={`inline-flex items-start gap-1.5 rounded-xl px-2.5 py-0.5 font-semibold bg-[color-mix(in_srgb,currentColor_10%,transparent)] ${statusTagTone(status.tone)}`}
-          data-testid={status.testid}
-        >
+          currentColor. MEH-4052 (Sapir 30/11): shown only when it says
+          something — vacation, closed, or open until a time. The always-open
+          default renders no line, like Wolt / Google Maps. */}
+      {status && (
+        <p className="mt-2.5 text-sm" data-testid="producer-header-status-line">
           <span
-            className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-            aria-hidden="true"
-          />
-          {statusLabel}
-        </span>
-      </p>
+            className={`inline-flex items-start gap-1.5 rounded-xl px-2.5 py-0.5 font-semibold bg-[color-mix(in_srgb,currentColor_10%,transparent)] ${statusTagTone(status.tone)}`}
+            data-testid={status.testid}
+          >
+            <span
+              className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+              aria-hidden="true"
+            />
+            {statusLabel}
+          </span>
+        </p>
+      )}
+      {reserveStatusLine && (
+        <p className="mt-2.5 text-sm" aria-hidden="true" data-testid="producer-header-status-reserve">
+          <span className="invisible inline-flex rounded-xl px-2.5 py-0.5 font-semibold">{"\u00a0"}</span>
+        </p>
+      )}
 
       {/* MEH #2659: the active offer, right under the status (it used to sit
           above the delivery block, two scrolls down). Renders nothing when

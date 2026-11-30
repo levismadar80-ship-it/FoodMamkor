@@ -137,6 +137,16 @@ function hasAnyOverride(specialHours) {
 }
 
 /**
+ * MEH-4052: does this business have an order window at all (a weekly window
+ * or a per-date override)? Clock-free, so it is safe during SSR — it is the
+ * exact condition under which getOrderWindowStatus returns a non-null status.
+ * The producer header uses it to reserve the status line before mount.
+ */
+export function hasOrderWindow(orderWindow, specialHours = null) {
+  return !isEmptyWindow(orderWindow) || hasAnyOverride(specialHours);
+}
+
+/**
  * The override entry for an ISO date, or `undefined` when that date carries
  * none. A present entry whose `ranges` is `[]` (or absent, or all-malformed)
  * means CLOSED — which is a different answer from "no override", and the
@@ -229,7 +239,7 @@ export function getUpcomingSpecialDates(specialHours, now = new Date()) {
  *   no day in the coming week is open at all.
  */
 export function getOrderWindowStatus(orderWindow, now = new Date(), specialHours = null) {
-  if (isEmptyWindow(orderWindow) && !hasAnyOverride(specialHours)) return null;
+  if (!hasOrderWindow(orderWindow, specialHours)) return null;
 
   const { dayIndex, minutes } = israelNowParts(now);
   if (dayIndex < 0) return null;
