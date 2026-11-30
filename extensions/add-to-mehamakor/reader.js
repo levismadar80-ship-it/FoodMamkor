@@ -158,6 +158,20 @@
     const description = lines.join("\n");
 
     const hrefs = header ? [...header.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")) : [];
+    // MEH-4049: with several bio links Instagram shows one button, «Link icon
+    // <first link> and N more», and no <a> until it is clicked (measured on
+    // peteleretz, meshek_havivian_, funngiz, 30/11). Its first link is read
+    // from the text, after any real <a>, so a real href wins.
+    if (header) {
+      for (const el of header.querySelectorAll('[role="button"], button')) {
+        // Text nodes joined with a space: textContent glues «Link icon» to the link.
+        const text = [];
+        const w = doc.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */);
+        for (let n = w.nextNode(); n; n = w.nextNode()) text.push(n.nodeValue);
+        const m = clean(text.join(" ")).match(/(?:^|\s)((?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+(?:\/\S*)?)\s+(?:and|ועוד)\s+\d+/i);
+        if (m) hrefs.push(/^https?:/i.test(m[1]) ? m[1] : `https://${m[1]}`);
+      }
+    }
     const links = sortLinks(hrefs);
 
     const phone = normalizePhone(description) || links.whatsapp_phone;
@@ -202,6 +216,9 @@
   // ---------- Google Maps place ----------
 
   // "Address: הרצל 5, רחובות, ישראל" / "כתובת: …" → the part after the colon.
+  // A street-less place's address starts with its Plus Code («9WXP+36, גבעת
+  // חיים איחוד», 30/11), which is no use to a person; the settlement stays.
+  const PLUS_CODE_RE = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\s*,?\s*/i;
   const afterLabel = (s) => clean(String(s || "").replace(/^[^:]{1,20}:\s*/, ""));
 
   // The settlement is the last comma part that is not the country and not a
@@ -230,7 +247,7 @@
     const name = clean(main.querySelector("h1")?.textContent || "");
 
     const addrEl = main.querySelector('[data-item-id="address"]');
-    const address = afterLabel(addrEl?.getAttribute("aria-label") || addrEl?.textContent || "");
+    const address = afterLabel(addrEl?.getAttribute("aria-label") || addrEl?.textContent || "").replace(PLUS_CODE_RE, "");
 
     const phoneEl = main.querySelector('[data-item-id^="phone:tel:"]');
     const phone = normalizePhone(

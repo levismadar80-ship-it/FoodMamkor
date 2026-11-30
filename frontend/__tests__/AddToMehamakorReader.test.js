@@ -137,6 +137,25 @@ describe("Instagram profile reader", () => {
     );
   });
 
+  // Live on peteleretz, meshek_havivian_, funngiz (30/11): the bio links sit
+  // behind one button, «Link icon <first link> and N more», with no <a> in the
+  // header until it is clicked. The first link is the website.
+  it("links behind the «and N more» button: the first one is read from the button text", () => {
+    const mk = (t) => `<main><header><div role="button"><span>Link icon</span><span>${t}</span></div></header></main>`;
+    expect(R.readInstagram(page(mk("tbit.be/TTlCFn and 1 more")), IG_URL).website).toBe("https://tbit.be/TTlCFn");
+    expect(R.readInstagram(page(mk("www.havivian.co.il/shop and 1 more")), IG_URL).website).toBe("https://www.havivian.co.il/shop");
+    expect(R.readInstagram(page(mk("www.funngiz.co.il and 4 more")), IG_URL).website).toBe("https://www.funngiz.co.il/");
+    // A WhatsApp group or Mehamakor link in that slot is sorted, not taken as the website.
+    expect(R.readInstagram(page(mk("chat.whatsapp.com/AbCd and 1 more")), IG_URL)).toMatchObject({
+      website: "",
+      whatsapp_group: "https://chat.whatsapp.com/AbCd",
+    });
+    expect(R.readInstagram(page(mk("mehamakor.co.il/x and 1 more")), IG_URL).website).toBe("");
+    // A real <a> wins over the button text.
+    const both = `<main><header><a href="https://dvash.co.il/">dvash.co.il</a><div role="button"><span>Link icon</span><span>tbit.be/X and 1 more</span></div></header></main>`;
+    expect(R.readInstagram(page(both), IG_URL).website).toBe("https://dvash.co.il/");
+  });
+
   it("a profile with no phone, links or posts leaves those empty instead of guessing", () => {
     const p = R.readInstagram(page("<main><header><div>רק טקסט</div></header></main>"), IG_URL);
     expect(p).toMatchObject({ phone: "", website: "", facebook: "", whatsapp_group: "", city: "", photos: [] });
@@ -155,6 +174,19 @@ describe("Google Maps place reader", () => {
     expect(p.external_category).toBe("Bakery");
     expect(p.category_slugs).toContain("bread");
     expect(p.source_url).toBe("https://www.google.com/maps/place/x/@31.8,34.8,17z/data=!3m1");
+  });
+
+  // Live on «המחלבה הקטנה» (30/11): an address with no street is a Plus Code
+  // plus the settlement, and the hours table has an empty third cell.
+  it("a Plus Code address keeps only the settlement; hours read from the live 3-cell rows", () => {
+    const body = `<div role="main"><h1>המחלבה הקטנה - בית מלאכה לגבינות</h1>
+      <button data-item-id="address" aria-label="כתובת: 9WXP+36, גבעת חיים איחוד"></button>
+      <table>${["יום שני|סגור", "יום שלישי|9:00–15:00", "יום רביעי|9:00–15:00"].map((r) => `<tr><td>${r.split("|")[0]}</td><td>${r.split("|")[1]}</td><td></td></tr>`).join("")}</table>
+      <table><tr><td>5</td><td></td></tr><tr><td>4</td><td></td></tr><tr><td>3</td><td></td></tr></table></div>`;
+    const p = R.readGoogleMaps(page(body), MAPS_URL);
+    expect(p.address).toBe("גבעת חיים איחוד");
+    expect(p.city).toBe("גבעת חיים איחוד");
+    expect(p.opening_hours).toBe("יום שני: סגור\nיום שלישי: 9:00–15:00\nיום רביעי: 9:00–15:00");
   });
 
   it("a settlement with no street is its own city", () => {
