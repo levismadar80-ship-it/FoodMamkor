@@ -318,7 +318,8 @@
           "city": "e.g. Zikhron Ya'akov",
           "fulfilment": {
             "legend": "How do customers get your products?",
-            "place": "Buy or pick up from you:",
+            "place": "Buy or pick up from you",
+            "when": "When can they come?",
             "onsite": "At set hours",
             "arranged": "By arrangement",
             "delivery": "Delivery",
@@ -960,7 +961,6 @@
         "vacation_back_soon": "Back soon",
         "since_prefix": "Since",
         "status": {
-          "open": "Accepting orders",
           "closed": "Not taking orders right now",
           "vacation": "On break · back on {date}",
           "vacation_no_date": "On break",
@@ -2035,7 +2035,23 @@
       },
       "new": {
         "title": "Add new business",
-        "subtitle": "The business will be saved immediately as approved (status=approved) and appear on the site."
+        "subtitle": "The business will be saved immediately as approved (status=approved) and appear on the site.",
+        "import": {
+          "banner": "Details were filled from {source} and will be saved as a draft. Check every field before «Create».",
+          "source_google_maps": "Google Maps",
+          "notes_header": "Created with the «Add to Mehamakor» extension from {source}",
+          "notes_source": "Source",
+          "notes_address": "Address on the page",
+          "notes_category": "Google category",
+          "notes_photos": "Latest posts",
+          "photos_waiting": "Waiting for the extension's photos…",
+          "photos_title": "Photos from {source}",
+          "photos_hint": "Pick up to 3 photos of the business itself for the gallery, in order: the first becomes the main photo. A product photo goes on its product card, on the edit page after creating.",
+          "photos_pick": "Photo {n}",
+          "photos_add": "Add to gallery ({count})",
+          "notes_hours": "Hours on Google",
+          "photos_broken": "The photo could not be read. Try again from the profile, or upload it by hand."
+        }
       },
       "edit": {
         "title": "Edit: {name}",
@@ -2132,8 +2148,10 @@
           "license_expires_at_hint": "The date printed on the license document. Businesses whose license expires within 30 days appear in the reminder list.",
           "in_season_until": "In season until",
           "in_season_until_hint": "The last day this business appears in the \"In season now\" module on the homepage. Empty means not marked. The module only shows when three or more businesses are marked.",
-          "place_onsite": "Buy or pick up on site, at set hours",
-          "place_arranged": "Pickup or visit by arrangement",
+          "place_onsite": "Buy or pick up on site",
+          "place_when": "When can they come?",
+          "when_onsite": "At set hours",
+          "when_arranged": "By arrangement",
           "offers_delivery": "Delivery",
           "type_validation": "Select at least one option",
           "delivery_nationwide": "Delivery nationwide",
@@ -6033,8 +6051,9 @@
         "scope_helper": "Your business address is set in the location card — here you only pick where deliveries go. The list is shown to customers on your page.",
         "map_preview_label": "Your map card will show:",
         "map_preview_arranged_hint": "To show \"Delivery\", \"Pickup\" or \"Buy on site\" instead, add delivery areas, a pickup point or opening hours.",
-        "place_onsite": "Buy or pick up from you, at set hours",
-        "place_arranged": "Pickup or visit, by arrangement",
+        "place_onsite": "Buy or pick up from you",
+        "place_when": "When can they come?",
+        "when_onsite": "At set hours",
         "offers_delivery": "Delivery",
         "type_validation": "Select at least one option",
         "delivery_nationwide": "Delivery nationwide",
@@ -6081,6 +6100,12 @@
         "zones_label": "Delivery zones",
         "zones_hint": "Group several cities into one zone with the same days, minimum and fee. A city outside every zone keeps its own settings.",
         "zone_empty": "No zones yet. You can leave it like this and set each city on its own.",
+        "zone_empty_nationwide": "None yet. If delivery is the same everywhere, leave it like this.",
+        "fill_title": "Tell us where you deliver",
+        "fill_intro": "For example: “Nationwide ₪29, free over ₪500, and free over ₪250 from Pardes Hanna to Zichron Yaakov.” We'll draft the card from it, and nothing is saved without your OK.",
+        "zone_name_placeholder_nationwide": "Pardes Hanna to Zichron",
+        "zone_name_suggest_two": "{a} and {b}",
+        "zone_name_suggest_more": "{a} and {n} more",
         "zone_add": "Add a zone",
         "zone_name_label": "Zone name",
         "zone_name_placeholder": "Krayot",
@@ -6098,8 +6123,8 @@
         "time_from": "From",
         "time_to": "Up to",
         "zone_cutoff_hint": "Optional. Without a day and time, the business's order hours apply.",
-        "zones_label_nationwide": "Zones on other terms",
-        "zones_hint_nationwide": "Zones with terms other than “nationwide”, e.g. “Gush Dan, express”. In the zone's cities, its terms win."
+        "zones_label_nationwide": "Is delivery different in some area?",
+        "zones_hint_nationwide": "For example, free delivery over ₪250 from Pardes Hanna to Zichron Yaakov. In the cities you pick here, the area's terms replace the nationwide ones."
       },
       "order_window": {
         "heading": "When you take orders",
@@ -6739,6 +6764,23 @@
           "edit": "Edit the page: details, photos, hours, products and contact",
           "insights": "Insights: visits, searches, clicks and followers",
           "tools": "All tools"
+        },
+        "card_words": {
+          "delivery": "delivery shipping free minimum order area areas cities fee nationwide pickup",
+          "hours": "hours opening days open closed holiday vacation order cutoff",
+          "locations": "address location pickup point stall market branch map",
+          "images": "photo photos gallery picture logo",
+          "products": "product products menu price prices stock",
+          "pricing": "price prices from",
+          "bio": "description text about",
+          "categories": "category categories type",
+          "owner-story": "story about us behind the business reservist",
+          "tags": "vegan gluten free vegetarian organic tags",
+          "contact-channels": "phone whatsapp instagram facebook website email contact button",
+          "questions": "faq questions answers",
+          "payment-info": "payment bit paybox transfer cash card",
+          "license": "license kashrut certificate",
+          "business-name": "name rename"
         }
       }
     },

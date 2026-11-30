@@ -93,25 +93,3 @@ export function fulfillmentTags({ delivers, offersPickup, storeWithHours, byArra
   }
   return tags;
 }
-
-/**
- * MEH-2447: «where the customer comes to you» as two exclusive checkboxes
- * over the pair (has_physical_location, by_arrangement): «בשעות קבועות»
- * (place, walk-in) and «בתיאום מראש» (place, arranged). Shared by the owner's
- * DeliveryCard and the admin ProducerForm so both write the same shape.
- * @param {boolean} hasPhysical @param {boolean} byArrangement
- */
-export function placeChecks(hasPhysical, byArrangement) {
-  return { onsite: !!hasPhysical && !byArrangement, arranged: !!hasPhysical && !!byArrangement };
-}
-
-/**
- * The pair after one of the two checkboxes changes. Ticking one unticks the
- * other; unticking either leaves no place at all.
- * @param {"onsite"|"arranged"} axis @param {boolean} checked
- */
-export function togglePlace(axis, checked) {
-  return checked
-    ? { hasPhysical: true, byArrangement: axis === "arranged" }
-    : { hasPhysical: false, byArrangement: false };
-}
