@@ -1,7 +1,7 @@
 """meh4012_lead_days_month
 
-Revision ID: c7e1a3f5b9d2
-Revises: d7e1a3c5b9f2
+Revision ID: f4b8d2a6c1e9
+Revises: c7e1a3f5b9d2
 Create Date: 2026-11-30 01:00:00.000000+00:00
 
 MEH-4012 (part A): a product may ask to be ordered up to 30 days ahead (a
@@ -26,8 +26,8 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "c7e1a3f5b9d2"
-down_revision: Union[str, None] = "d7e1a3c5b9f2"
+revision: str = "f4b8d2a6c1e9"
+down_revision: Union[str, None] = "c7e1a3f5b9d2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

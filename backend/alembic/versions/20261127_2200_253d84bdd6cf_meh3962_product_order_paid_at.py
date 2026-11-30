@@ -1,7 +1,7 @@
 """product_orders.paid_at
 
 Revision ID: 253d84bdd6cf
-Revises: a4c8e2f6b0d1
+Revises: e8f2b4d6a1c3
 Create Date: 2026-11-27 22:00:00.000000+00:00
 
 MEH-3962: the business marks that the buyer paid it (Bit, PayBox, cash),
@@ -26,7 +26,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "253d84bdd6cf"
-down_revision: Union[str, None] = "a4c8e2f6b0d1"
+down_revision: Union[str, None] = "e8f2b4d6a1c3"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

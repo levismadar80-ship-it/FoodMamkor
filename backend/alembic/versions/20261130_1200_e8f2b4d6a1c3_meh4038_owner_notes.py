@@ -1,7 +1,7 @@
 """meh4038_owner_notes
 
 Revision ID: e8f2b4d6a1c3
-Revises: d7e1a3c5b9f2
+Revises: f4b8d2a6c1e9
 Create Date: 2026-11-30 12:00:00.000000+00:00
 
 MEH-4038: a business writes a private note on an order and on a customer
@@ -25,7 +25,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "e8f2b4d6a1c3"
-down_revision: Union[str, None] = "d7e1a3c5b9f2"
+down_revision: Union[str, None] = "f4b8d2a6c1e9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
