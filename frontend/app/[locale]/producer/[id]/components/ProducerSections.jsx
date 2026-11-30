@@ -766,6 +766,11 @@ export default function ProducerSections({
           sectionRefs.current.reviews = el;
         }}
       >
+        {/* MEH-4050: the Google Maps rating card opens the reviews area,
+            above our own block, in its own frame (was MEH-1490's muted
+            sentence after it). Shares one request with the header chip;
+            renders nothing for an unmapped or ineligible business. */}
+        {producer.google_place_id && <GoogleRatingLine producerId={producer.id} />}
         {/* MEH-3819: mounted with the page, so its heading, summary and
             loading rows hold their place; it was mounted only near the screen
             (useLazyReviews), growing from nothing under a reader who landed
@@ -781,17 +786,6 @@ export default function ProducerSections({
           producerName={producer.name}
         />
       </div>
-
-      {/* MEH-1490: quiet Google-rating trust line — detached from the native
-          reviews block above (its own border-t + margin, ToS visual separation
-          + cannibalization guard). Mount is gated on a mapped place_id so
-          unmapped producers make zero requests; the component itself renders
-          nothing on a 204 (< 10 reviews / API error / no key). */}
-      {producer.google_place_id && (
-        // MEH-2581: keyed so a client-side move to another business starts
-        // fresh (no previous business's rating, no carried-over inView).
-        <GoogleRatingLine key={producer.id} producerId={producer.id} producerName={producer.name} />
-      )}
 
       {/* MEH-1168 P3 (decision A): the editorial DeliveryBlock now serves ALL
           producers — the legacy delivery_areas table retired from this page. It

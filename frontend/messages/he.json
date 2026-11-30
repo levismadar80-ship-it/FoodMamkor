@@ -849,9 +849,11 @@
       "breadcrumb_home": "בית",
       "back_to_map": "חזרה למפה",
       "google_rating": {
-        "summary": "ל{name} יש {count} ביקורות ב-Google Maps, בדירוג ממוצע {rating}.",
-        "cta": "לצפייה בהן ‹",
-        "link_label": "צפייה בביקורות ב-Google Maps (נפתח בכרטיסייה חדשה)"
+        "chip_count": "{count} ביקורות ב-<google></google>",
+        "card_label": "הדירוג ב-Google Maps",
+        "card_title": "הדירוג ב-<google></google>",
+        "card_count": "מתוך {count} ביקורות",
+        "card_cta": "לקריאה ב-<google></google> ‹"
       },
       "aria": {
         "back": "חזרה לעמוד הקודם",

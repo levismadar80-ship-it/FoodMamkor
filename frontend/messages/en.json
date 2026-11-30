@@ -849,9 +849,11 @@
       "breadcrumb_home": "Home",
       "back_to_map": "Back to map",
       "google_rating": {
-        "summary": "{name} has {count} reviews on Google Maps, averaging {rating}.",
-        "cta": "View them ‹",
-        "link_label": "View the reviews on Google Maps (opens in a new tab)"
+        "chip_count": "{count} reviews on <google></google>",
+        "card_label": "Rating on Google Maps",
+        "card_title": "Rating on <google></google>",
+        "card_count": "from {count} reviews",
+        "card_cta": "Read on <google></google> ›"
       },
       "aria": {
         "back": "Back to previous page",
