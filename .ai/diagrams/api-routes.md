@@ -51,6 +51,7 @@ graph LR
     App --> ProductRestock[product_restock.router<br/>/producers/:id/restock-requests/mine GET · /products/:id/restock-request PUT · DELETE<br/>MEH-4000 follow-up «לעדכן אותי»: signed-in buyer, one email when a product marked out is back; 404 while the flag is off]
     App --> ProductOrderNotes[product_order_notes.router<br/>/producers/me/product-orders/:id/owner-note PUT · /producers/me/product-orders/customers/note PUT<br/>MEH-4038 the business's private notes: owner or staff on an order, owner only on a customer; never in a buyer view. 404 while the flag is off]
     App --> ProductOrderBusiness[product_order_business.router<br/>/producers/me/product-orders GET · …/:id/confirm · decline · propose-change · ready · handed · no-show · cancel · repeat/stop (MEH-3933)<br/>MEH-3263 the business acts on its own orders only; every move through product_order_state. 404 while the flag is off]
+    App --> ProductOrderBusiness[product_order_business.router<br/>/producers/me/product-orders GET · …/:id/confirm · decline · propose-change · ready · handed · no-show · cancel · repeat/stop (MEH-3933) · paid (MEH-3962; ?payment=unpaid)<br/>MEH-3263 the business acts on its own orders only; every move through product_order_state. 404 while the flag is off]
     App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests<br/>/admin/name-change-requests]
     App --> Favorites[favorites.router<br/>/users/me/favorites/*]
     App --> Saved[saved_items.router<br/>/users/me/saved/* MEH-2557]

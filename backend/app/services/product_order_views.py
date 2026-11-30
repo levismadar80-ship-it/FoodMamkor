@@ -29,6 +29,7 @@ from app.models.product_orders import (
 from app.services.producer_listing import is_business_row
 from app.services.product_order_actions import buyer_can_cancel, cutoff_hours
 from app.services.product_order_menu import seller_id_number
+from app.services.product_order_paid import is_owed  # MEH-3962
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
@@ -196,4 +197,7 @@ def business_view(order: ProductOrder) -> dict[str, Any]:
         # MEH-4038: here and nowhere in _common / buyer_view — the buyer never
         # sees the business's private note.
         "owner_note": order.owner_note,
+        # MEH-3962; the buyer's view omits both
+        "paid_at": _aware(order.paid_at),  # type: ignore[arg-type]
+        "owed": is_owed(order),
     }
