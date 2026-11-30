@@ -635,6 +635,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           onUrlChange={(v) => update("registration_url")({ target: { value: v } })}
           urlError={fieldErrors.registration_url}
           businessUrl={adminProducerId ? `/admin/producers/${adminProducerId}` : undefined}
+          allowNone
         />
 
         <CollectionNotice

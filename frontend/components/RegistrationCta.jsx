@@ -247,6 +247,9 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
  * @param {{ method: string, phone?: string | null, url?: string | null, isFull?: boolean, waitlistHref?: string, title?: string, interest?: boolean, t: (key: string, values?: Record<string, string | number>) => string }} props
  */
 function resolveAction({ method, phone, url, isFull, waitlistHref, title, interest = false, t }) {
+  // MEH-4080: «בלי הרשמה» — no button, no bar; one line says so. Checked
+  // before «full»: an event nobody signs up to cannot fill.
+  if (method === "none") return { kind: "none" };
   const mobile = normalizePhone(phone);
   const anyPhone = phone && String(phone).replace(/\D/g, "").length >= 9 ? phone : null;
   const offSite = method === "external_url" || method === "whatsapp" || method === "phone";
@@ -264,7 +267,7 @@ function resolveAction({ method, phone, url, isFull, waitlistHref, title, intere
     return anyPhone ? { kind: "phone", href: telHref(anyPhone) } : null;
   }
   // site_form (the default for anything unknown — the server only accepts
-  // the four methods, and the on-site form is the one that needs no channel).
+  // the four methods (+ "none" on events, above), and the on-site form is the one that needs no channel).
   const questionHref = mobile
     ? getWhatsAppHref(mobile, t("question_message", { title }))
     : anyPhone
@@ -394,7 +397,7 @@ export default function RegistrationCta(props) {
             if (action.kind === "whatsapp") trackOffSite("action");
           }
         : undefined;
-  const showBar = action.kind !== "full" && !done && !open && inlineVisible === false;
+  const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
 
   const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} onDone={setDone} />;
   const question = formAction && action.questionHref && (
@@ -431,6 +434,7 @@ export default function RegistrationCta(props) {
           openBtnRef={openBtnRef}
           onActionClick={onActionClick}
           fullText={t("full")}
+          noneText={t("none")}
           successText={successText}
           interestNote={interest ? t("interest_note") : null}
         />
@@ -462,7 +466,14 @@ export default function RegistrationCta(props) {
   );
 }
 
-function InlineBlock({ action, label, done, open, kind, title, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, successText, interestNote = null }) {
+function InlineBlock({ action, label, done, open, kind, title, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, successText, interestNote = null }) {
+  if (action.kind === "none") {
+    return (
+      <p className="text-center font-semibold text-text" data-testid="registration-none">
+        {noneText}
+      </p>
+    );
+  }
   if (action.kind === "full") {
     return (
       <p className="text-center font-semibold text-text" data-testid="registration-full">

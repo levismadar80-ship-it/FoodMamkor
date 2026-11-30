@@ -89,6 +89,22 @@ describe("RegistrationCta — by method", () => {
   });
 });
 
+describe("MEH-4080 — «בלי הרשמה» on an event", () => {
+  it("one approved line, and no button, link or form — even with a phone", () => {
+    cta({ kind: "events", method: "none", phone: "050-1234567" });
+    expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
+    expect(screen.queryByTestId("registration-open")).toBeNull();
+    expect(screen.queryByTestId("registration-question")).toBeNull();
+    expect(document.querySelector("a, button")).toBeNull();
+  });
+
+  it("a «full» flag never turns it into «אין יותר מקומות»", () => {
+    cta({ kind: "events", method: "none", isFull: true });
+    expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
+    expect(screen.queryByTestId("registration-full")).toBeNull();
+  });
+});
+
 describe("MEH-3315 — «כמה אנשים»", () => {
   it("the form offers 1–10, defaults to 1, and posts the chosen party", async () => {
     api.post.mockResolvedValue({ data: { status: "registered" } });

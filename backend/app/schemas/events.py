@@ -7,7 +7,7 @@ every name is still importable from app.schemas.schemas.
 """
 
 from datetime import date, datetime, time
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 from app.services.sanitization import sanitize_text
@@ -16,7 +16,13 @@ from app.schemas.schemas import (
     _image_url_validator,
     _url_scheme_validator,
 )
-from app.schemas.experiences import RegistrationMethod
+
+# MEH-4080: an event may also take no sign-up at all («בלי הרשמה» — a market,
+# an open day). Events only: a workshop has limited places, so it keeps the
+# four methods of schemas.experiences.RegistrationMethod. CHECK in revision c4e7a2f9b1d6.
+EventRegistrationMethod = Literal[
+    "site_form", "whatsapp", "phone", "external_url", "none"
+]
 
 
 # --- Event ---
@@ -69,7 +75,7 @@ class EventCreate(BaseModel):
     price: int = 0
     max_participants: int | None = None
     registration_url: str | None = None
-    registration_method: RegistrationMethod = "site_form"  # MEH-2763
+    registration_method: EventRegistrationMethod = "site_form"  # MEH-2763, MEH-4080
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
     @field_validator("event_time", "end_time")
@@ -145,7 +151,7 @@ class EventUpdate(BaseModel):
     price: int | None = None
     max_participants: int | None = None
     registration_url: str | None = None
-    registration_method: RegistrationMethod | None = None  # MEH-2763
+    registration_method: EventRegistrationMethod | None = None  # MEH-2763, MEH-4080
     is_active: bool | None = None
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
