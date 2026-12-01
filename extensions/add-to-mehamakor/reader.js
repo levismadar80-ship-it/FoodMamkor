@@ -391,7 +391,9 @@
   function draftUrl(target, payload) {
     const base = TARGETS[target] || TARGETS.production;
     const { photo_srcs, ...rest } = payload;
-    return `${base}/he/admin/producers/new#import=${encodePayload(rest)}`;
+    // No /he: Hebrew has no locale prefix on the site, and /he/… redirects.
+    // The redirect target is what admin-bridge.js must match (MEH-4087).
+    return `${base}/admin/producers/new#import=${encodePayload(rest)}`;
   }
 
   root.MehamakorReader = {
