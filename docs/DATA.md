@@ -1115,6 +1115,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-4070 — a guest order on her verified phone is hers (01/12/2026):** no new route and no schema change. `services/product_order_buyer_scope.py` `own_orders_clause(user)` is the one definition of «her orders» for the signed-in buyer reads: `user_id = her id`, **or** `user_id IS NULL AND customer_phone = canonical_il_msisdn(her phone) AND created_at <= phone_verified_at` while `user_phone_verify.is_verified(user)` holds (a phone change clears the stamp, so the match stops; an order placed after she verified may be a later holder's of the number, so it is not hers). Account deletion (`services/product_order_privacy.py` `release_buyer_orders`) releases the same set. It feeds `GET /users/me/product-orders`, the `{order_id}` form of `POST /product-orders/status`, `/status/cancel`, `/status/accept-change`, `/status/repeat/stop`, and the product-order EXISTS of `GET /users/me/orders/any`. An order another account placed on the same phone stays that account's. The guest order is not re-assigned (its `user_id` stays NULL), so the 30-day window after close (`BUYER_VIEW_AFTER_CLOSE`) still applies. Screen: «ההזמנות שלי» offers the WhatsApp code to an account whose phone is not verified (`frontend/app/[locale]/my-orders/GuestOrdersByPhone.jsx`).
 
+> **MEH-4122 — an account keeps its own order history (01/12/2026):** no new route and no schema change. `GET /users/me/product-orders`, `POST /product-orders/status` by `order_id`, and `GET /users/me/orders/any` no longer drop an order the account itself placed (`user_id` = hers) 30 days after it closed (`BUYER_VIEW_AFTER_CLOSE`); `listed_clause` and `visible_after_close` in `services/product_order_buyer_scope.py`. Unchanged: a read by token, and a guest order matched to her verified phone, still answer 404 / are left out once the window passed. The list cap (`MAX_OWN_ORDERS` = 50) stays.
+
 ---
 
 ### Admin, messaging, outreach — tables that had no schema line (added MEH-3604, 21/11/2026, from the models)
@@ -2390,7 +2392,7 @@ POST /contact                    public — { name, email, message, topic? } →
                                  or raises, the submission is still persisted.
                                  rate-limited 5/hour per IP
                                  topic (MEH-1113): optional, whitelist
-                                 {business, general, correction, other}; invalid → 422
+                                 {business, general, correction, order, other}; invalid → 422 (order: MEH-4118)
                                  (Hebrew detail), missing/None → "general". No DB column —
                                  the Hebrew label is prepended to the stored message
                                  ("נושא: <label>") and to the email subject. Single source:
@@ -2716,6 +2718,24 @@ GET /health/ai                   public, 10/min — is the Anthropic client buil
                                    200 {"status":"ok"}         client built, API answered
                                    503 {"status":"error","stage":"init"|"call","code":<exception name>}
                                  A 503 also lands in Sentry (fingerprint ai-health/<stage>/<code>).
+
+GET /health/whatsapp             public, 10/min — does Meta still accept the WhatsApp token? (MEH-4132)
+                                 ONE read of our phone-number object (Graph GET /{phone_number_id}
+                                 ?fields=id). Sends no message. Cached 10 min per process.
+                                   200 {"status":"ok"}
+                                   200 {"status":"disabled"}   not configured, outside production
+                                   503 {"status":"error","http":<code|null>,"code":"missing_config"
+                                        (production only)|"token_invalid" (Graph 190)|"graph_<n>"|
+                                        <exception name>}
+                                 Never the token. A 503 also lands in Sentry (fingerprint
+                                 credential-health/whatsapp/<code>) and in the uptime workflow.
+
+GET /health/email                public, 10/min — does Resend still accept the API key? (MEH-4132)
+                                 ONE read (GET api.resend.com/domains). Sends no email. Cached
+                                 10 min. A sending-only key's 401 `restricted_api_key` counts as ok
+                                 (the key authenticated). Same body shape as /health/whatsapp;
+                                 codes: missing_config (production only) | token_invalid (401/403) |
+                                 http_<status> | <exception name>.
 
 GET/HEAD /health                 public — backwards-compat alias, the path Railway currently
                                  polls (railway.json). ALWAYS 200; it never reports failure

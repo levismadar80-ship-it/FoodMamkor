@@ -234,6 +234,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/city_centroid.py` | Answer "where is this town?" from the seeded 'cities' table, so a business that gave only a town (no street address) still gets a usable, approximate map … |
 | `services/content_notifications.py` | Email notifications for recipe and kashrut moderation, and for reviews. |
 | `services/course_meetings.py` | MEH-3898 — a course: one experience that meets several times (a 5-meeting cheese-making course), with ONE sign-up for all of them. … |
+| `services/credential_probes.py` | Ask WhatsApp Cloud API and Resend, on a schedule, whether the keys the product sends with still work, so a dead or missing key is seen by the uptime cron … |
 | `services/date_rules.py` | One rule for "an event or experience date may not be in the past" (D6 of the 14/11 grill retro, MEH-3224), read by both routers. |
 | `services/delivery_validation.py` | Guard the MEH-1255 delivery-exclusion invariant on PATCH-style producer updates: an exclusion list ("לכל הארץ חוץ מ:") is only legal while delivery_nationwide … |
 | `services/delivery_waitlist.py` | The one owner of the waitlist's two writes — adding an entry (POST /producers/{id}/delivery-waitlist, routers/producers.py) and the once-only email fan-out … |
@@ -592,6 +593,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `prehydration-flags-inline.js` | MEH-2233 — two facts that live only in localStorage, published on <html> before the first paint, so content that depends on them can be in the server HTML … |
 | `prepare-upload.js` | Shrink a big phone photo in the browser before it is uploaded, so a business owner never meets «תמונה גדולה מדי» for an ordinary camera shot (3–8 MB). … |
 | `preview-mode.js` | Tell the business-page tree that it is being rendered as the OWNER'S PREVIEW rather than as the live public page. |
+| `pricing-calculator.js` | The math behind the pricing calculator in the «איך לתמחר מוצר» guide (MEH-4124): costs in, suggested price per unit out. … |
 | `pricing.js` | The one place the site reads its prices from — subscription, booking commissions (with and without a subscription), the results threshold and the notice … |
 | `producer-completeness.js` | Single source of truth for the producer-completeness check used by the admin producers list. … |
 | `producer-description-placeholders.js` | — אין כותרת — |
@@ -623,6 +625,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `rescue.js` | The one place the rescue-bags pilot's flag, its fetches and its unit formatting live, so no component re-derives any of them. |
 | `resolved-questions.js` | Resolve WHICH ready-made questions a producer's public page shows right now, and how each one is served (answered in-page vs opens a channel). … |
 | `restock-requests.js` | «לעדכן אותי» on a business page (MEH-4000 follow-up, Sapir 29/11): which sold-out products the signed-in buyer waits for, shared by every row and the product … |
+| `reveal-gate-inline.js` | MEH-4135 — the scroll reveal of components/FadeInSection.jsx fails visible. A '.reveal' block is hidden (opacity 0, slid down) only under 'html[data-reveal]', … |
 | `review-invite.js` | Keep the owner's "request a review" token ('?rt=' on the shared link) for the producer it was minted for, so ReviewsSection can unlock the form and forward it … |
 | `reviews-page.js` | One read of a business's reviews page 1 shared by the two parts of the business page that need it: the quote under the header (ReviewExcerpt) and the reviews … |
 | `route-memory.js` | Small facts about client-side navigation that the page components cannot learn on their own, and one use of them: 1. … |
@@ -842,6 +845,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `PickupSchedule.jsx` | Under a pickup point on the business page: its pickup days («איסוף ביום שלישי»), its own order cutoff («מקבלים הזמנות עד יום רביעי 15:00») and the next pickup … |
 | `PlaceWhenField.jsx` | The «can customers come to you?» part of the fulfilment question, asked the Google Business way: one box for the place, and only when it is ticked, «מתי אפשר … |
 | `PrehydrationInputReplay.jsx` | — אין כותרת — |
+| `PricingCalculator.jsx` | The calculator inside the «איך לתמחר מוצר» guide (MEH-4124): six cost fields in, a suggested price per unit out, updated as the owner types. … |
 | `PrimaryContactButton.jsx` | — אין כותרת — |
 | `ProducerCard.jsx` | — אין כותרת — |
 | `ProducerOAuthButtons.jsx` | <reference path="../types/browser-globals.d.ts" /> |
@@ -868,6 +872,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `RemountWhenShown.jsx` | MEH-3987 — a page that stays alive while another page is open (Next 'cacheComponents', React Activity) has its effects cleaned up when it is hidden and run … |
 | `ReportButton.jsx` | — אין כותרת — |
 | `ReportInfoModal.jsx` | ReportInfoModal — "מצאתן טעות בפרטים?" (MEH-1443) |
+| `RevealReady.jsx` | MEH-4135 — tells the <head> reveal gate (lib/reveal-gate-inline.js) that the app's JS runs, on every page, so the gate keeps html[data-reveal] and … |
 | `ReviewCardCanvas.jsx` | MEH-1428 chunk B ("ערכת שיתוף") — turns one of the owner's visible reviews into a ready-to-post 1080×1920 story card: stars, the review text, her business … |
 | `ReviewInviteCard.jsx` | — אין כותרת — |
 | `ReviewReportMenu.jsx` | The ⋮ at the top-end of a review card, with one item «דיווח על הביקורת» that opens the report dialog (MEH-3260). … |
@@ -1171,6 +1176,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx` | — אין כותרת — |
 | `[locale]/order/[id]/OrderAccountOffer.jsx` | On the order page of a buyer who ordered as a guest: a short offer to open an account, so her next orders wait in one place and she can repeat an order every … |
 | `[locale]/order/[id]/OrderBusinessLinks.jsx` | MEH-3755 — on the buyer's order page: the business's name as a link to its page, its contact button (the channel it chose), and Waze / Google Maps for the … |
+| `[locale]/order/[id]/OrderProblemHelp.jsx` | MEH-4118 — «יש בעיה בהזמנה?» on the buyer's order page, closed by default. Open, it sends her to the business first (its own contact button, with a WhatsApp … |
+| `[locale]/order/[id]/OrderProgress.jsx` | MEH-4119 — the order's four steps on the buyer's order page (נשלחה · אושרה · מוכנה · נמסרה), the current one marked. … |
 | `[locale]/order/[id]/OrderRepeatBlock.jsx` | On the buyer's status page, for an order of a weekly repeat (MEH-3933): the day and time it repeats on, and the stop button. Once stopped, it says so. |
 | `[locale]/order/[id]/OrderStatusClient.jsx` | The buyer's status page for one on-site order: where it stands, when and where to collect it, the pickup code, what to pay, and the two things she can do — … |
 | `[locale]/owner-invite/OwnerInviteClient.jsx` | — אין כותרת — |

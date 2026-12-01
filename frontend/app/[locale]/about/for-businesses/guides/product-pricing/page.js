@@ -14,6 +14,7 @@ import GuideArticle from "@/components/GuideArticle";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
+import PricingCalculator from "@/components/PricingCalculator";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -41,18 +42,35 @@ const BLOCKS_STRUCTURE = [
   { type: "ul", key: "b9", count: 2 },
 ];
 
+// MEH-4124: the calculator sits right after the jam-jar example (b3), and
+// starts on the same numbers.
+const CALCULATOR_AFTER = BLOCKS_STRUCTURE.findIndex((b) => b.key === "b3") + 1;
+
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "product-pricing")?.readMinutes;
+
+/**
+ * @param {Array<object>} blocks
+ * @param {Record<string, unknown>} copy  guides.pricing_calculator, read here on the server
+ */
+function withCalculator(blocks, copy) {
+  return [
+    ...blocks.slice(0, CALCULATOR_AFTER),
+    { type: "node", node: <PricingCalculator copy={copy} /> },
+    ...blocks.slice(CALCULATOR_AFTER),
+  ];
+}
 
 export default async function ProductPricingGuidePage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "guides.product_pricing" });
+  const guides = await getTranslations({ locale, namespace: "guides" });
   return (
     <GuideArticle
       title={t("title")}
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
-      blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      blocks={withCalculator(buildGuideBlocks(BLOCKS_STRUCTURE, t), guides.raw("pricing_calculator"))}
       slug="product-pricing"
     />
   );

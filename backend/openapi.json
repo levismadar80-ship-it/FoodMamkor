@@ -35845,6 +35845,23 @@
         "summary": "Ai Health"
       }
     },
+    "/health/email": {
+      "get": {
+        "description": "Does Resend still accept the API key? Sends no email.",
+        "operationId": "email_health_health_email_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Email Health"
+      }
+    },
     "/health/liveness": {
       "get": {
         "operationId": "liveness_health_liveness_get",
@@ -35928,6 +35945,23 @@
           }
         },
         "summary": "Readiness"
+      }
+    },
+    "/health/whatsapp": {
+      "get": {
+        "description": "Does Meta still accept the WhatsApp access token? Sends no message.",
+        "operationId": "whatsapp_health_health_whatsapp_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Whatsapp Health"
       }
     },
     "/holiday-mode": {
@@ -44031,7 +44065,7 @@
     },
     "/users/me/product-orders": {
       "get": {
-        "description": "The logged-in buyer's orders, newest first.\n\nMEH-3525: an order closed more than BUYER_VIEW_AFTER_CLOSE ago is left out,\nbecause its page (`_own_order`) answers 404 by then and the row would be a\ndead link.",
+        "description": "The logged-in buyer's orders, newest first.\n\nMEH-3525: an order closed more than BUYER_VIEW_AFTER_CLOSE ago is left out,\nbecause its page (`_own_order`) answers 404 by then and the row would be a\ndead link. MEH-4122: except an order she placed signed in, which stays\nlisted and readable by id for good (`listed_clause`).",
         "operationId": "list_own_orders_users_me_product_orders_get",
         "responses": {
           "200": {

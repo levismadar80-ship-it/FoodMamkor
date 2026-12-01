@@ -592,6 +592,16 @@ AI fails open: chat, moderation, bio writing, menu reading and risk scoring go "
 - `503 stage=init` — the SDK rejected our client (a library bump changed its HTTP layer, as anthropic 2.x did, #5154). Check `http_client=` in the factories against `.claude/rules/backend.md`.
 - `503 stage=call` — the API did not answer: `AuthenticationError` = key revoked/rotated; `RateLimitError` = org limit; `APIConnectionError`/`APITimeoutError` = network or Anthropic outage (status.anthropic.com).
 
+### D-sexies. The WhatsApp and Resend keys (MEH-4132)
+
+WhatsApp and email fail open: a dead key makes `send_*` return False and log an ERROR, and no business is told its order never arrived. `GET /api/health/whatsapp` reads our own phone-number object from Graph (`?fields=id`), and `GET /api/health/email` lists Resend domains. Neither sends anything. Each is cached 10 minutes per process, and a failure goes to Sentry once per code.
+
+- `200 {"status":"ok"}` — the key works. `200 {"status":"disabled"}` — not configured, outside production only.
+- `503 code=missing_config` — production is missing `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN`, or `RESEND_API_KEY`. Set it in Railway.
+- `503 code=token_invalid` — the token expired or was revoked (Graph code 190; Resend 401/403). Issue a new system-user token in Meta Business Manager, or a new Resend key, and replace it in Railway.
+- `503 code=graph_<n>` / `http_<n>` / `graph_unknown` / `not_json` / an exception name — the provider answered something else, or did not answer. Check status.fb.com or resend-status.com first.
+- A Resend 429 reads `200 {"status":"ok","code":"rate_limited"}` on purpose: a rate limit says nothing about the key. A sending-only Resend key counts as ok; the probe does not check that the sending domain is still verified.
+
 ### E. Verify deploys actually ran (MEH-260)
 
 Merging to `staging` or `main` does not guarantee the runtime changed.
@@ -1760,7 +1770,11 @@ Automatic since MEH-2749: `post-deploy-checks.yml` runs
 preview) after a push to `main` that touched frontend/backend — non-blocking
 (`continue-on-error`), so the release thread also runs it and reads the lines. The rows it cannot see are run by the
 thread (Google login via Claude in Chrome, admin via the demo admin account),
-never by hand (MEH-3151). Historical list:
+never by hand (MEH-3151). Since MEH-4134 the same workflow also opens 3
+business pages in a browser (`scripts/checks/render_smoke.mjs`) and rolls the
+Vercel frontend back when one renders wrong
+(`scripts/checks/vercel_rollback.mjs`, needs the `VERCEL_TOKEN` secret;
+`docs/release/ROLLBACK.md`). Historical list:
 
 - [ ] `https://mehamakor.co.il` loads the homepage with producer cards
 - [ ] `/map` shows the Leaflet map with markers

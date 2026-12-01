@@ -1,0 +1,184 @@
+import { test, expect, type Page } from "./_cloudinary-stub";
+import { REVEAL_GATE_TIMEOUT_MS } from "../../lib/reveal-gate-inline";
+
+/**
+ * MEH-4135 — the FadeInSection reveal fails visible.
+ *
+ * Before, `.reveal.reveal-fade` was opacity 0 straight from the server HTML,
+ * and only the browser's observer brought it back. On v1.5.28 a ref that
+ * watched nothing left «אודות» on every business page invisible (MEH-4129).
+ * Now a block is hidden only under html[data-reveal], which an inline head
+ * script (lib/reveal-gate-inline.js) sets when the browser can run the reveal
+ * and removes if the app never hydrates.
+ *
+ * Three cases, each read from computed styles in a real browser:
+ *   1. JavaScript off → every block drawn at opacity 1, no transform.
+ *   2. The app's JS never loads (its .js chunks aborted, CSS kept: fault injection of the
+ *      subject, not an API mock) → blocks start hidden (the control: the
+ *      instrument sees a hidden block) and are visible after the gate's
+ *      timeout.
+ *   3. Happy path → a block below the fold is still hidden until it is
+ *      scrolled to, then fades in: the reveal was not switched off.
+ *   4. A page with no FadeInSection (/login) keeps the gate past its
+ *      timeout once the app runs (components/RevealReady.jsx).
+ *
+ * The config runs with reducedMotion "reduce", under which blocks are never
+ * hidden at all; these cases set "no-preference" so the gate is exercised.
+ * /about is a static page: no backend data decides what is on it.
+ *
+ * The load guard is off for case 2 only: it aborts every script chunk, and
+ * the guard would (rightly) red on the failed loads it is told to cause.
+ *
+ * Shown failing (PR body): on the staging CSS, cases 1 and 2 are red (blocks
+ * stay at opacity 0).
+ */
+
+const PATH = "/about";
+
+/** Opacity and transform of every `.reveal` block on the page. */
+async function reveals(page: Page) {
+  return page.$$eval(".reveal", (els) =>
+    els.map((el) => {
+      const cs = getComputedStyle(el);
+      return { opacity: cs.opacity, transform: cs.transform };
+    }),
+  );
+}
+
+test.describe("MEH-4135 FadeInSection fails visible", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test.describe("JavaScript off", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("every block is drawn in place", async ({ page }) => {
+      await page.goto(PATH);
+      const all = await reveals(page);
+      expect(
+        all.length,
+        "control: /about has FadeInSection blocks",
+      ).toBeGreaterThan(2);
+      expect(
+        all.filter((r) => r.opacity !== "1"),
+        "blocks below opacity 1",
+      ).toEqual([]);
+      expect(
+        all.filter((r) => r.transform !== "none"),
+        "blocks still slid down",
+      ).toEqual([]);
+    });
+  });
+
+  test.describe("the app's JS never loads", () => {
+    test.use({ loadGuard: "off" });
+
+    test("blocks show after the gate's timeout", async ({ page }) => {
+      await page.route("**/_next/static/chunks/**/*.js", (route) =>
+        route.abort(),
+      );
+      // Control, read in the page at DOMContentLoaded (not after a round
+      // trip, which a loaded runner could stretch past the gate's timeout):
+      // the gate did hide something, so a pass below is the failsafe working
+      // and not a page that never hid anything.
+      await page.addInitScript(() => {
+        document.addEventListener("DOMContentLoaded", () => {
+          const els = [...document.querySelectorAll(".reveal")];
+          (window as unknown as { __ctl: unknown }).__ctl = {
+            count: els.length,
+            hidden: els.filter((el) => getComputedStyle(el).opacity === "0")
+              .length,
+            gate: document.documentElement.hasAttribute("data-reveal"),
+          };
+        });
+      });
+      await page.goto(PATH, { waitUntil: "domcontentloaded" });
+      const ctl = await page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __ctl: { count: number; hidden: number; gate: boolean };
+            }
+          ).__ctl,
+      );
+      expect(
+        ctl.count,
+        "control: /about has FadeInSection blocks",
+      ).toBeGreaterThan(2);
+      expect(ctl.gate, "control: the gate set data-reveal").toBe(true);
+      expect(ctl.hidden, "control: a block starts hidden").toBeGreaterThan(0);
+      await expect
+        .poll(
+          async () =>
+            (await reveals(page)).filter((r) => r.opacity !== "1").length,
+          {
+            timeout: REVEAL_GATE_TIMEOUT_MS + 5_000,
+          },
+        )
+        .toBe(0);
+      expect(
+        await page.evaluate(() =>
+          document.documentElement.hasAttribute("data-reveal"),
+        ),
+      ).toBe(false);
+    });
+  });
+
+  test("happy path: a block below the fold still fades in when scrolled to", async ({
+    page,
+  }) => {
+    await page.goto(PATH);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as { __revealReady?: boolean }).__revealReady === true,
+        ),
+      )
+      .toBe(true);
+    const last = page.locator(".reveal.reveal-fade").last();
+    expect(
+      await last.evaluate(
+        (el) => el.getBoundingClientRect().top > window.innerHeight,
+      ),
+      "control: the last block starts below the fold",
+    ).toBe(true);
+    expect(await last.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    await last.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => last.evaluate((el) => getComputedStyle(el).opacity))
+      .toBe("1");
+    // The gate stayed: the app hydrated, so the reveal is still in charge.
+    expect(
+      await page.evaluate(() =>
+        document.documentElement.hasAttribute("data-reveal"),
+      ),
+    ).toBe(true);
+  });
+
+  test("a page without FadeInSection keeps the gate once the app runs", async ({
+    page,
+  }) => {
+    // /login has no reveal block; the visitor who stays there past the
+    // timeout and then opens a page that has them must still get the fade.
+    await page.goto("/login");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as { __revealReady?: boolean }).__revealReady === true,
+        ),
+      )
+      .toBe(true);
+    // Prove the removal did NOT happen: wait for it with a bound and require
+    // the wait to time out (testing.md: to prove something did not happen).
+    const removed = await page
+      .waitForFunction(
+        () => !document.documentElement.hasAttribute("data-reveal"),
+        undefined,
+        {
+          timeout: REVEAL_GATE_TIMEOUT_MS + 1_500,
+        },
+      )
+      .then(() => true)
+      .catch(() => false);
+    expect(removed, "data-reveal was removed although the app ran").toBe(false);
+  });
+});

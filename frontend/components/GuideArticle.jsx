@@ -5,7 +5,8 @@
  *           /about/for-businesses/guides/{slug}. Renders a structured
  *           `blocks` array as Hebrew RTL prose with the brand's
  *           Frank-Ruhl-headlines / DM-Sans-body typography pair.
- * Touches:  none (server-rendered presentation only).
+ * Touches:  none. Server-rendered, except a `node` block, which may hold a
+ *           client component (MEH-4124: the pricing calculator).
  * Does NOT: own SEO metadata (each page.js exports its own
  *           `metadata`); own routing (App Router handles that); decide
  *           when emails fire (that lives in
@@ -146,6 +147,10 @@ function renderBlock(block, i) {
           <InlineBold text={block.text} idBase={key} />
         </p>
       );
+    case "node":
+      // MEH-4124: an interactive piece inside a guide (the pricing
+      // calculator), placed by the page's block outline like any other block.
+      return <div key={key}>{block.node}</div>;
     default:
       return null;
   }

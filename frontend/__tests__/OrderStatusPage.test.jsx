@@ -157,6 +157,18 @@ describe("what each status shows", () => {
     expect(screen.getByText("את ההזמנה הזאת כבר אי אפשר לבטל באתר. אפשר לפנות לבית העסק.")).toBeTruthy();
   });
 
+  // MEH-4119: the four steps sit right under the headline; an order that
+  // ended without a hand-over shows none.
+  it("the progress row: under the headline while the order runs, gone when it ended", () => {
+    const { unmount } = show(order());
+    const headline = screen.getByTestId("order-headline");
+    const bar = screen.getByTestId("order-progress");
+    expect(headline.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    show(order({ status: "declined", can_cancel: false }));
+    expect(screen.queryByTestId("order-progress")).toBeNull();
+  });
+
   it("closed orders offer nothing to do", () => {
     for (const status of ["declined", "cancelled", "expired", "handed", "no_show"]) {
       expect(statusView(order({ status })).cancel).toBeNull();
@@ -239,6 +251,26 @@ describe("the page around it", () => {
   it.each([401, 404, 422])("a %s (wrong link, expired, ordering off) is the site's 404", async (status) => {
     api.post.mockRejectedValue({ response: { status } });
     await act(async () => mount(`#t=${TOKEN}`));
+    expect(notFound).toHaveBeenCalled();
+  });
+
+  // MEH-4122: the token's month is over, but her own account's order still
+  // opens by id; a guest (no saved login) gets the 404 without a second read.
+  it("an old link, signed in: a 404 on the token is retried once by id, with the login", async () => {
+    localStorage.setItem("token", "saved");
+    api.post.mockRejectedValueOnce({ response: { status: 404 } }).mockResolvedValueOnce({ data: order() });
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(api.post).toHaveBeenNthCalledWith(2, "/product-orders/status", { order_id: ID }, undefined);
+    expect(notFound).not.toHaveBeenCalled();
+    expect(screen.getByTestId("order-headline")).toBeTruthy();
+    localStorage.removeItem("token");
+  });
+
+  it("an old link, no saved login: the 404 stands and nothing is asked by id", async () => {
+    api.post.mockReset();
+    api.post.mockRejectedValue({ response: { status: 404 } });
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(api.post).toHaveBeenCalledTimes(1);
     expect(notFound).toHaveBeenCalled();
   });
 

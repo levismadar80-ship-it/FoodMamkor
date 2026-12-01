@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { expectSeen } from "./_seen";
 
 test.describe("Homepage", () => {
   test("renders h1 and hero search input", async ({ page }) => {
@@ -14,5 +15,10 @@ test.describe("Homepage", () => {
     // hit strict mode in the gap. Why WebKit renders it again: open, MEH-3834.
     const visibleHeroSearch = page.locator('[data-testid="hero-search"]').filter({ visible: true });
     await expect(visibleHeroSearch).toHaveCount(1, { timeout: 15_000 });
+    // MEH-4131: present is not seen (MEH-4129). The heading, the search and the
+    // first business card must be in view, opaque and on top.
+    await expectSeen(page.locator("h1, h2").filter({ visible: true }).first(), "home heading");
+    await expectSeen(visibleHeroSearch, "hero search");
+    await expectSeen(page.getByTestId("producer-card").first(), "first business card", 20_000);
   });
 });

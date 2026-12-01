@@ -16,7 +16,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, cleanup } from "@testing-library/react";
-import { createTranslator } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 import fs from "node:fs";
 import path from "node:path";
 import he from "../messages/he.json";
@@ -70,7 +70,10 @@ describe("each guide renders its dashboard links and related guides", () => {
         h.locale = locale;
         const { default: Page } = await import(`@/app/[locale]/about/for-businesses/guides/${guide.slug}/page.js`);
         const el = await Page({ params: Promise.resolve({ locale }) });
-        const { container, getByTestId } = render(await GuideArticle(el.props));
+        // The pricing guide carries a client component (its calculator), which reads the locale.
+        const { container, getByTestId } = render(
+          <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>{await GuideArticle(el.props)}</NextIntlClientProvider>,
+        );
 
         const links = GUIDE_DASHBOARD_LINKS[guide.slug];
         expect(links.length).toBeGreaterThan(0);

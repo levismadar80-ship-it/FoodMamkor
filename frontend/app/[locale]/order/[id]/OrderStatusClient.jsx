@@ -36,9 +36,9 @@ import { SkeletonList } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
 import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
-import { canOrderAgain, stashOrderAgain } from "@/lib/order-again";
+import { canChangeOrder, canOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
-import { acceptChange, buyerRef, cancelOrder, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
+import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
 import { dayLabel, estimateKind, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -50,6 +50,8 @@ import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  //
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
+import OrderProgress from "./OrderProgress";  // MEH-4119
+import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -120,17 +122,40 @@ function OrderAgain({ order, primary }) {
   );
 }
 
+/**
+ * MEH-4125: «לשנות את ההזמנה» — the order is cancelled and the business page
+ * opens with the same lines in the cart, where she fixes it and sends again.
+ * @param {{ order: any, onConfirm: () => void, onClose: () => void, busy: boolean, error: string | null }} props
+ */
+function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
+  const t = useTranslations("order_status");
+  const id = "order-change-dialog";
+  return (
+    <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
+      <div className="p-5 space-y-4">
+        <SectionHeading size="content" id={id}>{t("change_confirm")}</SectionHeading>
+        <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
+        {error && <InlineMessage tone="error">{error}</InlineMessage>}
+        <div className="flex flex-wrap gap-2 justify-end">
+          <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
+          <Button onClick={onConfirm} loading={busy} data-testid="order-change-confirm">{t("change_go")}</Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
 /** @param {{ onConfirm: () => void, onClose: () => void, busy: boolean, error: string | null }} props */
 function CancelDialog({ onConfirm, onClose, busy, error }) {
   const t = useTranslations("order_status");
   const id = "order-cancel-dialog";
   return (
-    <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id}>
+    <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="p-5 space-y-4">
         <SectionHeading size="content" id={id}>{t("cancel_confirm")}</SectionHeading>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose} data-autofocus>{t("back")}</Button>
+          <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
           <Button variant="danger" onClick={onConfirm} loading={busy} data-testid="order-cancel-confirm">{t("cancel")}</Button>
         </div>
       </div>
@@ -142,16 +167,38 @@ function CancelDialog({ onConfirm, onClose, busy, error }) {
 export function OrderStatusView({ order, onChange, refOf }) {
   const t = useTranslations("order_status");
   const locale = useLocale();
+  const router = useRouter();
   const view = statusView(order);
-  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string | null, asking?: boolean }} */ ({}));
-  const run = async (/** @type {(ref: object) => Promise<any>} */ action) => {
+  const [state, setState] = useState(
+    /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean }} */ ({}),
+  );
+  // MEH-4125 review: one request at a time, even on a double tap before
+  // the re-render that disables the button.
+  const inFlight = useRef(false);
+  const run = async (/** @type {(ref: object) => Promise<any>} */ action, /** @type {(() => void) | undefined} */ after = undefined) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setState((old) => ({ ...old, busy: true, error: null }));
+    let next;
     try {
-      onChange(await action(refOf()));
-      setState({});
+      next = await action(refOf());
     } catch (err) {
+      inFlight.current = false;
       setState((old) => ({ ...old, busy: false, error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed") }));
+      return;
     }
+    inFlight.current = false;
+    // MEH-4125: the lines leave only once the cancel went through. If the
+    // hand-off itself fails, the page still shows the order as cancelled.
+    if (after) {
+      try {
+        return after();
+      } catch {
+        /* fall through: show the cancelled order */
+      }
+    }
+    onChange(next);
+    setState({});
   };
   const deadline = order.expires_at ? `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` : null;
   return (
@@ -172,6 +219,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
           )}
         </div>
       </div>
+      {/* MEH-4119: where the order is, in four steps. */}
+      <OrderProgress status={order.status} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
@@ -225,7 +274,16 @@ export function OrderStatusView({ order, onChange, refOf }) {
           <SellerDetails name={order.producer_name} number={order.seller_id_number} testId="order-seller" />
         </div>
       )}
-      {state.error && !state.asking && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {/* MEH-4118: the business first, then us — closed until she asks. */}
+      <OrderProblemHelp
+        producerId={order.producer_id}
+        customerName={order.customer_name}
+        day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
+      />
+      {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {canChangeOrder(order) && !view.proposal && (
+        <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
+      )}
       {view.cancel === "cancel" && !view.proposal && (
         <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
       )}
@@ -239,6 +297,20 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {canOrderAgain(order) && <OrderAgain order={order} primary={!(order.status === "handed" && order.review_url)} />}
       {/* MEH-4005: a guest is offered an account, last, once the order is in hand. */}
       <OrderAccountOffer producerId={order.producer_id} />
+      {state.changing && (
+        <ChangeDialog
+          order={order}
+          busy={Boolean(state.busy)}
+          error={state.error ?? null}
+          onClose={() => setState({})}
+          onConfirm={() =>
+            run(cancelOrder, () => {
+              stashOrderAgain(order.producer_id, order.items);
+              router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
+            })
+          }
+        />
+      )}
       {state.asking && (
         <CancelDialog
           busy={Boolean(state.busy)}
@@ -266,6 +338,16 @@ export default function OrderStatusClient({ orderId }) {
     ref.current = body;
     let live = true;
     readStatus(body)
+      .catch(async (/** @type {any} */ err) => {
+        // MEH-4122: a link older than the token's month is dead, but an order
+        // of her own account still opens by id. Only with a saved login: a
+        // guest's id read would 401 and end a session she never had.
+        if (!body.token || err?.response?.status !== 404 || !hasSavedLogin()) throw err;
+        const byId = buyerRef(orderId, null);
+        const read = await readStatus(byId);
+        ref.current = byId;
+        return read;
+      })
       .then((read) => live && setOrder(read))
       .catch((/** @type {any} */ err) => {
         if (!live) return;
