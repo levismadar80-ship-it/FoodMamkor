@@ -107,10 +107,10 @@ export default function StickyContactBar({
       // hidden subtree (axe aria-hidden-focus, serious). `inert` removes the whole
       // subtree from tab order AND the a11y tree (implies aria-hidden), so the
       // rule can't fire and the CTA is truly unreachable while hidden.
-      // MEH-2253: the value that means "present" differs between the React in
-      // vitest (18.3.1 → "") and the React Next ships the page with (19.x →
-      // true); the old `""` idiom was a silent no-op in the browser. The choice
-      // lives in lib/inert-attr.js and is tested against both renderers.
+      // MEH-2253: React 18 rendered `inert` from "", React 19 (shipped by Next,
+      // and in vitest since MEH-1522) only from `true`; the old `""` idiom was a
+      // silent no-op in the browser. The choice lives in lib/inert-attr.js and
+      // is tested against both renderers.
       inert={!isBarVisible ? INERT_PRESENT : undefined}
       // MEH-2835: while the bar is shown, the mobile chat launcher steps aside
       // (ChatWidget watches [data-chat-hide]); hidden bar → attribute gone.
