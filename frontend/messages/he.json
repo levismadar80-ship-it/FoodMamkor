@@ -5167,8 +5167,7 @@
     },
     "article": {
       "eyebrow": "מדריך לבעלי עסקים · קריאה כ-{minutes} דקות",
-      "founder_name": "ספיר שנפ וטופז שנפ",
-      "founder_role": "מייסדות · {brand}",
+      "team_name": "צוות {brand}",
       "back": "חזרה למדריכים"
     },
     "business_story": {
