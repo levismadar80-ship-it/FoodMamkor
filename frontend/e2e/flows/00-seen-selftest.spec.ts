@@ -114,6 +114,12 @@ test.describe("expectSeen self-test (MEH-4131)", () => {
   });
 
   test.describe("anchored to the real FadeInSection on /about", () => {
+    // The config runs with reducedMotion "reduce", under which MEH-4135 never
+    // hides a reveal block, so the MEH-4129 pose below could not reach
+    // opacity 0. Run these two as a visitor with motion on, like
+    // 61-reveal-fails-visible.spec.ts does.
+    test.use({ reducedMotion: "no-preference" });
+
     test("a real scroll reveal is seen once it runs", async ({ page }) => {
       await page.goto("/about");
       const blocks = page.locator("#main-content .reveal");
