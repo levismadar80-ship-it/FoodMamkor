@@ -205,7 +205,11 @@ async function waitForPrefetch(page: Page, log: RscLog, list: List, href: string
         // then asks for nothing more (measured 01/12 on /events with 10
         // cards: the two cards on screen at load fetched the page segment,
         // the last card fetched its tree only, and the old wait ran out).
-        const viaSibling = [...log.tree].some(match) && log.shared.has(folderOf(want));
+        // Not for a route at the root (`/<slug>`): its folder is empty, the
+        // home page's own segment has the same shape, and business cards were
+        // measured fetching a segment each.
+        const folder = folderOf(want);
+        const viaSibling = folder !== "" && [...log.tree].some(match) && log.shared.has(folder);
         const body = [...log.body].some(match) || viaSibling;
         const inFlight = [...log.pending].some(([p, n]) => match(p) && n > 0);
         const ready = body && !inFlight;

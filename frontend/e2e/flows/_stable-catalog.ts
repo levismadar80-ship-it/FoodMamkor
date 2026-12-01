@@ -23,5 +23,9 @@ const RUN_FIXTURE_NAME = /\bE2E-MEH\d+-\d+\b|\be2e-[0-9a-z]{6,}-[0-9a-z]{3,}\b/;
 
 /** The catalog without other runs' temporary businesses. */
 export function stableCatalog<T extends object>(list: T[]): T[] {
-  return list.filter((p) => !RUN_FIXTURE_NAME.test(String((p as { name?: unknown }).name ?? "")));
+  // An event or a group buy carries its tag in `title`, not `name`.
+  return list.filter((p) => {
+    const row = p as { name?: unknown; title?: unknown };
+    return !RUN_FIXTURE_NAME.test(String(row.name ?? row.title ?? ""));
+  });
 }

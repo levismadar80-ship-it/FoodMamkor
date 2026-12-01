@@ -37,6 +37,10 @@ const LIVE = [
   // (run 46550891400 showed it). It never had a heading in the server HTML,
   // so it is a gap of that page, not something this spec can hold.
   { feed: "/api/events/upcoming?limit=1", path: (r: { id: string | number }) => `/events/${r.id}` },
+  // A business that has an open group buy: its page draws the group-buy row
+  // from server data, and that row once read the clock (round-2 review).
+  // `/producer/<id>` answers 308 to the business's own address.
+  { feed: "/api/group-buys?status=open", path: (r: { producer_id?: string }) => `/producer/${r.producer_id}` },
 ];
 
 const PAGES = [
@@ -72,7 +76,9 @@ test.describe("MEH-3987 page content comes in the server HTML", () => {
       expect(feed.ok(), `control: ${live.feed} must answer`).toBe(true);
       const body = await feed.json();
       // Businesses other specs create and delete mid-run are left out (MEH-3845).
-      const rows = stableCatalog<{ id: string }>(Array.isArray(body) ? body : (body?.items ?? []));
+      const rows = stableCatalog<{ id: string; producer_id?: string }>(Array.isArray(body) ? body : (body?.items ?? [])).filter(
+        (r) => !live.feed.includes("group-buys") || Boolean(r.producer_id),
+      );
       testInfo.annotations.push({ type: "rows", description: `${live.feed}: ${rows.length}` });
       // An empty feed is a backend with nothing to show, not a pass: say so in
       // the report instead of asserting on a page that does not exist.

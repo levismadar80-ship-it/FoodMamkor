@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CaretLeft, MapPin, Truck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
+import { useNow } from "@/lib/use-israel-today";
 import { groupBuyDiscountPct, groupBuyFulfillment } from "@/lib/group-buy-progress";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
 import { withOwnGallery } from "@/lib/event-entry";
@@ -48,24 +49,16 @@ function byDateTime(a, b) {
   return ka < kb ? -1 : ka > kb ? 1 : 0;
 }
 
-/** Date.now(), read again after mount so a cached server render is corrected
- *  (React's two-pass pattern for a value only the browser knows). */
-function useMountedNow() {
-  const [now, setNow] = useState(() => Date.now());
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- MEH-3819: one deliberate second pass after hydration, to replace the server's clock
-  useEffect(() => { setNow(Date.now()); }, []);
-  return now;
-}
-
 function GroupBuyRow({ gb }) {
   const t = useTranslations("group_buys.card");
   const td = useTranslations("group_buys.detail");
   const funded = gb.status === "funded";
-  // MEH-3819: this row is in the cached server HTML of /{slug}, hydrated hours
-  // later, so "days left" can differ between the two renders. The server text
-  // is kept through hydration (suppressHydrationWarning below, Next's pattern
-  // for clocks) and the browser's own clock replaces it right after mount.
-  const now = useMountedNow();
+  // MEH-3819 · MEH-3987: this row is in the cached server HTML of /{slug},
+  // hydrated hours later, so "days left" can differ between the two renders.
+  // `useNow` gives the server's render time while hydrating and the browser's
+  // clock right after. Never the clock itself while rendering: under
+  // cacheComponents that can drop the page from the server HTML.
+  const now = useNow().getTime();
   const daysLeft = Math.max(0, Math.ceil(((parseNaiveUtc(gb.deadline)?.getTime() ?? 0) - now) / 86400000));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const remaining = Math.max(0, gb.min_participants - gb.commits_count);
