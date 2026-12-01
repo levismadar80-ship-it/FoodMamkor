@@ -217,6 +217,21 @@ def test_a_guest_order_closed_over_30_days_ago_is_not_listed(client, db, orders_
     listed = _listed(client, me)
     assert str(old.id) not in listed
     assert str(recent.id) in listed
+    # MEH-4122: her own account's orders have no window; a guest order matched
+    # by phone keeps it — by id too, and in the menu gate.
+    page = client.post("/product-orders/status", json={"order_id": str(old.id)}, headers=auth_header(me))
+    assert page.status_code == 404
+
+
+def test_menu_gate_counts_her_own_old_order_but_not_an_old_guest_one(client, db, orders_on):
+    """MEH-4122: the «ההזמנות שלי» gate counts the same set the list shows."""
+    shop = make_producer(db, name="מאפייה 4122")
+    me = _buyer(db, "gate4122@example.com")
+    _order(db, shop, status="handed", placed_ago=timedelta(days=60), closed_at=utc_now() - timedelta(days=50))
+    assert _any(client, me) is False  # only an old guest order on her phone
+    mine = make_user(db, email="gate4122b@example.com")
+    _order(db, shop, user=mine, phone=OTHER_STORED, status="handed", placed_ago=timedelta(days=60), closed_at=utc_now() - timedelta(days=50))
+    assert _any(client, mine) is True
 
 
 def test_deleting_the_account_releases_the_guest_orders_she_was_shown(db, orders_on):
