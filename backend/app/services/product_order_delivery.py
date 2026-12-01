@@ -103,16 +103,22 @@ def quote(facts: DeliveryFacts, city: str, subtotal_agorot: int) -> int:
     return fee * AGOROT_PER_SHEKEL
 
 
-def can_price_some_city(db: Session, producer: Producer) -> bool:
+def can_price_some_city(
+    db: Session, producer: Producer, areas: list[DeliveryArea] | None = None
+) -> bool:
     """MEH-3970: whether `quote` can succeed for at least one city.
 
     False when she switched delivery off, serves no city, or published no fee
     — none for the business and none on any city. The order menu offers no
     delivery slot then, so the buyer never picks «משלוח» to be refused after
-    typing her city."""
+    typing her city. `areas` = her delivery_areas rows when the caller
+    already loaded them for many businesses at once (MEH-4074)."""
     if not producer.offers_delivery:
         return False
-    areas = db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).all()
+    if areas is None:
+        areas = (
+            db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).all()
+        )
     if any(area.delivery_fee is not None for area in areas):
         return True
     if producer.delivery_fee is None:

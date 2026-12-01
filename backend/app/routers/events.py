@@ -10,6 +10,7 @@ DELETE /events/{id}              delete (owner only)
 MEH-458: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 """
 
+from datetime import date, timedelta
 from typing import Annotated, Any, cast
 from uuid import UUID
 
@@ -17,7 +18,12 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import Session, joinedload, object_session
 
-from app.limits import enforce_cap
+from app.limits import (
+    EVENT_REPEAT_CAP_DETAIL,
+    MAX_EVENT_REPEAT_WEEKS,
+    MAX_UPCOMING_EVENTS,
+    enforce_cap,
+)
 from app.auth import (
     get_current_user,
     get_current_user_optional,
@@ -32,6 +38,7 @@ from app.services import capabilities  # MEH-3180
 from app.schemas.schemas import (
     EventCreate,
     EventFilters,
+    EventCreatedOut,
     EventOut,
     EventUpdate,
     event_end_time_problem,
@@ -287,7 +294,7 @@ def get_event(
     return _serialize(event)
 
 
-@router.post("/events", response_model=EventOut, status_code=201)
+@router.post("/events", response_model=EventCreatedOut, status_code=201)
 @limiter.limit("30/hour")  # MEH-3022
 def create_event(
     request: Request,  # required by slowapi (MEH-3022)
@@ -295,7 +302,7 @@ def create_event(
     background_tasks: BackgroundTasks,
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
-) -> EventOut:
+) -> EventCreatedOut:
     if not user.producer_id:
         raise HTTPException(status_code=403, detail="הפעולה זמינה רק לחשבון של בית עסק")
     return create_event_for(
@@ -307,6 +314,84 @@ def create_event(
     )
 
 
+def _drop_signup_fields(event: Event) -> None:
+    """MEH-4080: «בלי הרשמה» has no places and no sign-up link. A cap or a
+    link left from an earlier method would still show «מוגבל ל-N משתתפים» on
+    the page and capacity / the old link in the event's JSON-LD."""
+    if event.registration_method == "none":
+        event.max_participants = None  # type: ignore[assignment]
+        event.registration_url = None  # type: ignore[assignment]
+
+
+def _repeat_dates(data: EventCreate) -> list[date]:
+    """MEH-4082: the date of each event one save creates — event_date, then
+    every 7 days up to repeat_weekly_until inclusive. One date without it."""
+    until = data.repeat_weekly_until
+    if until is None:
+        return [data.event_date]
+    if until <= data.event_date:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "repeat_until_not_after_start",
+                "message": "התאריך האחרון צריך להיות אחרי תאריך האירוע.",
+            },
+        )
+    if until > data.event_date + timedelta(weeks=MAX_EVENT_REPEAT_WEEKS):
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "repeat_too_long",
+                "message": f"אפשר לבחור עד {MAX_EVENT_REPEAT_WEEKS} שבועות מתאריך האירוע.",
+            },
+        )
+    weeks = (until - data.event_date).days // 7
+    return [data.event_date + timedelta(weeks=k) for k in range(weeks + 1)]
+
+
+def _enforce_upcoming_cap(db: Session, producer_id: UUID, adding: int) -> None:
+    """MEH-3022: cap on UPCOMING events — past ones are history and never
+    count. MEH-4082: a weekly repeat adds `adding` at once, all or none."""
+    upcoming = (
+        db.query(Event)
+        .filter(
+            Event.producer_id == producer_id,
+            Event.event_date >= israel_today(),
+            Event.is_active.is_(True),
+        )
+        .count()
+    )
+    enforce_cap(upcoming, "events")
+    if upcoming + adding > MAX_UPCOMING_EVENTS:
+        raise HTTPException(status_code=409, detail=EVENT_REPEAT_CAP_DETAIL)
+
+
+def _new_event_row(producer_id: UUID, data: EventCreate, day: date) -> Event:
+    """One event row from the create body, on `day` (MEH-4082: each week of a
+    repeat is the same event on its own date)."""
+    event = Event(
+        producer_id=producer_id,
+        title=data.title,
+        description=data.description,
+        event_date=day,
+        event_time=data.event_time,
+        end_time=data.end_time,
+        location=data.location,
+        city=data.city,
+        lat=data.lat,
+        lng=data.lng,
+        image_url=data.image_url,
+        category=data.category,
+        price=data.price or 0,
+        max_participants=data.max_participants,
+        registration_url=data.registration_url,
+        registration_method=data.registration_method,
+        is_active=True,
+    )
+    _drop_signup_fields(event)  # MEH-4080
+    return event
+
+
 def create_event_for(
     db: Session,
     producer_id: UUID,
@@ -314,7 +399,7 @@ def create_event_for(
     *,
     actor: User,
     background_tasks: BackgroundTasks,
-) -> EventOut:
+) -> EventCreatedOut:
     """Create an event for `producer_id`. MEH-3873: the ONE create path — the
     owner's POST /events and the admin's POST /admin/producers/{id}/events
     (routers/admin_business_content.py) both land here, so every rule below
@@ -334,17 +419,8 @@ def create_event_for(
     # new-event alert to every follower.
     refuse_past_date(data.event_date)
     assert_own_new_images(actor, data.image_url)  # MEH-3247
-    # MEH-3022: cap on UPCOMING events — past ones are history and never count.
-    enforce_cap(
-        db.query(Event)
-        .filter(
-            Event.producer_id == producer_id,
-            Event.event_date >= israel_today(),
-            Event.is_active.is_(True),
-        )
-        .count(),
-        "events",
-    )
+    dates = _repeat_dates(data)  # MEH-4082
+    _enforce_upcoming_cap(db, producer_id, len(dates))
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
     problem = method_problem(
         data.registration_method,
@@ -359,27 +435,10 @@ def create_event_for(
         db, producer_id, price=data.price, method=data.registration_method
     )
 
-    event = Event(
-        producer_id=producer_id,
-        title=data.title,
-        description=data.description,
-        event_date=data.event_date,
-        event_time=data.event_time,
-        end_time=data.end_time,
-        location=data.location,
-        city=data.city,
-        lat=data.lat,
-        lng=data.lng,
-        image_url=data.image_url,
-        category=data.category,
-        price=data.price or 0,
-        max_participants=data.max_participants,
-        registration_url=data.registration_url,
-        registration_method=data.registration_method,
-        is_active=True,
-    )
-    db.add(event)
+    rows = [_new_event_row(producer_id, data, day) for day in dates]
+    db.add_all(rows)  # MEH-4082: one commit — every week, or none
     db.commit()
+    event = rows[0]
     db.refresh(event)
     # Reload with producer relation for serialization
     event = (
@@ -389,7 +448,8 @@ def create_event_for(
         .first()
     )
 
-    # MEH-54: notify favoriting users who opted in for new-event alerts
+    # MEH-54: notify favoriting users who opted in for new-event alerts.
+    # MEH-4082: one alert for a weekly repeat, about its first week.
     from app.routers.alerts import AlertContent, fire_alerts
 
     producer_name = event.producer.name if event.producer else ""
@@ -406,9 +466,11 @@ def create_event_for(
     )
     # MEH-2852: a new public page (an approved business's events only).
     if indexnow.is_public_owner(event.producer):
-        indexnow.schedule(background_tasks, indexnow.event_urls(event.id))
-
-    return _serialize(event)
+        # MEH-4082: one ping for all the weeks, not one per row.
+        indexnow.schedule(
+            background_tasks, [u for row in rows for u in indexnow.event_urls(row.id)]
+        )
+    return EventCreatedOut(**_serialize(event).model_dump(), repeat_count=len(rows))
 
 
 def _cap_event_returning_to_upcoming(
@@ -537,6 +599,7 @@ def update_event_row(
         if field == "category" and value not in VALID_CATEGORIES:
             raise HTTPException(status_code=400, detail="קטגוריה לא תקינה")
         setattr(event, field, value)
+    _drop_signup_fields(event)  # MEH-4080
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
     after_item_edit(db, event, before, background_tasks, is_test_item(event))
     db.commit()

@@ -262,3 +262,10 @@ describe("the page around it", () => {
     expect(redactClaimPath(`%2Fhe%2Forder%2F${ID}%23t%3D${TOKEN}`)).toBe(`%2Fhe%2Forder%2F${ID}%23t%3D[token]`);
   });
 });
+
+describe("a note on a dish (MEH-4073)", () => {
+  it("the buyer sees her note under that dish", () => {
+    show(order({ items: [{ name: "חלה", qty: 2, note: "בלי שומשום", unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }] }));
+    expect(screen.getByTestId("order-line-note").textContent).toBe("הערה: ⁨בלי שומשום⁩");
+  });
+});
