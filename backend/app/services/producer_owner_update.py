@@ -422,7 +422,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         #                          this column for businesses that have not
         #                          filled one in yet. Readers-first Parallel
         #                          Change — the fallback read carries
-        #                          LEGACY(2026-11-30, MEH-1938) and its removal
+        #                          LEGACY(2026-12-31, MEH-4083) and its removal
         #                          is the contract step.
         # MEH-1543: owner-editable weekly order-acceptance window. Validated in
         # ProducerUpdate (day keys, HH:MM 24h, close>open). Explicit null in the

@@ -192,11 +192,11 @@ def test_live_preview_code_shows_the_draft(client, db):
 
 
 def test_preview_code_and_old_jwt_return_the_same_page(client, db):
-    from app.services.draft_preview import create_draft_preview_token
+    from _draft_preview_tokens import mint_old_draft_preview_token
 
     p = _draft(db)
     code = _mint_via_admin(client, db, p, "v")
-    old = create_draft_preview_token(p.id)[0]
+    old = mint_old_draft_preview_token(p.id)[0]
     a = client.get(f"/producer-preview/{code}").json()
     b = client.get(f"/producer-preview/{old}").json()
     assert a == b
