@@ -18,6 +18,7 @@ import LocationModal from "@/components/LocationModal";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
+import OrderDateRow, { initOrderDate } from "@/components/OrderDateRow"; // MEH-4074
 import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import BackToTop from "@/components/BackToTop";
@@ -54,6 +55,7 @@ import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
+import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -75,7 +77,7 @@ function initChipsFromParams(searchParams) {
 }
 
 function initDaysFromParams(searchParams) {
-  if (!searchParams.get("city")) return [];
+  if (!searchParams.get("city") || initOrderDate(searchParams)) return []; // MEH-4074: a date hides the days
   const raw = searchParams.getAll("delivery_days");
   const legacy = searchParams.get("delivery_day");
   const values = raw.length ? raw : legacy ? [legacy] : [];
@@ -93,6 +95,10 @@ export default function ProducersClient({
   // MEH-1864: server-computed rating-data gate. Defaults to false so any caller
   // that has not measured the catalog gets the conservative (hidden) state.
   ratingSortEnabled = false,
+  // MEH-4063: the server's /categories and its counts for the gated chips, so
+  // both rows are in the first HTML. The reads below still run and replace them.
+  initialCategories = null,
+  initialChipGate = null,
 }) {
   const t = useTranslations("producers");
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
@@ -132,6 +138,9 @@ export default function ProducersClient({
   const [dayFilters, setDayFilters] = useState(() => initDaysFromParams(searchParams));
   const dayFilterRef = useRef(dayFilters);
   useEffect(() => { dayFilterRef.current = dayFilters; }, [dayFilters]);
+  // MEH-4074: «למתי?» — a date replaces the weekday chip; the ref as dayFilterRef.
+  const [orderDate, setOrderDate] = useState(() => initOrderDate(searchParams));
+  const orderDateRef = useRef(orderDate); const [orderDateEpoch, bumpOrderDate] = useState(0); // remounts the row on clear / Back
   const [filteredItems, setFilteredItems] = useState(null);
   // MEH-1483: sort axis. `sortOrderRef` mirrors it so the stable-identity
   // callbacks (syncUrl / fetchFiltered / loadNextPage, all useCallback([])) can
@@ -198,7 +207,10 @@ export default function ProducersClient({
   const [categoryFilter, setCategoryFilter] = useState(
     () => searchParams.getAll("category"),
   );
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState(() => {
+    const parsed = CategoriesResponseSchema.safeParse(initialCategories);
+    return parsed.success ? parsed.data : [];
+  });
 
   // MEH-820: free-text search box driving the existing q filter.
   const [searchInput, setSearchInput] = useState(() => searchQ);
@@ -224,7 +236,7 @@ export default function ProducersClient({
   }, [searchQ]);
 
   const hasActiveChips =
-    Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0;
+    Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
     : [...baseItems, ...appendItems];
@@ -267,6 +279,7 @@ export default function ProducersClient({
       // paramsSerializer and the category loop above. The legacy singular is
       // READ on hydration but never written back — one canonical serialization.
       if (city) for (const d of dayFilterRef.current) params.append("delivery_days", d);
+      if (orderDateRef.current) params.set("order_date", orderDateRef.current); // MEH-4074
       if (q) params.set("q", q);
       // MEH-1483: mirror the active sort to ?sort= (omitted at the default so
       // the plain /producers URL is unchanged). Read from the ref so this
@@ -303,6 +316,7 @@ export default function ProducersClient({
     // MEH-1825: same precondition as syncUrl — delivery_day is only sent with
     // a delivery_city (MEH-1645 same-row EXISTS semantics).
     if (city && dayFilterRef.current.length) params.delivery_days = dayFilterRef.current;
+    if (orderDateRef.current) params.order_date = orderDateRef.current; // MEH-4074
     if (q) params.q = q;
     // MEH-1465: pass the whole array — api serializes it as repeated ?category=.
     if (category?.length) params.category = category;
@@ -358,6 +372,7 @@ export default function ProducersClient({
       setCityFilter(nextCity);
       dayFilterRef.current = nextDays;
       setDayFilters(nextDays);
+      setOrderDate((orderDateRef.current = initOrderDate(sp))); bumpOrderDate((n) => n + 1);
       setSearchQ(nextQ);
       setSearchInput(nextQ);
       setCategoryFilter(nextCategory);
@@ -418,7 +433,7 @@ export default function ProducersClient({
     if (mountFetched.current) return;
     mountFetched.current = true;
     const anyActive =
-      Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0;
+      Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
     if (anyActive) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -722,6 +737,15 @@ export default function ProducersClient({
     trackEvent("delivery_days_filter", { count: 0 });
   };
 
+  // MEH-4074: a date or "" (cleared). The weekday chip gives way to it.
+  const handleOrderDate = (date) => {
+    setOrderDate((orderDateRef.current = date));
+    setDayFilters((dayFilterRef.current = []));
+    syncUrl(chips, cityFilter, searchQ, categoryFilter);
+    fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
+    trackEvent("order_date_filter", { set: Boolean(date) });
+  };
+
   // MEH-820: submit/Enter → reuse the existing q machinery (no new fetch logic).
   // Empty term flows through the same clear-q path as the 🔍 chip ×.
   const handleSearchSubmit = (e) => {
@@ -739,9 +763,10 @@ export default function ProducersClient({
   const clearAll = () => {
     setChips(CHIPS_DEFAULT);
     setCityFilter(null);
-    // MEH-1825: day is part of "everything".
+    // MEH-1825: day is part of "everything". MEH-4074: and the date.
     dayFilterRef.current = [];
     setDayFilters([]);
+    setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
     setCategoryFilter([]);
     setFilteredItems(null);
@@ -832,6 +857,7 @@ export default function ProducersClient({
     fallbackComplete: !hasMore,
     chipState: chips,
     now: openNowClock,
+    pendingCounts: initialChipGate,
   });
   // MEH-1862: the row and the sheet split what used to be one array.
   //
@@ -1125,14 +1151,15 @@ export default function ProducersClient({
           onChipClick={handleChipClick}
           className="shrink-0 -mb-1"
         />
-        <DeliveryDayRow
+        {!orderDate && <DeliveryDayRow
           cityActive={cityFilter}
           daysActive={dayFilters}
           onSelectDay={handleDaySelected}
           onClearDays={handleClearDays}
           inRow
           panelHost={dayPanelHost}
-        />
+        />}
+        <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} />
       </div>
       {/* MEH-3075: inside the sticky bar below lg, so a panel taller than the
           screen would be unreachable — cap it and let it scroll. */}
@@ -1245,6 +1272,7 @@ export default function ProducersClient({
           onPickCategory={pickEscapeCategory}
           searchQ={searchQ}
           categories={categories}
+          orderDate={orderDate}
         />
       ) : showPageOverflow ? (
         <PageOverflowState />
@@ -1306,7 +1334,7 @@ export default function ProducersClient({
   );
 }
 
-export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [] }) {
+export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "" }) {
   const t = useTranslations("producers");
   // MEH-2827 PR 4: a search that found nothing is the moment someone knows a
   // business we don't — the footer link was the only way to /recommend.
@@ -1332,7 +1360,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
       <h2 className="font-headline-md text-xl font-bold text-text mb-2">
         {searchQ
           ? t("empty.no_match_search", { q: searchQ })
-          : t("empty.no_match_filters")}
+          : orderDate ? t("empty.no_open_on_date") : t("empty.no_match_filters")}
       </h2>
       <p className="text-fg-muted text-sm mb-6">
         {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
@@ -1420,61 +1448,5 @@ function CatalogEmptyState() {
         </Link>
       </div>
     </div>
-  );
-}
-
-function PageOverflowState() {
-  const t = useTranslations("producers.page_overflow");
-  return (
-    <div className="text-center py-16">
-      <p className="text-fg-muted mb-4">{t("message")}</p>
-      <Link
-        href="/producers"
-        className="inline-flex items-center bg-primary text-white px-5 py-2 rounded-full hover:bg-primary-dark transition"
-      >
-        {t("back_cta")}
-      </Link>
-    </div>
-  );
-}
-
-function ServerPageLinks({ page, totalPages }) {
-  const t = useTranslations("producers.pagination");
-  if (totalPages <= 1) return null;
-  const prev =
-    page > 1 ? (page - 1 === 1 ? "/producers" : `/producers?page=${page - 1}`) : null;
-  const next = page < totalPages ? `/producers?page=${page + 1}` : null;
-
-  return (
-    <nav
-      aria-label={t("aria")}
-      className="flex items-center justify-center gap-3 mt-8 text-sm"
-    >
-      {prev ? (
-        <Link
-          href={prev}
-          className="border border-border bg-surface text-text px-4 py-2 rounded-md hover:bg-green-50 transition"
-        >
-          {t("prev")}
-        </Link>
-      ) : (
-        <span className="border border-border text-fg-muted px-4 py-2 rounded-md opacity-50">
-          {t("prev")}
-        </span>
-      )}
-      <span className="text-fg-muted">{t("page_of", { page, totalPages })}</span>
-      {next ? (
-        <Link
-          href={next}
-          className="border border-border bg-surface text-text px-4 py-2 rounded-md hover:bg-green-50 transition"
-        >
-          {t("next")}
-        </Link>
-      ) : (
-        <span className="border border-border text-fg-muted px-4 py-2 rounded-md opacity-50">
-          {t("next")}
-        </span>
-      )}
-    </nav>
   );
 }

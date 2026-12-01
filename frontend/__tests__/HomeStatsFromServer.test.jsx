@@ -1,0 +1,80 @@
+/**
+ * MEH-4063 — the home trust band's count comes from the server shell, so the
+ * first render already has it (no skeleton that turns into a number after the
+ * paint). The browser's own /stats read still runs and has the last word.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+
+vi.mock("@/lib/route-memory", () => ({ consumeHistoryReturn: () => false }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => "he" }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null, setCity: vi.fn() }) }));
+vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
+vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
+vi.mock("@/lib/featured-producer", () => ({ selectFeaturedProducer: () => null }));
+vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/user-location", () => ({ getUserLocation: () => null, setUserLocation: vi.fn() }));
+
+let answerStats;
+vi.mock("@/lib/api", () => ({
+  default: {
+    get: vi.fn((path) => {
+      if (path === "/stats") return new Promise((resolve) => { answerStats = resolve; });
+      return Promise.resolve({ data: [] });
+    }),
+  },
+}));
+
+import api from "@/lib/api";
+import { useHomePage } from "@/lib/use-home-page";
+
+const producers = Array.from({ length: 3 }, (_, i) => ({ id: `p${i}` }));
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+  window.sessionStorage.clear();
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  api.get.mockClear();
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("useHomePage stats from the server shell (MEH-4063)", () => {
+  // Order matters: the hook keeps the last /stats answer for the life of the
+  // module, so the control (nothing answered yet) runs first.
+  it("control: with no server stats the first render is the loading state", () => {
+    const { result } = renderHook(() => useHomePage({ initialProducers: producers, initialCategories: [] }));
+    expect(result.current.statsLoaded).toBe(false);
+  });
+
+  it("server stats are the first render, and the /stats read still replaces them", async () => {
+    const { result } = renderHook(() =>
+      useHomePage({
+        initialProducers: producers,
+        initialCategories: [],
+        initialStats: { producers_count: 42, categories_count: 7 },
+      }),
+    );
+    // No flush: this is the mount commit, with /stats still unanswered.
+    expect(result.current.statsLoaded).toBe(true);
+    expect(result.current.statsProducersCount).toBe(42);
+    expect(api.get.mock.calls.some(([path]) => path === "/stats")).toBe(true);
+
+    await act(async () => {
+      answerStats({ data: { producers_count: 50, categories_count: 7 } });
+      await Promise.resolve();
+    });
+    expect(result.current.statsProducersCount).toBe(50);
+  });
+
+  it("a later visit in the same tab opens on the browser's fresher answer, not the cached shell", () => {
+    // Depends on the case above having answered /stats with 50.
+    const { result } = renderHook(() =>
+      useHomePage({ initialProducers: producers, initialCategories: [], initialStats: { producers_count: 42, categories_count: 7 } }),
+    );
+    expect(result.current.statsProducersCount).toBe(50);
+  });
+});

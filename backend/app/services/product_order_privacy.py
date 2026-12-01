@@ -61,6 +61,8 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
         order.delivery_address = None  # type: ignore[assignment]
         order.note = None  # type: ignore[assignment]
         order.owner_note = None  # type: ignore[assignment]  # MEH-4038
+        for line in order.items:  # MEH-4073: her note on each dish
+            line.note = None
         order.status_token_hash = None  # type: ignore[assignment]
         order.idempotency_key = None  # type: ignore[assignment]
         order.pickup_code = None  # type: ignore[assignment]

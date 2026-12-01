@@ -309,7 +309,7 @@ erDiagram
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
-        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request"
+        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email"
         string channel "whatsapp email"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved to the end of Shabbat/chag for an observant business"
@@ -369,6 +369,7 @@ erDiagram
         boolean contains_alcohol
         uuid variant_id FK "nullable, SET NULL (MEH-3617)"
         string variant_name "copied at order time (MEH-3617)"
+        string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
     }
 
     product_variants {
@@ -559,7 +560,7 @@ erDiagram
         int capacity
         string city
         string status "pending|approved|rejected"
-        string registration_method "MEH-2763 site_form|whatsapp|phone|external_url"
+        string registration_method "MEH-2763 site_form|whatsapp|phone|external_url, MEH-4080 +none (events only)"
     }
 
     registrations {
