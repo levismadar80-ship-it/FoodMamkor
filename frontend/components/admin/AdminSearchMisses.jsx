@@ -19,7 +19,7 @@ export default function AdminSearchMisses({ rows = [] }) {
   const t = useTranslations("admin.analytics");
   return (
     <div className="bg-surface border border-border rounded-md p-5">
-      <Heading level={2} variant="sans">{t("search_misses")}</Heading>
+      <Heading level={2} size={4} variant="sans">{t("search_misses")}</Heading>
       <p className="text-xs text-muted mt-1 mb-3">{t("search_misses_hint")}</p>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">{t("search_misses_empty")}</p>

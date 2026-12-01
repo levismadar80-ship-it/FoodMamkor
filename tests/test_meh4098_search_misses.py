@@ -63,8 +63,11 @@ def test_no_misses_is_an_empty_list(client, db):
 def test_capped_at_the_limit(client, db):
     for i in range(SEARCH_MISSES_LIMIT + 3):
         _search(db, f"מילה {i}")
+    _search(db, "מילה 22")  # the last one seeded, now searched twice
     db.commit()
-    assert len(_misses(client, db)) == SEARCH_MISSES_LIMIT
+    rows = _misses(client, db)
+    assert len(rows) == SEARCH_MISSES_LIMIT
+    assert (rows[0]["query"], rows[0]["count"]) == ("מילה 22", 2)
 
 
 def test_admin_only(client, db):

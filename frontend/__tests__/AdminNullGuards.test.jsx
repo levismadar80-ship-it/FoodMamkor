@@ -158,6 +158,16 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     await waitFor(() => expect(screen.getByText("תל אביב")).toBeInTheDocument());
     expect(screen.getByText("ירושלים")).toBeInTheDocument();
   });
+
+  // MEH-4098: the page hands search_misses to «חיפושים שלא מצאו כלום».
+  it("renders the zero-result searches from search_misses", async () => {
+    apiResponseRef.current = {
+      data: minAnalytics({ search_misses: [{ query: "שמן זית אשדוד", count: 2, last_at: null }] }),
+    };
+    const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
+    render(<AdminAnalyticsPage />);
+    await waitFor(() => expect(screen.getByText("שמן זית אשדוד")).toBeInTheDocument());
+  });
 });
 
 // ── AdminContentPage — CategoriesEditor (admin/content/page.js) ─────────────
