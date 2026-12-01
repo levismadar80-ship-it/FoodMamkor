@@ -35,7 +35,7 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
   const t = useTranslations("order_status.problem");
   // «כתבו לנו» is one string site-wide (messages-hygiene): the error page's.
   const tContact = useTranslations("errors.boundary");
-  const producer = useOrderBusiness(producerId);
+  const { data: producer } = useOrderBusiness(producerId);
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const waMessage = day

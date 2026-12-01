@@ -238,6 +238,11 @@ component under `app/[locale]/**/page` must be right on that second run:
   the server HTML with everything in its Suspense boundary, and under
   `loading.js` that is the whole page. `59-page-content-in-server-html.spec.ts`
   reads the raw HTML for it.
+- **A loader carries `data-route-loader`; what follows the page carries
+  `data-after-page`** (MEH-3878 · MEH-4111/4112). While a shown loader is on
+  screen, `globals.css` hides the site footer and every `[data-after-page]`,
+  so nothing below a loading page is drawn and then pushed. A loader inside a
+  hidden kept-alive page does not count (`51-footer-waits-for-page.spec.ts`).
 - **A component in the layout** (BottomNav, ChatWidget, Header) is not hidden
   with the page, and must not read the next page's scroll or DOM as its own.
 - `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` follows one card frame

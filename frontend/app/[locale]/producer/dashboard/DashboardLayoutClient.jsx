@@ -129,6 +129,7 @@ function DashboardChromeSkeleton({ label }) {
   return (
     <div
       data-testid="dashboard-chrome-skeleton"
+      data-route-loader=""
       className="bg-background"
       role="status"
       aria-busy="true"
@@ -376,7 +377,8 @@ export default function ProducerDashboardLayout({ children }) {
           one tap from the overview, so it stays reachable. */}
       {/* MEH-3526: staff never see «סקירה», so theirs sits under the orders. */}
       {(pathname === "/producer/dashboard" || staff) && (
-        <div className="md:hidden flex justify-center px-4 pt-2 pb-6">
+        // MEH-4112: data-after-page — hidden while the page under it still loads (globals.css).
+        <div className="md:hidden flex justify-center px-4 pt-2 pb-6" data-after-page="">
           <button
             type="button"
             data-testid="dashboard-mobile-logout"

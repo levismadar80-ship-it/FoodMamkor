@@ -27,14 +27,15 @@ import CookieSettingsButton from "@/components/CookieSettingsButton";
  * Related:  components/FooterSlot.jsx (route conditional),
  *           components/Footer.jsx:250-292 (the copyright bar this mirrors —
  *           same tokens, same 13px/44px link treatment).
- * History:  MEH-1954 (creation).
+ * History:  MEH-1954 (creation); MEH-4112 (data-after-page: hidden while a
+ *           dashboard loader is on screen, globals.css).
  */
 /** @param {{ year?: number }} props */
 export default function DashboardFooter({ year }) {
   const t = useTranslations();
 
   return (
-    <footer data-testid="dashboard-footer" className="bg-primary-dark">
+    <footer data-testid="dashboard-footer" data-after-page="" className="bg-primary-dark">
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
         <p className="inline-flex items-center gap-2 text-green-100" style={{ fontSize: "11px" }}>
           <Image
