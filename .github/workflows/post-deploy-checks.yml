@@ -127,6 +127,42 @@ jobs:
         continue-on-error: true
         run: python scripts/checks/smoke_production.py --base-url "$BASE_URL"
 
+      # MEH-4134 (after MEH-4129): a real browser opens 3 business pages at
+      # phone size on every production release. smoke_production.py is HTTP
+      # only and never saw v1.5.28's invisible «אודות». render_smoke.mjs exit
+      # 1 (a page failed twice) is the only result that rolls production back;
+      # exit 2 (could not run, or the release is not live yet) never does.
+      - name: Render check (business pages in a browser)
+        id: render
+        if: env.IS_PRODUCTION == 'true' && github.event_name == 'push' && steps.touched.outputs.touched == 'true'
+        continue-on-error: true
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_6nq7E3isO2ojpGNUN2SIEBLEPxL4
+          VERCEL_TEAM_ID: team_QOQUotEaO2TFqPyPnNI3aFyz
+        run: |
+          set +e
+          node scripts/checks/vercel_rollback.mjs --wait-live
+          live=$?
+          (cd frontend && npm ci --ignore-scripts --no-audit --no-fund && npx playwright install --with-deps chromium) >/dev/null
+          node scripts/checks/render_smoke.mjs --base-url "$BASE_URL"
+          rc=$?
+          # A red measured before the release was live describes the old build:
+          # report it, but never roll back on it.
+          if [ "$live" != "0" ] && [ "$rc" = "1" ]; then rc=2; echo "::warning::render check red, but the release was not confirmed live: no rollback"; fi
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit $rc
+
+      - name: Roll production back (render check failed)
+        id: rollback
+        if: steps.render.outputs.rc == '1'
+        continue-on-error: true
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_6nq7E3isO2ojpGNUN2SIEBLEPxL4
+          VERCEL_TEAM_ID: team_QOQUotEaO2TFqPyPnNI3aFyz
+        run: node scripts/checks/vercel_rollback.mjs --rollback
+
       - name: Broken links
         id: links
         if: steps.touched.outputs.touched == 'true'
@@ -188,9 +224,11 @@ jobs:
           R_LINKS: ${{ steps.links.outcome }}
           R_HEADERS: ${{ steps.headers.outcome }}
           R_LH: ${{ steps.lighthouse.outcome }}
+          R_RENDER: ${{ steps.render.outcome }}
+          R_ROLLBACK: ${{ steps.rollback.outcome }}
         run: |
           fail=0
-          for pair in "Deploy is this commit:$R_DEPLOY" "Production smoke:$R_SMOKE" "Broken links:$R_LINKS" "Security headers:$R_HEADERS" "Lighthouse budget:$R_LH"; do
+          for pair in "Deploy is this commit:$R_DEPLOY" "Production smoke:$R_SMOKE" "Broken links:$R_LINKS" "Security headers:$R_HEADERS" "Lighthouse budget:$R_LH" "Render check:$R_RENDER" "Rollback:$R_ROLLBACK"; do
             name="${pair%%:*}"; res="${pair##*:}"
             case "$res" in
               success|skipped) echo "  OK   $name: $res" ;;
