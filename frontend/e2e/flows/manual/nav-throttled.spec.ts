@@ -148,10 +148,14 @@ function expectNoLoaderWhereNever(list: List, painted: number) {
  *  for the first finished prefetch was waiting for the tree only: a click made
  *  then had no page loading.js yet and showed the site-wide loader (CI run
  *  46083059311, shard 4: 15–22 blank frames, not reproduced locally). */
-type RscLog = { pending: Map<string, number>; tree: Set<string>; body: Set<string>; waitMs: Map<string, number> };
+type RscLog = { pending: Map<string, number>; tree: Set<string>; body: Set<string>; shared: Set<string>; waitMs: Map<string, number> };
+
+/** `/events/<id>` → `/events`: the folder a dynamic detail route lives in,
+ *  without the locale the fetch URL may carry. */
+const folderOf = (p: string) => p.slice(0, p.lastIndexOf("/")).replace(/^\/(he|en)(?=\/|$)/, "");
 
 function recordPrefetches(page: Page): RscLog {
-  const log: RscLog = { pending: new Map(), tree: new Set(), body: new Set(), waitMs: new Map() };
+  const log: RscLog = { pending: new Map(), tree: new Set(), body: new Set(), shared: new Set(), waitMs: new Map() };
   const path = (url: string) => new URL(url).pathname;
   const isRsc = (h: Record<string, string>) => h["rsc"] === "1";
   const bump = (p: string, by: number) => log.pending.set(p, (log.pending.get(p) ?? 0) + by);
@@ -167,8 +171,18 @@ function recordPrefetches(page: Page): RscLog {
     // Time to first byte, for the throttle control (`expectThrottled`).
     const ttfb = req.timing().responseStart;
     if (ttfb > (log.waitMs.get(p) ?? -1)) log.waitMs.set(p, ttfb);
-    if (h["next-router-segment-prefetch"] === "/_tree") log.tree.add(p);
-    else log.body.add(p);
+    const segment = h["next-router-segment-prefetch"];
+    if (segment === "/_tree") log.tree.add(p);
+    else {
+      log.body.add(p);
+      // MEH-3987: under cacheComponents the page segment of a dynamic route
+      // is asked for by its pattern (`/$d$locale/events/$d$id/__PAGE__`), and
+      // Next keeps the answer for every sibling whose shell does not depend
+      // on the param (segment-cache/cache.js, the Fallback vary path).
+      // The home page's own segment (`/$d$locale/__PAGE__`) has the same
+      // shape and is not a detail route: only a param after the locale counts.
+      if (/^\/\$d\$[^/]+\/(?:.*\/)?\$d\$[^/]+\/__PAGE__$/.test(segment ?? "")) log.shared.add(folderOf(p));
+    }
   };
   page.on("requestfinished", (req) => settle(req, true));
   page.on("requestfailed", (req) => settle(req, false));
@@ -184,16 +198,26 @@ async function waitForPrefetch(page: Page, log: RscLog, list: List, href: string
   expect(href, `${list.name}: the card has no href`).toBeTruthy();
   const want = new URL(href as string, page.url()).pathname;
   const match = (p: string) => p === want || p.endsWith(want);
-  let readyBefore = false;
+  let readyPolls = 0;
   await expect
     .poll(
       () => {
-        const body = [...log.body].some(match);
+        // The card's own page segment, or the one a sibling card of the same
+        // dynamic route already brought once this card's tree is read: Next
+        // then asks for nothing more. Measured 01/12 on /events with 10
+        // cards (the two on screen at load fetched the page segment, the last
+        // card its tree only, and the old wait ran out), and in CI on
+        // /producers once its list came in the server HTML (run 46634563447,
+        // /galil-farm, both tries): business pages at the root share it too.
+        const viaSibling = [...log.tree].some(match) && log.shared.has(folderOf(want));
+        const own = [...log.body].some(match);
         const inFlight = [...log.pending].some(([p, n]) => match(p) && n > 0);
-        const ready = body && !inFlight;
-        const stable = ready && readyBefore;
-        readyBefore = ready;
-        return stable;
+        const ready = (own || viaSibling) && !inFlight;
+        readyPolls = ready ? readyPolls + 1 : 0;
+        // Two polls in a row with the card's own segment. Four when it rests
+        // on a sibling's: a card that does fetch its own starts that request
+        // only after its tree is read, and the click must not land in between.
+        return readyPolls >= (own ? 2 : 4);
       },
       {
         message: `${list.name}: Next never finished prefetching ${want} past its route tree, so the click cannot be made at the moment the loader would show`,
@@ -315,7 +339,9 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       expect(blank, `${list.name}: the site-wide blank loader was on screen for ${blank} of ${samples.length} frames — the detail page lost its own loading.js`).toBe(0);
 
       await page.goBack();
-      await expect(cards.last()).toBeVisible({ timeout: 60_000 });
+      // MEH-3987: the detail page she came back from is kept alive and hidden,
+      // and its «similar» cards match the same selector, last in the DOM.
+      await expect(cards.filter({ visible: true }).last()).toBeVisible({ timeout: 60_000 });
       // Unconditional: a list too short to scroll has before ≈ 0 and must
       // come back to ≈ 0, which is still a real check (MEH-3520 ratchet).
       await expect
