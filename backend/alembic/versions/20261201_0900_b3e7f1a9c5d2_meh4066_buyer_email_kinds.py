@@ -1,8 +1,8 @@
 """meh4066_buyer_email_kinds
 
 Revision ID: b3e7f1a9c5d2
-Revises: 253d84bdd6cf
-Create Date: 2026-11-30 22:00:00.000000+00:00
+Revises: b6d1e4f8a2c7
+Create Date: 2026-12-01 09:00:00.000000+00:00
 
 MEH-4066: a buyer with an account gets two more emails about her order — one
 when she sends it (`received`), and one when it closes without being handed
@@ -34,7 +34,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b3e7f1a9c5d2"
-down_revision: Union[str, None] = "253d84bdd6cf"
+down_revision: Union[str, None] = "b6d1e4f8a2c7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

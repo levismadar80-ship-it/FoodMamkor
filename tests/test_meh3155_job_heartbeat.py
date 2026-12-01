@@ -59,6 +59,10 @@ def _stub_services(monkeypatch):
     )
 
     monkeypatch.setattr(onboarding_followup, "send_due_followups", lambda db: {})
+    # MEH-4089: the nightly duplicate-business scan.
+    from app.services import identity_nightly_scan
+
+    monkeypatch.setattr(identity_nightly_scan, "run_nightly_scan", lambda db: 0)
     monkeypatch.setattr(
         admin_pending_reminder, "send_admin_pending_reminder", lambda db: 0
     )
@@ -109,6 +113,12 @@ JOBS = [
         "admin-pending-reminder-daily",
         "crontab",
         job_heartbeat.ADMIN_PENDING_REMINDER_CRON,
+    ),
+    (
+        "_run_identity_scan_job",
+        "identity-scan-nightly",
+        "crontab",
+        job_heartbeat.IDENTITY_SCAN_CRON,
     ),
     (
         "_run_billing_start_signal_job",

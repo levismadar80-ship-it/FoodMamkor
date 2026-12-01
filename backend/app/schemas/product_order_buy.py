@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.limits import cap_list
 from app.models.product_orders import (
     PRODUCT_ORDER_MAX_LINES,
+    LINE_NOTE_MAX,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
@@ -71,6 +72,13 @@ class OrderLineIn(BaseModel):
     # variants, or with one (the server applies it). Never a price.
     variant_id: UUID | None = None
     qty: int = Field(..., ge=1, le=PRODUCT_ORDER_MAX_QTY_PER_ITEM)
+    # MEH-4073: «בלי כוסברה». Optional; blank → None.
+    note: str | None = Field(default=None, max_length=LINE_NOTE_MAX)
+
+    @field_validator("note")
+    @classmethod
+    def _collapse_note(cls, value: str | None) -> str | None:
+        return _clean(value)
 
 
 def _no_twin_lines(items: list[OrderLineIn]) -> None:
@@ -194,6 +202,7 @@ class OrderLineOut(BaseModel):
     variant_id: UUID | None = None
     name: str
     variant_name: str | None = None  # MEH-3617: «{name} · {variant_name}»
+    note: str | None = None  # MEH-4073: the buyer's note on this dish
     qty: int
     unit_price_agorot: int
     price_unit: str
