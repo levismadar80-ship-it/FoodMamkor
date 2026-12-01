@@ -332,8 +332,9 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     expect(hrefs.filter((h) => /openstreetmap\.org/.test(h))).toEqual([]);
   });
 
-  // MT:607:2 — the trust band reserves its slot with a pulsing skeleton while
-  //   /stats is in flight, and the real line replaces it in place.
+  // MT:607:2 — the trust band reserved its slot with a pulsing skeleton while
+  //   /stats was in flight, and the real line replaced it in place (until
+  //   MEH-4063, see the end of this block).
   //   Rows 1, 3 and 4 are STALE (the גליון/month copy MEH-879 removed).
   //
   //   ⚠️ THE ROW'S "zero layout jump" HALF IS NOT SATISFIED ON THIS BUILD, AND IS
@@ -355,39 +356,48 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
   //   What IS asserted is the part that holds and that the row is really about:
   //   the slot is reserved (aria-busy, non-zero height) and is REPLACED by the
   //   real lead in the same element rather than appearing from nothing.
-  test("the trust band reserves a busy slot while /stats is in flight and the lead replaces it", async ({ page }) => {
+  //
+  //   MEH-4063 (30/11): the server now reads /stats and sends the band already
+  //   filled, so on a normal load there is no busy state to reserve a slot for.
+  //   The skeleton stays in the code for the load where the server's own read
+  //   failed, which a browser stub cannot produce: `HomeStatsFromServer.test.jsx`
+  //   holds that branch. What this test holds is the replacement: the band is
+  //   complete on the first frame, and the browser's later /stats answer changes
+  //   it in place without moving it past the range measured above.
+  test("the trust band is filled by the server, and the browser's late /stats answer replaces it in place", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { statsDelayMs: 2_000, stats: { producers_count: 2, categories_count: 2 } });
+    const statsAnswered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/stats"));
     await page.goto("/");
     const band = scope(page).getByTestId("home-trust-band");
     await expect(band).toHaveCount(1, FIRST_PAINT);
-    await expect(band).toHaveAttribute("aria-busy", "true");
-    // MEH-2804 follow-up: the sentence needs no /stats, so it is already up; only
-    // the count line's slot is a placeholder while /stats is in flight.
     await expect(scope(page).getByTestId("trust-lead")).toHaveText(TRUST.lead);
-    await expect(scope(page).getByTestId("trust-count-skeleton")).toBeVisible();
-    const skeleton = await page.evaluate(() => {
+    // The browser's /stats is still 2 s away: anything the band shows now came
+    // from the server.
+    await expect(band, "no busy state while the browser's /stats is in flight").not.toHaveAttribute("aria-busy", "true");
+    await expect(scope(page).getByTestId("trust-count-skeleton")).toHaveCount(0);
+    const fromServer = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="home-trust-band"]')!;
       const r = el.getBoundingClientRect();
       return { top: r.top + window.scrollY, height: r.height };
     });
-    expect(skeleton.height, "the skeleton reserves a real slot, not zero height").toBeGreaterThan(0);
-    await expect(scope(page).getByTestId("trust-lead")).toBeVisible(FIRST_PAINT);
+    expect(fromServer.height, "the band occupies a real slot on the first frame").toBeGreaterThan(0);
+
+    await statsAnswered;
+    // The stubbed answer (2 businesses) is below the count threshold, so once
+    // the browser's read has the last word there is no count line.
+    await expect(scope(page).getByTestId("trust-count")).toHaveCount(0);
     await expect(band).not.toHaveAttribute("aria-busy", "true");
-    const loaded = await page.evaluate(() => {
+    const fromBrowser = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="home-trust-band"]')!;
       const r = el.getBoundingClientRect();
       return { top: r.top + window.scrollY, height: r.height };
     });
-    // The band still occupies a real slot after the swap — i.e. the skeleton was
-    // REPLACED, not removed and the section collapsed. The offset delta is
-    // recorded (see the header block) rather than asserted, because its cause was
-    // not isolated.
-    expect(loaded.height, "the band still occupies a slot after the swap").toBeGreaterThan(0);
+    expect(fromBrowser.height, "the band still occupies a slot after the browser's answer").toBeGreaterThan(0);
     expect(
-      Math.abs(loaded.top - skeleton.top),
-      "the observed shift stays in the range this chunk measured and reported (36px); a larger one is new breakage",
+      Math.abs(fromBrowser.top - fromServer.top),
+      "the band does not move further than the range measured for this screen (36px)",
     ).toBeLessThanOrEqual(60);
   });
 

@@ -7,6 +7,7 @@ import { clampPage } from "@/lib/pagination";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { slimCardList } from "@/lib/delivery-fee";
+import { gatedAxisCounts } from "@/lib/producer-filters";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { BRAND_NAME } from "@/lib/constants";
 import { RATING_SORT_THRESHOLD, isRatingSortEnabled } from "@/lib/rating-gate";
@@ -79,6 +80,36 @@ async function fetchRatingSortEnabled() {
   }
 }
 
+/**
+ * MEH-4063: what the filter rows need for their first paint, so the category
+ * row and the count-gated chips are in the server HTML and do not push the
+ * list down when the browser's own reads land. Each fails soft to null, which
+ * ProducersClient reads as "no server answer": it then waits for its own
+ * read, exactly as before.
+ */
+async function fetchCategoryRow() {
+  try {
+    const res = await serverFetch(`${API_URL}/categories`, { next: { revalidate: CATALOG_REVALIDATE_SECONDS } });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return Array.isArray(json) ? json : null;
+  } catch {
+    return null;
+  }
+}
+
+// The same request the browser's catalog snapshot sends (GET /producers, no
+// params). Only the counts leave the server, not the catalog.
+async function fetchChipGate() {
+  try {
+    const res = await serverFetch(`${API_URL}/producers`, { next: { revalidate: CATALOG_REVALIDATE_SECONDS } });
+    if (!res.ok) return null;
+    return gatedAxisCounts(await res.json(), Number(res.headers.get("x-total-count")));
+  } catch {
+    return null;
+  }
+}
+
 // MEH-476 PR 3b2: per-locale title + per-page hreflang. Canonical uses
 // buildAlternates for /producers root; ?page=N variants get their own
 // canonical built by hand since query strings aren't part of urlForLocalePath's
@@ -144,9 +175,11 @@ export async function generateMetadata(props) {
 export default async function ProducersIndexPage(props) {
   const searchParams = await props.searchParams;
   const requestedPage = Math.max(1, Math.floor(Number(searchParams?.page) || 1));
-  const [{ items, total }, ratingSortEnabled] = await Promise.all([
+  const [{ items, total }, ratingSortEnabled, categories, chipGate] = await Promise.all([
     fetchPage(requestedPage),
     fetchRatingSortEnabled(),
+    fetchCategoryRow(),
+    fetchChipGate(),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = clampPage(requestedPage, totalPages);
@@ -161,6 +194,8 @@ export default async function ProducersIndexPage(props) {
           totalPages={totalPages}
           perPage={PER_PAGE}
           ratingSortEnabled={ratingSortEnabled}
+          initialCategories={categories}
+          initialChipGate={chipGate}
         />
       </Suspense>
     </div>
