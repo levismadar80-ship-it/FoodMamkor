@@ -60,6 +60,16 @@ GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older p
 4. Use `page.route(...)` to block external navigations (WhatsApp, OAuth, etc.)
 5. If the test needs a logged-in user, use Playwright `storageState` fixture (v2 path)
 
+### First-frame controls — what a page opens with is what it keeps (MEH-4064)
+
+`frontend/e2e/flows/57-first-frame-controls.spec.ts` reads each page in its
+`PAGES` list, and one business page, twice: on the first frame with nothing
+left to stream, and once the page is quiet. The painted links in the header,
+nav and footer and the filter chips must be the same set. It catches what the
+load guard cannot: a control that arrives or leaves in place and moves nothing.
+A control that is late on purpose is a row in the spec's `KNOWN` list, with its
+card. What it does not cover is listed in the spec's header.
+
 ### Load guard — every flows test checks the page while it loads (MEH-3809)
 
 `frontend/e2e/flows/_load-guard.ts`, installed by the shared `page` fixture in
