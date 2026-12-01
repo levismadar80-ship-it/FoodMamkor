@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useRef } from "react";
+import { forwardRef, useCallback, useRef } from "react";
 import { useInView } from "framer-motion";
 import { useRevealSkip } from "@/lib/route-memory";
 
@@ -72,7 +72,7 @@ const NOT_OBSERVED = { current: null };
  *   only; amount = share of the block in view that triggers it; ease =
  *   cubic-bezier control points; shown = set by a parent that owns the trigger.
  */
-export default function FadeInSection({
+const FadeInSection = forwardRef(function FadeInSection({
   children,
   as: Component = "div",
   delay = 0,
@@ -86,8 +86,19 @@ export default function FadeInSection({
   className = "",
   style,
   ...rest
-}) {
+}, callerRef) {
   const ref = useRef(null);
+  // MEH-4129: under React 19 `ref` is a plain prop, so a caller's ref left in
+  // `rest` replaced this one and useInView watched nothing: the block stayed
+  // at opacity 0 (the business page «אודות», v1.5.28). Both refs get the node.
+  const setRef = useCallback(
+    (/** @type {HTMLElement | null} */ node) => {
+      ref.current = node;
+      if (typeof callerRef === "function") callerRef(node);
+      else if (callerRef && typeof callerRef === "object") /** @type {any} */ (callerRef).current = node;
+    },
+    [callerRef],
+  );
   // MEH-2714: the reveal belongs to the first visit. Coming back to a route
   // (browser back from a business page) renders the block in place — no fade.
   const skipReveal = useRevealSkip();
@@ -104,7 +115,8 @@ export default function FadeInSection({
   const Tag = /** @type {any} */ (Component);
   return (
     <Tag
-      ref={ref}
+      {...rest}
+      ref={setRef}
       className={`reveal${fade ? " reveal-fade" : ""}${shown ? " reveal-shown" : ""} ${className}`.trim()}
       style={{
         "--reveal-y": `${y}px`,
@@ -113,9 +125,10 @@ export default function FadeInSection({
         "--reveal-ease": `cubic-bezier(${ease.join(", ")})`,
         ...style,
       }}
-      {...rest}
     >
       {children}
     </Tag>
   );
-}
+});
+
+export default FadeInSection;
