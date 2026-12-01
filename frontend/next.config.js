@@ -161,7 +161,6 @@ const nextConfig = {
   // default optimize list (unlike lucide-react), and ~89 files import from
   // it. framer-motion benefits similarly. App-wide First-Load-JS reduction.
   experimental: {
-    prerenderEarlyExit: false,
     optimizePackageImports: ["@phosphor-icons/react", "framer-motion"],
     // MEH-918: enable app/global-not-found.js so unmatched/notFound() routes
     // return a real HTTP 404 (the [locale] root-layout-in-dynamic-segment

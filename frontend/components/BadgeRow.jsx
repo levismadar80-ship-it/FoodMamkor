@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CaretLeft, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { allBadges, topBadges, badgeExplainerHref } from "@/lib/badges";
+import { useNow } from "@/lib/use-israel-today";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import Popover from "@/components/ui/Popover";
@@ -97,7 +98,8 @@ export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, 
   // read the identical `kashrut.badges.*.label` strings.
   const tKashrut = useTranslations("kashrut");
   const withCopy = useBadgeCopy();
-  const all = (limit != null ? topBadges(producer, limit) : allBadges(producer)).map(withCopy);
+  const now = useNow();
+  const all = (limit != null ? topBadges(producer, limit, now) : allBadges(producer, now)).map(withCopy);
   // MEH-1124 (MEH-1074 Task C): optional per-surface suppression. The producer
   // detail header passes hideKeys={["products", "delivery"]} — the products
   // badge is meaningless next to the page's own products section, and delivery

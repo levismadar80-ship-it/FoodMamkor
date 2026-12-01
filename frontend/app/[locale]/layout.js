@@ -37,6 +37,7 @@ import {
 } from "@/lib/i18n-seo";
 import { COLOR } from "@/lib/color-tokens";
 import { RENDER_TIME_META } from "@/lib/render-time";
+import { RenderTimeProvider } from "@/lib/use-israel-today";
 import { getNavSupply } from "@/lib/listing-supply";
 import { NavSupplyProvider } from "@/lib/nav-supply-context";
 
@@ -302,6 +303,10 @@ export default async function LocaleLayout({ children, params }) {
         {/* MEH-2233: not the whole catalog — admin/dashboard/server-only
             namespaces stay out of every page's payload (lib/client-messages.js). */}
         <NextIntlClientProvider messages={rootClientMessages(await getMessages())}>
+          {/* MEH-3987: the cached render time, for every component that draws
+              by the Israel day. Without it a client component reads the clock
+              while the page is prerendered and Next leaves it out of the HTML. */}
+          <RenderTimeProvider at={await renderTimeIso()}>
           <AuthProvider>
             <NavSupplyProvider supply={navSupply}>
               <SmoothScrollProvider>
@@ -342,6 +347,7 @@ export default async function LocaleLayout({ children, params }) {
               </SmoothScrollProvider>
             </NavSupplyProvider>
           </AuthProvider>
+          </RenderTimeProvider>
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}
         <SpeedInsightsRedacted />

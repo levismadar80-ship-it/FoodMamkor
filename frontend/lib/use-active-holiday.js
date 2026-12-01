@@ -15,9 +15,12 @@
 
 import { getActiveHoliday } from "@/lib/holidays";
 import { useApi } from "@/lib/use-api";
+import { useNow } from "@/lib/use-israel-today";
 
 export default function useActiveHoliday() {
   const { data: mode } = useApi("/holiday-mode");
-  const override = mode?.enabled && mode?.key ? getActiveHoliday(mode.key) : null;
-  return override || getActiveHoliday();
+  // MEH-3987: the shared "now", not the clock read in render.
+  const now = useNow();
+  const override = mode?.enabled && mode?.key ? getActiveHoliday(mode.key, now) : null;
+  return override || getActiveHoliday(null, now);
 }
