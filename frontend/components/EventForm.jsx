@@ -49,6 +49,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
+import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 
 const DEFAULTS = {
@@ -108,6 +109,7 @@ const EVENT_FIELD_ORDER = [
   "title",
   "event_date",
   "end_time",
+  "repeat_until", // MEH-4082
   "city",
   "category",
   "price",
@@ -191,6 +193,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const tAdmin = useTranslations("admin.business_events"); // MEH-3873
+  const tRepeat = useTranslations("events.form.repeat"); // MEH-4082
+  // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
+  const [repeat, setRepeat] = useState(false);
+  const [repeatUntil, setRepeatUntil] = useState("");
   // MEH-3873: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
 
@@ -300,6 +306,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
 
     const errors = validateEventForm(form, t, tReg);
     if (adminProducerId && !ownerConsent) errors.owner_consent = tAdmin("consent_required");
+    const repeatIssue = !isEdit && repeat ? repeatProblem(form.event_date, repeatUntil) : null;
+    if (repeatIssue) {
+      errors.repeat_until = repeatIssue === "until_required" ? t("error_date_required") : tRepeat(`error_${repeatIssue}`);
+    }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       const firstInvalid = [...EVENT_FIELD_ORDER, "owner_consent"].find((field) => errors[field]);
@@ -323,6 +333,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         end_time: form.end_time || null, // MEH-2469
         registration_url:
           form.registration_method === "external_url" ? form.registration_url.trim() || null : null,
+        ...(!isEdit && repeat ? { repeat_weekly_until: repeatUntil } : {}), // MEH-4082
       };
       const r = adminProducerId
         ? isEdit
@@ -333,6 +344,8 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           : await api.post("/events", payload);
       // MEH-3213: awaited, so the button stays disabled while the page decides
       // where to land (events/new may still be asking for the business status).
+      // MEH-4082: a weekly repeat says how many events it made.
+      if (r.data?.repeat_count > 1) showToast.success(tRepeat("created", { count: r.data.repeat_count }));
       await onSuccess?.(r.data);
     } catch (err) {
       if (isUnverifiedEmailError(err)) {
@@ -413,6 +426,16 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             />
           </div>
         </div>
+
+        {!isEdit && (
+          <EventRepeatField
+            repeat={repeat}
+            until={repeatUntil}
+            onRepeatChange={setRepeat}
+            onUntilChange={setRepeatUntil}
+            error={fieldErrors.repeat_until}
+          />
+        )}
 
         {/* MEH-2932: only when there is something to choose. A business with no
             saved points sees the form exactly as it was — no empty picker, no

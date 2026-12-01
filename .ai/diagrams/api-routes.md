@@ -54,7 +54,7 @@ graph LR
     App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests<br/>/admin/name-change-requests]
     App --> Favorites[favorites.router<br/>/users/me/favorites/*]
     App --> Saved[saved_items.router<br/>/users/me/saved/* MEH-2557]
-    App --> Events[events.router<br/>/events/*]
+    App --> Events[events.router<br/>/events/* (POST with repeat_weekly_until makes one row per week, MEH-4082)]
     App --> Experiences[experiences.router<br/>/experiences/*<br/>MEH-2476: host carries her public business<br/>MEH-4019: by_arrangement + interested sign-ups]
     App --> Reviews[reviews.router<br/>/producers/:id/reviews/*]
     App --> Reports[reports.router<br/>/reports/*]
