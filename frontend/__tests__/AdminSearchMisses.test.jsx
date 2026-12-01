@@ -36,7 +36,7 @@ describe("AdminSearchMisses", () => {
       { query: "שמן זית אשדוד", count: 2 },
     ]);
     const items = screen.getAllByRole("listitem");
-    expect(items.map((li) => li.textContent)).toEqual(["kombucha3 פעמים", "שמן זית אשדוד2 פעמים"]);
+    expect(items.map((li) => li.textContent)).toEqual(["kombucha3 פעמים", "שמן זית אשדודפעמיים"]);
     expect(screen.queryByText(copy.search_misses_empty)).toBeNull();
   });
 });
