@@ -50,6 +50,7 @@ import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  //
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
+import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -225,6 +226,12 @@ export function OrderStatusView({ order, onChange, refOf }) {
           <SellerDetails name={order.producer_name} number={order.seller_id_number} testId="order-seller" />
         </div>
       )}
+      {/* MEH-4118: the business first, then us — closed until she asks. */}
+      <OrderProblemHelp
+        producerId={order.producer_id}
+        customerName={order.customer_name}
+        day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
+      />
       {state.error && !state.asking && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {view.cancel === "cancel" && !view.proposal && (
         <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>

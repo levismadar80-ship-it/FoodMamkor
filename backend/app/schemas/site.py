@@ -352,6 +352,7 @@ CONTACT_TOPIC_LABELS = {
     "business": "פנייה של בית עסק",
     "general": "שאלה כללית",
     "correction": "תיקון מידע באתר",
+    "order": "בעיה בהזמנה",  # MEH-4118: from the order page
     "other": "אחר",
 }
 

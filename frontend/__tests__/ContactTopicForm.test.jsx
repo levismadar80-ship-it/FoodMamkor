@@ -116,7 +116,7 @@ describe("one whitelist, one set of words", () => {
 
   it("the topic keys moved to the contact namespace with the same words (he + en)", () => {
     expect(he.contact.topic_label).toBe("נושא הפנייה");
-    expect(he.contact.topic_options).toEqual({ general: "שאלה כללית", business: "פנייה של בית עסק", correction: "תיקון מידע באתר", other: "אחר" });
+    expect(he.contact.topic_options).toEqual({ general: "שאלה כללית", business: "פנייה של בית עסק", correction: "תיקון מידע באתר", order: "בעיה בהזמנה", other: "אחר" });
     expect(en.contact.topic_label).toBe("Inquiry topic");
     expect(Object.keys(en.contact.topic_options).sort()).toEqual([...CONTACT_TOPICS].sort());
     expect(he.about.consumer.contact.topic_label).toBeUndefined();
