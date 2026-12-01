@@ -3415,7 +3415,8 @@
               "review_request",
               "received",
               "closed_email",
-              "ready_email"
+              "ready_email",
+              "ready"
             ],
             "title": "Kind",
             "type": "string"

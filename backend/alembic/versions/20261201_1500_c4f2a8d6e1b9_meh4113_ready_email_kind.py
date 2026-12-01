@@ -4,18 +4,18 @@ Revision ID: c4f2a8d6e1b9
 Revises: b3e7f1a9c5d2
 Create Date: 2026-12-01 15:00:00.000000+00:00
 
-MEH-4113: a buyer with an account gets an email when the business marks her
-order ready (`ready_email`). The kind CHECK on product_order_notifications gains
-it. Expand-only per ADR-007: every existing row keeps a kind the wider CHECK
+MEH-4113: when the business marks an order ready, every buyer gets a WhatsApp
+(`ready`, template product_order_ready_v1) and a buyer with an account an email
+(`ready_email`). The kind CHECK on product_order_notifications gains both. Expand-only per ADR-007: every existing row keeps a kind the wider CHECK
 still allows, and the old code never writes the new value.
 
-During the deploy overlap the older dispatcher meets a `ready_email` row as a
-kind it does not know and raises (MEH-3624), so the row ends `failed` and
-nothing wrong is sent; that order loses one email, and its page still says
+During the deploy overlap the older dispatcher meets a `ready` or `ready_email`
+row as a kind it does not know and raises (MEH-3624), so the row ends `failed` and
+nothing wrong is sent; that order loses one message, and its page still says
 «מוכנה».
 
 Downgrade deletes the rows of the new kind first: the narrower CHECK would
-reject them otherwise. They are one email each, already sent or skipped.
+reject them otherwise. They are one message each, already sent or skipped.
 
 # DO NOT edit KINDS here without PRODUCT_ORDER_NOTICE_KINDS in
 #        app/models/product_orders.py — tests/test_meh3296_order_notifications.py
@@ -44,8 +44,9 @@ KINDS = (
     "received",
     "closed_email",
     "ready_email",
+    "ready",
 )
-ADDED = ("ready_email",)
+ADDED = ("ready_email", "ready")
 NAME = "product_order_notifications_kind_check"
 TABLE = "product_order_notifications"
 
@@ -60,7 +61,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(f"DELETE FROM {TABLE} WHERE kind = 'ready_email'")
+    op.execute(f"DELETE FROM {TABLE} WHERE kind IN ('ready_email', 'ready')")
     op.drop_constraint(NAME, TABLE, type_="check")
     narrower = tuple(k for k in KINDS if k not in ADDED)
     op.create_check_constraint(NAME, TABLE, _check_in("kind", narrower))

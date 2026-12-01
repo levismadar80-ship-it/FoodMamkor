@@ -111,6 +111,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "received",  # to the buyer, by email: her order went out (MEH-4066)
     "closed_email",  # to the buyer, by email: the «closed» news (MEH-4066)
     "ready_email",  # to the buyer, by email: the business marked it ready (MEH-4113)
+    "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
 )
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")

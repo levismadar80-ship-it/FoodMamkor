@@ -34,6 +34,7 @@ WA, MAIL = "whatsapp", "email"
 CONFIRMED = ({("confirmed", WA), ("day_before", WA)}, {("confirmed", MAIL)})
 CLOSED = ({("closed", WA)}, {("closed_email", MAIL)})
 BUYER_CANCELLED = ({("buyer_cancelled", MAIL)}, set())
+READY = ({("ready", WA)}, {("ready_email", MAIL)})
 NOTHING = (set(), set())
 
 EXPECTED = {
@@ -53,8 +54,8 @@ EXPECTED = {
     ("change_proposed", "cancelled", "admin"): CLOSED,
     ("change_proposed", "cancelled", "system"): CLOSED,
     ("change_proposed", "expired", "system"): CLOSED,
-    ("confirmed", "ready", "business"): (set(), {("ready_email", MAIL)}),
-    ("confirmed", "ready", "admin"): (set(), {("ready_email", MAIL)}),
+    ("confirmed", "ready", "business"): READY,
+    ("confirmed", "ready", "admin"): READY,
     ("confirmed", "handed", "business"): (set(), {("review_request", MAIL)}),
     ("confirmed", "handed", "admin"): (set(), {("review_request", MAIL)}),
     ("confirmed", "cancelled", "customer"): BUYER_CANCELLED,
@@ -87,7 +88,11 @@ def test_the_table_names_every_move_and_actor_once():
 
 
 def _order(db, status, account):
-    buyer = make_user(db, email=f"matrix-{account}-{utc_now().timestamp()}@example.com")
+    buyer = (
+        make_user(db, email=f"matrix-{utc_now().timestamp()}@example.com")
+        if account
+        else None
+    )
     # Three days out: far enough that «confirmed» also owes the day-before
     # reminder (DAY_BEFORE_MIN_NOTICE is 26 hours).
     start = utc_now() + timedelta(days=3)
@@ -95,7 +100,7 @@ def _order(db, status, account):
         db,
         Shop(db),
         status,
-        user_id=buyer.id if account else None,
+        user_id=buyer.id if buyer is not None else None,
         slot_start=start,
         slot_end=start + timedelta(hours=1),
     )
@@ -109,7 +114,8 @@ def test_each_move_owes_exactly_its_messages(db, move, account):
     apply_transition(db, order, dst, Actor(actor))
     db.commit()
     guest, extra = EXPECTED[move]
-    assert set(owed(db, order.id)) == (guest | extra if account else guest)
+    # Sorted lists, not sets: a message owed twice shows up as a duplicate.
+    assert sorted(owed(db, order.id)) == sorted(guest | extra if account else guest)
 
 
 @pytest.mark.parametrize("account", [False, True], ids=["guest", "account"])
@@ -123,16 +129,16 @@ def test_a_new_order_owes_the_business_twice_and_an_account_buyer_once(db, accou
         ("business_reminder", WA),
         ("business_reminder", MAIL),
     }
-    assert set(owed(db, order.id)) == (
+    assert sorted(owed(db, order.id)) == sorted(
         business | {("received", MAIL)} if account else business
     )
 
 
-@pytest.mark.parametrize("src", ["pending", "change_proposed", "confirmed"])
+@pytest.mark.parametrize("src", ["pending", "change_proposed", "confirmed", "ready"])
 def test_an_account_deletion_cancel_tells_the_business_not_the_buyer(db, src):
     order = _order(db, src, True)
     apply_transition(
         db, order, "cancelled", Actor("system"), outbox.ACCOUNT_DELETED_NOTE
     )
     db.commit()
-    assert set(owed(db, order.id)) == {("buyer_cancelled", MAIL)}
+    assert sorted(owed(db, order.id)) == [("buyer_cancelled", MAIL)]

@@ -37,7 +37,7 @@ _SAMPLE_HOURS = 2
 
 # The buyer WhatsApps, in the order an order meets them. Each kind is one the
 # outbox sends (outbox._buyer_template raises on any other).
-WHATSAPP_KINDS = ("confirmed", "day_before", "change_proposed", "closed")
+WHATSAPP_KINDS = ("confirmed", "day_before", "ready", "change_proposed", "closed")
 
 
 class CustomerMessage(TypedDict):
@@ -116,17 +116,17 @@ def customer_messages(producer: Producer) -> list[CustomerMessage]:
     # Beside the «closed» WhatsApp it goes out with.
     at = next(i for i, r in enumerate(rows) if r["kind"] == "closed") + 1
     rows.insert(at, {"kind": "closed_email", "channel": "email", "text": closed})
-    # MEH-4113: «מוכנה», on the sample order (a pickup), where it comes in the
-    # order's life: after the day-before reminder.
+    # MEH-4113: the «מוכנה» email, on the sample order (a pickup).
     ready = outbox.READY_BODY[str(order.fulfilment)].format(
         business_name=name,
         day=outbox._day(order.slot_start),  # noqa: SLF001
         starts=outbox._hhmm(order.slot_start),  # noqa: SLF001
         ends=outbox._hhmm(order.slot_end),  # noqa: SLF001
-        total=shekels_text(SAMPLE_TOTAL_AGOROT),
+        to_pay=outbox.READY_TO_PAY.format(total=shekels_text(SAMPLE_TOTAL_AGOROT)),
         items="",
         link=link,
     )
-    at = next(i for i, r in enumerate(rows) if r["kind"] == "day_before") + 1
+    # Beside the «מוכנה» WhatsApp it goes out with.
+    at = next(i for i, r in enumerate(rows) if r["kind"] == "ready") + 1
     rows.insert(at, {"kind": "ready_email", "channel": "email", "text": ready})
     return rows
