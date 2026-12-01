@@ -28,6 +28,7 @@
 * `tests/test_meh3480_review_reply_suggest.py` · `frontend/__tests__/ReviewReplySuggest.test.jsx` — «הצעת תשובה»: רק הבעלים, כלום לא נשמר, הבטחות יורדות, מגבלות.
 * `tests/test_meh4026_admin_review_link.py` · `frontend/__tests__/AdminLinkPanels.test.jsx` — קישור הביקורת מהאדמין: רק אדמין, רק עסק מאושר, הטוקן קשור לעסק.
 * `frontend/__tests__/HomeReviewNudge.test.jsx` · `frontend/__tests__/ContactHistoryReviewNudge.test.js` — כרטיס הביקורת בדף הבית: חלון 2–14 ימים, 0/1/רבים, סגירה לתמיד.
+* `frontend/e2e/flows/58-visitor-contact-review-journey.spec.ts` — מסע המבקרת מול ה-backend האמיתי: לחיצה על WhatsApp בדף עסק, וכעבור 3 ימים הכרטיס בבית מוביל לביקורות של אותו עסק ונסגר לתמיד.
 * `tests/test_meh3258_review_conflicts.py` — ניגוד עניינים (בעלים / מתחרה) וכל הטריגרים לחישוב הדירוג מחדש.
 
 **מזהי רישום שזה מכסה.** `reviews_contacted`, `review_request`.
