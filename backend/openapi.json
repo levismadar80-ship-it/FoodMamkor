@@ -1,6 +1,55 @@
 {
   "components": {
     "schemas": {
+      "AccessRequestIn": {
+        "description": "MEH-4096: «בקשת גישה». The phone finds the page again on the server\n(the same match the warning showed); there is no business id to send.",
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ],
+        "title": "AccessRequestIn",
+        "type": "object"
+      },
+      "AccessRequestOut": {
+        "description": "True also for a repeat inside the week, so the answer cannot be used\nto learn who has already asked. Never carries the owner's address.",
+        "properties": {
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ],
+        "title": "AccessRequestOut",
+        "type": "object"
+      },
       "AccountDeleteRequest": {
         "description": "Body of POST /auth/me/delete. A session alone is not enough to delete\nan account (D15, same threat as MEH-3104's email change): an account with\na password sends it; an account that signs in only with Google or Apple\nsends a fresh id_token from that provider.",
         "properties": {
@@ -36123,6 +36172,52 @@
         "summary": "Confirm Page Freshness",
         "tags": [
           "page-freshness"
+        ]
+      }
+    },
+    "/producer-access-request": {
+      "post": {
+        "operationId": "producer_access_request_producer_access_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Producer Access Request",
+        "tags": [
+          "producers"
         ]
       }
     },

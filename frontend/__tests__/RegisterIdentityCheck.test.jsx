@@ -9,7 +9,7 @@
  * the server, so the component has no "many" state. Never blocks the form.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import RegisterIdentityCheck from "@/components/RegisterIdentityCheck";
 
 const apiPost = vi.fn();
@@ -111,5 +111,98 @@ describe("RegisterIdentityCheck (MEH-3884)", () => {
     apiPost.mockResolvedValue({ data: { match: null } });
     rerender(<RegisterIdentityCheck phone="052-555-9999" />);
     expect(screen.queryByTestId("register-identity-check")).toBeNull();
+  });
+});
+
+/**
+ * MEH-4096 — «בקשת גישה». States: a page with an account and a requester
+ * (button) / no account (no button) / no name or address to give the owner
+ * (no button) / idle → sent (the button goes, a line says so) / idle → failed
+ * (a line says so, the button stays for another try) / a new phone starts idle.
+ */
+describe("RegisterIdentityCheck — request access (MEH-4096)", () => {
+  const ME = { name: "תמר כהן", email: "tamar@example.com" };
+  const owned = { data: { match: { owner_email: "o***@farmerim.com" } } };
+
+  function answer(identity, access) {
+    apiPost.mockImplementation((url) =>
+      url === "/producer-identity-check" ? Promise.resolve(identity) : access()
+    );
+  }
+
+  async function click() {
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("register-identity-check-request"));
+    });
+  }
+
+  it("a page with an account: the button sends the phone, name and address, then says it was sent", async () => {
+    answer(owned, () => Promise.resolve({ data: { sent: true } }));
+    render(<RegisterIdentityCheck phone={` ${PHONE} `} requester={ME} />);
+    await settle();
+    await click();
+    expect(apiPost).toHaveBeenCalledWith("/producer-access-request", {
+      phone: PHONE,
+      name: ME.name,
+      email: ME.email,
+    });
+    expect(screen.getByTestId("register-identity-check-request-sent")).toHaveTextContent(
+      `${ROOT}.producer.identity_check.request_sent`
+    );
+    expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
+    // The focused button is gone: focus is on the line that replaced it.
+    expect(document.activeElement).toBe(screen.getByTestId("register-identity-check-request-sent"));
+  });
+
+  it("signed in with a phone that is not a valid number: both calls send null", async () => {
+    answer(owned, () => Promise.resolve({ data: { sent: true } }));
+    render(<RegisterIdentityCheck phone="052" signedIn requester={ME} />);
+    await settle();
+    await click();
+    expect(apiPost).toHaveBeenCalledWith("/producer-identity-check", { phone: null });
+    expect(apiPost).toHaveBeenCalledWith("/producer-access-request", {
+      phone: null,
+      name: ME.name,
+      email: ME.email,
+    });
+  });
+
+  it("a page with no account: no button", async () => {
+    answer({ data: { match: { owner_email: null } } }, () => Promise.reject(new Error("never")));
+    render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await settle();
+    expect(screen.getByTestId("register-identity-check")).toBeInTheDocument();
+    expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
+  });
+
+  it("no name or address to give the owner: no button", async () => {
+    answer(owned, () => Promise.reject(new Error("never")));
+    render(<RegisterIdentityCheck phone={PHONE} requester={{ name: " ", email: ME.email }} />);
+    await settle();
+    expect(screen.getByTestId("register-identity-check")).toBeInTheDocument();
+    expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
+  });
+
+  it("a refused or failed request says so and keeps the button for another try", async () => {
+    answer(owned, () => Promise.resolve({ data: { sent: false } }));
+    const { rerender } = render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await settle();
+    await click();
+    expect(screen.getByTestId("register-identity-check-request-failed")).toHaveTextContent(
+      `${ROOT}.producer.identity_check.request_failed`
+    );
+    expect(screen.getByTestId("register-identity-check-request")).toBeInTheDocument();
+    // A new phone is another page: it starts from idle.
+    rerender(<RegisterIdentityCheck phone="052-555-9999" requester={ME} />);
+    await settle();
+    expect(screen.queryByTestId("register-identity-check-request-failed")).toBeNull();
+  });
+
+  it("a network error is a failed request", async () => {
+    answer(owned, () => Promise.reject(new Error("429")));
+    render(<RegisterIdentityCheck phone={PHONE} requester={ME} />);
+    await settle();
+    await click();
+    expect(screen.getByTestId("register-identity-check-request-failed")).toBeInTheDocument();
   });
 });
