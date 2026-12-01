@@ -142,7 +142,7 @@ def _pair_line(p: Pair) -> str:
 
 
 def build_scan_email(pairs: list[Pair]) -> tuple[str, str]:
-    """(subject, body) for the new pairs. Copy: MEH-4089, pending Sapir's OK."""
+    """(subject, body) for the new pairs. Copy approved word for word by Sapir, 01/12."""
     lines = [_pair_line(p) for p in pairs[:MAX_PAIRS_LISTED]]
     extra = len(pairs) - MAX_PAIRS_LISTED
     if extra > 0:
