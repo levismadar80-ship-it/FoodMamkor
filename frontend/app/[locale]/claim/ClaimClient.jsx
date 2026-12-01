@@ -240,14 +240,22 @@ export default function ClaimClient({ tokenFromPath = null }) {
 
   if (view === VIEW.CLAIMED) {
     const contact = { href: "/contact?topic=business", label: t("claimed.contact") };
+    // MEH-4103: the body tells the owner to find the page in the dashboard, so
+    // a signed-in owner gets that door first. Usually she is reopening her own
+    // link (1/12, «טעם של בית»); for anyone else it opens their own business.
+    const ownsABusiness = Boolean(user && (user.producer_id || user.is_producer));
+    const dashboard = { href: "/producer/dashboard", label: t("has_business.dashboard") };
+    let primary = { href: "/login", label: t("claimed.login") };
+    if (ownsABusiness) primary = dashboard;
+    else if (user) primary = contact;
     return (
       <StatusPage
         testid="claim-claimed"
         icon={Storefront}
         title={t("claimed.title")}
         body={t("claimed.body")}
-        primary={user ? contact : { href: "/login", label: t("claimed.login") }}
-        secondary={user ? null : contact}
+        primary={primary}
+        secondary={user && !ownsABusiness ? null : contact}
       />
     );
   }

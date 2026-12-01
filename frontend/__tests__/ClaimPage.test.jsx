@@ -133,6 +133,26 @@ describe("states from the preview", () => {
     expect(screen.queryByRole("link", { name: C.claimed.login })).not.toBeInTheDocument();
   });
 
+  // MEH-4103: an owner who reopens her own claim link (1/12, «טעם של בית»)
+  // was told to find the page in the dashboard and offered only «צרו קשר».
+  it("409 for a signed-in business owner leads to the dashboard, contact second", async () => {
+    asUser({ ...OWNER, role: "producer", producer_id: "p-1", is_producer: true });
+    api.post.mockRejectedValue(httpError(409, "x"));
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-claimed");
+    const links = screen.getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual([C.has_business.dashboard, C.claimed.contact]);
+    expect(links[0]).toHaveAttribute("href", expect.stringContaining("/producer/dashboard"));
+  });
+
+  it("409 for a signed-in visitor with no business keeps contact as the only way out", async () => {
+    asUser(OWNER);
+    api.post.mockRejectedValue(httpError(409, "x"));
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-claimed");
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([C.claimed.contact]);
+  });
+
   it.each([
     ["a server error", () => api.post.mockRejectedValueOnce(httpError(500))],
     ["a malformed response", () => api.post.mockResolvedValueOnce({ data: { name: "" } })],
