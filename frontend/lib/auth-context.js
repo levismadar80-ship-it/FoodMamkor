@@ -132,7 +132,12 @@ export function AuthProvider({ children }) {
         })
         .finally(() => publish(() => setLoading(false)));
     } else {
-      publish(() => setLoading(false));
+      // MEH-1522: one task later, not inside the hydration commit's own
+      // effects. Under React 19 a transition set there still reached the
+      // boundary waiting on a chunk and showed the route loader
+      // (AuthHydrationNoFallback.test.jsx, the signed-out case); the
+      // signed-in path already lands after /auth/me answers.
+      setTimeout(() => publish(() => setLoading(false)), 0);
     }
   };
 
