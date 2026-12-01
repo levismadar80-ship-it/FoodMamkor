@@ -380,10 +380,17 @@ html[data-from-map] [data-map-replaces-back] [data-history-back-only] {
    A footer that is not drawn yet cannot move; it appears with the page.
    Without :has() (Safari < 15.4) the footer stays as before. */
 @supports selector(:has(*)) {
-  body:has([data-route-loader]) footer[data-site-footer] {
+  body:has([data-route-loader]) footer[data-site-footer],
+  body:has([data-route-loader]) [data-after-page] {
     display: none;
   }
 }
+/* MEH-4112: the same for what follows a page that loads in the browser.
+   [data-after-page] marks the dashboard's slim footer and its phone «התנתקות»
+   row; the dashboard's own loaders carry data-route-loader. On a reload the
+   browser restores the scroll (528px on a phone) before the overview arrives,
+   so the row and the footer were in view under the loading line and the
+   overview pushed both out of it (CLS 0.299 on /producer/dashboard). */
 
 /* MEH-2487: a page whose last band is full colour (marked data-meets-footer)
    runs straight into the footer, without the footer's 64px cream top margin.
