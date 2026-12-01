@@ -162,20 +162,20 @@ async function ownerContext(browser: Browser, page: Page): Promise<BrowserContex
   const password = process.env.DEMO_OWNER_PASSWORD || "";
   expect(password, "DEMO_OWNER_PASSWORD must be set for the order-journey owner").not.toBe("");
   const origin = new URL(page.url()).origin;
-  const api = await request.newContext({ baseURL: origin });
+  const ctx = await request.newContext({ baseURL: origin });
   try {
     const { response, attempts } = await withRateLimitRetry(() =>
-      api.post("/api/auth/login", { data: { email: OWNER_EMAIL, password } }),
+      ctx.post("/api/auth/login", { data: { email: OWNER_EMAIL, password } }),
     );
     if (!response.ok()) throw new Error(loginFailureMessage("order-owner", OWNER_EMAIL, origin, response.status(), attempts));
     const { access_token: token } = await response.json();
-    const state = await api.storageState();
+    const state = await ctx.storageState();
     // The Vercel bypass cookie global-setup wrote (none on a local target).
     const bypass = JSON.parse(fs.readFileSync(fixturePath("bypass"), "utf8"));
     state.cookies = [...state.cookies, ...(bypass.cookies ?? [])];
     state.origins = [{ origin, localStorage: [{ name: "token", value: token }, { name: "cookieConsent", value: "essential" }] }];
     return browser.newContext({ storageState: state, ...mobileOf(test.info()), baseURL: origin });
   } finally {
-    await api.dispose();
+    await ctx.dispose();
   }
 }
