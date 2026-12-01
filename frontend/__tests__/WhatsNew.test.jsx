@@ -183,7 +183,11 @@ describe("archive page", () => {
     const items = screen.getAllByTestId("whats-new-release");
     expect(items).toHaveLength(visibleReleases().length);
     expect(within(items[0]).getByTestId("whats-new-latest")).toHaveTextContent("חדש");
-    expect(items[0]).toHaveTextContent("נובמבר 2026");
+    // The month of the newest release with lines, derived so a new release
+    // does not break the test (it read a hard-coded «נובמבר» until 1.5.27).
+    const [y, m] = newest.date.split("-").map(Number);
+    const HE_MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
+    expect(items[0]).toHaveTextContent(`${HE_MONTHS[m - 1]} ${y}`);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("מה חדש במהמקור");
     expect(window.localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(newest.version);
   });
