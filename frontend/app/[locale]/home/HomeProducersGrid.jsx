@@ -122,6 +122,9 @@ export function HomeProducersGrid({
   filters,
   chips,
   categories,
+  // MEH-4063: the server's counts for the gated chips (lib/producer-filters.js
+  // gatedAxisCounts), used until the browser's own catalog snapshot is ready.
+  initialChipGate = null,
   // MEH-2130: remove ONE active attribute filter from the applied-filter strip.
   onRemoveChip,
   // MEH-2173: the promoted chips AND the sheet's switches both call this — one
@@ -191,8 +194,9 @@ export function HomeProducersGrid({
         fallbackComplete: true,
         chipState: chips,
         now: openNowClock,
+        pendingCounts: initialChipGate,
       }),
-    [catalogSnapshot, chips, openNowClock, producers],
+    [catalogSnapshot, chips, openNowClock, producers, initialChipGate],
   );
 
   // MEH-2173: the promoted pair, resolved out of CHIPS_CONFIG — the same

@@ -5473,6 +5473,11 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_27": {
+            "i0": "Next to each dish in an order, customers can write a «Note for this dish», like «no sesame», and you see it on the order card.",
+            "i1": "In the event form you can choose «No sign-up»: people just come, without registering in advance.",
+            "i2": "An event that repeats every week? Tick «This event repeats every week», fill in one form, and a date is created for each week."
+          },
           "v1_5_25": {
             "i0": "Experiences without a fixed date: choose «By arrangement», people who want to join leave their details, and when you add a date they get an email.",
             "i1": "On every order you can mark «Paid», see who hasn't paid yet, and send the customer a WhatsApp payment reminder in one tap.",
@@ -6700,7 +6705,9 @@
             "day_before": "The day before · WhatsApp",
             "change_proposed": "When you propose a change · WhatsApp",
             "closed": "When the order is declined, cancelled or not answered in time · WhatsApp",
-            "review_request": "The day after hand-over, to customers with an account · Email"
+            "review_request": "The day after hand-over, to customers with an account · Email",
+            "received": "When an order is sent, to customers with an account · Email",
+            "closed_email": "When the order is declined, cancelled or not answered in time, to customers with an account · Email"
           },
           "failed": "We couldn't load the messages. Please try again."
         },
@@ -8939,8 +8946,8 @@
   },
   "my_orders": {
     "title": "My orders",
-    "row": "{business} · {date} · {status}",
     "row_no_status": "{business} · {date}",
+    "items_more": "{name} and {count} more",
     "empty": "You haven't ordered through Mehamakor yet.",
     "empty_cta": "Browse businesses",
     "load_error": "We couldn't load your orders.",
