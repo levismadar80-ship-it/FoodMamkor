@@ -235,8 +235,10 @@ def create_claim_link(
     )
     # MEH-2496: the stamp the drafts list reads («קישור נשלח ב-…»). Every 409
     # above raises before this line, so a refused mint stamps nothing. It
-    # records the LATEST link, which since MEH-4106 is the only live one, so
-    # «בתוקף עד» derived from it is the true horizon.
+    # records the LATEST link, which since MEH-4106 is the only live /c/ code,
+    # so «בתוקף עד» derived from it is the true horizon. A legacy /claim/<JWT>
+    # (minted before MEH-3896, 14-day exp) cannot be revoked; the last one
+    # dies at its own exp, 14 days after the release that shipped MEH-3896.
     # Read before the commit: it expires every instance in the session (the
     # admin `user` included), and an attribute read after it re-SELECTs.
     admin_id = str(user.id)
