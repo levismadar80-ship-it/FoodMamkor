@@ -91,7 +91,11 @@ const MOBILE_BANNER_RESERVE = "var(--map-banner-reserve)";
  * Full split rationale + cycle-break notes in
  * docs/REFACTOR_PLAN.md §File 1 ("Implementation note").
  */
-export default function MapPage() {
+/**
+ * @param {{ initialChipGate?: {counts: Record<string, number>, complete: boolean} | null }} props
+ *   MEH-4109: the server's counts for the count-gated chips (lib/chip-gate-ssr.js).
+ */
+export default function MapPage({ initialChipGate = null }) {
   // MEH-473: i18n Wave 3.
   const t = useTranslations();
   // Self-contained hook (zero cross-hook inputs after 11a).
@@ -310,6 +314,7 @@ export default function MapPage() {
     // MEH-2170: one-time mount catalog for diet-chip gating (see map-chips.js).
     catalogSnapshot: feed.catalogSnapshot,
     snapshotPending: feed.snapshotPending,
+    pendingCounts: initialChipGate,
     categories: feed.categories,
     loadProducers: feed.loadProducers,
     userCity: userCityCtx.city,

@@ -84,6 +84,23 @@ describe("server-first list (MEH-2233)", () => {
     expect(html).not.toContain('aria-busy="true"');
   });
 
+  // MEH-4109: the chip row in the server HTML is the row that stays. Before,
+  // the server drew every category and the browser dropped the empty ones.
+  it("the server HTML draws only the category chips that have a row", () => {
+    const html = renderToString(<EventsClient initialRows={seeded} />);
+    expect(html).toContain('data-key="שוק"');
+    expect(html).toContain('data-key="קטיף"');
+    expect(html).not.toContain('data-key="טעימות"');
+    expect(html).not.toContain('data-key="אחר"');
+  });
+
+  it("server rows of one category: the server HTML draws no category chip (0 to choose between)", () => {
+    const html = renderToString(<EventsClient initialRows={{ events: [row("a", "2026-11-18"), row("b", "2026-11-19")], experiences: null }} />);
+    expect(html).toContain("event a");
+    expect(html).not.toContain('data-key="שוק"');
+    expect(html).not.toContain('data-key="טעימות"');
+  });
+
   it("with no server rows the server HTML is the skeleton, as before", () => {
     const html = renderToString(<EventsClient initialRows={{ events: null, experiences: null }} />);
     expect(html).not.toContain("event today");

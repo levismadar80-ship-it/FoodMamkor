@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import MapClient from "./MapClient";
+import { fetchChipGate } from "@/lib/chip-gate-ssr";
 import { fetchProducersForSSR } from "@/lib/map-ssr-producers";
 import { BRAND_NAME } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
@@ -58,11 +59,14 @@ export default async function MapPage({ params }) {
   // MEH-473: page-level metadata translation deferred to Wave 6 (SEO).
   // sr-only nav strings are functional UI, translated here.
   const t = await getTranslations({ locale });
-  const producers = await fetchProducersForSSR();
+  // MEH-4109: the counts of the count-gated chips («הזמנה במהמקור» and the
+  // rest), so the chip row is in the server HTML. The page is regenerated
+  // hourly; the browser's own snapshot still has the last word.
+  const [producers, chipGate] = await Promise.all([fetchProducersForSSR(), fetchChipGate(3600)]);
 
   return (
     <>
-      <MapClient />
+      <MapClient initialChipGate={chipGate} />
 
       {/*
         MEH-151 — SSR producer index for Googlebot.
