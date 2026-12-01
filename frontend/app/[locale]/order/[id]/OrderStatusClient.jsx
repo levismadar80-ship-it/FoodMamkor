@@ -18,6 +18,8 @@
  *           MEH-4008 (the seller's details behind «פרטי המוכר»)
  *           MEH-4005 (an account offer for a guest, OrderAccountOffer.jsx);
  *           MEH-4066 (the business photo beside the headline)
+ *           MEH-4111 (one paint: the loader stays until the business read
+ *           and sign-in have answered; it carries data-route-loader)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -40,10 +42,11 @@ import { acceptChange, buyerRef, cancelOrder, readStatus, statusView, tokenFromH
 import { dayLabel, estimateKind, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
+import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
 const THUMB_PX = 56;
-import OrderBusinessLinks from "./OrderBusinessLinks";  // MEH-3755
+import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
@@ -276,13 +279,26 @@ export default function OrderStatusClient({ orderId }) {
     };
   }, [orderId]);
 
+  // MEH-4111: the view paints once, when everything in it has answered. The
+  // business block (its own read) and the account offer (sign-in) used to
+  // land after the order and push what was below them down. A failed
+  // business read counts as answered: the block then shows nothing.
+  const business = useOrderBusiness(order?.producer_id ?? null);
+  const auth = /** @type {any} */ (useOptionalAuth());
+  const ready = Boolean(order) && !business.isLoading && !auth?.loading;
+
   if (missing) notFound();
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-status-page">
       <h1 className="font-headline-md text-xl font-black text-text">{t("title")}</h1>
       {failed && <InlineMessage tone="error">{t("failed")}</InlineMessage>}
-      {!order && !failed && <Skeleton count={2} testId="order-status-loading" />}
-      {order && <OrderStatusView order={order} onChange={setOrder} refOf={() => /** @type {object} */ (ref.current)} />}
+      {/* data-route-loader: the footer waits while this shows (MEH-3878, globals.css). */}
+      {!ready && !failed && (
+        <div data-route-loader="">
+          <Skeleton count={2} testId="order-status-loading" />
+        </div>
+      )}
+      {ready && <OrderStatusView order={order} onChange={setOrder} refOf={() => /** @type {object} */ (ref.current)} />}
     </div>
   );
 }
