@@ -103,7 +103,6 @@ async function fetchCategoryRow() {
   }
 }
 
-
 // MEH-476 PR 3b2: per-locale title + per-page hreflang. Canonical uses
 // buildAlternates for /producers root; ?page=N variants get their own
 // canonical built by hand since query strings aren't part of urlForLocalePath's
