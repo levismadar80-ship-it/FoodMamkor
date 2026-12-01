@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from app.services import credential_probes as cp
 
-TOKEN = "test-token-not-real"
+TOKEN = "example-token-changeme"
 
 
 @pytest.fixture(autouse=True)
@@ -126,16 +126,52 @@ def test_whatsapp_answer_is_cached_so_a_burst_asks_meta_once(
     assert get.call_count == 1
 
 
-def test_failure_is_reported_once_per_code(client: TestClient, wa_configured):
+def test_route_failure_is_reported_once_per_code(client: TestClient, wa_configured):
+    # Through the route, not cp.report directly: deleting the report() call in
+    # health.py must turn this red.
     body = {"error": {"code": 190}}
     with (
         patch.object(cp.httpx, "get", return_value=_resp(401, body)),
         patch("sentry_sdk.capture_message") as capture,
     ):
-        cp.report("whatsapp", {"code": "token_invalid"})
-        cp.report("whatsapp", {"code": "token_invalid"})
+        assert client.get("/health/whatsapp").status_code == 503
+        assert client.get("/health/whatsapp").status_code == 503
     assert capture.call_count == 1
     assert "token_invalid" in capture.call_args.args[0]
+    assert TOKEN not in capture.call_args.args[0]
+
+
+def test_route_ok_is_not_reported(client: TestClient, wa_configured):
+    with (
+        patch.object(cp.httpx, "get", return_value=_resp(200, {"id": "123456"})),
+        patch("sentry_sdk.capture_message") as capture,
+    ):
+        assert client.get("/health/whatsapp").status_code == 200
+    capture.assert_not_called()
+
+
+def test_whatsapp_200_that_is_not_graph_is_an_error(client: TestClient, wa_configured):
+    # A captive page or proxy answering 200 HTML is not a working token.
+    html = httpx.Response(
+        200, text="<html>hi</html>", request=httpx.Request("GET", "https://x.test")
+    )
+    with patch.object(cp.httpx, "get", return_value=html):
+        r = client.get("/health/whatsapp")
+    assert r.status_code == 503
+    assert r.json() == {"status": "error", "http": 200, "code": "graph_unknown"}
+
+
+def test_whatsapp_missing_phone_id_alone_is_missing_config(
+    client: TestClient, monkeypatch
+):
+    monkeypatch.setattr(cp.settings, "whatsapp_phone_number_id", "")
+    monkeypatch.setattr(cp.settings, "whatsapp_access_token", TOKEN)
+    monkeypatch.setattr(cp, "is_production", lambda: True)
+    with patch.object(cp.httpx, "get") as get:
+        r = client.get("/health/whatsapp")
+        get.assert_not_called()
+    assert r.status_code == 503
+    assert r.json()["code"] == "missing_config"
 
 
 # ── Email (Resend) ──────────────────────────────────────────────────────────
@@ -183,3 +219,38 @@ def test_email_missing_config_is_an_outage_on_production(
     r = client.get("/health/email")
     assert r.status_code == 503
     assert r.json()["code"] == "missing_config"
+
+
+def test_email_missing_config_is_disabled_elsewhere(client: TestClient, monkeypatch):
+    monkeypatch.setattr(cp.settings, "resend_api_key", "")
+    monkeypatch.setattr(cp, "is_production", lambda: False)
+    r = client.get("/health/email")
+    assert r.status_code == 200
+    assert r.json() == {"status": "disabled"}
+
+
+def test_email_no_answer_names_the_exception(client: TestClient, email_configured):
+    with patch.object(cp.httpx, "get", side_effect=httpx.ConnectError("down")):
+        r = client.get("/health/email")
+    assert r.status_code == 503
+    assert r.json() == {"status": "error", "http": None, "code": "ConnectError"}
+
+
+def test_email_200_that_is_not_json_is_an_error(client: TestClient, email_configured):
+    html = httpx.Response(
+        200, text="<html>hi</html>", request=httpx.Request("GET", "https://x.test")
+    )
+    with patch.object(cp.httpx, "get", return_value=html):
+        r = client.get("/health/email")
+    assert r.status_code == 503
+    assert r.json()["code"] == "not_json"
+
+
+def test_email_rate_limit_is_not_a_red(client: TestClient, email_configured):
+    # A 429 says nothing about the key; it must not open an uptime issue.
+    body = {"name": "rate_limit_exceeded", "message": "Too many requests"}
+    with patch.object(cp.httpx, "get", return_value=_resp(429, body)):
+        r = client.get("/health/email")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok", "code": "rate_limited"}
+    assert '"status":"ok"' in r.text  # the string the uptime cron greps

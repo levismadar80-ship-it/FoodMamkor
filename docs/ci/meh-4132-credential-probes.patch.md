@@ -6,7 +6,7 @@
 
 **Expected file sha256 after applying:** `a474aa23004e5f9023743d425afd139fbccc7f63256e03dff1e287c06a0df284`
 
-**Apply after** MEH-4132 is released to production (until then both URLs 404 and the uptime run would fail).
+**Apply after** MEH-4132 is released to production (until then both URLs 404 and the uptime run would fail), **and after** `curl -s https://mehamakor.co.il/api/health/whatsapp` and `/api/health/email` both answer `"status":"ok"`. A `missing_config` or `token_invalid` there means the production key is unset or dead: fix the key in Railway first, or the uptime issue opens on the first tick.
 
 **Checked:** `git apply --check` on staging, `yaml.safe_load` on the result, `bash -n` on the probe step.
 

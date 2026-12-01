@@ -57,22 +57,28 @@ def _not_configured() -> Result:
     return 200, {"status": "disabled"}
 
 
-def _json_or_empty(resp: httpx.Response) -> dict[str, Any]:
+def _json_dict(resp: httpx.Response) -> dict[str, Any] | None:
+    """The JSON object in the body, or None (not JSON, or not an object).
+
+    A 2xx with no JSON object is not the provider: a captive page or a proxy
+    answering 200 HTML must not read as a working key."""
     try:
         body = resp.json()
-    except Exception:  # noqa: BLE001 — a non-JSON body is read as empty
-        return {}
-    return body if isinstance(body, dict) else {}
+    except Exception:  # noqa: BLE001 — a non-JSON body is read as None
+        return None
+    return body if isinstance(body, dict) else None
 
 
 def whatsapp_probe() -> Result:
     """(http status, body) for GET /health/whatsapp. Never raises.
 
     disabled — not configured, outside production (200).
-    ok       — Graph accepted the token for our phone-number object (200).
+    ok       — Graph returned our phone-number object (an `id`) for the
+               token (200).
     error    — missing_config (production only), token_invalid (Graph code
-               190), graph_<code> for any other Graph error, or the exception
-               class when Meta did not answer (503). Never the token.
+               190), graph_<code> for any other Graph error, graph_unknown
+               when the answer is not a Graph object, or the exception class
+               when Meta did not answer (503). Never the token.
     """
     phone_id = settings.whatsapp_phone_number_id
     token = settings.whatsapp_access_token
@@ -88,16 +94,17 @@ def whatsapp_probe() -> Result:
         )
     except Exception as exc:  # noqa: BLE001 — a health probe reports, never raises
         return 503, {"status": "error", "http": None, "code": type(exc).__name__}
-    body = _json_or_empty(resp)
+    body = _json_dict(resp) or {}
     error = body.get("error")
-    if 200 <= resp.status_code < 300 and not isinstance(error, dict):
+    if 200 <= resp.status_code < 300 and not isinstance(error, dict) and body.get("id"):
         return 200, {"status": "ok"}
     graph_code = error.get("code") if isinstance(error, dict) else None
-    code = (
-        "token_invalid"
-        if graph_code == GRAPH_TOKEN_ERROR_CODE
-        else f"graph_{graph_code}"
-    )
+    if graph_code == GRAPH_TOKEN_ERROR_CODE:
+        code = "token_invalid"
+    elif graph_code is None:
+        code = "graph_unknown"
+    else:
+        code = f"graph_{graph_code}"
     return 503, {"status": "error", "http": resp.status_code, "code": code}
 
 
@@ -106,9 +113,14 @@ def email_probe() -> Result:
 
     ok       — Resend accepted the key (200). A sending-only key answers 401
                `restricted_api_key` to a read: that still proves the key
-               authenticated, so it counts as ok.
+               authenticated, so it counts as ok. It cannot tell whether the
+               sending domain is still verified; this probe checks the key only.
+               A 429 also counts as ok, with code `rate_limited`: a rate limit
+               says nothing about the key, and a red on it would open a false
+               uptime issue. The next window asks again.
     error    — missing_config (production only), token_invalid (401/403),
-               http_<status>, or the exception class (503). Never the key.
+               not_json (a 2xx that is not Resend), http_<status>, or the
+               exception class (503). Never the key.
     """
     api_key = settings.resend_api_key
     if not api_key:
@@ -121,16 +133,20 @@ def email_probe() -> Result:
         )
     except Exception as exc:  # noqa: BLE001 — a health probe reports, never raises
         return 503, {"status": "error", "http": None, "code": type(exc).__name__}
-    if 200 <= resp.status_code < 300:
+    body = _json_dict(resp)
+    if 200 <= resp.status_code < 300 and body is not None:
         return 200, {"status": "ok"}
-    name = _json_or_empty(resp).get("name")
+    if resp.status_code == 429:
+        return 200, {"status": "ok", "code": "rate_limited"}
+    name = (body or {}).get("name")
     if resp.status_code == 401 and name == "restricted_api_key":
         return 200, {"status": "ok"}
-    code = (
-        "token_invalid"
-        if resp.status_code in (401, 403)
-        else f"http_{resp.status_code}"
-    )
+    if 200 <= resp.status_code < 300:
+        code = "not_json"
+    elif resp.status_code in (401, 403):
+        code = "token_invalid"
+    else:
+        code = f"http_{resp.status_code}"
     return 503, {"status": "error", "http": resp.status_code, "code": code}
 
 
