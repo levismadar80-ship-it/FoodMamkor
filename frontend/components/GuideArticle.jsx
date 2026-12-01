@@ -129,6 +129,10 @@ function renderBlock(block, i) {
           <InlineBold text={block.text} idBase={key} />
         </p>
       );
+    case "node":
+      // MEH-4124: an interactive piece inside a guide (the pricing
+      // calculator), placed by the page's block outline like any other block.
+      return <div key={key}>{block.node}</div>;
     default:
       return null;
   }

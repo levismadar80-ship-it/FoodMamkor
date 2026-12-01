@@ -5154,6 +5154,36 @@
     }
   },
   "guides": {
+    "pricing_calculator": {
+      "title": "Price calculator",
+      "intro": "Fill in your costs and the price updates as you type. The numbers already filled in are the jam jar from the example.",
+      "fields": {
+        "ingredients": {
+          "label": "Ingredients for one batch",
+          "helper": "Everything that goes into one round of making, such as a tray or a pot."
+        },
+        "units": {
+          "label": "Units from one batch"
+        },
+        "packaging": {
+          "label": "Packaging and delivery per unit"
+        },
+        "minutes": {
+          "label": "Minutes of work for one batch"
+        },
+        "hourlyRate": {
+          "label": "Hourly wage",
+          "helper": "What you would pay someone to do the work for you."
+        },
+        "markupPct": {
+          "label": "Percent for fixed costs and profit",
+          "helper": "Electricity, gas, licence and equipment, plus profit for the business."
+        }
+      },
+      "result_label": "Suggested price per unit",
+      "breakdown": "Cost per unit {cost}, plus {extra} for fixed costs and profit ({margin}% of the price).",
+      "empty": "To see a price, fill in how many units come from one batch."
+    },
     "index": {
       "meta_title": "Guides for businesses",
       "meta_description": "Four short guides for businesses on Mehamakor: how to write your story, how to photograph your products, how to reply to customer messages, and how to ask for reviews.",
