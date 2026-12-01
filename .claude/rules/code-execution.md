@@ -63,6 +63,9 @@ checkbox, radio, `<h1>`–`<h3>` or `<a>` outside `components/ui/`
 (`design-system/no-html-*`, local plugin `frontend/eslint-rules/design-system.mjs`),
 a field named only by its placeholder, a read-only or always-disabled field,
 and the whole `jsx-a11y` recommended set. Their totals may only go down.
+It also holds `react-runtime/ref-needs-forward-ref` (MEH-4133, local plugin
+`frontend/eslint-rules/react-runtime.mjs`): `ref=` on a repo component whose
+module never calls `forwardRef`, the shape of the MEH-4129 blank «אודות». Total 0.
 
 ---
 
