@@ -5,6 +5,7 @@
 // MEH-476: emits one entry per locale (HE no prefix, EN /en prefix) with
 // alternates.languages on every entry so Google reads <xhtml:link> hreflang
 // inline; complements <head> hreflang from MEH-476 PR 2.
+import { cacheLife } from "next/cache";
 import { SITE_URL, API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 import { fetchAllProducers } from "@/lib/all-producers"; // MEH-3953: shared with /llms.txt
@@ -110,7 +111,15 @@ async function mapWithConcurrency(items, { limit, task }) {
   return items.map((_item, index) => byIndex.get(index));
 }
 
+// MEH-3987: with cacheComponents this file is prerendered only through a
+// "use cache" function. One hour, as its reads asked for before.
 export default async function sitemap() {
+  return buildSitemap();
+}
+
+async function buildSitemap() {
+  "use cache";
+  cacheLife("hours");
   // MEH-3638: no <lastmod>. Every entry used to carry the build time, so all
   // pages claimed the same change date and Google ignores a lastmod it finds
   // inaccurate. The public API exposes no real modification date yet; an

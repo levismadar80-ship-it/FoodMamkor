@@ -149,6 +149,12 @@ if (cspReportUri) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  cacheComponents: true,
+  // MEH-3987: stated so the choice is explicit. `false` keeps what a <Link>
+  // prefetches as it was before cacheComponents; moving to `true` is its own
+  // change (it alters every `prefetch` on the site) and belongs with the
+  // business-page prefetch work (MEH-4059 chunk E).
+  partialPrefetching: false,
   // Perf: barrel-optimize large icon/animation packages so a named import
   // (`import { Heart } from "@phosphor-icons/react"`) only pulls the icons
   // actually used instead of the whole barrel. Phosphor is NOT in Next's

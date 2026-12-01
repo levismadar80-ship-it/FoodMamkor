@@ -6,6 +6,11 @@ import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-475 PR-C4b/chunk-3: privacy policy i18n. SECTIONS-array shape
 // matches accessibility (chunk 2). Operator section (MEH-630) preserved
 // verbatim via dedicated leaf keys; double-geresh ״ + en-dash – + numeric

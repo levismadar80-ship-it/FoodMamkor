@@ -34,6 +34,7 @@ vi.mock("next/image", () => ({
   ),
 }));
 vi.mock("framer-motion", () => ({
+  useInView: () => true,
   motion: {
     div: ({ children, initial, whileInView, viewport, transition, variants, ...p }) => <div {...p}>{children}</div>,
   },

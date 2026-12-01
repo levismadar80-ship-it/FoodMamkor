@@ -36,6 +36,11 @@ import BackLink from "@/components/ui/BackLink";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { producerPath } from "@/lib/producer-path";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // How many businesses the SSR'd grid renders. The ItemList JSON-LD mirrors
 // exactly this set, so a crawler sees the same businesses in the markup and in
 // the structured data.

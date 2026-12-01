@@ -1,0 +1,95 @@
+import { test, expect } from "@playwright/test";
+import { stableCatalog } from "./_stable-catalog";
+
+/**
+ * MEH-3987 — the page's own content is in the HTML the server sends.
+ *
+ * Under Next `cacheComponents` a client component that reads the clock
+ * (`new Date()`, `Date.now()`) while a page is prerendered is left out of the
+ * server HTML and drawn in the browser only, together with everything inside
+ * the same Suspense boundary. With `loading.js` above the page that boundary
+ * is the whole page: the home page was sent with a loader in <main> and no
+ * heading and no business card. A browser hides it (the content appears after
+ * hydration), so every browser spec stayed green; a crawler, a link preview
+ * and a slow phone before hydration got an empty page.
+ *
+ * No browser here on purpose: the raw response IS the server's answer.
+ *
+ * `request` is Playwright's own, not the Cloudinary stub's `test`: nothing
+ * here loads an image.
+ *
+ * Shown failing: against a build of this branch before the fix (30/11) `/`
+ * answered 200 with 0 `<h1` and 0 `producer-card`; `/events` with 0 `<h1`.
+ * After it: 1 and 8, and 1. Production (before `cacheComponents`) has the
+ * heading too, so the old tree passes and only the regression fails.
+ *
+ * A component that needs "now" while rendering takes it from `useNow()` or
+ * `useIsraelToday()` (lib/use-israel-today.js), never from the clock.
+ */
+// A page's content depends on what the backend holds: `/group-buys` passed
+// against a backend with no open group and failed in CI (run 46545753536),
+// where the seed has one and its card read the clock. So the list also takes
+// one live business and one event from the public feeds, when there is one; which were found is written to the report.
+const LIVE = [
+  { feed: "/api/producers?limit=5", path: (r: { slug?: string; id: string }) => (r.slug ? `/${r.slug}` : `/producer/${r.id}`) },
+  // No `/group-buys/<id>` row: that page hands its client component only the
+  // id and the heading is drawn after a fetch in the browser, on staging too
+  // (run 46550891400 showed it). It never had a heading in the server HTML,
+  // so it is a gap of that page, not something this spec can hold.
+  { feed: "/api/events/upcoming?limit=1", path: (r: { id: string | number }) => `/events/${r.id}` },
+  // A business that has an open group buy: its page draws the group-buy row
+  // from server data, and that row once read the clock (round-2 review).
+  // `/producer/<id>` answers 308 to the business's own address.
+  { feed: "/api/group-buys?status=open", path: (r: { producer_id?: string }) => `/producer/${r.producer_id}` },
+];
+
+const PAGES = [
+  { path: "/", needs: ["<h1", 'data-testid="producer-card"'] },
+  { path: "/en", needs: ["<h1", 'data-testid="producer-card"'] },
+  { path: "/events", needs: ["<h1"] },
+  { path: "/experiences", needs: ["<h1"] },
+  { path: "/group-buys", needs: ["<h1"] },
+  { path: "/about", needs: ["<h1"] },
+];
+
+test.describe("MEH-3987 page content comes in the server HTML", () => {
+  for (const { path, needs } of PAGES) {
+    test(`${path}: heading and content are in the raw HTML`, async ({ request }, testInfo) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move: no browser is used, so the second project would repeat the same requests
+      test.skip(testInfo.project.name !== "desktop", "raw HTML, no viewport: one project is enough");
+      const res = await request.get(path);
+      expect(res.status()).toBe(200);
+      const html = await res.text();
+      // Control: this is the app's document, not an error page or a redirect body.
+      expect(html, "control: the site footer is in the HTML").toContain("data-site-footer");
+      for (const needle of needs) {
+        expect(html.includes(needle), `${needle} in the server HTML of ${path}`).toBe(true);
+      }
+    });
+  }
+
+  for (const live of LIVE) {
+    test(`first row of ${live.feed}: its page has a heading in the raw HTML`, async ({ request }, testInfo) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
+      test.skip(testInfo.project.name !== "desktop", "raw HTML, no viewport: one project is enough");
+      const feed = await request.get(live.feed);
+      expect(feed.ok(), `control: ${live.feed} must answer`).toBe(true);
+      const body = await feed.json();
+      // Businesses other specs create and delete mid-run are left out (MEH-3845).
+      const rows = stableCatalog<{ id: string; producer_id?: string }>(Array.isArray(body) ? body : (body?.items ?? [])).filter(
+        (r) => !live.feed.includes("group-buys") || Boolean(r.producer_id),
+      );
+      testInfo.annotations.push({ type: "rows", description: `${live.feed}: ${rows.length}` });
+      // An empty feed is a backend with nothing to show, not a pass: say so in
+      // the report instead of asserting on a page that does not exist.
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the backend's data, which this spec does not own; the count is in the report
+      test.skip(rows.length === 0, `no row in ${live.feed} on this backend`);
+      const path = live.path(rows[0] as never);
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+      const html = await res.text();
+      expect(html, "control: the site footer is in the HTML").toContain("data-site-footer");
+      expect(html.includes("<h1"), `<h1 in the server HTML of ${path}`).toBe(true);
+    });
+  }
+});

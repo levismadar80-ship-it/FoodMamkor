@@ -6,6 +6,11 @@ import { buildAlternates, OG_LOCALE } from "@/lib/i18n-seo";
 import { GUEST_TO_LOGIN_SCRIPT } from "@/lib/guest-to-login-inline";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-641 PR-B: server-wrapper pattern (MEH-658 precedent) — client
 // components can't export metadata; the wrapper supplies SEO while
 // FavoritesClient.jsx keeps the "use client" authenticated dashboard untouched.

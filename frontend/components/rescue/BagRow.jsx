@@ -11,12 +11,13 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
 import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
 import StruckPrice from "@/components/ui/StruckPrice";
+import { useNow } from "@/lib/use-israel-today";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
 
 /** True when pickup starts within the next hour (and has not started yet). */
-function startsSoon(iso, now = Date.now()) {
+function startsSoon(iso, now) {
   if (!iso) return false;
   const start = new Date(iso).getTime();
   if (Number.isNaN(start)) return false;
@@ -42,6 +43,7 @@ function startsSoon(iso, now = Date.now()) {
  * @param {{ offer: import("@/types/entities").RescueOffer, headingTag?: "h2" | "h3" }} props
  */
 export default function BagRow({ offer, headingTag = "h3" }) {
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("rescue");
   const producer = offer?.producer;
   // MEH-3894: a photo that fails to load shows the basket tile, not a grey box.
@@ -55,7 +57,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const worth = shekels(worthAgorot(offer));
   const from = israelTime(offer.pickup_start);
   const until = israelTime(offer.pickup_end);
-  const soon = startsSoon(offer.pickup_start);
+  const soon = startsSoon(offer.pickup_start, now.getTime());
   const minutes = walkingMinutes(offer.distance_km);
   const items = (offer.typical_items || []).filter(Boolean).join(", ");
   const hasDistance = offer.distance_km !== null && offer.distance_km !== undefined;

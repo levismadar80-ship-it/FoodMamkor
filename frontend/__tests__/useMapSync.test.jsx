@@ -12,6 +12,8 @@ vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn() } }));
 vi.mock("@/lib/schemas", () => ({ GEO_SEARCH_ERROR_KEYS: [], GeoSearchSchema: { safeParse: () => ({ success: true, data: {} }) } }));
 vi.mock("@/lib/map-chips", () => ({ boundsToCenterRadius: () => ({ lat: 0, lng: 0, radius_km: 5 }) }));
 vi.mock("@/components/MapBottomSheet", () => ({ PEEK: 14, HALF: 45 }));
+const trackEvent = vi.fn();
+vi.mock("@/lib/analytics", () => ({ trackEvent: (...a) => trackEvent(...a) }));
 
 function setup() {
   const props = {
@@ -294,5 +296,19 @@ describe("useMapSync — search-this-area goes through the feed (MEH-3198)", () 
     // delivery_city is dropped (a city answer, not "physically here").
     expect(loadArea).toHaveBeenCalledWith({ category: 3, require_physical: true });
     expect(api.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("useMapSync — map_pin_opened (MEH-4094)", () => {
+  it("a pin tap sends map_pin_opened with the device only; a list-card tap does not", () => {
+    trackEvent.mockReset();
+    const { result } = setup();
+    act(() => { result.current.handleCardClick({ id: "p1" }); });
+    expect(trackEvent).not.toHaveBeenCalled();
+    act(() => { result.current.handleMarkerClick({ id: "p1" }); });
+    expect(trackEvent).toHaveBeenCalledTimes(1);
+    const [name, props] = trackEvent.mock.calls[0];
+    expect(name).toBe("map_pin_opened");
+    expect(props).toEqual({ device: window.innerWidth >= 1024 ? "desktop" : "phone" });
   });
 });

@@ -7,19 +7,25 @@
  * Touches:  GET /producers/{id}/order-menu, once per business, and only when
  *           the page payload says `takes_site_orders`; inside the owner's
  *           preview GET /producers/me/order-menu/preview instead (MEH-3746).
- * Does NOT: persist — the picks live in memory and a reload starts empty.
- *           The one hand-off in is «להזמין שוב» (lib/order-again.js): a
- *           stash left by the order page, merged once when the menu loads.
+ *           The picks are kept per business in localStorage
+ *           (lib/order-cart-saved.js) and restored on the first menu load,
+ *           checked against the menu read then; never inside the preview.
+ *           Only her own changes (and «להזמין שוב») write it, so a product
+ *           sold out for today stays saved. Two tabs: last write wins.
+ * Does NOT: hold anything but product keys and quantities. The other
+ *           hand-off in is «להזמין שוב» (lib/order-again.js): a stash left
+ *           by the order page, merged once when the menu loads.
  * Related:  lib/order-cart.js (the pure helpers this wraps)
  * History:  MEH-3216 stage 5b (creation); MEH-3746 (inside the owner's
  *           preview: her own menu, read even while ordering is off);
- *           MEH-3764 («להזמין שוב» hand-off)
+ *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart)
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
+import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
 import { useOwnerOrderMenu } from "@/lib/preview-mode";
@@ -72,6 +78,9 @@ export function useOrderCart(producer) {
   // picks and the page shows «אזל להיום» (fresh review of #4837).
   const [generation, setGeneration] = useState(0);
   const reload = useCallback(() => setGeneration((n) => n + 1), []);
+  // The saved cart is read once, on the first menu load of this business;
+  // until then nothing is written, or the empty first render would erase it.
+  const restoredFor = useRef(/** @type {string | null} */ (null));
 
   useEffect(() => {
     // Nothing to read: what is returned below is empty while the business
@@ -87,17 +96,40 @@ export function useOrderCart(producer) {
       // MEH-3764: read after the menu, so a stash is spent only once it can be
       // checked against what is orderable now.
       const stash = loaded ? takeOrderAgain(producerId) : null;
+      // The saved cart joins on the first load only; a reload of the menu
+      // (generation) keeps what is in memory.
+      // The first load of a business replaces whatever the hook held, so a
+      // cart never carries over from one business to the next.
+      const first = Boolean(loaded) && !preview && restoredFor.current !== producerId;
+      const saved = first ? readSavedCart(producerId) : null;
+      if (first) restoredFor.current = producerId;
       const kept = (/** @type {Record<string, number>} */ current) => (loaded ? keepOrderable(current, loaded.products) : {});
+      // Restoring writes nothing back: a product sold out for today stays in
+      // storage and returns when it is back (only her own changes save).
+      const restore = (/** @type {Record<string, number>} */ current) => kept(first ? (saved ?? {}) : current);
       if (!stash || !loaded) {
-        setPicks(kept);
+        setPicks(restore);
         return;
       }
+      const again = applyOrderAgain({}, stash.lines, loaded.products);
+      if (again.added === 0) {
+        // Nothing from that order can be ordered now: keep the saved cart.
+        setPicks(restore);
+        orderAgainToast(t, again);
+        return;
+      }
+      // «להזמין שוב» starts from that order, not from a cart saved earlier
+      // (Wolt's «Order again» replaces the basket the same way).
       // The toast is worked out against an empty cart: a stash is read on the
       // first menu load after the order page sent her here, before any pick
       // could be made (picking needs the menu). The cart itself merges into
       // whatever it holds, to stay right if that ever changes.
-      setPicks((current) => applyOrderAgain(kept(current), stash.lines, loaded.products).picks);
-      orderAgainToast(t, applyOrderAgain({}, stash.lines, loaded.products));
+      setPicks((current) => {
+        const next = applyOrderAgain(kept(first ? {} : current), stash.lines, loaded.products).picks;
+        if (!preview) saveCart(producerId, next);
+        return next;
+      });
+      orderAgainToast(t, again);
     });
     return () => {
       live = false;
@@ -119,9 +151,18 @@ export function useOrderCart(producer) {
   const open = takesOrders ? menu : null;
   const shown = open ? picks : NO_PICKS;
   const byId = useMemo(() => new Map((open?.products ?? []).map((p) => [p.id, p])), [open]);
-  const change = useCallback((/** @type {string} */ id, /** @type {number} */ qty) => {
-    setPicks((current) => setQty(current, { id, qty }));
-  }, []);
+  const change = useCallback(
+    (/** @type {string} */ id, /** @type {number} */ qty) => {
+      setPicks((current) => {
+        const next = setQty(current, { id, qty });
+        // Her own change is what is saved (an empty cart removes the entry);
+        // never from the owner's preview, never before this business's menu.
+        if (producerId && !preview && restoredFor.current === producerId) saveCart(producerId, next);
+        return next;
+      });
+    },
+    [producerId, preview],
+  );
 
   return {
     menu: open,

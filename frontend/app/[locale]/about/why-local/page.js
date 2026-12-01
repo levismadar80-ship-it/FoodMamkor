@@ -22,6 +22,11 @@ import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "
 import SectionHeading from "@/components/ui/SectionHeading";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-2597: the mid-article photo sits under this (0-based) section.
 const PHOTO_AFTER_SECTION = 1;
 

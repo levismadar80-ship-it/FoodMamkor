@@ -14,6 +14,7 @@ import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { addressNavLinks } from "@/lib/nav-links";
 import { israelTime } from "@/lib/rescue";
 import { addressLine } from "@/lib/address-line";
+import { useNow } from "@/lib/use-israel-today";
 
 // REUSES: app/[locale]/events/[id]/EventDetailClient.jsx:45 — ssr:false,
 // leaflet touches window at module eval.
@@ -37,9 +38,10 @@ const HOW_STEPS = ["how_1", "how_2", "how_3"];
  */
 export default function RescueOfferDetails({ offer }) {
   const t = useTranslations("rescue");
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const p = offer.producer;
   const cancelUntil = israelTime(offer.cancel_until);
-  const cutoffPassed = new Date(offer.cancel_until) <= new Date();
+  const cutoffPassed = new Date(offer.cancel_until) <= now;
   const address = addressLine(p.location_address, p.location_city);
   const hasCoords = offer.lat !== null && offer.lat !== undefined && offer.lng !== null && offer.lng !== undefined;
   const nav = hasCoords ? null : addressNavLinks(p.location_address, p.location_city);

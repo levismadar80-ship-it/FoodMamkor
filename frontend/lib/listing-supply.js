@@ -67,6 +67,9 @@ export function countFromBody(hubKey, body) {
 // (a whole `next build`, and each request to a dynamic route). After a failure
 // that ONE feed answers «unknown» at once for SUPPLY_PAUSE_MS; the other feeds
 // keep answering. Per server instance or build worker.
+// MEH-3987: the pause is an elapsed time, so it is measured on the monotonic
+// clock (`performance.now()`). The wall clock is a value a prerender may not
+// read under cacheComponents, and nothing here needs the date.
 const SUPPLY_PAUSE_MS = 30_000;
 /** @type {Map<string, number>} */
 const pausedUntil = new Map();
@@ -81,7 +84,7 @@ export function resetSupplyPauses() {
  * @returns {Promise<unknown>}
  */
 async function readSupply(path) {
-  if (Date.now() < (pausedUntil.get(path) ?? 0)) return null;
+  if (performance.now() < (pausedUntil.get(path) ?? 0)) return null;
   try {
     // Short timeout, no retry: this read sits in front of each hub's
     // generateMetadata and of the layout, so a slow backend must not hold the
@@ -97,7 +100,7 @@ async function readSupply(path) {
   } catch (error) {
     console.warn(`[listing-supply] ${path} failed (${error?.name ?? "error"}); unknown for ${SUPPLY_PAUSE_MS / 1000}s`);
   }
-  pausedUntil.set(path, Date.now() + SUPPLY_PAUSE_MS);
+  pausedUntil.set(path, performance.now() + SUPPLY_PAUSE_MS);
   return null;
 }
 

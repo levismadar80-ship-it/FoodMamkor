@@ -1060,3 +1060,26 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     inset-inline: min(0px, calc((100% - 44px) / 2));
   }
 }
+
+/* MEH-3987: the entry reveal of components/FadeInSection.jsx. Two classes and
+   a transition, so a page that is kept alive and shown again has nothing to
+   replay. The numbers come from the component as custom properties. */
+.reveal {
+  transform: translateY(var(--reveal-y, 40px));
+  transition:
+    opacity var(--reveal-duration, 0.6s) var(--reveal-ease, ease) var(--reveal-delay, 0s),
+    transform var(--reveal-duration, 0.6s) var(--reveal-ease, ease) var(--reveal-delay, 0s);
+}
+.reveal.reveal-fade {
+  opacity: 0;
+}
+.reveal.reveal-shown {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transform: none;
+    transition-property: opacity;
+  }
+}

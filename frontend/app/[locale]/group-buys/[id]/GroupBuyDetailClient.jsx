@@ -47,6 +47,7 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import { useNow } from "@/lib/use-israel-today";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 
@@ -87,6 +88,7 @@ function takeDraftQuantity(gbId) {
 }
 
 export default function GroupBuyDetailClient({ id }) {
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("group_buys.detail");
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
@@ -323,7 +325,7 @@ export default function GroupBuyDetailClient({ id }) {
   const cancelled = gb.status === "cancelled";
   const open = gb.status === "open";
   // MEH-3219 B13: deadline is naive UTC — parsed as UTC, not device-local.
-  const expired = parseNaiveUtc(gb.deadline) < new Date();
+  const expired = parseNaiveUtc(gb.deadline) < now;
   // MEH-3289: a funded group still takes joiners until it is full or the
   // deadline passes (group_buys.py commit route); leaving stays open the same way.
   const joinable = (open || funded) && !expired;
