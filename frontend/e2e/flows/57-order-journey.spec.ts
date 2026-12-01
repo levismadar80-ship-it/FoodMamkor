@@ -25,7 +25,8 @@ import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
  *           route allows 5 sends an hour per IP, and the phone is where
  *           buyers order. Businesses that "any business" specs pick skip this
  *           one (flows/_stable-catalog.ts SPEC_ONLY_SLUGS).
- * History:  MEH-4084 (creation).
+ * History:  MEH-4084 (creation). MEH-4108: a reload keeps the cart, and
+ *           sending the order empties it (the saved cart, MEH-4069).
  */
 
 const API = process.env.E2E_API_URL || "";
@@ -114,6 +115,11 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   await adds.first().click();
   await expect(bar).toContainText("3 פריטים");
   await expect(bar).toContainText("80");
+  // MEH-4108: a reload keeps the cart (the saved cart, MEH-4069).
+  await page.reload();
+  await expect(page.getByTestId("order-qty")).toHaveCount(2, { timeout: 20_000 }); // both products are steppers again
+  await expect(bar).toContainText("3 פריטים");
+  await expect(bar).toContainText("80");
   await bar.click();
 
   const sheet = page.getByTestId("order-sheet");
@@ -133,7 +139,13 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   await expect(send).toBeEnabled({ timeout: 15_000 });
   await send.click();
   await page.waitForURL(/\/order\/[0-9a-f-]{36}/, { timeout: 20_000 });
-  return page.url().replace(/^https?:\/\/[^/]+/, "");
+  const statusUrl = page.url().replace(/^https?:\/\/[^/]+/, "");
+  // MEH-4108: sending the order empties the saved cart.
+  await page.goto(`/${SLUG}`);
+  await expect(page.getByTestId("order-add")).toHaveCount(2, { timeout: 20_000 });
+  await expect(page.getByTestId("order-bar-open")).toHaveCount(0);
+  await page.goto(statusUrl);
+  return statusUrl;
 }
 
 async function cancel(page: Page): Promise<void> {
