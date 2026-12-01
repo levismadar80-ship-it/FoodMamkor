@@ -1,6 +1,7 @@
 import type { Locator, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { stableCatalog } from "../_stable-catalog";
+import { expectSeen } from "../_seen";
 import he from "../../../messages/he.json";
 
 /**
@@ -1037,13 +1038,9 @@ test.describe("manual › /producer/[id] — main-column content", () => {
     const root = await openProducer(page, withBio.id);
     const bio = root.locator("#section-bio");
     await expect(bio).toHaveCount(1, CLIENT_FETCH);
-    await bio.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => bio.evaluate((el) => getComputedStyle(el).opacity), {
-        message: "#section-bio must reach opacity 1 once in view (a reveal that never fires leaves it at 0)",
-        timeout: 5_000,
-      })
-      .toBe("1");
+    // MEH-4131: the shared check (in view, opaque with every ancestor, on top)
+    // replaces the opacity poll this test had.
+    await expectSeen(bio, "#section-bio (a reveal that never fires leaves it at 0)", 5_000);
   });
 
   test("every review date is bidi-isolated with dir=ltr", async ({ page }) => {
