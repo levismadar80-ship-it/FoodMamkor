@@ -445,12 +445,12 @@ test.describe("manual › /join (MEH-995)", () => {
       const viewportHeight = page.viewportSize()?.height ?? 0;
       expect(clipTop, "the clip is already in view on load, so a request is correct").toBeGreaterThanOrEqual(viewportHeight);
       if (browserName === "chromium") {
-        // Proving a request did NOT happen: wait for one with a bound and
-        // require the wait to time out (testing.md, MEH-215).
-        const early = await page
+        // Proving a request did NOT happen: wait for one with a bound (testing.md,
+        // MEH-215). Any request in that window lands in videoUrls through the
+        // listener above, so the one read below covers it.
+        await page
           .waitForRequest((req) => /\.mp4(?:$|\?)/.test(req.url()), { timeout: 2_000 })
-          .then((req) => new URL(req.url()).pathname, () => null);
-        expect(early, "a video was requested before any interaction").toBeNull();
+          .catch(() => null);
         expect(videoUrls, "a video was requested before any interaction").toEqual([]);
       } else {
         // MEH-3153: Playwright's WebKit opens a request for every preload="none"
