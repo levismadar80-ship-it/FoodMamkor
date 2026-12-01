@@ -46,7 +46,7 @@ export default function OrderDateRow({ value, onChange }) {
   // After her tap on «תאריך אחר» the field takes focus, which also scrolls it
   // into view: at 390 the row scrolls sideways and the field opened off screen.
   useEffect(() => {
-    if (asked) row.current?.querySelector("input[type=date]")?.focus();
+    if (asked) row.current?.querySelector(/** @type {"input"} */ ("input[type=date]"))?.focus();
   }, [asked]);
   // «תאריך אחר» stays open while its field is in use, even on today's date (review of MEH-4074).
   const choice = otherOpen ? "other" : value === today ? "today" : value === tomorrow ? "tomorrow" : value ? "other" : "";
