@@ -8897,6 +8897,10 @@
   },
   "order_status": {
     "title": "Your order",
+    "progress": {
+      "label": "Order progress",
+      "sent": "Sent"
+    },
     "problem": {
       "toggle": "A problem with this order?",
       "business_first": "The quickest way to sort it out is directly with {business_name}.",

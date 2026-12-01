@@ -8893,6 +8893,10 @@
   },
   "order_status": {
     "title": "ההזמנה שלכם",
+    "progress": {
+      "label": "מצב ההזמנה",
+      "sent": "נשלחה"
+    },
     "problem": {
       "toggle": "יש בעיה בהזמנה?",
       "business_first": "הכי מהר לפתור את זה ישירות מול {business_name}.",

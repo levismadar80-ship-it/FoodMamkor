@@ -50,6 +50,7 @@ import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  //
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
+import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
@@ -218,6 +219,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
           )}
         </div>
       </div>
+      {/* MEH-4119: where the order is, in four steps. */}
+      <OrderProgress status={order.status} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>

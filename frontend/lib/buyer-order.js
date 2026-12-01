@@ -79,6 +79,18 @@ export async function acceptChange(ref) {
 
 const OPEN = ["pending", "change_proposed", "confirmed", "ready"];
 
+// MEH-4119: the progress bar on the order page — four steps, the way Wolt
+// and Domino's show an order. A change proposal is still the first step (the
+// business has not agreed yet). An order that ended without a hand-over has
+// no bar: its headline says how it ended.
+export const PROGRESS_STEPS = ["sent", "confirmed", "ready", "handed"];
+const PROGRESS_AT = { pending: 0, change_proposed: 0, confirmed: 1, ready: 2, handed: 3 };
+
+/** The step the order is on (0–3), or null when it has no bar. */
+export function progressStep(/** @type {string} */ status) {
+  return Object.hasOwn(PROGRESS_AT, status) ? PROGRESS_AT[/** @type {keyof typeof PROGRESS_AT} */ (status)] : null;
+}
+
 /**
  * What the page says for this order, as message keys under `order_status`.
  * One headline per status; `when` = the confirmed hand-over line; `code` =
