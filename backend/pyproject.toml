@@ -413,6 +413,8 @@ files = [
     "app/services/draft_twins.py",  # MEH-3865
     "app/services/business_identity.py",  # MEH-3884
     "app/services/identity_nightly_scan.py",  # MEH-4089
+    "app/services/access_request.py",  # MEH-4096
+    "app/routers/producer_access_request.py",  # MEH-4096
     "app/services/draft_merge_emails.py",  # MEH-3865
     "app/routers/admin_draft_merge.py",  # MEH-3865
     "app/services/draft_merge_policy.py",  # MEH-3865

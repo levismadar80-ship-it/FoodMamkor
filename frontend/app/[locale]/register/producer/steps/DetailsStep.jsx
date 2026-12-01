@@ -17,7 +17,7 @@ import PlaceWhenField from "@/components/PlaceWhenField";
 import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
 
 /** @param {Record<string, any>} props */
-export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
+export default function DetailsStep({ accountRequester, clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
   return (
     <div className="space-y-4" data-testid="register-frame-details">
             <h2 className="font-headline-md text-lg font-black">{numberedTitle(t("auth.register.producer.steps.business.title"), STEP.DETAILS)}</h2>
@@ -242,7 +242,7 @@ export default function DetailsStep({ clearFieldError, fieldErrors, form, fulfil
                 inserted above the fields pushed every field below it, and
                 «הבא» itself, while she was using them. Here it pushes
                 nothing on the form. */}
-            <RegisterIdentityCheck phone={form.phone} signedIn={!!isUpgrade} />
+            <RegisterIdentityCheck phone={form.phone} signedIn={!!isUpgrade} requester={accountRequester} />
           </div>
   );
 }
