@@ -447,6 +447,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `cloudinary.js` | Cloudinary URL helper — injects f_auto,q_auto so images ship as WebP/AVIF with automatic quality. Safe for non-Cloudinary URLs (returned unchanged). |
 | `color-tokens.js` | MEH-3169: the design colour tokens as hex strings, for the JS places a Tailwind class cannot reach — canvas drawing, SVG attributes, Leaflet options and … |
 | `constants.js` | — אין כותרת — |
+| `contact-history.js` | Remember, in this browser only, which businesses the visitor contacted and when, so the home page can ask «איך היה אצל X?» 2–14 days later (MEH-4092). |
 | `contact-method.js` | Primary contact method helpers (MEH-17). Pure functions — no React. |
 | `contact-topics.js` | The one whitelist of contact-form topics, and the ?topic= reader that falls back to the default for anything else. |
 | `contact-tracking.js` | Analytics beacons for any /producer surface. |
@@ -1127,6 +1128,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/home/HomeHolidayShelf.jsx` | The homepage holiday shelf (MEH-3993): around a holiday, an editorial row of 3–5 businesses that match the holiday's search (chanuka → «שמן זית»), with an … |
 | `[locale]/home/HomeHolidayStory.jsx` | The home page's story card (MEH-3994): while a holiday is up and a published story is tied to it, one editorial card — cover, eyebrow, serif heading, one-line … |
 | `[locale]/home/HomeProducersGrid.jsx` | — אין כותרת — |
+| `[locale]/home/HomeReviewNudge.jsx` | «איך היה אצל X?» on home for a visitor who contacted a business 2–14 days ago, with «כתבו ביקורת» to that business's review form (MEH-4092: 17 of 18 live … |
 | `[locale]/home/HomeSeasonalNow.jsx` | The "עכשיו בעונה" homepage module — an editorially curated strip of businesses whose seasonal mark has not expired. … |
 | `[locale]/home/HomeStaticBlocks.jsx` | — אין כותרת — |
 | `[locale]/login/LoginClient.jsx` | — אין כותרת — |

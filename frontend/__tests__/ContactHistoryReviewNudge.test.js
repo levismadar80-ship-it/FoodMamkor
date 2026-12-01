@@ -10,7 +10,7 @@ import {
   NUDGE_MIN_DAYS,
   NUDGE_MAX_DAYS,
 } from "@/lib/contact-history";
-import { trackContactClick, markWhatsAppClickedLocal } from "@/lib/contact-tracking";
+import { trackContactClick, markWhatsAppClickedLocal, trackChannelClick } from "@/lib/contact-tracking";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 1, 10, 0, 0);
@@ -77,13 +77,27 @@ describe("dismissReviewNudge — closed for good", () => {
   });
 });
 
+describe("recordContact — a repeat contact", () => {
+  it("keeps the first contact time inside the window (the review form re-sends the click)", () => {
+    recordContact("p1", NOW - 5 * DAY);
+    recordContact("p1", NOW);
+    expect(pickReviewNudge(NOW)).toBe("p1");
+  });
+
+  it("starts a new contact once the old one is past the window", () => {
+    recordContact("p1", NOW - 30 * DAY);
+    recordContact("p1", NOW - 3 * DAY);
+    expect(pickReviewNudge(NOW)).toBe("p1");
+  });
+});
+
 describe("recordContact — storage shape", () => {
   it("keeps one entry per business, newest first, capped", () => {
     for (let i = 0; i < MAX_HISTORY + 3; i += 1) recordContact(`p${i}`, NOW - 3 * DAY + i);
     recordContact("p4", NOW - 3 * DAY + 100);
     const stored = JSON.parse(localStorage.getItem(HISTORY_KEY));
     expect(stored).toHaveLength(MAX_HISTORY);
-    expect(stored[0].id).toBe("p4");
+    expect(stored[0].id).toBe(`p${MAX_HISTORY + 2}`);
     expect(stored.filter((e) => e.id === "p4")).toHaveLength(1);
   });
 
@@ -100,6 +114,12 @@ describe("every contact channel records the contact", () => {
     markWhatsAppClickedLocal("wa1");
     const stored = JSON.parse(localStorage.getItem(HISTORY_KEY));
     expect(stored[0].id).toBe("wa1");
+  });
+
+  it("a WhatsApp tap on an organizer / host page records it", () => {
+    trackChannelClick("org1", "whatsapp");
+    const stored = JSON.parse(localStorage.getItem(HISTORY_KEY));
+    expect(stored[0].id).toBe("org1");
   });
 
   it("a phone / email / website tap records it", () => {

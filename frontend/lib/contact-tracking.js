@@ -239,6 +239,10 @@ export function trackProducerView(producerId, referrer) {
  */
 export function trackChannelClick(producerId, channel) {
   if (!producerId) return;
-  if (channel === "whatsapp") pingWhatsAppBeacon(producerId);
-  else trackContactClick(producerId, channel);
+  if (channel === "whatsapp") {
+    pingWhatsAppBeacon(producerId);
+    // MEH-4092: a WhatsApp tap here is a contact for the home review card,
+    // though it still does not unlock the review form (see above).
+    recordContact(producerId);
+  } else trackContactClick(producerId, channel);
 }

@@ -35,7 +35,7 @@ describe("HomeReviewNudge", () => {
     recordContact(p.id, Date.now() - 3 * DAY);
     get.mockResolvedValue({ data: p });
     render(<HomeReviewNudge />);
-    expect(await screen.findByText("איך היה אצל מאפיית הגבעה?")).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "איך היה אצל מאפיית הגבעה?" })).toBeTruthy();
     expect(get).toHaveBeenCalledWith(`/producers/${p.id}`);
     const cta = screen.getByTestId("home-review-nudge-write");
     expect(cta.getAttribute("href")).toContain("maafiyat-hagiva");
@@ -71,6 +71,27 @@ describe("HomeReviewNudge", () => {
     render(<HomeReviewNudge />);
     fireEvent.click(await screen.findByTestId("home-review-nudge-write"));
     expect(pickReviewNudge()).toBeNull();
+  });
+
+  it("a payload that fails the schema: renders nothing", async () => {
+    recordContact(uuidFor("bad"), Date.now() - 3 * DAY);
+    get.mockResolvedValue({ data: { id: 7 } });
+    const { container } = render(<HomeReviewNudge />);
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(container.querySelector('[data-testid="home-review-nudge"]')).toBeNull();
+  });
+
+  it("a dismissed card stays closed on the next visit", async () => {
+    const p = producer("עסק ה", "esek-h");
+    recordContact(p.id, Date.now() - 3 * DAY);
+    get.mockResolvedValue({ data: p });
+    const first = render(<HomeReviewNudge />);
+    fireEvent.click(await screen.findByTestId("home-review-nudge-later"));
+    first.unmount();
+    render(<HomeReviewNudge />);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("home-review-nudge")).toBeNull();
   });
 
   it("the business can't be read: renders nothing", async () => {

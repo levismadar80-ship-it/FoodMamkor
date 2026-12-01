@@ -51,14 +51,21 @@ function writeList(key, list) {
 }
 
 /**
- * Note that this browser contacted a business now.
+ * Note that this browser contacted a business now. A repeat contact within
+ * NUDGE_MAX_DAYS keeps the first time.
  * @param {string|number} producerId
  * @param {number} [now]
  */
 export function recordContact(producerId, now = Date.now()) {
   if (producerId === null || producerId === undefined || producerId === "") return;
   const id = String(producerId);
-  const rest = readList(HISTORY_KEY).filter((entry) => entry && entry.id !== id);
+  const list = readList(HISTORY_KEY);
+  // A repeat inside the window keeps the FIRST contact time and its place:
+  // ReviewsSection re-sends the click when the form opens (MEH-2999), and
+  // restamping would push a 5-day-old contact back to day 0 (MEH-4092 review).
+  const known = list.find((entry) => entry && entry.id === id);
+  if (known && typeof known.at === "number" && now - known.at <= NUDGE_MAX_DAYS * DAY_MS) return;
+  const rest = list.filter((entry) => entry && entry.id !== id);
   writeList(HISTORY_KEY, [{ id, at: now }, ...rest].slice(0, MAX_HISTORY));
 }
 

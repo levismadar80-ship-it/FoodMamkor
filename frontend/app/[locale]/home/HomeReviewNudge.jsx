@@ -61,9 +61,13 @@ export default function HomeReviewNudge() {
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 pb-6" data-testid="home-review-nudge">
+    <section
+      className="max-w-7xl mx-auto px-4 pb-6"
+      aria-labelledby="home-review-nudge-title"
+      data-testid="home-review-nudge"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white px-4 py-4">
-        <p className="text-base font-medium text-text">{tReviews("invite_title", { name: target.name })}</p>
+        <p id="home-review-nudge-title" className="text-base font-medium text-text">{tReviews("invite_title", { name: target.name })}</p>
         <div className="flex items-center gap-2">
           <Link
             href={target.href}
