@@ -146,7 +146,15 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const loadTicket = useRef(0);
   // MEH-3124: the categories that have at least one result for {tab, city},
   // read from a category-less list. cats === null = unknown → all chips show.
-  const [present, setPresent] = useState({ tab: null, city: null, cats: null });
+  // MEH-4109: the server's rows are a category-less list for this tab with no
+  // city, so the set is known in the first render and the chip row is in the
+  // server HTML as it will stay (it used to draw every chip, then drop the
+  // empty ones once the effect below ran).
+  const [present, setPresent] = useState(() =>
+    initialSeed
+      ? { tab: initialSeed.tab, city: "", cats: presentCategories(initialSeed.rows) }
+      : { tab: null, city: null, cats: null },
+  );
   // MEH-1085 (DISC-08): city + category are deep-linkable. MEH-2847: categories
   // are MULTI-select (ProducersClient.jsx:227), carried as repeated
   // ?category=A&category=B; each value is checked against the tab's vocabulary

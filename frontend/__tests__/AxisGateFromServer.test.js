@@ -16,6 +16,7 @@ import {
   gatedAxisCounts,
   visibleAxisChips,
 } from "@/lib/producer-filters";
+import { visibleMapToggleChips } from "@/lib/map-chips";
 
 const vegan = (n) => Array.from({ length: n }, (_, i) => ({ id: `v${i}`, has_vegan_products: true }));
 const plain = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}` }));
@@ -128,5 +129,28 @@ describe("visibleAxisChips while the snapshot is pending (MEH-4063)", () => {
       }),
     );
     expect(got).not.toContain("vegan");
+  });
+});
+
+// MEH-4109: /map hands the same server counts to its own adapter.
+describe("visibleMapToggleChips while the mount fetch is in flight (MEH-4109)", () => {
+  const mapKeys = (pendingCounts) =>
+    keysOf(visibleMapToggleChips({ catalogSnapshot: null, snapshotPending: true, pendingCounts }));
+
+  it("without server counts the count-gated chips wait, as before", () => {
+    expect(mapKeys(null)).not.toContain("site_orders");
+  });
+
+  it("with server counts a chip that passes its count is offered at once, and one that does not is not", () => {
+    const counts = gatedAxisCounts([...vegan(DIET_CHIP_MIN), { id: "s", takes_site_orders: true }]);
+    const zero = gatedAxisCounts(plain(3));
+    expect(mapKeys(counts)).toContain("site_orders");
+    expect(mapKeys(zero)).not.toContain("site_orders");
+  });
+
+  it("once the snapshot is ready it has the last word over the server counts", () => {
+    const counts = gatedAxisCounts([{ id: "s", takes_site_orders: true }]);
+    const got = keysOf(visibleMapToggleChips({ catalogSnapshot: plain(3), snapshotPending: false, pendingCounts: counts }));
+    expect(got).not.toContain("site_orders");
   });
 });
