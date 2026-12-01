@@ -2,7 +2,10 @@
 // MEH-2253 — the prop value that makes the `inert` attribute PRESENT depends
 // on which React is rendering, and this repo runs two of them:
 //
-//   * vitest / node_modules: react 18.3.1 — `inert` is an unknown attribute.
+// (MEH-1522: node_modules is on React 19 too, so today both runtimes take
+// `true`. The 18 branch stays so a pinned older React keeps working.)
+//
+//   * vitest / node_modules before MEH-1522: react 18.3.1 — `inert` is an unknown attribute.
 //     `inert=""` is passed through as `inert=""`; `inert={true}` is DROPPED
 //     with the "non-boolean attribute" warning.
 //   * the App Router at build/runtime: Next's vendored React
@@ -30,6 +33,6 @@ export function inertAttrValueFor(version) {
 /**
  * Pass as `inert={hidden ? INERT_PRESENT : undefined}`.
  * Typed boolean because React 19's JSX types declare `inert?: boolean`. The ""
- * value only occurs under React 18 (vitest), which renders the attribute from it.
+ * value only occurs under React 18, which renders the attribute from it.
  */
 export const INERT_PRESENT = /** @type {boolean} */ (inertAttrValueFor(reactVersion));

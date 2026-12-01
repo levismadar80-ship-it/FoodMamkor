@@ -2,12 +2,12 @@
  * MEH-2253 — `inert` must be PRESENT on the parked StickyContactBar in the
  * React that actually renders the page, not only in the one vitest runs.
  *
- * Two real renderers, no copies: node_modules react 18.3.1 (what vitest and
- * every component test use) and Next's vendored React (what the App Router
- * builds and serves with). The two rows that fail-by-construction are the
- * bug this ticket is about: the pre-fix `""` idiom under the shipped React,
- * and the naive `true` under the test React — each drops the attribute in
- * the other runtime. The helper picks per version, so it is right in both.
+ * Two real renderers, no copies: node_modules react (what vitest and every
+ * component test use) and Next's vendored React (what the App Router builds
+ * and serves with). Until MEH-1522 these were 18 and 19, and the pre-fix `""`
+ * idiom was right in one and dropped in the other. Since MEH-1522 both are on
+ * 19; the anchor row fails if they drift onto different majors again, and the
+ * `""` control row now fails in BOTH runtimes, so vitest sees the MEH-2253 bug.
  */
 import { describe, it, expect } from "vitest";
 import { createRequire } from "node:module";
@@ -15,8 +15,8 @@ import { createRequire } from "node:module";
 import { inertAttrValueFor, INERT_PRESENT } from "@/lib/inert-attr";
 
 const req = createRequire(import.meta.url);
-const R18 = req("react");
-const D18 = req("react-dom/server");
+const RT = req("react");
+const DT = req("react-dom/server");
 // The App Router alias target. Not a public API, but it IS the runtime the
 // page ships with — a test that never touches it cannot see this bug.
 //
@@ -43,21 +43,25 @@ const markup = (R, D, inert) =>
   D.renderToStaticMarkup(R.createElement("div", { inert }, "x"));
 
 describe("inertAttrValueFor — picks the value each React serializes as present", () => {
-  it("anchors: the two runtimes really are on different majors", () => {
-    expect(R18.version.split(".")[0]).toBe("18");
-    expect(Number(R19.version.split(".")[0])).toBeGreaterThanOrEqual(19);
+  // MEH-1522: the tests must run the major the site ships. A Next bump that
+  // moves the vendored React to 20 while node_modules stays on 19 reds this.
+  it("anchors: the test runtime and the shipped runtime are on the same major (19+)", () => {
+    const major = (R) => Number(R.version.split(".")[0]);
+    expect(major(RT)).toBeGreaterThanOrEqual(19);
+    expect(major(RT)).toBe(major(R19));
   });
 
   it("returns '' below 19 and true from 19 on; INERT_PRESENT follows the importing React", () => {
     expect(inertAttrValueFor("18.3.1")).toBe("");
     expect(inertAttrValueFor(R19.version)).toBe(true);
     expect(inertAttrValueFor(undefined)).toBe(""); // unknown → the pass-through idiom
-    expect(INERT_PRESENT).toBe(inertAttrValueFor(R18.version)); // vitest imports react 18
+    expect(INERT_PRESENT).toBe(inertAttrValueFor(RT.version)); // the React vitest imports
+    expect(INERT_PRESENT).toBe(true);
   });
 
-  it("react 18: the helper's value renders inert; the naive `true` is dropped (control)", () => {
-    expect(markup(R18, D18, inertAttrValueFor(R18.version))).toContain('inert=""');
-    expect(markup(R18, D18, true)).not.toContain("inert");
+  it("test runtime: the helper's value renders inert; the OLD `\"\"` idiom is dropped (control)", () => {
+    expect(markup(RT, DT, INERT_PRESENT)).toContain('inert=""');
+    expect(markup(RT, DT, "")).not.toContain("inert");
   });
 
   it("Next's shipped React: the helper's value renders inert; the OLD `\"\"` idiom is dropped — the MEH-2253 bug", () => {
@@ -66,7 +70,7 @@ describe("inertAttrValueFor — picks the value each React serializes as present
   });
 
   it("both runtimes: undefined removes the attribute (the visible-bar branch)", () => {
-    expect(markup(R18, D18, undefined)).not.toContain("inert");
+    expect(markup(RT, DT, undefined)).not.toContain("inert");
     expect(markup(R19, D19, undefined)).not.toContain("inert");
   });
 });
