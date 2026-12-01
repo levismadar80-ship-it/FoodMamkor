@@ -2486,11 +2486,25 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  rate-limited 60/minute per IP
 ```
 
-**What a producer hit matches on (MEH-2478).** `GET /search` matches a business on
-`name` · `description` · `short_description` (the card tagline); `GET /producers?q=`
-matches the same three plus `city`, category names, product names + descriptions and
-delivery-area cities (`producer_listing._token_search_filter`). Both use the same
-per-token ilike patterns (`hebrew_search.token_patterns`, escaped).
+**What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
+business the same way (`natural_search.search_condition`): every word on `name` ·
+`description` · `short_description` · `city`, category names, product names +
+descriptions and delivery-area cities (`producer_listing._token_search_filter`), with
+the same per-token ilike patterns (`hebrew_search.token_patterns`, escaped; since
+MEH-4095 also the other grammatical number, «ביצה» ↔ «ביצים»). Until MEH-4095
+`GET /search` read only the first three columns.
+
+**A query is read as words with a meaning (MEH-4095, `services/natural_search.py`).**
+A city span («אשדוד», «בתל אביב», «תל-אביב», «ת"א», `data/cities.py`) = located in
+or delivering to it, nationwide included (the map's `_near_city_condition`); a region
+word («נגב», «הגליל», «השרון», «מרכז», `data/regions.py`, a copy of
+`frontend/data/regions.js` held by `RegionsBackendParity.test.js`) = any of its cities
+the same way; «משלוח» / «עד הבית» = delivers (`_has_delivery_condition`); «איסוף
+עצמי» = a pickup point, in the named place when there is one; filler words («ליד»,
+«קרוב», «אליי», «איפה») are dropped; a short list of English words («honey», «olive
+oil») also reads as Hebrew. Each of those groups is OR-ed with its own text match, so
+the reading only adds rows. `GET /search` product hits match the product words on the
+product row and the place / delivery words on its business.
 
 **Wrong keyboard layout, niqqud, final letters (MEH-3415).** The query is normalised
 first (`hebrew_search.normalise`: niqqud dropped, nothing else; a trailing regular
@@ -2501,6 +2515,16 @@ only) and run once more. `GET /search` then sets `corrected_query` to the
 word the results are for (`null` otherwise; `as_typed=true` skips the re-read — the hero
 dropdown's «לחפש בכל זאת», `frontend/components/SearchCorrectionNote.jsx`); `GET /producers?q=` serves the corrected
 results silently and logs the query as typed with the count served.
+
+**Fewer words when nothing matches — the dropdown only (MEH-4095).** After the
+layout re-read, `GET /search` tries the query with its last plain word dropped, one at
+a time down to one, then without the delivery / pickup words (Algolia's
+`removeWordsIfNoResults`, «lastWords»), at most 4 tries, and reports the query it
+answered in `corrected_query`. A recognised place (a city or alias in `ISRAEL_CITIES`,
+or a region word in `backend/app/data/regions.py`) is never dropped («לחם קריית שמונה»
+stays empty rather than answering from another city); an unknown spelling, a typo or an
+English city name is read as a plain word and can be dropped. `GET /producers?q=` does not drop
+words: it has no field to say so, and a silent swap would misreport the page.
 
 ### Chat widget (`app/routers/chat.py`)
 
