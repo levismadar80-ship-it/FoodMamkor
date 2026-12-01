@@ -95,12 +95,19 @@ export function orderByDeadline(slotStart, { leadHours, now = Date.now() }) {
 /**
  * The picks as order lines, in the order she added them.
  * @param {Record<string, number>} picks
+ * @param {Record<string, string>} [notes] MEH-4073: her note per line key
  */
-function itemsOf(picks) {
+function itemsOf(picks, notes = {}) {
   // MEH-3617: a variant line carries its variant id. Never a price.
   return Object.entries(picks).map(([key, qty]) => {
     const { productId, variantId } = splitKey(key);
-    return variantId ? { product_id: productId, variant_id: variantId, qty } : { product_id: productId, qty };
+    const note = (notes[key] ?? "").trim();
+    return {
+      product_id: productId,
+      ...(variantId ? { variant_id: variantId } : {}),
+      qty,
+      ...(note ? { note } : {}),
+    };
   });
 }
 
@@ -123,14 +130,14 @@ export function quoteBody({ producerId, picks, fulfilment, city }) {
  *   producerId: string, picks: Record<string, number>, fulfilment: Fulfilment,
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
- *   repeatWeekly?: boolean, key: string,
+ *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
  * }} f
  */
 export function orderBody(f) {
   const delivery = f.fulfilment === "delivery";
   return {
     producer_id: f.producerId,
-    items: itemsOf(f.picks),
+    items: itemsOf(f.picks, f.lineNotes), // MEH-4073
     fulfilment: f.fulfilment,
     slot_start: f.slotStart,
     customer_name: f.name.trim(),

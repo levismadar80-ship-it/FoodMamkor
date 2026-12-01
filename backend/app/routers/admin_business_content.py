@@ -48,6 +48,7 @@ from app.schemas.admin_on_behalf import (
 )
 from app.schemas.schemas import (
     EventCreate,
+    EventCreatedOut,
     EventOut,
     EventUpdate,
     ExperienceCreate,
@@ -118,7 +119,7 @@ def admin_list_business_events(
 
 @router.post(
     "/admin/producers/{producer_id}/events",
-    response_model=EventOut,
+    response_model=EventCreatedOut,
     status_code=201,
 )
 @limiter.limit("120/hour")
@@ -129,7 +130,7 @@ def admin_create_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
     background_tasks: BackgroundTasks,
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
-) -> EventOut:
+) -> EventCreatedOut:
     _business(db, producer_id)
     out = create_event_for(
         db,

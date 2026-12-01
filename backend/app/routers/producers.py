@@ -1,6 +1,8 @@
 from typing import Any
 from uuid import UUID
 
+from datetime import date
+
 import httpx  # noqa: F401 — tests patch producers_module.httpx.stream (MEH-3559)
 import structlog
 from fastapi import (
@@ -53,8 +55,13 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
+from app.services.business_identity import (  # MEH-4077
+    AlertContext,
+    queue_identity_alerts,
+)
 from app.services.farmer_declaration import farmer_declaration_stamp  # MEH-3137
 from app.services.license_validation import ensure_license_for_categories
+from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     build_producers_query,
     is_business_row,
@@ -184,6 +191,9 @@ def list_producers(
     # MEH-4000: «הזמנה במהמקור» — the business takes orders on the site (the
     # business page's «הוספה»). Not the WhatsApp order window above.
     site_orders: bool | None = None,
+    # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
+    # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
+    order_date: date | None = None,
     # Producer city filter (producer's own city, not delivery area).
     city: str | None = None,
     # MEH-2790: OR over several cities — ?cities=a&cities=b. A region is 7 to
@@ -257,6 +267,7 @@ def list_producers(
     validate_listing_filters(
         cities=cities, delivery_day=delivery_day, delivery_days=delivery_days
     )
+    validate_order_date(order_date)  # MEH-4074
     results, total_count = build_producers_query(
         db,
         lat=lat,
@@ -279,6 +290,7 @@ def list_producers(
         kosher=kosher,
         open_for_orders_now=open_for_orders_now,  # MEH-1881
         site_orders=site_orders,  # MEH-4000
+        order_date=order_date,  # MEH-4074
         city=city,
         cities=cities,  # MEH-2790
         near_city=near_city,  # MEH-2602
@@ -634,6 +646,7 @@ def unsubscribe_delivery_waitlist(
 def create_producer(
     request: Request,  # required by slowapi (MEH-3022)
     data: ProducerCreate,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> ProducerDetailOut | Producer:
@@ -661,7 +674,17 @@ def create_producer(
     # whoever calls this route is not the business owner; the stamp stays
     # NULL and the claim / owner invite asks the real owner.
     farmer_declaration_stamp(db, data.category_ids, data.farmer_declaration_accepted)
-    return create_producer_with_relations(db, data)
+    producer = create_producer_with_relations(db, data)
+    # MEH-4077: the third way a business is born gets the same admin email as
+    # signup (MEH-3884) and the admin form (MEH-3921). Never blocks: the row is
+    # committed already, and a failed lookup only logs.
+    queue_identity_alerts(
+        db,
+        background_tasks,
+        producer.id,  # type: ignore[arg-type]
+        AlertContext("create", test_cause=bool(user.is_test or producer.is_test)),
+    )
+    return producer
 
 
 @router.get("/categories", response_model=list[CategoryOut])

@@ -324,9 +324,10 @@ until then label-only, MEH-2779; staging pushes always); a PR whose frontend
 files are all unit tests does not count as touching the frontend (MEH-3694).
 A workflow edit runs the frontend legs only when it is `pr-checks.yml` itself,
 the deploy legs only for `deploy.yml`, and the backend legs for any `.github/`
-change (pytest reads the crons). `Playwright E2E` carries no vote until
-Sapir applies `docs/ci/e2e-gate.patch.md` and adds the context to the ruleset
-(both are hers). So with auto-merge armed a PR lands on the two gates
+change (pytest reads the crons). `Playwright E2E` carries no ruleset vote:
+the `E2E gate` aggregator is applied (`docs/ci/e2e-gate.patch.md`), and adding
+it to the ruleset was decided against (ADR-028, amendment 27/07). So with
+auto-merge armed a PR lands on the two gates
 alone — an instruction like "wait for N green E2E runs" is enforced only by
 **not arming auto-merge** until it is checked. A release PR (base `main`) gets
 the same E2E run since 20/11 (MEH-1932); before that GitHub never created one. "Waiting for status / expected"
