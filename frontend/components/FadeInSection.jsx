@@ -71,8 +71,10 @@ const NOT_OBSERVED = { current: null };
  *   as soon as any of the block is on screen (hero text); fade false = slide
  *   only; amount = share of the block in view that triggers it; ease =
  *   cubic-bezier control points; shown = set by a parent that owns the trigger.
+ * @param {import("react").ForwardedRef<HTMLElement>} callerRef
+ *   MEH-4129: a ref from the caller, merged with the one useInView watches.
  */
-const FadeInSection = forwardRef(function FadeInSection({
+function FadeInSection({
   children,
   as: Component = "div",
   delay = 0,
@@ -129,6 +131,6 @@ const FadeInSection = forwardRef(function FadeInSection({
       {children}
     </Tag>
   );
-});
+}
 
-export default FadeInSection;
+export default forwardRef(FadeInSection);
