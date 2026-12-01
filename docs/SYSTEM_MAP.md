@@ -156,6 +156,11 @@ inventory.
    request, reads `/categories` and the unfiltered `/producers` on the server,
    both cached 30 s, so its two extra reads reach the backend at most twice a
    minute each whatever the traffic.
+   Since MEH-4110 `/` also reads the four lists of its «מה קורה» strip
+   (`/events/upcoming`, `/experiences`, `/group-buys`, and `/rescue/offers`
+   when the pilot is on) once a minute, so the strip is in the first HTML.
+   The strip still makes its one read from the browser when it nears the
+   viewport, as before.
    Since MEH-3987 the frontend builds with Next `cacheComponents`. A
    prerendered page still takes its lifetime from the shortest `revalidate`
    among its fetches (the home page, `/events`, `/experiences`, `/group-buys`
@@ -172,8 +177,11 @@ inventory.
    static, 33 pages that rendered on each request now send a prerendered
    shell and stream the rest, and 48 still render on each request.
    `/map` is prerendered per locale since MEH-3628 and regenerated hourly
-   (its sr-only index reads `/producers`; the pins load in the browser). A
-   failed regeneration keeps the last good page.
+   (its sr-only index reads `/producers`; the pins load in the browser).
+   Since MEH-4109 the same hourly render reads `/producers` a second time,
+   for the counts that decide which filter chips the first frame draws; if
+   that read fails the chips wait for the browser, as before. A failed
+   regeneration keeps the last good page.
 5. **Anthropic credit or rate limit.** Moderation fails open and chat goes
    offline. Nobody is told unless they look at Sentry. Before the account
    runs dry, the site's own daily ceiling usually comes first (MEH-3498,

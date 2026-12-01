@@ -741,18 +741,100 @@ describe("HomeWhatsOn — what one row says", () => {
 });
 
 describe("HomeWhatsOn — it is what the home page renders, in the old strip's place", () => {
-  it("HomeClient renders it after the businesses grid, and the events-only preview is gone", () => {
-    const src = fs.readFileSync(path.resolve(__dirname, "../app/[locale]/home/HomeClient.jsx"), "utf8");
-    expect(src).toMatch(/<HomeWhatsOn \/>/);
-    expect(src, "the events-only preview left with MEH-2859").not.toMatch(/UpcomingEventsPreview/);
-    // The control, without which this assertion cannot fail: a renamed grid
-    // makes indexOf return -1 and then ANY position of the strip passes —
-    // including above the grid, the one thing the AC pins.
-    expect(src.indexOf("<HomeProducersGrid"), "control: the businesses grid is still named this").toBeGreaterThanOrEqual(0);
-    expect(src.indexOf("<HomeWhatsOn />")).toBeGreaterThan(src.indexOf("<HomeProducersGrid"));
-  });
-
+  // MEH-4110: «HomeClient renders it after the businesses grid» was a read of
+  // the source text; it now renders HomeClient, in
+  // HomeTrustBandCountGate.test.jsx («sits after the businesses grid»).
   it("the replaced component no longer exists in the tree", () => {
     expect(fs.existsSync(path.resolve(__dirname, "../app/[locale]/home/UpcomingEventsPreview.jsx"))).toBe(false);
+  });
+});
+
+describe("HomeWhatsOn — rows the server already read are in the first render (MEH-4110)", () => {
+  const SEED = {
+    event: [event(1, "2026-08-20")],
+    experience: [],
+    groupBuy: [groupBuy(3, "2026-08-25T12:00:00")],
+    rescue: [],
+  };
+
+  it("the strip is in the server HTML, with a row per seeded type", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(<HomeWhatsOn initialSeed={SEED} />);
+    expect(html).toContain('data-testid="home-whats-on"');
+    expect(html).toContain("אירוע 1");
+    expect(html).toContain("רכישה 3");
+    expect(html).not.toContain("home-whats-on-sentinel");
+  });
+
+  it("first render in the browser: the rows show and nothing was asked", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    render(<HomeWhatsOn initialSeed={SEED} />);
+    expect(screen.getByText("אירוע 1")).toBeInTheDocument();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("every seeded list empty: no section, as with no seed", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    render(<HomeWhatsOn initialSeed={{ event: [], experience: [], groupBuy: [], rescue: [] }} />);
+    expect(screen.queryByTestId("home-whats-on")).toBeNull();
+  });
+
+  it("near the viewport: one refresh, and a newer list replaces the seeded one", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    responses.current = { [EVENTS]: [event(9, "2026-08-21")], [GROUP_BUYS]: [groupBuy(3, "2026-08-25T12:00:00")] };
+    render(<HomeWhatsOn initialSeed={SEED} />);
+    await act(async () => observers[0].fire(true));
+    expect(get).toHaveBeenCalledTimes(4);
+    expect(screen.getByText("אירוע 9")).toBeInTheDocument();
+    expect(screen.queryByText("אירוע 1")).toBeNull();
+  });
+
+  it("a refresh that fails keeps the rows already shown", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    get.mockImplementation(() => Promise.reject(new Error("down")));
+    render(<HomeWhatsOn initialSeed={SEED} />);
+    await act(async () => observers[0].fire(true));
+    expect(screen.getByText("אירוע 1")).toBeInTheDocument();
+    expect(screen.getByText("רכישה 3")).toBeInTheDocument();
+  });
+
+  it("a list the server could not read (null) is asked from the browser, and the others still show", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    responses.current = { [EVENTS]: [event(7, "2026-08-22")], [GROUP_BUYS]: [groupBuy(3, "2026-08-25T12:00:00")] };
+    render(<HomeWhatsOn initialSeed={{ ...SEED, event: null }} />);
+    expect(screen.getByText("רכישה 3")).toBeInTheDocument();
+    expect(screen.queryByText("אירוע 1")).toBeNull();
+    await act(async () => observers[0].fire(true));
+    expect(get.mock.calls.map((call) => call[0])).toContain(EVENTS);
+    expect(screen.getByText("אירוע 7")).toBeInTheDocument();
+  });
+
+  it("a refresh that answers with an empty list removes the seeded rows of that type", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    responses.current = { [GROUP_BUYS]: [groupBuy(3, "2026-08-25T12:00:00")] };
+    render(<HomeWhatsOn initialSeed={SEED} />);
+    await act(async () => observers[0].fire(true));
+    expect(screen.queryByText("אירוע 1")).toBeNull();
+    expect(screen.getByText("רכישה 3")).toBeInTheDocument();
+  });
+
+  it("one seeded row, and all three: a heading per row that has something", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    const one = render(<HomeWhatsOn initialSeed={{ event: [event(1, "2026-08-20")], experience: [], groupBuy: [], rescue: [] }} />);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    one.unmount();
+    render(<HomeWhatsOn initialSeed={{ ...SEED, rescue: [basket(4, "2026-08-21", "2026-08-21T15:00:00")] }} />);
+    expect(screen.getAllByRole("heading")).toHaveLength(3);
+  });
+
+  it("the pictures wait for the strip to come near: a plate first, the photo after", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    const withPhoto = { ...event(1, "2026-08-20"), image_url: "https://res.cloudinary.com/demo/image/upload/a.jpg" };
+    responses.current = { [EVENTS]: [withPhoto] };
+    const { container } = render(<HomeWhatsOn initialSeed={{ ...SEED, event: [withPhoto] }} />);
+    expect(container.innerHTML).not.toContain("res.cloudinary.com");
+    await act(async () => observers[0].fire(true));
+    expect(container.innerHTML).toContain("res.cloudinary.com");
   });
 });

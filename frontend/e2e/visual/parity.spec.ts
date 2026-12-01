@@ -812,6 +812,10 @@ test.describe("Visual parity — MEH-991", () => {
         .locator('[data-testid="home-whats-on-sentinel"], [data-testid="home-whats-on"]')
         .first()
         .scrollIntoViewIfNeeded({ timeout: 5_000 });
+      // MEH-4110: the strip is in the server HTML now, with the CI backend's
+      // own rows, and the stubs above arrive as its refresh. Wait for a
+      // stubbed title, so three server rows cannot pass the count first.
+      await expect(main.getByText("יום פתוח במשק: טעימות גבינות וסיור ברפת")).toBeVisible({ timeout: 2_000 });
       await expect(main.locator('[data-testid="whats-on-row"]')).toHaveCount(3, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
     await section.scrollIntoViewIfNeeded();
