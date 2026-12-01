@@ -21,6 +21,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { ChatCircleText } from "@phosphor-icons/react";
 
 import { useAuth } from "@/lib/auth-context";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache";
@@ -29,7 +30,6 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SectionHeading from "@/components/ui/SectionHeading";
 
 /** @param {{ onVerified: () => void }} props */
 export default function GuestOrdersByPhone({ onVerified }) {
@@ -70,9 +70,16 @@ export default function GuestOrdersByPhone({ onVerified }) {
   };
 
   return (
-    <section className="mt-6 rounded-md border border-border bg-surface p-4 space-y-2" data-testid="my-orders-guest-link">
-      <SectionHeading size="content">{t("title")}</SectionHeading>
-      <p className="text-sm text-fg-muted">{t("add_phone_description")}</p>
+    // The same shell and type as PhoneVerifyCard's user card, which replaces
+    // this one once the number is saved.
+    <section className="mt-6 bg-surface border border-primary/20 rounded-md p-4 space-y-3" data-testid="my-orders-guest-link">
+      <div>
+        <p className="font-semibold text-text flex items-center gap-1.5 mb-1">
+          <ChatCircleText size={18} className="text-primary" aria-hidden="true" />
+          {t("title")}
+        </p>
+        <p className="text-xs text-fg-muted">{t("add_phone_description")}</p>
+      </div>
       <Input
         size="sm"
         type="tel"
