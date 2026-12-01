@@ -179,6 +179,16 @@
     // twice costs less than a bio line lost.
     const description = lines.join("\n");
 
+    // MEH-4091: a business profile shows its address in the header's <h1>
+    // (bisholala, 01/12). The <h1> is skipped above because it can hold the
+    // name, so only a line with a digit or a comma counts as an address.
+    const h1 = clean(header?.querySelector("h1")?.textContent || "");
+    const address = h1 && h1 !== name && h1 !== handle && !lines.includes(h1) && /[\d,]/.test(h1) ? h1 : "";
+    // City only when the settlement is written in Hebrew; Instagram often
+    // ends the address in English («…, Kefar Aviv 7924100»).
+    const settlement = cityFromAddress(address);
+    const city = /[\u0590-\u05FF]/.test(settlement) ? settlement : "";
+
     const hrefs = header ? [...header.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")) : [];
     // MEH-4049: with several bio links Instagram shows one button, «Link icon
     // <first link> and N more», and no <a> until it is clicked (measured on
@@ -228,8 +238,8 @@
       source_url: handle ? `https://www.instagram.com/${handle}/` : "",
       name,
       phone,
-      city: "",
-      address: "",
+      city,
+      address,
       description,
       website: links.website,
       instagram: handle,
