@@ -156,7 +156,7 @@ What this proves: an image with `migrate_on_boot.py` boots in rollback mode on a
 
 ## After any rollback
 
-A production release can also be rolled back **automatically**: `post-deploy-checks.yml` runs `scripts/checks/render_smoke.mjs` on 3 business pages and, when a page stays blank twice, `scripts/checks/vercel_rollback.mjs --rollback` (MEH-4134, `docs/ci/render-smoke-rollback.patch.md`). Its error line names both deployments. Everything below still applies to it.
+A production release can also be rolled back **automatically**: `post-deploy-checks.yml` runs `scripts/checks/render_smoke.mjs` on 3 business pages and, when a page renders wrong twice (a section stays invisible or the body is nearly empty; an HTTP error does not count), `scripts/checks/vercel_rollback.mjs --rollback` goes back to the deployment that was live before the release, unless production was already changed by hand (MEH-4134, `docs/ci/render-smoke-rollback.patch.md`). Its error line names both deployments. Everything below still applies to it.
 
 1. Write what was rolled back, when and why into the release record, under a «Rollback» heading.
 2. Open a card for the root cause.

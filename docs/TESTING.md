@@ -495,6 +495,8 @@ pages של Screaming Frog ו-Ahrefs) רשום ב-MEH-3111.
 ```
 python scripts/checks/wait_for_deploy.py --base-url <URL> --sha <commit>  # מחכה ל-build id חדש, ומאמת את ה-backend
 python scripts/checks/smoke_production.py                                  # main בלבד
+node   scripts/checks/vercel_rollback.mjs --wait-live                      # main בלבד: מחכה שהאתר יגיש את ה-deployment של ה-commit (MEH-4134)
+node   scripts/checks/render_smoke.mjs --base-url <URL>                    # main בלבד: 3 דפי עסק בדפדפן; 1 → vercel_rollback.mjs --rollback
 python scripts/checks/smoke_production.py --quick                          # גם בכל ריצה של uptime.yml, כל 30 דק' (MEH-3555)
 node   scripts/link-check.mjs <URL> --smoke                                # עד 10 כתובות (MEH-2864)
 python scripts/checks/live_security_headers.py --base-url <URL>            # CSP, HSTS ועוד

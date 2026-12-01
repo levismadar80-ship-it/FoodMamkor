@@ -19,29 +19,43 @@
  * Exit:     0 done · 1 failed (the job must go red) · 2 --wait-live gave up:
  *           the new build is not live, so a render check would measure the
  *           old one.
+ * Target:   the deployment the site served before this release (wait-live
+ *           writes it to $RUNNER_TEMP/vercel-prev-live; review of #5637), so
+ *           a hand-promoted release after an earlier rollback goes back to
+ *           the good build and not to the bad one in between. Without that
+ *           file: the newest earlier READY build from another commit.
  * API:      GET /v6/deployments, POST /v1/projects/{id}/rollback/{deploymentId}
  *           (https://vercel.com/docs/rest-api/projects/point-production-traffic-to-a-previous-production-deployment-by-id).
  * Usage:    node scripts/checks/vercel_rollback.mjs --wait-live | --rollback | --self-test
  */
 
+import { readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 const API = "https://api.vercel.com";
+const PREV_LIVE_FILE = path.join(process.env.RUNNER_TEMP || os.tmpdir(), "vercel-prev-live");
 const { VERCEL_TOKEN = "", VERCEL_PROJECT_ID = "", VERCEL_TEAM_ID = "", GITHUB_SHA = "" } = process.env;
 const BASE_URL = (process.env.BASE_URL || "https://mehamakor.co.il").replace(/\/$/, "");
 
 /**
  * Pure: from production deployments (any order), which one is this release
- * and which one to go back to. The target is the newest READY production
- * deployment created before the release that is from a different commit.
+ * and which one to go back to. The target is the deployment that was live
+ * before the release (prevLive) when it is READY, earlier and from another
+ * commit; otherwise the newest READY production deployment created before the
+ * release that is from a different commit.
  * @param {{uid:string, created:number, state?:string, readyState?:string, meta?:{githubCommitSha?:string}}[]} list
  * @param {string} sha
+ * @param {string} [prevLive]
  */
-export function planRollback(list, sha) {
+export function planRollback(list, sha, prevLive = "") {
   const ready = list
     .filter((d) => (d.state || d.readyState) === "READY")
     .sort((a, b) => b.created - a.created);
   const release = ready.find((d) => d.meta?.githubCommitSha === sha);
   if (!release) return { error: `no READY production deployment for ${sha.slice(0, 9)}` };
-  const target = ready.find((d) => d.created < release.created && d.meta?.githubCommitSha !== sha);
+  const earlier = ready.filter((d) => d.created < release.created && d.meta?.githubCommitSha !== sha);
+  const target = earlier.find((d) => d.uid === prevLive) || earlier[0];
   if (!target) return { error: `no earlier READY production deployment to go back to` };
   return { release, target };
 }
@@ -68,17 +82,26 @@ async function liveDeploymentId() {
 
 async function waitLive() {
   const deadline = Date.now() + 15 * 60_000;
+  let prevSaved = false;
   while (Date.now() < deadline) {
-    const plan = planRollback(await productionDeployments(), GITHUB_SHA);
-    if (plan.release) {
+    // One failed API call or fetch must not end the wait (review of #5637).
+    try {
+      const plan = planRollback(await productionDeployments(), GITHUB_SHA);
       const live = await liveDeploymentId();
-      if (live === plan.release.uid) {
+      if (plan.release && live === plan.release.uid) {
         console.log(`live: ${live} is this release (${GITHUB_SHA.slice(0, 9)})`);
         return 0;
       }
-      console.log(`release ${plan.release.uid} is READY, the site still serves ${live || "an unknown deployment"}`);
-    } else {
-      console.log(plan.error);
+      // The first id seen that is not this release is what the site served
+      // before it: the rollback target.
+      if (!prevSaved && live && (!plan.release || live !== plan.release.uid)) {
+        writeFileSync(PREV_LIVE_FILE, live);
+        prevSaved = true;
+        console.log(`before this release the site served ${live}`);
+      }
+      console.log(plan.release ? `release ${plan.release.uid} is READY, the site still serves ${live || "an unknown deployment"}` : plan.error);
+    } catch (e) {
+      console.log(`wait-live: ${e.message}; trying again`);
     }
     await new Promise((r) => setTimeout(r, 30_000));
   }
@@ -89,10 +112,28 @@ async function waitLive() {
   return 2;
 }
 
+function readPrevLive() {
+  try {
+    return readFileSync(PREV_LIVE_FILE, "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+
 async function rollback() {
-  const plan = planRollback(await productionDeployments(), GITHUB_SHA);
+  const plan = planRollback(await productionDeployments(), GITHUB_SHA, readPrevLive());
   if (plan.error) {
     console.log(`::error title=Rollback not possible::${plan.error}`);
+    return 1;
+  }
+  // Re-check right before the POST: if someone promoted or rolled back by hand
+  // since the render check, production is theirs and is not overridden.
+  const liveNow = await liveDeploymentId();
+  if (liveNow !== plan.release.uid) {
+    console.log(
+      `::error title=Not rolled back::production now serves ${liveNow || "an unknown deployment"}, not this release ` +
+        `${plan.release.uid}. Someone changed it by hand; check it yourself.`,
+    );
     return 1;
   }
   const why = `render check failed on ${GITHUB_SHA.slice(0, 9)} (MEH-4134)`;
@@ -129,10 +170,22 @@ function selfTest() {
     { name: "never goes to a newer build", list: [d("newer", 40, "s4"), d("new", 30, "s3"), d("ok", 10, "s1")], want: "ok" },
     { name: "refuses when this release has no READY build", list: [d("prev", 20, "s2")], want: null },
     { name: "refuses when there is nothing earlier", list: [d("new", 30, "s3")], want: null },
+    {
+      name: "goes back to the build that was live before, not a bad one in between",
+      list: [d("new", 30, "s3"), d("bad", 20, "s2"), d("good", 10, "s1")],
+      prev: "good",
+      want: "good",
+    },
+    {
+      name: "ignores a previously-live id that is not an earlier READY build",
+      list: [d("new", 30, "s3"), d("prev", 20, "s2"), d("err", 10, "s1", "ERROR")],
+      prev: "err",
+      want: "prev",
+    },
   ];
   let bad = 0;
   for (const c of cases) {
-    const p = planRollback(c.list, "s3");
+    const p = planRollback(c.list, "s3", c.prev);
     const got = p.target ? p.target.uid : null;
     const ok = got === c.want;
     if (!ok) bad += 1;

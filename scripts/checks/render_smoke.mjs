@@ -12,9 +12,11 @@
  *           business page for ~20 minutes. smoke_production.py is HTTP only,
  *           and Playwright's toBeVisible() counts an opacity-0 element as
  *           visible, so nothing that existed could see it. MEH-4134.
- * Exit:     0 every page rendered · 1 a page failed twice in a row (the only
- *           code that may trigger a rollback) · 2 the check could not run
- *           (no browser, API down, no business found): never a rollback.
+ * Exit:     0 every page rendered · 1 a page rendered wrong twice in a row
+ *           (the only code that may trigger a rollback) · 2 the check could
+ *           not run (no browser, API down, no business found, or a page
+ *           answered HTTP >= 400 twice, which a backend or network outage
+ *           also causes): never a rollback.
  * Usage:    node scripts/checks/render_smoke.mjs --base-url https://mehamakor.co.il
  *           node scripts/checks/render_smoke.mjs --self-test
  *           Playwright resolves from frontend/node_modules.
@@ -107,7 +109,9 @@ async function checkUrl(context, url) {
     try {
       const res = await page.goto(url, { waitUntil: "load", timeout: 45_000 });
       if (!res || res.status() >= 400) {
-        results.push({ ok: false, why: `HTTP ${res ? res.status() : "no response"}` });
+        // An HTTP error is not a render verdict: a backend restart gives it too
+        // (review of #5637). It ends as exit 2, never as a rollback.
+        results.push({ ok: false, http: true, why: `HTTP ${res ? res.status() : "no response"}` });
       } else {
         await page.waitForTimeout(1500);
         const m = await measure(page);
@@ -121,7 +125,12 @@ async function checkUrl(context, url) {
     }
     if (results[results.length - 1].ok) return { ok: true, why: "", attempts: attempt };
   }
-  return { ok: false, why: results.map((r, i) => `run ${i + 1}: ${r.why}`).join(" | "), attempts: 2 };
+  return {
+    ok: false,
+    http: results.every((r) => r.http),
+    why: results.map((r, i) => `run ${i + 1}: ${r.why}`).join(" | "),
+    attempts: 2,
+  };
 }
 
 async function pickPages(baseUrl) {
@@ -146,11 +155,14 @@ async function run(baseUrl) {
     return 2;
   }
   let red = 0;
+  let unreachable = 0;
   try {
     for (const url of urls) {
       const r = await checkUrl(env.context, url);
-      console.log(`${r.ok ? "  OK  " : "  FAIL"} ${url}${r.ok ? ` (run ${r.attempts})` : ` — ${r.why}`}`);
-      if (!r.ok) red += 1;
+      const tag = r.ok ? "  OK  " : r.http ? "  N/A " : "  FAIL";
+      console.log(`${tag} ${url}${r.ok ? ` (run ${r.attempts})` : ` — ${r.why}`}`);
+      if (!r.ok && r.http) unreachable += 1;
+      else if (!r.ok) red += 1;
     }
   } catch (e) {
     console.error(`render_smoke: the browser failed mid-run (${e.message}). Exit 2.`);
@@ -158,8 +170,13 @@ async function run(baseUrl) {
   } finally {
     await env.browser.close();
   }
-  console.log(`render_smoke: ${urls.length - red}/${urls.length} business pages rendered`);
-  return red ? 1 : 0;
+  console.log(`render_smoke: ${urls.length - red - unreachable}/${urls.length} business pages rendered`);
+  if (red) return 1;
+  if (unreachable) {
+    console.error(`render_smoke: ${unreachable} page(s) answered an HTTP error twice. Exit 2: no verdict, no rollback.`);
+    return 2;
+  }
+  return 0;
 }
 
 /**
@@ -194,17 +211,24 @@ async function selfTest() {
       want: false,
       html: "<main><nav>אודות מוצרים משלוח</nav></main>",
     },
+    {
+      name: "an HTTP 500 is no verdict (http), not a render red",
+      want: false,
+      wantHttp: true,
+      status: 500,
+      html: `<main>${filler}</main>`,
+    },
   ];
   const env = await launch();
   let bad = 0;
   try {
     await env.context.route(`${ORIGIN}/**`, (route) => {
       const i = Number(new URL(route.request().url()).pathname.slice(1));
-      route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><html dir="rtl"><body>${cases[i].html}</body></html>` });
+      route.fulfill({ status: cases[i].status || 200, contentType: "text/html; charset=utf-8", body: `<!doctype html><html dir="rtl"><body>${cases[i].html}</body></html>` });
     });
     for (let i = 0; i < cases.length; i += 1) {
       const r = await checkUrl(env.context, `${ORIGIN}/${i}`);
-      const pass = r.ok === cases[i].want;
+      const pass = r.ok === cases[i].want && Boolean(r.http) === Boolean(cases[i].wantHttp);
       if (!pass) bad += 1;
       console.log(`${pass ? "  ok  " : "  BAD "} ${cases[i].name}: wanted ${cases[i].want ? "green" : "red"}, got ${r.ok ? "green" : "red"}${r.why ? ` (${r.why})` : ""}`);
     }
