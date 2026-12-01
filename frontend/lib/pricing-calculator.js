@@ -14,11 +14,28 @@
 
 const PERCENT = 100;
 const MINUTES_PER_HOUR = 60;
+const MAX_INPUT = 1e9; // a typo like 1e308 would print «∞₪»
+
+/**
+ * A typed amount as a number, or NaN when it is not one. Accepts «2,5» and
+ * «2.5» (one decimal mark) and «1,234» / «1,234.5» (comma thousands). Spaces
+ * are ignored.
+ * @param {unknown} raw
+ */
+export function parseAmount(raw) {
+  const s = String(raw ?? "").replace(/\s/g, "");
+  if (s === "") return 0;
+  let norm = s;
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) norm = s.replace(/,/g, "");
+  else if (/^\d*,\d+$/.test(s)) norm = s.replace(",", ".");
+  if (!/^\d*\.?\d+$|^\d+\.$/.test(norm)) return NaN;
+  return Number(norm);
+}
 
 /** @param {unknown} v */
 function num(v) {
-  const n = Number(String(v ?? "").replace(",", "."));
-  return Number.isFinite(n) && n > 0 ? n : 0;
+  const n = parseAmount(v);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_INPUT) : 0;
 }
 
 /** @param {number} n */
@@ -38,11 +55,13 @@ export function computeUnitPrice(input) {
   if (units === 0) return null;
   const batchCost = num(input.ingredients) + (num(input.minutes) / MINUTES_PER_HOUR) * num(input.hourlyRate);
   const costPerUnit = batchCost / units + num(input.packaging);
-  const price = costPerUnit * (1 + num(input.markupPct) / PERCENT);
+  const price = round2(costPerUnit * (1 + num(input.markupPct) / PERCENT));
+  const cost = round2(costPerUnit);
   return {
-    costPerUnit: round2(costPerUnit),
-    extraPerUnit: round2(price - costPerUnit),
-    price: round2(price),
+    costPerUnit: cost,
+    // From the rounded figures, so cost + extra is exactly the price shown.
+    extraPerUnit: round2(price - cost),
+    price,
   };
 }
 

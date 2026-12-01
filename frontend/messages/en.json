@@ -5184,6 +5184,7 @@
       "result_label": "Suggested price per unit",
       "breakdown": "Cost per unit {cost}. Another {extra} covers fixed costs and profit.",
       "round_hint": "Feel free to round to a convenient price.",
+      "invalid": "Numbers only, for example 12 or 2.5.",
       "empty": "To see a price, fill in how many units for sale it makes."
     },
     "index": {

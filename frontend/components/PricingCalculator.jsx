@@ -19,7 +19,7 @@ import { useState } from "react";
 import { createTranslator, useLocale } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
-import { computeUnitPrice, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
+import { computeUnitPrice, parseAmount, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
 import { formatPrice } from "@/lib/utils";
 
 /** Field order on screen; `shekel` puts ₪ at the field's start. */
@@ -42,7 +42,12 @@ function Result({ result, t }) {
   return (
     <>
       <p className="text-sm text-text/90">{t("result_label")}</p>
-      <p className="font-headline-md text-3xl font-bold leading-tight text-primary" data-testid="pricing-result">
+      <p
+        className="font-headline-md text-3xl font-bold leading-tight text-primary"
+        data-testid="pricing-result"
+        role="status"
+        aria-atomic="true"
+      >
         {formatPrice(result.price)}
       </p>
       <p className="mt-1 text-sm text-text/90">
@@ -78,11 +83,12 @@ export default function PricingCalculator({ copy }) {
           REUSES: app/[locale]/producer/dashboard/DashboardLayoutClient.jsx:140 — sticky top-[var(--chrome-top)] */}
       <div
         className="sticky top-[var(--chrome-top,82px)] z-10 mb-4 border-b border-border bg-surface-card py-3"
-        aria-live="polite"
       >
         <Result result={result} t={t} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* A focused field scrolls clear of the sticky result above and the
+          BottomNav below (phone keyboard open). */}
+      <div className="grid gap-4 sm:grid-cols-2 [&_input]:scroll-mt-[calc(var(--chrome-top,82px)+10rem)] [&_input]:scroll-mb-28">
         {FIELDS.map((f) => (
           <Input
             key={f.name}
@@ -94,6 +100,7 @@ export default function PricingCalculator({ copy }) {
             helperText={f.helper ? t(`fields.${f.name}.helper`) : undefined}
             startAdornment={f.shekel ? "₪" : undefined}
             value={values[f.name]}
+            error={Number.isNaN(parseAmount(values[f.name])) ? t("invalid") : undefined}
             onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
           />
         ))}
