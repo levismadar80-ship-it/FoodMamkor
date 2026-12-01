@@ -19,7 +19,7 @@ import { useState } from "react";
 import { createTranslator, useLocale } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
-import { computeUnitPrice, parseAmount, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
+import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
 import { formatPrice } from "@/lib/utils";
 
 /** Field order on screen; `shekel` puts ₪ at the field's start. */
@@ -100,7 +100,7 @@ export default function PricingCalculator({ copy }) {
             helperText={f.helper ? t(`fields.${f.name}.helper`) : undefined}
             startAdornment={f.shekel ? "₪" : undefined}
             value={values[f.name]}
-            error={Number.isNaN(parseAmount(values[f.name])) ? t("invalid") : undefined}
+            error={Number.isNaN(parseCostInput(values[f.name])) ? t("invalid") : undefined}
             onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
           />
         ))}

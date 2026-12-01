@@ -22,7 +22,7 @@ const MAX_INPUT = 1e9; // a typo like 1e308 would print «∞₪»
  * are ignored.
  * @param {unknown} raw
  */
-export function parseAmount(raw) {
+export function parseCostInput(raw) {
   const s = String(raw ?? "").replace(/\s/g, "");
   if (s === "") return 0;
   let norm = s;
@@ -33,8 +33,8 @@ export function parseAmount(raw) {
 }
 
 /** @param {unknown} v */
-function num(v) {
-  const n = parseAmount(v);
+function costValue(v) {
+  const n = parseCostInput(v);
   return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_INPUT) : 0;
 }
 
@@ -51,11 +51,11 @@ const round2 = (n) => Math.round(n * PERCENT) / PERCENT;
  * @returns {null | { costPerUnit: number, extraPerUnit: number, price: number }}
  */
 export function computeUnitPrice(input) {
-  const units = num(input.units);
+  const units = costValue(input.units);
   if (units === 0) return null;
-  const batchCost = num(input.ingredients) + (num(input.minutes) / MINUTES_PER_HOUR) * num(input.hourlyRate);
-  const costPerUnit = batchCost / units + num(input.packaging);
-  const price = round2(costPerUnit * (1 + num(input.markupPct) / PERCENT));
+  const batchCost = costValue(input.ingredients) + (costValue(input.minutes) / MINUTES_PER_HOUR) * costValue(input.hourlyRate);
+  const costPerUnit = batchCost / units + costValue(input.packaging);
+  const price = round2(costPerUnit * (1 + costValue(input.markupPct) / PERCENT));
   const cost = round2(costPerUnit);
   return {
     costPerUnit: cost,

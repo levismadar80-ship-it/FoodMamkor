@@ -9,7 +9,7 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import PricingCalculator from "@/components/PricingCalculator";
 import { GuideBlocks } from "@/components/GuideArticle";
-import { computeUnitPrice, parseAmount, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
+import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
 
 describe("computeUnitPrice", () => {
   it("the guide's jam jar: 9 + 4 + 15 min at 60/h = 28, +25% = 35", () => {
@@ -44,12 +44,12 @@ function renderCalc(locale = "he", messages = he) {
   );
 }
 
-describe("parseAmount", () => {
+describe("parseCostInput", () => {
   it.each([
     ["2,5", 2.5], ["2.5", 2.5], ["1,234", 1234], ["1,234.5", 1234.5], [" 12 ", 12], ["", 0],
-  ])("%s → %s", (raw, n) => expect(parseAmount(raw)).toBe(n));
+  ])("%s → %s", (raw, n) => expect(parseCostInput(raw)).toBe(n));
   it.each(["abc", "1e3", "0x10", "1.2.3", "-5"])("%s is not a number", (raw) => {
-    expect(Number.isNaN(parseAmount(raw))).toBe(true);
+    expect(Number.isNaN(parseCostInput(raw))).toBe(true);
   });
   it("a huge typo is capped, never ∞", () => {
     expect(Number.isFinite(computeUnitPrice({ ...PRICING_EXAMPLE, ingredients: "9".repeat(400) })?.price)).toBe(true);
