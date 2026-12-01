@@ -315,7 +315,9 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       expect(blank, `${list.name}: the site-wide blank loader was on screen for ${blank} of ${samples.length} frames — the detail page lost its own loading.js`).toBe(0);
 
       await page.goBack();
-      await expect(cards.last()).toBeVisible({ timeout: 60_000 });
+      // MEH-3987: the detail page she came back from is kept alive and hidden,
+      // and its «similar» cards match the same selector, last in the DOM.
+      await expect(cards.filter({ visible: true }).last()).toBeVisible({ timeout: 60_000 });
       // Unconditional: a list too short to scroll has before ≈ 0 and must
       // come back to ≈ 0, which is still a real check (MEH-3520 ratchet).
       await expect

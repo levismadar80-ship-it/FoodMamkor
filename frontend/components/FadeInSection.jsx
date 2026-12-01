@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useInView } from "framer-motion";
 import { useRevealSkip } from "@/lib/route-memory";
 
@@ -58,7 +58,7 @@ const NOT_OBSERVED = { current: null };
  * @param {number} [props.delay] seconds
  * @param {number} [props.duration] seconds
  * @param {number} [props.y] px the block rises
- * @param {boolean} [props.immediate] reveal on mount, not on entering the viewport
+ * @param {boolean} [props.immediate] reveal as soon as any of the block is on screen (hero text)
  * @param {boolean} [props.fade] false = slide only
  * @param {number} [props.amount] share of the block in view that triggers it
  * @param {number[]} [props.ease] cubic-bezier control points
@@ -85,12 +85,16 @@ export default function FadeInSection({
   // MEH-2714: the reveal belongs to the first visit. Coming back to a route
   // (browser back from a business page) renders the block in place — no fade.
   const skipReveal = useRevealSkip();
-  const watchesViewport = shownByParent === undefined && !immediate;
-  const inView = useInView(watchesViewport ? ref : NOT_OBSERVED, { once: true, amount });
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const watchesViewport = shownByParent === undefined;
+  // `immediate` (hero text) reveals as soon as any of it is on screen, which
+  // for a block above the fold is the first frame after mount. The same hook
+  // answers both cases, so no "mounted" state is set from an effect.
+  const inView = useInView(watchesViewport ? ref : NOT_OBSERVED, {
+    once: true,
+    amount: immediate ? "some" : amount,
+  });
 
-  const shown = skipReveal || (shownByParent ?? (immediate ? mounted : inView));
+  const shown = skipReveal || (shownByParent ?? inView);
   const Tag = /** @type {any} */ (Component);
   return (
     <Tag
