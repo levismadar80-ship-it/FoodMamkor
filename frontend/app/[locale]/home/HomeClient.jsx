@@ -66,6 +66,7 @@ export default function HomeClient({
   // the trust band's numbers and the gated chips are in the first HTML.
   initialStats = null,
   initialChipGate = null,
+  initialWhatsOn = null,
 }) {
   const t = useTranslations();
   const {
@@ -341,7 +342,7 @@ export default function HomeClient({
           four has anything, and asks nothing of any of them until the strip
           nears the viewport.
           ========================= */}
-      <HomeWhatsOn />
+      <HomeWhatsOn initialSeed={initialWhatsOn} />
 
       {/* MEH-912: recently-viewed demoted from between the category grid and the
           producer grid to a "resume browsing" band just above the closing CTA,
