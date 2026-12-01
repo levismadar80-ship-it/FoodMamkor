@@ -1074,23 +1074,26 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 
 /* MEH-3987: the entry reveal of components/FadeInSection.jsx. Two classes and
    a transition, so a page that is kept alive and shown again has nothing to
-   replay. The numbers come from the component as custom properties. */
+   replay. The numbers come from the component as custom properties.
+   MEH-4135 — fails visible: a block is hidden only under html[data-reveal],
+   which lib/reveal-gate-inline.js sets before the first paint when the
+   browser can run the reveal, and takes away again if the app never
+   hydrates. No JS, no IntersectionObserver, reduced motion → drawn in place. */
 .reveal {
-  transform: translateY(var(--reveal-y, 40px));
   transition:
     opacity var(--reveal-duration, 0.6s) var(--reveal-ease, ease) var(--reveal-delay, 0s),
     transform var(--reveal-duration, 0.6s) var(--reveal-ease, ease) var(--reveal-delay, 0s);
 }
-.reveal.reveal-fade {
+[data-reveal] .reveal:not(.reveal-shown) {
+  transform: translateY(var(--reveal-y, 40px));
+}
+[data-reveal] .reveal.reveal-fade:not(.reveal-shown) {
   opacity: 0;
 }
-.reveal.reveal-shown {
-  opacity: 1;
-  transform: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
+  [data-reveal] .reveal:not(.reveal-shown),
+  [data-reveal] .reveal.reveal-fade:not(.reveal-shown) {
+    opacity: 1;
     transform: none;
-    transition-property: opacity;
   }
 }
