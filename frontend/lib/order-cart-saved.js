@@ -27,7 +27,7 @@ const KEEP_DAYS = 7;
 export const SAVED_CART_MAX_AGE_MS = KEEP_DAYS * DAY_MS;
 
 /** @param {string} producerId */
-function keyOf(producerId) {
+function savedCartKey(producerId) {
   return `${PREFIX}${producerId}`;
 }
 
@@ -45,11 +45,11 @@ export function readSavedCart(producerId, now = Date.now()) {
     // floating over the page) already wait for that client read, so the
     // restored picks add no shift of their own.
     // eslint-disable-next-line no-restricted-syntax -- lands with the client-side menu read; the order bar floats over the page
-    const raw = localStorage.getItem(keyOf(producerId));
+    const raw = localStorage.getItem(savedCartKey(producerId));
     if (!raw) return null;
     const saved = JSON.parse(raw);
     if (!saved || typeof saved.at !== "number" || now - saved.at > SAVED_CART_MAX_AGE_MS) {
-      localStorage.removeItem(keyOf(producerId));
+      localStorage.removeItem(savedCartKey(producerId));
       return null;
     }
     /** @type {Record<string, number>} */
@@ -73,8 +73,8 @@ export function readSavedCart(producerId, now = Date.now()) {
  */
 export function saveCart(producerId, picks, now = Date.now()) {
   try {
-    if (Object.keys(picks).length === 0) localStorage.removeItem(keyOf(producerId));
-    else localStorage.setItem(keyOf(producerId), JSON.stringify({ picks, at: now }));
+    if (Object.keys(picks).length === 0) localStorage.removeItem(savedCartKey(producerId));
+    else localStorage.setItem(savedCartKey(producerId), JSON.stringify({ picks, at: now }));
   } catch {
     // Storage full or blocked (private mode): the cart still works for this
     // visit, as it did before it was saved.
@@ -84,7 +84,7 @@ export function saveCart(producerId, picks, now = Date.now()) {
 /** @param {string} producerId */
 export function clearSavedCart(producerId) {
   try {
-    localStorage.removeItem(keyOf(producerId));
+    localStorage.removeItem(savedCartKey(producerId));
   } catch {
     // Nothing to clear.
   }
