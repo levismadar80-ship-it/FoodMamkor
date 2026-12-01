@@ -3,11 +3,13 @@ Module:   admin_dashboard
 Purpose:  The numbers behind the admin home (`GET /admin/dashboard`) and the
           admin analytics page (`GET /admin/analytics`).
 Touches:  read-only queries over producers, users, categories, favourites,
-          producer_locations, producer_page_views and the moderation queues.
+          producer_locations, producer_page_views, search_queries and the
+          moderation queues.
 Does NOT: check the caller is an admin — the router does (`require_admin`).
           Writes nothing.
 Related:  backend/app/routers/admin_extra.py (the two handlers that call this)
-History:  MEH-3538 (moved here unchanged from routers/admin_extra.py)
+History:  MEH-3538 (moved here unchanged from routers/admin_extra.py);
+          MEH-4098 (search_misses)
 """
 
 from datetime import datetime, timedelta, timezone
@@ -25,6 +27,7 @@ from app.models import (
     ProducerLocation,
     ProducerPageView,
     Report,
+    SearchQuery,
     User,
 )
 from app.models.models import (
@@ -194,7 +197,47 @@ def build_analytics(db: Session) -> dict[str, Any]:
         "by_city": by_city,
         "top_producers": top_producers,
         "map_points": map_points,
+        "search_misses": search_misses(db, now),
     }
+
+
+# MEH-4098: how far back, and how many rows, «חיפושים שלא מצאו כלום» shows.
+SEARCH_MISSES_DAYS = 30
+SEARCH_MISSES_LIMIT = 20
+
+
+def search_misses(db: Session, now: datetime) -> list[dict[str, Any]]:
+    """The searches that found no business, last SEARCH_MISSES_DAYS days.
+
+    Grouped by the text folded to lower case and trimmed, most frequent first
+    (Baymard / Algolia: the zero-result list is what tells a directory which
+    businesses to recruit and which words its search does not know). Rows come
+    from `search_queries`, written by `GET /producers?q=` only
+    (producer_listing._log_search) — the hero dropdown fires per keystroke and
+    is not logged.
+    """
+    key = func.lower(func.trim(SearchQuery.query))
+    rows = (
+        db.query(
+            key.label("q"),
+            func.count(SearchQuery.id).label("n"),
+            func.max(SearchQuery.searched_at).label("last"),
+        )
+        .filter(
+            SearchQuery.results_count == 0,
+            SearchQuery.searched_at >= now - timedelta(days=SEARCH_MISSES_DAYS),
+        )
+        .group_by(key)
+        .order_by(
+            func.count(SearchQuery.id).desc(), func.max(SearchQuery.searched_at).desc()
+        )
+        .limit(SEARCH_MISSES_LIMIT)
+        .all()
+    )
+    return [
+        {"query": q, "count": int(n), "last_at": last.isoformat() if last else None}
+        for q, n, last in rows
+    ]
 
 
 def build_dashboard(db: Session) -> dict[str, Any]:

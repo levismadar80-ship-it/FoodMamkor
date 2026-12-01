@@ -15,7 +15,8 @@
  * Related:  lib/my-orders-merge.js (sections and order), MyOrdersRow.jsx,
  *           lib/use-my-orders-nav-gate.js (the menu link), lib/nav-registry.js
  * History:  MEH-3525 (creation). MEH-3698: one list for all three kinds;
- *           /my-group-buys redirects here.
+ *           /my-group-buys redirects here. MEH-4070: GuestOrdersByPhone under
+ *           the list, for an account whose phone is not verified.
  */
 
 import { useEffect, useState } from "react";
@@ -38,7 +39,9 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonList } from "@/components/Skeleton";
+import { useNow } from "@/lib/use-israel-today";
 import MyOrdersRow from "./MyOrdersRow";
+import GuestOrdersByPhone from "./GuestOrdersByPhone";
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -110,7 +113,7 @@ export default function MyOrdersClient() {
 
   const retry = () => { setState(null); setAttempt((a) => a + 1); };
   const allFailed = state?.failed === SOURCES.length;
-  const now = new Date();
+  const now = useNow();
   const merged = state && !allFailed ? mergeMyOrders(state.lists, { now, today: israelToday(now) }) : null;
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
 
@@ -140,6 +143,7 @@ export default function MyOrdersClient() {
           <OrdersSection title={t("section_past")} rows={merged.past} testId="my-orders-past" />
         </>
       )}
+      {merged && <GuestOrdersByPhone onVerified={retry} />}
     </main>
   );
 }

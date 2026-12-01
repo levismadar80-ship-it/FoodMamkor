@@ -420,7 +420,10 @@ async function revealScrollSections(page: Page): Promise<void> {
         return false;
       };
       let n = 0;
-      document.querySelectorAll<HTMLElement>('[style*="opacity"]').forEach((el) => {
+      // MEH-3987: the reveal is a CSS class now (`.reveal-fade`, opacity 0 until
+      // the section's observer adds `.reveal-shown`); the inline-style form is
+      // kept in the selector for any block that still animates through framer.
+      document.querySelectorAll<HTMLElement>('.reveal-fade, [style*="opacity"]').forEach((el) => {
         if (parseFloat(getComputedStyle(el).opacity) === 0 && !pinned(el)) {
           el.dataset.revealGate = "1";
           n += 1;
@@ -809,6 +812,10 @@ test.describe("Visual parity — MEH-991", () => {
         .locator('[data-testid="home-whats-on-sentinel"], [data-testid="home-whats-on"]')
         .first()
         .scrollIntoViewIfNeeded({ timeout: 5_000 });
+      // MEH-4110: the strip is in the server HTML now, with the CI backend's
+      // own rows, and the stubs above arrive as its refresh. Wait for a
+      // stubbed title, so three server rows cannot pass the count first.
+      await expect(main.getByText("יום פתוח במשק: טעימות גבינות וסיור ברפת")).toBeVisible({ timeout: 2_000 });
       await expect(main.locator('[data-testid="whats-on-row"]')).toHaveCount(3, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
     await section.scrollIntoViewIfNeeded();

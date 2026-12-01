@@ -68,6 +68,7 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
+import { clearSavedCart } from "@/lib/order-cart-saved";
 
 const QUOTE_DELAY_MS = 400;
 
@@ -188,6 +189,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key }),
       );
       drafts.delete(producer.id);
+      clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;

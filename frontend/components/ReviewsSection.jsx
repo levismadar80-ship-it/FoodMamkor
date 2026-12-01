@@ -10,7 +10,7 @@ import {
   CONTACTED_EVENT,
   contactedMethodLocal,
   pingWhatsAppBeacon,
-  trackContactClick,
+  resendContactClick,
 } from "@/lib/contact-tracking";
 import ReviewInviteCard, { takeDraftStars } from "@/components/ReviewInviteCard";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
@@ -377,7 +377,8 @@ export default function ReviewsSection({
       // MEH-2999: re-send the click on the channel that was used.
       const method = contactedMethodLocal(producerId);
       if (method === "whatsapp") pingWhatsAppBeacon(producerId);
-      else if (method) trackContactClick(producerId, method);
+      // MEH-4094: a re-send, not a new contact — server row only.
+      else if (method) resendContactClick(producerId, method);
       rePingedRef.current = true;
     }
     setShowForm(true);

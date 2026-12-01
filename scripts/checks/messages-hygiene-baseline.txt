@@ -251,6 +251,7 @@ duplicate	2	נמסר
 duplicate	2	נמסרה
 duplicate	2	נסי שוב
 duplicate	2	נרות וארומה
+duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	נשמר למועדפים
 duplicate	2	סבונים טבעיים
@@ -261,7 +262,6 @@ duplicate	2	סיבת הדחייה
 duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סננו לפי עיר
-duplicate	2	ספיר שנפ וטופז שנפ
 duplicate	2	ספרו לנו עליו. אנחנו בודקים כל המלצה, פונים לבית העסק ומצרפים אותו רק אחרי שבדקנו את הפרטים.
 duplicate	2	עד {date}
 duplicate	2	עדכון
@@ -596,7 +596,6 @@ unused	producer.detail.header.vacation_return
 unused	rescue.dashboard.leftover_share
 unused	reviews.submit_update
 unused	reviews.summary_based_on
-unused	reviews.write_cta
 unused	search.smart.product_by_prefix
 unused	search.smart.section_products
 unused	share_page.native

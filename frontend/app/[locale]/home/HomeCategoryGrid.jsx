@@ -3,8 +3,8 @@
 
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import { useRevealSkip } from "@/lib/route-memory";
+import { useRef } from "react";
+import { useInView } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label";
 import FadeInSection from "@/components/FadeInSection";
@@ -57,7 +57,10 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
  */
 export function HomeCategoryGrid({ categoryCards }) {
   const t = useTranslations();
-  const skipReveal = useRevealSkip();
+  // MEH-2418: one trigger for the whole rail. MEH-3987: the cards take it as
+  // `shown`; FadeInSection itself skips the reveal on a way back.
+  const railRef = useRef(null);
+  const railInView = useInView(railRef, { once: true, amount: 0.1 });
   return (
     <section className="max-w-7xl mx-auto px-4 section-y" data-testid="home-category-grid">
       <FadeInSection className="mb-10">
@@ -77,14 +80,10 @@ export function HomeCategoryGrid({ categoryCards }) {
           viewport vertically, and the cards stagger from that single trigger
           (variants). Per-card whileInView fired again for each card as it was
           SWIPED in sideways on a phone, so cards slid up late mid-swipe. */}
-      <motion.div
+      <div
         className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-5 lg:grid-cols-10 md:gap-4"
         data-testid="home-category-rail"
-        // MEH-2714: no replay on a back-navigation — `false` also reaches the
-        // staggered children, which inherit `initial` through the variants.
-        initial={skipReveal ? false : "hidden"}
-        whileInView="show"
-        viewport={{ once: true, amount: 0.1 }}
+        ref={railRef}
       >
         {categoryCards.map((card, idx) => {
           // MEH-683: the glyph map is keyed by canonical DB name. Cards carry
@@ -167,12 +166,12 @@ export function HomeCategoryGrid({ categoryCards }) {
             </>
           );
           return (
-            <motion.div
+            <FadeInSection
               key={card.key}
-              variants={{
-                hidden: { opacity: 0, y: 40 },
-                show: { opacity: 1, y: 0, transition: { duration: 0.42, delay: idx * 0.08, ease: EASE_QUART } },
-              }}
+              shown={railInView}
+              duration={0.42}
+              delay={idx * 0.08}
+              ease={EASE_QUART}
               // MEH-2412: fixed-width snap tile on a phone; an equal grid cell
               // from md (MEH-3061: 5×2 tablet, one row of ten from lg).
               className="shrink-0 w-36 snap-start md:w-auto"
@@ -191,10 +190,10 @@ export function HomeCategoryGrid({ categoryCards }) {
                 // same visual, no dead link (MEH-1080).
                 <div className={cardClassName} data-testid="home-category-card">{cardBody}</div>
               )}
-            </motion.div>
+            </FadeInSection>
           );
         })}
-      </motion.div>
+      </div>
     </section>
   );
 }

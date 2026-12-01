@@ -43,6 +43,11 @@ import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { buildOrganizerJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-3348
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 const ROUTE = "/[locale]/organizers/[slug]";
 
 // REUSES: app/[locale]/[slug]/page.js:25 (MEH-1754) — `null` means ONE thing,

@@ -9,6 +9,11 @@ import { buildEventJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-1062: Even
 import { BRAND_NAME } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-476 PR 3b2: server wrapper for the originally-client /events/[id] page.
 // Client Components cannot export generateMetadata; the actual UI lives in
 // EventDetailClient.jsx. MEH-3199: the server fetch now also feeds the body

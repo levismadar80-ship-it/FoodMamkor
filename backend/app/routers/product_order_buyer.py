@@ -47,6 +47,11 @@ from app.services import whatsapp
 from app.services.product_order_create import create_order, token_hash
 from app.services.product_order_quote import quote_order
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
+from app.services.product_order_buyer_scope import (
+    listed_clause,
+    own_orders_clause,
+    visible_after_close,
+)
 from app.services.product_order_menu import takes_orders
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -162,7 +167,8 @@ def quote_order_route(
 def _own_order(db: Session, body: BuyerRefIn, user: User | None) -> ProductOrder:
     """The order this caller may act on: by her token, or — logged in — by id
     among her own. One 404 for everything else, so neither a token nor an id
-    can be probed."""
+    can be probed. A month after the order closed only her own account's
+    order still answers, and only by id (MEH-4122)."""
     order = None
     if body.token is not None:
         order = (
@@ -171,12 +177,18 @@ def _own_order(db: Session, body: BuyerRefIn, user: User | None) -> ProductOrder
             .first()
         )
     elif body.order_id is not None and user is not None:
+        # MEH-4070: also a guest order placed to her verified phone.
         order = (
             db.query(ProductOrder)
-            .filter(ProductOrder.id == body.order_id, ProductOrder.user_id == user.id)
+            .filter(ProductOrder.id == body.order_id, own_orders_clause(user))
             .first()
         )
-    if order is None or buyer_view_expired(order, utc_now()):
+    # MEH-4122: her own account's order still answers by id once the window
+    # passed; a token or a phone-matched guest order does not.
+    if order is None or (
+        buyer_view_expired(order, utc_now())
+        and not visible_after_close(order, user, by_token=body.token is not None)
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
         )
@@ -254,15 +266,14 @@ def list_own_orders(
 
     MEH-3525: an order closed more than BUYER_VIEW_AFTER_CLOSE ago is left out,
     because its page (`_own_order`) answers 404 by then and the row would be a
-    dead link.
+    dead link. MEH-4122: except an order she placed signed in, which stays
+    listed and readable by id for good (`listed_clause`).
     """
     shown_since = utc_now() - BUYER_VIEW_AFTER_CLOSE
     orders = (
+        # MEH-4070: + guest orders on her verified phone
         db.query(ProductOrder)
-        .filter(ProductOrder.user_id == user.id)
-        .filter(
-            ProductOrder.closed_at.is_(None) | (ProductOrder.closed_at >= shown_since)
-        )
+        .filter(listed_clause(user, shown_since))
         .order_by(ProductOrder.created_at.desc())
         .limit(MAX_OWN_ORDERS)
         .all()

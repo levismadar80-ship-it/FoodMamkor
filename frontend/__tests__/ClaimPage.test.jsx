@@ -122,7 +122,7 @@ describe("states from the preview", () => {
     wrap(<ClaimClient />);
     const box = await screen.findByTestId("claim-claimed");
     expect(box).toHaveTextContent(C.claimed.title);
-    expect(screen.getByRole("link", { name: C.claimed.login })).toBeInTheDocument();
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([C.claimed.login, C.claimed.contact]);
   });
 
   it("409 for a signed-in visitor hides the sign-in link", async () => {
@@ -131,6 +131,29 @@ describe("states from the preview", () => {
     wrap(<ClaimClient />);
     await screen.findByTestId("claim-claimed");
     expect(screen.queryByRole("link", { name: C.claimed.login })).not.toBeInTheDocument();
+  });
+
+  // MEH-4103: an owner who reopens her own claim link (1/12, «טעם של בית»)
+  // was told to find the page in the dashboard and offered only «צרו קשר».
+  it.each([
+    ["producer_id", { producer_id: "p-1", is_producer: true }],
+    ["is_producer only", { producer_id: null, is_producer: true }],
+  ])("409 for a signed-in business owner (%s) leads to the dashboard, contact second", async (_l, fields) => {
+    asUser({ ...OWNER, role: "producer", ...fields });
+    api.post.mockRejectedValue(httpError(409, "x"));
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-claimed");
+    const links = screen.getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual([C.has_business.dashboard, C.claimed.contact]);
+    expect(links[0]).toHaveAttribute("href", expect.stringContaining("/producer/dashboard"));
+  });
+
+  it("409 for a signed-in visitor with no business keeps contact as the only way out", async () => {
+    asUser(OWNER);
+    api.post.mockRejectedValue(httpError(409, "x"));
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-claimed");
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([C.claimed.contact]);
   });
 
   it.each([

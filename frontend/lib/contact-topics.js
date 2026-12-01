@@ -11,7 +11,8 @@
  *           here when /contact became the site's one contact form).
  */
 
-export const CONTACT_TOPICS = ["general", "business", "correction", "other"];
+// MEH-4118: "order" is the order page's «יש בעיה בהזמנה» → «כתבו לנו».
+export const CONTACT_TOPICS = ["general", "business", "correction", "order", "other"];
 export const DEFAULT_CONTACT_TOPIC = "general";
 
 /** A whitelisted topic, or the default — silently, for any other value. */

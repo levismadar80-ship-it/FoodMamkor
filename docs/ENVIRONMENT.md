@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-50 Settings fields · 14 direct backend reads · 26 frontend (site) · 25 frontend (tests and tooling).
+50 Settings fields · 14 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling).
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -104,7 +104,7 @@
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `lib/places.js` |
 | `NEXT_PUBLIC_POSTHOG_HOST` | `lib/analytics.js` |
 | `NEXT_PUBLIC_POSTHOG_KEY` | `lib/analytics.js` |
-| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `components/HomeWhatsOn.jsx`, `lib/listing-supply.js`, `lib/rescue.js` +1 |
+| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `lib/listing-supply.js`, `lib/rescue.js`, `lib/use-hub-nav-gate.js` +1 |
 | `NEXT_PUBLIC_SENTRY_DSN` | `instrumentation-client.js`, `next.config.js`, `sentry.edge.config.js` +1 |
 | `NEXT_PUBLIC_SENTRY_ENV` | `instrumentation-client.js` |
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
@@ -125,7 +125,8 @@
 |---|---|
 | `CI` | `playwright.config.ts`, `scripts/static-routes-guard.mjs` |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +1 |
-| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/marketing/join-screenshots.mjs` |
+| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/marketing/join-screenshots.mjs` |
+| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts` |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/_cloudinary-stub.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareApiEdgeIp.test.js` |

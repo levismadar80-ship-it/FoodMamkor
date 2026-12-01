@@ -14,6 +14,7 @@ import {
   HomeFavoritesStrip,
   HomeCTA,
 } from "@/app/[locale]/home/HomeStaticBlocks";
+import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
@@ -65,6 +66,7 @@ export default function HomeClient({
   // the trust band's numbers and the gated chips are in the first HTML.
   initialStats = null,
   initialChipGate = null,
+  initialWhatsOn = null,
 }) {
   const t = useTranslations();
   const {
@@ -337,15 +339,18 @@ export default function HomeClient({
           WHAT'S ON AT THE BUSINESSES (MEH-2859) — one strip over all four
           date-bound types (events, experiences, group buys, surprise baskets),
           in the slot the events-only preview held. Self-hides when none of the
-          four has anything, and asks nothing of any of them until the strip
-          nears the viewport.
+          four has anything. MEH-4110: its rows come with the page; the
+          browser's own read and the pictures wait until the strip nears the
+          viewport.
           ========================= */}
-      <HomeWhatsOn />
+      <HomeWhatsOn initialSeed={initialWhatsOn} />
 
       {/* MEH-912: recently-viewed demoted from between the category grid and the
           producer grid to a "resume browsing" band just above the closing CTA,
           so a re-engagement module no longer interrupts the categories→producers
           browse path. Self-hides when empty (condition unchanged). */}
+      {/* MEH-4092: «איך היה אצל X?» for a contact 2–14 days ago. */}
+      <HomeReviewNudge />
       <HomeRecentlyViewed items={recentlyViewed} />
 
       <HomeCTA />

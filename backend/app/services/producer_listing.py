@@ -52,7 +52,7 @@ from app.services.producer_queries import (
 )
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
-from app.utils.hebrew_search import layout_alternative, token_patterns, tokenize
+from app.utils.hebrew_search import layout_alternative, token_patterns
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = structlog.get_logger(__name__)
@@ -1281,8 +1281,12 @@ def _apply_search_filter(
 
     clean = search_q.strip()
 
-    for token in tokenize(clean):
-        token_filter = _token_search_filter(db, token)
+    # MEH-4095: city / delivery / filler words are read as what they mean
+    # (services/natural_search.py); plain words keep the per-token match.
+    from app.services.natural_search import search_condition
+
+    token_filter = search_condition(db, clean)
+    if token_filter is not None:
         # Both queries, always — a filter on q that misses count_q reopens the
         # Postgres 500 / count-mismatch trap in _build_base_queries' docstring.
         q = q.filter(token_filter)
@@ -1473,6 +1477,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     # MEH-3415 — nothing for the query as typed: re-read it on the other
     # keyboard layout ("sca" -> "דבש") and try once, with every other filter
     # unchanged. Only on a miss, so a real word with results is never rewritten.
+    # MEH-4095: dropping words is NOT done here — this list has no place to
+    # say «showing results for …», and a silent swap would misreport the page.
+    # Only the hero dropdown relaxes (routers/search.py), with its note.
     if total_count == 0 and search_q:
         alternative = layout_alternative(search_q.strip())
         if alternative:

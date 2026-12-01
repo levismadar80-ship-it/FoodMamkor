@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Tooltip, useMap } from "react-leaflet";
+import RemountWhenShown from "@/components/RemountWhenShown";
 import { useTranslations } from "next-intl";
 import { ArrowsOut, X } from "@phosphor-icons/react";
 import "leaflet/dist/leaflet.css";
@@ -332,6 +333,8 @@ function singlePointHandlers({ draggableMarker, onMarkerDragEnd, onExpand }) {
 /** @param {{ box?: { top: number, left: number, width: number, height: number } | null, interactive?: boolean, onExpand?: () => void, mapKey?: string, center: { lat: number | string, lng: number | string }, points?: object[], lat?: number | string, lng?: number | string, name?: string, fallbackLabel?: string, producer?: import("@/types/entities").ProducerSummary, zoom?: number, draggableMarker?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props */
 function MapSurface({ box = null, interactive, onExpand, mapKey, center, points, lat, lng, name, fallbackLabel, producer, zoom, draggableMarker, onMarkerDragEnd }) {
   return (
+    // MEH-3987: a fresh map each time the page it sits on is shown again.
+    <RemountWhenShown>
     <MapContainer
       key={mapKey}
       className="isolate"
@@ -407,6 +410,7 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
       <InteractionMode interactive={interactive} />
       <CanvasClickToExpand onExpand={onExpand} />
     </MapContainer>
+    </RemountWhenShown>
   );
 }
 

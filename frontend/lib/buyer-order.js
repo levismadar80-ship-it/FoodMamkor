@@ -44,6 +44,15 @@ export function buyerRef(orderId, token) {
   return token ? { token } : { order_id: orderId };
 }
 
+/** MEH-4122: whether the browser holds a login to try (lib/api.js reads the same key). */
+export function hasSavedLogin() {
+  try {
+    return Boolean(localStorage.getItem("token"));
+  } catch {
+    return false;
+  }
+}
+
 // A link that carries its token needs no login, so the request goes without
 // the browser's saved one: a stale saved login answers 401 even when the link
 // is good, and the page would read that as a wrong link (`_noAuth`, lib/api.js).
@@ -69,6 +78,18 @@ export async function acceptChange(ref) {
 }
 
 const OPEN = ["pending", "change_proposed", "confirmed", "ready"];
+
+// MEH-4119: the progress bar on the order page — four steps, the way Wolt
+// and Domino's show an order. A change proposal is still the first step (the
+// business has not agreed yet). An order that ended without a hand-over has
+// no bar: its headline says how it ended.
+export const PROGRESS_STEPS = ["sent", "confirmed", "ready", "handed"];
+const PROGRESS_AT = { pending: 0, change_proposed: 0, confirmed: 1, ready: 2, handed: 3 };
+
+/** The step the order is on (0–3), or null when it has no bar. */
+export function progressStep(/** @type {string} */ status) {
+  return Object.hasOwn(PROGRESS_AT, status) ? PROGRESS_AT[/** @type {keyof typeof PROGRESS_AT} */ (status)] : null;
+}
 
 /**
  * What the page says for this order, as message keys under `order_status`.

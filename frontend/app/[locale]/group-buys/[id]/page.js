@@ -10,6 +10,11 @@ import { buildUntranslatedEntityMeta, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { buildGroupBuyJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-2478: Product + Offer JSON-LD
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-476 PR 3b2: per-page hreflang + per-locale title. Was no metadata at all.
 // Fetches group-buy title server-side for D1 title format; gracefully falls
 // back to seo.group_buy.title_fallback if API unreachable.

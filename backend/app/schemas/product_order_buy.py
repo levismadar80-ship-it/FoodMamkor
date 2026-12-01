@@ -258,7 +258,8 @@ class BuyerOrderOut(_OrderOut):
 
 
 class OrderCreatedOut(BuyerOrderOut):
-    # Shown once. The buyer's only way back to a guest order.
+    # Shown once. The buyer's way back to a guest order, besides verifying the
+    # same phone on an account (MEH-4070, services/product_order_buyer_scope.py).
     status_token: str
 
 
@@ -325,6 +326,8 @@ class CustomerMessageOut(BaseModel):
         # MEH-4066: the buyer's «נשלחה» and «closed» emails.
         "received",
         "closed_email",
+        "ready_email",  # MEH-4113
+        "ready",  # MEH-4113
     ]
     channel: Literal["whatsapp", "email"]
     text: str

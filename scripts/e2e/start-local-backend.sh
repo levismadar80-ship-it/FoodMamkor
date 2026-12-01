@@ -53,6 +53,13 @@ export GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-591935721343-jjrco2vpmok72to1fm8rq1
 # swap reaches Google and the route maps the refusal to its Hebrew 401. The real
 # secret never enters CI.
 export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-e2e-placeholder-not-a-real-secret}"
+# MEH-4084: staging runs with on-site ordering on; mirror it, so the order
+# journey (flows/57-order-journey) has routes to call. Two fixed-code test
+# numbers stand in for the WhatsApp code there (MEH-2231; honoured only on a
+# local DB host, and never with ENV=production).
+export PRODUCT_ORDERS_ENABLED="${PRODUCT_ORDERS_ENABLED:-true}"
+export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092}"
+export OTP_TEST_CODE="${OTP_TEST_CODE:-246810}"
 
 PY=.venv/bin/python
 "$PY" -m alembic upgrade head
@@ -62,6 +69,7 @@ PY=.venv/bin/python
 "$PY" scripts/seed_demo_business.py --sync-users
 "$PY" scripts/seed_demo_business.py --golden
 "$PY" scripts/seed_organizer_demo.py
+"$PY" scripts/seed_order_journey_demo.py
 
 LOG="${BACKEND_LOG:-/tmp/backend.log}"
 nohup "$PY" -u -m uvicorn app.main:app --host 127.0.0.1 --port 8080 > "$LOG" 2>&1 &

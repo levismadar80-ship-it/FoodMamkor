@@ -16,6 +16,7 @@
 * `frontend/components/producer/RequestReviewCard.jsx` — בקשת ביקורת מלקוחה. מתחת לכפתור קישור למדריך `frontend/app/[locale]/about/for-businesses/guides/asking-for-reviews/` (29/11/2026).
 * `backend/app/routers/admin_review_link.py` · `frontend/components/admin/ReviewLinkPanel.jsx` — אותו קישור לבקשת ביקורת, נוצר מעמוד העריכה באדמין לעסק מאושר, כדי לשלוח לבעלים מוכן (MEH-4026). הכתובת נבנית ב-`backend/app/services/review_invite.py`, כמו בצד הבעלים.
 * `frontend/components/ReviewCardCanvas.jsx` — כרטיס שיתוף של ביקורת.
+* `frontend/app/[locale]/home/HomeReviewNudge.jsx` · `frontend/lib/contact-history.js` — כרטיס «איך היה אצל X?» בדף הבית, למי שפנתה לבית עסק לפני 2–14 ימים (MEH-4092). נשמר בדפדפן בלבד; «כתבו ביקורת» מוביל לטופס בדף בית העסק, ואחרי «לא עכשיו» או הכפתור לא שואלים שוב על אותו עסק.
 
 **Flags.** אין. בדיקת ה-AI נכשלת פתוח בלי `ANTHROPIC_API_KEY`: ביקורת נשמרת בלי verdict ונבדקת שוב בשמירה הבאה. «הצעת תשובה» בלי מפתח עונה 503 בעברית, ובעלת העסק כותבת בעצמה.
 
@@ -26,6 +27,8 @@
 * `tests/test_meh3221_reviews_public_name.py` · `tests/test_meh3223_report_admin_email.py`
 * `tests/test_meh3480_review_reply_suggest.py` · `frontend/__tests__/ReviewReplySuggest.test.jsx` — «הצעת תשובה»: רק הבעלים, כלום לא נשמר, הבטחות יורדות, מגבלות.
 * `tests/test_meh4026_admin_review_link.py` · `frontend/__tests__/AdminLinkPanels.test.jsx` — קישור הביקורת מהאדמין: רק אדמין, רק עסק מאושר, הטוקן קשור לעסק.
+* `frontend/__tests__/HomeReviewNudge.test.jsx` · `frontend/__tests__/ContactHistoryReviewNudge.test.js` — כרטיס הביקורת בדף הבית: חלון 2–14 ימים, 0/1/רבים, סגירה לתמיד.
+* `frontend/e2e/flows/58-visitor-contact-review-journey.spec.ts` — מסע המבקרת מול ה-backend האמיתי: לחיצה על WhatsApp בדף עסק, וכעבור 3 ימים הכרטיס בבית מוביל לביקורות של אותו עסק ונסגר לתמיד.
 * `tests/test_meh3258_review_conflicts.py` — ניגוד עניינים (בעלים / מתחרה) וכל הטריגרים לחישוב הדירוג מחדש.
 
 **מזהי רישום שזה מכסה.** `reviews_contacted`, `review_request`.

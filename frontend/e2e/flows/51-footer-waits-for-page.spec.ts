@@ -50,4 +50,34 @@ test.describe("MEH-3878 the footer waits for the page", () => {
     await expect.poll(() => mark(false)).not.toBe("none");
     await expect(footer).toBeVisible();
   });
+
+  // MEH-4112 review: a page left while it was still loading stays mounted and
+  // hidden (cacheComponents, React Activity: display: none !important on its
+  // top nodes). Its loader must not hide the footer of the page shown now.
+  // Shown failing: with the plain `body:has([data-route-loader])` selector the
+  // footer reads "none" here.
+  test("a loader inside a hidden kept-alive page does not hide the footer", async ({ page }) => {
+    await page.goto("/about");
+    const footer = page.locator("footer[data-site-footer]");
+    await expect(footer).toBeVisible({ timeout: 15_000 });
+    const display = (hidden: boolean) =>
+      page.evaluate((h) => {
+        let wrap = document.getElementById("meh4112-kept");
+        if (!wrap) {
+          wrap = document.createElement("div");
+          wrap.id = "meh4112-kept";
+          const inner = document.createElement("div");
+          inner.setAttribute("data-route-loader", "");
+          wrap.appendChild(inner);
+          document.body.appendChild(wrap);
+        }
+        if (h) wrap.style.setProperty("display", "none", "important");
+        else wrap.style.removeProperty("display");
+        return getComputedStyle(document.querySelector("footer[data-site-footer]")!).display;
+      }, hidden);
+    // Control: the same loader, shown, does hide it — so a visible footer below is the hidden page's doing.
+    await expect.poll(() => display(false)).toBe("none");
+    await expect.poll(() => display(true)).not.toBe("none");
+    await expect(footer).toBeVisible();
+  });
 });

@@ -37,11 +37,9 @@ The three variant rules (applied per token, in this order)
                              "גבינה" -> "גבינ" matches "גבינת עיזים".
 (d) stem of (b)            — both transforms at once, for "הגבינה" -> "גבינ".
 
-Deliberately NOT here (MEH-1664 over-engineering guard): ים/ות plural
-stripping beyond the ה/ת-final rule, synonym tables, pg_trgm, fuzzy scoring.
-Consequence worth knowing: rule (c) takes "גבינות" to "גבינו", which does
-NOT reach "גבינה" — the plural->singular direction is uncovered by design.
-The singular->plural direction already works through plain substring ILIKE.
+Deliberately NOT here (MEH-1664 over-engineering guard): synonym tables,
+pg_trgm, fuzzy scoring. MEH-4095 added rule (f), number_forms: the plural ->
+singular direction («ביצים» -> «ביצה») that MEH-1664 left uncovered.
 
 (e) final-letter form      — MEH-3415: a token ending in a regular-form letter
                              that has a final form (מ נ צ פ כ) also tries the
@@ -73,7 +71,7 @@ from app.utils.sql import escape_like
 # Hard caps — a hostile 200-char query (the Query(max_length=200) ceiling on
 # both endpoints) must not turn into an unbounded pile of OR branches.
 MAX_TOKENS = 5
-MAX_VARIANTS = 5
+MAX_VARIANTS = 8
 
 # MEH-252 — the מש"ה כל"ב single-letter prefixes (definite article,
 # in/to/from/that/as/and).
@@ -208,10 +206,43 @@ def final_form(word: str) -> str:
     return word
 
 
+def number_forms(word: str) -> list[str]:
+    """Rule (f) — MEH-4095: the other grammatical number, as substrings.
+
+    Lifts MEH-1664's "plural -> singular is uncovered by design": on 1/12/2026
+    «ביצה», «חלה» and «אורגנים» found nothing on the live site while
+    «ביצים», «חלות» and «אורגניים» found businesses.
+
+    * ...ים (>= 5 chars) -> the base («ביצים» -> «ביצ», reaching «ביצה»;
+      «אורגנים» -> «אורגנ», reaching «אורגניים»).
+    * ...ות (>= 5 chars) -> base + ה and base + ת («גבינות» -> «גבינה», «גבינת»).
+    * a 3-letter word ending in ה -> its ...ות plural («חלה» -> «חלות»); 4+
+      letters are already reached by rule (c)'s stem.
+
+    The length floors keep a 3-letter base: «חלות» -> «חל» would match חלב.
+    """
+    forms: list[str] = []
+    if len(word) >= 5 and word.endswith("ים"):
+        forms.append(word[:-2])
+    elif len(word) >= 5 and word.endswith("ות"):
+        forms += [word[:-2] + "ה", word[:-2] + "ת"]
+    elif len(word) == 3 and word.endswith("ה"):
+        forms.append(word[:-1] + "ות")
+    return forms
+
+
 def token_variants(token: str) -> list[str]:
-    """The <= MAX_VARIANTS forms of one token, deduped, order (a)(b)(c)(d)(e)."""
+    """The <= MAX_VARIANTS forms of one token, deduped, order (a)(b)(c)(d)(e)(f)."""
     stripped = strip_hebrew_prefix(token)
-    candidates = (token, stripped, stem(token), stem(stripped), final_form(token))
+    candidates = (
+        token,
+        stripped,
+        stem(token),
+        stem(stripped),
+        final_form(token),
+        *number_forms(token),
+        *(number_forms(stripped) if stripped != token else []),
+    )
     variants: list[str] = []
     for candidate in candidates:
         if candidate and candidate not in variants:
