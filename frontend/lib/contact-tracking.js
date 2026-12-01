@@ -51,12 +51,27 @@
  */
 
 import { recordContact } from "@/lib/contact-history";
+import { trackEvent } from "@/lib/analytics";
 
 export function trackContactClick(producerId, method) {
   if (!producerId) return;
   // MEH-2999: any contact channel opens the first-review gate server-side
   // (reviews.py, MEH-2204), so it unlocks the review form here too.
   markContactedLocal(producerId, method);
+  postContactClick(producerId, method);
+}
+
+/**
+ * MEH-4094: re-send a contact click the visitor already made (ReviewsSection,
+ * when the review form opens, MEH-2999) — the server row only. Not a new
+ * contact: no `contact_clicked` event, no new time in contact-history.
+ */
+export function resendContactClick(producerId, method) {
+  if (!producerId || !method) return;
+  postContactClick(producerId, method);
+}
+
+function postContactClick(producerId, method) {
   // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
   const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
   const headers = { "Content-Type": "application/json" };
@@ -134,7 +149,17 @@ export function markWhatsAppClickedLocal(producerId) {
   } catch {
     // private mode / quota — review-form unlock is best-effort
   }
-  announceContacted(producerId);
+  announceContacted(producerId, "whatsapp");
+}
+
+/**
+ * A real tap on a contact channel: stamp it for the home review card
+ * (MEH-4092) and send `contact_clicked` (MEH-4094, consent-gated in
+ * lib/analytics.js; the channel only, never the business or the user).
+ */
+function noteContact(producerId, channel) {
+  recordContact(producerId);
+  trackEvent("contact_clicked", { channel: channel || "unknown" });
 }
 
 // MEH-4092: every contact (WhatsApp here, other channels in markContactedLocal)
@@ -143,8 +168,8 @@ export function markWhatsAppClickedLocal(producerId) {
 // mailto: tap does not leave the page, so the unlock must not wait for a
 // reload (localStorage `storage` events only reach OTHER tabs).
 export const CONTACTED_EVENT = "mehamakor:contacted";
-function announceContacted(producerId) {
-  recordContact(producerId);
+function announceContacted(producerId, channel) {
+  noteContact(producerId, channel);
   try {
     window.dispatchEvent(new CustomEvent(CONTACTED_EVENT, { detail: { producerId } }));
   } catch {
@@ -168,7 +193,7 @@ function markContactedLocal(producerId, method) {
   } catch {
     // private mode / quota — review-form unlock is best-effort
   }
-  announceContacted(producerId);
+  announceContacted(producerId, method);
 }
 
 /**
@@ -205,6 +230,9 @@ export function trackPrimaryCtaClick(producerId, method) {
 
 export function trackProducerView(producerId, referrer) {
   if (!producerId) return;
+  // MEH-4094: the same one-per-load view, to PostHog (consent-gated). Only the
+  // `?from=` tag and where the visit came from, never a URL or the business.
+  trackEvent("business_page_viewed", { from: referrer || "none", entry: entrySource() });
   // Always fetch(keepalive) rather than sendBeacon, even anonymously — unlike
   // whatsapp-click this endpoint takes a JSON body, and sendBeacon cannot set
   // Content-Type: application/json (it sends text/plain, which FastAPI rejects
@@ -226,6 +254,16 @@ export function trackProducerView(producerId, referrer) {
   }
 }
 
+/** "internal" (another page of this site), "external" (another site) or "none". */
+function entrySource() {
+  try {
+    if (!document.referrer) return "none";
+    return new URL(document.referrer).origin === globalThis.location.origin ? "internal" : "external";
+  } catch {
+    return "none";
+  }
+}
+
 /**
  * MEH-2991: count a tap on a contact channel of ANY entity page that shows a
  * business's / organizer's contact details (the organizer page, a workshop's
@@ -243,6 +281,6 @@ export function trackChannelClick(producerId, channel) {
     pingWhatsAppBeacon(producerId);
     // MEH-4092: a WhatsApp tap here is a contact for the home review card,
     // though it still does not unlock the review form (see above).
-    recordContact(producerId);
+    noteContact(producerId, channel);
   } else trackContactClick(producerId, channel);
 }
