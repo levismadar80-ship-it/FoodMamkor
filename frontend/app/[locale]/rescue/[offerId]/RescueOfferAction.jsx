@@ -15,7 +15,7 @@ import RescueErrorLine from "@/components/rescue/RescueErrorLine";
 import RescueReview from "@/components/rescue/RescueReview";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { bagDay, rescueCancelText, israelTime, shekels, worthAgorot } from "@/lib/rescue";
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { addressLine } from "@/lib/address-line";
 
@@ -48,6 +48,7 @@ const STATE_KEY_TOMORROW = {
  * @param {{ offer: any, reservation: ReturnType<typeof import("@/lib/use-rescue-reservation").default> }} props
  */
 export default function RescueOfferAction({ offer, reservation }) {
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
   const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, businessCancelled, businessCancelledDay, reserve, cancel } = reservation;
@@ -97,7 +98,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const price = shekels(offer.price_agorot);
   const until = israelTime(offer.pickup_end);
   const cancelUntil = rescueCancelText(offer.cancel_until, t, day); // MEH-3702
-  const cutoffPassed = new Date(offer.cancel_until) <= new Date();
+  const cutoffPassed = new Date(offer.cancel_until) <= now;
   const button = (label, testId) => (
     <Button type="button" onClick={() => reserve(offer.id)} disabled={busy} data-testid={testId} variant="primary" size="lg" className="w-full">
       {label}

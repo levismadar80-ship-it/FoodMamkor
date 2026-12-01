@@ -310,6 +310,15 @@ test.describe("site sanity — Hebrew typesetting and layout on every static pag
       expect(s.fontProbes.length, "control: at least one font probe ran").toBeGreaterThan(0);
       expect.soft(await strayFaces(page, s.fontProbes), "Hebrew-bearing text in a non-brand face").toEqual([]);
 
+      // MEH-3987: an element that came in the server HTML is click-through
+      // (`[data-prehydration] { pointer-events: none }`) until React mounts it,
+      // so a hit test at the cookie banner's buttons lands on the footer below.
+      // The heading is in the server HTML, so nothing above waits for React.
+      // That fits what runs 46521674983 and 46545753536 reported («button
+      // «קבלו הכל» under footer», first attempt only); it was not reproduced
+      // locally, so this is the likely cause, not a proven one. Wait until no
+      // such element is left; one that never mounts fails here, by name.
+      await expect(page.locator("[data-prehydration]"), "an element is still waiting for React").toHaveCount(0, { timeout: 15_000 });
       const l = await layout(page, true);
       expect(l.controls, "control: the layout checks measured controls").toBeGreaterThan(3);
       expect.soft(l.offscreen, "control outside the viewport width").toEqual([]);

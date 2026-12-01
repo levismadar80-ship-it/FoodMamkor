@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { stableCatalog } from "./_stable-catalog";
 
 /**
  * MEH-3987 — the page's own content is in the HTML the server sends.
@@ -25,6 +26,17 @@ import { test, expect } from "@playwright/test";
  * A component that needs "now" while rendering takes it from `useNow()` or
  * `useIsraelToday()` (lib/use-israel-today.js), never from the clock.
  */
+// A page's content depends on what the backend holds: `/group-buys` passed
+// against a backend with no open group and failed in CI (run 46545753536),
+// where the seed has one and its card read the clock. So the list also takes
+// one live business, group buy and event from the public feeds, when there is
+// one; which were found is written to the report.
+const LIVE = [
+  { feed: "/api/producers?limit=5", path: (r: { slug?: string; id: string }) => (r.slug ? `/${r.slug}` : `/producer/${r.id}`) },
+  { feed: "/api/group-buys", path: (r: { id: string | number }) => `/group-buys/${r.id}` },
+  { feed: "/api/events/upcoming?limit=1", path: (r: { id: string | number }) => `/events/${r.id}` },
+];
+
 const PAGES = [
   { path: "/", needs: ["<h1", 'data-testid="producer-card"'] },
   { path: "/en", needs: ["<h1", 'data-testid="producer-card"'] },
@@ -47,6 +59,29 @@ test.describe("MEH-3987 page content comes in the server HTML", () => {
       for (const needle of needs) {
         expect(html.includes(needle), `${needle} in the server HTML of ${path}`).toBe(true);
       }
+    });
+  }
+
+  for (const live of LIVE) {
+    test(`first row of ${live.feed}: its page has a heading in the raw HTML`, async ({ request }, testInfo) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
+      test.skip(testInfo.project.name !== "desktop", "raw HTML, no viewport: one project is enough");
+      const feed = await request.get(live.feed);
+      expect(feed.ok(), `control: ${live.feed} must answer`).toBe(true);
+      const body = await feed.json();
+      // Businesses other specs create and delete mid-run are left out (MEH-3845).
+      const rows = stableCatalog<{ id: string }>(Array.isArray(body) ? body : (body?.items ?? []));
+      testInfo.annotations.push({ type: "rows", description: `${live.feed}: ${rows.length}` });
+      // An empty feed is a backend with nothing to show, not a pass: say so in
+      // the report instead of asserting on a page that does not exist.
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the backend's data, which this spec does not own; the count is in the report
+      test.skip(rows.length === 0, `no row in ${live.feed} on this backend`);
+      const path = live.path(rows[0] as never);
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+      const html = await res.text();
+      expect(html, "control: the site footer is in the HTML").toContain("data-site-footer");
+      expect(html.includes("<h1"), `<h1 in the server HTML of ${path}`).toBe(true);
     });
   }
 });
