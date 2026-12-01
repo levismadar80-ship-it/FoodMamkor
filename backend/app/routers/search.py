@@ -28,7 +28,13 @@ from app.services.producer_listing import is_business  # MEH-2459
 from app.models import Category, DeliveryArea, Producer, Product
 from app.rate_limit import limiter
 from app.schemas.schemas import CategoryHit, ProducerHit, ProductHit, SearchOut
-from app.utils.hebrew_search import layout_alternative, token_patterns, tokenize
+from app.services.natural_search import (
+    fallback_queries,
+    filter_condition,
+    parse_query,
+    search_condition,
+)
+from app.utils.hebrew_search import token_patterns, tokenize
 from app.utils.sql import LIKE_ESCAPE
 
 logger = structlog.get_logger(__name__)
@@ -102,8 +108,9 @@ def smart_search(
         # keyboard layout ("sca" -> "דבש") and try once more. Only on a miss,
         # so a real word with results is never rewritten; corrected_query tells
         # the client which word the results are for.
-        alternative = layout_alternative(q_clean)
-        if alternative:
+        # MEH-4095 — then the query with one word less at a time (Algolia's
+        # removeWordsIfNoResults); the same note shows «מציגים תוצאות עבור …».
+        for alternative in fallback_queries(q_clean):
             corrected = _search_once(db, alternative, limit)
             if not _is_empty(corrected):
                 corrected.corrected_query = alternative
@@ -123,19 +130,21 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     # conditions over its own column set. q_clean stays the raw cleaned query
     # so the relevance boosts keep comparing against what the user typed.
     tokens = tokenize(q_clean)
+    # MEH-4095 — the query read as product words + city / delivery / pickup.
+    parsed = parse_query(q_clean)
+    text_tokens = parsed.text_words
 
-    # -------- Producers (approved only, name + description + tagline) --------
-    # MEH-2478: short_description (the card tagline) is searched too, same as
-    # the /producers?q= path (producer_listing._token_search_filter).
+    # -------- Producers (approved only) --------
+    # MEH-4095: the same match as /producers?q= (natural_search →
+    # producer_listing._token_search_filter): name, description, tagline,
+    # city, categories, products and delivery cities. Before, this group only
+    # read name + description + tagline, so «עוגות יום הולדת» showed nothing
+    # here and 2 businesses on the results page.
+    producer_cond = search_condition(db, q_clean)
     producer_rows = (
         db.query(Producer)
         .filter(is_business())  # MEH-2459
-        .filter(
-            *_token_conditions(
-                tokens,
-                [Producer.name, Producer.description, Producer.short_description],
-            )
-        )
+        .filter(*([producer_cond] if producer_cond is not None else []))
         # Exact-name match first, then alphabetically. SQLite doesn't
         # support nullslast everywhere, so we use a simple CASE.
         .order_by((Producer.name != q_clean), Producer.name.asc())
@@ -156,16 +165,44 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     ]
 
     # -------- Products (producer catalog) --------
+    # MEH-4095: the product words match the product; the city / delivery
+    # words filter its business («שמן זית אשדוד» → olive oil from a business
+    # in or delivering to Ashdod). No product words → no product hits.
+    # The ids are read first, in their own query: the condition carries
+    # EXISTS subqueries on Product, which a query FROM Product would
+    # auto-correlate away (SQLAlchemy "returned no FROM clauses").
+    business_cond = filter_condition(db, parsed)
+    business_ids = (
+        [
+            row[0]
+            for row in db.query(Producer.id).filter(is_business(), business_cond).all()
+        ]
+        if business_cond is not None and text_tokens
+        else None
+    )
     product_rows = (
-        db.query(Product)
-        .options(joinedload(Product.producer))
-        .join(Producer, Producer.id == Product.producer_id)
-        .filter(is_business())  # MEH-2459
-        .filter(Product.is_draft.is_(False))  # MEH-2312: drafts are not public
-        .filter(*_token_conditions(tokens, [Product.name, Product.description]))
-        .order_by((Product.name != q_clean), Product.name.asc())
-        .limit(limit)
-        .all()
+        (
+            db.query(Product)
+            .options(joinedload(Product.producer))
+            .join(Producer, Producer.id == Product.producer_id)
+            .filter(is_business())  # MEH-2459
+            .filter(Product.is_draft.is_(False))  # MEH-2312: drafts are not public
+            .filter(
+                *_token_conditions(text_tokens, [Product.name, Product.description])
+            )
+            .filter(
+                *(
+                    [Product.producer_id.in_(business_ids)]
+                    if business_ids is not None
+                    else []
+                )
+            )
+            .order_by((Product.name != q_clean), Product.name.asc())
+            .limit(limit)
+            .all()
+        )
+        if text_tokens
+        else []
     )
     products = [
         ProductHit(
@@ -198,12 +235,15 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     cities_set = {row[0] for row in city_rows if row[0]} | {
         row[0] for row in delivery_city_rows if row[0]
     }
+    # MEH-4095: a city named inside a longer query («שמן זית אשדוד»).
+    if parsed.city:
+        cities_set.add(parsed.city)
     cities = sorted(cities_set)[:limit]
 
     # -------- Categories --------
     category_rows = (
         db.query(Category)
-        .filter(*_token_conditions(tokens, [Category.name]))
+        .filter(*_token_conditions(text_tokens or tokens, [Category.name]))
         .order_by(Category.name.asc())
         .limit(limit)
         .all()
