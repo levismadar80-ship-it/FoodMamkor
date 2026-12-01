@@ -26,6 +26,9 @@ outside `ui/` is an ESLint warning (`design-system/no-html-*`, local plugin
 `eslint-rules/design-system.mjs`, MEH-3829), and so is a field named only by its
 placeholder or read-only / always-disabled. With the jsx-a11y recommended set,
 their totals are gated by `npm run lint:ratchet`: they may only go down.
+`ref=` on a component of this repo whose module never calls `forwardRef` is
+`react-runtime/ref-needs-forward-ref` (`eslint-rules/react-runtime.mjs`, MEH-4133),
+gated the same way at 0: under React 19 the ref replaces the component's own.
 
 | Need | Owner | Guard |
 |---|---|---|

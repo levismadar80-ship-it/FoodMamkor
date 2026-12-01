@@ -2,9 +2,10 @@
  * MEH-4133 — `react-runtime/ref-needs-forward-ref` (eslint-rules/react-runtime.mjs).
  *
  * The rule runs through ESLint's Linter on JSX it must report and JSX it must
- * leave alone. Two cases resolve a real import (`@/components/Footer`, no
- * forwardRef; `@/components/ui/IconButton`, forwardRef), so the module check
- * is exercised against repo files, not only against inline code.
+ * leave alone. Real imports are resolved against the tree (`@/components/Footer`,
+ * no forwardRef; `@/components/ui/IconButton`, forwardRef; the
+ * `@/components/ui` barrel, followed to `Input.jsx`), so the module check is
+ * exercised against repo files, not only against inline code.
  * The incident it guards: MEH-4129, `ref` on FadeInSection (no forwardRef)
  * replaced framer's node under React 19 while vitest on React 18 stayed green.
  */
@@ -41,6 +42,14 @@ describe("ref-needs-forward-ref reports", () => {
     const code = 'import Footer from "@/components/Footer";\nexport default () => <Footer ref={r} />;';
     expect(ids(code)).toEqual(["missing"]);
   });
+  it("ref on memo(Local) where Local is a plain function", () => {
+    const code = "const B = (p) => <div {...p} />;\nconst M = memo(B);\nexport default () => <M ref={r} />;";
+    expect(ids(code)).toEqual(["missing"]);
+  });
+  it("ref on a barrel export whose file has no forwardRef (Card via @/components/ui)", () => {
+    const code = 'import { Card } from "@/components/ui";\nexport default () => <Card ref={r} />;';
+    expect(ids(code)).toEqual(["missing"]);
+  });
 });
 
 describe("ref-needs-forward-ref leaves alone", () => {
@@ -53,6 +62,12 @@ describe("ref-needs-forward-ref leaves alone", () => {
     "a third-party component": 'import { motion } from "framer-motion";\nimport { Map } from "react-leaflet";\nexport default () => <Map ref={r} />;',
     "a component with no ref": 'import Footer from "@/components/Footer";\nexport default () => <Footer />;',
     "a component held in a prop": "export default ({ As }) => <As ref={r} />;",
+    "a barrel export whose file calls forwardRef (Input via @/components/ui)":
+      'import { Input } from "@/components/ui";\nexport default () => <Input ref={r} label="x" />;',
+    "memo(Local) where Local is forwardRef":
+      "const B = forwardRef((p, ref) => <div ref={ref} />);\nconst M = memo(B);\nexport default () => <M ref={r} />;",
+    "a dynamic() import (cannot be read)": 'const D = dynamic(() => import("./x"));\nexport default () => <D ref={r} />;',
+    "a React.lazy() import": 'const L = React.lazy(() => import("./x"));\nexport default () => <L ref={r} />;',
   };
   for (const [name, code] of Object.entries(ok)) it(name, () => expect(ids(code)).toEqual([]));
 });
