@@ -181,7 +181,7 @@ function bypassHeaders(): Record<string, string> {
  * be a loud 429, not a silent wrong answer, and no lock is added for a cost
  * that has not been observed.
  */
-async function ensureFreshFixture(role: string): Promise<boolean> {
+export async function ensureFreshFixture(role: string): Promise<boolean> {
   if (!fixtureExists(role)) return false;
   if (!isStale(tokenFromFixture(role))) return false;
 
