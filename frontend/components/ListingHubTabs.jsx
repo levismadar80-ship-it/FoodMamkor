@@ -64,13 +64,14 @@ export const HUB_TABS = Object.freeze([
  */
 export default function ListingHubTabs({ active, onSelect = null, action = null, serverSupply = null }) {
   const t = useTranslations("events.list");
-  // Each gate owns one endpoint and fails closed, so an unreachable backend
-  // hides the tab rather than offering an empty shelf.
+  // Each gate owns one endpoint, starts from the server's answer (MEH-4060)
+  // and fails closed without one, so an unreachable backend hides the tab
+  // rather than offering an empty shelf.
   const gates = { groupBuys: useHubNavGate("groupBuys"), rescue: useHubNavGate("rescue") };
 
   // `|| tab.value === active` is load-bearing: the page being SHOWN always has
-  // its own tab, whatever its supply says. A gate starts false and only flips
-  // once its fetch lands, supply can legitimately be empty while the route
+  // its own tab, whatever its supply says. A gate with no server answer starts false and
+  // only flips once its fetch lands, supply can legitimately be empty while the route
   // still renders for someone who arrived by link, and any error fails closed
   // — so without this the row would render on /group-buys and /rescue with
   // NOTHING selected and no tab stop at all, which takes the whole tablist out
