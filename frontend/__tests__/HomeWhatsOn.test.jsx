@@ -801,8 +801,40 @@ describe("HomeWhatsOn — rows the server already read are in the first render (
 
   it("a list the server could not read (null) is asked from the browser, and the others still show", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    responses.current = { [EVENTS]: [event(7, "2026-08-22")], [GROUP_BUYS]: [groupBuy(3, "2026-08-25T12:00:00")] };
     render(<HomeWhatsOn initialSeed={{ ...SEED, event: null }} />);
     expect(screen.getByText("רכישה 3")).toBeInTheDocument();
     expect(screen.queryByText("אירוע 1")).toBeNull();
+    await act(async () => observers[0].fire(true));
+    expect(get.mock.calls.map((call) => call[0])).toContain(EVENTS);
+    expect(screen.getByText("אירוע 7")).toBeInTheDocument();
+  });
+
+  it("a refresh that answers with an empty list removes the seeded rows of that type", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    responses.current = { [GROUP_BUYS]: [groupBuy(3, "2026-08-25T12:00:00")] };
+    render(<HomeWhatsOn initialSeed={SEED} />);
+    await act(async () => observers[0].fire(true));
+    expect(screen.queryByText("אירוע 1")).toBeNull();
+    expect(screen.getByText("רכישה 3")).toBeInTheDocument();
+  });
+
+  it("one seeded row, and all three: a heading per row that has something", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    const one = render(<HomeWhatsOn initialSeed={{ event: [event(1, "2026-08-20")], experience: [], groupBuy: [], rescue: [] }} />);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    one.unmount();
+    render(<HomeWhatsOn initialSeed={{ ...SEED, rescue: [basket(4, "2026-08-21", "2026-08-21T15:00:00")] }} />);
+    expect(screen.getAllByRole("heading")).toHaveLength(3);
+  });
+
+  it("the pictures wait for the strip to come near: a plate first, the photo after", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    const withPhoto = { ...event(1, "2026-08-20"), image_url: "https://res.cloudinary.com/demo/image/upload/a.jpg" };
+    responses.current = { [EVENTS]: [withPhoto] };
+    const { container } = render(<HomeWhatsOn initialSeed={{ ...SEED, event: [withPhoto] }} />);
+    expect(container.innerHTML).not.toContain("res.cloudinary.com");
+    await act(async () => observers[0].fire(true));
+    expect(container.innerHTML).toContain("res.cloudinary.com");
   });
 });

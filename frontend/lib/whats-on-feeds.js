@@ -18,15 +18,18 @@ const always = () => true;
 
 /**
  * @type {Readonly<Record<"event" | "experience" | "groupBuy" | "rescue",
- *   { endpoint: string, params?: Record<string, number>, enabled: () => boolean }>>}
+ *   { endpoint: string, params?: Record<string, number>, enabled: () => boolean, sortKey: string }>>}
+ *   `sortKey`: the row field that says when it happens (an ISO date or
+ *   timestamp), which is what the server sorts by before it caps a list.
  */
 export const WHATS_ON_FEEDS = Object.freeze({
   event: {
     endpoint: "/events/upcoming",
     params: { limit: WHATS_ON_MAX_CARDS },
     enabled: always,
+    sortKey: "event_date",
   },
-  experience: { endpoint: "/experiences", enabled: always },
-  groupBuy: { endpoint: "/group-buys", enabled: always },
-  rescue: { endpoint: "/rescue/offers", enabled: rescueOn },
+  experience: { endpoint: "/experiences", enabled: always, sortKey: "event_date" },
+  groupBuy: { endpoint: "/group-buys", enabled: always, sortKey: "deadline" },
+  rescue: { endpoint: "/rescue/offers", enabled: rescueOn, sortKey: "date" },
 });

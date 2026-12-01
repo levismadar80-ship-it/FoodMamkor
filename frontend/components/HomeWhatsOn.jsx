@@ -12,10 +12,13 @@
  *           its own heading and one-line explanation. A row with nothing in it
  *           is not rendered.
  * Touches:  GET /events/upcoming, GET /experiences, GET /group-buys and
- *           GET /rescue/offers — all four public and unauthenticated, all four
- *           asked ONLY once the strip nears the viewport, so the home page's
- *           first paint spends no request on a section below the fold
- *           (MEH-2233).
+ *           GET /rescue/offers — all four public and unauthenticated. From
+ *           the browser all four are asked ONLY once the strip nears the
+ *           viewport, so the first paint spends no request on a section
+ *           below the fold (MEH-2233). MEH-4110: the page hands in the lists
+ *           the server read (lib/whats-on-ssr.js), so the rows are in the
+ *           first HTML and the browser's read is a refresh; the pictures
+ *           still wait for the strip to come near.
  * Does NOT: gate the nav (lib/use-hub-nav-gate.js and the two per-hub hooks own
  *           that), own the /events hub tab row, or render a countdown — a group
  *           buy states its closing date and never "closes in N days".
@@ -72,14 +75,8 @@ export { WHATS_ON_MAX_CARDS };
 
 /** One phone screen of warning, as HomepageMiniMapLazy uses for the map. */
 export const WHATS_ON_PRELOAD_MARGIN = "600px 0px";
-// MEH-2962: cards per row. A phone scrolls sideways through all of them; from
-// lg the row is a 3-up grid and shows the first three.
-
-// REUSES: lib/rescue.js:39 rescueBagsEnabled() — read inline, exactly as
-// lib/use-hub-nav-gate.js:29-32 does and for the same reason: importing
-// lib/rescue.js pulls lib/generated/api.zod.js in with it, and this strip
-// renders on the one page that sits under a Lighthouse budget (MEH-2850).
-// Build-time constant; the string "true" only, as there.
+// MEH-4110: the cards-per-row cap and the pilot flag moved, with the feed
+// paths, to lib/whats-on-feeds.js.
 
 const HHMM_LENGTH = 5;
 const MINUTES_PER_HOUR = 60;
@@ -437,10 +434,10 @@ const TYPE_LABEL_KEY = Object.freeze({
  * because the date tile takes the start-top one (MEH-2844: a seed never sits
  * under or against a control).
  */
-function CardPicture({ entry, children }) {
+function CardPicture({ entry, children, show }) {
   // MEH-3894: a photo that fails to load shows the plate, not an empty box.
   const image = useImageLoads(
-    entry.image ? optimizeCloudinary(entry.image, { aspectRatio: IMAGE_RATIOS.strip, width: 640 }) : null,
+    show && entry.image ? optimizeCloudinary(entry.image, { aspectRatio: IMAGE_RATIOS.strip, width: 640 }) : null,
   );
   return (
     <div className="relative aspect-[16/10] overflow-hidden bg-background-alt" aria-hidden="true">
@@ -516,7 +513,7 @@ function WhatsOnCard({ entry, labels }) {
         href={entry.href}
         className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface-card transition hover:border-primary"
       >
-        <CardPicture entry={entry}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
+        <CardPicture entry={entry} show={labels.pictures}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
         <div className="flex flex-1 flex-col p-3">
           <span className="flex flex-1 flex-col pb-2">
             {label && (
@@ -740,6 +737,10 @@ export default function HomeWhatsOn({ initialSeed = null }) {
 
   const labels = {
     locale,
+    // MEH-4110: the rows can be in the first HTML now; their pictures still
+    // wait for the strip to come near, so they do not compete with the
+    // first paint (MEH-2233). Until then a card shows its plate.
+    pictures: near,
     // The category a visitor knows («סדנה», «שוק») rather than our own split
     // into event / experience; «אחר» and anything unmapped fall back to it.
     category: (entry) => {

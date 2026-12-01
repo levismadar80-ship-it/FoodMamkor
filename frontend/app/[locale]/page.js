@@ -98,7 +98,7 @@ async function fetchFirstPaint() {
     get(`/producers?delivery_day=${encodeURIComponent(DELIVERY_DAYS[5])}&page_size=12`),
     getStats(),
     // MEH-4110: the «מה קורה» strip's lists, so it is in the first HTML.
-    fetchWhatsOnSeed(60),
+    fetchWhatsOnSeed(),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
