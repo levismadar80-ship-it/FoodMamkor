@@ -118,6 +118,9 @@ export function useMapFilters({
   // true while that mount fetch is in flight — gated chips wait for it
   // rather than render and vanish (see map-chips.js).
   snapshotPending = false,
+  // MEH-4109: the server's counts for the count-gated chips; they decide
+  // those chips while the mount fetch is in flight. null = no server answer.
+  pendingCounts = null,
 }) {
   const [cityFilter, setCityText] = useState("");
   // MEH-2049: the city the URL carries — the COMMITTED one, not the field's
@@ -586,8 +589,9 @@ export function useMapFilters({
         chipState,
         snapshotPending,
         now: openNowClock,
+        pendingCounts,
       }),
-    [catalogSnapshot, chipState, snapshotPending, openNowClock],
+    [catalogSnapshot, chipState, snapshotPending, openNowClock, pendingCounts],
   );
 
   return {

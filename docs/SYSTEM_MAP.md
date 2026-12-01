@@ -172,8 +172,11 @@ inventory.
    static, 33 pages that rendered on each request now send a prerendered
    shell and stream the rest, and 48 still render on each request.
    `/map` is prerendered per locale since MEH-3628 and regenerated hourly
-   (its sr-only index reads `/producers`; the pins load in the browser). A
-   failed regeneration keeps the last good page.
+   (its sr-only index reads `/producers`; the pins load in the browser).
+   Since MEH-4109 the same hourly render reads `/producers` a second time,
+   for the counts that decide which filter chips the first frame draws; if
+   that read fails the chips wait for the browser, as before. A failed
+   regeneration keeps the last good page.
 5. **Anthropic credit or rate limit.** Moderation fails open and chat goes
    offline. Nobody is told unless they look at Sentry. Before the account
    runs dry, the site's own daily ceiling usually comes first (MEH-3498,

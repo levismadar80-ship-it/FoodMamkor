@@ -23,7 +23,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
-const h = vi.hoisted(() => ({ loadError: true, sheetSnap: "peek", retry: () => {} }));
+const h = vi.hoisted(() => ({
+  loadError: true,
+  sheetSnap: "peek",
+  retry: () => {},
+  filterArgs: null,
+}));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -117,7 +122,7 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
   const actual = await vi.importActual("@/app/[locale]/map/state/useMapFilters");
   return {
     ...actual,
-    useMapFilters: () => ({
+    useMapFilters: (args) => (h.filterArgs = args) && ({
       activeAttributeCount: 0,
       activeCategoryNames: [],
       activeFilterTags: [],
@@ -159,9 +164,9 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
   };
 });
 
-async function renderMap() {
+async function renderMap(props = {}) {
   const { default: MapPage } = await import("@/app/[locale]/map/MapClient");
-  return render(<MapPage />);
+  return render(<MapPage {...props} />);
 }
 
 const sheet = () => screen.getByTestId("sheet-stub");
@@ -214,5 +219,18 @@ describe("MapClient — the error and «נסו שוב» show once on a phone (fi
     await renderMap();
     expect(desktopList()).toHaveAttribute("data-load-error", "true");
     expect(desktopList()).toHaveAttribute("data-has-retry", "true");
+  });
+});
+
+describe("MapClient — the server's chip counts reach the filter hook (MEH-4109)", () => {
+  it("passes initialChipGate on as pendingCounts", async () => {
+    const gate = { complete: true, counts: { site_orders: 2 } };
+    await renderMap({ initialChipGate: gate });
+    expect(h.filterArgs.pendingCounts).toBe(gate);
+  });
+
+  it("no prop: pendingCounts is null, so the chips wait for the browser's own read", async () => {
+    await renderMap();
+    expect(h.filterArgs.pendingCounts).toBeNull();
   });
 });
