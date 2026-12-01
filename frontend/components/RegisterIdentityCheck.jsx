@@ -17,13 +17,17 @@
  * Related:  components/RegisterNameCheck.jsx (same shape, for the name) ·
  *           app/[locale]/register/producer/steps/DetailsStep.jsx (caller).
  * History:  MEH-3884 (creation) · MEH-3918 (moved from under the phone
- *           field to under «הבא»: its late answer pushed the fields below).
+ *           field to under «הבא»: its late answer pushed the fields below) ·
+ *           MEH-4096 («בקשת גישה»: emails the owner of that same page, through
+ *           POST /producer-access-request; the server finds the page again
+ *           from the phone, so no business id leaves the browser).
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
-import { IdentityCheckResponseSchema } from "@/lib/api-responses";
+import Button from "@/components/ui/Button";
+import { AccessRequestResponseSchema, IdentityCheckResponseSchema } from "@/lib/api-responses";
 import { validateIsraeliPhone } from "@/lib/validators";
 
 const DEBOUNCE_MS = 600;
@@ -67,12 +71,43 @@ function useIdentityMatch(phone, signedIn) {
   return answer.key === key ? answer.match : null;
 }
 
-/** @param {{ phone: string, signedIn?: boolean }} props */
-export default function RegisterIdentityCheck({ phone, signedIn = false }) {
+/**
+ * «בקשת גישה»: idle → sending → sent | failed. Kept WITH the phone it was sent
+ * for, so a new phone (another page) starts from idle again.
+ * @param {string} phone
+ * @param {{ name?: string, email?: string }} requester
+ */
+function useAccessRequest(phone, requester) {
+  const [state, setState] = useState({ phone: "", status: "idle" });
+  const status = state.phone === phone ? state.status : "idle";
+  const send = () => {
+    setState({ phone, status: "sending" });
+    Promise.resolve()
+      .then(() =>
+        api.post("/producer-access-request", {
+          phone: (phone || "").trim() || null,
+          name: (requester.name || "").trim(),
+          email: (requester.email || "").trim(),
+        })
+      )
+      .then((res) => {
+        const parsed = AccessRequestResponseSchema.safeParse(res?.data);
+        setState({ phone, status: parsed.success && parsed.data.sent ? "sent" : "failed" });
+      })
+      .catch(() => setState({ phone, status: "failed" }));
+  };
+  return { status, send };
+}
+
+/** @param {{ phone: string, signedIn?: boolean, requester?: { name?: string, email?: string } }} props */
+export default function RegisterIdentityCheck({ phone, signedIn = false, requester = {} }) {
   // One namespace up: the two link labels reuse existing keys (messages-hygiene).
   const t = useTranslations("auth.register");
   const match = useIdentityMatch(phone, signedIn);
+  const access = useAccessRequest(phone, requester);
   if (!match) return null;
+  // The owner is told who asked: no name or address, no button.
+  const canRequest = !!match.owner_email && !!(requester.name || "").trim() && !!(requester.email || "").trim();
 
   return (
     <div
@@ -93,6 +128,28 @@ export default function RegisterIdentityCheck({ phone, signedIn = false }) {
         )}
       </p>
       <p className="mt-1 text-fg-muted">{t("producer.identity_check.staff_hint")}</p>
+      {canRequest && access.status === "sent" && (
+        <p className="mt-2" role="status" data-testid="register-identity-check-request-sent">
+          {t("producer.identity_check.request_sent")}
+        </p>
+      )}
+      {canRequest && access.status === "failed" && (
+        <p className="mt-2 text-error" role="alert" data-testid="register-identity-check-request-failed">
+          {t("producer.identity_check.request_failed")}
+        </p>
+      )}
+      {canRequest && access.status !== "sent" && (
+        <Button
+          variant="outlined"
+          size="sm"
+          className="mt-2"
+          loading={access.status === "sending"}
+          onClick={access.send}
+          data-testid="register-identity-check-request"
+        >
+          {t("producer.identity_check.request_access")}
+        </Button>
+      )}
       <p className="mt-2 flex flex-wrap gap-x-4">
         {match.owner_email && (
           <Link href="/login" data-testid="register-identity-check-login" className="inline-block py-1 underline focus-ring">

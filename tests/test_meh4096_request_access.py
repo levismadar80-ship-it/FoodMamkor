@@ -1,0 +1,200 @@
+"""MEH-4096 — «בקשת גישה» on the sign-up warning.
+
+MEH-3884 tells someone signing up that this business already has a page, in
+the account o***@…. A staff member (Farmerim, 26/11) had no way to reach that
+owner. The button emails the owner her name and address and where to add her
+to the team. It grants nothing: the owner adds her, and she accepts.
+
+The target is the page the warning named, found again on the server from the
+same phone. The browser never sends a business id, so the button cannot be
+pointed at any other business.
+"""
+
+import pytest
+
+from app.config import settings
+from app.models import AdminSetting
+from app.services import access_request
+from app.services.business_identity import signup_match
+from conftest import auth_header, make_producer, make_user
+
+PHONE = "052-555-1234"
+URL = "/producer-access-request"
+
+
+def _owned(
+    db, *, phone=PHONE, email="order@farmerim.com", name="Farmerim", is_test=False
+):
+    biz = make_producer(db, name=name, status="draft")
+    biz.phone = phone
+    owner = make_user(db, email=email, role="producer")
+    owner.producer_id = biz.id
+    owner.is_producer = True
+    owner.is_test = is_test
+    db.commit()
+    return biz, owner
+
+
+@pytest.fixture
+def outbox(monkeypatch):
+    sent = []
+
+    def fake_send(to, subject, body, **kw):
+        sent.append((to, subject, body, kw.get("test_cause", False)))
+        return "skipped_test" if kw.get("test_cause") else "sent"
+
+    monkeypatch.setattr(access_request, "send_email_result", fake_send)
+    monkeypatch.setattr(settings, "frontend_url", "https://mehamakor.example")
+    return sent
+
+
+def _ask(
+    client, *, phone=PHONE, name="תמר כהן", email="tamar@example.com", headers=None
+):
+    r = client.post(
+        URL, json={"phone": phone, "name": name, "email": email}, headers=headers or {}
+    )
+    assert r.status_code == 200, r.text
+    return r.json()["sent"]
+
+
+def test_owner_gets_one_email_with_name_address_and_team_link(client, db, outbox):
+    _owned(db)
+    assert _ask(client) is True
+    assert len(outbox) == 1
+    to, subject, body, _tc = outbox[0]
+    assert to == "order@farmerim.com"
+    assert subject == "מהמקור - בקשה להצטרף לצוות של Farmerim"
+    assert "תמר כהן" in body and "tamar@example.com" in body
+    assert "https://mehamakor.example/producer/dashboard/tools" in body
+    assert "הבקשה לא נותנת גישה לעמוד." in body
+
+
+def test_the_answer_never_carries_the_owner_address(client, db, outbox):
+    _owned(db)
+    r = client.post(URL, json={"phone": PHONE, "name": "תמר", "email": "t@example.com"})
+    assert "order@farmerim.com" not in r.text
+    assert set(r.json()) == {"sent"}
+
+
+def test_no_matching_business_sends_nothing(client, db, outbox):
+    _owned(db)
+    assert _ask(client, phone="050-777-8888") is False
+    assert outbox == []
+
+
+def test_a_page_with_no_owner_sends_nothing(client, db, outbox):
+    biz = make_producer(db, name="טיוטה", status="draft")
+    biz.phone = PHONE
+    db.commit()
+    assert _ask(client) is False
+    assert outbox == []
+
+
+def test_the_same_person_is_sent_once_a_week(client, db, outbox):
+    _owned(db)
+    assert _ask(client) is True
+    assert _ask(client) is True  # same answer, so the button cannot probe
+    assert _ask(client, email="TAMAR@example.com") is True
+    assert len(outbox) == 1
+
+
+def _direct(db, email):
+    """The service itself: the route's own per-IP limit (3/hour) would stop a
+    loop before the per-business cap is reached."""
+    match = signup_match(db, PHONE, None)
+    return access_request.request_access(db, match, name="פלונית", email=email)
+
+
+def test_a_business_gets_at_most_three_a_day(client, db, outbox):
+    _owned(db)
+    answers = [
+        _direct(db, f"p{i}@example.com")
+        for i in range(access_request.PER_BUSINESS_PER_DAY + 2)
+    ]
+    assert len(outbox) == access_request.PER_BUSINESS_PER_DAY
+    assert answers[-1] is False
+
+
+def test_the_route_stops_one_address_after_three_an_hour(client, db, outbox):
+    _owned(db)
+    for i in range(3):
+        _ask(client, email=f"p{i}@example.com")
+    r = client.post(URL, json={"phone": PHONE, "name": "x", "email": "p9@example.com"})
+    assert r.status_code == 429
+
+
+def test_the_day_count_resets_on_the_next_israel_day(client, db, outbox, monkeypatch):
+    from datetime import date
+
+    _owned(db)
+    monkeypatch.setattr(access_request, "israel_today", lambda: date(2026, 12, 1))
+    for i in range(access_request.PER_BUSINESS_PER_DAY):
+        _direct(db, f"p{i}@example.com")
+    assert _direct(db, "late@example.com") is False
+    monkeypatch.setattr(access_request, "israel_today", lambda: date(2026, 12, 2))
+    assert _direct(db, "next@example.com") is True
+    assert len(outbox) == access_request.PER_BUSINESS_PER_DAY + 1
+
+
+def test_a_failed_send_is_not_counted(client, db, outbox, monkeypatch):
+    _owned(db)
+    monkeypatch.setattr(access_request, "send_email_result", lambda *a, **k: "failed")
+    assert _ask(client) is False
+    monkeypatch.setattr(
+        access_request,
+        "send_email_result",
+        lambda to, s, b, **k: outbox.append((to, s, b, False)) or "sent",
+    )
+    assert _ask(client) is True
+    assert len(outbox) == 1
+
+
+def test_a_corrupt_saved_row_is_read_as_empty(client, db, outbox):
+    biz, _ = _owned(db)
+    db.add(AdminSetting(key=f"{access_request.KEY_PREFIX}{biz.id}", value="not json"))
+    db.commit()
+    assert _ask(client) is True
+
+
+def test_the_owner_asking_for_her_own_page_sends_nothing(client, db, outbox):
+    _owned(db)
+    assert _ask(client, email="Order@Farmerim.com") is True
+    assert outbox == []
+
+
+def test_a_name_cannot_add_a_line_to_the_email(client, db, outbox):
+    _owned(db)
+    _ask(client, name="תמר\nמזויפת")
+    body = outbox[0][2]
+    assert "תמר מזויפת" in body and "\nמזויפת" not in body
+
+
+def test_a_signed_in_users_verified_email_replaces_the_typed_one(client, db, outbox):
+    _owned(db)
+    me = make_user(db, email="tamar.verified@example.com")
+    me.email_verified = True
+    db.commit()
+    _ask(client, email="someone-else@example.com", headers=auth_header(me))
+    assert "tamar.verified@example.com" in outbox[0][2]
+    assert "someone-else@example.com" not in outbox[0][2]
+
+
+def test_a_test_owner_is_never_really_emailed(client, db, outbox):
+    _owned(db, is_test=True)
+    assert _ask(client) is True
+    assert outbox[0][3] is True  # test_cause → the send layer skips it
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"phone": PHONE, "name": "תמר", "email": "not-an-email"},
+        {"phone": PHONE, "name": "", "email": "t@example.com"},
+        {"phone": PHONE, "name": "א" * 81, "email": "t@example.com"},
+    ],
+)
+def test_a_bad_body_is_refused(client, db, outbox, body):
+    _owned(db)
+    assert client.post(URL, json=body).status_code == 422
+    assert outbox == []

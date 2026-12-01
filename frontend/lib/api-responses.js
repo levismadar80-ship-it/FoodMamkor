@@ -67,6 +67,7 @@ import {
   PreviewClaimProducerClaimPreviewPostResponse,
   ProducerNameCheckProducerNameCheckGetResponse,
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
+  ProducerAccessRequestProducerAccessRequestPostResponse,
   RandomProducerProducersRandomGetResponse,
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
   GoogleCodeAuthGoogleCodePostResponse,
@@ -213,6 +214,8 @@ export const OrderBusinessSchema = GetProducerProducersProducerIdGetResponse;
 export const NameCheckResponseSchema = ProducerNameCheckProducerNameCheckGetResponse;
 // MEH-3884: «this business already has a page», under the phone field.
 export const IdentityCheckResponseSchema = ProducerIdentityCheckProducerIdentityCheckPostResponse;
+// MEH-4096: «בקשת גישה» answers only whether the request went out.
+export const AccessRequestResponseSchema = ProducerAccessRequestProducerAccessRequestPostResponse;
 
 // --- sign-in --------------------------------------------------------------
 // MEH-3690: our own Google button reads the ID token the code was swapped for.

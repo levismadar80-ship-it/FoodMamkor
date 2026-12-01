@@ -6016,6 +6016,14 @@ export const ConfirmPageFreshnessPageFreshnessConfirmPostResponse = /*#__PURE__*
 
 
 /**
+ * @summary Producer Access Request
+ */
+export const ProducerAccessRequestProducerAccessRequestPostResponse = /*#__PURE__*/ zod.object({
+  "sent": /*#__PURE__*/ zod.boolean()
+}).check(/*#__PURE__*/ zod.describe('True also for a repeat inside the week, so the answer cannot be used\nto learn who has already asked. Never carries the owner\'s address.'))
+
+
+/**
  * @summary Claim Producer
  */
 export const ClaimProducerProducerClaimPostResponse = /*#__PURE__*/ zod.object({
