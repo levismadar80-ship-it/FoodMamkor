@@ -135,6 +135,9 @@ describe("guest orders on «ההזמנות שלי»", () => {
     expect(save).toBeEnabled();
     fireEvent.click(save);
     await waitFor(() => expect(auth.updateProfile).toHaveBeenCalledWith({ phone: "050-123-4567" }));
+    // The account now has a phone: the field gives way to the code card.
+    expect(await screen.findByTestId("user-phone-verify-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("my-orders-guest-phone")).toBeNull();
   });
 
   it("no phone: a failed save says so and keeps the number typed", async () => {

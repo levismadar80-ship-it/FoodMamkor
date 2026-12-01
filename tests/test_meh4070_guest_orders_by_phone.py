@@ -5,7 +5,9 @@ Purpose:  A guest order (user_id NULL) placed to the phone an account has
           the order page by id, its cancel, and the menu gate. Cells: verified ×
           (her guest order · another account's order on the same phone · a
           guest order on another phone), and unverified / no phone / the phone
-          changed after it was verified.
+          changed after it was verified; a guest order placed AFTER her
+          verification (the number may have changed hands) is not hers;
+          account deletion releases what she was shown.
 Related:  backend/app/services/product_order_buyer_scope.py
 History:  MEH-4070 (creation)
 """
@@ -16,7 +18,9 @@ import pytest
 
 from app.models.product_orders import ProductOrder
 from app.routers import product_orders as orders_module
-from app.services.product_order_buyer_scope import own_orders_clause, verified_order_phone
+from app.services.product_order_buyer_scope import verified_order_phone
+from app.services.product_order_phone import canonical_phone
+from app.services.product_order_privacy import DELETED_BUYER_NAME, release_buyer_orders
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user, verify_phone
 
@@ -29,9 +33,12 @@ def orders_on(monkeypatch):
     monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
 
 
-def _order(db, producer, *, user=None, phone=STORED, status="pending"):
+def _order(db, producer, *, user=None, phone=STORED, status="pending", placed_ago=timedelta(hours=1), **over):
+    """placed_ago: how long before NOW the order was placed. _buyer verifies at
+    NOW, so the default is an order placed before she verified."""
     now = utc_now()
     order = ProductOrder(
+        created_at=now - placed_ago,
         producer_id=producer.id,
         user_id=user.id if user is not None else None,
         customer_name="דנה לוי",
@@ -41,6 +48,7 @@ def _order(db, producer, *, user=None, phone=STORED, status="pending"):
         slot_end=now + timedelta(days=2, hours=1),
         estimated_total_agorot=5600,
         status=status,
+        **over,
     )
     db.add(order)
     db.commit()
@@ -152,10 +160,75 @@ def test_another_account_cannot_open_it_by_id(client, db, orders_on):
     assert r.status_code == 404
 
 
-def test_scope_helper_without_verification_is_user_id_only(db):
+def test_the_stored_form_is_what_order_creation_stores(db):
+    """The seed above hard-codes STORED; this ties it to the creation path, so
+    a drift between the two canonical forms goes red here."""
+    assert canonical_phone("050-123-4567") == STORED
     me = _buyer(db, "helper4070@example.com", verified=False)
     assert verified_order_phone(me) is None
-    assert str(own_orders_clause(me)) == str(ProductOrder.user_id == me.id)
     verify_phone(me)
     db.commit()
     assert verified_order_phone(me) == STORED
+
+
+def test_a_guest_order_placed_after_she_verified_is_not_hers(client, db, orders_on):
+    """A stamp never expires: the number may have passed to someone else since.
+    Account A verified it long ago; the new holder orders as a guest today."""
+    shop = make_producer(db, name="מאפייה 4070 ז")
+    stale = _buyer(db, "stale4070@example.com")
+    before = _order(db, shop, placed_ago=timedelta(hours=1))
+    after = _order(db, shop, placed_ago=timedelta(seconds=-5))  # placed after the stamp
+    listed = _listed(client, stale)
+    assert str(before.id) in listed
+    assert str(after.id) not in listed
+    r = client.post("/product-orders/status", json={"order_id": str(after.id)}, headers=auth_header(stale))
+    assert r.status_code == 404
+    r = client.post("/product-orders/status/cancel", json={"order_id": str(after.id)}, headers=auth_header(stale))
+    assert r.status_code == 404
+
+
+def test_strangers_cannot_cancel_and_an_unverified_same_phone_cannot_open(client, db, orders_on):
+    shop = make_producer(db, name="מאפייה 4070 ח")
+    guest = _order(db, shop)
+    stranger = _buyer(db, "stranger4070b@example.com", phone="052-987-6543")
+    same_unverified = _buyer(db, "same4070@example.com", verified=False)
+    r = client.post("/product-orders/status/cancel", json={"order_id": str(guest.id)}, headers=auth_header(stranger))
+    assert r.status_code == 404
+    r = client.post("/product-orders/status", json={"order_id": str(guest.id)}, headers=auth_header(same_unverified))
+    assert r.status_code == 404
+    db.refresh(guest)
+    assert guest.status == "pending"
+
+
+def test_accept_change_on_her_guest_order(client, db, orders_on):
+    shop = make_producer(db, name="מאפייה 4070 ט")
+    me = _buyer(db, "accept4070@example.com")
+    guest = _order(db, shop, status="change_proposed", proposed_total_agorot=5000, proposal_note="אין חלה, יש לחמניות")
+    r = client.post("/product-orders/status/accept-change", json={"order_id": str(guest.id)}, headers=auth_header(me))
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "confirmed"
+
+
+def test_a_guest_order_closed_over_30_days_ago_is_not_listed(client, db, orders_on):
+    shop = make_producer(db, name="מאפייה 4070 י")
+    me = _buyer(db, "closed4070@example.com")
+    old = _order(db, shop, status="handed", placed_ago=timedelta(days=40), closed_at=utc_now() - timedelta(days=31))
+    recent = _order(db, shop, status="handed", placed_ago=timedelta(days=10), closed_at=utc_now() - timedelta(days=9))
+    listed = _listed(client, me)
+    assert str(old.id) not in listed
+    assert str(recent.id) in listed
+
+
+def test_deleting_the_account_releases_the_guest_orders_she_was_shown(db, orders_on):
+    shop = make_producer(db, name="מאפייה 4070 יא")
+    me = _buyer(db, "delete4070@example.com")
+    hers = _order(db, shop)
+    later = _order(db, shop, placed_ago=timedelta(seconds=-5))  # not shown to her: left alone
+    other_phone = _order(db, shop, phone=OTHER_STORED)
+    assert release_buyer_orders(db, me.id) == 1
+    db.commit()
+    for order in (hers, later, other_phone):
+        db.refresh(order)
+    assert (hers.status, hers.customer_name, hers.customer_phone) == ("cancelled", DELETED_BUYER_NAME, "")
+    assert (later.status, later.customer_phone) == ("pending", STORED)
+    assert other_phone.customer_phone == OTHER_STORED
