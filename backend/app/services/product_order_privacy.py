@@ -49,13 +49,10 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
     them. Returns how many orders were touched."""
     user = db.get(User, user_id)
     # MEH-4070: the same orders «ההזמנות שלי» showed her, guest ones included.
-    scope = own_orders_clause(user) if user is not None else ProductOrder.user_id == user_id
-    orders = (
-        db.query(ProductOrder)
-        .filter(scope)
-        .with_for_update()
-        .all()
+    scope = (
+        own_orders_clause(user) if user is not None else ProductOrder.user_id == user_id
     )
+    orders = db.query(ProductOrder).filter(scope).with_for_update().all()
     # MEH-4038: who she was to each business, read before her phone is blanked.
     known = {(o.producer_id, o.customer_phone) for o in orders if o.customer_phone}
     for order in orders:

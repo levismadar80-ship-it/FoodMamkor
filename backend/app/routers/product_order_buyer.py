@@ -260,8 +260,9 @@ def list_own_orders(
     """
     shown_since = utc_now() - BUYER_VIEW_AFTER_CLOSE
     orders = (
+        # MEH-4070: + guest orders on her verified phone
         db.query(ProductOrder)
-        .filter(own_orders_clause(user))  # MEH-4070: + guest orders on her verified phone
+        .filter(own_orders_clause(user))
         .filter(
             ProductOrder.closed_at.is_(None) | (ProductOrder.closed_at >= shown_since)
         )
