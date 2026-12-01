@@ -148,10 +148,14 @@ function expectNoLoaderWhereNever(list: List, painted: number) {
  *  for the first finished prefetch was waiting for the tree only: a click made
  *  then had no page loading.js yet and showed the site-wide loader (CI run
  *  46083059311, shard 4: 15–22 blank frames, not reproduced locally). */
-type RscLog = { pending: Map<string, number>; tree: Set<string>; body: Set<string>; waitMs: Map<string, number> };
+type RscLog = { pending: Map<string, number>; tree: Set<string>; body: Set<string>; shared: Set<string>; waitMs: Map<string, number> };
+
+/** `/events/<id>` → `/events`: the folder a dynamic detail route lives in,
+ *  without the locale the fetch URL may carry. */
+const folderOf = (p: string) => p.slice(0, p.lastIndexOf("/")).replace(/^\/(he|en)(?=\/|$)/, "");
 
 function recordPrefetches(page: Page): RscLog {
-  const log: RscLog = { pending: new Map(), tree: new Set(), body: new Set(), waitMs: new Map() };
+  const log: RscLog = { pending: new Map(), tree: new Set(), body: new Set(), shared: new Set(), waitMs: new Map() };
   const path = (url: string) => new URL(url).pathname;
   const isRsc = (h: Record<string, string>) => h["rsc"] === "1";
   const bump = (p: string, by: number) => log.pending.set(p, (log.pending.get(p) ?? 0) + by);
@@ -167,8 +171,16 @@ function recordPrefetches(page: Page): RscLog {
     // Time to first byte, for the throttle control (`expectThrottled`).
     const ttfb = req.timing().responseStart;
     if (ttfb > (log.waitMs.get(p) ?? -1)) log.waitMs.set(p, ttfb);
-    if (h["next-router-segment-prefetch"] === "/_tree") log.tree.add(p);
-    else log.body.add(p);
+    const segment = h["next-router-segment-prefetch"];
+    if (segment === "/_tree") log.tree.add(p);
+    else {
+      log.body.add(p);
+      // MEH-3987: under cacheComponents the page segment of a dynamic route
+      // is asked for by its pattern (`/$d$locale/events/$d$id/__PAGE__`), and
+      // Next keeps the answer for every sibling whose shell does not depend
+      // on the param (segment-cache/cache.js, the Fallback vary path).
+      if (/\/\$d\$[^/]+\/__PAGE__$/.test(segment ?? "")) log.shared.add(folderOf(p));
+    }
   };
   page.on("requestfinished", (req) => settle(req, true));
   page.on("requestfailed", (req) => settle(req, false));
@@ -188,7 +200,13 @@ async function waitForPrefetch(page: Page, log: RscLog, list: List, href: string
   await expect
     .poll(
       () => {
-        const body = [...log.body].some(match);
+        // The card's own page segment, or the one a sibling card of the same
+        // dynamic route already brought once this card's tree is read: Next
+        // then asks for nothing more (measured 01/12 on /events with 10
+        // cards: the two cards on screen at load fetched the page segment,
+        // the last card fetched its tree only, and the old wait ran out).
+        const viaSibling = [...log.tree].some(match) && log.shared.has(folderOf(want));
+        const body = [...log.body].some(match) || viaSibling;
         const inFlight = [...log.pending].some(([p, n]) => match(p) && n > 0);
         const ready = body && !inFlight;
         const stable = ready && readyBefore;
