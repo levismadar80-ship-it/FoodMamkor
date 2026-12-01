@@ -54,4 +54,7 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "/about/for-businesses/guides/customer-messages", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/product-photography", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/asking-for-reviews", priority: 0.4, changeFrequency: "monthly" },
+  { path: "/about/for-businesses/guides/product-pricing", priority: 0.4, changeFrequency: "monthly" },
+  { path: "/about/for-businesses/guides/getting-found", priority: 0.4, changeFrequency: "monthly" },
+  { path: "/about/for-businesses/guides/seasonal-calendar", priority: 0.4, changeFrequency: "monthly" },
 ]);

@@ -11841,7 +11841,8 @@ export const ChangePasswordUsersMePasswordPatchResponse = /*#__PURE__*/ zod.void
  *
  * MEH-3525: an order closed more than BUYER_VIEW_AFTER_CLOSE ago is left out,
  * because its page (`_own_order`) answers 404 by then and the row would be a
- * dead link.
+ * dead link. MEH-4122: except an order she placed signed in, which stays
+ * listed and readable by id for good (`listed_clause`).
  * @summary List Own Orders
  */
 export const ListOwnOrdersUsersMeProductOrdersGetResponse = /*#__PURE__*/ zod.object({

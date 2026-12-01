@@ -38,7 +38,7 @@ import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
-import { acceptChange, buyerRef, cancelOrder, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
+import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
 import { dayLabel, estimateKind, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -50,6 +50,7 @@ import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  //
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
+import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -225,6 +226,12 @@ export function OrderStatusView({ order, onChange, refOf }) {
           <SellerDetails name={order.producer_name} number={order.seller_id_number} testId="order-seller" />
         </div>
       )}
+      {/* MEH-4118: the business first, then us — closed until she asks. */}
+      <OrderProblemHelp
+        producerId={order.producer_id}
+        customerName={order.customer_name}
+        day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
+      />
       {state.error && !state.asking && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {view.cancel === "cancel" && !view.proposal && (
         <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
@@ -266,6 +273,16 @@ export default function OrderStatusClient({ orderId }) {
     ref.current = body;
     let live = true;
     readStatus(body)
+      .catch(async (/** @type {any} */ err) => {
+        // MEH-4122: a link older than the token's month is dead, but an order
+        // of her own account still opens by id. Only with a saved login: a
+        // guest's id read would 401 and end a session she never had.
+        if (!body.token || err?.response?.status !== 404 || !hasSavedLogin()) throw err;
+        const byId = buyerRef(orderId, null);
+        const read = await readStatus(byId);
+        ref.current = byId;
+        return read;
+      })
       .then((read) => live && setOrder(read))
       .catch((/** @type {any} */ err) => {
         if (!live) return;
