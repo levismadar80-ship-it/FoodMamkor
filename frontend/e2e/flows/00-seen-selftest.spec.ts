@@ -62,6 +62,32 @@ test.describe("expectSeen self-test (MEH-4131)", () => {
     expect(await seenState(page.locator("#t"))).toMatch(/^\(a\) in-viewport:/);
   });
 
+  test("(a) a missing element fails as not attached, inside the poll timeout", async ({ page }) => {
+    await load(page, `<p id="t">טקסט</p>`);
+    expect(await seenState(page.locator("#nope"))).toBe("(a) in-viewport: element not attached");
+    const t0 = Date.now();
+    await expect(expectSeen(page.locator("#nope"), "missing block", 1_500)).rejects.toThrow(/not attached/);
+    expect(Date.now() - t0).toBeLessThan(10_000);
+  });
+
+  test("a block on screen under a fixed bottom bar is scrolled clear and seen", async ({ page }) => {
+    const H = page.viewportSize()!.height;
+    await load(
+      page,
+      `<div style="height:${H - 60}px"></div><p id="t" style="height:40px;margin:0">טקסט</p>
+       <div style="height:2000px"></div>
+       <nav id="bar" style="position:fixed;bottom:0;inset-inline:0;height:72px;background:#fff"></nav>`,
+    );
+    // Without the re-scroll this block reads (c) under <nav#bar>.
+    await expectSeen(page.locator("#t"), "block under a fixed bar");
+  });
+
+  test("a tall block half below the fold is seen", async ({ page }) => {
+    const H = page.viewportSize()!.height;
+    await load(page, `<div style="height:${Math.round(H / 2)}px"></div><p id="t" style="height:${H}px;margin:0">טקסט</p>`);
+    await expectSeen(page.locator("#t"), "tall block");
+  });
+
   test("a block below the fold is scrolled to and seen", async ({ page }) => {
     await load(page, `<div style="height:3000px"></div><p id="t">טקסט</p>`);
     await expectSeen(page.locator("#t"), "below-the-fold block");

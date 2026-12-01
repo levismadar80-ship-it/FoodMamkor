@@ -17,7 +17,7 @@ test.describe("Homepage", () => {
     await expect(visibleHeroSearch).toHaveCount(1, { timeout: 15_000 });
     // MEH-4131: present is not seen (MEH-4129). The heading, the search and the
     // first business card must be in view, opaque and on top.
-    await expectSeen(page.locator("h1, h2").first(), "home heading");
+    await expectSeen(page.locator("h1, h2").filter({ visible: true }).first(), "home heading");
     await expectSeen(visibleHeroSearch, "hero search");
     await expectSeen(page.getByTestId("producer-card").first(), "first business card", 20_000);
   });

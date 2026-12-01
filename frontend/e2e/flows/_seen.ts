@@ -25,38 +25,76 @@ import { expect, type Locator } from "@playwright/test";
  *       of the box is the element or inside it.
  * Polled with expect.poll (no fixed wait, MEH-2972): a reveal that runs passes
  * as soon as it finishes; one that never runs fails at the poll timeout.
+ * A missing element fails as (a) "not attached". When (c) finds a fixed or
+ * sticky bar over an element that is already on screen (BottomNav, the cookie
+ * banner, the sticky contact bar), it scrolls the element to the centre once
+ * and samples again, as a visitor would scroll.
+ *
+ * Opacity < 0.99 on any ancestor fails, a deliberate 0.6 "disabled" look too:
+ * don't use expectSeen on a dimmed state.
+ *
+ * Accepted blind spots (false greens it cannot catch):
+ *   - text colour equal to the background, color: transparent;
+ *   - clip-path, clip, overflow:hidden or height:0 on an ancestor (the
+ *     element's own box is read, not its clipped box);
+ *   - filter: opacity(0), mix-blend-mode, content-visibility;
+ *   - a pointer-events:none overlay (elementFromPoint looks through it);
+ *   - a cover over part of the element that leaves the centre clear;
+ *   - the element's own children being invisible while it is fine.
+ * False reds: a target with pointer-events:none, or display:contents (0×0
+ * box), or one inside a shadow root or iframe. None of the call sites is one.
  */
 
 export type SeenResult = "ok" | `(${"a" | "b" | "c"}) ${string}`;
 
 export async function seenState(target: Locator): Promise<SeenResult> {
-  await target.scrollIntoViewIfNeeded().catch(() => {});
+  if ((await target.count()) === 0) return "(a) in-viewport: element not attached";
+  await target.scrollIntoViewIfNeeded({ timeout: 1_000 }).catch(() => {});
   return target.evaluate((el): SeenResult => {
+    const name = (n: Element) => n.tagName.toLowerCase() + (n.id ? `#${n.id}` : "");
+    const pinned = (n: Element | null) => {
+      for (; n; n = n.parentElement) {
+        const p = getComputedStyle(n).position;
+        if (p === "fixed" || p === "sticky") return true;
+      }
+      return false;
+    };
+    const sample = (): SeenResult => {
+      const r = el.getBoundingClientRect();
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const left = Math.max(r.left, 0);
+      const right = Math.min(r.right, W);
+      const top = Math.max(r.top, 0);
+      const bottom = Math.min(r.bottom, H);
+      if (r.width <= 0 || r.height <= 0 || right <= left || bottom <= top) {
+        return `(a) in-viewport: box ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)} in a ${W}×${H} viewport`;
+      }
+      for (let n: Element | null = el; n; n = n.parentElement) {
+        const s = getComputedStyle(n);
+        const tag = name(n);
+        if (Number(s.opacity) < 0.99) return `(b) opaque: <${tag}> has opacity ${s.opacity}`;
+        if (s.visibility !== "visible") return `(b) opaque: <${tag}> has visibility ${s.visibility}`;
+      }
+      const x = (left + right) / 2;
+      const y = (top + bottom) / 2;
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || !(hit === el || el.contains(hit))) {
+        return `(c) on-top: <${hit ? name(hit) : "nothing"}> is at the centre (${Math.round(x)},${Math.round(y)})`;
+      }
+      return "ok";
+    };
+    const first = sample();
+    if (!first.startsWith("(c)") || pinned(el)) return first;
     const r = el.getBoundingClientRect();
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const left = Math.max(r.left, 0);
-    const right = Math.min(r.right, W);
-    const top = Math.max(r.top, 0);
-    const bottom = Math.min(r.bottom, H);
-    if (r.width <= 0 || r.height <= 0 || right <= left || bottom <= top) {
-      return `(a) in-viewport: box ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)} in a ${W}×${H} viewport`;
-    }
-    for (let n: Element | null = el; n; n = n.parentElement) {
-      const s = getComputedStyle(n);
-      const tag = n.tagName.toLowerCase() + (n.id ? `#${n.id}` : "");
-      if (Number(s.opacity) < 0.99) return `(b) opaque: <${tag}> has opacity ${s.opacity}`;
-      if (s.visibility !== "visible") return `(b) opaque: <${tag}> has visibility ${s.visibility}`;
-    }
-    const x = (left + right) / 2;
-    const y = (top + bottom) / 2;
-    const hit = document.elementFromPoint(x, y);
-    if (!hit || !(hit === el || el.contains(hit))) {
-      const what = hit ? hit.tagName.toLowerCase() + (hit.id ? `#${hit.id}` : "") : "nothing";
-      return `(c) on-top: <${what}> is at the centre (${Math.round(x)},${Math.round(y)})`;
-    }
-    return "ok";
-  });
+    const hit = document.elementFromPoint(
+      (Math.max(r.left, 0) + Math.min(r.right, window.innerWidth)) / 2,
+      (Math.max(r.top, 0) + Math.min(r.bottom, window.innerHeight)) / 2,
+    );
+    if (!pinned(hit)) return first;
+    el.scrollIntoView({ block: "center" });
+    return sample();
+  }, undefined, { timeout: 1_000 });
 }
 
 export async function expectSeen(target: Locator, label = "element", timeout?: number): Promise<void> {
