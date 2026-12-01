@@ -36,7 +36,8 @@ from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
 
 # A token never expires on its own, so the page behind it stops answering a
-# while after the order closed: it holds a name and a city.
+# while after the order closed: it holds a name and a city. Except by id for
+# the order's own account (MEH-4122, product_order_buyer_scope.visible_after_close).
 BUYER_VIEW_AFTER_CLOSE = timedelta(days=30)
 
 _VISIBLE_PHONE_DIGITS = 2

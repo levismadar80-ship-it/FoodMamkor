@@ -242,6 +242,26 @@ describe("the page around it", () => {
     expect(notFound).toHaveBeenCalled();
   });
 
+  // MEH-4122: the token's month is over, but her own account's order still
+  // opens by id; a guest (no saved login) gets the 404 without a second read.
+  it("an old link, signed in: a 404 on the token is retried once by id, with the login", async () => {
+    localStorage.setItem("token", "saved");
+    api.post.mockRejectedValueOnce({ response: { status: 404 } }).mockResolvedValueOnce({ data: order() });
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(api.post).toHaveBeenNthCalledWith(2, "/product-orders/status", { order_id: ID }, undefined);
+    expect(notFound).not.toHaveBeenCalled();
+    expect(screen.getByTestId("order-headline")).toBeTruthy();
+    localStorage.removeItem("token");
+  });
+
+  it("an old link, no saved login: the 404 stands and nothing is asked by id", async () => {
+    api.post.mockReset();
+    api.post.mockRejectedValue({ response: { status: 404 } });
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(notFound).toHaveBeenCalled();
+  });
+
   it.each([429, 500])("a %s is a failure to try again, not a 404", async (status) => {
     api.post.mockRejectedValue({ response: { status } });
     await act(async () => mount(`#t=${TOKEN}`));
