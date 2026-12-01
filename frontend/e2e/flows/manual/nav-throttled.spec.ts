@@ -154,6 +154,11 @@ type RscLog = { pending: Map<string, number>; tree: Set<string>; body: Set<strin
  *  without the locale the fetch URL may carry. */
 const folderOf = (p: string) => p.slice(0, p.lastIndexOf("/")).replace(/^\/(he|en)(?=\/|$)/, "");
 
+/** The page segment of a dynamic detail route, as Next names it in the
+ *  prefetch header: a param after the locale, last before `__PAGE__`. The
+ *  home page's own segment (`/$d$locale/__PAGE__`) is not one. */
+const SHARED_PAGE_SEGMENT = /^\/\$d\$[^/]+\/(?:.*\/)?\$d\$[^/]+\/__PAGE__$/;
+
 function recordPrefetches(page: Page): RscLog {
   const log: RscLog = { pending: new Map(), tree: new Set(), body: new Set(), shared: new Set(), waitMs: new Map() };
   const path = (url: string) => new URL(url).pathname;
@@ -179,12 +184,11 @@ function recordPrefetches(page: Page): RscLog {
       // is asked for by its pattern (`/$d$locale/events/$d$id/__PAGE__`), and
       // Next keeps the answer for every sibling whose shell does not depend
       // on the param (segment-cache/cache.js, the Fallback vary path).
-      // The home page's own segment (`/$d$locale/__PAGE__`) has the same
-      // shape and is not a detail route: only a param after the locale counts.
-      if (/^\/\$d\$[^/]+\/(?:.*\/)?\$d\$[^/]+\/__PAGE__$/.test(segment ?? "")) log.shared.add(folderOf(p));
+      if (SHARED_PAGE_SEGMENT.test(segment ?? "")) log.shared.add(folderOf(p));
     }
   };
-  page.on("requestfinished", (req) => settle(req, true));
+  // An error answer (404, 500) finishes too, and is not a prefetched page.
+  page.on("requestfinished", async (req) => settle(req, (await req.response().catch(() => null))?.ok() ?? false));
   page.on("requestfailed", (req) => settle(req, false));
   return log;
 }
@@ -212,7 +216,12 @@ async function waitForPrefetch(page: Page, log: RscLog, list: List, href: string
         const viaSibling = [...log.tree].some(match) && log.shared.has(folderOf(want));
         const own = [...log.body].some(match);
         const inFlight = [...log.pending].some(([p, n]) => match(p) && n > 0);
-        const ready = (own || viaSibling) && !inFlight;
+        // Resting on a sibling also needs every RSC request on the page to
+        // be done: the header names the pattern whether or not Next shares
+        // the answer, so this card's own request may still be queued behind
+        // the others.
+        const quiet = [...log.pending.values()].every((n) => n <= 0);
+        const ready = (own || (viaSibling && quiet)) && !inFlight;
         readyPolls = ready ? readyPolls + 1 : 0;
         // Two polls in a row with the card's own segment. Four when it rests
         // on a sibling's: a card that does fetch its own starts that request
@@ -256,6 +265,17 @@ async function scrollToMiddle(el: import("@playwright/test").Locator) {
 async function offsetFrom(page: Page, before: number): Promise<number> {
   return Math.abs((await page.evaluate(() => scrollY)) - before);
 }
+
+test("the shared-segment pattern takes detail routes and not the home page (MEH-4102)", () => {
+  const takes = (segment: string) => SHARED_PAGE_SEGMENT.test(segment);
+  expect(takes("/$d$locale/$d$slug/__PAGE__"), "a business page at the root").toBe(true);
+  expect(takes("/$d$locale/events/$d$id/__PAGE__"), "an event").toBe(true);
+  expect(takes("/$d$locale/__PAGE__"), "the home page's own segment").toBe(false);
+  expect(takes("/$d$locale/producers/__PAGE__"), "a static list").toBe(false);
+  expect(takes("/_tree"), "the route tree").toBe(false);
+  expect(folderOf("/he/events/12"), "the folder drops the locale").toBe("/events");
+  expect(folderOf("/galil-farm"), "a root slug has no folder").toBe("");
+});
 
 test.describe("navigation on a slow phone (MEH-3810)", () => {
   // MEH-3809: the load guard is off here. This spec counts frames on a CPU
