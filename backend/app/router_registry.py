@@ -49,6 +49,7 @@ from app.routers import (
     producer_me_review,
     producer_me_weekly_summary,
     producer_name_check,
+    producer_access_request,
     producer_identity_check,
     producer_name_requests,
     producer_owner_invite,
@@ -229,6 +230,7 @@ def _include_signup_checks(app: FastAPI) -> None:
     function because register_routers sits at ruff's 50-statement cap."""
     app.include_router(producer_name_check.router)  # MEH-3086
     app.include_router(producer_identity_check.router)  # MEH-3884
+    app.include_router(producer_access_request.router)  # MEH-4096
 
 
 def register_routers(app: FastAPI) -> None:

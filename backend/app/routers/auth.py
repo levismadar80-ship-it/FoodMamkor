@@ -50,6 +50,7 @@ from app.services import admin_passkey as admin_passkey_service  # MEH-3305
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
 from app.schemas.producer_staff import StaffOfOut  # MEH-3526
 from app.services.order_access import staff_of  # MEH-3526
+from app.services.signup_race import commit_new_signup  # MEH-4104
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
     verify_email_session,
@@ -334,7 +335,11 @@ async def register(
             email_verify_expires=verify_expires,
         )
         db.add(user)
-        db.commit()
+        # MEH-4104: a parallel signup with this email may have committed
+        # since the lookup above; answer it with the same ack, not a 500.
+        if not commit_new_signup(db, data.email):
+            set_signup_marker(response, None)
+            return RegisterAck(detail=_REGISTER_ACK_DETAIL)
         db.refresh(user)
         # MEH-2952: a test account's own auth mail is dropped and logged.
         background_tasks.add_task(
