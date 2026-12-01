@@ -2914,6 +2914,7 @@ export const AdminListBusinessEventsAdminProducersProducerIdEventsGetResponse = 
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseOwnerKindDefault = `producer`;
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegisteredCountDefault = 0;
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegistrationMethodDefault = `site_form`;
+export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRepeatCountDefault = 1;
 
 export const AdminCreateBusinessEventAdminProducersProducerIdEventsPostResponse = /*#__PURE__*/ zod.object({
   "category": /*#__PURE__*/ zod.string(),
@@ -2940,9 +2941,10 @@ export const AdminCreateBusinessEventAdminProducersProducerIdEventsPostResponse 
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegisteredCountDefault),
   "registration_method": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegistrationMethodDefault),
   "registration_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "repeat_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRepeatCountDefault),
   "spots_left": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "title": /*#__PURE__*/ zod.string()
-})
+}).check(/*#__PURE__*/ zod.describe('POST /events: the first (or only) event, plus how many were created —\nmore than one with repeat_weekly_until (MEH-4082).'))
 
 
 /**
@@ -4981,6 +4983,7 @@ export const ListEventsEventsGetResponse = /*#__PURE__*/ zod.array(ListEventsEve
 export const createEventEventsPostResponseOwnerKindDefault = `producer`;
 export const createEventEventsPostResponseRegisteredCountDefault = 0;
 export const createEventEventsPostResponseRegistrationMethodDefault = `site_form`;
+export const createEventEventsPostResponseRepeatCountDefault = 1;
 
 export const CreateEventEventsPostResponse = /*#__PURE__*/ zod.object({
   "category": /*#__PURE__*/ zod.string(),
@@ -5007,9 +5010,10 @@ export const CreateEventEventsPostResponse = /*#__PURE__*/ zod.object({
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), createEventEventsPostResponseRegisteredCountDefault),
   "registration_method": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), createEventEventsPostResponseRegistrationMethodDefault),
   "registration_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "repeat_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), createEventEventsPostResponseRepeatCountDefault),
   "spots_left": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "title": /*#__PURE__*/ zod.string()
-})
+}).check(/*#__PURE__*/ zod.describe('POST /events: the first (or only) event, plus how many were created —\nmore than one with repeat_weekly_until (MEH-4082).'))
 
 
 /**
@@ -8453,6 +8457,7 @@ export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8542,6 +8547,7 @@ export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#_
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8590,6 +8596,7 @@ export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8638,6 +8645,7 @@ export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8686,6 +8694,7 @@ export const HandOrderOverProducersMeProductOrdersOrderIdHandedPostResponse = /*
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8748,6 +8757,7 @@ export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8798,6 +8808,7 @@ export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutRespons
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8848,6 +8859,7 @@ export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#_
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8896,6 +8908,7 @@ export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostR
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8944,6 +8957,7 @@ export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__P
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -8994,6 +9008,7 @@ export const StopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostRespons
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -10510,6 +10525,7 @@ export const SendOrderProductOrdersPostResponse = /*#__PURE__*/ zod.object({
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -10583,6 +10599,7 @@ export const ReadOrderStatusProductOrdersStatusPostResponse = /*#__PURE__*/ zod.
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -10630,6 +10647,7 @@ export const AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse = /
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -10677,6 +10695,7 @@ export const CancelOwnOrderProductOrdersStatusCancelPostResponse = /*#__PURE__*/
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -10725,6 +10744,7 @@ export const StopOwnRepeatProductOrdersStatusRepeatStopPostResponse = /*#__PURE_
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
@@ -11817,6 +11837,7 @@ export const ListOwnOrdersUsersMeProductOrdersGetResponse = /*#__PURE__*/ zod.ob
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
   "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_is_estimate": /*#__PURE__*/ zod.boolean(),
   "price_unit": /*#__PURE__*/ zod.string(),
   "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),

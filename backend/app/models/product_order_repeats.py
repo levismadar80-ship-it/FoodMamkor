@@ -64,7 +64,7 @@ class ProductOrderRepeat(OrderBuyerColumns, Base):
     delivery_city = Column(String(100), nullable=True)
     delivery_address = Column(Text, nullable=True)
     note = Column(Text, nullable=True)
-    # [{"product_id", "variant_id" | null, "qty"}], as the order route takes them.
+    # [{"product_id", "variant_id" | null, "qty", "note"? (MEH-4073)}], as the order route takes them.
     items = Column(JSONB, nullable=False)
     last_slot_start = Column(DateTime, nullable=False)
     skipped_in_row = Column(

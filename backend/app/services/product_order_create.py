@@ -268,6 +268,7 @@ def order_lines(
                 price_unit=product.price_unit,
                 qty=line.qty,
                 contains_alcohol=bool(product.contains_alcohol),
+                note=line.note,  # MEH-4073
             )
         )
     return lines

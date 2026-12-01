@@ -508,6 +508,7 @@ events (
   registration_url text,             -- external signup link
   registration_method varchar(20) NOT NULL DEFAULT 'site_form',
                                      -- MEH-2763 «איך נרשמים?»: site_form|whatsapp|phone|external_url (CHECK)
+                                     -- MEH-4080: + none («בלי הרשמה», events only; revision c4e7a2f9b1d6)
   is_active bool,
   created_at
 )
@@ -921,7 +922,8 @@ product_order_items    (id uuid PK, order_id uuid FK→product_orders CASCADE,
                         price_unit unit|kg|100g|bottle|box|pack, qty int (1..99),
                         contains_alcohol bool,                        -- MEH-3218
                         variant_id uuid FK→product_variants SET NULL nullable,
-                        variant_name varchar(40) nullable)            -- MEH-3617: copied at order time
+                        variant_name varchar(40) nullable,            -- MEH-3617: copied at order time
+                        note varchar(140) nullable)                   -- MEH-4073: the buyer's note on this dish
 product_variants       (id uuid PK, product_id uuid FK→products CASCADE,
                         name varchar(40), price_agorot int nullable (NULL = the product's price; CHECK 0..),
                         in_stock bool default true, position int default 0,
@@ -1024,6 +1026,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > **MEH-3976 (27/11/2026):** the buyer view (`POST /product-orders/status` and its two siblings) gains `business_note`: for a `declined` or `cancelled` order, the note on the event that made that move when the actor was the business or an admin acting for it (the decline reason, the cancel note); null for a buyer or system close, a blank note and any other status. Read by `/order/[id]` under the headline.
 
 > **MEH-3620 (21/11/2026):** the buyer view (`POST /product-orders/status` and its two siblings) gains `review_url`: null unless the order is `handed` and the business is `approved`, then the same verified-review URL as `GET /producers/me/review-link` (one builder, `services/review_invite.py`). Read by `/order/[id]` for «כתבו ביקורת».
+
+> **MEH-4073 (01/12/2026) — a note on one dish:** new nullable column `product_order_items.note` VARCHAR(140) (migration `b6d1e4f8a2c7`, expand-only, no new table). `POST /product-orders` takes an optional `note` on each line (`OrderLineIn`, max 140 → 422, trimmed, blank → null); the buyer view and the business view return it on each line (`OrderLineOut.note`). A weekly repeat keeps each line's note in its `items` JSON. Deleting the buyer's account clears it (`release_buyer_orders`). The order emails and WhatsApp messages name no line, so they are unchanged. Test: `tests/test_meh4073_line_note.py`.
 
 > **MEH-3764 (23/11/2026):** every order line in the buyer view and the business view (`OrderLineOut`, `app/schemas/product_order_buy.py`) gains `product_id` and `variant_id` (UUID, nullable). They are the stored columns of `product_order_items`, so a product or variant deleted since reads null and the line keeps its copied name. No new column, no migration. Read by `/order/[id]` for «להזמין שוב», which puts the lines back in the cart on the business page (`frontend/lib/order-again.js`).
 
@@ -1937,7 +1941,14 @@ DELETE /events/{event_id}          auth    — owner or admin (stranger → 404)
 ```
 
 **MEH-2763 — «איך נרשמים?».** `EventCreate/Update.registration_method`
-(`site_form` default | `whatsapp` | `phone` | `external_url`). Prerequisites →
+(`site_form` default | `whatsapp` | `phone` | `external_url` | `none` — events only,
+MEH-4080: «בלי הרשמה», no prerequisite, no on-site sign-ups; experiences keep the
+first four). **MEH-4082:** `EventCreate.repeat_weekly_until` (date, create only) makes
+one event per week from `event_date` to it, inclusive, in one commit: 422
+`repeat_until_not_after_start` / `repeat_too_long` (> 26 weeks), 409 when the weeks
+would pass the 30 upcoming events (none created). Followers get one new-event alert.
+`POST /events` and the admin create answer `EventCreatedOut` (= `EventOut` +
+`repeat_count`). Prerequisites →
 422 `{code, message}`: whatsapp needs an Israeli **mobile** on the business
 (`registration_whatsapp_needs_mobile`), phone needs a phone
 (`registration_phone_needs_phone`), external_url needs `registration_url`

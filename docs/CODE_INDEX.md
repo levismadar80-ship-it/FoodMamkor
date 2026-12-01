@@ -755,6 +755,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `EntityCover.jsx` | The masthead of an entity detail page — the entity's photo, else a coloured band carrying its category icon (never an empty frame), and an actions corner (the … |
 | `EventEntryRow.jsx` | EventEntryRow — the date-rail row for one event or experience (MEH-134 "The Almanac"). … |
 | `EventForm.jsx` | Shared create/edit form for producer events. Owns the form state, image upload, and submit (POST /events on create, PUT /events/{id} on edit). … |
+| `EventRepeatField.jsx` | «האירוע חוזר כל שבוע» on a NEW event (MEH-4082): a checkbox, and when ticked, the last date. … |
 | `ExperienceForm.jsx` | Shared create/edit form for community experiences. Owns form state, the debounced live-moderation check, and submit (POST /experiences on create, PUT … |
 | `ExperienceSessionsField.jsx` | MEH-3447 (stage 4 of MEH-3264) — the dates of a recurring workshop, inside the «החוויה חוזרת» block of the owner's form (placement option א of the MEH-3264 … |
 | `ExperienceWhenField.jsx` | «מתי זה קורה?» on the experience form: one date, several dates, or «בתיאום מראש» (no date; interested visitors leave details). |
