@@ -36671,6 +36671,23 @@
           },
           {
             "in": "query",
+            "name": "order_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Date"
+            }
+          },
+          {
+            "in": "query",
             "name": "city",
             "required": false,
             "schema": {

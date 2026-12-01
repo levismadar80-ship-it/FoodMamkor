@@ -4164,7 +4164,8 @@
       "no_match_filters": "No businesses match this filter",
       "search_hint": "Try another word, or pick a category:",
       "filters_hint": "Try removing one of the filters",
-      "clear_all_show_all": "Clear all and show everything"
+      "clear_all_show_all": "Clear all and show everything",
+      "no_open_on_date": "No businesses take orders for this date. Try another date"
     },
     "catalog_empty": {
       "title": "The list is on the way",
@@ -4184,6 +4185,13 @@
     },
     "index_meta": {
       "description": "Browse all local food businesses, growers, and farms on Mehamakor."
+    },
+    "order_date": {
+      "title": "When?",
+      "tomorrow": "Tomorrow",
+      "other": "Another date",
+      "pick": "Pick a date",
+      "clear": "Clear the date"
     }
   },
   "reviews": {
