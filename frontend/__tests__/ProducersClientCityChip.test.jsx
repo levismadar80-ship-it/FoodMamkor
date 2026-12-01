@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1503: the "בעיר שלי" chip on /producers must consume the saved user city
@@ -147,6 +148,9 @@ vi.mock("@/lib/producer-filters", () => ({
 vi.mock("@/lib/use-user-city", () => ({
   useUserCity: () => ({ city: savedCity, setCity: setCityMock, clearCity: vi.fn() }),
 }));
+// MEH-4074: «למתי?» reads the Israel day; fixed so «היום» / «מחר» are known.
+vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-01" }));
+vi.mock("@/lib/israel-date", () => ({ israelToday: () => "2026-12-01" }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
@@ -196,5 +200,90 @@ describe("ProducersClient 'בעיר שלי' chip (MEH-1503)", () => {
 
     expect(window.location.search).not.toContain("city=");
     expect(screen.queryByTestId("location-modal")).toBeNull();
+  });
+});
+
+// MEH-4074: «למתי?» — a date rides ?order_date= to the URL and the API, and the
+// weekday chip gives way to it. Cells: no date / «היום» / «מחר» / «תאריך אחר»
+// (field) / a date from a shared link / cleared / a link with a past date.
+describe("ProducersClient «למתי?» (MEH-4074)", () => {
+  const pick = (name) =>
+    fireEvent.click(within(screen.getByTestId("order-date")).getByText(name === "today" ? "opening_hours.today" : `producers.order_date.${name}`));
+  const sentDates = () => api.get.mock.calls.map(([, c]) => c?.params?.order_date);
+  beforeEach(() => api.get.mockClear());
+
+  it("no date: three choices, the weekday chip, nothing sent", () => {
+    render(<ProducersClient {...PROPS} />);
+    expect(within(screen.getByTestId("order-date")).getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByTestId("delivery-day-row")).toBeInTheDocument();
+    expect(screen.queryByTestId("order-date-field")).toBeNull();
+    expect(sentDates().filter(Boolean)).toEqual([]);
+  });
+
+  it("«היום» and «מחר» send that date, put it in the URL and hide the weekday chip", () => {
+    render(<ProducersClient {...PROPS} />);
+    pick("today");
+    expect(sentDates()).toContain("2026-12-01");
+    pick("tomorrow");
+    expect(sentDates()).toContain("2026-12-02");
+    expect(new URLSearchParams(window.location.search).get("order_date")).toBe("2026-12-02");
+    expect(screen.queryByTestId("delivery-day-row")).toBeNull();
+  });
+
+  it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", () => {
+    render(<ProducersClient {...PROPS} />);
+    pick("other");
+    const field = screen.getByTestId("order-date-field");
+    // At 390 the row scrolls sideways: her tap moves focus (and the view) to the field.
+    expect(document.activeElement).toBe(field);
+    expect(field).toHaveAttribute("min", "2026-12-01");
+    expect(field).toHaveAttribute("max", "2027-01-29");
+    fireEvent.change(field, { target: { value: "2026-12-24" } });
+    expect(sentDates()).toContain("2026-12-24");
+  });
+
+  it("a shared link's date is read, fetched on load, and the clear brings the weekday chip back", () => {
+    params = { order_date: "2026-12-24" };
+    render(<ProducersClient {...PROPS} />);
+    expect(screen.getByTestId("order-date-field")).toHaveValue("2026-12-24");
+    expect(sentDates()).toContain("2026-12-24");
+    fireEvent.click(screen.getByTestId("order-date-clear"));
+    expect(window.location.search).not.toContain("order_date");
+    expect(screen.getByTestId("delivery-day-row")).toBeInTheDocument();
+  });
+
+  it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", () => {
+    render(<ProducersClient {...PROPS} />);
+    pick("today");
+    pick("other");
+    const field = screen.getByTestId("order-date-field");
+    expect(field).toHaveValue("2026-12-01");
+    fireEvent.change(field, { target: { value: "2027-03-01" } });
+    expect(sentDates()).not.toContain("2027-03-01");
+    expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
+  });
+
+  it("Back to a link without a date closes an open, empty «תאריך אחר»", () => {
+    window.history.pushState({}, "", "/producers");
+    render(<ProducersClient {...PROPS} />);
+    pick("other");
+    expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
+    act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(screen.queryByTestId("order-date-field")).toBeNull();
+  });
+
+  it("a link with a city, days and a date sends the date and not the hidden days", () => {
+    params = { city: "חיפה", delivery_days: "ראשון", order_date: "2026-12-24" };
+    render(<ProducersClient {...PROPS} />);
+    const calls = api.get.mock.calls.map(([, c]) => c?.params || {});
+    expect(calls.some((p) => p.order_date === "2026-12-24")).toBe(true);
+    expect(calls.some((p) => p.delivery_days)).toBe(false);
+  });
+
+  it("a link with a past date shows no date and sends none", () => {
+    params = { order_date: "2026-11-01" };
+    render(<ProducersClient {...PROPS} />);
+    expect(screen.queryByTestId("order-date-field")).toBeNull();
+    expect(sentDates().filter(Boolean)).toEqual([]);
   });
 });

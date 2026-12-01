@@ -75,8 +75,9 @@ const QUOTE_DELAY_MS = 400;
 // her name, phone and address. Kept here, per business, for this page visit
 // only: memory, never storage, because it is personal data. The code, the
 // slot and the age box are not kept: each belongs to one attempt.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "city", "address", "name", "phone", "note"]);
-/** @type {Map<string, Record<string, string>>} */
+// MEH-4073: the dish notes are kept with the order note.
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "city", "address", "name", "phone", "note", "lineNotes"]);
+/** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
 /** Tests only: start every case from an empty sheet. */
@@ -121,6 +122,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       phone: me?.phone_verified ? (me.phone ?? "") : "",
       code: "",
       note: "",
+      lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
       age: false,
       repeat: false,
     };
@@ -216,7 +218,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      <OrderSheetLines picks={picks} byId={byId} onChange={onChange} />
+      <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
         {limiting ? (

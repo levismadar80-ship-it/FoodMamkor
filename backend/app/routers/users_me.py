@@ -51,6 +51,10 @@ from app.schemas.schemas import (
     UserPhoneOtpConfirmIn,
 )
 from app.services import user_phone_verify
+from app.services.business_identity import (  # MEH-4077
+    alert_after_edit,
+    snapshot_before_edit,
+)
 from app.utils.phone import canonical_il_msisdn
 from app.services.auth_emails import (
     send_email_changed_notice,
@@ -206,6 +210,14 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     if data.city is not None:
         user.city = data.city.strip() or None  # type: ignore[assignment]
 
+    # MEH-4077: a business's identity includes its accounts' phone and email,
+    # so an owner changing either can make it match another business.
+    identity_before = snapshot_before_edit(
+        db,
+        user.producer_id,  # type: ignore[arg-type]
+        "phone" in sent or data.email is not None,
+    )
+
     if "phone" in sent:
         _set_phone(db, user, data.phone)
 
@@ -225,6 +237,13 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
             raise
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
     db.refresh(user)
+    alert_after_edit(
+        db,
+        background_tasks,
+        user.producer_id,  # type: ignore[arg-type]
+        identity_before,
+        bool(user.is_test),
+    )
 
     if email_changed:
         _queue_email_change_mails(background_tasks, user, old_email)

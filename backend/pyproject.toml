@@ -17,14 +17,14 @@ dependencies = [
     "pydantic[email]==2.14.4",
     "pydantic-settings==2.16.3",
     "cloudinary==1.47.0",
-    "google-auth==2.62.2",
+    "google-auth==2.63.1",
     "PyJWT[crypto]==2.15.1",
     "requests==2.34.2",
-    "httpx==0.28.1",
-    "anthropic==2.11.0",
+    "httpx==0.29.0",
+    "anthropic==2.14.0",
     "slowapi==0.1.10",
     "pywebpush==2.5.0",
-    "resend==2.55.0",
+    "resend==2.56.2",
     "structlog==26.1.0",
     "asgi-correlation-id==5.0.1",
     "sentry-sdk[fastapi]==2.75.0",
@@ -170,6 +170,7 @@ files = [
     "app/services/product_order_buyer_scope.py",  # MEH-4070
     "app/models/product_restock.py",  # MEH-4000 follow-up
     "app/services/product_restock.py",
+    "app/services/order_date_filter.py",  # MEH-4074
     "app/routers/product_restock.py",
     "app/schemas/product_restock.py",
     "app/services/own_page_link.py",  # MEH-3999
@@ -412,6 +413,7 @@ files = [
     "app/services/business_name_key.py",  # MEH-3865
     "app/services/draft_twins.py",  # MEH-3865
     "app/services/business_identity.py",  # MEH-3884
+    "app/services/identity_nightly_scan.py",  # MEH-4089
     "app/services/draft_merge_emails.py",  # MEH-3865
     "app/routers/admin_draft_merge.py",  # MEH-3865
     "app/services/draft_merge_policy.py",  # MEH-3865

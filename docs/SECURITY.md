@@ -552,7 +552,7 @@ registration / owner-invite / account-delete route) exactly as before.
 
 Supply-chain CVE gate — pip-audit (backend) + npm audit (frontend) run
 per-PR and weekly via cron. Dependabot opens weekly PRs to `staging` for
-`pip`, `npm`, and `github-actions`.
+`uv` (backend; `pip` until MEH-4078), `npm`, and `github-actions`.
 
 **CI workflow:** `.github/workflows/dependency-audit.yml`
 - Triggers: `pull_request` (paths-filtered to dep manifests), `schedule`
@@ -573,7 +573,15 @@ per-PR and weekly via cron. Dependabot opens weekly PRs to `staging` for
 **Dependabot:** `.github/dependabot.yml`
 - 3 ecosystems × weekly Mon 06:00 Asia/Jerusalem.
 - All PRs target `staging` (never `main` per CLAUDE.md branch strategy).
-- `open-pull-requests-limit: 5` per ecosystem.
+- `open-pull-requests-limit: 3` per ecosystem (MEH-1044).
+- `cooldown` 7 days on every ecosystem, 14 for majors on npm and uv
+  (github-actions takes no semver keys) (MEH-4078): a release
+  must be a week old before a version PR is opened. Security updates are
+  not delayed.
+- The backend ecosystem is `uv`, so Dependabot regenerates `uv.lock` itself
+  (MEH-4078; under `pip` every PR failed `uv lock --check`).
+- Known-breaking versions are held with an `ignore` entry and a reason
+  (sqlalchemy 2.1 → psycopg v3; eslint/react/tailwind majors).
 - Labels: `dependencies` + `meh-330` (+ `ci` for actions).
 
 **Baseline at MEH-330 ship (2026-04-26) → MEH-336 flip (2026-05-01):**
