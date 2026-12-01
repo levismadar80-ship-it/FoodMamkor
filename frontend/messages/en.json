@@ -4325,7 +4325,8 @@
       "general": "General question",
       "business": "Business inquiry",
       "correction": "Correcting site info",
-      "other": "Other"
+      "other": "Other",
+      "order": "A problem with an order"
     },
     "field_message_label": "How can we help?",
     "submit": "Send",
@@ -8811,6 +8812,14 @@
   },
   "order_status": {
     "title": "Your order",
+    "problem": {
+      "toggle": "A problem with this order?",
+      "business_first": "The quickest way to sort it out is directly with {business_name}.",
+      "wa_text": "Hi, this is {name}, about my Mehamakor order for {day}:",
+      "wa_text_no_day": "Hi, this is {name}, about my Mehamakor order:",
+      "then_us": "Couldn't sort it out with them?",
+      "us_only": "Need help with this order?"
+    },
     "sent": "Request sent. {business_name} will confirm soon.",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",

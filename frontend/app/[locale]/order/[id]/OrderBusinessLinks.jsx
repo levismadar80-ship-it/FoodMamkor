@@ -34,12 +34,21 @@ const parseBusiness = (/** @type {unknown} */ data) => {
   return parsed.success ? parsed.data : null;
 };
 
-/** @param {{ producerId: string, pickupAddress?: string | null }} props */
-export default function OrderBusinessLinks({ producerId, pickupAddress = null }) {
-  const { data: producer } = useApi(producerId ? `/producers/${producerId}` : null, {
+/**
+ * The order's business, as this page reads it. One request for the page: SWR
+ * shares it with OrderProblemHelp (same key, same view). MEH-4118.
+ * @param {string} producerId
+ */
+export function useOrderBusiness(producerId) {
+  return useApi(producerId ? `/producers/${producerId}` : null, {
     transform: parseBusiness,
     view: "order-business",
-  });
+  }).data;
+}
+
+/** @param {{ producerId: string, pickupAddress?: string | null }} props */
+export default function OrderBusinessLinks({ producerId, pickupAddress = null }) {
+  const producer = useOrderBusiness(producerId);
   const navLinks = pickupAddress ? addressNavLinks(pickupAddress) : null;
   const nav = navLinks ? <AddressNavLinks links={navLinks} testId="order-nav" /> : null;
   if (!producer) return nav;
