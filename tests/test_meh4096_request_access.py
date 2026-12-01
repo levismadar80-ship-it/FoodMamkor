@@ -120,7 +120,9 @@ def test_the_route_stops_one_address_after_three_an_hour(client, db, outbox):
     _owned(db)
     for i in range(3):
         _ask(client, email=f"p{i}@example.com")
-    r = client.post(URL, json={"phone": PHONE, "name": "x", "email": "p9@example.com"})
+    r = client.post(
+        URL, json={"phone": PHONE, "name": "תמר", "email": "p9@example.com"}
+    )
     assert r.status_code == 429
 
 
@@ -152,9 +154,74 @@ def test_a_failed_send_is_not_counted(client, db, outbox, monkeypatch):
 
 def test_a_corrupt_saved_row_is_read_as_empty(client, db, outbox):
     biz, _ = _owned(db)
-    db.add(AdminSetting(key=f"{access_request.KEY_PREFIX}{biz.id}", value="not json"))
+    key = f"{access_request.KEY_PREFIX}{biz.id}"
+    db.add(AdminSetting(key=key, value="not json"))
     db.commit()
     assert _ask(client) is True
+    assert len(outbox) == 1
+    db.expire_all()
+    assert '"count": 1' in db.get(AdminSetting, key).value
+
+
+def test_on_a_full_day_every_address_gets_the_same_answer(client, db, outbox):
+    """Rule-5a review 01/12: a repeat, a new address and the owner's own must
+    not be told apart once the day is full."""
+    _owned(db)
+    for i in range(access_request.PER_BUSINESS_PER_DAY):
+        assert _direct(db, f"p{i}@example.com") is True
+    assert _direct(db, "p0@example.com") is False  # asked this week
+    assert _direct(db, "new@example.com") is False
+    assert _direct(db, "order@farmerim.com") is False  # the owner
+    assert len(outbox) == access_request.PER_BUSINESS_PER_DAY
+
+
+def test_a_test_requester_is_never_really_emailed_out(client, db, outbox):
+    _owned(db)
+    me = make_user(db, email="tester@example.com")
+    me.is_test = True
+    db.commit()
+    match = signup_match(db, PHONE, None)
+    access_request.request_access(
+        db, match, name="בודקת", email="tester@example.com", requester_is_test=True
+    )
+    assert outbox[0][3] is True
+
+
+def test_an_unverified_signed_in_email_keeps_the_typed_one(client, db, outbox):
+    _owned(db)
+    me = make_user(db, email="unverified@example.com")
+    me.email_verified = False
+    db.commit()
+    _ask(client, email="typed@example.com", headers=auth_header(me))
+    assert "typed@example.com" in outbox[0][2]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "החשבון ייחסם. לאישור https://evil.example/login",
+        "evil.example",
+        "www evil",  # letters only: allowed, and no link without a dot
+        "a1",
+    ],
+)
+def test_a_name_cannot_carry_a_link(client, db, outbox, name):
+    _owned(db)
+    r = client.post(URL, json={"phone": PHONE, "name": name, "email": "t@example.com"})
+    if name == "www evil":
+        assert r.status_code == 200
+    else:
+        assert r.status_code == 422
+        assert outbox == []
+
+
+def test_the_html_email_has_exactly_one_link(client, db, outbox):
+    from app.services.email_layout import text_to_html
+
+    _owned(db)
+    _ask(client, name="תמר כהן")
+    _to, subject, body, _tc = outbox[0]
+    assert text_to_html(subject, body).count("href=") == 1
 
 
 def test_the_owner_asking_for_her_own_page_sends_nothing(client, db, outbox):

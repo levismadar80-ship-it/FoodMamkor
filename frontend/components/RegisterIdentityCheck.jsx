@@ -22,7 +22,7 @@
  *           POST /producer-access-request; the server finds the page again
  *           from the phone, so no business id leaves the browser).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -33,6 +33,18 @@ import { validateIsraeliPhone } from "@/lib/validators";
 const DEBOUNCE_MS = 600;
 
 /** @typedef {{ owner_email?: string | null }} IdentityMatch */
+
+/**
+ * The phone as both calls send it: trimmed, and null unless it is a valid
+ * Israeli number. One value for the warning and the button, so the button
+ * reaches the page the warning named (rule-5a review, 01/12).
+ * @param {string} phone
+ * @returns {string | null}
+ */
+function phoneForCheck(phone) {
+  const clean = (phone || "").trim();
+  return clean && validateIsraeliPhone(clean) ? clean : null;
+}
 
 /**
  * The page this business already has, or null. A signed-in user is checked
@@ -46,16 +58,16 @@ function useIdentityMatch(phone, signedIn) {
   const [answer, setAnswer] = useState(
     /** @type {{ key: string, match: IdentityMatch | null }} */ ({ key: "", match: null })
   );
-  const clean = (phone || "").trim();
-  const phoneOk = !!clean && !!validateIsraeliPhone(clean);
-  const key = `${signedIn ? "1" : "0"}|${phoneOk ? clean : ""}`;
+  const checked = phoneForCheck(phone);
+  const phoneOk = checked !== null;
+  const key = `${signedIn ? "1" : "0"}|${checked ?? ""}`;
 
   useEffect(() => {
     if (!phoneOk && !signedIn) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
       Promise.resolve()
-        .then(() => api.post("/producer-identity-check", { phone: phoneOk ? clean : null }))
+        .then(() => api.post("/producer-identity-check", { phone: checked }))
         .then((res) => {
           const parsed = IdentityCheckResponseSchema.safeParse(res?.data);
           if (!cancelled && parsed.success) setAnswer({ key, match: parsed.data.match ?? null });
@@ -66,7 +78,7 @@ function useIdentityMatch(phone, signedIn) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [key, clean, phoneOk, signedIn]);
+  }, [key, checked, phoneOk, signedIn]);
 
   return answer.key === key ? answer.match : null;
 }
@@ -80,23 +92,33 @@ function useIdentityMatch(phone, signedIn) {
 function useAccessRequest(phone, requester) {
   const [state, setState] = useState({ phone: "", status: "idle" });
   const status = state.phone === phone ? state.status : "idle";
+  // The button unmounts once sent: focus moves to the line that says so,
+  // or a keyboard user is left on <body> (rule-5a review, 01/12).
+  const sentRef = useRef(/** @type {HTMLParagraphElement | null} */ (null));
+  useEffect(() => {
+    if (status === "sent") sentRef.current?.focus();
+  }, [status]);
+  // A late reply for an older phone never overwrites the current one's state.
+  const settle = (/** @type {string} */ next) =>
+    setState((prev) => (prev.phone === phone ? { phone, status: next } : prev));
   const send = () => {
+    if (status === "sending") return;
     setState({ phone, status: "sending" });
     Promise.resolve()
       .then(() =>
         api.post("/producer-access-request", {
-          phone: (phone || "").trim() || null,
+          phone: phoneForCheck(phone),
           name: (requester.name || "").trim(),
           email: (requester.email || "").trim(),
         })
       )
       .then((res) => {
         const parsed = AccessRequestResponseSchema.safeParse(res?.data);
-        setState({ phone, status: parsed.success && parsed.data.sent ? "sent" : "failed" });
+        settle(parsed.success && parsed.data.sent ? "sent" : "failed");
       })
-      .catch(() => setState({ phone, status: "failed" }));
+      .catch(() => settle("failed"));
   };
-  return { status, send };
+  return { status, send, sentRef };
 }
 
 /** @param {{ phone: string, signedIn?: boolean, requester?: { name?: string, email?: string } }} props */
@@ -129,7 +151,12 @@ export default function RegisterIdentityCheck({ phone, signedIn = false, request
       </p>
       <p className="mt-1 text-fg-muted">{t("producer.identity_check.staff_hint")}</p>
       {canRequest && access.status === "sent" && (
-        <p className="mt-2" role="status" data-testid="register-identity-check-request-sent">
+        <p
+          ref={access.sentRef}
+          tabIndex={-1}
+          className="mt-2 focus-ring"
+          data-testid="register-identity-check-request-sent"
+        >
           {t("producer.identity_check.request_sent")}
         </p>
       )}

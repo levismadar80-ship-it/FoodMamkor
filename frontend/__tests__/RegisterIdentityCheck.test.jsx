@@ -150,6 +150,21 @@ describe("RegisterIdentityCheck — request access (MEH-4096)", () => {
       `${ROOT}.producer.identity_check.request_sent`
     );
     expect(screen.queryByTestId("register-identity-check-request")).toBeNull();
+    // The focused button is gone: focus is on the line that replaced it.
+    expect(document.activeElement).toBe(screen.getByTestId("register-identity-check-request-sent"));
+  });
+
+  it("signed in with a phone that is not a valid number: both calls send null", async () => {
+    answer(owned, () => Promise.resolve({ data: { sent: true } }));
+    render(<RegisterIdentityCheck phone="052" signedIn requester={ME} />);
+    await settle();
+    await click();
+    expect(apiPost).toHaveBeenCalledWith("/producer-identity-check", { phone: null });
+    expect(apiPost).toHaveBeenCalledWith("/producer-access-request", {
+      phone: null,
+      name: ME.name,
+      email: ME.email,
+    });
   });
 
   it("a page with no account: no button", async () => {

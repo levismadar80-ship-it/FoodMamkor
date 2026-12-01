@@ -125,11 +125,15 @@ def _owner_is_test(db: Session, owner_email: str) -> bool:
     return bool(flag)
 
 
-def _count_request(db: Session, producer_id: Any, requester: str) -> str:
-    """Lock the business's row and count this request. "repeat" (asked this
-    week: nothing new), "full" (the day's cap), "race" (a first row inserted
-    twice) or "claimed" (counted, uncommitted: the caller commits after the
-    send, or rolls back)."""
+def _count_request(db: Session, producer_id: Any, requester: str, *, own: bool) -> str:
+    """Lock the business's row and count this request. "full" (the day's cap),
+    "repeat" (asked this week, or the owner herself: nothing to send), "race"
+    (a first row inserted twice) or "claimed" (counted, uncommitted: the
+    caller commits after the send, or rolls back).
+
+    "full" is decided FIRST, for everyone: on a full day every address gets
+    the same `false`, so the answer never tells who asked before or which
+    address is the owner's (rule-5a review, 01/12)."""
     key = f"{KEY_PREFIX}{producer_id}"
     today = israel_today()
     # The row lock keeps two clicks from both passing the cap.
@@ -137,11 +141,11 @@ def _count_request(db: Session, producer_id: Any, requester: str) -> str:
         db.query(AdminSetting).filter(AdminSetting.key == key).with_for_update().first()
     )
     state = _load_requests(row)
-    if _asked_recently(state, requester, today):
-        return "repeat"
     if _day_full(state, today):
         logger.info("[MEH-4096] access requests for %s capped for today", producer_id)
         return "full"
+    if own or _asked_recently(state, requester, today):
+        return "repeat"
     value = _recorded(state, requester, today)
     if row is None:
         db.add(AdminSetting(key=key, value=value))
@@ -164,16 +168,19 @@ def request_access(
 ) -> bool:
     """Email the owner of `match`. True when the request is done, which
     includes a repeat inside the week and the owner asking for her own page:
-    the answer must not tell the two apart from a real send. False only when
-    there is no owner, the day's cap is reached, or the send failed (nothing
-    is counted then)."""
+    the answer must not tell the two apart from a real send. False when there
+    is no owner, the day's cap is reached (for every address alike), or the
+    send failed (nothing is counted then). The row lock is held across the
+    send, so a click that races this one waits for its outcome."""
     requester = email_key(email)
     owner = match.owner_email
     if owner is None or requester is None:
         return False
-    if email_key(owner) == requester:
-        return True
-    claim = _count_request(db, match.producer_id, requester)
+    own = email_key(owner) == requester
+    claim = _count_request(db, match.producer_id, requester, own=own)
+    if claim == "race":  # the other request's row is committed now: count on it
+        db.rollback()
+        claim = _count_request(db, match.producer_id, requester, own=own)
     if claim != "claimed":
         db.rollback()
         return claim == "repeat"
