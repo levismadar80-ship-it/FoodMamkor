@@ -61,6 +61,10 @@ export default function HomeClient({
   // MEH-3860: the nationwide Friday-delivery list, fetched by the server shell
   // so the strip's first paint is its real cards (or nothing, when empty).
   initialFriday = null,
+  // MEH-4063: /stats and the chip gate's counts, read by the server shell so
+  // the trust band's numbers and the gated chips are in the first HTML.
+  initialStats = null,
+  initialChipGate = null,
 }) {
   const t = useTranslations();
   const {
@@ -84,7 +88,7 @@ export default function HomeClient({
     handleRemoveChip, handleToggleChip, handleClearChips,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleLoadMore,
-  } = useHomePage({ initialProducers, initialCategories });
+  } = useHomePage({ initialProducers, initialCategories, initialStats });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();
 
@@ -268,6 +272,7 @@ export default function HomeClient({
         onLoadMore={handleLoadMore}
         onSurprise={handleSurprise}
         hasProducers={statsProducersCount > 0}
+        initialChipGate={initialChipGate}
         geoActive={geoActive}
         cityActive={cityActive}
         daysActive={daysActive}

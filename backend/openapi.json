@@ -2675,6 +2675,17 @@
             "title": "Producer Id",
             "type": "string"
           },
+          "producer_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Image Url"
+          },
           "producer_name": {
             "title": "Producer Name",
             "type": "string"
@@ -3401,7 +3412,9 @@
               "day_before",
               "change_proposed",
               "closed",
-              "review_request"
+              "review_request",
+              "received",
+              "closed_email"
             ],
             "title": "Kind",
             "type": "string"
@@ -9004,6 +9017,17 @@
             ],
             "title": "Pickup Starts At"
           },
+          "producer_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Image Url"
+          },
           "producer_name": {
             "anyOf": [
               {
@@ -9566,6 +9590,17 @@
             "format": "uuid",
             "title": "Producer Id",
             "type": "string"
+          },
+          "producer_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Image Url"
           },
           "producer_name": {
             "title": "Producer Name",
@@ -22269,6 +22304,17 @@
             "format": "uuid",
             "title": "Producer Id",
             "type": "string"
+          },
+          "producer_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Image Url"
           },
           "producer_name": {
             "title": "Producer Name",

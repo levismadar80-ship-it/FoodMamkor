@@ -20,6 +20,8 @@ class MyGroupBuyOut(BaseModel):
     id: UUID
     title: str
     producer_name: str | None = None
+    # MEH-4066: the business's first photo (a group buy has none of its own).
+    producer_image_url: str | None = None
     status: str
     quantity: int
     unit: str | None = None
