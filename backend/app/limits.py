@@ -46,6 +46,10 @@ MAX_CUSTOMER_NOTES = 2000
 # MEH-3055: product groups live in producers.product_groups (JSONB), so this
 # is a request-list cap, not a table cap.
 MAX_PRODUCT_GROUPS = 20
+# MEH-4082: «האירוע חוזר כל שבוע» — the last date is at most this many weeks
+# after the first. Each week is its own row, so MAX_UPCOMING_EVENTS still caps
+# the total.
+MAX_EVENT_REPEAT_WEEKS = 26
 
 # --- Request-list caps ---------------------------------------------------------
 
@@ -85,6 +89,11 @@ PRODUCT_GROUPS_DETAIL = f"אפשר ליצור עד {MAX_PRODUCT_GROUPS} קבוצ
 DELIVERY_CITIES_DETAIL = f"אפשר להוסיף עד {MAX_DELIVERY_CITIES} ערי משלוח. כדי להוסיף עיר חדשה, צריך קודם להסיר אחת קיימת."
 DELIVERY_ZONES_DETAIL = f"אפשר עד {MAX_DELIVERY_ZONES} אזורי משלוח."
 ZONE_CITIES_DETAIL = f"אפשר עד {MAX_CITIES_PER_ZONE} ערים באזור אחד."
+# MEH-4082: approved by Sapir 30/11. A repeat that would pass the upcoming cap.
+EVENT_REPEAT_CAP_DETAIL = (
+    f"אפשר עד {MAX_UPCOMING_EVENTS} אירועים עתידיים, וזה יעבור את המספר. "
+    "בחרו תאריך אחרון מוקדם יותר."
+)
 
 
 def enforce_cap(current_count: int, kind: str) -> None:

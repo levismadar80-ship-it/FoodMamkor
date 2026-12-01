@@ -267,7 +267,8 @@
               "site_form",
               "whatsapp",
               "phone",
-              "external_url"
+              "external_url",
+              "none"
             ],
             "title": "Registration Method",
             "type": "string"
@@ -282,6 +283,18 @@
               }
             ],
             "title": "Registration Url"
+          },
+          "repeat_weekly_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Weekly Until"
           },
           "title": {
             "maxLength": 300,
@@ -460,7 +473,8 @@
                   "site_form",
                   "whatsapp",
                   "phone",
-                  "external_url"
+                  "external_url",
+                  "none"
                 ],
                 "type": "string"
               },
@@ -4221,7 +4235,8 @@
               "site_form",
               "whatsapp",
               "phone",
-              "external_url"
+              "external_url",
+              "none"
             ],
             "title": "Registration Method",
             "type": "string"
@@ -4237,6 +4252,18 @@
             ],
             "title": "Registration Url"
           },
+          "repeat_weekly_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Weekly Until"
+          },
           "title": {
             "maxLength": 300,
             "minLength": 1,
@@ -4251,6 +4278,246 @@
           "category"
         ],
         "title": "EventCreate",
+        "type": "object"
+      },
+      "EventCreatedOut": {
+        "description": "POST /events: the first (or only) event, plus how many were created —\nmore than one with repeat_weekly_until (MEH-4082).",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "event_date": {
+            "format": "date",
+            "title": "Event Date",
+            "type": "string"
+          },
+          "event_time": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Time"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "max_participants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Participants"
+          },
+          "owner_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Image Url"
+          },
+          "owner_kind": {
+            "default": "producer",
+            "title": "Owner Kind",
+            "type": "string"
+          },
+          "owner_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Slug"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Name"
+          },
+          "producer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Phone"
+          },
+          "registered_count": {
+            "default": 0,
+            "title": "Registered Count",
+            "type": "integer"
+          },
+          "registration_method": {
+            "default": "site_form",
+            "title": "Registration Method",
+            "type": "string"
+          },
+          "registration_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Url"
+          },
+          "repeat_count": {
+            "default": 1,
+            "title": "Repeat Count",
+            "type": "integer"
+          },
+          "spots_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spots Left"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "producer_id",
+          "title",
+          "event_date",
+          "category",
+          "price",
+          "is_active",
+          "created_at"
+        ],
+        "title": "EventCreatedOut",
         "type": "object"
       },
       "EventOut": {
@@ -4642,7 +4909,8 @@
                   "site_form",
                   "whatsapp",
                   "phone",
-                  "external_url"
+                  "external_url",
+                  "none"
                 ],
                 "type": "string"
               },
@@ -9402,6 +9670,18 @@
       "OrderLineIn": {
         "additionalProperties": false,
         "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 140,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "product_id": {
             "format": "uuid",
             "title": "Product Id",
@@ -9442,6 +9722,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "price_is_estimate": {
             "title": "Price Is Estimate",
@@ -28344,7 +28635,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EventOut"
+                  "$ref": "#/components/schemas/EventCreatedOut"
                 }
               }
             },
@@ -33857,7 +34148,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EventOut"
+                  "$ref": "#/components/schemas/EventCreatedOut"
                 }
               }
             },
@@ -36376,6 +36667,23 @@
                 }
               ],
               "title": "Site Orders"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Date"
             }
           },
           {

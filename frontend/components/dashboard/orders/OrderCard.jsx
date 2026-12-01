@@ -39,10 +39,14 @@ import { isOwed } from "@/lib/order-paid";  // MEH-3962
 /** @param {{ order: any }} props */
 function OrderLines({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
+  const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   return (
     <ul className="text-sm text-text space-y-0.5" data-testid="order-lines">
       {order.items.map((line, index) => (
-        <li key={`${line.name}-${index}`}>{t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}</li>
+        <li key={`${line.name}-${index}`}>
+          {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+          {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{tStatus("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+        </li>
       ))}
     </ul>
   );
