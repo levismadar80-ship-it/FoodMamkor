@@ -147,7 +147,7 @@ READY_BODY = {
         "{items}פרטי ההזמנה: {link}"
     ),
     "delivery": (
-        "ההזמנה שלכם מ{business_name} מוכנה, והמשלוח יגיע ב{day}, {starts}–{ends}. "
+        "ההזמנה שלכם מ{business_name} מוכנה והמשלוח יגיע ב{day}, {starts}–{ends}. "
         "לתשלום {total} ₪.\n{items}פרטי ההזמנה: {link}"
     ),
 }
@@ -202,8 +202,8 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
         ):
             _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
     elif to_status == "ready" and order.user_id is not None:
-        # MEH-4113: email only (the channel table: a heads-up she can act on
-        # from the order page); a WhatsApp would need a new paid template.
+        # MEH-4113: email only, per the card: a WhatsApp would need a new
+        # Meta template, paid per message.
         _owe(db, order, "ready_email", ("email",), now)
     elif to_status == "handed" and order.user_id is not None:
         # MEH-3624: only a buyer with an account has an email; a guest sees

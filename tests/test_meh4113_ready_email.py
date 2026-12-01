@@ -7,6 +7,9 @@ Related:  backend/app/services/product_order_outbox.py (on_status, _ready_email)
 History:  MEH-4113 (creation)
 """
 
+import pytest
+
+from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
 from app.services.product_order_customer_messages import customer_messages
 from app.services.product_order_state import Actor, apply_transition
@@ -39,6 +42,15 @@ def test_marking_ready_owes_an_account_buyer_one_email(db):
     ]
 
 
+def test_handing_over_without_ready_owes_no_ready_email(db):
+    buyer = make_user(db, email="straight-4113@example.com")
+    order = due_order(db, Shop(db), "confirmed", user_id=buyer.id)
+    apply_transition(db, order, "handed", BUSINESS)
+    db.commit()
+    assert [k for k in owed(db, order.id) if k[0] == "ready_email"] == []
+    assert ("review_request", "email") in owed(db, order.id)  # the move did owe
+
+
 def test_marking_ready_owes_a_guest_nothing(db):
     order = _ready(db, None)
     assert [k for k in owed(db, order.id) if k[0] == "ready_email"] == []
@@ -49,6 +61,13 @@ def _send(db, monkeypatch, fulfilment):
     shop = Shop(db)
     buyer = make_user(db, email=f"{fulfilment}-4113@example.com")
     order = due_order(db, shop, "ready", user_id=buyer.id, fulfilment=fulfilment)
+    db.add(
+        ProductOrderItem(
+            order_id=order.id, name="חלה", qty=2, unit_price_agorot=2800
+        )
+    )
+    db.commit()
+    db.refresh(order)
     row = owe_now(db, order, "ready_email", "email")
     outbox.dispatch_due(db)
     assert outcome_of(db, row) == ("sent", None, 0)
@@ -62,19 +81,24 @@ def test_the_pickup_email_says_ready_for_pickup_and_links_the_order(db, monkeypa
     assert subject == f"ההזמנה מ{name} מוכנה"
     assert body.startswith(f"ההזמנה שלכם מ{name} מוכנה לאיסוף. מחכים לכם ביום ")
     assert "לתשלום 56 ₪." in body
+    assert "\nמה הזמנתם:\n2 × חלה\n" in body
     assert "\nפרטי ההזמנה: http" in body and "/he/order/" in body
 
 
 def test_the_delivery_email_says_the_delivery_is_coming(db, monkeypatch):
     name, (_, _, body, _) = _send(db, monkeypatch, "delivery")
-    assert body.startswith(f"ההזמנה שלכם מ{name} מוכנה, והמשלוח יגיע ביום ")
+    assert body.startswith(f"ההזמנה שלכם מ{name} מוכנה והמשלוח יגיע ביום ")
+    assert "\nמה הזמנתם:\n2 × חלה\n" in body
     assert "לאיסוף" not in body
 
 
-def test_an_order_handed_over_before_the_email_went_out_gets_none(db, monkeypatch):
+@pytest.mark.parametrize("status", ["handed", "cancelled", "no_show"])
+def test_an_order_that_moved_on_before_the_email_went_out_gets_none(
+    db, monkeypatch, status
+):
     wire = Wire(monkeypatch)
-    buyer = make_user(db, email="handed-4113@example.com")
-    order = due_order(db, Shop(db), "handed", user_id=buyer.id)
+    buyer = make_user(db, email=f"{status}-4113@example.com")
+    order = due_order(db, Shop(db), status, user_id=buyer.id)
     row = owe_now(db, order, "ready_email", "email")
     outbox.dispatch_due(db)
     assert outcome_of(db, row) == ("skipped", "not_relevant", 0)
@@ -93,8 +117,9 @@ def test_an_unverified_address_gets_no_ready_email(db, monkeypatch):
     assert wire.mail == []
 
 
-def test_the_business_sees_the_ready_email_before_the_review_request(db):
-    kinds = [m["kind"] for m in customer_messages(Shop(db).producer)]
-    assert kinds.index("ready_email") == kinds.index("review_request") - 1
-    (ready,) = [m for m in customer_messages(Shop(db).producer) if m["kind"] == "ready_email"]
-    assert "מוכנה לאיסוף" in ready["text"]
+def test_the_business_sees_the_ready_email_after_the_day_before_reminder(db):
+    msgs = customer_messages(Shop(db).producer)
+    kinds = [m["kind"] for m in msgs]
+    assert kinds.index("ready_email") == kinds.index("day_before") + 1
+    (ready,) = [m for m in msgs if m["kind"] == "ready_email"]
+    assert "מוכנה לאיסוף" in ready["text"]  # the sample order is a pickup

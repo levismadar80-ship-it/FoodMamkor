@@ -31,10 +31,10 @@ def test_the_owner_sees_the_eight_messages_in_order(client, db, flag_on):
         ("received", "email"),  # MEH-4066
         ("confirmed", "whatsapp"),
         ("day_before", "whatsapp"),
+        ("ready_email", "email"),  # MEH-4113
         ("change_proposed", "whatsapp"),
         ("closed", "whatsapp"),
         ("closed_email", "email"),  # MEH-4066
-        ("ready_email", "email"),  # MEH-4113
         ("review_request", "email"),
     ]
 
