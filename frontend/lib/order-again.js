@@ -12,7 +12,8 @@
  *           every line when the order is sent.
  * Related:  lib/use-order-cart.js (consumes the stash),
  *           app/[locale]/order/[id]/OrderStatusClient.jsx (the button)
- * History:  MEH-3764 (creation)
+ * History:  MEH-3764 (creation); MEH-4125 (`canChangeOrder`: the same
+ *           hand-off after cancelling an order that waits for an answer)
  */
 
 import { MAX_LINES, MAX_QTY_PER_ITEM, pickedLine } from "@/lib/order-cart";
@@ -64,6 +65,18 @@ function stillExists(line) {
  */
 export function canOrderAgain(order) {
   return FINISHED_STATUSES.includes(order.status) && (order.items ?? []).some(stillExists);
+}
+
+/**
+ * MEH-4125: whether the order page offers «לשנות את ההזמנה» — cancel it and
+ * open the menu with the same lines. Only while the business has not answered
+ * (Uber Eats offers «cancel and order again» only before the store accepts):
+ * after that it may already be preparing. `can_cancel` is the server's word
+ * that a cancel would go through, and one of its products must still exist.
+ * @param {{ status: string, can_cancel?: boolean, items?: OrderLine[] }} order
+ */
+export function canChangeOrder(order) {
+  return order.status === "pending" && Boolean(order.can_cancel) && (order.items ?? []).some(stillExists);
 }
 
 /**
