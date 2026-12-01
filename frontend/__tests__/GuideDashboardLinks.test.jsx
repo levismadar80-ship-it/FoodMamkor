@@ -33,7 +33,6 @@ vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
 }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <a href={href} {...p}>{children}</a> }));
-// eslint-disable-next-line jsx-a11y/alt-text -- a stand-in for next/image; alt comes from the caller
 vi.mock("next/image", () => ({ default: ({ src, alt, width, height, sizes: _s, ...p }) => <img src={src} alt={alt} width={width} height={height} {...p} /> }));
 
 import GuideArticle from "@/components/GuideArticle";
