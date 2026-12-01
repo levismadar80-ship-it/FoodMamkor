@@ -38,6 +38,9 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.29 (01/12): 1.5.28 again plus the «אודות» fix (MEH-4129, ג׳) and an
+  // E2E test (MEH-4064); the pending list is empty, so items: 0.
+  { version: "1.5.29", key: "v1_5_29", date: "2026-12-01", items: 0 },
   // 1.5.28 (01/12): every PR since 1.5.27 declares Launch tier ג׳ (order
   // page, buyer messages, guides, Back keeps the page, search) and the
   // pending list is empty, so items: 0, like 1.5.26.
