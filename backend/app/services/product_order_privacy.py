@@ -11,13 +11,17 @@ Touches:  DB tables product_orders (the personal columns),
 Does NOT: delete an order row: the business's record that it handed
           something over (and what a commission was computed on) stays,
           without the person.
-          Does NOT cover a guest's orders — a guest has no account to delete;
-          the timed purge of closed orders is stage 3 of MEH-3216.
+          A guest order counts as hers when «ההזמנות שלי» showed it as hers
+          (product_order_buyer_scope.own_orders_clause, MEH-4070: placed to
+          her verified phone before she verified it). Other guest orders are
+          not covered: a guest has no account to delete; the timed purge of
+          closed orders is stage 3 of MEH-3216.
 Related:  app/services/user_deletion.py (the caller),
           app/services/product_order_guards.py (the business side of delete)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
           repeats are deleted); MEH-4038 (owner notes about her are deleted,
-          including those on her verified phone at any business)
+          including those on her verified phone at any business); MEH-4070 (guest
+          orders shown as hers are released too)
 """
 
 from typing import Any
@@ -30,6 +34,7 @@ from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES, ProductOrder
 from app.services.product_order_actions import clear_proposal
+from app.services.product_order_buyer_scope import own_orders_clause
 from app.services.product_order_outbox import ACCOUNT_DELETED_NOTE as outbox_note
 from app.services.product_order_state import SYSTEM, apply_transition
 from app.utils.phone import canonical_il_msisdn
@@ -42,12 +47,12 @@ ACCOUNT_DELETED_NOTE = outbox_note
 def release_buyer_orders(db: Session, user_id: Any) -> int:
     """Cancel the account's open orders and strip the person from all of
     them. Returns how many orders were touched."""
-    orders = (
-        db.query(ProductOrder)
-        .filter(ProductOrder.user_id == user_id)
-        .with_for_update()
-        .all()
+    user = db.get(User, user_id)
+    # MEH-4070: the same orders «ההזמנות שלי» showed her, guest ones included.
+    scope = (
+        own_orders_clause(user) if user is not None else ProductOrder.user_id == user_id
     )
+    orders = db.query(ProductOrder).filter(scope).with_for_update().all()
     # MEH-4038: who she was to each business, read before her phone is blanked.
     known = {(o.producer_id, o.customer_phone) for o in orders if o.customer_phone}
     for order in orders:

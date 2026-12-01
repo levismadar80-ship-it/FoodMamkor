@@ -16,7 +16,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 // MEH-1202: gate BottomNav OFF the producer detail page (shared route helper).
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Basket, Compass, MapTrifold, Flower, CalendarBlank, User } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
@@ -126,6 +126,12 @@ export default function BottomNav() {
   // off. rAF/last-Y refs mirror Header.jsx:57-64; the two accumulator refs
   // hold directional distance for the asymmetric hysteresis.
   const [compact, setCompact] = useState(false);
+  // MEH-3987: read by the scroll listener below. A layout effect, so the
+  // listener knows the new route before the first scroll event on it.
+  const pillShownRef = useRef(true);
+  useLayoutEffect(() => {
+    pillShownRef.current = !isProducerDetail(pathname);
+  }, [pathname]);
   const rafRef = useRef(null);
   const lastYRef = useRef(0);
   const downAccRef = useRef(0);
@@ -153,6 +159,11 @@ export default function BottomNav() {
       return Math.max(0, Math.min(window.scrollY, max));
     };
     const onScroll = () => {
+      // MEH-3987: while the pill is off (a business page) the scroll belongs
+      // to another screen. Reading it expanded the pill and moved last-Y, so
+      // on Back the list came back with the pill open and it closed again a
+      // frame later, with the restored scroll read as one long scroll down.
+      if (!pillShownRef.current) return;
       if (rafRef.current) return;
       rafRef.current = window.requestAnimationFrame(() => {
         const y = clampY();

@@ -1,0 +1,181 @@
+import fs from "node:fs";
+import { request, type Browser, type BrowserContext } from "@playwright/test";
+import { test, expect, type Page } from "./_cloudinary-stub";
+import { ensureFreshFixture, fixtureExists, fixturePath } from "../auth-fixture";
+import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
+
+/**
+ * Spec:     57-order-journey
+ * Purpose:  The buyer's whole order journey on the site, against a real
+ *           backend, no stubs: pick on the business page → the order sheet →
+ *           the WhatsApp code → «שליחת הבקשה» → the status page says
+ *           «pending» → the owner confirms in «הזמנות» → the buyer's page says
+ *           «confirmed» → she cancels. A second test does the same as a
+ *           signed-in buyer and reaches the order from «ההזמנות שלי».
+ *           Every step was covered by unit tests alone (buyer journey research
+ *           30/11/2026, gap 1); a break between two of them reached nobody.
+ * Touches:  the PR run's own backend: business /order-journey-demo and its
+ *           owner (backend/scripts/seed_order_journey_demo.py), the OTP test
+ *           numbers and the ordering flag (scripts/e2e/start-local-backend.sh).
+ * Does NOT: run against staging or a preview. No business there takes orders,
+ *           and an order sent there would sit in a real owner's list; so the
+ *           seed refuses any non-local DB and this spec runs only when the run
+ *           names a local backend (E2E_API_URL, set by e2e.yml for PR runs).
+ *           Runs in the Chromium phone project (`mobile`) only: the code
+ *           route allows 5 sends an hour per IP, and the phone is where
+ *           buyers order. Businesses that "any business" specs pick skip this
+ *           one (flows/_stable-catalog.ts SPEC_ONLY_SLUGS).
+ * History:  MEH-4084 (creation).
+ */
+
+const API = process.env.E2E_API_URL || "";
+const LOCAL_BACKEND = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(API);
+const SLUG = "order-journey-demo";
+const OWNER_EMAIL = "order-owner@example.com";
+// Exact strings on the backend's OTP_TEST_NUMBERS allow-list; one per test,
+// so neither spends the other's three codes an hour per phone.
+const GUEST_PHONE = "0500000091";
+const SIGNED_IN_PHONE = "0500000092";
+const TEST_CODE = "246810";
+
+test.describe("order journey (MEH-4084)", () => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page: only a PR run's local backend carries the order-taking business
+  test.skip(!LOCAL_BACKEND, "needs the PR run's local backend (E2E_API_URL); staging has no business that takes orders");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (device and engine), not the page: the code route's 5/hour per IP
+  test.skip(({ isMobile, browserName }) => !isMobile || browserName !== "chromium", "the Chromium phone project only (code sends per hour)");
+  test.describe.configure({ timeout: 120_000 });
+
+  test("a guest orders, the owner confirms, the buyer cancels", async ({ page, browser }) => {
+    const buyerName = `אורחת ${Date.now()}`;
+    const orderUrl = await sendOrder(page, { name: buyerName, phone: GUEST_PHONE });
+
+    await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "pending");
+
+    const owner = await ownerContext(browser, page);
+    try {
+      const board = await owner.newPage();
+      await board.goto("/producer/dashboard/orders");
+      const card = board.getByTestId("order-card").filter({ hasText: buyerName });
+      await expect(card).toHaveAttribute("data-status", "pending", { timeout: 20_000 });
+      await card.getByTestId("order-action-confirm").click();
+      // Confirmed, it leaves «מחכות לטיפול» for «מאושרות».
+      await expect(card).toHaveCount(0);
+      await board.getByTestId("orders-tab-confirmed").click();
+      await expect(card).toHaveAttribute("data-status", "confirmed");
+    } finally {
+      await owner.close();
+    }
+
+    // The buyer opens the link she kept (the token is in the hash). Her tab
+    // is still on that URL, where a goto would only move the hash: reload.
+    expect(page.url()).toContain(orderUrl);
+    await page.reload();
+    await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "confirmed");
+    await cancel(page);
+  });
+
+  test("a signed-in buyer finds the order in «ההזמנות שלי» and cancels it", async ({ browser }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on a file global-setup writes from env, not on the page
+    test.skip(!fixtureExists("consumer"), "global-setup provisioned no consumer (DEMO_CONSUMER_PASSWORD unset)");
+    await ensureFreshFixture("consumer"); // minted once in global-setup, 15-minute TTL
+    const context = await browser.newContext({ storageState: fixturePath("consumer"), ...mobileOf(test.info()) });
+    try {
+      const page = await context.newPage();
+      const buyerName = `מחוברת ${Date.now()}`;
+      const orderUrl = await sendOrder(page, { name: buyerName, phone: SIGNED_IN_PHONE });
+      const orderId = new URL(orderUrl, "http://x").pathname.split("/").pop();
+
+      await page.goto("/my-orders");
+      const row = page.locator(`[data-testid="my-orders-row"][href*="${orderId}"]`);
+      await expect(row).toBeVisible({ timeout: 20_000 });
+      await row.click();
+      await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "pending");
+      await cancel(page);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+/** Pick one of each product, open the sheet, fill it, send. Returns the status page URL. */
+async function sendOrder(page: Page, who: { name: string; phone: string }): Promise<string> {
+  await page.goto(`/${SLUG}`);
+  const adds = page.getByTestId("order-add");
+  await expect(adds).toHaveCount(2, { timeout: 20_000 });
+  // The cart at 0, 1 and many: no bar, then «פריט אחד», then 3 items of two
+  // products (25 × 2 + 30 = 80 ₪, the seed's prices).
+  const bar = page.getByTestId("order-bar-open");
+  await expect(bar).toHaveCount(0);
+  await adds.first().click();
+  await expect(bar).toContainText("פריט אחד");
+  await page.getByTestId("order-plus").first().click();
+  await expect(page.getByTestId("order-qty").first()).toHaveText("2");
+  await expect(adds).toHaveCount(1); // the first product is a stepper now
+  await adds.first().click();
+  await expect(bar).toContainText("3 פריטים");
+  await expect(bar).toContainText("80");
+  await bar.click();
+
+  const sheet = page.getByTestId("order-sheet");
+  await expect(sheet).toBeVisible();
+  // The third day offered (at least a day away), so the cancel window (24
+  // hours by default) is still open at the end of the test; then its first time.
+  await sheet.getByTestId("order-sheet-day").getByRole("radio").nth(2).click();
+  const slot = sheet.getByTestId("order-sheet-slot").getByRole("radio").first();
+  await slot.click();
+  await expect(slot).toHaveAttribute("aria-checked", "true");
+  await sheet.getByTestId("order-sheet-name").fill(who.name);
+  await sheet.getByTestId("order-sheet-phone").fill(who.phone);
+  // The WhatsApp code: the test numbers get TEST_CODE, and no message is sent.
+  await sheet.getByTestId("order-sheet-send-code").click();
+  await sheet.getByTestId("order-sheet-code").fill(TEST_CODE);
+  const send = sheet.getByTestId("order-sheet-send");
+  await expect(send).toBeEnabled({ timeout: 15_000 });
+  await send.click();
+  await page.waitForURL(/\/order\/[0-9a-f-]{36}/, { timeout: 20_000 });
+  return page.url().replace(/^https?:\/\/[^/]+/, "");
+}
+
+async function cancel(page: Page): Promise<void> {
+  await page.getByTestId("order-cancel").click();
+  await page.getByTestId("order-cancel-confirm").click();
+  await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "cancelled");
+}
+
+/**
+ * The running project's device and page settings, for a context built by hand
+ * (a second identity in one test). It does not get the _cloudinary-stub page
+ * fixture (load guard, image stub); the buyer's guest page does.
+ */
+function mobileOf(info: ReturnType<typeof test.info>) {
+  const { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, reducedMotion, ignoreHTTPSErrors } =
+    info.project.use;
+  return { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, reducedMotion, ignoreHTTPSErrors };
+}
+
+/**
+ * A browser context logged in as the order-journey owner. One /auth/login per
+ * run (mobile only), waited out on a 429 exactly as global-setup does; the
+ * token and the cookie it is bound to travel together in the storageState.
+ */
+async function ownerContext(browser: Browser, page: Page): Promise<BrowserContext> {
+  const password = process.env.DEMO_OWNER_PASSWORD || "";
+  expect(password, "DEMO_OWNER_PASSWORD must be set for the order-journey owner").not.toBe("");
+  const origin = new URL(page.url()).origin;
+  const ctx = await request.newContext({ baseURL: origin });
+  try {
+    const { response, attempts } = await withRateLimitRetry(() =>
+      ctx.post("/api/auth/login", { data: { email: OWNER_EMAIL, password } }),
+    );
+    if (!response.ok()) throw new Error(loginFailureMessage("order-owner", OWNER_EMAIL, origin, response.status(), attempts));
+    const { access_token: token } = await response.json();
+    const state = await ctx.storageState();
+    // The Vercel bypass cookie global-setup wrote (none on a local target).
+    const bypass = JSON.parse(fs.readFileSync(fixturePath("bypass"), "utf8"));
+    state.cookies = [...state.cookies, ...(bypass.cookies ?? [])];
+    state.origins = [{ origin, localStorage: [{ name: "token", value: token }, { name: "cookieConsent", value: "essential" }] }];
+    return browser.newContext({ storageState: state, ...mobileOf(test.info()), baseURL: origin });
+  } finally {
+    await ctx.dispose();
+  }
+}

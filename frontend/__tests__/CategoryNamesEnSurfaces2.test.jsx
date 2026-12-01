@@ -23,6 +23,7 @@ vi.mock("next/image", () => ({
   default: ({ alt, src }) => <img alt={alt} src={typeof src === "string" ? src : ""} />,
 }));
 vi.mock("framer-motion", () => ({
+  useInView: () => true,
   motion: new Proxy({}, { get: () => ({ children, initial: _i, animate: _a, whileInView: _w, viewport: _v, transition: _t, exit: _e, ...p }) => <div {...p}>{children}</div> }),
   AnimatePresence: ({ children }) => <>{children}</>,
   useReducedMotion: () => true,

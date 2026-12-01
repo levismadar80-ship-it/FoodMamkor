@@ -6,6 +6,11 @@ import { buildOrganizationNode, serializeJsonLd } from "@/lib/seo";
 import { buildAlternates, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-476 PR 3b1: per-page generateMetadata established the pattern.
 // MEH-476 PR 3b2: inline helpers extracted to @/lib/i18n-seo so all 17
 // public routes share a single source of truth (was duplicated × 12+).

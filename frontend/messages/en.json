@@ -304,7 +304,10 @@
           "title": "It looks like this business already has a page",
           "body_owned": "The page is in the account <addr>{email}</addr>. Log in to it instead of opening a new page.",
           "body_unowned": "We prepared a page for this business. Write to us and we will connect it to your account.",
-          "staff_hint": "Work at the business? Ask the account owner to add you to the team."
+          "staff_hint": "Work at the business? Ask the account owner to add you to the team.",
+          "request_access": "Request access",
+          "request_sent": "We sent your request to the page owners. If they add you to the team, you will get an email.",
+          "request_failed": "The request was not sent. Try again later, or write to us."
         },
         "fields": {
           "name": "e.g. Ruth Levi",
@@ -3163,6 +3166,10 @@
       "no_data": "No data yet",
       "no_data_display": "No data yet",
       "top_cities": "Top cities",
+      "search_misses": "Searches that found nothing",
+      "search_misses_hint": "Last 30 days, from the search results page.",
+      "search_misses_empty": "No searches without results in the last 30 days.",
+      "search_misses_count": "{count, plural, one {once} other {# times}}",
       "top_producers_favorites": "Businesses with the most favorites",
       "geographic": "Geographic distribution",
       "map_count": "{count} businesses with map location",
@@ -5469,6 +5476,11 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_27": {
+            "i0": "Next to each dish in an order, customers can write a «Note for this dish», like «no sesame», and you see it on the order card.",
+            "i1": "In the event form you can choose «No sign-up»: people just come, without registering in advance.",
+            "i2": "An event that repeats every week? Tick «This event repeats every week», fill in one form, and a date is created for each week."
+          },
           "v1_5_25": {
             "i0": "Experiences without a fixed date: choose «By arrangement», people who want to join leave their details, and when you add a date they get an email.",
             "i1": "On every order you can mark «Paid», see who hasn't paid yet, and send the customer a WhatsApp payment reminder in one tap.",
@@ -8962,6 +8974,14 @@
       "handed": "Collected",
       "no_show": "Not collected",
       "cancelled_by_business": "Cancelled by the business"
+    },
+    "guest_link": {
+      "title": "Ordered without signing in?",
+      "verify_description": "We will send a code to the WhatsApp number on your account. Once it is verified, orders sent from that number without signing in will show up here too, and WhatsApp updates you asked businesses for will go to it. Reply STOP at any time to stop them.",
+      "add_phone_description": "Add the WhatsApp number you ordered from and we will send it a code. Once it is verified, those orders will show up here.",
+      "phone_label": "WhatsApp number",
+      "save": "Save number",
+      "save_error": "We could not save the number. Please try again."
     },
     "partial_error": "Part of the list didn't load.",
     "group_buy_status": {

@@ -1,0 +1,76 @@
+"""MEH-4098 — «חיפושים שלא מצאו כלום» on the admin analytics page.
+
+GET /admin/analytics returns `search_misses`: the results-page searches that
+found no business in the last 30 days, grouped by the text folded to lower
+case and trimmed, most frequent first. The window is measured on the UTC
+clock the rows are written with (utc_now), so the seeds use it too; the
+edges sit a full day away from the 30-day line.
+"""
+
+from datetime import timedelta
+
+from app.models import SearchQuery
+from app.services.admin_dashboard import SEARCH_MISSES_LIMIT
+from app.utils.clock import utc_now
+from conftest import auth_header, make_user
+
+
+def _search(db, query, results=0, days_ago=1):
+    db.add(
+        SearchQuery(
+            query=query,
+            results_count=results,
+            searched_at=utc_now() - timedelta(days=days_ago),
+        )
+    )
+
+
+def _misses(client, db):
+    admin = make_user(db, role="admin")
+    resp = client.get("/admin/analytics", headers=auth_header(admin))
+    assert resp.status_code == 200, resp.text
+    return resp.json()["search_misses"]
+
+
+def test_zero_result_searches_grouped_and_counted(client, db):
+    for q in ("שמן זית אשדוד", " שמן זית אשדוד ", "Kombucha", "kombucha", " KOMBUCHA"):
+        _search(db, q)
+    _search(db, "קומבוצ'ה")
+    db.commit()
+    rows = _misses(client, db)
+    assert [(r["query"], r["count"]) for r in rows] == [
+        ("kombucha", 3),
+        ("שמן זית אשדוד", 2),
+        ("קומבוצ'ה", 1),
+    ]
+    assert all(r["last_at"] for r in rows)
+
+
+def test_searches_with_results_and_old_ones_are_left_out(client, db):
+    _search(db, "דבש", results=3)
+    _search(db, "גבינת עיזים", days_ago=31)
+    _search(db, "לחם מחמצת", days_ago=29)
+    db.commit()
+    assert [r["query"] for r in _misses(client, db)] == ["לחם מחמצת"]
+
+
+def test_no_misses_is_an_empty_list(client, db):
+    _search(db, "דבש", results=1)
+    db.commit()
+    assert _misses(client, db) == []
+
+
+def test_capped_at_the_limit(client, db):
+    for i in range(SEARCH_MISSES_LIMIT + 3):
+        _search(db, f"מילה {i}")
+    _search(db, "מילה 22")  # the last one seeded, now searched twice
+    db.commit()
+    rows = _misses(client, db)
+    assert len(rows) == SEARCH_MISSES_LIMIT
+    assert (rows[0]["query"], rows[0]["count"]) == ("מילה 22", 2)
+
+
+def test_admin_only(client, db):
+    user = make_user(db)
+    resp = client.get("/admin/analytics", headers=auth_header(user))
+    assert resp.status_code == 403

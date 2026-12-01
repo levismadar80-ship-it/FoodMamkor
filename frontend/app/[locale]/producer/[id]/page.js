@@ -10,6 +10,11 @@ import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/
 import { ProducerDetailSchema } from "@/lib/schemas"; // MEH-1752: the detail contract
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 const ROUTE = "/[locale]/producer/[id]";
 
 // MEH-1885: validate the payload, report the mismatch, render anyway.

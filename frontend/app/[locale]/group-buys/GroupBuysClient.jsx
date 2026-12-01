@@ -24,6 +24,7 @@ import HubAlertHint from "@/components/HubAlertHint";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import { useNow } from "@/lib/use-israel-today";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 
 // MEH-3013: the hero photo is the hub's shared one (components/HubShell.jsx);
@@ -38,6 +39,7 @@ function GroupBuyCard({ gb }) {
   const t = useTranslations("group_buys.card");
   const td = useTranslations("group_buys.detail");
   const locale = useLocale();
+  const now = useNow(); // MEH-3987: never the clock in a component body
   // MEH-3597: no pickup time on a delivery-only group.
   const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
@@ -45,7 +47,7 @@ function GroupBuyCard({ gb }) {
   const pct = groupBuyProgressPct(gb.commits_count, gb.min_participants);
   // MEH-3219 B13: naive UTC, parsed as UTC.
   const deadline = parseNaiveUtc(gb.deadline) ?? new Date(NaN);
-  const daysLeft = Math.max(0, Math.ceil((deadline.getTime() - Date.now()) / 86400000));
+  const daysLeft = Math.max(0, Math.ceil((deadline.getTime() - now.getTime()) / 86400000));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const remaining = Math.max(0, gb.min_participants - gb.commits_count);
   const imgSrc = gb.producer_image_url

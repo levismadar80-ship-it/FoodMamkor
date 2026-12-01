@@ -79,6 +79,7 @@ This page links to those and does not repeat their numbers.
 | An email the site owes (business approved / rejected / changes requested, event and workshop sign-up confirmations, MEH-3535) | Postgres, `email_outbox` | written in the same transaction as its cause (the approval email through `_persist_approval(before_commit=…)`, re-queued on its slug retry); address and words cleared the moment the row is sent, skipped or failed; the bare row deleted after 30 days by the retention purge |
 | What happened to each email we sent (delivered, bounced, marked as spam, suppressed, clicked), MEH-3839 | Postgres, `email_events` | written only by the Resend webhook; the recipient's domain and account id, never the address or the words; deleted after 30 days by the retention purge |
 | Duplicate-business pairs already emailed to the admin by the nightly scan | Postgres, `admin_settings` key `identity_scan_reported` (a JSON list of `id:id` keys) | replaced by each run after its email is sent or when nothing is new, by `services/identity_nightly_scan.py` (MEH-4089); bounded by tonight's pairs |
+| Who asked an owner for access to her page this week, and today's count | Postgres, `admin_settings` key `access_request:<producer id>` (`{day, count, asked: {email: day}}`) | written on each sent «בקשת גישה» by `services/access_request.py` (MEH-4096); only this week's askers are kept, one row per business |
 | Last successful run of each background job, and the day its overdue email went out | Postgres, `admin_settings` keys `job_ok:<slug>` / `job_stale_alerted:<slug>` | written by `@heartbeat` and `services/job_staleness.py`, production only (MEH-3332); bounded by the number of jobs |
 | Images | Cloudinary | Postgres holds the URL only |
 | Screenshot of a business's written consent (MEH-3377, optional) | Cloudinary; URL in `producers.consent_screenshot_url` | shown to admins only; the image is reachable by anyone who holds its unguessable URL |
@@ -86,11 +87,13 @@ This page links to those and does not repeat their numbers.
 | Rate-limit counters | backend process memory | reset on every deploy, not shared between processes |
 | Scheduler state | backend process memory | a job that was due during a restart does not run late |
 | Secrets | Railway and Vercel environment variables | none in the repo ([SECURITY.md](./SECURITY.md)) |
-| Product analytics | PostHog (EU), Clarity | consent-gated, no account data. Sign-in funnel events since MEH-3661: `login_prompt_shown`, `login_prompt_action`, `consumer_signup_submitted` (reason / method only); «להזמין שוב» since MEH-3794: `order_again_clicked` (order status / line count only) |
+| Product analytics | PostHog (EU), Clarity | consent-gated, no account data. Sign-in funnel events since MEH-3661: `login_prompt_shown`, `login_prompt_action`, `consumer_signup_submitted` (reason / method only); «להזמין שוב» since MEH-3794: `order_again_clicked` (order status / line count only); visitor journey since MEH-4094: `business_page_viewed` (the site's own `?from=` tag, else `other` / `none`; came from inside the site / another site / nowhere), `contact_clicked` (channel only), `map_pin_opened` (phone / desktop) |
 | Errors, traces and technical alerts (`ops_alert` tag, `services/ops_alert.py`, MEH-3705) | Sentry | the backend strips tokens from event URLs before sending (`backend/app/sentry.py`). Also the Sunday signup fill-rate warning (`services/signup_fill_digest.py`, MEH-3699): a `warning` tagged `signup_fill_zero` only when a share is 0%, read by Claude's daily morning round instead of an email to the admin |
 | Email and WhatsApp content | Resend, Meta | Postgres keeps a send ledger (`outbound_messages`), not the bodies of emails; outside production only, a WhatsApp send the guard dropped is kept with its content (`blocked_nonprod`, /admin/whatsapp/blocked) |
 | Backups | Railway volume + the backup job (each run reports to Sentry: a Crons check-in to `production-db-backup`, and an error event on failure, MEH-3533) | restore is checked by `backup-restore-verify.yml` ([BACKUPS.md](./BACKUPS.md)); a copy restored anywhere but production has its personal details replaced by `scripts/anonymize_restored_db.sql` (MEH-3406) |
 | Draft of a registration form, recent searches, chosen city | browser storage | never on the server |
+| Which businesses this browser contacted and when (last 5), and which ones the home review card was closed for (MEH-4092) | browser `localStorage`, `contact_history` + `review_nudge_done` (`frontend/lib/contact-history.js`) | never on the server; written on any contact tap, read only by the home card «איך היה אצל X?», which asks 2–14 days after the contact and never again once closed |
+| The pages she just left (MEH-3987: Next `cacheComponents` keeps up to three routes mounted and hidden, React Activity) | browser tab memory | their DOM, scroll position and component state come back on Back; their effects are cleaned up while hidden and run again when shown; gone on reload |
 | Photos the «הוסף למהמקור» extension took from a profile, waiting for the admin form (MEH-4049) | the extension's `chrome.storage.local`, `photos:<one-time key>` | handed to the form once and deleted; anything never taken is deleted after 1 hour. Never on our server until the admin ticks it into the gallery |
 | Answers to client-side reads made through `frontend/lib/use-api.js` (MEH-3536; SWR) | browser tab memory | one cache per tab, gone on reload; reads that depend on the signed-in account (`useUserApi`) are keyed by the user id, so the next account in the same tab never reads the previous one's entries. A logout does not empty it: the previous account's entries stay in memory, unread, until the tab reloads |
 | Which «קישור אחד לכל מקום» rows the owner ticked (MEH-3331) | browser `localStorage`, `mehamakor.link-everywhere.<producer id>` | a per-device reminder; never on the server, lost with the browser's storage |
@@ -102,6 +105,7 @@ This page links to those and does not repeat their numbers.
 | Who handles a business's orders besides its owner (MEH-3526) | Postgres `producer_staff`; the invite link's token only as a sha256 hash | read on every request (`services/order_access.py`), never put in the JWT; removal or leaving takes effect on the next request |
 | An order-staff invite link on its way through sign-in (MEH-3526) | browser `sessionStorage`, `mehamakor.staffInviteToken` | moved out of the address on first load; cleared after a successful accept or with the tab; scrubbed from analytics and error events (`lib/claim-token.js`) |
 | A finished order's lines on their way back to the cart, «להזמין שוב» (MEH-3764) | browser `sessionStorage`, `meh_order_again`: the business id, each line's product (and variant) id, quantity and name, and when it was stored | read once by that business's page and removed on read; ignored after 30 minutes or for another business; cleared with the tab |
+| The buyer's picks on a business page before the order is sent (saved cart, 30/11/2026) | browser `localStorage`, `meh_cart_<producer id>`: product (and variant) keys, quantities, and when it was saved; no name, phone or address | 7 days from the last change; removed when the order is sent or the cart is emptied; checked against the live menu on restore; never read or written in the owner's preview (`frontend/lib/order-cart-saved.js`) |
 | The extra pages of «כל בתי העסק» the reader scrolled through, and her place, on her way to a business card and back (MEH-3810) | browser `sessionStorage`, `list-return:producers`: the query string, the scroll offset, the loaded rows (public catalog data only), the next page number, the total | read only on a Back/Forward step to the same query; written on a link click or `pagehide`; not written above 240 rows or with a filter or sort on; cleared with the tab (`frontend/lib/use-list-return.js`) |
 
 ## What gives first under load
@@ -152,6 +156,21 @@ inventory.
    request, reads `/categories` and the unfiltered `/producers` on the server,
    both cached 30 s, so its two extra reads reach the backend at most twice a
    minute each whatever the traffic.
+   Since MEH-3987 the frontend builds with Next `cacheComponents`. A
+   prerendered page still takes its lifetime from the shortest `revalidate`
+   among its fetches (the home page, `/events`, `/experiences`, `/group-buys`
+   and the stories at 60 s in the route table of 01/12; `/about` at an hour).
+   A `"use cache"` function adds its own (`cacheLife`): the sitemap and
+   `/llms.txt` for an hour, and in the locale layout the nav supply and the
+   render time for an hour (the supply a minute while an answer is unknown).
+   The render time is the "now" every client component draws with on the
+   server (`RenderTimeProvider`, `frontend/lib/use-israel-today.js`): a
+   component that reads the clock while a page is prerendered is left out of
+   the server HTML. An unknown first segment or story slug gets a real 404
+   that is kept per path (60 s, an hour for a story); `dynamicParams = false`,
+   which refused them unrendered, is not supported in this mode. In the route table of the first build, 79 static pages stayed
+   static, 33 pages that rendered on each request now send a prerendered
+   shell and stream the rest, and 48 still render on each request.
    `/map` is prerendered per locale since MEH-3628 and regenerated hourly
    (its sr-only index reads `/producers`; the pins load in the browser). A
    failed regeneration keeps the last good page.

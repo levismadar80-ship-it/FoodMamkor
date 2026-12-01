@@ -12,6 +12,11 @@ import en from "../../messages/en.json";
 const cases = [
   { path: "/no-such-section/meh-2422", copy: he.errors.not_found, lang: "he", other: en.errors.not_found },
   { path: "/en/no-such-section/meh-2422", copy: en.errors.not_found, lang: "en", other: he.errors.not_found },
+  // MEH-3987: ONE segment under /en, a candidate business slug. The
+  // middleware asks the API, gets a 404 and rewrites to the not-found page;
+  // that rewrite used to drop next-intl's locale, so the page drew the Hebrew
+  // sentence inside an <html> its own script had marked as English.
+  { path: "/en/meh-3987-no-such-business", copy: en.errors.not_found, lang: "en", other: he.errors.not_found },
 ];
 
 for (const c of cases) {

@@ -70,6 +70,13 @@ describe("data-chat-hide (mobile)", () => {
     renderWithPage();
     const launcher = screen.getByTestId("chat-launcher");
     const form = screen.getByTestId("page-form");
+    // MEH-3987: until the observer has answered for the marked element the
+    // launcher stays aside. It used to show for one frame and then hide
+    // (and reserve 64px and release them) on every page with such an element.
+    expect(launcher.style.opacity).toBe("0");
+    expect(clearance()).toBe("");
+    // A real observer answers for each element right after `observe`.
+    intersect(form, false);
     expect(launcher.style.opacity).toBe("1");
     expect(clearance()).toBe("64px");
 

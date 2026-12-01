@@ -6,6 +6,11 @@ import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import BackLink from "@/components/ui/BackLink";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Module:   join/tools/page
  * Purpose:  The full list of business tools, moved off /join so that page

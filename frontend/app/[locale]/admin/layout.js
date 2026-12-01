@@ -2,6 +2,11 @@
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import AdminLayoutClient from "./AdminLayoutClient";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-3177: never indexed. robots.txt alone did not cover the bare URL
 // (its rule had a trailing slash), and a robots block without noindex still
 // lets a linked URL appear in results.

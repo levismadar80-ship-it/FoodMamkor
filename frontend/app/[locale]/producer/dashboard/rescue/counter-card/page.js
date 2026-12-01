@@ -5,6 +5,11 @@ import { getTranslations } from "next-intl/server";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import BackLink from "@/components/ui/BackLink";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Route:    /producer/dashboard/rescue/counter-card
  * Purpose:  The A5 card that sits by the till: ask for the code, check it,

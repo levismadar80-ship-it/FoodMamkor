@@ -1021,7 +1021,7 @@ In private mode a red staging is seen only by the nightly run, so
 (`KEEP_TABLES`: `alembic_version`, `alembic_lineage`, `categories`, `cities`,
 `admin_checklist_items`, `admin_settings`, `static_pages`) in one `TRUNCATE`,
 then runs the same seed chain as a PR's E2E backend
-(`scripts/e2e/start-local-backend.sh:53-58`). It refuses unless the database
+(`scripts/e2e/start-local-backend.sh:66-72`). It refuses unless the database
 is local, or `RAILWAY_ENVIRONMENT=staging` with neither `ENV` nor
 `RAILWAY_ENVIRONMENT` set to `production`.
 

@@ -14,6 +14,7 @@ Does NOT: compare names or cities (draft_twins adds those for its own,
 Related:  services/draft_twins.py (imports the keys from here) ·
           services/producer_duplicates.py phone_key ·
           routers/producer_identity_check.py (signup warning) ·
+          routers/producer_access_request.py (request access, MEH-4096) ·
           routers/auth_register_producer.py + routers/producer_me_review.py
           + routers/producers.py (POST /producers) +
           services/producer_owner_update.py (contact edits) (admin email) ·
@@ -22,6 +23,7 @@ History:  MEH-3865 (the key functions, in draft_twins). MEH-3884 (creation:
           keys moved here; the check covers owned businesses too, after
           Farmerim's staff member opened a second business on 26/11).
           MEH-4077 (POST /producers and owner contact edits alert too).
+          MEH-4096 (signup_match: one answer for the warning and the button).
 """
 
 from __future__ import annotations
@@ -346,6 +348,41 @@ def identity_matches(
         (exclude_id, test_world),
         account_phones=account_phones,
     )
+
+
+def signup_match(
+    db: Session, phone: str | None, user: User | None
+) -> IdentityMatch | None:
+    """The one existing business the sign-up form is told about, or None.
+
+    The typed phone, plus a signed-in user's OWN phone and email only once
+    verified (an unverified address is as good as a body field, MEH-328).
+    Owners' private account phones are never matched here. A page with an
+    account wins: «log in to o***@…» and «request access» both need one.
+    Shared by the warning (routers/producer_identity_check.py) and the
+    request-access button (routers/producer_access_request.py, MEH-4096), so
+    the button reaches exactly the page the warning named.
+    """
+    phones = [phone]
+    emails: list[str | None] = []
+    if user is not None:
+        if user.phone_verified:
+            phones.append(user.phone)  # type: ignore[arg-type]
+        if user.email_verified:
+            emails.append(user.email)  # type: ignore[arg-type]
+    candidate = identity_of(phones=phones, emails=emails)
+    if not candidate.phones and not candidate.emails:
+        return None
+    matches = identity_matches(
+        db,
+        candidate,
+        exclude_id=getattr(user, "producer_id", None),
+        test_world=bool(getattr(user, "is_test", False)),
+        account_phones=False,
+    )
+    if not matches:
+        return None
+    return next((m for m in matches if m.owner_email), matches[0])
 
 
 def _match(

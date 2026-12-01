@@ -80,6 +80,7 @@ const show = (over) => render(<OrderStatusView order={order(over)} onChange={() 
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear(); // «להזמין שוב» now saves the cart it fills (MEH-4069)
   vi.clearAllMocks();
 });
 afterEach(() => vi.useRealTimers());

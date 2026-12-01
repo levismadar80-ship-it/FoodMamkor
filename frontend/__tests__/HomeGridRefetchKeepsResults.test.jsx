@@ -10,6 +10,7 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k) }));
 vi.mock("framer-motion", () => ({
+  useInView: () => true,
   motion: {
     div: ({ children, initial, whileInView, viewport, transition, ...p }) => <div {...p}>{children}</div>,
   },

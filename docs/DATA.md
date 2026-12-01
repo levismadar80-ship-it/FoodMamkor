@@ -1111,6 +1111,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-3698 — «ההזמנות שלי» has anything? (22/11/2026):** `GET /users/me/orders/any` 🔑 → `{any: bool}` (`routers/my_orders_any.py`, 60/min, `Cache-Control: private, no-store`). True when the caller has a product order still listed by `GET /users/me/product-orders` (same 30-day window after close, and only while `product_orders_enabled()`), a group buy listed by `GET /users/me/group-buys` (through `_public_group_buys`), or a surprise bag (only while `rescue_bags_enabled()`). Three EXISTS queries, no rows returned. The account menus read it to show the «ההזמנות שלי» row; one request instead of three per page load, because every CI request comes from one IP (testing.md, MEH-2972).
 
+> **MEH-4070 — a guest order on her verified phone is hers (01/12/2026):** no new route and no schema change. `services/product_order_buyer_scope.py` `own_orders_clause(user)` is the one definition of «her orders» for the signed-in buyer reads: `user_id = her id`, **or** `user_id IS NULL AND customer_phone = canonical_il_msisdn(her phone) AND created_at <= phone_verified_at` while `user_phone_verify.is_verified(user)` holds (a phone change clears the stamp, so the match stops; an order placed after she verified may be a later holder's of the number, so it is not hers). Account deletion (`services/product_order_privacy.py` `release_buyer_orders`) releases the same set. It feeds `GET /users/me/product-orders`, the `{order_id}` form of `POST /product-orders/status`, `/status/cancel`, `/status/accept-change`, `/status/repeat/stop`, and the product-order EXISTS of `GET /users/me/orders/any`. An order another account placed on the same phone stays that account's. The guest order is not re-assigned (its `user_id` stays NULL), so the 30-day window after close (`BUYER_VIEW_AFTER_CLOSE`) still applies. Screen: «ההזמנות שלי» offers the WhatsApp code to an account whose phone is not verified (`frontend/app/[locale]/my-orders/GuestOrdersByPhone.jsx`).
+
 ---
 
 ### Admin, messaging, outreach — tables that had no schema line (added MEH-3604, 21/11/2026, from the models)
@@ -1450,7 +1452,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 
 ```
 POST   /auth/register            public  — consumer signup → RegisterAck {detail} (MEH-328 OWASP anti-enum; no auto-login; verify via email)
-POST   /auth/register/producer   public  — producer multi-step; non-upgrade → RegisterAck {detail}; upgrade (auth) → Token + whatsapp_sent (MEH-328 Chunk B; MEH-306 sub-A out of scope). MEH-971 chunk 2: optional body field license_pending:bool=False — when true, skips the register-time license 422 so a license-required producer can submit with NULL license into the pending queue (transient input, not persisted; downstream approval guard + status gate still enforce licensed-only). MEH-3026 F11: optional prefill_token (≤128) — when it names an unexpired outreach lead, that lead's status becomes "registered" in the same commit; unknown/expired is a silent no-op (services/outreach_lead_registration.py)
+POST   /auth/register/producer   public  — producer multi-step; non-upgrade → RegisterAck {detail}; upgrade (auth) → Token + whatsapp_sent (MEH-328 Chunk B; MEH-306 sub-A out of scope). MEH-971 chunk 2: optional body field license_pending:bool=False — when true, skips the register-time license 422 so a license-required producer can submit with NULL license into the pending queue (transient input, not persisted; downstream approval guard + status gate still enforce licensed-only). MEH-3026 F11: optional prefill_token (≤128) — when it names an unexpired outreach lead, that lead's status becomes "registered" and its prefill_token/expiry are cleared (single-use, MEH-4105) in the same commit; unknown/expired is a silent no-op (services/outreach_lead_registration.py)
 POST   /auth/login               public  — email+password → JWT (no policy validation; verifies hash only per OWASP). Limits: 5/minute per IP + 10 FAILED attempts per address in 15 minutes (429, no lockout; a successful login is not counted — MEH-3372)
 GET    /auth/me                  auth    — current user; producer_kind (MEH-2460) beside producer_status
 POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it)
@@ -1517,7 +1519,7 @@ POST   /admin/producers/{draft_id}/merge-owner  admin — 30/hour. MEH-3865. Bod
 
 For a business that has not registered: an admin builds its page as an ownerless DRAFT, shows it to the business before anything is public, and publishes it once the business has agreed in writing. The preview token is read-only and is a different scope from the claim token, so a forwarded preview link cannot take the page over, and a claim link cannot be used to read it here.
 
-The public page is `frontend/app/[locale]/draft-preview/[token]/` (noindex, `referrer: no-referrer`, `force-dynamic`). It renders the regular business page under `PreviewModeProvider` with a banner that says the page is not on the site yet. `middleware.js` lists `/draft-preview/:path*` because the token has dots.
+The public page is `frontend/app/[locale]/draft-preview/[token]/` (noindex, `referrer: no-referrer`, rendered per request: it answers `private, no-store`). It renders the regular business page under `PreviewModeProvider` with a banner that says the page is not on the site yet. `middleware.js` lists `/draft-preview/:path*` because the token has dots.
 
 ```
 POST   /admin/producers/{id}/review-link           admin  — MEH-4026: the business's "request a review" URL, the same one GET /producers/me/review-link gives the owner (services/review_invite.py) → {url, expires_at}. Approved only (else 409 «קישור לבקשת ביקורת זמין רק לעסק מאושר»), 404 if missing, 30/hour, no DB write; logs ids only.
@@ -1717,6 +1719,7 @@ GET    /producers/by-slug/{slug}                  public
                                                (all-Arabic, no handle) → NULL slug, /producer/{id}.
 GET    /producer-name-check?name=               public, 30/min — MEH-3086: the sign-up form's "already on the site?" hint. Returns `{matches:[{id,slug,name,city}]}` (max 3): live businesses (`is_business()`) whose name EQUALS `name` after lower-casing, dropping quote marks and collapsing spaces. Never a prefix match, never a draft/pending/rejected page, and nothing is written to `search_queries`. Names under 3 chars → empty list.
 POST   /producer-identity-check            public (optional auth), 10/min + 60/h — MEH-3884: the sign-up form's "this business already has a page" warning. Body `{phone}`; a signed-in caller's own account email and phone are added server-side once verified, owners' account phones are never compared here, and an email in the body is never read (MEH-328). Compares phone(s)/email against every business in any status, owned or not (`services/business_identity.py`), test vs real kept apart. Returns `{match: null | {owner_email}}` — at most one, the owned one first, email masked (`o***@domain`), no name/id/status.
+POST   /producer-access-request           public (optional auth), 3/h + 10/day — MEH-4096: «בקשת גישה» on that warning. Body `{phone, name, email}`. The page is found again from the phone by the same `business_identity.signup_match` (no business id in the body), and only a page with an account gets an email: the owner is told the requester's name and address and where to add her to the team; nothing is granted. A signed-in caller's verified account email replaces the typed one. Per business: 3 emails per Israel day, the same address once in 7 days (`admin_settings` key `access_request:<producer id>`). Returns `{sent}` only: `true` for a repeat inside the week too, and `false` for every address once the day's cap is full. The name is letters only (no link can ride into the email).
 GET    /producers/random                          public — MEH-1288: one random APPROVED producer for the homepage
                                                "הפתיעו אותי" button. ORDER BY random() LIMIT 1; 404 when the catalog is
                                                empty (button is render-gated client-side on statsProducersCount > 0).
@@ -2180,7 +2183,7 @@ GET    /admin/pages/{slug}                     admin
 PUT    /admin/pages/{slug}                     admin
 
 # Analytics + settings + dashboard
-GET    /admin/analytics                        admin
+GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20
 GET    /admin/settings                         admin
 PUT    /admin/settings                         admin
 GET    /admin/settings/vacation                admin — typed vacation-mode read (MEH-509 PR2a)
@@ -2484,11 +2487,25 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  rate-limited 60/minute per IP
 ```
 
-**What a producer hit matches on (MEH-2478).** `GET /search` matches a business on
-`name` · `description` · `short_description` (the card tagline); `GET /producers?q=`
-matches the same three plus `city`, category names, product names + descriptions and
-delivery-area cities (`producer_listing._token_search_filter`). Both use the same
-per-token ilike patterns (`hebrew_search.token_patterns`, escaped).
+**What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
+business the same way (`natural_search.search_condition`): every word on `name` ·
+`description` · `short_description` · `city`, category names, product names +
+descriptions and delivery-area cities (`producer_listing._token_search_filter`), with
+the same per-token ilike patterns (`hebrew_search.token_patterns`, escaped; since
+MEH-4095 also the other grammatical number, «ביצה» ↔ «ביצים»). Until MEH-4095
+`GET /search` read only the first three columns.
+
+**A query is read as words with a meaning (MEH-4095, `services/natural_search.py`).**
+A city span («אשדוד», «בתל אביב», «תל-אביב», «ת"א», `data/cities.py`) = located in
+or delivering to it, nationwide included (the map's `_near_city_condition`); a region
+word («נגב», «הגליל», «השרון», «מרכז», `data/regions.py`, a copy of
+`frontend/data/regions.js` held by `RegionsBackendParity.test.js`) = any of its cities
+the same way; «משלוח» / «עד הבית» = delivers (`_has_delivery_condition`); «איסוף
+עצמי» = a pickup point, in the named place when there is one; filler words («ליד»,
+«קרוב», «אליי», «איפה») are dropped; a short list of English words («honey», «olive
+oil») also reads as Hebrew. Each of those groups is OR-ed with its own text match, so
+the reading only adds rows. `GET /search` product hits match the product words on the
+product row and the place / delivery words on its business.
 
 **Wrong keyboard layout, niqqud, final letters (MEH-3415).** The query is normalised
 first (`hebrew_search.normalise`: niqqud dropped, nothing else; a trailing regular
@@ -2499,6 +2516,16 @@ only) and run once more. `GET /search` then sets `corrected_query` to the
 word the results are for (`null` otherwise; `as_typed=true` skips the re-read — the hero
 dropdown's «לחפש בכל זאת», `frontend/components/SearchCorrectionNote.jsx`); `GET /producers?q=` serves the corrected
 results silently and logs the query as typed with the count served.
+
+**Fewer words when nothing matches — the dropdown only (MEH-4095).** After the
+layout re-read, `GET /search` tries the query with its last plain word dropped, one at
+a time down to one, then without the delivery / pickup words (Algolia's
+`removeWordsIfNoResults`, «lastWords»), at most 4 tries, and reports the query it
+answered in `corrected_query`. A recognised place (a city or alias in `ISRAEL_CITIES`,
+or a region word in `backend/app/data/regions.py`) is never dropped («לחם קריית שמונה»
+stays empty rather than answering from another city); an unknown spelling, a typo or an
+English city name is read as a plain word and can be dropped. `GET /producers?q=` does not drop
+words: it has no field to say so, and a silent swap would misreport the page.
 
 ### Chat widget (`app/routers/chat.py`)
 
@@ -2791,7 +2818,8 @@ POST   /admin/outreach/{lead_id}/prefill-token   admin. Creates or rotates the l
 GET    /register/producer/prefill/{token}   public (the token is the credential), 30/hour. 200 →
                                  {name, phone?, instagram?, website?, city?, category?}; the lead's
                                  notes and status are never returned. 404 «אסימון לא נמצא» unknown token;
-                                 404 «תוקף האסימון פג» expired. (MEH-1724)
+                                 404 «תוקף האסימון פג» expired. (MEH-1724) A signup that used the token
+                                 burns it, so the lookup then answers the unknown-token 404 (MEH-4105).
 
 GET    /admin/producers/{producer_id}/google-place-candidates?q=   admin, 30/min. Up to 3 Google Place
                                  candidates, searched by the business's name + city, or by `q` (≤120)

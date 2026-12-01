@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within, act } from "@testing-librar
 import ReviewsSection from "@/components/ReviewsSection";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 // MEH-1426: mocked so the form-open re-ping is observable without a real beacon.
-import { pingWhatsAppBeacon, trackContactClick } from "@/lib/contact-tracking";
+import { pingWhatsAppBeacon, trackContactClick, resendContactClick } from "@/lib/contact-tracking";
 
 // MEH-1039: business-owner reply UI. These tests cover CHUNK C (display +
 // owner affordance). The PUT endpoint lands in CHUNK B (reviews.py, blocked
@@ -58,6 +58,7 @@ vi.mock("@/lib/contact-tracking", () => ({
   pingWhatsAppBeacon: vi.fn(),
   markWhatsAppClickedLocal: vi.fn(),
   trackContactClick: vi.fn(),
+  resendContactClick: vi.fn(),
   CONTACTED_EVENT: "mehamakor:contacted",
   // MEH-2999: the real lookup — both flags live in jsdom's localStorage.
   contactedMethodLocal: (id) =>
@@ -331,13 +332,17 @@ describe("ReviewsSection — WA re-ping on form open (MEH-1426)", () => {
   // not happen.
   it("logged-in + contacted by phone → the form unlocks; opening it re-sends the phone click once", async () => {
     trackContactClick.mockClear();
+    resendContactClick.mockClear();
     authState.user = { id: "u-9", producer_id: null };
     localStorage.setItem(`contacted_${PID}`, "phone");
     mockReviews([]);
     render(<ReviewsSection producerId={PID} />);
     fireEvent.click(await screen.findByTestId("reviews-star-5"));
-    expect(trackContactClick).toHaveBeenCalledTimes(1);
-    expect(trackContactClick).toHaveBeenCalledWith(PID, "phone");
+    // MEH-4094: a re-send, not a new contact — the server row only, so no
+    // contact_clicked event and no new contact time for the home card.
+    expect(resendContactClick).toHaveBeenCalledTimes(1);
+    expect(resendContactClick).toHaveBeenCalledWith(PID, "phone");
+    expect(trackContactClick).not.toHaveBeenCalled();
     expect(pingWhatsAppBeacon).not.toHaveBeenCalled();
     expect(screen.queryByTestId("reviews-write-hint")).toBeNull();
   });

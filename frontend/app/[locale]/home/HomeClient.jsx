@@ -14,6 +14,7 @@ import {
   HomeFavoritesStrip,
   HomeCTA,
 } from "@/app/[locale]/home/HomeStaticBlocks";
+import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
@@ -346,6 +347,8 @@ export default function HomeClient({
           producer grid to a "resume browsing" band just above the closing CTA,
           so a re-engagement module no longer interrupts the categories→producers
           browse path. Self-hides when empty (condition unchanged). */}
+      {/* MEH-4092: «איך היה אצל X?» for a contact 2–14 days ago. */}
+      <HomeReviewNudge />
       <HomeRecentlyViewed items={recentlyViewed} />
 
       <HomeCTA />

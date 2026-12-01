@@ -42,6 +42,7 @@ from app.services.auth_emails import (
 from app.services.auth_notifications import (
     notify_producer_registered,
 )
+from app.services.signup_race import commit_new_signup  # MEH-4104
 from app.services.verify_session import set_signup_marker
 from app.services.producer_risk import score_producer
 from app.services.business_identity import (  # MEH-3884
@@ -615,7 +616,12 @@ async def register_producer(
         )
         db.add(user)
         mark_lead_registered(db, data.prefill_token)  # MEH-3026 F11
-        db.commit()
+        # MEH-4104: a parallel signup with this email may have committed
+        # since the lookup above. The rollback inside also drops the flushed
+        # producer, so no ownerless business is left; same ack, not a 500.
+        if not commit_new_signup(db, data.email):
+            set_signup_marker(response, None)
+            return RegisterAck(detail=_REGISTER_ACK_DETAIL)
         db.refresh(user)
 
         p_name = producer.name

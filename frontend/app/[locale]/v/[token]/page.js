@@ -2,6 +2,11 @@
 import DraftPreviewClient from "../../draft-preview/[token]/DraftPreviewClient";
 import { generateMetadata as draftPreviewMetadata } from "../../draft-preview/[token]/page";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Route:    /v/<code>
  * Purpose:  The SHORT draft-preview link (MEH-3896): mehamakor.co.il/v/<12
@@ -14,7 +19,6 @@ import { generateMetadata as draftPreviewMetadata } from "../../draft-preview/[t
  */
 
 // Per request, never cached: the HTML carries the code as a prop.
-export const dynamic = "force-dynamic";
 
 // The same noindex / no-referrer metadata as /draft-preview.
 export const generateMetadata = draftPreviewMetadata;
