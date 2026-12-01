@@ -1045,6 +1045,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-4066 — the buyer's order emails (30/11/2026):** revision `b3e7f1a9c5d2` on `253d84bdd6cf` widens the `kind` CHECK of `product_order_notifications` with `received` and `closed_email` (expand-only; downgrade deletes those rows first). A buyer **with an account** is now owed, by **email** only: `received` at birth (subject «ההזמנה נשלחה ל{business}», what she ordered, slot, total, the order link; `skipped` as `not_relevant` once the order is no longer `pending`), and `closed_email` on `declined`, `cancelled` by the business or `expired` (subject per status, the business's note when there is one, the order link; not on her own cancel, which stays `buyer_cancelled`). The `confirmed` email (MEH-4008) now lists the items («מה הזמנתם:», `qty × name · variant`). Both new kinds need a **verified** email (`no_address` otherwise); a guest gets none of them and her WhatsApps are unchanged. Two kinds and not an email channel on `closed`: during the deploy overlap the older dispatcher would send a (`closed`, `email`) row as a second WhatsApp; on an unknown kind it raises, so the row ends `failed` and nothing wrong is sent. `GET /producers/me/product-orders/customer-messages` returns both new rows (`received` first, `closed_email` after `closed`).
 
+> **MEH-4113 — «ההזמנה מוכנה» (01/12/2026):** revision `c4f2a8d6e1b9` on `b3e7f1a9c5d2` widens the `kind` CHECK of `product_order_notifications` with `ready_email` and `ready` (expand-only; downgrade deletes those rows first). A move to `ready` owes **every** buyer the WhatsApp `ready` (template `product_order_ready_v1`, UTILITY, approved 01/12: business, pickup or delivery, day, window, the order link), and a buyer **with an account** also one email `ready_email` (subject «ההזמנה מ{business} מוכנה», pickup or delivery wording, slot, items, the order link, and «לתשלום» unless `paid_at` is set; `no_address` without a verified email). Both are `skipped` as `not_relevant` once the order is no longer `ready` or its `slot_end` has passed. `GET /producers/me/product-orders/customer-messages` returns `ready` after `day_before`, then `ready_email`.
+
 > **MEH-3624 — «איך היה?» email (21/11/2026):** revision `e0436e1e20e3` on `d6a8c0e2f4b5` widens the `kind` CHECK of `product_order_notifications` with `review_request` (expand-only; downgrade deletes those rows first). A move to `handed` owes an **email** to a buyer **with an account**, 24 h later (`REVIEW_REQUEST_AFTER`): subject «איך היה אצל {business}?», body with the verified-review link from `services/review_invite.py` (`?rt=`, MEH-3620). At most **one per buyer per business, ever** (a second order from the same place is `asked_before`). At send time it is `skipped` when the order is not `handed` or the business is not `approved` (`not_live`), the buyer has no **verified** email (`no_address`), she is blocked or owns the business (`not_eligible`), or she already has a review of that business (`already_reviewed`). Rolling the backend back past this revision without the downgrade: close the owed rows first (`docs/release/ROLLBACK.md` §2b step 6). A guest gets no email; her order page shows «כתבו ביקורת». No WhatsApp: that needs a new Meta template.
 
 > **MEH-2903 — `alembic_lineage` (11/11/2026):** boot bookkeeping, not app data. `alembic_version` stores only the current head, so an older image booting on a newer database (a backend rollback) cannot tell its own head is an ancestor of the database's revision. `backend/scripts/migrate_on_boot.py` (the only writer) records the image's whole revision chain here after every successful `upgrade head`; an image whose database is ahead of it takes rollback mode only if its own head is listed here, and otherwise fails the boot naming both revisions. Nothing in `app/` reads or writes it. Migration `19ac967d78fb`; **`EXPECTED_TABLES` 49 → 50**.
@@ -1112,6 +1114,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > **MEH-3698 — «ההזמנות שלי» has anything? (22/11/2026):** `GET /users/me/orders/any` 🔑 → `{any: bool}` (`routers/my_orders_any.py`, 60/min, `Cache-Control: private, no-store`). True when the caller has a product order still listed by `GET /users/me/product-orders` (same 30-day window after close, and only while `product_orders_enabled()`), a group buy listed by `GET /users/me/group-buys` (through `_public_group_buys`), or a surprise bag (only while `rescue_bags_enabled()`). Three EXISTS queries, no rows returned. The account menus read it to show the «ההזמנות שלי» row; one request instead of three per page load, because every CI request comes from one IP (testing.md, MEH-2972).
 
 > **MEH-4070 — a guest order on her verified phone is hers (01/12/2026):** no new route and no schema change. `services/product_order_buyer_scope.py` `own_orders_clause(user)` is the one definition of «her orders» for the signed-in buyer reads: `user_id = her id`, **or** `user_id IS NULL AND customer_phone = canonical_il_msisdn(her phone) AND created_at <= phone_verified_at` while `user_phone_verify.is_verified(user)` holds (a phone change clears the stamp, so the match stops; an order placed after she verified may be a later holder's of the number, so it is not hers). Account deletion (`services/product_order_privacy.py` `release_buyer_orders`) releases the same set. It feeds `GET /users/me/product-orders`, the `{order_id}` form of `POST /product-orders/status`, `/status/cancel`, `/status/accept-change`, `/status/repeat/stop`, and the product-order EXISTS of `GET /users/me/orders/any`. An order another account placed on the same phone stays that account's. The guest order is not re-assigned (its `user_id` stays NULL), so the 30-day window after close (`BUYER_VIEW_AFTER_CLOSE`) still applies. Screen: «ההזמנות שלי» offers the WhatsApp code to an account whose phone is not verified (`frontend/app/[locale]/my-orders/GuestOrdersByPhone.jsx`).
+
+> **MEH-4122 — an account keeps its own order history (01/12/2026):** no new route and no schema change. `GET /users/me/product-orders`, `POST /product-orders/status` by `order_id`, and `GET /users/me/orders/any` no longer drop an order the account itself placed (`user_id` = hers) 30 days after it closed (`BUYER_VIEW_AFTER_CLOSE`); `listed_clause` and `visible_after_close` in `services/product_order_buyer_scope.py`. Unchanged: a read by token, and a guest order matched to her verified phone, still answer 404 / are left out once the window passed. The list cap (`MAX_OWN_ORDERS` = 50) stays.
 
 ---
 
@@ -2389,7 +2393,7 @@ POST /contact                    public — { name, email, message, topic? } →
                                  or raises, the submission is still persisted.
                                  rate-limited 5/hour per IP
                                  topic (MEH-1113): optional, whitelist
-                                 {business, general, correction, other}; invalid → 422
+                                 {business, general, correction, order, other}; invalid → 422 (order: MEH-4118)
                                  (Hebrew detail), missing/None → "general". No DB column —
                                  the Hebrew label is prepended to the stored message
                                  ("נושא: <label>") and to the email subject. Single source:
@@ -2715,6 +2719,24 @@ GET /health/ai                   public, 10/min — is the Anthropic client buil
                                    200 {"status":"ok"}         client built, API answered
                                    503 {"status":"error","stage":"init"|"call","code":<exception name>}
                                  A 503 also lands in Sentry (fingerprint ai-health/<stage>/<code>).
+
+GET /health/whatsapp             public, 10/min — does Meta still accept the WhatsApp token? (MEH-4132)
+                                 ONE read of our phone-number object (Graph GET /{phone_number_id}
+                                 ?fields=id). Sends no message. Cached 10 min per process.
+                                   200 {"status":"ok"}
+                                   200 {"status":"disabled"}   not configured, outside production
+                                   503 {"status":"error","http":<code|null>,"code":"missing_config"
+                                        (production only)|"token_invalid" (Graph 190)|"graph_<n>"|
+                                        <exception name>}
+                                 Never the token. A 503 also lands in Sentry (fingerprint
+                                 credential-health/whatsapp/<code>) and in the uptime workflow.
+
+GET /health/email                public, 10/min — does Resend still accept the API key? (MEH-4132)
+                                 ONE read (GET api.resend.com/domains). Sends no email. Cached
+                                 10 min. A sending-only key's 401 `restricted_api_key` counts as ok
+                                 (the key authenticated). Same body shape as /health/whatsapp;
+                                 codes: missing_config (production only) | token_invalid (401/403) |
+                                 http_<status> | <exception name>.
 
 GET/HEAD /health                 public — backwards-compat alias, the path Railway currently
                                  polls (railway.json). ALWAYS 200; it never reports failure

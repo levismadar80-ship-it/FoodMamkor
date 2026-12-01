@@ -97,16 +97,19 @@ def test_a_product_order_counts_only_while_ordering_is_on(
     assert _any(client, me) is True
 
 
-def test_an_order_closed_too_long_ago_does_not_count(client, db, shop, orders_on):
+def test_her_own_order_closed_long_ago_still_counts(client, db, shop, orders_on):
+    """MEH-4122: «ההזמנות שלי» keeps an account's own orders for good, so the
+    menu gate counts them too (an old guest order on her phone does not:
+    test_meh4070_guest_orders_by_phone)."""
     me = make_user(db, email="old3698@example.com")
     _product_order(
         db,
         shop["producer"],
         me,
         status="handed",
-        closed_at=utc_now() - timedelta(days=31),
+        closed_at=utc_now() - timedelta(days=200),
     )
-    assert _any(client, me) is False
+    assert _any(client, me) is True
 
 
 def test_a_bag_counts_only_while_the_pilot_is_on(client, db, shop, monkeypatch):

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useRef } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
 import { useRevealSkip } from "@/lib/route-memory";
 
@@ -24,8 +24,15 @@ import { useRevealSkip } from "@/lib/route-memory";
  * its PresenceContext for this case, but it is undocumented, its changelog
  * calls undocumented APIs internal, and it needs the 13 → 14 major upgrade.
  *
- * Reduced-motion: the CSS drops the slide under `prefers-reduced-motion`
- * and keeps the fade.
+ * Reduced-motion: the CSS draws the block in place, no fade and no slide.
+ *
+ * MEH-4135 — fails visible. The hiding rules apply only under
+ * `html[data-reveal]` (lib/reveal-gate-inline.js), so without JS, without
+ * IntersectionObserver, or when the app never hydrates, every block is drawn
+ * where it is. Here, one more net: if a block is on screen and still not
+ * shown REVEAL_FAILSAFE_MS after its own delay + duration (an observer that
+ * watches nothing, as in MEH-4129), it is shown without waiting for it, on
+ * load and again after each scroll.
  *
  * Timing: the default (600ms / y=40) is the original editorial reveal,
  * still used by the home blocks. MEH-788 adds REVEAL_PRESET — a faster
@@ -48,6 +55,55 @@ import { useRevealSkip } from "@/lib/route-memory";
 export const REVEAL_PRESET = { duration: 0.25, y: 16 };
 
 const EASE = [0.25, 0.46, 0.45, 0.94];
+/** MEH-4135: grace after delay + duration before an on-screen block is forced shown. */
+export const REVEAL_FAILSAFE_MS = 1500;
+const MS_PER_S = 1000;
+
+/** @param {HTMLElement} node true when some of the node is inside the viewport. */
+function isOnScreen(node) {
+  const rect = node.getBoundingClientRect();
+  return (
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.bottom > 0 &&
+    rect.top < globalThis.innerHeight
+  );
+}
+
+/**
+ * MEH-4135: returns true once a block that is on screen (or was never
+ * attached) has waited `waitMs` without being shown. Checked after mount and
+ * again `waitMs` after each scroll stops, so a block whose observer is dead is
+ * shown when it is scrolled to as well; a working observer has shown it by
+ * then. Stops listening once the block is shown. The app-hydrated flag for the
+ * head gate is components/RevealReady.jsx, which every page has.
+ * @param {{ current: HTMLElement | null }} ref
+ * @param {number} waitMs
+ * @param {boolean} shown
+ */
+function useRevealFailsafe(ref, waitMs, shown) {
+  const [forced, setForced] = useState(false);
+  useEffect(() => {
+    if (shown) return undefined;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let id;
+    const check = () => {
+      const node = ref.current;
+      if (!node || isOnScreen(node)) setForced(true);
+    };
+    const onScroll = () => {
+      clearTimeout(id);
+      id = setTimeout(check, waitMs);
+    };
+    id = setTimeout(check, waitMs);
+    globalThis.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearTimeout(id);
+      globalThis.removeEventListener("scroll", onScroll);
+    };
+  }, [ref, waitMs, shown]);
+  return forced;
+}
 /** Handed to `useInView` when this block does not watch the viewport itself. */
 const NOT_OBSERVED = { current: null };
 
@@ -71,8 +127,10 @@ const NOT_OBSERVED = { current: null };
  *   as soon as any of the block is on screen (hero text); fade false = slide
  *   only; amount = share of the block in view that triggers it; ease =
  *   cubic-bezier control points; shown = set by a parent that owns the trigger.
+ * @param {import("react").ForwardedRef<HTMLElement>} callerRef
+ *   MEH-4129: a ref from the caller, merged with the one useInView watches.
  */
-export default function FadeInSection({
+function FadeInSection({
   children,
   as: Component = "div",
   delay = 0,
@@ -86,8 +144,19 @@ export default function FadeInSection({
   className = "",
   style,
   ...rest
-}) {
+}, callerRef) {
   const ref = useRef(null);
+  // MEH-4129: under React 19 `ref` is a plain prop, so a caller's ref left in
+  // `rest` replaced this one and useInView watched nothing: the block stayed
+  // at opacity 0 (the business page «אודות», v1.5.28). Both refs get the node.
+  const setRef = useCallback(
+    (/** @type {HTMLElement | null} */ node) => {
+      ref.current = node;
+      if (typeof callerRef === "function") callerRef(node);
+      else if (callerRef && typeof callerRef === "object") /** @type {any} */ (callerRef).current = node;
+    },
+    [callerRef],
+  );
   // MEH-2714: the reveal belongs to the first visit. Coming back to a route
   // (browser back from a business page) renders the block in place — no fade.
   const skipReveal = useRevealSkip();
@@ -100,11 +169,20 @@ export default function FadeInSection({
     amount: immediate ? "some" : amount,
   });
 
-  const shown = skipReveal || (shownByParent ?? inView);
+  const triggered = skipReveal || (shownByParent ?? inView);
+  // A block on screen whose trigger never came (its own observer, or a
+  // parent's `shown`) is shown anyway: the content wins over the row's timing.
+  const forced = useRevealFailsafe(
+    ref,
+    (delay + duration) * MS_PER_S + REVEAL_FAILSAFE_MS,
+    triggered,
+  );
+  const shown = triggered || forced;
   const Tag = /** @type {any} */ (Component);
   return (
     <Tag
-      ref={ref}
+      {...rest}
+      ref={setRef}
       className={`reveal${fade ? " reveal-fade" : ""}${shown ? " reveal-shown" : ""} ${className}`.trim()}
       style={{
         "--reveal-y": `${y}px`,
@@ -113,9 +191,10 @@ export default function FadeInSection({
         "--reveal-ease": `cubic-bezier(${ease.join(", ")})`,
         ...style,
       }}
-      {...rest}
     >
       {children}
     </Tag>
   );
 }
+
+export default forwardRef(FadeInSection);

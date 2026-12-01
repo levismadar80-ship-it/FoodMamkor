@@ -345,7 +345,10 @@ export default function ProducerDashboardPage() {
   // arrival does not push it down in view.
   if (!data || !(firstPaintReady || paintedOnce)) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 min-h-screen text-center text-fg-muted">
+      // MEH-4112: data-route-loader hides the «התנתקות» row and the footer while
+      // this shows: min-h-screen kept them out of view at scroll 0 only, and a
+      // reload restores the scroll before the overview arrives.
+      <div className="max-w-5xl mx-auto px-4 py-16 min-h-screen text-center text-fg-muted" data-route-loader="">
         {t("loading_data")}
       </div>
     );

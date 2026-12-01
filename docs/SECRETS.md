@@ -50,8 +50,8 @@
 | `DATABASE_URL` | Railway Postgres | Railway (מוזרק) | פרויקט Railway `67ecffa1…` | מנוהל ע"י Railway |
 | `MIGRATION_DATABASE_URL`, `DATABASE_URL_PRODUCTION`, `DATABASE_URL_STAGING` | Railway Postgres | מקומי / CI | אותו פרויקט | `DATABASE_URL_PRODUCTION` אסור בסשן של Claude (security.md) |
 | `ANTHROPIC_API_KEY` | Anthropic | Railway | `/api/health/ai` (MEH-3724) | חסר → AI במצב fail-open (CLAUDE.md); לקוח שלא נבנה או לא עונה → 503 ב-`/api/health/ai` + Sentry |
-| `RESEND_API_KEY` | Resend | Railway, נפרד ל-staging (MEH-3405) | לא נבדק | |
-| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ID` | Meta (WhatsApp Cloud API) | Railway, staging על מספר בדיקות נפרד (MEH-3405) | לא נבדק | |
+| `RESEND_API_KEY` | Resend | Railway, נפרד ל-staging (MEH-3405) | לא נבדק; בדיקה: `/api/health/email` (MEH-4132) | מפתח שפג או בוטל → 503 ב-`/api/health/email` + Sentry |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ID` | Meta (WhatsApp Cloud API) | Railway, staging על מספר בדיקות נפרד (MEH-3405) | לא נבדק; בדיקה: `/api/health/whatsapp` (MEH-4132) | טוקן שפג או בוטל → 503 ב-`/api/health/whatsapp` + Sentry |
 | `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` | — (נוצר מקומית, Web Push) | Railway, נפרד ל-staging (MEH-3405) | — | |
 | `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_CLOUD_NAME` | Cloudinary | Railway | לא נבדק | |
 | `BACKEND_SENTRY_DSN`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Sentry | Railway + Vercel | לא נבדק | DSN אינו סוד במלוא מובן המילה, אבל לא מפרסמים |

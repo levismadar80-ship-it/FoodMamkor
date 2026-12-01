@@ -7,7 +7,8 @@
  *           true from then on — so a below-the-fold section sends its request
  *           only when the reader is getting close to it.
  * Does NOT: fetch or render anything; the caller puts the ref on a sentinel
- *           and starts its own request once this turns true.
+ *           (or on the section itself, once it has rows) and starts its own
+ *           request once this turns true.
  * Related:  components/HomeWhatsOn.jsx (the «מה קורה» rows) and
  *           app/[locale]/home/HomeHolidayShelf.jsx — the two callers;
  *           components/HomepageMiniMapLazy.jsx:40-42 (why the decision is an

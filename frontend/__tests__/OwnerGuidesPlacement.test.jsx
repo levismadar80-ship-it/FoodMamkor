@@ -4,7 +4,9 @@
  * group on the tools tab.
  *
  * Cells (5-state rule): the group has no 0/1 state (a fixed list); it is
- * 5 rows for a business, 4 for an organizer (no orders guide). No reveal.
+ * 8 rows for a business, 4 for an organizer (no orders, pricing, getting-found
+ * or holiday guide: an organizer has none of those tools). No reveal.
+ * 1/12/2026: pricing, getting found and the holiday calendar joined.
  *
  * DISCRIMINATION: against origin/staging every case fails — there is no
  * OwnerGuidesCard and no asking-for-reviews page. The two inline links (images
@@ -31,7 +33,7 @@ const ROOT = path.resolve(__dirname, "..");
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{node}</NextIntlClientProvider>);
 
 describe("OwnerGuidesCard", () => {
-  it("a business sees five guides, each linking to its page, in task order", () => {
+  it("a business sees eight guides, each linking to its page, in task order", () => {
     wrap(<OwnerGuidesCard />);
     const links = screen.getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
@@ -40,15 +42,22 @@ describe("OwnerGuidesCard", () => {
       ORDERS_GUIDE_PATH,
       guidePath("customer-messages"),
       REVIEWS_GUIDE_PATH,
+      guidePath("product-pricing"),
+      guidePath("getting-found"),
+      guidePath("seasonal-calendar"),
     ]);
     expect(links[0].textContent).toContain(he.dashboard.producer.guides.rows.product_photography);
     expect(links[4].textContent).toContain(he.dashboard.producer.guides.rows.asking_for_reviews);
+    expect(links[7].textContent).toContain(he.dashboard.producer.guides.rows.seasonal_calendar);
   });
 
-  it("an organizer takes no orders, so the orders guide is not offered", () => {
+  it("an organizer gets no guide for a tool it lacks (orders, pricing, share/Google, holiday reminder)", () => {
     wrap(<OwnerGuidesCard isOrganizer />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs).toHaveLength(4);
+    expect(hrefs).not.toContain(guidePath("getting-found"));
+    expect(hrefs).not.toContain(guidePath("seasonal-calendar"));
+    expect(hrefs).not.toContain(guidePath("product-pricing"));
     expect(hrefs).not.toContain(ORDERS_GUIDE_PATH);
   });
 });

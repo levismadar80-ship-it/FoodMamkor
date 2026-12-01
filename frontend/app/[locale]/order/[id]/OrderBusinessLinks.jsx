@@ -15,7 +15,8 @@
  * Related:  components/PrimaryContactButton.jsx (the business page's
  *           contact button, rendered here as is),
  *           components/NavAppGlyphs.jsx AddressNavLinks.
- * History:  MEH-3755 (creation).
+ * History:  MEH-3755 (creation); MEH-4111 (useOrderBusiness: the page waits
+ *           for this read, so the block is in the first paint, not pushed in).
  */
 
 import { Storefront } from "@phosphor-icons/react";
@@ -34,12 +35,23 @@ const parseBusiness = (/** @type {unknown} */ data) => {
   return parsed.success ? parsed.data : null;
 };
 
-/** @param {{ producerId: string, pickupAddress?: string | null }} props */
-export default function OrderBusinessLinks({ producerId, pickupAddress = null }) {
-  const { data: producer } = useApi(producerId ? `/producers/${producerId}` : null, {
+/**
+ * MEH-4111: the one read of the order's business. OrderStatusClient calls it
+ * too, and holds its loader until the read has answered (data or error): the
+ * block below arrived ~150px tall after the order had painted and pushed
+ * everything under it (CLS 0.129 on /order/<id>). One key, so one request.
+ * @param {string | null | undefined} producerId
+ */
+export function useOrderBusiness(producerId) {
+  return useApi(producerId ? `/producers/${producerId}` : null, {
     transform: parseBusiness,
     view: "order-business",
   });
+}
+
+/** @param {{ producerId: string, pickupAddress?: string | null }} props */
+export default function OrderBusinessLinks({ producerId, pickupAddress = null }) {
+  const { data: producer } = useOrderBusiness(producerId);
   const navLinks = pickupAddress ? addressNavLinks(pickupAddress) : null;
   const nav = navLinks ? <AddressNavLinks links={navLinks} testId="order-nav" /> : null;
   if (!producer) return nav;

@@ -390,6 +390,9 @@ async function expectCopy(page: Page, key: string): Promise<void> {
  * baseline expects; then WAIT for the last inline opacity to resolve, since
  * the reveal is a 250ms JS tween and a shot taken mid-tween is a flake.
  *
+ * Under reduced motion (MEH-4135) no block is ever hidden, so the helper
+ * requires zero gated sections there and skips the walk.
+ *
  * The `before > 0` control is deliberate (testing.md, MEH-1619): if the page
  * ever stops mounting hidden sections — a framer upgrade, a refactor away from
  * whileInView — this helper is dead weight and the assertion says so, instead
@@ -452,6 +455,16 @@ async function revealScrollSections(page: Page): Promise<void> {
     });
 
   const before = await tagGated();
+  // MEH-4135: under prefers-reduced-motion (the config's default) a reveal
+  // block is never hidden, so the premise flips: zero gated sections is the
+  // requirement, and the scroll pass below has nothing to wait for. Read from
+  // the page, not assumed from the config, so a project that sets
+  // "no-preference" still gets the scroll pass and its `> 0` control.
+  const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (reduced) {
+    expect(before, "[reveal-gate] reduced motion: no section may start hidden (MEH-4135 fails visible)").toBe(0);
+    return;
+  }
   expect(
     before,
     "[reveal-gate] /about mounted no opacity-gated sections — the scroll-reveal " +
@@ -812,6 +825,10 @@ test.describe("Visual parity — MEH-991", () => {
         .locator('[data-testid="home-whats-on-sentinel"], [data-testid="home-whats-on"]')
         .first()
         .scrollIntoViewIfNeeded({ timeout: 5_000 });
+      // MEH-4110: the strip is in the server HTML now, with the CI backend's
+      // own rows, and the stubs above arrive as its refresh. Wait for a
+      // stubbed title, so three server rows cannot pass the count first.
+      await expect(main.getByText("יום פתוח במשק: טעימות גבינות וסיור ברפת")).toBeVisible({ timeout: 2_000 });
       await expect(main.locator('[data-testid="whats-on-row"]')).toHaveCount(3, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
     await section.scrollIntoViewIfNeeded();

@@ -1,0 +1,63 @@
+/**
+ * The three guides added 1/12/2026 (pricing, getting found, holiday calendar;
+ * Refs MEH-3429). Behaviour: each page is called and the blocks it hands to
+ * GuideArticle are read, in both languages.
+ *
+ * DISCRIMINATION: a block key that is missing from messages comes back as the
+ * fallback "guides.<ns>.body.bN" and fails the first assertion; a body key in
+ * messages that the page never renders fails the count (copy nobody sees).
+ */
+import { describe, it, expect, vi } from "vitest";
+import { createTranslator } from "next-intl";
+import he from "../messages/he.json";
+import en from "../messages/en.json";
+
+const MESSAGES = { he, en };
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (arg) => {
+    const namespace = typeof arg === "string" ? arg : arg?.namespace;
+    const locale = (typeof arg === "object" && arg?.locale) || globalThis.__guideLocale || "he";
+    return createTranslator({ locale, messages: MESSAGES[locale], namespace, onError: () => {} });
+  },
+  setRequestLocale: () => {},
+}));
+
+const PAGES = [
+  ["product-pricing", "product_pricing"],
+  ["getting-found", "getting_found"],
+  ["seasonal-calendar", "seasonal_calendar"],
+];
+
+/** Number of strings under body: a plain key is 1, a list is its item count. */
+const bodyStrings = (body) => Object.values(body).reduce((n, v) => n + (typeof v === "string" ? 1 : Object.keys(v).length), 0);
+
+describe("new business guides render all their copy", () => {
+  for (const [slug, ns] of PAGES) {
+    for (const locale of ["he", "en"]) {
+      it(`${slug} (${locale})`, async () => {
+        globalThis.__guideLocale = locale;
+        const { default: Page } = await import(`@/app/[locale]/about/for-businesses/guides/${slug}/page.js`);
+        const el = await Page({ params: Promise.resolve({ locale }) });
+        // MEH-4124: a `node` block (the pricing calculator) carries no copy of
+        // the guide's own; its strings are checked in PricingCalculator.test.jsx.
+        const texts = el.props.blocks.filter((b) => b.type !== "node").flatMap((b) => (b.items ? b.items : [b.text]));
+        expect(texts.filter((t) => !t || t.includes("body."))).toEqual([]);
+        expect(texts).toHaveLength(bodyStrings(MESSAGES[locale].guides[ns].body));
+        expect(el.props.title).toBe(MESSAGES[locale].guides[ns].title);
+        expect(el.props.readMinutes).toBeGreaterThan(0);
+      });
+    }
+  }
+});
+
+describe("pricing guide places the calculator (MEH-4124)", () => {
+  it("one calculator, right after the jam-jar example", async () => {
+    globalThis.__guideLocale = "he";
+    const { default: Page } = await import("@/app/[locale]/about/for-businesses/guides/product-pricing/page.js");
+    const { blocks } = (await Page({ params: Promise.resolve({ locale: "he" }) })).props;
+    const at = blocks.findIndex((b) => b.type === "node");
+    expect(blocks.filter((b) => b.type === "node")).toHaveLength(1);
+    expect(blocks[at].node.type.name).toBe("PricingCalculator");
+    expect(blocks[at - 1].text).toBe(he.guides.product_pricing.body.b3);
+  });
+});
