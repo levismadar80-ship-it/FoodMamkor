@@ -132,12 +132,13 @@ export function AuthProvider({ children }) {
         })
         .finally(() => publish(() => setLoading(false)));
     } else {
-      // MEH-1522: one task later, not inside the hydration commit's own
-      // effects. Under React 19 a transition set there still reached the
-      // boundary waiting on a chunk and showed the route loader
-      // (AuthHydrationNoFallback.test.jsx, the signed-out case); the
+      // MEH-1522: a microtask later, outside the effect itself. Under React 19
+      // the same transition set synchronously in this mount effect showed the
+      // route loader over the hydrating page (AuthHydrationNoFallback.test.jsx,
+      // signed-out case: red when synchronous, green with a microtask or a
+      // task). Why React 19 treats the two differently is not isolated; the
       // signed-in path already lands after /auth/me answers.
-      setTimeout(() => publish(() => setLoading(false)), 0);
+      queueMicrotask(() => publish(() => setLoading(false)));
     }
   };
 
