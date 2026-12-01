@@ -116,4 +116,16 @@ def customer_messages(producer: Producer) -> list[CustomerMessage]:
     # Beside the «closed» WhatsApp it goes out with.
     at = next(i for i, r in enumerate(rows) if r["kind"] == "closed") + 1
     rows.insert(at, {"kind": "closed_email", "channel": "email", "text": closed})
+    # MEH-4113: «מוכנה», on the sample order (a pickup), before the review.
+    ready = outbox.READY_BODY[str(order.fulfilment)].format(
+        business_name=name,
+        day=outbox._day(order.slot_start),  # noqa: SLF001
+        starts=outbox._hhmm(order.slot_start),  # noqa: SLF001
+        ends=outbox._hhmm(order.slot_end),  # noqa: SLF001
+        total=shekels_text(SAMPLE_TOTAL_AGOROT),
+        items="",
+        link=link,
+    )
+    at = next(i for i, r in enumerate(rows) if r["kind"] == "review_request")
+    rows.insert(at, {"kind": "ready_email", "channel": "email", "text": ready})
     return rows

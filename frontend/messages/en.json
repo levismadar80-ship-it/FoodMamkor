@@ -6710,7 +6710,8 @@
             "closed": "When the order is declined, cancelled or not answered in time · WhatsApp",
             "review_request": "The day after hand-over, to customers with an account · Email",
             "received": "When an order is sent, to customers with an account · Email",
-            "closed_email": "When the order is declined, cancelled or not answered in time, to customers with an account · Email"
+            "closed_email": "When the order is declined, cancelled or not answered in time, to customers with an account · Email",
+            "ready_email": "When the business marks the order ready, to customers with an account · Email"
           },
           "failed": "We couldn't load the messages. Please try again."
         },

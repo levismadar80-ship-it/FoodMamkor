@@ -137,10 +137,24 @@ CLOSED_EMAIL = {
         "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
     ),
 }
+# MEH-4113: the business marked the order ready. Shopify's «Ready for pickup»
+# notification is the model: one email, when to come, the order link.
+READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
+READY_BODY = {
+    "pickup": (
+        "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. "
+        "מחכים לכם ב{day}, {starts}–{ends}. לתשלום {total} ₪.\n"
+        "{items}פרטי ההזמנה: {link}"
+    ),
+    "delivery": (
+        "ההזמנה שלכם מ{business_name} מוכנה, והמשלוח יגיע ב{day}, {starts}–{ends}. "
+        "לתשלום {total} ₪.\n{items}פרטי ההזמנה: {link}"
+    ),
+}
 CLOSED_NOTE_LINE = "מה כתבו: {note}"
 CLOSED_LINK_LINE = "פרטים: {link}"
 # The kinds that are an email to the buyer, whatever their row says.
-_BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email")
+_BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email", "ready_email")
 
 _BUSINESS_KINDS = ("new_order", "business_reminder", "buyer_cancelled")
 
@@ -187,6 +201,10 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
             and slot_start - now >= DAY_BEFORE_MIN_NOTICE
         ):
             _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
+    elif to_status == "ready" and order.user_id is not None:
+        # MEH-4113: email only (the channel table: a heads-up she can act on
+        # from the order page); a WhatsApp would need a new paid template.
+        _owe(db, order, "ready_email", ("email",), now)
     elif to_status == "handed" and order.user_id is not None:
         # MEH-3624: only a buyer with an account has an email; a guest sees
         # «כתבו ביקורת» on her order page instead (MEH-3620).
@@ -515,6 +533,27 @@ def _received_email(
     return _Message(_mail(address, subject, body, test, "order_received"))
 
 
+def _ready_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4113: «ההזמנה מוכנה», worded for pickup or delivery."""
+    address, link = _buyer_address(buyer), buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    body = READY_BODY[str(order.fulfilment)].format(
+        business_name=name,
+        day=_day(order.slot_start),
+        starts=_hhmm(order.slot_start),
+        ends=_hhmm(order.slot_end),
+        total=shekels_text(_to_pay(order)),
+        items=items_block(order),
+        link=link,
+    )
+    subject = READY_SUBJECT.format(business_name=name)
+    return _Message(_mail(address, subject, body, test, "order_ready"))
+
+
 def _closed_variant(db: Session, order: ProductOrder) -> str:
     """Which «closed» wording is true: the business declined or cancelled, the
     business did not answer in time, or neither (see CLOSED_EMAIL["neutral"])."""
@@ -641,6 +680,7 @@ def _compose(
             "review_request": _review_request,
             "received": _received_email,
             "closed_email": _closed_email,
+            "ready_email": _ready_email,
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
@@ -675,6 +715,8 @@ def _compose(
 # the «closed» message is the news now.
 _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
+    # MEH-4113: handed over (or closed) before it went out — not news.
+    "ready_email": ("ready",),
 }
 
 
