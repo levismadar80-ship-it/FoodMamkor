@@ -104,7 +104,7 @@
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `lib/places.js` |
 | `NEXT_PUBLIC_POSTHOG_HOST` | `lib/analytics.js` |
 | `NEXT_PUBLIC_POSTHOG_KEY` | `lib/analytics.js` |
-| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `components/HomeWhatsOn.jsx`, `lib/listing-supply.js`, `lib/rescue.js` +1 |
+| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `lib/listing-supply.js`, `lib/rescue.js`, `lib/use-hub-nav-gate.js` +1 |
 | `NEXT_PUBLIC_SENTRY_DSN` | `instrumentation-client.js`, `next.config.js`, `sentry.edge.config.js` +1 |
 | `NEXT_PUBLIC_SENTRY_ENV` | `instrumentation-client.js` |
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
