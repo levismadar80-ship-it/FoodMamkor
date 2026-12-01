@@ -99,9 +99,19 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   await page.goto(`/${SLUG}`);
   const adds = page.getByTestId("order-add");
   await expect(adds).toHaveCount(2, { timeout: 20_000 });
+  // The cart at 0, 1 and many: no bar, then «פריט אחד», then 3 items of two
+  // products (25 × 2 + 30 = 80 ₪, the seed's prices).
+  const bar = page.getByTestId("order-bar-open");
+  await expect(bar).toHaveCount(0);
   await adds.first().click();
-  await expect(page.getByTestId("order-qty").first()).toHaveText(/1/);
-  await page.getByTestId("order-bar-open").click();
+  await expect(bar).toContainText("פריט אחד");
+  await page.getByTestId("order-plus").first().click();
+  await expect(page.getByTestId("order-qty").first()).toHaveText("2");
+  await expect(adds).toHaveCount(1); // the first product is a stepper now
+  await adds.first().click();
+  await expect(bar).toContainText("3 פריטים");
+  await expect(bar).toContainText("80");
+  await bar.click();
 
   const sheet = page.getByTestId("order-sheet");
   await expect(sheet).toBeVisible();
