@@ -30,7 +30,8 @@ describe("GuideArticle shell copy", () => {
     expect(screen.getByText("מדריך לבעלי עסקים · קריאה כ-4 דקות")).toBeTruthy();
     expect(screen.queryByText(/לבעלות עסק/)).toBeNull();
     expect(screen.getByText(he.guides.article.back)).toBeTruthy();
-    expect(screen.getByText(he.guides.article.founder_name)).toBeTruthy();
+    expect(screen.getByText("צוות מהמקור")).toBeTruthy();
+    expect(screen.queryByText(/ספיר|טופז/)).toBeNull();
   });
 
   it("en: the shell is English, not Hebrew", async () => {
@@ -38,5 +39,6 @@ describe("GuideArticle shell copy", () => {
     expect(screen.getByText(en.guides.article.eyebrow.replace("{minutes}", "4"))).toBeTruthy();
     expect(screen.getByText(en.guides.article.back)).toBeTruthy();
     expect(screen.queryByText("חזרה למדריכים")).toBeNull();
+    expect(screen.getByText("The Mehamakor team")).toBeTruthy();
   });
 });
