@@ -16,6 +16,9 @@ send a (`closed`, `email`) row down its buyer WhatsApp path, a second «בוטל
 WhatsApp to the same phone during the deploy overlap. On a kind it does not
 know it raises (MEH-3624), so a row it meets during the overlap ends `failed`
 and nothing wrong is sent.
+The cost: an order born during the overlap loses its `received` email (or
+a `closed_email`), because a failed row is not retried. It is one email; the
+order page and the WhatsApps still tell the buyer.
 
 Downgrade deletes the rows of the two kinds first: the narrower CHECK would
 reject them otherwise. They are one email each, already sent or skipped.

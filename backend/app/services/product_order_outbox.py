@@ -40,6 +40,7 @@ from app.models.models import Producer, User
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderNotification,
 )
 from app.services import product_daily_stock  # daily stock (27/11)
@@ -102,8 +103,8 @@ CONFIRMED_BODY = (
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
 
-# MEH-4066: what the big sites send a buyer with an account. Approved copy
-# (Sapir, thread 30/11). «פרטי ההזמנה: <link>» and «פרטים: <link>» sit on their
+# MEH-4066: what the big sites send a buyer with an account. Copy drafted
+# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «פרטי ההזמנה: <link>» and «פרטים: <link>» sit on their
 # own line, so the email frame (email_layout.text_to_html) draws a button.
 RECEIVED_SUBJECT = "ההזמנה נשלחה ל{business_name}"
 RECEIVED_BODY = (
@@ -127,6 +128,13 @@ CLOSED_EMAIL = {
     "expired": (
         "ההזמנה מ{business_name} לא אושרה בזמן",
         "{business_name} לא ענו על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
+    ),
+    # Neither the business's decline nor its silence: the site took the
+    # business off (a system cancel), or the buyer did not answer the change
+    # the business proposed. The same words as the «closed» WhatsApp.
+    "neutral": (
+        "ההזמנה מ{business_name} בוטלה",
+        "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
     ),
 }
 CLOSED_NOTE_LINE = "מה כתבו: {note}"
@@ -460,14 +468,27 @@ def _buyer_address(buyer: User | None) -> str | None:
     return str(buyer.email)
 
 
+# REUSES: backend/app/services/email_layout.py:43 — the pattern the email frame
+# turns into a button.
+_LINK = re.compile(r"https?://[^\s<>\"']+")
+
+
+def _no_links(text: str) -> str:
+    """Text a business wrote (a note, an item name), on one line and with any
+    link removed. DO NOT drop this — the email frame turns a link into a
+    branded button, so a note «https://…» would become a Mehamakor button to
+    another site (MEH-4066 review)."""
+    return " ".join(_LINK.sub("", text).split())
+
+
 def items_block(order: ProductOrder) -> str:
     """MEH-4066: «מה הזמנתם:» and one line per item, as the order page shows
     them («2 × חלה · קופסה של 12»); empty when the order has no lines."""
     lines = []
     for item in order.items:
-        line = ITEM_LINE.format(qty=int(item.qty), name=wa_param(str(item.name)))
+        line = ITEM_LINE.format(qty=int(item.qty), name=_no_links(str(item.name)))
         if item.variant_name:
-            line += ITEM_VARIANT.format(variant=wa_param(str(item.variant_name)))
+            line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
         lines.append(line)
     return "\n".join([ITEMS_HEADING, *lines]) + "\n" if lines else ""
 
@@ -494,6 +515,28 @@ def _received_email(
     return _Message(_mail(address, subject, body, test, "order_received"))
 
 
+def _closed_variant(db: Session, order: ProductOrder) -> str:
+    """Which «closed» wording is true: the business declined or cancelled, the
+    business did not answer in time, or neither (see CLOSED_EMAIL["neutral"])."""
+    status = str(order.status)
+    event = (
+        db.query(ProductOrderEvent)
+        .filter(
+            ProductOrderEvent.order_id == order.id,
+            ProductOrderEvent.to_status == status,
+        )
+        .order_by(ProductOrderEvent.created_at.desc())
+        .first()
+    )
+    if event is None:
+        return "neutral"
+    if status == "expired" and event.from_status == "change_proposed":
+        return "neutral"  # the buyer was the one asked to answer
+    if status == "cancelled" and event.actor not in ("business", "admin"):
+        return "neutral"  # e.g. the business was taken off the site
+    return status
+
+
 def _closed_email(
     db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
 ) -> _Message | str:
@@ -503,15 +546,16 @@ def _closed_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
-    subject, opening = CLOSED_EMAIL[str(order.status)]
+    subject, opening = CLOSED_EMAIL[_closed_variant(db, order)]
     lines = [opening.format(business_name=name, day=_day(order.slot_start))]
     # Imported here: product_order_views → product_order_actions →
     # product_order_state → this module would be a cycle at import time.
     from app.services.product_order_views import business_note
 
     note = business_note(db, order)
+    note = _no_links(note) if note else None
     if note:
-        lines.append(CLOSED_NOTE_LINE.format(note=wa_param(note)))
+        lines.append(CLOSED_NOTE_LINE.format(note=note))
     lines.append(CLOSED_LINK_LINE.format(link=link))
     return _Message(
         _mail(
@@ -631,7 +675,6 @@ def _compose(
 # the «closed» message is the news now.
 _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
-    "closed_email": tuple(CLOSED_EMAIL),
 }
 
 
