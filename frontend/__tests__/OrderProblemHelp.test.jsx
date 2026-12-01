@@ -17,6 +17,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
 
 import api from "@/lib/api";
+import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
 import OrderProblemHelp from "@/app/[locale]/order/[id]/OrderProblemHelp";
 import { contractRow, uuidFor } from "./helpers/contract-row";
@@ -79,6 +80,16 @@ describe("OrderProblemHelp", () => {
     expect(text).toBe("היי, כאן דנה. לגבי ההזמנה שלי דרך מהמקור ליום שישי 4.12:");
     expect(panel.textContent).toContain(P.then_us);
     expect(screen.getByTestId("order-problem-contact").getAttribute("href")).toBe("/contact?topic=order");
+  });
+
+  it("a click on her order's button is not counted as a new contact lead", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: business() });
+    show();
+    await settled();
+    fireEvent.click(screen.getByTestId("order-problem-toggle"));
+    vi.mocked(trackPrimaryCtaClick).mockClear();
+    fireEvent.click(await screen.findByTestId("primary-contact-button"));
+    expect(trackPrimaryCtaClick).not.toHaveBeenCalled();
   });
 
   it("an order with no day still names her", async () => {

@@ -2388,7 +2388,7 @@ POST /contact                    public — { name, email, message, topic? } →
                                  or raises, the submission is still persisted.
                                  rate-limited 5/hour per IP
                                  topic (MEH-1113): optional, whitelist
-                                 {business, general, correction, other}; invalid → 422
+                                 {business, general, correction, order, other}; invalid → 422 (order: MEH-4118)
                                  (Hebrew detail), missing/None → "general". No DB column —
                                  the Hebrew label is prepended to the stored message
                                  ("נושא: <label>") and to the email subject. Single source:

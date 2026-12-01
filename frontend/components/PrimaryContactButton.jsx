@@ -29,12 +29,15 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-3999
  *   producer: import("@/types/entities").ProducerSummary,
  *   onClick?: (e: import("react").MouseEvent) => void,
  *   waMessage?: string,
+ *   track?: boolean,
  * }} props
  * `waMessage`: the WhatsApp prefill instead of the referral greeting — the
  * order page's «יש בעיה בהזמנה» names the order (MEH-4118). Other channels
  * have no prefill and ignore it.
+ * `track={false}`: the click is not a contact lead (a buyer writing about her
+ * order, MEH-4118), so it is not counted as one.
  */
-export default function PrimaryContactButton({ producer, onClick, waMessage }) {
+export default function PrimaryContactButton({ producer, onClick, waMessage, track = true }) {
   const t = useTranslations();
   // MEH-3999: in the owner's preview the button is a look, not a link (the
   // MEH-2916 ruling for the circles): no href, no click counted.
@@ -71,7 +74,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage }) {
           e.preventDefault(); // MEH-3999
           return;
         }
-        trackPrimaryCtaClick(producer?.id, method);
+        if (track) trackPrimaryCtaClick(producer?.id, method);
         onClick?.(e);
       }}
       {...(external && !isPreview
