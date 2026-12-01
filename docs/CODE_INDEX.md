@@ -1142,7 +1142,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/map/state/useMapSync.js` | — אין כותרת — |
 | `[locale]/map/state/useProducersFeed.js` | — אין כותרת — |
 | `[locale]/my-orders/MyOrdersClient.jsx` | «ההזמנות שלי»: everything the signed-in buyer ordered on the site — product orders, group buys and surprise bags — in one list, split into «פעילות» and … |
-| `[locale]/my-orders/MyOrdersRow.jsx` | MEH-3698 — one row of «ההזמנות שלי»: what it is (a tag), the business, the date and the status, linking to the item's own page. |
+| `[locale]/my-orders/MyOrdersRow.jsx` | MEH-3698 — one row of «ההזמנות שלי»: the business's photo, what was ordered, the business and the date, a kind tag and a status tag, linking to the item's own … |
 | `[locale]/newsletter/confirm/ConfirmClient.jsx` | — אין כותרת — |
 | `[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx` | — אין כותרת — |
 | `[locale]/order/[id]/OrderAccountOffer.jsx` | On the order page of a buyer who ordered as a guest: a short offer to open an account, so her next orders wait in one place and she can repeat an order every … |
