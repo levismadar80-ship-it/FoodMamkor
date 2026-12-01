@@ -26,6 +26,15 @@ describe("ui/Heading", () => {
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
   });
 
+  // MEH-4098: a card title stays an h2 in the outline at a card's size.
+  it("size sets the size step without changing the tag", () => {
+    render(<Heading level={2} size={4}>x</Heading>);
+    const h = screen.getByRole("heading", { level: 2 });
+    expect(h.className).toContain("text-body-md");
+    expect(h.className).not.toContain("text-headline-md");
+    expect(h).not.toHaveAttribute("size");
+  });
+
   it("applies the editorial font by default", () => {
     render(<Heading>x</Heading>);
     expect(screen.getByRole("heading").className).toContain("font-headline-md");

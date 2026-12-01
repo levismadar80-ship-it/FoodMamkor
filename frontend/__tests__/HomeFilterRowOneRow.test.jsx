@@ -25,6 +25,7 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
 }));
 vi.mock("framer-motion", () => ({
+  useInView: () => true,
   motion: {
     div: ({ children, initial, whileInView, viewport, transition, ...p }) => (
       <div {...p}>{children}</div>

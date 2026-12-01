@@ -420,7 +420,10 @@ async function revealScrollSections(page: Page): Promise<void> {
         return false;
       };
       let n = 0;
-      document.querySelectorAll<HTMLElement>('[style*="opacity"]').forEach((el) => {
+      // MEH-3987: the reveal is a CSS class now (`.reveal-fade`, opacity 0 until
+      // the section's observer adds `.reveal-shown`); the inline-style form is
+      // kept in the selector for any block that still animates through framer.
+      document.querySelectorAll<HTMLElement>('.reveal-fade, [style*="opacity"]').forEach((el) => {
         if (parseFloat(getComputedStyle(el).opacity) === 0 && !pinned(el)) {
           el.dataset.revealGate = "1";
           n += 1;

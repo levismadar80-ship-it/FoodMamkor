@@ -67,7 +67,13 @@ export function useTrackRouteLeaves() {
  */
 export function useRevealSkip() {
   const pathname = usePathname();
-  const [skip] = useState(() => typeof window !== "undefined" && leftPaths.has(pathname));
+  const [skip, setSkip] = useState(() => typeof window !== "undefined" && leftPaths.has(pathname));
+  // MEH-3987: a page that is kept alive while another one is open is not
+  // mounted again on the way back, so the line above never runs a second
+  // time; its effects do, and framer-motion then played the entrance again
+  // from the hidden pose. Leaving is recorded here instead: the cleanup runs
+  // as the page is hidden, before it can be shown again.
+  useIsomorphicLayoutEffect(() => () => setSkip(true), []);
   return skip;
 }
 

@@ -29,8 +29,14 @@ import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { publishedStories, storyBySlug, storyPath } from "@/lib/stories";
 
-// MEH-3994: only the published stories exist; every other slug 404s at build.
-export const dynamicParams = false;
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
+// MEH-3994: only the published stories exist; every other slug gets a 404
+// from the page itself (see StoryPage), since `dynamicParams` is not
+// supported under cacheComponents.
 
 /** Cover width: the article column at 2× for a phone, capped by the helper. */
 const COVER_WIDTH = 1200;
@@ -72,6 +78,8 @@ export default async function StoryPage({ params }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
   const story = storyBySlug(slug);
+  // A real 404 status. DO NOT add `await connection()` before it: the status
+  // becomes 200 (see the same note in app/[locale]/layout.js).
   if (!story) notFound();
   const t = await getTranslations({ locale, namespace: story.namespace });
   // Same words as the surprise-bag page's link to its business — one key.

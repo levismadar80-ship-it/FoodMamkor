@@ -2,6 +2,11 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import HostConfirmClient from "./HostConfirmClient";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-2674: utility page reached only from the «אישור: נקודת מסירה» email
 // link (MEH-2673). Same shape as ../unsubscribe: out of the index, token in
 // the query string, POSTed from the client so a prefetching GET cannot

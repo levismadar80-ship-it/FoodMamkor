@@ -21,14 +21,15 @@ import { gatedAxisCounts } from "@/lib/producer-filters";
 import { API_URL } from "@/lib/env";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 
-// MEH-2878: only the locales generateStaticParams lists (he, en) render here.
-// Since this page is cached (ISR), any other first segment — a scanner's
-// dotted path like /wp-login.php, which skips the middleware — would otherwise
-// be rendered on demand and stored as its own cached 404. Unknown segments now
-// 404 without being stored. Page-level on purpose: in the [locale] layout it
-// would also apply to [slug] and the other dynamic routes, which have no
-// generateStaticParams.
-export const dynamicParams = false;
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
+// MEH-2878: only he and en render here. Any other first segment (a scanner's
+// dotted path like /wp-login.php, which skips the middleware) gets a 404 from
+// the locale layout (app/[locale]/layout.js; `dynamicParams` is not supported
+// under cacheComponents, MEH-3987). That 404 is kept for 60 s per path.
 
 // MEH-1832: the server fetches the SAME feed the client used to — deliberately
 // unlimited, matching the old `loadProducers({})` call exactly.

@@ -25,6 +25,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `config.py` | — אין כותרת — |
 | `constants.py` | Shared cross-cutting constants used by multiple services / routers. Single source of truth for category-name lists and format regexes that the frontend … |
 | `data/cities.py` | Static Israeli city + neighborhood fallback list (~100 entries) used by GET /cities ONLY while the cities table is unseeded (MEH-1349 baseline, demoted to … |
+| `data/regions.py` | Region -> cities, so a search for «נגב», «הצפון» or «השרון» reaches the businesses in (or delivering to) that region's cities. |
 | `data_ownership.py` | Machine-readable half of the data-ownership registry — the set of Producer fields whose OWNER write path was deliberately closed, so a later change cannot … |
 | `database.py` | — אין כותרת — |
 | `db_bulkhead.py` | Keep the server answering under a burst: at most N requests run inside the app at once; … |
@@ -286,6 +287,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/moderation_fail_open.py` | MEH-2352: make a moderation fail-open visible. |
 | `services/moderation_prompt.py` | MEH-2350: wrap user-submitted text as data before it reaches a moderator. |
 | `services/moderation_schemas.py` | MEH-2351: JSON schemas for the moderation calls' structured outputs. |
+| `services/natural_search.py` | Read a typed search the way a person means it: «משלוח שמן זית אשדוד» is a product (שמן זית), a place (אשדוד) and a way to receive it (משלוח) — not four words … |
 | `services/newsletter_sync.py` | Mirror newsletter subscribers into Resend Contacts (MEH-2611). |
 | `services/oauth_verifiers.py` | OAuth provider verification + Google avatar re-host. |
 | `services/offer_supply.py` | Which businesses have something on today besides their products: a surprise bag today, an open group buy, an upcoming event, a listed experience (MEH-3824). … |
@@ -327,6 +329,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_import.py` | Turn a list of rows from a business's existing store (first source: mypips) into DRAFT products for that business. … |
 | `services/product_lead_days.py` | Refuses an order whose pickup day, on the Israel clock, is sooner than a product's 'products.lead_days' allows: the pickup's day must be at least today + … |
 | `services/product_order_actions.py` | Everything that happens to an order after it was sent: the buyer cancels or accepts a proposed change; … |
+| `services/product_order_buyer_scope.py` | Which product orders belong to a signed-in buyer: the ones she placed while signed in, and the ones placed as a guest to the phone her account has verified. … |
 | `services/product_order_clock.py` | The clock an order's timers run on: hours that are counted only outside Shabbat and the festivals (Sapir, 14/11: «שעון 24 השעות נעצר אז לכולם»), and the … |
 | `services/product_order_create.py` | Write one buyer's order request: check that the business takes orders, that the slot, the products and the delivery are still real, price everything from the … |
 | `services/product_order_customer_messages.py` | «מה הלקוחות מקבלים» — the exact messages a customer gets about an order from this business, rendered from the same template bodies and builders the sender … |
@@ -450,6 +453,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `cloudinary.js` | Cloudinary URL helper — injects f_auto,q_auto so images ship as WebP/AVIF with automatic quality. Safe for non-Cloudinary URLs (returned unchanged). |
 | `color-tokens.js` | MEH-3169: the design colour tokens as hex strings, for the JS places a Tailwind class cannot reach — canvas drawing, SVG attributes, Leaflet options and … |
 | `constants.js` | — אין כותרת — |
+| `contact-history.js` | Remember, in this browser only, which businesses the visitor contacted and when, so the home page can ask «איך היה אצל X?» 2–14 days later (MEH-4092). |
 | `contact-method.js` | Primary contact method helpers (MEH-17). Pure functions — no React. |
 | `contact-topics.js` | The one whitelist of contact-form topics, and the ?topic= reader that falls back to the default for anything else. |
 | `contact-tracking.js` | Analytics beacons for any /producer surface. |
@@ -551,6 +555,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `og-site-image.js` | The one owner of the site's link-preview image path, per locale. A page that sets its own 'openGraph' replaces the layout's object (Next merges metadata … |
 | `optional-chunk.js` | A lazily loaded add-on (the chat widget, a mini map) whose code fails to download renders nothing instead of taking the page down. … |
 | `order-again.js` | «להזמין שוב»: carry a finished order's lines from its status page to the business page, where they fill the cart again — the items still on the menu are … |
+| `order-cart-saved.js` | Keep the buyer's picks on a business page through a reload, a back-swipe or a visit to another page, the way Wolt's saved basket does: one cart per business, … |
 | `order-cart.js` | What a buyer has picked on a business page before she sends an order request: the menu read, and the pure sums over her picks. |
 | `order-customers.js` | «הלקוחות שלכם» — read the business's customers and turn them into a CSV the business can open in Excel or Google Sheets. |
 | `order-date.js` | The dates «למתי?» offers on the businesses list (MEH-4074): today, tomorrow, and the last day a buyer may pick, as 'YYYY-MM-DD' on the Israel clock — the form … |
@@ -854,6 +859,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `RegistrationOverlays.jsx` | The two phone surfaces of the event / workshop sign-up (MEH-3043, Sapir 13/11 option ב): a sticky bar that keeps the sign-up action in reach while the inline … |
 | `RegistrationSessionSelect.jsx` | MEH-3447 — «מועד», the first field of the sign-up form on a recurring workshop with dates (placement option א of the MEH-3264 study; … |
 | `RegistrationsList.jsx` | The owner's list of on-site sign-ups for one event / workshop (MEH-2766), as a closed-by-default disclosure on the manage page. … |
+| `RemountWhenShown.jsx` | MEH-3987 — a page that stays alive while another page is open (Next 'cacheComponents', React Activity) has its effects cleaned up when it is hidden and run … |
 | `ReportButton.jsx` | — אין כותרת — |
 | `ReportInfoModal.jsx` | ReportInfoModal — "מצאתן טעות בפרטים?" (MEH-1443) |
 | `ReviewCardCanvas.jsx` | MEH-1428 chunk B ("ערכת שיתוף") — turns one of the owner's visible reviews into a ready-to-post 1080×1920 story card: stars, the review text, her business … |
@@ -899,6 +905,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminRescueMetrics.jsx` | On /admin/analytics, the rescue-bag pilot's numbers for the last 30 days: bags offered and reserved, no-shows, repeat buyers. |
 | `admin/AdminReviewReply.jsx` | On /admin/reviews, show the business owner's reply under a review, its AI flag, and a «הסירי תגובה» action with a confirm. |
 | `admin/AdminRowMenu.jsx` | — אין כותרת — |
+| `admin/AdminSearchMisses.jsx` | The admin analytics card «חיפושים שלא מצאו כלום»: what people searched on the results page and got zero businesses for, last 30 days, most frequent first. … |
 | `admin/AdminVerifiedPanel.jsx` | — אין כותרת — |
 | `admin/BillingCsvButton.jsx` | — אין כותרת — |
 | `admin/BillingYearCard.jsx` | — אין כותרת — |
@@ -1131,6 +1138,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/home/HomeHolidayShelf.jsx` | The homepage holiday shelf (MEH-3993): around a holiday, an editorial row of 3–5 businesses that match the holiday's search (chanuka → «שמן זית»), with an … |
 | `[locale]/home/HomeHolidayStory.jsx` | The home page's story card (MEH-3994): while a holiday is up and a published story is tied to it, one editorial card — cover, eyebrow, serif heading, one-line … |
 | `[locale]/home/HomeProducersGrid.jsx` | — אין כותרת — |
+| `[locale]/home/HomeReviewNudge.jsx` | «איך היה אצל X?» on home for a visitor who contacted a business 2–14 days ago, with «כתבו ביקורת» to that business's review form (MEH-4092: 17 of 18 live … |
 | `[locale]/home/HomeSeasonalNow.jsx` | The "עכשיו בעונה" homepage module — an editorially curated strip of businesses whose seasonal mark has not expired. … |
 | `[locale]/home/HomeStaticBlocks.jsx` | — אין כותרת — |
 | `[locale]/login/LoginClient.jsx` | — אין כותרת — |
@@ -1150,6 +1158,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/map/state/useMapFilters.js` | — אין כותרת — |
 | `[locale]/map/state/useMapSync.js` | — אין כותרת — |
 | `[locale]/map/state/useProducersFeed.js` | — אין כותרת — |
+| `[locale]/my-orders/GuestOrdersByPhone.jsx` | On «ההזמנות שלי», for an account whose phone is not verified: an order sent without signing in shows up here once the phone it was sent from is verified. … |
 | `[locale]/my-orders/MyOrdersClient.jsx` | «ההזמנות שלי»: everything the signed-in buyer ordered on the site — product orders, group buys and surprise bags — in one list, split into «פעילות» and … |
 | `[locale]/my-orders/MyOrdersRow.jsx` | MEH-3698 — one row of «ההזמנות שלי»: the business's photo, what was ordered, the business and the date, a kind tag and a status tag, linking to the item's own … |
 | `[locale]/newsletter/confirm/ConfirmClient.jsx` | — אין כותרת — |

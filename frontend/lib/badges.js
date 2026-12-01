@@ -354,7 +354,7 @@ export const BADGE_PRIORITY = [
 
 const NEW_DAYS = 30;
 
-function earnsBadge(producer, key) {
+function earnsBadge(producer, key, now) {
   if (!producer) return false;
   switch (key) {
     case "verified":
@@ -421,7 +421,7 @@ function earnsBadge(producer, key) {
       // MEH-1260: expiry enforcement — an expired certificate earns no badge.
       // Legacy rows verified before the expiry era carry NULL expires_at and
       // stay valid (do NOT break them). Mirrors producer_listing.py ?kosher.
-      return isKashrutCurrent(producer);
+      return isKashrutCurrent(producer, now);
     case "delivery":
       // MEH-1841 — specific supersedes generic. A delivery-only business
       // already carries the "משלוחים בלבד" pill on ProducerCard
@@ -468,9 +468,14 @@ function earnsBadge(producer, key) {
 /**
  * Ordered array of badge configs the producer has earned, highest
  * priority first.
+ *
+ * `now` (optional, here and in topBadges / badgeCount): the moment to judge a
+ * dated badge by. A component passes `useNow()` so nothing reads the clock
+ * while a page is prerendered (MEH-3987, lib/use-israel-today.js); without it
+ * the clock is read, which is right for a script, a test or a server route.
  */
-export function allBadges(producer) {
-  return BADGE_PRIORITY.filter((k) => earnsBadge(producer, k)).map(
+export function allBadges(producer, now) {
+  return BADGE_PRIORITY.filter((k) => earnsBadge(producer, k, now)).map(
     (k) => BADGE_CONFIG[k],
   );
 }
@@ -478,8 +483,8 @@ export function allBadges(producer) {
 /**
  * First `limit` badges by priority. Used by ProducerCard (limit=2).
  */
-export function topBadges(producer, limit = 2) {
-  return allBadges(producer).slice(0, Math.max(0, limit));
+export function topBadges(producer, limit = 2, now) {
+  return allBadges(producer, now).slice(0, Math.max(0, limit));
 }
 
 /**
@@ -517,8 +522,8 @@ export function badgesByEvidence() {
 }
 
 /** Total count — handy for "..." overflow indicators. */
-export function badgeCount(producer) {
-  return allBadges(producer).length;
+export function badgeCount(producer, now) {
+  return allBadges(producer, now).length;
 }
 
 // MEH-1260 / MEH-2518: admin-verified kashrut whose certificate has not

@@ -20,6 +20,7 @@
  */
 
 import "./globals.css";
+import { Suspense } from "react";
 import { FONT_VARIABLES } from "./fonts";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
@@ -36,25 +37,50 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function GlobalNotFound() {
+// MEH-3987: with cacheComponents the document shell must not wait for request
+// data, so <html> cannot read the locale on the server. The shell is static
+// (Hebrew, the default locale) and an inline script in <head> sets `lang` and
+// `dir` from the path before the first paint: the pattern Next's own guide
+// gives for an <html> attribute that depends on the request («Migrating to
+// Cache Components», «Preventing flash before hydration»), and the one the
+// locale layout already uses for its pre-hydration flags. The content reads
+// the locale inside <Suspense> and streams in the same response; its wrapper
+// carries `lang`/`dir` too, for a reader without JavaScript.
+const HTML_LOCALE_SCRIPT =
+  "(function(){if(/^\\/en(\\/|$)/.test(location.pathname)){var d=document.documentElement;d.lang='en';d.dir='ltr'}})()";
+
+export default function GlobalNotFound() {
+  return (
+    <html lang="he" dir="rtl" className={FONT_VARIABLES} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: HTML_LOCALE_SCRIPT }} />
+      </head>
+      <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
+        <Suspense fallback={null}>
+          <GlobalNotFoundContent />
+        </Suspense>
+      </body>
+    </html>
+  );
+}
+
+async function GlobalNotFoundContent() {
   const locale = await getLocale();
   const messages = await getMessages({ locale });
   const dir = locale === "he" ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} className={FONT_VARIABLES}>
-      <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <AuthProvider>
-              <Header />
-              <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-                <NotFound />
-              </main>
-              <FooterSlot />
-              <BottomNav />
-          </AuthProvider>
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <div lang={locale} dir={dir} className="contents">
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <AuthProvider>
+          <Header />
+          <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+            <NotFound />
+          </main>
+          <FooterSlot />
+          <BottomNav />
+        </AuthProvider>
+      </NextIntlClientProvider>
+    </div>
   );
 }

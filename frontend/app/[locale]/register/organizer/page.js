@@ -7,6 +7,11 @@ import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { BRAND_NAME } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-2773: the markets / events organizer's own sign-up link (ADR-036). Same
 // wizard as /register/producer with kind="organizer" — the route, not a control
 // on the business page, chooses the flow. Sapir sends this link to organizers

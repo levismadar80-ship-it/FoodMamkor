@@ -22,6 +22,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("framer-motion", () => ({
+  useInView: () => true,
   motion: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
 }));
 vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false, useEventsNavGateState: () => ({ visible: !!(false), settled: true }) }));

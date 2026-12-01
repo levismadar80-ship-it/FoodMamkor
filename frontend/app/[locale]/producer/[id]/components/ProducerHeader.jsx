@@ -33,6 +33,7 @@ import { categoryLabel } from "@/lib/category-label";
 // docs/CLAUDE-REVIEW.md rule 5.)
 import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
 import { humanTime } from "@/lib/time-format";
+import { useNow } from "@/lib/use-israel-today";
 
 // MEH-2592: the kosher chip — outlined, on the card surface, 13px text-text so
 // it reads as a fact tag next to the tinted status tag, never as a second
@@ -105,6 +106,7 @@ export default function ProducerHeader({
   updatesSignal,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations();
   const locale = useLocale();
   // MEH-3033: cached visitor location only — this page never asks for one.
@@ -226,7 +228,7 @@ export default function ProducerHeader({
   // a future lib/badges key can't sneak back in. Imageless profiles anchor the
   // seal in the Tinted Masthead (MEH-1168 P2), so it hides here too and
   // BadgeRow renders nothing.
-  const badgeHideKeys = allBadges(producer)
+  const badgeHideKeys = allBadges(producer, now)
     .map((b) => b.key)
     .filter((k) => (hasImages ? k !== "verified" : true));
 
@@ -466,7 +468,7 @@ export default function ProducerHeader({
           generic label — gated on admin-verified kashrut only, never the
           free-text producer.kosher (MEH-986 ch3a, חוק איסור הונאה בכשרות).
           Absent from the DOM when there is nothing to tag (no empty gap). */}
-      {(producer.kashrut_badges?.length > 0 || isKashrutCurrent(producer)) && (
+      {(producer.kashrut_badges?.length > 0 || isKashrutCurrent(producer, now)) && (
         <div
           className="flex flex-wrap items-center gap-2 mt-2"
           data-testid="producer-header-tags"
@@ -483,7 +485,7 @@ export default function ProducerHeader({
               certs={producer.kashrut_certs}
               producerId={producer.id}
             />
-          ) : isKashrutCurrent(producer) ? (
+          ) : isKashrutCurrent(producer, now) ? (
             /* MEH-2518: same expiry gate as the strip — this line used to check
              kashrut_verified_at only, so a lapsed certificate still read «כשר». */
             <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
