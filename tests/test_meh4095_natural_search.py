@@ -191,6 +191,15 @@ class TestFallback:
             w["far_oil"],
         }
 
+    def test_dropdown_fallback_keeps_the_city(self, client, db):
+        """Review finding: the named city used to count as a hit, so a miss
+        with a city never reached the fallback."""
+        w = _world(db)
+        body = _dropdown(client, "שמן זית מעולה אשדוד")
+        assert body["corrected_query"] == "שמן זית אשדוד"
+        assert _names(body["producers"]) == {w["nationwide"], w["to_ashdod"]}
+        assert "אשדוד" in body["cities"]
+
     def test_search_as_typed_skips_the_fallback(self, client, db):
         _world(db)
         body = _dropdown(client, "שמן זית מעולה במיוחד", as_typed=True)

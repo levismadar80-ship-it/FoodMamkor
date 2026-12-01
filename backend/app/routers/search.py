@@ -19,7 +19,7 @@ from typing import Any
 import structlog
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import or_
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
@@ -168,15 +168,14 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     # MEH-4095: the product words match the product; the city / delivery
     # words filter its business («שמן זית אשדוד» → olive oil from a business
     # in or delivering to Ashdod). No product words → no product hits.
-    # The ids are read first, in their own query: the condition carries
-    # EXISTS subqueries on Product, which a query FROM Product would
-    # auto-correlate away (SQLAlchemy "returned no FROM clauses").
+    # The ids come from a derived table, not a plain IN (SELECT …): the
+    # condition carries EXISTS subqueries on Product, which a subquery inside
+    # a query FROM Product would auto-correlate away (SQLAlchemy "returned no
+    # FROM clauses"). A derived table never correlates, and the id list stays
+    # in the database instead of being read into Python.
     business_cond = filter_condition(db, parsed)
     business_ids = (
-        [
-            row[0]
-            for row in db.query(Producer.id).filter(is_business(), business_cond).all()
-        ]
+        db.query(Producer.id).filter(is_business(), business_cond).subquery()
         if business_cond is not None and text_tokens
         else None
     )
@@ -192,7 +191,7 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
             )
             .filter(
                 *(
-                    [Product.producer_id.in_(business_ids)]
+                    [Product.producer_id.in_(select(business_ids.c.id))]
                     if business_ids is not None
                     else []
                 )
@@ -235,8 +234,11 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     cities_set = {row[0] for row in city_rows if row[0]} | {
         row[0] for row in delivery_city_rows if row[0]
     }
-    # MEH-4095: a city named inside a longer query («שמן זית אשדוד»).
-    if parsed.city:
+    # MEH-4095: a city named inside a longer query («שמן זית אשדוד»), offered
+    # only next to real hits. DO NOT add it unconditionally: _is_empty counts
+    # cities, so a lone city hit would stop the word-dropping fallback for
+    # exactly the queries it exists for.
+    if parsed.city and (producers or products):
         cities_set.add(parsed.city)
     cities = sorted(cities_set)[:limit]
 

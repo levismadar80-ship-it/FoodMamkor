@@ -2514,8 +2514,10 @@ results silently and logs the query as typed with the count served.
 layout re-read, `GET /search` tries the query with its last plain word dropped, one at
 a time down to one, then without the delivery / pickup words (Algolia's
 `removeWordsIfNoResults`, «lastWords»), at most 4 tries, and reports the query it
-answered in `corrected_query`. A place is never dropped («לחם קריית שמונה» stays
-empty rather than answering from another city). `GET /producers?q=` does not drop
+answered in `corrected_query`. A recognised place (a city or alias in `ISRAEL_CITIES`,
+or a region word in `backend/app/data/regions.py`) is never dropped («לחם קריית שמונה»
+stays empty rather than answering from another city); an unknown spelling, a typo or an
+English city name is read as a plain word and can be dropped. `GET /producers?q=` does not drop
 words: it has no field to say so, and a silent swap would misreport the page.
 
 ### Chat widget (`app/routers/chat.py`)
