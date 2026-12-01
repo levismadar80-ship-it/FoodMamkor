@@ -22,7 +22,7 @@
  *           POST /producer-access-request; the server finds the page again
  *           from the phone, so no business id leaves the browser).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -92,12 +92,6 @@ function useIdentityMatch(phone, signedIn) {
 function useAccessRequest(phone, requester) {
   const [state, setState] = useState({ phone: "", status: "idle" });
   const status = state.phone === phone ? state.status : "idle";
-  // The button unmounts once sent: focus moves to the line that says so,
-  // or a keyboard user is left on <body> (rule-5a review, 01/12).
-  const sentRef = useRef(/** @type {HTMLParagraphElement | null} */ (null));
-  useEffect(() => {
-    if (status === "sent") sentRef.current?.focus();
-  }, [status]);
   // A late reply for an older phone never overwrites the current one's state.
   const settle = (/** @type {string} */ next) =>
     setState((prev) => (prev.phone === phone ? { phone, status: next } : prev));
@@ -118,8 +112,11 @@ function useAccessRequest(phone, requester) {
       })
       .catch(() => settle("failed"));
   };
-  return { status, send, sentRef };
+  return { status, send };
 }
+
+/** @param {HTMLElement | null} el */
+const focusOnMount = (el) => el?.focus();
 
 /** @param {{ phone: string, signedIn?: boolean, requester?: { name?: string, email?: string } }} props */
 export default function RegisterIdentityCheck({ phone, signedIn = false, requester = {} }) {
@@ -152,7 +149,9 @@ export default function RegisterIdentityCheck({ phone, signedIn = false, request
       <p className="mt-1 text-fg-muted">{t("producer.identity_check.staff_hint")}</p>
       {canRequest && access.status === "sent" && (
         <p
-          ref={access.sentRef}
+          // The button unmounts once sent: focus moves to this line, or a
+          // keyboard user is left on <body> (rule-5a review, 01/12).
+          ref={focusOnMount}
           tabIndex={-1}
           className="mt-2 focus-ring"
           data-testid="register-identity-check-request-sent"
