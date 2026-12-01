@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 867 columns.
+73 tables, 868 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -70,7 +70,7 @@
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 125 | products, users |
 | `product_order_events` | 8 | product_orders, users |
-| `product_order_items` | 11 | product_orders, product_variants, products |
+| `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 16 | producers, users |
@@ -1293,6 +1293,7 @@
 | `contains_alcohol` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `variant_id` | `UUID` | yes |  | FK → `product_variants.id` ON DELETE SET NULL | orders |
 | `variant_name` | `VARCHAR(40)` | yes |  |  | orders |
+| `note` | `VARCHAR(140)` | yes |  |  | orders |
 
 **CHECK**
 

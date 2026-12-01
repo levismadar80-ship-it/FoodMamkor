@@ -15,6 +15,7 @@
  * Related:  components/EventForm.jsx, components/ExperienceForm.jsx,
  *           backend/app/routers/registrations.py
  * History:  MEH-2766 (creation). Copy approved by Sapir 6/11 (items 1–4).
+ *           MEH-4080: «בלי הרשמה» on events (allowNone), approved 30/11.
  */
 
 import { useEffect, useState } from "react";
@@ -61,8 +62,10 @@ function useBusinessPhone(businessUrl) {
  * @param {string} [props.urlError]
  * @param {string} [props.businessUrl]  MEH-3873: where the business's phone is read
  *                                       (`/admin/producers/{id}` when an admin writes for it)
+ * @param {boolean} [props.allowNone]   MEH-4080: offer «בלי הרשמה» ("none"). Events
+ *                                       only — a workshop has limited places.
  */
-export default function RegistrationMethodField({ value, onChange, url, onUrlChange, urlError, businessUrl = "/producers/me" }) {
+export default function RegistrationMethodField({ value, onChange, url, onUrlChange, urlError, businessUrl = "/producers/me", allowNone = false }) {
   const t = useTranslations("registration.form");
   const phone = useBusinessPhone(businessUrl);
   // normalizePhone accepts Israeli MOBILE numbers only — the same rule the
@@ -85,6 +88,8 @@ export default function RegistrationMethodField({ value, onChange, url, onUrlCha
       disabled: noPhone,
     },
     { key: "external_url", label: t("external_url"), hint: t("external_url_hint") },
+    // MEH-4080: an event the visitor simply comes to (a market, an open day).
+    ...(allowNone ? [{ key: "none", label: t("none"), hint: t("none_hint") }] : []),
   ];
 
   return (

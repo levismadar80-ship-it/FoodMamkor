@@ -1002,6 +1002,7 @@ from app.schemas.events import (  # noqa: E402
     EVENT_END_TIME_ERROR as EVENT_END_TIME_ERROR,
     EventCreate as EventCreate,
     EventFilters as EventFilters,
+    EventCreatedOut as EventCreatedOut,
     EventOut as EventOut,
     EventUpdate as EventUpdate,
     OrganizerPublicOut as OrganizerPublicOut,

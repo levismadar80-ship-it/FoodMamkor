@@ -62,3 +62,18 @@ describe("OrderCard: where a delivery goes (MEH-3971)", () => {
     expect(screen.queryByTestId("order-address")).toBeNull();
   });
 });
+
+// MEH-4073: the buyer's note on one dish, under that line. (Kept in this file to reuse its card harness.)
+describe("OrderCard: a note on a dish (MEH-4073)", () => {
+  it("shows «הערה: …» under the line that has one, and nothing under one without", () => {
+    show({
+      items: [
+        { name: "חלה", qty: 1, note: "בלי שומשום", unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false },
+        { name: "פיתה", qty: 2, note: null, unit_price_agorot: 500, price_unit: "unit", price_is_estimate: false, contains_alcohol: false },
+      ],
+    });
+    const notes = screen.getAllByTestId("order-line-note");
+    expect(notes).toHaveLength(1);
+    expect(notes[0].textContent).toBe("הערה: ⁨בלי שומשום⁩");
+  });
+});

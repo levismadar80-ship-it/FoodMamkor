@@ -615,6 +615,7 @@ product_order_events.to_status	orders	a status change on an order
 product_order_items.contains_alcohol	orders	a line in an order
 product_order_items.id	orders	a line in an order
 product_order_items.name	orders	a line in an order
+product_order_items.note	orders	the buyer's note on one dish (e.g. no cilantro); cleared when she deletes her account
 product_order_items.order_id	orders	a line in an order
 product_order_items.price_is_estimate	orders	a line in an order
 product_order_items.price_unit	orders	a line in an order

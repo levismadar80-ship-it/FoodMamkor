@@ -63,7 +63,10 @@ function Lines({ order }) {
   return (
     <ul className="text-sm text-text space-y-0.5">
       {order.items.map((line, index) => (
-        <li key={`${line.name}-${index}`}>{t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}</li>
+        <li key={`${line.name}-${index}`}>
+          {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+          {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+        </li>
       ))}
     </ul>
   );
