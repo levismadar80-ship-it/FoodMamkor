@@ -263,6 +263,37 @@ describe("the page around it", () => {
   });
 });
 
+// MEH-4066: the page a «ההזמנות שלי» row opens shows the same business photo
+// as the row, beside the headline; with no photo, the business's initial.
+describe("the business photo", () => {
+  const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/first.jpg";
+
+  it("shows the business's first photo beside the headline", () => {
+    const { container } = show(order({ status: "confirmed", producer_image_url: PHOTO }));
+    const cell = screen.getByTestId("order-business-photo");
+    const img = cell.querySelector("img");
+    expect(img).not.toBeNull();
+    expect(decodeURIComponent(img.getAttribute("src"))).toContain("first.jpg");
+    // The business is named beside it, so the photo is decorative.
+    expect(img.getAttribute("alt")).toBe("");
+    expect(container.querySelector("[data-testid='order-headline']").textContent).toBe("ההזמנה אושרה");
+    expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
+  });
+
+  it("does not name the business twice when the headline already does", () => {
+    show(order({ status: "cancelled", can_cancel: false, producer_image_url: PHOTO }));
+    expect(screen.getByTestId("order-headline").textContent).toContain("המאפייה של רותי");
+    expect(screen.queryByTestId("order-business-name")).toBeNull();
+  });
+
+  it("shows the business's initial when it has no photo", () => {
+    show(order({ producer_image_url: null }));
+    const cell = screen.getByTestId("order-business-photo");
+    expect(cell.querySelector("img")).toBeNull();
+    expect(cell.textContent).toContain("ה");
+  });
+});
+
 describe("a note on a dish (MEH-4073)", () => {
   it("the buyer sees her note under that dish", () => {
     show(order({ items: [{ name: "חלה", qty: 2, note: "בלי שומשום", unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }] }));

@@ -8,7 +8,7 @@ Does NOT: show a group buy whose business is no longer public — its page
           be a dead link. Join, leave and quantity live in group_buys.py and
           group_buy_capacity.py.
 Related:  app/routers/product_order_buyer.py:241 (the «ההזמנות שלי» shape)
-History:  MEH-3609 (creation)
+History:  MEH-3609 (creation); MEH-4066 (producer_image_url)
 """
 
 from typing import Any
@@ -23,6 +23,7 @@ from app.rate_limit import limiter
 from app.routers.group_buys import _public_group_buys
 from app.schemas.group_buy_mine import MyGroupBuysOut
 from app.services.group_buy_pickup_text import is_delivery_only
+from app.services.producer_images import first_image  # MEH-4066
 from app.utils.clock import utc_now
 
 router = APIRouter(tags=["group-buys"])
@@ -72,6 +73,11 @@ def list_own_group_buys(
                 "id": gb.id,
                 "title": gb.title,
                 "producer_name": gb.producer.name if gb.producer else None,
+                # MEH-4066: a group buy has no photo of its own; the row shows
+                # the business's first one, as the card does (group_buys.py).
+                "producer_image_url": (
+                    first_image(gb.producer.images) if gb.producer else None
+                ),
                 "status": gb.status,
                 "quantity": quantity or 1,
                 "unit": gb.unit,

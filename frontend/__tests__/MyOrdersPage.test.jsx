@@ -8,6 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
+import { rootClientMessages } from "@/lib/client-messages";
 import MyOrdersClient from "@/app/[locale]/my-orders/MyOrdersClient";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -56,11 +57,18 @@ function serve(lists = {}) {
 }
 
 const copy = he.my_orders;
+// MEH-4066: the messages the page really gets (the root client set, without
+// /admin and /producer/dashboard), so a key from another namespace goes red.
+const clientHe = rootClientMessages(he);
 const mount = () => render(
-  <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+  <NextIntlClientProvider locale="he" messages={clientHe} onError={() => {}}>
     <MyOrdersClient />
   </NextIntlClientProvider>,
 );
+const lines = (row) => [
+  within(row).getByTestId("my-orders-row-title").textContent,
+  within(row).getByTestId("my-orders-row-meta").textContent,
+];
 const rowsIn = (testId) => within(screen.getByTestId(testId)).getAllByTestId("my-orders-row");
 
 describe("MyOrdersClient", () => {
@@ -100,7 +108,9 @@ describe("MyOrdersClient", () => {
     await screen.findByTestId("my-orders-active");
     const [row] = rowsIn("my-orders-active");
     expect(row).toHaveTextContent(copy.kind.order);
-    expect(row).toHaveTextContent("מאפיית השכונה · 03.12.2026 · " + copy.status.confirmed);
+    // MEH-4066: no item names → the business leads, the date under it.
+    expect(lines(row)).toEqual(["מאפיית השכונה", "03.12.2026"]);
+    expect(row).toHaveTextContent(copy.status.confirmed);
     expect(row).toHaveAttribute("href", `/order/${id(1)}`);
     expect(screen.getByText(copy.section_active)).toBeInTheDocument();
     expect(screen.queryByTestId("my-orders-past")).toBeNull();
@@ -112,7 +122,9 @@ describe("MyOrdersClient", () => {
     await screen.findByTestId("my-orders-past");
     const [row] = rowsIn("my-orders-past");
     expect(row).toHaveTextContent(he.home.whats_on.type.group_buy);
-    expect(row).toHaveTextContent("חוות הגליל · 01.11.2026 · " + copy.group_buy_status.fulfilled);
+    // MEH-4066: what was ordered first, then the business and the day.
+    expect(lines(row)).toEqual(["שק תפוחי אדמה", "חוות הגליל · 01.11.2026"]);
+    expect(row).toHaveTextContent(copy.group_buy_status.fulfilled);
     expect(row).toHaveAttribute("href", `/group-buys/${id(2)}`);
     expect(screen.queryByTestId("my-orders-active")).toBeNull();
   });
@@ -133,7 +145,8 @@ describe("MyOrdersClient", () => {
     mount();
     await screen.findByTestId("my-orders-past");
     const [row] = rowsIn("my-orders-past");
-    expect(row).toHaveTextContent("מאפיית ההצלה · 02.11.2026 · " + copy.bag_status.handed);
+    expect(lines(row)).toEqual(["מאפיית ההצלה", "02.11.2026"]);
+    expect(row).toHaveTextContent(copy.bag_status.handed);
     expect(row).toHaveAttribute("href", `/producer/${P}`);
   });
 
@@ -168,7 +181,8 @@ describe("MyOrdersClient", () => {
     serve({ orders: [order(1, "refunded", "מאפיית השכונה", "2026-11-18T09:00:00+00:00")] });
     mount();
     const row = await screen.findByTestId("my-orders-row");
-    expect(row).toHaveTextContent(/^הזמנהמאפיית השכונה · 18\.11\.2026$/);
+    // The row ends with the kind tag: no status pill after it.
+    expect(row).toHaveTextContent(/18\.11\.2026הזמנה$/);
   });
 
   it("one list failing: the others still show, with a note and a retry", async () => {
@@ -205,5 +219,66 @@ describe("MyOrdersClient", () => {
     mount();
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(api.get).not.toHaveBeenCalled();
+  });
+  // MEH-4066: the row's photo, what was ordered and the status pill.
+  describe("row content (MEH-4066)", () => {
+    const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/first.jpg";
+    const item = (name, variant_name = null) => ({
+      contains_alcohol: false, name, price_is_estimate: false, price_unit: "unit",
+      product_id: id(7), qty: 1, unit_price_agorot: 1000, variant_id: null, variant_name,
+    });
+
+    it("shows the business's photo when there is one", async () => {
+      serve({ groupBuys: [{ ...groupBuy(2, "open", "חוות הגליל", iso(NOW + 5 * DAY).replace("Z", "")), producer_image_url: PHOTO }] });
+      mount();
+      const row = await screen.findByTestId("my-orders-row");
+      const img = row.querySelector("img");
+      expect(img).not.toBeNull();
+      expect(img.getAttribute("src")).toContain("first.jpg");
+      expect(img).toHaveAttribute("alt", "");
+    });
+
+    it("no photo: the business's initial on a tint, hidden from screen readers", async () => {
+      serve({ bags: [bag(3, "reserved", "סלים", israelToday())] });
+      mount();
+      const row = await screen.findByTestId("my-orders-row");
+      expect(row.querySelector("img")).toBeNull();
+      const thumb = within(row).getByTestId("product-thumb");
+      expect(thumb).toHaveTextContent("ס");
+      expect(thumb.firstChild).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("1 item: its name (with the variant) leads, the business and day under it", async () => {
+      serve({ orders: [{ ...order(1, "confirmed", "גבינות", "2026-11-18T09:00:00+00:00", "2026-12-03T10:00:00+00:00"), items: [item("לבנה", "חצי קילו")] }] });
+      mount();
+      const row = await screen.findByTestId("my-orders-row");
+      expect(lines(row)).toEqual(["לבנה · חצי קילו", "גבינות · 03.12.2026"]);
+    });
+
+    it("many items: the first (without its variant) and how many more", async () => {
+      serve({ orders: [{ ...order(1, "confirmed", "גבינות", "2026-11-18T09:00:00+00:00", "2026-12-03T10:00:00+00:00"), items: [item("לבנה", "חצי קילו"), item("פטה"), item("ריקוטה")] }] });
+      mount();
+      const row = await screen.findByTestId("my-orders-row");
+      expect(lines(row)[0]).toBe("לבנה ועוד 2");
+    });
+
+    it("a group with no business name prints its title once, the day under it", async () => {
+      serve({ groupBuys: [groupBuy(2, "fulfilled", null, "2026-11-01T10:00:00")] });
+      mount();
+      const row = await screen.findByTestId("my-orders-row");
+      expect(lines(row)).toEqual(["שק תפוחי אדמה", "01.11.2026"]);
+    });
+
+    it("a running row's status is green, a past one's is quiet", async () => {
+      serve({
+        orders: [order(1, "confirmed", "גבינות", iso(NOW - DAY), iso(NOW + 3 * DAY))],
+        groupBuys: [groupBuy(2, "fulfilled", "חוות הגליל", "2026-11-01T10:00:00")],
+      });
+      mount();
+      await screen.findByTestId("my-orders-past");
+      const pill = (testId, word) => within(rowsIn(testId)[0]).getByText(word);
+      expect(pill("my-orders-active", copy.status.confirmed).className).toContain("bg-primary");
+      expect(pill("my-orders-past", copy.group_buy_status.fulfilled).className).not.toContain("bg-primary");
+    });
   });
 });

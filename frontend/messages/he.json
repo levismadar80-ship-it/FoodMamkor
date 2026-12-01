@@ -8931,8 +8931,8 @@
   },
   "my_orders": {
     "title": "ההזמנות שלי",
-    "row": "{business} · {date} · {status}",
     "row_no_status": "{business} · {date}",
+    "items_more": "{name} ועוד {count}",
     "empty": "עוד לא הזמנתם דרך מהמקור.",
     "empty_cta": "לבתי העסק",
     "load_error": "לא הצלחנו לטעון את ההזמנות.",
