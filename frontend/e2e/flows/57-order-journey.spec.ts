@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { request, type Browser, type BrowserContext } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { fixtureExists, fixturePath } from "../auth-fixture";
+import { ensureFreshFixture, fixtureExists, fixturePath } from "../auth-fixture";
 import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
 
 /**
@@ -21,8 +21,10 @@ import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
  *           and an order sent there would sit in a real owner's list; so the
  *           seed refuses any non-local DB and this spec runs only when the run
  *           names a local backend (E2E_API_URL, set by e2e.yml for PR runs).
- *           Runs in the `mobile` project only: the code route allows 5 sends
- *           an hour per IP, and the phone is where buyers order.
+ *           Runs in the Chromium phone project (`mobile`) only: the code
+ *           route allows 5 sends an hour per IP, and the phone is where
+ *           buyers order. Businesses that "any business" specs pick skip this
+ *           one (flows/_stable-catalog.ts SPEC_ONLY_SLUGS).
  * History:  MEH-4084 (creation).
  */
 
@@ -39,8 +41,8 @@ const TEST_CODE = "246810";
 test.describe("order journey (MEH-4084)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page: only a PR run's local backend carries the order-taking business
   test.skip(!LOCAL_BACKEND, "needs the PR run's local backend (E2E_API_URL); staging has no business that takes orders");
-  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project's device, not the page: the code route's 5/hour per IP
-  test.skip(({ isMobile }) => !isMobile, "phone projects only (code sends per hour)");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project (device and engine), not the page: the code route's 5/hour per IP
+  test.skip(({ isMobile, browserName }) => !isMobile || browserName !== "chromium", "the Chromium phone project only (code sends per hour)");
   test.describe.configure({ timeout: 120_000 });
 
   test("a guest orders, the owner confirms, the buyer cancels", async ({ page, browser }) => {
@@ -75,6 +77,7 @@ test.describe("order journey (MEH-4084)", () => {
   test("a signed-in buyer finds the order in «ההזמנות שלי» and cancels it", async ({ browser }) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on a file global-setup writes from env, not on the page
     test.skip(!fixtureExists("consumer"), "global-setup provisioned no consumer (DEMO_CONSUMER_PASSWORD unset)");
+    await ensureFreshFixture("consumer"); // minted once in global-setup, 15-minute TTL
     const context = await browser.newContext({ storageState: fixturePath("consumer"), ...mobileOf(test.info()) });
     try {
       const page = await context.newPage();
@@ -115,8 +118,8 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
 
   const sheet = page.getByTestId("order-sheet");
   await expect(sheet).toBeVisible();
-  // Three days out, so the cancel window (24 hours by default) is still open
-  // at the end of the test; then that day's first time.
+  // The third day offered (at least a day away), so the cancel window (24
+  // hours by default) is still open at the end of the test; then its first time.
   await sheet.getByTestId("order-sheet-day").getByRole("radio").nth(2).click();
   const slot = sheet.getByTestId("order-sheet-slot").getByRole("radio").first();
   await slot.click();
@@ -139,10 +142,15 @@ async function cancel(page: Page): Promise<void> {
   await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "cancelled");
 }
 
-/** The device settings of the running project, for a context built by hand. */
+/**
+ * The running project's device and page settings, for a context built by hand
+ * (a second identity in one test). It does not get the _cloudinary-stub page
+ * fixture (load guard, image stub); the buyer's guest page does.
+ */
 function mobileOf(info: ReturnType<typeof test.info>) {
-  const { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = info.project.use;
-  return { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch };
+  const { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, reducedMotion, ignoreHTTPSErrors } =
+    info.project.use;
+  return { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, reducedMotion, ignoreHTTPSErrors };
 }
 
 /**

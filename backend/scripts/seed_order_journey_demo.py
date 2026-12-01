@@ -28,7 +28,6 @@ Idempotent: a second run creates nothing and only resets the owner's password.
 import os
 import sys
 from datetime import time
-from urllib.parse import urlparse
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -55,10 +54,8 @@ DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/r
 
 
 def _db_host() -> str:
-    return (
-        urlparse(str(engine.url).replace("postgresql+psycopg2", "postgresql")).hostname
-        or ""
-    ).lower()
+    # The same read as _otp_test_mode_allowed (routers/producer_me_review.py).
+    return (engine.url.host or "").lower()
 
 
 def _business(db) -> Producer:
@@ -131,6 +128,14 @@ def _owner(db, producer: Producer, password: str) -> None:
     user.producer_id = producer.id
 
 
+def seed_order_journey(db, password: str) -> Producer:
+    """The business, its menu, windows and settings, and the owner. Commits."""
+    producer = _business(db)
+    _owner(db, producer, password)
+    db.commit()
+    return producer
+
+
 def main() -> None:
     host = _db_host()
     if host not in ("localhost", "127.0.0.1"):
@@ -143,9 +148,7 @@ def main() -> None:
         sys.exit(f"{PASSWORD_ENV} is not set — the owner login needs it.")
     db = SessionLocal()
     try:
-        producer = _business(db)
-        _owner(db, producer, password)
-        db.commit()
+        seed_order_journey(db, password)
         print(f"Order journey demo: /{ORDER_SLUG} takes orders; owner {OWNER_EMAIL}.")
     finally:
         db.close()

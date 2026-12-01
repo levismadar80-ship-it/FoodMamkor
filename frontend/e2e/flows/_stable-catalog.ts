@@ -16,12 +16,23 @@
  *           business from the catalog, and by the time the page asked for it
  *           the API answered 404 («לא מצאנו את בית העסק הזה — עדיין»), so the
  *           root count stayed 0 for 20 s (run 45903855450, job 140196376930).
+ *           MEH-4084: also the PR backend's order-taking business
+ *           (backend/scripts/seed_order_journey_demo.py), which belongs to
+ *           flows/57-order-journey: its page leads with «להזמנה» instead of the
+ *           contact button, which a spec picking "a business with WhatsApp"
+ *           does not expect.
  */
 
 /** The tags the self-cleaning specs write into the business name. */
 const RUN_FIXTURE_NAME = /\bE2E-MEH\d+-\d+\b|\be2e-[0-9a-z]{6,}-[0-9a-z]{3,}\b/;
 
-/** The catalog without other runs' temporary businesses. */
+/** Businesses seeded for one spec only (slug), kept out of every "any business" pick. */
+export const SPEC_ONLY_SLUGS: readonly string[] = ["order-journey-demo"];
+
+/** The catalog without other runs' temporary businesses and spec-only ones. */
 export function stableCatalog<T extends object>(list: T[]): T[] {
-  return list.filter((p) => !RUN_FIXTURE_NAME.test(String((p as { name?: unknown }).name ?? "")));
+  return list.filter((p) => {
+    const row = p as { name?: unknown; slug?: unknown };
+    return !RUN_FIXTURE_NAME.test(String(row.name ?? "")) && !SPEC_ONLY_SLUGS.includes(String(row.slug ?? ""));
+  });
 }
