@@ -6696,7 +6696,9 @@
             "day_before": "The day before · WhatsApp",
             "change_proposed": "When you propose a change · WhatsApp",
             "closed": "When the order is declined, cancelled or not answered in time · WhatsApp",
-            "review_request": "The day after hand-over, to customers with an account · Email"
+            "review_request": "The day after hand-over, to customers with an account · Email",
+            "received": "When an order is sent, to customers with an account · Email",
+            "closed_email": "When the order is declined, cancelled or not answered in time, to customers with an account · Email"
           },
           "failed": "We couldn't load the messages. Please try again."
         },
@@ -8935,8 +8937,8 @@
   },
   "my_orders": {
     "title": "My orders",
-    "row": "{business} · {date} · {status}",
     "row_no_status": "{business} · {date}",
+    "items_more": "{name} and {count} more",
     "empty": "You haven't ordered through Mehamakor yet.",
     "empty_cta": "Browse businesses",
     "load_error": "We couldn't load your orders.",
