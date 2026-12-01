@@ -177,12 +177,13 @@ export default async function GuideArticle({
         <GuideBlocks blocks={blocks} />
 
         <footer className="mt-14 sm:mt-16 border-t border-border pt-8">
-          <p className="text-base mb-2 font-headline-md text-text font-semibold">
-            {t("founder_name")}
-          </p>
-          <p className="text-sm mb-6 text-text/90">
-            {t("founder_role", { brand: BRAND_NAME })} · mehamakor.co.il
-          </p>
+          {/* Signed like the emails: «צוות מהמקור» + the logo's seeds, not the founders' names (Sapir 1/12/2026). */}
+          <div className="flex items-center gap-3 mb-6" data-testid="guide-signature">
+            <SeedMark size={40} />
+            <p className="text-base font-headline-md text-text font-semibold">
+              {t("team_name", { brand: BRAND_NAME })}
+            </p>
+          </div>
           {/* MEH-3060: BackLink — the old rtl:rotate-180 arrow pointed FORWARD in Hebrew. */}
           <BackLink href={backHref} label={t("back")} />
         </footer>
