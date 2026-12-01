@@ -40,7 +40,7 @@ describe("computeUnitPrice", () => {
 function renderCalc(locale = "he", messages = he) {
   return render(
     <NextIntlClientProvider locale={locale} messages={messages}>
-      <PricingCalculator />
+      <PricingCalculator copy={messages.guides.pricing_calculator} />
     </NextIntlClientProvider>,
   );
 }

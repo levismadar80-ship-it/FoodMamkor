@@ -48,11 +48,14 @@ const CALCULATOR_AFTER = BLOCKS_STRUCTURE.findIndex((b) => b.key === "b3") + 1;
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "product-pricing")?.readMinutes;
 
-/** @param {Array<object>} blocks */
-function withCalculator(blocks) {
+/**
+ * @param {Array<object>} blocks
+ * @param {Record<string, unknown>} copy  guides.pricing_calculator, read here on the server
+ */
+function withCalculator(blocks, copy) {
   return [
     ...blocks.slice(0, CALCULATOR_AFTER),
-    { type: "node", node: <PricingCalculator /> },
+    { type: "node", node: <PricingCalculator copy={copy} /> },
     ...blocks.slice(CALCULATOR_AFTER),
   ];
 }
@@ -61,12 +64,13 @@ export default async function ProductPricingGuidePage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "guides.product_pricing" });
+  const guides = await getTranslations({ locale, namespace: "guides" });
   return (
     <GuideArticle
       title={t("title")}
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
-      blocks={withCalculator(buildGuideBlocks(BLOCKS_STRUCTURE, t))}
+      blocks={withCalculator(buildGuideBlocks(BLOCKS_STRUCTURE, t), guides.raw("pricing_calculator"))}
     />
   );
 }

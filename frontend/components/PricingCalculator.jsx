@@ -6,6 +6,9 @@
  *           cost fields in, a suggested price per unit out, updated as the
  *           owner types. Starts on the guide's jam-jar example (35₪).
  * Touches:  nothing — no request, no storage; the numbers stay in the page.
+ * Copy:     `guides` is a server-only namespace (lib/client-messages.js), so
+ *           the guide page reads `guides.pricing_calculator` on the server and
+ *           hands it down as `copy`; nothing extra ships on other pages.
  * Does NOT: hold the math (lib/pricing-calculator.js) or format shekels
  *           (lib/utils.js:formatPrice).
  * Related:  Shape follows the free calculators big platforms put next to a
@@ -13,7 +16,7 @@
  *           with the price, the cost and the share left over.
  */
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { createTranslator, useLocale } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { computeUnitPrice, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
@@ -29,7 +32,7 @@ const FIELDS = [
   { name: "markupPct", shekel: false, helper: true },
 ];
 
-/** @param {{ result: ReturnType<typeof computeUnitPrice>, t: (k: string, v?: object) => string }} props */
+/** @param {{ result: ReturnType<typeof computeUnitPrice>, t: (k: string, v?: Record<string, string | number>) => string }} props */
 function Result({ result, t }) {
   if (!result) {
     return <p className="text-base text-text/90">{t("empty")}</p>;
@@ -51,8 +54,13 @@ function Result({ result, t }) {
   );
 }
 
-export default function PricingCalculator() {
-  const t = useTranslations("guides.pricing_calculator");
+/** @param {{ copy: Record<string, unknown> }} props */
+export default function PricingCalculator({ copy }) {
+  const locale = useLocale();
+  // The copy arrives as plain JSON, so the translator is typed by hand.
+  const t = /** @type {(k: string, v?: Record<string, string | number>) => string} */ (
+    /** @type {unknown} */ (createTranslator({ locale, messages: { calc: copy }, namespace: "calc" }))
+  );
   const [values, setValues] = useState(/** @type {Record<string, string>} */ ({ ...PRICING_EXAMPLE }));
   const result = computeUnitPrice(values);
 
