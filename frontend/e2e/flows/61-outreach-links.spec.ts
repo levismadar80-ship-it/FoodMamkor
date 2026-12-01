@@ -1,5 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { authedContext, fixtureExists } from "../auth-fixture";
 import { expectSeen } from "./_seen";
 
@@ -39,6 +39,18 @@ const UNKNOWN = "zzzzzzzzzzzz"; // 12 characters, the short-code length; never m
 function pathOf(url: string): string {
   return new URL(url).pathname;
 }
+
+// The pages render the invalid state on ANY failed read (a 429, a 500, a
+// network error: DraftPreviewClient.jsx ends in .catch(() => setProducer(null))).
+// So each "invalid" cell also requires the read itself to answer 404, the one
+// status the server gives for unknown, expired, claimed and deleted codes.
+async function openExpecting404(page: Page, path: string, apiPart: string): Promise<void> {
+  const read = page.waitForResponse((r) => r.url().includes(apiPart), { timeout: 20_000 });
+  await page.goto(path);
+  expect((await read).status(), `${apiPart} for ${path}`).toBe(404);
+}
+const PREVIEW_API = "/producer-preview/";
+const CLAIM_API = "/producer-claim/preview";
 
 test.describe("outreach links: preview and claim (MEH-4130)", () => {
   test.describe.configure({ mode: "serial" });
@@ -100,9 +112,9 @@ test.describe("outreach links: preview and claim (MEH-4130)", () => {
   });
 
   test("unknown preview and claim codes show the invalid state", async ({ page }) => {
-    await page.goto(`/he/v/${UNKNOWN}`);
+    await openExpecting404(page, `/he/v/${UNKNOWN}`, PREVIEW_API);
     await expectSeen(page.getByTestId("draft-preview-invalid"), "preview: invalid state", 20_000);
-    await page.goto(`/he/c/${UNKNOWN}`);
+    await openExpecting404(page, `/he/c/${UNKNOWN}`, CLAIM_API);
     await expectSeen(page.getByTestId("claim-invalid"), "claim: invalid state", 20_000);
   });
 
@@ -110,9 +122,9 @@ test.describe("outreach links: preview and claim (MEH-4130)", () => {
     const del = await admin.delete(`/api/admin/producers/${producerId}`);
     expect(del.ok(), `DELETE failed (${del.status()})`).toBeTruthy();
     producerId = "";
-    await page.goto(`/he${previewPath}`);
+    await openExpecting404(page, `/he${previewPath}`, PREVIEW_API);
     await expectSeen(page.getByTestId("draft-preview-invalid"), "dead preview link", 20_000);
-    await page.goto(`/he${claimPath}`);
+    await openExpecting404(page, `/he${claimPath}`, CLAIM_API);
     await expectSeen(page.getByTestId("claim-invalid"), "dead claim link", 20_000);
   });
 });
