@@ -14,6 +14,7 @@ import GuideArticle from "@/components/GuideArticle";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
+import PricingCalculator from "@/components/PricingCalculator";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -41,7 +42,20 @@ const BLOCKS_STRUCTURE = [
   { type: "ul", key: "b9", count: 2 },
 ];
 
+// MEH-4124: the calculator sits right after the jam-jar example (b3), and
+// starts on the same numbers.
+const CALCULATOR_AFTER = BLOCKS_STRUCTURE.findIndex((b) => b.key === "b3") + 1;
+
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "product-pricing")?.readMinutes;
+
+/** @param {Array<object>} blocks */
+function withCalculator(blocks) {
+  return [
+    ...blocks.slice(0, CALCULATOR_AFTER),
+    { type: "node", node: <PricingCalculator /> },
+    ...blocks.slice(CALCULATOR_AFTER),
+  ];
+}
 
 export default async function ProductPricingGuidePage({ params }) {
   const { locale } = await params;
@@ -52,7 +66,7 @@ export default async function ProductPricingGuidePage({ params }) {
       title={t("title")}
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
-      blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      blocks={withCalculator(buildGuideBlocks(BLOCKS_STRUCTURE, t))}
     />
   );
 }

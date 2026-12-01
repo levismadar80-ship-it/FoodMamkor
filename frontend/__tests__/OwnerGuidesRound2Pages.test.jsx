@@ -38,7 +38,9 @@ describe("new business guides render all their copy", () => {
         globalThis.__guideLocale = locale;
         const { default: Page } = await import(`@/app/[locale]/about/for-businesses/guides/${slug}/page.js`);
         const el = await Page({ params: Promise.resolve({ locale }) });
-        const texts = el.props.blocks.flatMap((b) => (b.items ? b.items : [b.text]));
+        // MEH-4124: a `node` block (the pricing calculator) carries no copy of
+        // the guide's own; its strings are checked in PricingCalculator.test.jsx.
+        const texts = el.props.blocks.filter((b) => b.type !== "node").flatMap((b) => (b.items ? b.items : [b.text]));
         expect(texts.filter((t) => !t || t.includes("body."))).toEqual([]);
         expect(texts).toHaveLength(bodyStrings(MESSAGES[locale].guides[ns].body));
         expect(el.props.title).toBe(MESSAGES[locale].guides[ns].title);
@@ -46,4 +48,16 @@ describe("new business guides render all their copy", () => {
       });
     }
   }
+});
+
+describe("pricing guide places the calculator (MEH-4124)", () => {
+  it("one calculator, right after the jam-jar example", async () => {
+    globalThis.__guideLocale = "he";
+    const { default: Page } = await import("@/app/[locale]/about/for-businesses/guides/product-pricing/page.js");
+    const { blocks } = (await Page({ params: Promise.resolve({ locale: "he" }) })).props;
+    const at = blocks.findIndex((b) => b.type === "node");
+    expect(blocks.filter((b) => b.type === "node")).toHaveLength(1);
+    expect(blocks[at].node.type.name).toBe("PricingCalculator");
+    expect(blocks[at - 1].text).toBe(he.guides.product_pricing.body.b3);
+  });
 });
