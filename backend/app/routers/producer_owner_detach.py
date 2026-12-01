@@ -5,7 +5,8 @@ Purpose:  Admin «ניתוק בעלים» — unlink a business from its current
           change of who runs it). v1 keeps one login per business; this is the
           transfer path, together with the ordinary owner invite.
 Touches:  users (the owner row: role, producer_id, is_producer,
-          token_version), producers (`owner_invite_accepted_at` cleared).
+          token_version), producers (`owner_invite_accepted_at` cleared),
+          share_links (every /c/ claim code for the page expired, MEH-4106).
           Background: services/owner_detach.send_owner_detached_email.
 Does NOT: delete the account (she keeps her favourites and reviews), touch the
           business's content or status (it stays live), or invite the new
@@ -15,7 +16,7 @@ Related:  routers/producer_owner_invite.py `_load_invitable` (the refusals this
           lifts: `_has_owner`, `owner_invite_accepted_at`) ·
           services/onboarding_followup.py (reads the owner by producer_id, so a
           detached owner gets no more onboarding mail).
-History:  MEH-3256 (grill retro D9, creation).
+History:  MEH-3256 (grill retro D9, creation). MEH-4106: old claim codes die.
 """
 
 from typing import Any
@@ -34,6 +35,7 @@ from app.rate_limit import limiter
 from app.schemas.owner_detach import OwnerDetachIn
 from app.services.account_guards import is_super_admin
 from app.services.owner_detach import send_owner_detached_email
+from app.services.share_links import revoke_share_codes  # MEH-4106
 from app.utils.clock import israel_today
 
 logger = structlog.get_logger(__name__)
@@ -129,6 +131,10 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # The invite's "already handed over" stamp; cleared so the row is
     # invitable again and the next owner's onboarding clock starts on her day.
     producer.owner_invite_accepted_at = None  # type: ignore[assignment]
+    # MEH-4106: the page is ownerless again. On a draft, `_claimable` does not
+    # read `claim_link_sent_at`, so an old /c/ code would hand it to whoever
+    # still holds the link. A new owner gets a new link (or an invite).
+    revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
 
     email, name, business = owner.email, owner.name, producer.name
     test_cause = bool(producer.is_test or owner.is_test)
