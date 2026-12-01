@@ -38,7 +38,7 @@ def _has_product_order(db: Session, user: User) -> bool:
     # Read through the module so a test's patch of the flag applies here too.
     if not product_orders_module.product_orders_enabled():
         return False
-    # Same window as list_own_orders: an order closed longer ago is not listed.
+    # The same set list_own_orders shows (listed_clause).
     shown_since = utc_now() - BUYER_VIEW_AFTER_CLOSE
     # MEH-4070: + guest orders on her verified phone; MEH-4122: her own
     # account's orders without the window.

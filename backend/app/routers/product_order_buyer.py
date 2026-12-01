@@ -167,7 +167,8 @@ def quote_order_route(
 def _own_order(db: Session, body: BuyerRefIn, user: User | None) -> ProductOrder:
     """The order this caller may act on: by her token, or — logged in — by id
     among her own. One 404 for everything else, so neither a token nor an id
-    can be probed."""
+    can be probed. A month after the order closed only her own account's
+    order still answers, and only by id (MEH-4122)."""
     order = None
     if body.token is not None:
         order = (

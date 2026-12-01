@@ -798,12 +798,13 @@ def test_my_orders_keeps_her_own_old_orders_but_not_by_token(client, db, flag_on
     shop = Shop(db)
     buyer = make_user(db, email="history@example.com")
     token = "h" * 43
-    open_order = stored_order(db, shop, "pending", user_id=buyer.id)
+    open_order = stored_order(db, shop, "pending", user_id=buyer.id)  # newest
     recent = stored_order(
         db,
         shop,
         "handed",
         user_id=buyer.id,
+        created_at=utc_now() - timedelta(days=31),
         closed_at=utc_now() - BUYER_VIEW_AFTER_CLOSE + timedelta(minutes=5),
     )
     old = stored_order(
@@ -812,11 +813,12 @@ def test_my_orders_keeps_her_own_old_orders_but_not_by_token(client, db, flag_on
         "handed",
         user_id=buyer.id,
         status_token_hash=create_module.token_hash(token),
+        created_at=utc_now() - timedelta(days=235),
         closed_at=utc_now() - BUYER_VIEW_AFTER_CLOSE - timedelta(days=200),
     )
     res = client.get("/users/me/product-orders", headers=auth_header(buyer))
     ids = [o["id"] for o in res.json()["orders"]]
-    assert sorted(ids) == sorted([str(open_order.id), str(recent.id), str(old.id)])
+    assert ids == [str(open_order.id), str(recent.id), str(old.id)]  # newest first
     page = client.post(
         "/product-orders/status",
         json={"order_id": str(old.id)},

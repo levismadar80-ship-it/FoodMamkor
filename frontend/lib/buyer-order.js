@@ -44,6 +44,15 @@ export function buyerRef(orderId, token) {
   return token ? { token } : { order_id: orderId };
 }
 
+/** MEH-4122: whether the browser holds a login to try (lib/api.js reads the same key). */
+export function hasSavedLogin() {
+  try {
+    return Boolean(localStorage.getItem("token"));
+  } catch {
+    return false;
+  }
+}
+
 // A link that carries its token needs no login, so the request goes without
 // the browser's saved one: a stale saved login answers 401 even when the link
 // is good, and the page would read that as a wrong link (`_noAuth`, lib/api.js).

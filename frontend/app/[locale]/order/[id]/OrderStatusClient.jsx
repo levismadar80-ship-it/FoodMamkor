@@ -36,7 +36,7 @@ import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
-import { acceptChange, buyerRef, cancelOrder, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
+import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
 import { dayLabel, estimateKind, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -263,6 +263,16 @@ export default function OrderStatusClient({ orderId }) {
     ref.current = body;
     let live = true;
     readStatus(body)
+      .catch(async (/** @type {any} */ err) => {
+        // MEH-4122: a link older than the token's month is dead, but an order
+        // of her own account still opens by id. Only with a saved login: a
+        // guest's id read would 401 and end a session she never had.
+        if (!body.token || err?.response?.status !== 404 || !hasSavedLogin()) throw err;
+        const byId = buyerRef(orderId, null);
+        const read = await readStatus(byId);
+        ref.current = byId;
+        return read;
+      })
       .then((read) => live && setOrder(read))
       .catch((/** @type {any} */ err) => {
         if (!live) return;
