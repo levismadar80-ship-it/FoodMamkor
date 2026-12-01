@@ -40,7 +40,7 @@ export const REVIEWS_GUIDE_PATH = guidePath("asking-for-reviews");
 /**
  * The rows of the dashboard «מדריכים» group, in the order an owner meets the
  * tasks: photos, story, orders, messages, reviews, then pricing, getting
- * found and the holiday calendar (1/12/2026). The orders guide is a
+ * found and the holiday calendar (1/12/2026; not for organizers). The orders guide is a
  * /join page, not an article, and organizers take no orders.
  * @param {{ isOrganizer?: boolean }} [opts]
  */
@@ -57,8 +57,8 @@ export function dashboardGuideRows({ isOrganizer = false } = {}) {
     ...(isOrganizer ? [] : [{ key: "orders", href: ORDERS_GUIDE_PATH, readMinutes: 3 }]),
     article("customer_messages"),
     article("asking_for_reviews"),
-    article("product_pricing"),
-    article("getting_found"),
-    article("seasonal_calendar"),
+    // An organizer sells no products and has neither the «שיתוף» / Google
+    // tiles nor the holiday reminder these three point to (1/12/2026).
+    ...(isOrganizer ? [] : [article("product_pricing"), article("getting_found"), article("seasonal_calendar")]),
   ];
 }

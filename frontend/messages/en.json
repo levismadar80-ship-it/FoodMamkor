@@ -5475,7 +5475,7 @@
         "b0": "How it works on the site",
         "b1": {
           "i0": "**Two weeks before each holiday** your dashboard shows a reminder to update your products.",
-          "i1": "**A week before the holiday** the home page shows a holiday shelf with businesses from the holiday's category, such as oils at Hanukkah and dairy at Shavuot. A business also joins the shelf when its name, description or top product names the holiday product, such as «olive oil».",
+          "i1": "**A week before the holiday** the home page shows a holiday shelf with businesses from the holiday's category, such as oils at Hanukkah and dairy at Shavuot. A business from another category joins the shelf when the holiday product is written in its name or description, such as «olive oil».",
           "i2": "The shelf appears only when at least three businesses fit."
         },
         "b2": "The holidays, and what people look for",

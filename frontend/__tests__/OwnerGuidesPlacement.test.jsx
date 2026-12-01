@@ -4,7 +4,8 @@
  * group on the tools tab.
  *
  * Cells (5-state rule): the group has no 0/1 state (a fixed list); it is
- * 8 rows for a business, 7 for an organizer (no orders guide). No reveal.
+ * 8 rows for a business, 4 for an organizer (no orders, pricing, getting-found
+ * or holiday guide: an organizer has none of those tools). No reveal.
  * 1/12/2026: pricing, getting found and the holiday calendar joined.
  *
  * DISCRIMINATION: against origin/staging every case fails — there is no
@@ -50,10 +51,13 @@ describe("OwnerGuidesCard", () => {
     expect(links[7].textContent).toContain(he.dashboard.producer.guides.rows.seasonal_calendar);
   });
 
-  it("an organizer takes no orders, so the orders guide is not offered", () => {
+  it("an organizer gets no guide for a tool it lacks (orders, pricing, share/Google, holiday reminder)", () => {
     wrap(<OwnerGuidesCard isOrganizer />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toHaveLength(7);
+    expect(hrefs).toHaveLength(4);
+    expect(hrefs).not.toContain(guidePath("getting-found"));
+    expect(hrefs).not.toContain(guidePath("seasonal-calendar"));
+    expect(hrefs).not.toContain(guidePath("product-pricing"));
     expect(hrefs).not.toContain(ORDERS_GUIDE_PATH);
   });
 });
