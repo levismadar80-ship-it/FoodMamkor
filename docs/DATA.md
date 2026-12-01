@@ -2182,7 +2182,7 @@ GET    /admin/pages/{slug}                     admin
 PUT    /admin/pages/{slug}                     admin
 
 # Analytics + settings + dashboard
-GET    /admin/analytics                        admin
+GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20
 GET    /admin/settings                         admin
 PUT    /admin/settings                         admin
 GET    /admin/settings/vacation                admin — typed vacation-mode read (MEH-509 PR2a)

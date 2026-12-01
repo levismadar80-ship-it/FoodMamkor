@@ -9,9 +9,12 @@
  * Related:  ProducerCard.jsx:283 (font-headline-md title),
  *           tailwind.tokens.json (font families/sizes).
  * History:  MEH-602 (creation); MEH-1567 (dropped the ParallaxQuote.jsx
- *           font-headline-display ref — that component was deleted).
+ *           font-headline-display ref — that component was deleted); MEH-4098
+ *           (optional `size`).
  *
  * level   : 1 | 2 | 3 | 4  → semantic tag h1…h4 (and default size step)
+ * size    : 1 | 2 | 3 | 4  → optional size step when it differs from the tag
+ *           (MEH-4098: a card title that is an h2 in the outline but card-sized)
  * variant : editorial (Frank Ruhl headline) | hero (display headline) | sans
  *           (DM Sans body face)
  *
@@ -39,13 +42,14 @@ const LEVEL_SIZE = {
 
 export default function Heading({
   level = 2,
+  size: sizeStep,
   variant = "editorial",
   className = "",
   children,
   ...rest
 }) {
   const Tag = LEVEL_TAG[level] || "h2";
-  const size = variant === "hero" ? "text-headline-display" : LEVEL_SIZE[level] || LEVEL_SIZE[2];
+  const size = variant === "hero" ? "text-headline-display" : LEVEL_SIZE[sizeStep ?? level] || LEVEL_SIZE[2];
 
   return (
     <Tag

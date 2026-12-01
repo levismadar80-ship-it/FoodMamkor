@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { SkeletonTiles } from "@/components/Skeleton";
 import { COLOR } from "@/lib/color-tokens";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
+import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
@@ -144,6 +145,9 @@ export default function AdminAnalyticsPage() {
           )}
         </div>
       </div>
+
+      {/* MEH-4098: searches with no result, so missing words and businesses show. */}
+      <AdminSearchMisses rows={data.search_misses || []} />
 
       {/* MEH-3524: the rescue-bag pilot. Nothing while the pilot is off. */}
       <AdminRescueMetrics />

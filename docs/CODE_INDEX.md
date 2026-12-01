@@ -900,6 +900,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminRescueMetrics.jsx` | On /admin/analytics, the rescue-bag pilot's numbers for the last 30 days: bags offered and reserved, no-shows, repeat buyers. |
 | `admin/AdminReviewReply.jsx` | On /admin/reviews, show the business owner's reply under a review, its AI flag, and a «הסירי תגובה» action with a confirm. |
 | `admin/AdminRowMenu.jsx` | — אין כותרת — |
+| `admin/AdminSearchMisses.jsx` | The admin analytics card «חיפושים שלא מצאו כלום»: what people searched on the results page and got zero businesses for, last 30 days, most frequent first. … |
 | `admin/AdminVerifiedPanel.jsx` | — אין כותרת — |
 | `admin/BillingCsvButton.jsx` | — אין כותרת — |
 | `admin/BillingYearCard.jsx` | — אין כותרת — |
