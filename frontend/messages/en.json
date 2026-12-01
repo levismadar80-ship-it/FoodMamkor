@@ -8112,7 +8112,9 @@
       "whatsapp_needs_mobile": "To choose WhatsApp, add a mobile number to the business details",
       "phone_needs_phone": "To choose phone, add a phone number to the business details",
       "external_needs_url": "Add a sign-up link",
-      "invalid_url": "That address is not valid — start with https://"
+      "invalid_url": "That address is not valid — start with https://",
+      "none": "No sign-up",
+      "none_hint": "Visitors come without signing up, and the event page shows no sign-up button."
     },
     "list": {
       "summary": "Signed up on the site ({count})",
@@ -8142,7 +8144,8 @@
       "waitlist_join": "Join the waitlist",
       "interest": "I want to join",
       "interest_note": "Your details go to the business to arrange a date, and we'll email you when one opens.",
-      "interest_message": "Hi, I saw {title} on Mehamakor and would like to arrange a date."
+      "interest_message": "Hi, I saw {title} on Mehamakor and would like to arrange a date.",
+      "none": "No sign-up needed, just come"
     },
     "signup": {
       "name": "Name",

@@ -267,7 +267,8 @@
               "site_form",
               "whatsapp",
               "phone",
-              "external_url"
+              "external_url",
+              "none"
             ],
             "title": "Registration Method",
             "type": "string"
@@ -460,7 +461,8 @@
                   "site_form",
                   "whatsapp",
                   "phone",
-                  "external_url"
+                  "external_url",
+                  "none"
                 ],
                 "type": "string"
               },
@@ -4221,7 +4223,8 @@
               "site_form",
               "whatsapp",
               "phone",
-              "external_url"
+              "external_url",
+              "none"
             ],
             "title": "Registration Method",
             "type": "string"
@@ -4642,7 +4645,8 @@
                   "site_form",
                   "whatsapp",
                   "phone",
-                  "external_url"
+                  "external_url",
+                  "none"
                 ],
                 "type": "string"
               },

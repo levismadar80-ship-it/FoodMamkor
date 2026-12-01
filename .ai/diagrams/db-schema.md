@@ -559,7 +559,7 @@ erDiagram
         int capacity
         string city
         string status "pending|approved|rejected"
-        string registration_method "MEH-2763 site_form|whatsapp|phone|external_url"
+        string registration_method "MEH-2763 site_form|whatsapp|phone|external_url, MEH-4080 +none (events only)"
     }
 
     registrations {

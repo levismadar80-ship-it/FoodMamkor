@@ -507,6 +507,7 @@ events (
   registration_url text,             -- external signup link
   registration_method varchar(20) NOT NULL DEFAULT 'site_form',
                                      -- MEH-2763 «איך נרשמים?»: site_form|whatsapp|phone|external_url (CHECK)
+                                     -- MEH-4080: + none («בלי הרשמה», events only; revision c4e7a2f9b1d6)
   is_active bool,
   created_at
 )
@@ -1936,7 +1937,9 @@ DELETE /events/{event_id}          auth    — owner or admin (stranger → 404)
 ```
 
 **MEH-2763 — «איך נרשמים?».** `EventCreate/Update.registration_method`
-(`site_form` default | `whatsapp` | `phone` | `external_url`). Prerequisites →
+(`site_form` default | `whatsapp` | `phone` | `external_url` | `none` — events only,
+MEH-4080: «בלי הרשמה», no prerequisite, no on-site sign-ups; experiences keep the
+first four). Prerequisites →
 422 `{code, message}`: whatsapp needs an Israeli **mobile** on the business
 (`registration_whatsapp_needs_mobile`), phone needs a phone
 (`registration_phone_needs_phone`), external_url needs `registration_url`
