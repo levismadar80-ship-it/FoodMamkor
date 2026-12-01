@@ -11,7 +11,8 @@
  */
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
-import { CaretLeft } from "@phosphor-icons/react";
+// Server-rendered inside GuideArticle: the /ssr build has no React context.
+import { CaretLeft } from "@phosphor-icons/react/ssr";
 
 /** Shown at phone width even on desktop: the screenshot is a 390px screen. */
 const SHOT_WIDTH = 360;
