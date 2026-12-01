@@ -232,7 +232,7 @@ export function trackProducerView(producerId, referrer) {
   if (!producerId) return;
   // MEH-4094: the same one-per-load view, to PostHog (consent-gated). Only the
   // `?from=` tag and where the visit came from, never a URL or the business.
-  trackEvent("business_page_viewed", { from: referrer || "none", entry: entrySource() });
+  trackEvent("business_page_viewed", { from: fromTag(referrer), entry: entrySource() });
   // Always fetch(keepalive) rather than sendBeacon, even anonymously — unlike
   // whatsapp-click this endpoint takes a JSON body, and sendBeacon cannot set
   // Content-Type: application/json (it sends text/plain, which FastAPI rejects
@@ -254,9 +254,25 @@ export function trackProducerView(producerId, referrer) {
   }
 }
 
-/** "internal" (another page of this site), "external" (another site) or "none". */
+// The site writes short slugs into `?from=` (ProducerCard.jsx: home, map,
+// similar, nearby…). Anyone can hand-craft the link, so anything else is
+// "other": no free text reaches PostHog (MEH-4094 review).
+const FROM_TAG = /^[a-z][a-z0-9-]{0,31}$/;
+function fromTag(referrer) {
+  if (!referrer) return "none";
+  return FROM_TAG.test(referrer) ? referrer : "other";
+}
+
+/**
+ * "internal" (came from another page of this site), "external" (another
+ * site) or "none" (typed, bookmarked, an app). A client-side route change
+ * leaves document.referrer at the tab's first load, so when this URL is not
+ * the one the tab loaded, the visitor got here inside the site.
+ */
 function entrySource() {
   try {
+    const [nav] = globalThis.performance?.getEntriesByType?.("navigation") ?? [];
+    if (nav?.name && new URL(nav.name).pathname !== globalThis.location.pathname) return "internal";
     if (!document.referrer) return "none";
     return new URL(document.referrer).origin === globalThis.location.origin ? "internal" : "external";
   } catch {

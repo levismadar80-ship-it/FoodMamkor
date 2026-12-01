@@ -14,7 +14,7 @@ import {
   pingWhatsAppBeacon,
   trackProducerView,
 } from "@/lib/contact-tracking";
-import { recordContact, pickReviewNudge } from "@/lib/contact-history";
+import { recordContact } from "@/lib/contact-history";
 
 const DAY = 24 * 60 * 60 * 1000;
 const names = () => trackEvent.mock.calls.map((c) => c[0]);
@@ -44,11 +44,12 @@ describe("contact_clicked", () => {
   });
 
   it("the review form's re-send is not a contact: no event, no new contact time", () => {
-    recordContact("p1", Date.now() - 20 * DAY);
+    const at = Date.now() - 20 * DAY; // past the window, so a restamp WOULD write a new time
+    recordContact("p1", at);
     resendContactClick("p1", "phone");
     pingWhatsAppBeacon("p1");
     expect(names()).not.toContain("contact_clicked");
-    expect(pickReviewNudge()).toBeNull();
+    expect(JSON.parse(localStorage.getItem("contact_history"))).toEqual([{ id: "p1", at }]);
     expect(globalThis.fetch).toHaveBeenCalledWith(
       "/api/producers/p1/contact-click",
       expect.objectContaining({ method: "POST" }),
@@ -63,6 +64,22 @@ describe("business_page_viewed", () => {
     expect(props.from).toBe("map");
     expect(["none", "internal", "external"]).toContain(props.entry);
     expect(Object.keys(props).sort()).toEqual(["entry", "from"]);
+  });
+
+  it("a hand-made ?from= that is not a site tag reads other", () => {
+    trackProducerView("p1", "someone@example.com");
+    expect(propsOf("business_page_viewed").from).toBe("other");
+  });
+
+  it("a business page reached by an in-site route change reads internal", () => {
+    const spy = vi
+      .spyOn(performance, "getEntriesByType")
+      .mockReturnValue([{ name: `${globalThis.location.origin}/he/some-other-page` }]);
+    const ref = vi.spyOn(document, "referrer", "get").mockReturnValue("https://www.google.com/");
+    trackProducerView("p1", null);
+    expect(propsOf("business_page_viewed").entry).toBe("internal");
+    spy.mockRestore();
+    ref.mockRestore();
   });
 
   it("no tag reads none", () => {
