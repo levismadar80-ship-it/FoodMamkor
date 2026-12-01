@@ -8811,6 +8811,10 @@
   },
   "order_status": {
     "title": "Your order",
+    "progress": {
+      "label": "Order progress",
+      "sent": "Sent"
+    },
     "sent": "Request sent. {business_name} will confirm soon.",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
