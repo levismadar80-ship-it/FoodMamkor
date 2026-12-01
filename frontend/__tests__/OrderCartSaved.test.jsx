@@ -199,6 +199,23 @@ describe("the stored entry", () => {
     expect(readSavedCart(SHOP)).toBeNull();
   });
 
+  it("blocked storage (private mode, quota): the cart still works for this visit", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    try {
+      const { result } = open();
+      await waitFor(() => expect(result.current.menu).not.toBeNull());
+      act(() => result.current.change(BREAD, 2));
+      expect(result.current.picks).toEqual({ [BREAD]: 2 });
+      expect(setItem).toHaveBeenCalled();
+      expect(localStorage.getItem(`meh_cart_${SHOP}`)).toBeNull();
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
   it("holds only keys and quantities, and clearSavedCart removes it", () => {
     saveCart(SHOP, { [BREAD]: 2 });
     expect(Object.keys(JSON.parse(localStorage.getItem(`meh_cart_${SHOP}`))).sort()).toEqual(["at", "picks"]);
