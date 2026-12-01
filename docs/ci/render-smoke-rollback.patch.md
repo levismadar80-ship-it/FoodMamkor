@@ -1,6 +1,7 @@
 # Patch — `post-deploy-checks.yml`: render check on production, automatic rollback (MEH-4134)
 
-> **Status: pending.** Prepared 01/12/2026 after MEH-4129. Sapir approved the
+> **Status: applied** in 589e3a6c8 (web editor, Claude in Chrome, sha256
+> matched). Prepared 01/12/2026 after MEH-4129. Sapir approved the
 > automatic rollback the same night (thread «Fix blank business page on
 > production», 23:20, option «Check + automatic rollback») and asked for it to
 > be applied through Claude in Chrome. The register row moves to `applied` in
