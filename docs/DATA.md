@@ -1450,7 +1450,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 
 ```
 POST   /auth/register            public  — consumer signup → RegisterAck {detail} (MEH-328 OWASP anti-enum; no auto-login; verify via email)
-POST   /auth/register/producer   public  — producer multi-step; non-upgrade → RegisterAck {detail}; upgrade (auth) → Token + whatsapp_sent (MEH-328 Chunk B; MEH-306 sub-A out of scope). MEH-971 chunk 2: optional body field license_pending:bool=False — when true, skips the register-time license 422 so a license-required producer can submit with NULL license into the pending queue (transient input, not persisted; downstream approval guard + status gate still enforce licensed-only). MEH-3026 F11: optional prefill_token (≤128) — when it names an unexpired outreach lead, that lead's status becomes "registered" in the same commit; unknown/expired is a silent no-op (services/outreach_lead_registration.py)
+POST   /auth/register/producer   public  — producer multi-step; non-upgrade → RegisterAck {detail}; upgrade (auth) → Token + whatsapp_sent (MEH-328 Chunk B; MEH-306 sub-A out of scope). MEH-971 chunk 2: optional body field license_pending:bool=False — when true, skips the register-time license 422 so a license-required producer can submit with NULL license into the pending queue (transient input, not persisted; downstream approval guard + status gate still enforce licensed-only). MEH-3026 F11: optional prefill_token (≤128) — when it names an unexpired outreach lead, that lead's status becomes "registered" and its prefill_token/expiry are cleared (single-use, MEH-4105) in the same commit; unknown/expired is a silent no-op (services/outreach_lead_registration.py)
 POST   /auth/login               public  — email+password → JWT (no policy validation; verifies hash only per OWASP). Limits: 5/minute per IP + 10 FAILED attempts per address in 15 minutes (429, no lockout; a successful login is not counted — MEH-3372)
 GET    /auth/me                  auth    — current user; producer_kind (MEH-2460) beside producer_status
 POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it)
@@ -2792,7 +2792,8 @@ POST   /admin/outreach/{lead_id}/prefill-token   admin. Creates or rotates the l
 GET    /register/producer/prefill/{token}   public (the token is the credential), 30/hour. 200 →
                                  {name, phone?, instagram?, website?, city?, category?}; the lead's
                                  notes and status are never returned. 404 «אסימון לא נמצא» unknown token;
-                                 404 «תוקף האסימון פג» expired. (MEH-1724)
+                                 404 «תוקף האסימון פג» expired. (MEH-1724) A signup that used the token
+                                 burns it, so the lookup then answers the unknown-token 404 (MEH-4105).
 
 GET    /admin/producers/{producer_id}/google-place-candidates?q=   admin, 30/min. Up to 3 Google Place
                                  candidates, searched by the business's name + city, or by `q` (≤120)
