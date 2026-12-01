@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
@@ -18,6 +18,7 @@ import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
 
@@ -82,6 +83,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
   const [validation, setValidation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
+  // MEH-4106: the claim needs a verified email; a 403 shows the resend notice.
+  const [unverifiedHits, setUnverifiedHits] = useState(0);
   // Sign-in errors are the guest view's only; the form never shows them.
   const [authError, setAuthError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -180,7 +183,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
       await refreshUser();
       router.push("/producer/dashboard");
     } catch (error) {
-      setSubmitError(detailToMessage(error?.response?.data?.detail) || t("submit_error"));
+      if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
+      else setSubmitError(detailToMessage(error?.response?.data?.detail) || t("submit_error"));
     } finally {
       setSubmitting(false);
     }
@@ -342,6 +346,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
             onFarmer={setFarmerConfirmed}
           />
 
+          {unverifiedHits > 0 && !validation && (
+            <UnverifiedEmailNotice key={unverifiedHits} focusOnMount text={t("verify_gate")} />
+          )}
           {(validation || submitError) && (
             <InlineMessage data-testid="claim-error">
               {validation || submitError}

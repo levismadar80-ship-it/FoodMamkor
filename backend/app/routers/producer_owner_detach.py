@@ -133,7 +133,8 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     producer.owner_invite_accepted_at = None  # type: ignore[assignment]
     # MEH-4106: the page is ownerless again. On a draft, `_claimable` does not
     # read `claim_link_sent_at`, so an old /c/ code would hand it to whoever
-    # still holds the link. A new owner gets a new link (or an invite).
+    # still holds the link. A new owner gets a new link (or an invite). A
+    # legacy /claim/<JWT> link cannot be expired here; it lives to its exp.
     revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
 
     email, name, business = owner.email, owner.name, producer.name

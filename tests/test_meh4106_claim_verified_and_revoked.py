@@ -26,9 +26,7 @@ def _quiet_side_effects(monkeypatch):
         "notify_admin_draft_claimed",
         "send_welcome_email",
     ):
-        monkeypatch.setattr(
-            f"app.routers.producer_claim.{name}", lambda *a, **k: None
-        )
+        monkeypatch.setattr(f"app.routers.producer_claim.{name}", lambda *a, **k: None)
 
 
 def _code(client, admin, producer_id):
@@ -53,7 +51,9 @@ def test_an_unverified_account_cannot_claim_and_the_link_survives(client, db):
     admin = make_user(db, role="admin")
     p = make_producer(db, status="draft")
     code = _code(client, admin, p.id)
-    unverified = make_user(db, email="unverified-4106@example.com", email_verified=False)
+    unverified = make_user(
+        db, email="unverified-4106@example.com", email_verified=False
+    )
 
     r = client.post(CLAIM, json=_body(code), headers=auth_header(unverified))
     assert r.status_code == 403, r.text
@@ -89,7 +89,10 @@ def test_after_a_claim_and_a_detach_the_old_link_is_dead(client, db):
     p = make_producer(db, status="draft")
     code = _code(client, admin, p.id)
     owner = make_user(db, email="first-owner-4106@example.com")
-    assert client.post(CLAIM, json=_body(code), headers=auth_header(owner)).status_code == 200
+    assert (
+        client.post(CLAIM, json=_body(code), headers=auth_header(owner)).status_code
+        == 200
+    )
     # The owner who opens her own link again still reads «כבר שויך».
     assert client.post(PREVIEW, json={"token": code}).status_code == 409
 
@@ -106,5 +109,50 @@ def test_after_a_claim_and_a_detach_the_old_link_is_dead(client, db):
     assert client.post(PREVIEW, json={"token": code}).status_code == 404
     stranger = make_user(db, email="stranger-4106@example.com")
     r = client.post(CLAIM, json=_body(code), headers=auth_header(stranger))
+    assert r.status_code == 404, r.text
+    assert _owner_id(db, p.id) is None
+
+
+def test_the_preview_link_survives_a_new_claim_link(client, db):
+    # Only the claim scope is expired; the /v/ preview the owner was sent
+    # keeps working.
+    admin = make_user(db, role="admin")
+    p = make_producer(db, status="draft")
+    r = client.post(f"/admin/producers/{p.id}/preview-link", headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    preview = r.json()["url"].rsplit("/", 1)[1]
+    _code(client, admin, p.id)
+    _code(client, admin, p.id)
+    assert client.get(f"/producer-preview/{preview}").status_code == 200
+
+
+def test_a_code_expired_while_the_claim_waited_on_the_lock_is_refused(
+    client, db, monkeypatch
+):
+    # The claim reads the code, then waits on the producer row lock while a
+    # re-mint expires it. Simulated by expiring the code right after the first
+    # read: the read under the lock must see it dead.
+    from app.routers import producer_claim
+    from app.services import share_links
+
+    admin = make_user(db, role="admin")
+    p = make_producer(db, status="draft")
+    code = _code(client, admin, p.id)
+    real = producer_claim.link_producer_id
+    calls = []
+
+    def first_live_then_revoked(session, *a, **k):
+        result = real(session, *a, **k)
+        if not calls:
+            share_links.revoke_share_codes(
+                session, producer_id=p.id, scope="producer_claim"
+            )
+        calls.append(result)
+        return result
+
+    monkeypatch.setattr(producer_claim, "link_producer_id", first_live_then_revoked)
+    owner = make_user(db, email="waiter-4106@example.com")
+    r = client.post(CLAIM, json=_body(code), headers=auth_header(owner))
+    assert calls[0] == p.id
     assert r.status_code == 404, r.text
     assert _owner_id(db, p.id) is None

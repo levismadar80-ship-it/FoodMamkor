@@ -98,10 +98,12 @@ _LINK_INVALID = "הקישור לא תקין או שפג תוקפו. אפשר ל�
 _ALREADY_CLAIMED = "העמוד הזה כבר שויך לחשבון."
 
 # MEH-2322 residual risks, accepted and written down rather than discovered:
-# - The link is a bearer credential: ANY signed-in account that holds it and
-#   ticks the two boxes claims the draft, first one wins. What bounds that is
-#   draft-only claiming (or, MEH-3945, a page the admin published after the
-#   owner's recorded consent; the link dies at the claim, hide and reject),
+# - The link is a bearer credential: ANY signed-in account with a verified
+#   email (MEH-4106) that holds it and ticks the two boxes claims the draft,
+#   first one wins. A new link and a detach expire every earlier /c/ code
+#   (MEH-4106); a legacy /claim/<JWT> cannot be expired and lives to its exp.
+#   What bounds that is draft-only claiming (or, MEH-3945, a page the admin
+#   published after the owner's recorded consent; the link dies at the claim, hide and reject),
 #   publication needing the owner's own submit AND a manual admin approval
 #   (or that consent), the real owner seeing a 409 (so a hijack is loud),
 #   the 14-day expiry, and the link dying once the draft has an owner.
@@ -354,6 +356,33 @@ def request_new_claim_link(
     return ProducerClaimNewLinkOut(ok=True)
 
 
+def _lock_linked_producer(db: Session, token: str) -> Producer | None:
+    """The producer behind a claim link, locked FOR UPDATE, or None.
+
+    FOR UPDATE serialises two claims racing on one link: the second waits,
+    then sees the owner the first one set and gets the 409 (MEH-2321 D3).
+    test_two_accounts_one_link_in_flight_second_is_409 covers it.
+    MEH-4106: the code is read again under the lock. A re-mint or a detach
+    that held this row may have expired it while we waited, and the first
+    read saw it live."""
+    producer_id = link_producer_id(
+        db, token, "producer_claim", decode_producer_claim_token
+    )
+    if not producer_id:
+        return None
+    producer = (
+        db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
+    )
+    if producer is None:
+        return None
+    if (
+        link_producer_id(db, token, "producer_claim", decode_producer_claim_token)
+        != producer.id
+    ):
+        return None
+    return producer
+
+
 @router.post("/producer-claim", response_model=ProducerClaimOut)
 @limiter.limit("10/hour")
 def claim_producer(
@@ -407,17 +436,7 @@ def claim_producer(
             status_code=422, detail="יש לאשר את תנאי השימוש ומדיניות הפרטיות כדי להמשיך"
         )
 
-    producer_id = link_producer_id(
-        db, body.token, "producer_claim", decode_producer_claim_token
-    )
-    # FOR UPDATE serialises two claims racing on one link: the second waits,
-    # then sees the owner the first one set and gets the 409 (MEH-2321 D3).
-    # test_two_accounts_one_link_in_flight_second_is_409 covers it.
-    producer = (
-        db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
-        if producer_id
-        else None
-    )
+    producer = _lock_linked_producer(db, body.token)
     if not producer:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     if not _claim_link_usable(db, producer):

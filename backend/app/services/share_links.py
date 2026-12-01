@@ -91,7 +91,8 @@ def revoke_share_codes(db: Session, *, producer_id: UUID, scope: str) -> int:
     many rows changed. The caller commits, with its own writes.
 
     MEH-4106: a claim link used to stay valid until its own expiry, after a
-    newer link was sent and even after the page was claimed. Expiring (not
+    newer link was sent and after the owner was detached. A claim itself does
+    not call this: her own link must still answer «כבר שויך». Expiring (not
     deleting) keeps the row for the record, and lets the «send me a new link»
     request still find it inside its grace window."""
     if scope not in SHARE_LINK_SCOPES:
