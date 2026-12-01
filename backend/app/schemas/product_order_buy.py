@@ -317,7 +317,14 @@ class CustomerMessageOut(BaseModel):
     """«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034)."""
 
     kind: Literal[
-        "confirmed", "day_before", "change_proposed", "closed", "review_request"
+        "confirmed",
+        "day_before",
+        "change_proposed",
+        "closed",
+        "review_request",
+        # MEH-4066: the buyer's «נשלחה» and «closed» emails.
+        "received",
+        "closed_email",
     ]
     channel: Literal["whatsapp", "email"]
     text: str

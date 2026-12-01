@@ -3363,7 +3363,9 @@
               "day_before",
               "change_proposed",
               "closed",
-              "review_request"
+              "review_request",
+              "received",
+              "closed_email"
             ],
             "title": "Kind",
             "type": "string"

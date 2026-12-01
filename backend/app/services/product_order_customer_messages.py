@@ -10,7 +10,8 @@ Does NOT: send anything (services/product_order_outbox.py), or hold any copy of
           product_order_outbox.REVIEW_REQUEST_BODY, so a change there shows here.
 Related:  app/services/product_order_outbox.py (_buyer_template, buyer_link),
           app/routers/product_order_business.py (GET /customer-messages)
-History:  MEH-4034 (creation; Shopify «customer notifications» preview)
+History:  MEH-4034 (creation; Shopify «customer notifications» preview);
+          MEH-4066 (the «נשלחה» and «closed» emails)
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.whatsapp_template_bodies import META_BODIES
 from app.utils.clock import ISRAEL_TZ, israel_today
+from app.utils.money import shekels_text
 
 # The order every preview is filled with: pickup tomorrow 10:00–12:00, 120 ₪.
 SAMPLE_ORDER_ID = UUID("00000000-0000-4000-8000-000000000000")
@@ -88,4 +90,30 @@ def customer_messages(producer: Producer) -> list[CustomerMessage]:
     # The email subject (REVIEW_REQUEST_SUBJECT) is not shown: the row is the body only.
     review = outbox.REVIEW_REQUEST_BODY.format(business_name=name, link=page)
     rows.append({"kind": "review_request", "channel": "email", "text": review})
+    # MEH-4066: the two emails a buyer with an account gets, filled the same
+    # way the sender fills them. «closed» is shown as the business declining.
+    received = outbox.RECEIVED_BODY.format(
+        business_name=name,
+        fulfilment=outbox._FULFILMENT[str(order.fulfilment)],  # noqa: SLF001
+        day=outbox._day(order.slot_start),  # noqa: SLF001
+        starts=outbox._hhmm(order.slot_start),  # noqa: SLF001
+        ends=outbox._hhmm(order.slot_end),  # noqa: SLF001
+        total=shekels_text(SAMPLE_TOTAL_AGOROT),
+        items="",
+        link=link,
+    )
+    # First in the list: it is the first message the buyer gets.
+    rows.insert(0, {"kind": "received", "channel": "email", "text": received})
+    closed = "\n".join(
+        [
+            outbox.CLOSED_EMAIL["declined"][1].format(
+                business_name=name,
+                day=outbox._day(order.slot_start),  # noqa: SLF001
+            ),
+            outbox.CLOSED_LINK_LINE.format(link=link),
+        ]
+    )
+    # Beside the «closed» WhatsApp it goes out with.
+    at = next(i for i, r in enumerate(rows) if r["kind"] == "closed") + 1
+    rows.insert(at, {"kind": "closed_email", "channel": "email", "text": closed})
     return rows
