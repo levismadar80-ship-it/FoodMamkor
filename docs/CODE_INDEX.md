@@ -240,7 +240,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/dietary_scope_conflict.py` | MEH-3982 — name the categories that contradict a business's «טבעוני / צמחוני: כן» answer (honey, dairy, eggs, meat, fish are animal products) or «אין גלוטן … |
 | `services/draft_merge_emails.py` | The two emails of the draft-twin flow (MEH-3865): the admin hears that a business sent for review looks like a draft she prepared, and the owner hears that … |
 | `services/draft_merge_policy.py` | What survives when an admin-prepared draft is moved to the owner who registered the same business herself (MEH-3865): column by column of 'producers', and … |
-| `services/draft_preview.py` | The signed token behind a draft business's read-only preview link (MEH-3377): mint and decode, nothing else. |
+| `services/draft_preview.py` | The signed token behind a draft business's read-only preview link (MEH-3377): decode only. Since MEH-3896 the app sends short codes and mints no JWT; … |
 | `services/draft_twins.py` | Find the admin-prepared draft (ownerless, status 'draft') that is the same business as one its owner registered herself, and say WHY they match, so the admin … |
 | `services/email.py` | Email delivery via Resend HTTP API. |
 | `services/email_branding.py` | The brand header shared by every HTML email (MEH-2834 PR 2). |
