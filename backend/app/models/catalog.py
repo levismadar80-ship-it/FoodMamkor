@@ -45,7 +45,7 @@ class Product(Base):
     )
     name = Column(String(200), nullable=False)
     description = Column(Text)
-    # LEGACY(2026-11-30, MEH-2064)
+    # LEGACY(2026-12-31, MEH-2064)
     # MEH-2145: the swap MEH-1857 asked for. That marker pointed at ITSELF
     # because the "MEH-295 follow-up" the line below promised had never been
     # opened, and it said in as many words: "whoever opens it should swap the
