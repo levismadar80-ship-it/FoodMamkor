@@ -20,6 +20,7 @@
 >   - MEH-3261: owner `PUT /producers/me` and `POST`/`PUT /producers/me/products[/{id}]` of an APPROVED business run changed text through the AI check (REJECTED → 422, nothing saved) and email the admin only when the AI FLAGGED the text (MEH-3995) — no route or response shape change.
 >   - MEH-3660: `GET`/`PUT /producers/me` carry `owner_email_verified` (businesses), and the business submit gate (`POST /producers/me/submit-for-review`, `POST /producers/me/request-review`) adds `email_verified` to the 422 `missing` list when the owner has not confirmed her email. Details: `docs/DATA.md` → MEH-3660.
 >   - MEH-2852: the write routes that make a public page appear, change or disappear (business approve / edit / hide / reject / delete, owner `PUT /producers/me`, events, group buys, admin experience + recipe moderation) queue an IndexNow ping after the commit — production only, no response change. Full list: `docs/DATA.md` → "IndexNow".
+>   - MEH-4077: `POST /producers` and owner `PUT /producers/me` (contact fields only) email the admin when the business now looks like another one, same check as signup — no route or response change. Details: `docs/DATA.md` → MEH-4077.
 >   - MEH-2716: `GET /producers`, `/producers/{id}`, `/producers/by-slug/{slug}` and `GET /users/me/favorites` carry computed `rescued_recently` («מצילים מזון» badge: a surprise bag handed or given away free in the last 30 days; always false while the rescue pilot is off).
 >   - MEH-3824: `GET /producers` takes `rescue_today` / `group_buy` / `event` / `experience` (OR between them) and returns `has_open_group_buy` / `has_upcoming_event` / `has_listed_experience`, each read from the query that kind's public list runs (`services/offer_supply.py`). Feeds the map's offer switches in «סינון».
 
@@ -53,7 +54,7 @@ graph LR
     App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests<br/>/admin/name-change-requests]
     App --> Favorites[favorites.router<br/>/users/me/favorites/*]
     App --> Saved[saved_items.router<br/>/users/me/saved/* MEH-2557]
-    App --> Events[events.router<br/>/events/*]
+    App --> Events[events.router<br/>/events/* (POST with repeat_weekly_until makes one row per week, MEH-4082)]
     App --> Experiences[experiences.router<br/>/experiences/*<br/>MEH-2476: host carries her public business<br/>MEH-4019: by_arrangement + interested sign-ups]
     App --> Reviews[reviews.router<br/>/producers/:id/reviews/*]
     App --> Reports[reports.router<br/>/reports/*]
@@ -114,6 +115,7 @@ graph TD
     SignUp[/register page] --> RegConsumer[POST /auth/register<br/>🌐 rate-limited 10/hour<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: returns RegisterAck no token<br/>MEH-3975: optional claim_code rides on the verify link]
     SignUp --> RegProducer[POST /auth/register/producer<br/>🌐 multi-step form<br/>🌐 rate-limited 10/hour (MEH-1635)<br/>routers/auth_register_producer.py (MEH-3293)<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: non-upgrade RegisterAck, upgrade Token<br/>creates Producer+User on new-email branch only]
     SignUp --> IdentityCheck[POST /producer-identity-check<br/>🌐 MEH-3884 phone / own account email vs every business, any status, owned or not<br/>returns one masked owner email, never reads an email from the body;<br/>register + submit-for-review also email the admin per suspected pair]
+    IdentityCheck --> AccessRequest[POST /producer-access-request<br/>🌐 MEH-4096 «בקשת גישה»: the same match, found again from the phone;<br/>emails its owner name + address + where to add to the team; grants nothing]
     SignUp --> OAuthG[POST /auth/google<br/>🌐 id_token + terms_accepted?]
     SignUp --> OAuthGC[POST /auth/google/code<br/>🌐 code → id_token, MEH-3690]
     SignUp --> OAuthA[POST /auth/apple<br/>🌐 identity_token + terms_accepted?<br/>App Store requirement]

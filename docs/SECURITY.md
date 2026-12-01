@@ -552,7 +552,7 @@ registration / owner-invite / account-delete route) exactly as before.
 
 Supply-chain CVE gate — pip-audit (backend) + npm audit (frontend) run
 per-PR and weekly via cron. Dependabot opens weekly PRs to `staging` for
-`pip`, `npm`, and `github-actions`.
+`uv` (backend; `pip` until MEH-4078), `npm`, and `github-actions`.
 
 **CI workflow:** `.github/workflows/dependency-audit.yml`
 - Triggers: `pull_request` (paths-filtered to dep manifests), `schedule`
@@ -573,7 +573,15 @@ per-PR and weekly via cron. Dependabot opens weekly PRs to `staging` for
 **Dependabot:** `.github/dependabot.yml`
 - 3 ecosystems × weekly Mon 06:00 Asia/Jerusalem.
 - All PRs target `staging` (never `main` per CLAUDE.md branch strategy).
-- `open-pull-requests-limit: 5` per ecosystem.
+- `open-pull-requests-limit: 3` per ecosystem (MEH-1044).
+- `cooldown` 7 days on every ecosystem, 14 for majors on npm and uv
+  (github-actions takes no semver keys) (MEH-4078): a release
+  must be a week old before a version PR is opened. Security updates are
+  not delayed.
+- The backend ecosystem is `uv`, so Dependabot regenerates `uv.lock` itself
+  (MEH-4078; under `pip` every PR failed `uv lock --check`).
+- Known-breaking versions are held with an `ignore` entry and a reason
+  (sqlalchemy 2.1 → psycopg v3; eslint/react/tailwind majors).
 - Labels: `dependencies` + `meh-330` (+ `ci` for actions).
 
 **Baseline at MEH-330 ship (2026-04-26) → MEH-336 flip (2026-05-01):**
@@ -1412,6 +1420,7 @@ Combined, a credential-stuffing list filtered to "emails actually at Mehamakor" 
 - **Server-side out-of-band notification:** the collision branches dispatch `send_duplicate_attempt_email(to, name, provider)` to the legitimate owner. Two body variants — `provider="password"` ("את כבר רשומה אצלנו עם סיסמה") or `provider="google"/"apple"` ("את כבר רשומה אצלנו דרך {Google|Apple}"). Both subject lines identical (`"ניסיון רישום במהמקור — את כבר רשומה"`) so a 3rd party scanning Subject headers cannot distinguish provider.
 - **`/auth/email-exists` deleted entirely.** No 30/min oracle. Frontend caller in `register/producer/page.js` removed.
 - **`POST /producer-identity-check` (MEH-3884) is a phone → «a page exists» lookup, accepted on purpose.** The sign-up form warns a staff member or co-owner that her business already has a page (Farmerim, 26/11). What an anonymous caller learns per phone: that a business (any status) carries that number as its main or second phone, and the masked login email of its oldest account (`o***@domain`; a 1–2 letter local part is hidden whole). Limits that keep it from being the oracle this section removed: no email is read from the body (a signed-in caller is checked on her OWN email and phone, and only once each is verified, since anyone can sign up unverified); an owner's account phone (never published) is never matched here, signed in or not (the admin email still compares it, server side; /security-review 26/11); 10/min + 60/hour per IP; no name, id or status in the answer. The exposure that remains — the domain of the login email, for a non-public page — was accepted by Sapir with the copy (MEH-3883). Pinned by `tests/test_meh3884_business_identity.py`.
+- **`POST /producer-access-request` (MEH-4096) lets an anonymous caller email a business owner, on purpose and narrowly.** It emails only the owner of the page the warning above already named for that phone (found again server side, `business_identity.signup_match`; no business id is accepted, so it cannot be aimed elsewhere). The email carries the requester's name and typed address (flattened to one line) and grants nothing: the owner adds her through the staff invite, and she accepts from an account with that address. Limits: 3/hour + 10/day per IP; per business 3 a day and the same address once in 7 days; the answer is `{sent}` only, never the owner's address: `true` for a send, a repeat inside the week and the owner's own address alike, and on a day whose cap is full `false` for every address alike (the cap is checked first, so the answer never tells who asked before; rule-5a review 01/12). The name must be letters (no `:`, `/`, `.`, `@`, digits), because the HTML email turns a URL into a link. A signed-in caller's verified email replaces the typed one. Residual, accepted: someone can put another person's address in the email (it says «הבקשה נשלחה בשם … מהמייל …», a claim, not a verified fact), and one person with three invented addresses can use up a business's 3 for the day, so a real staff member that day sees «הבקשה לא נשלחה» and can still «כתבו לנו». Pinned by `tests/test_meh4096_request_access.py`.
 - **Account deletion needs proof, not just a session (MEH-3248).** `POST /auth/me/delete` (5/hour) requires the current password; an account without one sends a fresh Google/Apple `id_token` whose `sub` is this account's linked id and whose `iat` is ≤5 min old (`services/account_guards.verify_deletion_credentials`). A provider token never stands in for a password. Admins and the super-admin are refused (403) before any credential check, on the self door and on `DELETE /admin/users/{id}` (`assert_deletable`). The bodyless `DELETE /auth/me` is gone (405).
 - **No auto-login on register.** `lib/auth-context.js::register()` returns the ack to the caller; no `localStorage.setItem("token")`, no `/auth/me` chain. Users verify via the email link. Since MEH-3087 a valid link also signs in **the browser that registered**: every register reply (all branches, same shape) sets an HttpOnly `signup_marker` cookie = HMAC(secret, verify token); `GET /auth/verify-email` returns an access token and sets the refresh + fingerprint cookies only when that cookie matches the link, the user is not blocked and the browser carries no session. Any other holder of the link is verified and logs in with a password — so registering another person's email with your own password never leaves you inside the account they are signed in to. The register response still carries no token and no session cookie. Password login at `/auth/login` works before verification too. Frontend success screens show a unified "בדקי את תיבת המייל שלך 📬" inbox-check UI on both `/register` and `/register/producer` non-upgrade.
 - **Upgrade path preserved** (authenticated user adding producer to existing account): still returns `ProducerRegistrationResponse {access_token, whatsapp_sent}`, still stores token, still renders the existing dashboard CTA on step 3. No enumeration vector — caller already proved control of the email via JWT.

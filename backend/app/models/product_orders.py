@@ -76,6 +76,7 @@ PRODUCT_ORDER_FULFILMENTS = ("pickup", "delivery")
 PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
 PRODUCT_ORDER_ACTORS = ("customer", "business", "admin", "system")
 PRODUCT_ORDER_MAX_QTY_PER_ITEM = 99
+LINE_NOTE_MAX = 140  # MEH-4073: «בלי כוסברה», one short line
 PRODUCT_ORDER_MAX_CUTOFF_HOURS = 168
 PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS = 24
 # MEH-3262: how long one pickup/delivery slot is, and how early an order must
@@ -107,6 +108,8 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "buyer_cancelled",  # to the business
     "day_before",  # to the buyer: tomorrow's hand-over
     "review_request",  # to the buyer, by email: a day after the hand-over (MEH-3624)
+    "received",  # to the buyer, by email: her order went out (MEH-4066)
+    "closed_email",  # to the buyer, by email: the «closed» news (MEH-4066)
 )
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
@@ -499,6 +502,9 @@ class ProductOrderItem(Base):
         nullable=True,
     )
     variant_name = Column(String(40), nullable=True)
+    # MEH-4073: the buyer's note on this dish («בלי כוסברה»). Cleared with
+    # the order's own note when the buyer deletes her account.
+    note = Column(String(LINE_NOTE_MAX), nullable=True)
 
     order = relationship("ProductOrder", back_populates="items")
     product = relationship("Product")

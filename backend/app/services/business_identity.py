@@ -14,11 +14,16 @@ Does NOT: compare names or cities (draft_twins adds those for its own,
 Related:  services/draft_twins.py (imports the keys from here) ·
           services/producer_duplicates.py phone_key ·
           routers/producer_identity_check.py (signup warning) ·
+          routers/producer_access_request.py (request access, MEH-4096) ·
           routers/auth_register_producer.py + routers/producer_me_review.py
-          (admin email).
+          + routers/producers.py (POST /producers) +
+          services/producer_owner_update.py (contact edits) (admin email) ·
+          services/identity_nightly_scan.py (every pair, once a night).
 History:  MEH-3865 (the key functions, in draft_twins). MEH-3884 (creation:
           keys moved here; the check covers owned businesses too, after
           Farmerim's staff member opened a second business on 26/11).
+          MEH-4077 (POST /producers and owner contact edits alert too).
+          MEH-4096 (signup_match: one answer for the warning and the button).
 """
 
 from __future__ import annotations
@@ -345,6 +350,41 @@ def identity_matches(
     )
 
 
+def signup_match(
+    db: Session, phone: str | None, user: User | None
+) -> IdentityMatch | None:
+    """The one existing business the sign-up form is told about, or None.
+
+    The typed phone, plus a signed-in user's OWN phone and email only once
+    verified (an unverified address is as good as a body field, MEH-328).
+    Owners' private account phones are never matched here. A page with an
+    account wins: «log in to o***@…» and «request access» both need one.
+    Shared by the warning (routers/producer_identity_check.py) and the
+    request-access button (routers/producer_access_request.py, MEH-4096), so
+    the button reaches exactly the page the warning named.
+    """
+    phones = [phone]
+    emails: list[str | None] = []
+    if user is not None:
+        if user.phone_verified:
+            phones.append(user.phone)  # type: ignore[arg-type]
+        if user.email_verified:
+            emails.append(user.email)  # type: ignore[arg-type]
+    candidate = identity_of(phones=phones, emails=emails)
+    if not candidate.phones and not candidate.emails:
+        return None
+    matches = identity_matches(
+        db,
+        candidate,
+        exclude_id=getattr(user, "producer_id", None),
+        test_world=bool(getattr(user, "is_test", False)),
+        account_phones=False,
+    )
+    if not matches:
+        return None
+    return next((m for m in matches if m.owner_email), matches[0])
+
+
 def _match(
     existing: dict[UUID, tuple[Any, Identity, str | None]],
     candidate: Identity,
@@ -364,6 +404,60 @@ def _match(
     return matches
 
 
+# MEH-4077: the owner-editable columns the identity reads. A dashboard save
+# that sends none of them cannot change what this business matches.
+CONTACT_FIELDS = frozenset(
+    {"phone", "secondary_phone", "contact_email", "instagram", "website", "facebook"}
+)
+
+
+def matched_ids(db: Session, producer_id: UUID) -> tuple[UUID, ...]:
+    """The businesses this one matches now (before an edit), so the alert
+    after the edit names only the new ones. Empty on any failure: a failed
+    lookup must not fail the owner's save, and the worst case is an email
+    that repeats an old match. The lookup runs in a SAVEPOINT, so a failure
+    rolls back only itself: the caller's transaction, its pending changes
+    and its advisory lock (MEH-2007) stay (rule-5a review, MEH-4077)."""
+    try:
+        with db.begin_nested():
+            return tuple(m.producer_id for m in matches_for_producer(db, producer_id))
+    except Exception:  # noqa: BLE001 — fail-open, logged with context
+        logger.exception(
+            "[MEH-4077] identity lookup before edit failed for %s", producer_id
+        )
+        return ()
+
+
+def snapshot_before_edit(
+    db: Session, producer_id: UUID | None, touched: bool
+) -> tuple[UUID, ...] | None:
+    """MEH-4077: call BEFORE an edit that may change what a business matches.
+    None when there is nothing to watch (no business, or the edit touches no
+    identity field); else the ids it matches now, for `alert_after_edit`."""
+    if producer_id is None or not touched:
+        return None
+    return matched_ids(db, producer_id)
+
+
+def alert_after_edit(
+    db: Session,
+    background_tasks: Any,
+    producer_id: UUID | None,
+    before: tuple[UUID, ...] | None,
+    test_cause: bool,
+) -> None:
+    """MEH-4077: call AFTER the commit. One admin email naming only the
+    businesses this one matches now and did not match in `before`."""
+    if producer_id is None or before is None:
+        return
+    queue_identity_alerts(
+        db,
+        background_tasks,
+        producer_id,
+        AlertContext("edit", test_cause=test_cause, skip_ids=before),
+    )
+
+
 def matches_for_producer(db: Session, producer_id: UUID) -> list[IdentityMatch]:
     """The other businesses that look like this stored one (its own + its accounts)."""
     existing = _existing(db)
@@ -376,7 +470,8 @@ def matches_for_producer(db: Session, producer_id: UUID) -> list[IdentityMatch]:
 
 @dataclass
 class AlertContext:
-    """When the admin email is sent: `moment` is "signup" or "submit"."""
+    """When the admin email is sent: `moment` is "signup", "submit", "create"
+    (POST /producers) or "edit" (an owner changed a contact detail)."""
 
     moment: str
     test_cause: bool = False

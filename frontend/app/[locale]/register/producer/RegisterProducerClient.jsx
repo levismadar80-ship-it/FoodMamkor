@@ -972,6 +972,8 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* Step 2: Business basics */}
         {step === STEP.DETAILS && (
           <DetailsStep
+            // MEH-4096: who «בקשת גישה» names to the owner (an upgrade has no account step).
+            accountRequester={{ name: form.name || user?.name || "", email: form.email || user?.email || "" }}
             clearFieldError={clearFieldError}
             fieldErrors={fieldErrors}
             form={form}

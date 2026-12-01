@@ -382,6 +382,8 @@ class RescueHistoryOut(BaseModel):
     pickup_end: UtcDatetimeOut
     producer_id: UUID
     producer_name: str
+    # MEH-4066: the business's first photo, for the row.
+    producer_image_url: str | None = None
     cancelled_by_business: bool
 
 

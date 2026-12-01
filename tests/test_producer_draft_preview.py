@@ -25,9 +25,9 @@ from app.models import Producer
 from app.services.share_links import resolve_share_code
 from app.services.draft_preview import (
     DRAFT_PREVIEW_SCOPE,
-    create_draft_preview_token,
     decode_draft_preview_token,
 )
+from _draft_preview_tokens import mint_old_draft_preview_token
 
 CONSENT = {"consent_confirmed": True, "consent_note": "אישרו בוואטסאפ, 17.11"}
 
@@ -57,7 +57,7 @@ def _own(db, producer):
 
 
 def _token(producer):
-    return create_draft_preview_token(producer.id)[0]
+    return mint_old_draft_preview_token(producer.id)[0]
 
 
 def _forged(

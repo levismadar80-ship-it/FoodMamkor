@@ -1,0 +1,200 @@
+"""
+Module:   access_request
+Purpose:  «בקשת גישה» on the sign-up warning: email the owner of the page the
+          warning named, with the requester's name and address and where to
+          add her to the team (MEH-4096, step 4 of the duplicate-business
+          order Sapir approved on 26/11).
+Touches:  reads users (the owner's test flag); reads and writes one
+          admin_settings row per business (KEY_PREFIX + id: the day's count
+          and who asked this week); sends one email via
+          app.services.email.send_email_result (Resend, fail-open).
+Does NOT: grant anything. The owner adds her through the staff invite
+          (routers/producer_staff.py, MEH-3526), and she accepts from an
+          account with that address. Does not choose the business either:
+          routers/producer_access_request.py passes the match that
+          business_identity.signup_match found from the typed phone.
+Related:  services/business_identity.py:signup_match ·
+          services/identity_nightly_scan.py (the same admin_settings-row shape) ·
+          frontend/components/RegisterIdentityCheck.jsx (the button).
+History:  MEH-4096 (creation, 01/12/2026; copy approved by Sapir 01/12:
+          «מאשרת את הניסוח שתבחר»).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from datetime import date, timedelta
+from typing import Any, cast
+
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models import AdminSetting, User
+from app.services.auth_notifications import _sanitize_wa_param
+from app.services.business_identity import IdentityMatch, email_key
+from app.services.email import send_email_result
+from app.utils.clock import israel_today
+
+logger = logging.getLogger(__name__)
+
+# One row per business: {"day": "YYYY-MM-DD", "count": n, "asked": {email: day}}.
+# A key-value row and not a table: no schema change (db.md).
+KEY_PREFIX = "access_request:"
+# An owner hears from at most this many people a day …
+PER_BUSINESS_PER_DAY = 3
+# … and from the same person once in this many days.
+SAME_REQUESTER_DAYS = 7
+
+
+def _load_requests(row: AdminSetting | None) -> dict[str, Any]:
+    raw = cast("str | None", row.value) if row is not None else None
+    try:
+        state = json.loads(raw) if raw else {}
+    except ValueError:
+        logger.warning(
+            "[MEH-4096] saved access-request row unreadable; reading it as empty"
+        )
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def _asked_recently(state: dict[str, Any], requester: str, today: date) -> bool:
+    asked = state.get("asked")
+    last = asked.get(requester) if isinstance(asked, dict) else None
+    if not isinstance(last, str):
+        return False
+    try:
+        return today - date.fromisoformat(last) < timedelta(days=SAME_REQUESTER_DAYS)
+    except ValueError:
+        return False
+
+
+def _day_full(state: dict[str, Any], today: date) -> bool:
+    count = state.get("count") if state.get("day") == today.isoformat() else 0
+    return isinstance(count, int) and count >= PER_BUSINESS_PER_DAY
+
+
+def _recorded(state: dict[str, Any], requester: str, today: date) -> str:
+    """The row after one more sent request: this week's askers only, so it
+    stays small however many people ever ask."""
+    cutoff = today - timedelta(days=SAME_REQUESTER_DAYS)
+    asked_raw = state.get("asked")
+    asked: dict[str, str] = {}
+    if isinstance(asked_raw, dict):
+        for k, v in asked_raw.items():
+            try:
+                if isinstance(k, str) and date.fromisoformat(v) > cutoff:
+                    asked[k] = v
+            except (TypeError, ValueError):
+                continue
+    asked[requester] = today.isoformat()
+    same_day = state.get("day") == today.isoformat()
+    prior = state.get("count")
+    count = prior if same_day and isinstance(prior, int) else 0
+    return json.dumps({"day": today.isoformat(), "count": count + 1, "asked": asked})
+
+
+def build_access_request_email(business: str, name: str, email: str) -> tuple[str, str]:
+    """(subject, body). Copy approved by Sapir 01/12 («מאשרת את הניסוח שתבחר»)."""
+    # Every value here was typed outside Mehamakor: flattened so a crafted
+    # value cannot add a line (as identity_nightly_scan._pair_line).
+    biz = _sanitize_wa_param(business) or "העסק"
+    who = _sanitize_wa_param(name)
+    addr = _sanitize_wa_param(email)
+    subject = f"מהמקור - בקשה להצטרף לצוות של {biz}"
+    body = (
+        f"התקבלה במהמקור בקשה להצטרף לצוות של {biz}.\n"
+        f"הבקשה נשלחה בשם {who}, מהמייל {addr}.\n\n"
+        "מכירים? אפשר להוסיף לצוות בלוח הבקרה, בעמוד «כלים»: "
+        f"{settings.frontend_url}/producer/dashboard/tools\n"
+        "לא מכירים? אין צורך לעשות כלום. הבקשה לא נותנת גישה לעמוד."
+    )
+    return subject, body
+
+
+def _owner_is_test(db: Session, owner_email: str) -> bool:
+    flag = (
+        db.query(User.is_test)
+        .filter(func.lower(User.email) == owner_email.strip().lower())
+        .limit(1)
+        .scalar()
+    )
+    return bool(flag)
+
+
+def _count_request(db: Session, producer_id: Any, requester: str, *, own: bool) -> str:
+    """Lock the business's row and count this request. "full" (the day's cap),
+    "repeat" (asked this week, or the owner herself: nothing to send), "race"
+    (a first row inserted twice) or "claimed" (counted, uncommitted: the
+    caller commits after the send, or rolls back).
+
+    "full" is decided FIRST, for everyone: on a full day every address gets
+    the same `false`, so the answer never tells who asked before or which
+    address is the owner's (rule-5a review, 01/12)."""
+    key = f"{KEY_PREFIX}{producer_id}"
+    today = israel_today()
+    # The row lock keeps two clicks from both passing the cap.
+    row: Any = (
+        db.query(AdminSetting).filter(AdminSetting.key == key).with_for_update().first()
+    )
+    state = _load_requests(row)
+    if _day_full(state, today):
+        logger.info("[MEH-4096] access requests for %s capped for today", producer_id)
+        return "full"
+    if own or _asked_recently(state, requester, today):
+        return "repeat"
+    value = _recorded(state, requester, today)
+    if row is None:
+        db.add(AdminSetting(key=key, value=value))
+    else:
+        row.value = value
+    try:
+        db.flush()
+    except IntegrityError:
+        return "race"
+    return "claimed"
+
+
+def request_access(
+    db: Session,
+    match: IdentityMatch,
+    *,
+    name: str,
+    email: str,
+    requester_is_test: bool = False,
+) -> bool:
+    """Email the owner of `match`. True when the request is done, which
+    includes a repeat inside the week and the owner asking for her own page:
+    the answer must not tell the two apart from a real send. False when there
+    is no owner, the day's cap is reached (for every address alike), or the
+    send failed (nothing is counted then). The row lock is held across the
+    send, so a click that races this one waits for its outcome."""
+    requester = email_key(email)
+    owner = match.owner_email
+    if owner is None or requester is None:
+        return False
+    own = email_key(owner) == requester
+    claim = _count_request(db, match.producer_id, requester, own=own)
+    if claim == "race":  # the other request's row is committed now: count on it
+        db.rollback()
+        claim = _count_request(db, match.producer_id, requester, own=own)
+    if claim != "claimed":
+        db.rollback()
+        return claim == "repeat"
+    subject, body = build_access_request_email(match.name or "", name, email)
+    outcome = send_email_result(
+        owner,
+        subject,
+        body,
+        reply_to=email,
+        test_cause=requester_is_test or _owner_is_test(db, owner),
+    )
+    if outcome not in ("sent", "skipped_test"):
+        db.rollback()
+        logger.warning("[MEH-4096] access request email not sent: %s", outcome)
+        return False
+    db.commit()
+    return True

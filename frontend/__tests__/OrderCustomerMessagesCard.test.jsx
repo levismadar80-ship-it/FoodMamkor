@@ -25,10 +25,12 @@ const M = he.dashboard.producer.orders.customer_messages;
 const URL = "/producers/me/product-orders/customer-messages";
 const msg = (kind, channel = "whatsapp") => ({ kind, channel, text: `טקסט ${kind}` });
 const ALL = [
+  msg("received", "email"), // MEH-4066
   msg("confirmed"),
   msg("day_before"),
   msg("change_proposed"),
   msg("closed"),
+  msg("closed_email", "email"), // MEH-4066
   msg("review_request", "email"),
 ];
 

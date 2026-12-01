@@ -17,6 +17,7 @@ import HomeClient from "@/app/[locale]/home/HomeClient";
 import { serverFetch } from "@/lib/server-fetch";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { slimCardList } from "@/lib/delivery-fee";
+import { gatedAxisCounts } from "@/lib/producer-filters";
 import { API_URL } from "@/lib/env";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 
@@ -50,10 +51,16 @@ export const dynamicParams = false;
  * exactly today's client-fetched behaviour rather than an error page.
  */
 async function fetchFirstPaint() {
+  // MEH-4063: X-Total-Count per path, so the chip gate knows whether the
+  // catalog it counted is the whole one (the browser's snapshot reads the
+  // same header).
+  /** @type {Record<string, number>} */
+  const totals = {};
   const get = async (path) => {
     try {
       const res = await serverFetch(`${API_URL}${path}`, { next: { revalidate: 60 } });
       if (!res.ok) return null;
+      totals[path] = Number(res.headers.get("x-total-count"));
       const json = await res.json();
       return Array.isArray(json) ? json : null;
     } catch {
@@ -70,11 +77,24 @@ async function fetchFirstPaint() {
   // MEH-3860: the Friday strip's nationwide list (the same query the strip
   // sends with no city), so Friday mode paints its cards, or no slot when
   // nobody delivers on Friday, from the first HTML.
-  const [producers, categories, inSeason, friday] = await Promise.all([
+  // MEH-4063: the trust band's numbers. An object, not a list, so it has its
+  // own reader; null means "ask from the browser", as before.
+  const getStats = async () => {
+    try {
+      const res = await serverFetch(`${API_URL}/stats`, { next: { revalidate: 60 } });
+      if (!res.ok) return null;
+      const json = await res.json();
+      return json && typeof json === "object" && !Array.isArray(json) ? json : null;
+    } catch {
+      return null;
+    }
+  };
+  const [producers, categories, inSeason, friday, stats] = await Promise.all([
     get("/producers"),
     get("/categories"),
     get("/producers?in_season=true"),
     get(`/producers?delivery_day=${encodeURIComponent(DELIVERY_DAYS[5])}&page_size=12`),
+    getStats(),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
@@ -83,12 +103,16 @@ async function fetchFirstPaint() {
     categories,
     inSeason: slimCardList(inSeason),
     friday: slimCardList(friday),
+    stats,
+    // MEH-4063: which count-gated filter chips exist, from the same unfiltered
+    // GET /producers the browser's catalog snapshot reads.
+    chipGate: gatedAxisCounts(producers, totals["/producers"]),
   };
 }
 
 export default async function HomePage({ params }) {
   const { locale } = await params;
-  const { producers, categories, inSeason, friday } = await fetchFirstPaint();
+  const { producers, categories, inSeason, friday, stats, chipGate } = await fetchFirstPaint();
 
   return (
     <>
@@ -106,6 +130,8 @@ export default async function HomePage({ params }) {
         initialCategories={categories}
         initialInSeason={inSeason}
         initialFriday={friday}
+        initialStats={stats}
+        initialChipGate={chipGate}
       />
     </>
   );

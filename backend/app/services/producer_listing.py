@@ -646,6 +646,14 @@ def site_orders_condition() -> ColumnElement[bool]:
     return and_(is_business(), takes)
 
 
+def order_date_condition(db: Session, filters: dict[str, Any]) -> ColumnElement[bool]:
+    """MEH-4074 «למתי?» — imported here: order_date_filter reads this module."""
+    from app.services.order_date_filter import order_date_ids  # noqa: PLC0415
+
+    ids = order_date_ids(db, filters)
+    return Producer.id.in_(ids) if ids else false()
+
+
 def _on_site_condition() -> ColumnElement[bool]:
     """MEH-2598 — "buy on site": a physical store with opening hours stated.
 
@@ -1439,6 +1447,11 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             site_cond = site_orders_condition()
             q = q.filter(site_cond)
             count_q = count_q.filter(site_cond)
+        # MEH-4074: «למתי?» — an open order slot that date, for the fulfilment
+        # the rest of the request asked for (services/order_date_filter.py).
+        if filters.get("order_date"):
+            date_cond = order_date_condition(db, filters)
+            q, count_q = q.filter(date_cond), count_q.filter(date_cond)
         # MEH-3824: the map's offer switches — a business with ANY asked kind
         # (OR within the group, AND with every other filter).
         offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])

@@ -38,6 +38,14 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.27 (01/12): three lines for businesses. i0 the per-dish note on an
+  // order line (#5588, MEH-4073); i1 «בלי הרשמה» events (#5590, MEH-4080);
+  // i2 weekly-repeat events (#5591, MEH-4082). The pending list was empty.
+  // Copy chosen by the release thread under Sapir's approval of 01/12 09:08Z
+  // («מאשרת את הניסוח שתבחר»). Quoted labels are the live values of
+  // producer.detail.order_sheet.line_note, registration.form.none and
+  // events.form.repeat.label.
+  { version: "1.5.27", key: "v1_5_27", date: "2026-12-01", items: 3 },
   // 1.5.26 (30/11): the 30/11c train (#5572: the «הוספה למהמקור» extension
   // import, filling the delivery card from a sentence, the Google-rating daily
   // cap, server-side nav links, the holiday shelf) plus test fixes. Released
