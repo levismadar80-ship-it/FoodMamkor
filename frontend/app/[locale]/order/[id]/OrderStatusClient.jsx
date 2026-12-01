@@ -38,7 +38,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
 import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
-import { canChangeOrder, canOrderAgain, stashOrderAgain } from "@/lib/order-again";
+import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
 import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
@@ -185,30 +185,44 @@ export function OrderStatusView({ order, onChange, refOf }) {
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
   const inFlight = useRef(false);
-  const run = async (/** @type {(ref: object) => Promise<any>} */ action, /** @type {(() => void) | undefined} */ after = undefined) => {
-    if (inFlight.current) return;
+  /** @returns {Promise<boolean>} whether the action went through */
+  const run = async (/** @type {(ref: object) => Promise<any>} */ action, keepOpen = false) => {
+    if (inFlight.current) return false;
     inFlight.current = true;
     setState((old) => ({ ...old, busy: true, error: null }));
-    let next;
     try {
-      next = await action(refOf());
+      const next = await action(refOf());
+      onChange(next);
+      // MEH-4125: «לשנות את ההזמנה» keeps its dialog busy while the menu opens.
+      if (!keepOpen) setState({});
+      return true;
     } catch (err) {
-      inFlight.current = false;
       setState((old) => ({ ...old, busy: false, error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed") }));
+      return false;
+    } finally {
+      inFlight.current = false;
+    }
+  };
+  const confirmChange = async () => {
+    if (!stashOrderAgain(order.producer_id, order.items, "change")) {
+      setState({ changing: true, error: t("change_no_storage") });
       return;
     }
-    inFlight.current = false;
-    // MEH-4125: the lines leave only once the cancel went through. If the
-    // hand-off itself fails, the page still shows the order as cancelled.
-    if (after) {
-      try {
-        return after();
-      } catch {
-        /* fall through: show the cancelled order */
-      }
+    if (!(await run(cancelOrder, true))) {
+      clearOrderAgain();
+      return;
     }
-    onChange(next);
-    setState({});
+    trackEvent("order_change_confirmed", { lines: order.items.length });
+    try {
+      router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
+    } catch {
+      // The cancel went through: the page shows the cancelled order, and
+      // the lines wait in the stash for her next visit to the menu.
+      setState({});
+    }
+  };
+  const close = () => {
+    if (!state.busy) setState({});
   };
   const deadline = order.expires_at ? `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` : null;
   return (
@@ -318,13 +332,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
           order={order}
           busy={Boolean(state.busy)}
           error={state.error ?? null}
-          onClose={() => setState({})}
-          onConfirm={() =>
-            run(cancelOrder, () => {
-              stashOrderAgain(order.producer_id, order.items);
-              router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
-            })
-          }
+          onClose={close}
+          onConfirm={confirmChange}
         />
       )}
       {state.asking && (

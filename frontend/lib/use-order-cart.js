@@ -50,10 +50,13 @@ import { useOwnerOrderMenu } from "@/lib/preview-mode";
  * @param {(key: string, values?: Record<string, string>) => string} t
  * @param {{ added: number, skipped: string[] }} result
  */
-function orderAgainToast(t, { added, skipped }) {
-  if (added === 0) showToast.info(t("none_available"));
-  else if (skipped.length > 0) showToast.info(t("added_some", { names: skipped.join(", ") }));
-  else showToast.success(t("added_all"));
+function orderAgainToast(t, { added, skipped }, reason) {
+  // MEH-4125: after «לשנות את ההזמנה» the order was cancelled seconds ago, so
+  // «מהפעם הקודמת» would read wrong; the toast says it was cancelled.
+  const k = reason === "change" ? "change_" : "";
+  if (added === 0) showToast.info(t(`${k}none_available`));
+  else if (skipped.length > 0) showToast.info(t(`${k}added_some`, { names: skipped.join(", ") }));
+  else showToast.success(t(`${k}added_all`));
 }
 
 /** @type {Record<string, number>} */
@@ -115,7 +118,7 @@ export function useOrderCart(producer) {
       if (again.added === 0) {
         // Nothing from that order can be ordered now: keep the saved cart.
         setPicks(restore);
-        orderAgainToast(t, again);
+        orderAgainToast(t, again, stash.reason);
         return;
       }
       // «להזמין שוב» starts from that order, not from a cart saved earlier
@@ -129,7 +132,7 @@ export function useOrderCart(producer) {
         if (!preview) saveCart(producerId, next);
         return next;
       });
-      orderAgainToast(t, again);
+      orderAgainToast(t, again, stash.reason);
     });
     return () => {
       live = false;
