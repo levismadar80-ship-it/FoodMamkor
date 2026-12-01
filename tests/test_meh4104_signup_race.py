@@ -2,15 +2,17 @@
 
 Both requests pass the "is this email taken?" lookup before either commits;
 the second commit then hits the unique index on users.email. Before the fix
-that IntegrityError escaped as a 500, which (a) broke the anti-enumeration
-contract (MEH-328: a taken email gets the same 200 ack as a free one) and
-(b) on the business route could leave nothing usable behind but a stack trace.
+that IntegrityError escaped as a 500, which broke the anti-enumeration
+contract (MEH-328: a taken email gets the same 200 ack as a free one). On the
+business route the rollback must also drop the already-flushed producer.
 
 The race is reproduced for real, not mocked: a one-shot session hook runs the
 route's own email lookup, and right after it returns "free", commits a
 competing user with that email through a separate session. The route's commit
 then fails on the real unique index, exactly as in production.
 """
+
+import logging
 
 import pytest
 from sqlalchemy import event
@@ -67,29 +69,39 @@ def _producer_payload():
     return payload
 
 
+def _assert_lost_race_reply(resp, caplog):
+    """Only the new branch logs this, so a false green via the ordinary
+    collision branch (rival committed before the lookup) goes red here."""
+    assert "signup lost a same-email race" in caplog.text
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"detail": _REGISTER_ACK_DETAIL}
+    # MEH-328/MEH-3087: same cookie as every other signup reply.
+    assert "signup_marker=" in resp.headers.get("set-cookie", "")
+
+
 def _users(db):
     db.expire_all()
     return db.query(User).filter(User.email == EMAIL).all()
 
 
 def test_consumer_signup_that_loses_the_race_gets_the_same_ack(
-    client, db, competing_signup
+    client, db, competing_signup, caplog
 ):
+    caplog.set_level(logging.INFO, logger="app.services.signup_race")
     resp = client.post("/auth/register", json=_consumer_payload())
     assert competing_signup["done"], "the race hook never ran: test proves nothing"
-    assert resp.status_code == 200, resp.text
-    assert resp.json() == {"detail": _REGISTER_ACK_DETAIL}
+    _assert_lost_race_reply(resp, caplog)
     assert [u.name for u in _users(db)] == ["מתחרה"]
 
 
 def test_business_signup_that_loses_the_race_leaves_no_orphan_business(
-    client, db, competing_signup
+    client, db, competing_signup, caplog
 ):
+    caplog.set_level(logging.INFO, logger="app.services.signup_race")
     name = _producer_payload()["producer_name"]
     resp = client.post("/auth/register/producer", json=_producer_payload())
     assert competing_signup["done"], "the race hook never ran: test proves nothing"
-    assert resp.status_code == 200, resp.text
-    assert resp.json() == {"detail": _REGISTER_ACK_DETAIL}
+    _assert_lost_race_reply(resp, caplog)
     assert [u.name for u in _users(db)] == ["מתחרה"]
     db.expire_all()
     assert db.query(Producer).filter(Producer.name == name).count() == 0
