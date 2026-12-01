@@ -51,6 +51,8 @@ POST	/webhook/whatsapp	webhook
 GET	/health	health
 GET	/health/places	health
 GET	/health/ai	health
+GET	/health/whatsapp	health
+GET	/health/email	health
 GET	/health/liveness	health
 GET	/health/readiness	health
 #
