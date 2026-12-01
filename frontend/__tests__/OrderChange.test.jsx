@@ -85,6 +85,15 @@ describe("the «לשנות את ההזמנה» button", () => {
     expect(canChangeOrder(order({ items: [goneLine] }))).toBe(false);
     expect(canChangeOrder(order({ items: [goneLine, breadLine] }))).toBe(true);
   });
+
+  it.each([
+    ["no lines", []],
+    ["one line, deleted", [goneLine]],
+  ])("rendered with %s: not shown, «לבטל» still is", (_, items) => {
+    show({ items });
+    expect(screen.queryByTestId("order-change")).toBeNull();
+    expect(screen.getByTestId("order-cancel")).toBeTruthy();
+  });
 });
 
 describe("the dialog", () => {
@@ -94,7 +103,7 @@ describe("the dialog", () => {
     fireEvent.click(screen.getByTestId("order-change"));
     const dialog = screen.getByTestId("order-change-dialog");
     expect(dialog.textContent).toContain(T.change_confirm);
-    expect(dialog.textContent).toContain("ההזמנה הזאת תבוטל, ונפתח את התפריט של");
+    expect(dialog.textContent).toContain(T.change_body.split("{business_name}")[0].trim());
     expect(dialog.textContent).toContain("המאפייה של רותי");
     fireEvent.click(screen.getByText(T.back));
     expect(screen.queryByTestId("order-change-dialog")).toBeNull();
@@ -121,5 +130,62 @@ describe("the dialog", () => {
     expect(screen.getByTestId("order-change-dialog").textContent).toContain("כבר אי אפשר לבטל");
     expect(push).not.toHaveBeenCalled();
     expect(takeOrderAgain(SHOP)).toBeNull();
+  });
+
+  it("many lines, one deleted: every line is handed over, the deleted one by name only", async () => {
+    const jam = { product_id: "3c000000-0000-4000-8000-000000000003", variant_id: null, name: "ריבה", variant_name: null, qty: 1 };
+    cancel.mockResolvedValue(order({ status: "cancelled", can_cancel: false }));
+    show({ items: [breadLine, goneLine, jam] });
+    fireEvent.click(screen.getByTestId("order-change"));
+    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    expect(takeOrderAgain(SHOP)?.lines).toEqual([
+      { key: BREAD, qty: 2, name: "חלה" },
+      { key: null, qty: 1, name: "עוגה" },
+      { key: jam.product_id, qty: 1, name: "ריבה" },
+    ]);
+  });
+
+  it("a double tap sends one cancel; while it runs the dialog cannot be closed", async () => {
+    /** @type {(v: any) => void} */ let finish = () => {};
+    cancel.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    show({});
+    fireEvent.click(screen.getByTestId("order-change"));
+    const confirm = screen.getByTestId("order-change-confirm");
+    await act(async () => {
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+    });
+    expect(cancel).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByText(T.back));
+    expect(screen.getByTestId("order-change-dialog")).toBeTruthy();
+    await act(async () => finish(order({ status: "cancelled", can_cancel: false })));
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refused cancel with no reason: the generic message; after «חזרה» it is not left on the page", async () => {
+    cancel.mockRejectedValue(new Error("network"));
+    show({});
+    fireEvent.click(screen.getByTestId("order-change"));
+    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    expect(screen.getByTestId("order-change-dialog").textContent).toContain(T.failed);
+    fireEvent.click(screen.getByText(T.back));
+    expect(screen.queryByTestId("order-change-dialog")).toBeNull();
+    expect(screen.queryByText(T.failed)).toBeNull();
+  });
+
+  it("the cancel went through but the hand-off failed: the page shows the order as cancelled", async () => {
+    const changed = vi.fn();
+    cancel.mockResolvedValue(order({ status: "cancelled", can_cancel: false }));
+    push.mockImplementationOnce(() => { throw new Error("nav"); });
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderStatusView order={order({})} onChange={changed} refOf={() => REF} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByTestId("order-change"));
+    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
+    expect(screen.queryByText(T.failed)).toBeNull();
   });
 });

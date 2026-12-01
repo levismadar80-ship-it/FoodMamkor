@@ -4,7 +4,9 @@
  * Purpose:  «להזמין שוב»: carry a finished order's lines from its status page
  *           to the business page, where they fill the cart again — the items
  *           still on the menu are added, the rest are named, not dropped
- *           silently (Wolt «Order again», Amazon «Buy it again»).
+ *           silently (Wolt «Order again», Amazon «Buy it again»). The same
+ *           hand-off serves «לשנות את ההזמנה» on an order still waiting for
+ *           the business, after it is cancelled (`canChangeOrder`).
  * Touches:  browser sessionStorage `meh_order_again`, one entry, read once by
  *           the business page and removed on read.
  * Does NOT: price or validate anything — lib/order-cart.js `pickedLine`

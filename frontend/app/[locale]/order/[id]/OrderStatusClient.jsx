@@ -126,13 +126,13 @@ function ChangeDialog({ order, onConfirm, onClose, busy, error }) {
   const t = useTranslations("order_status");
   const id = "order-change-dialog";
   return (
-    <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id}>
+    <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="p-5 space-y-4">
         <SectionHeading size="content" id={id}>{t("change_confirm")}</SectionHeading>
         <p className="text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose} data-autofocus>{t("back")}</Button>
+          <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
           <Button onClick={onConfirm} loading={busy} data-testid="order-change-confirm">{t("change_go")}</Button>
         </div>
       </div>
@@ -145,12 +145,12 @@ function CancelDialog({ onConfirm, onClose, busy, error }) {
   const t = useTranslations("order_status");
   const id = "order-cancel-dialog";
   return (
-    <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id}>
+    <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="p-5 space-y-4">
         <SectionHeading size="content" id={id}>{t("cancel_confirm")}</SectionHeading>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onClick={onClose} data-autofocus>{t("back")}</Button>
+          <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
           <Button variant="danger" onClick={onConfirm} loading={busy} data-testid="order-cancel-confirm">{t("cancel")}</Button>
         </div>
       </div>
@@ -167,17 +167,33 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const [state, setState] = useState(
     /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean }} */ ({}),
   );
-  const run = async (/** @type {(ref: object) => Promise<any>} */ action, /** @type {(() => void) | undefined} */ after) => {
+  // MEH-4125 review: one request at a time, even on a double tap before
+  // the re-render that disables the button.
+  const inFlight = useRef(false);
+  const run = async (/** @type {(ref: object) => Promise<any>} */ action, /** @type {(() => void) | undefined} */ after = undefined) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setState((old) => ({ ...old, busy: true, error: null }));
+    let next;
     try {
-      const next = await action(refOf());
-      // MEH-4125: the lines leave only once the cancel went through.
-      if (after) return after();
-      onChange(next);
-      setState({});
+      next = await action(refOf());
     } catch (err) {
+      inFlight.current = false;
       setState((old) => ({ ...old, busy: false, error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed") }));
+      return;
     }
+    inFlight.current = false;
+    // MEH-4125: the lines leave only once the cancel went through. If the
+    // hand-off itself fails, the page still shows the order as cancelled.
+    if (after) {
+      try {
+        return after();
+      } catch {
+        /* fall through: show the cancelled order */
+      }
+    }
+    onChange(next);
+    setState({});
   };
   const deadline = order.expires_at ? `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` : null;
   return (
@@ -252,7 +268,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
         </div>
       )}
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
-      {canChangeOrder(order) && view.cancel === "cancel" && !view.proposal && (
+      {canChangeOrder(order) && !view.proposal && (
         <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
       )}
       {view.cancel === "cancel" && !view.proposal && (
