@@ -2,7 +2,7 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
-import { motion } from "framer-motion";
+import FadeInSection from "@/components/FadeInSection";
 import { useRevealSkip } from "@/lib/route-memory";
 import { ArrowLeft, Faders, Info, Leaf, MapPin, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -113,6 +113,7 @@ function deliveryDaysForCity(producer, city) {
  * from the hero, MEH-1288/MEH-1369). onSurprise = use-home-page handleSurprise
  * (GET /producers/random); render-gated on hasProducers.
  */
+
 export function HomeProducersGrid({
   producers,
   producersLoading,
@@ -524,16 +525,9 @@ export function HomeProducersGrid({
               use-home-page.js is now unread (cleanup = MEH-3167 follow-up). */}
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
-              <motion.div
-                key={p.id}
-                className="h-full"
-                initial={skipReveal ? false : { opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.1 }}
-                transition={{ duration: 0.5, delay: (idx % 4) * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
-              >
+              <FadeInSection key={p.id} className="h-full" amount={0.1} duration={0.5} delay={(idx % 4) * 0.08}>
                 <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
-              </motion.div>
+              </FadeInSection>
             ))}
           </div>
           {/* MEH-1645: zero results while a DAY refinement is active → suggest
@@ -593,7 +587,7 @@ export function HomeProducersGrid({
                     <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
                   );
                   return (
-                    <motion.div
+                    <FadeInSection
                       key={p.id}
                       /* ProducerCard's own root is `h-full` (ProducerCard.jsx:306),
                          so a caption added as a plain sibling here is pushed OUTSIDE
@@ -603,10 +597,9 @@ export function HomeProducersGrid({
                          its own space inside the cell. The uncaptioned cell keeps the
                          exact markup it had before this ticket. */
                       className={captionDays === null ? "h-full" : "h-full flex flex-col"}
-                      initial={skipReveal ? false : { opacity: 0, y: 40 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.1 }}
-                      transition={{ duration: 0.5, delay: (idx % 4) * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
+                      amount={0.1}
+                      duration={0.5}
+                      delay={(idx % 4) * 0.08}
                     >
                       {captionDays === null ? (
                         card
@@ -625,7 +618,7 @@ export function HomeProducersGrid({
                           </p>
                         </>
                       )}
-                    </motion.div>
+                    </FadeInSection>
                   );
                 })}
               </div>

@@ -19,9 +19,16 @@
  *           server's day as the hydration snapshot. The earlier
  *           useState(() => israelToday()) read the browser's day during
  *           hydration, and a page cached before midnight threw React 418.
+ *           MEH-3987: the server's moment also arrives through
+ *           `RenderTimeProvider`. Under Next `cacheComponents` a client
+ *           component that reads the clock while a page is prerendered is
+ *           dropped from the server HTML and drawn in the browser only; the
+ *           home page lost its heading and its cards that way. With the
+ *           provider nothing here reads the clock on the server, and the
+ *           server render and the hydration use one and the same moment.
  */
 
-import { useSyncExternalStore } from "react";
+import { createContext, createElement, useContext, useMemo, useSyncExternalStore } from "react";
 
 import { israelToday } from "@/lib/israel-date";
 import { documentRenderTime } from "@/lib/render-time";
@@ -44,18 +51,58 @@ function subscribeToDayChange(onChange) {
 // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the store this hook reads; the rule points here
 const clientDay = () => israelToday();
 
-// On the server: the day it renders with, the same clock the layout writes
-// into <head>. In the browser this runs only while hydrating, and returns
-// the day the HTML was rendered with.
-function serverDay() {
-  const at = documentRenderTime();
+/** The moment the layout rendered with (an ISO string), or null outside it. */
+const RenderTimeContext = createContext(/** @type {string | null} */ (null));
+
+/**
+ * Wraps the app in the root layout with the cached render time, the same
+ * value the layout writes into <head>.
+ *
+ * @param {{ at: string, children?: import("react").ReactNode }} props
+ */
+export function RenderTimeProvider({ at, children }) {
+  return createElement(RenderTimeContext.Provider, { value: at }, children);
+}
+
+// The day the HTML was rendered with: from the provider on the server and
+// while hydrating; from the <head> tag when there is no provider; the clock
+// only when there is neither (a component rendered alone in a test).
+/** @param {string | null} provided */
+function serverDay(provided) {
+  const at = provided ? new Date(provided) : documentRenderTime();
   // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the server's own day, or no tag (a test)
-  return at ? israelToday(at) : israelToday();
+  return at && !Number.isNaN(at.getTime()) ? israelToday(at) : israelToday();
+}
+
+// The browser's clock to the minute: a snapshot has to be the same value
+// between two reads, and nothing drawn from "now" here is finer than that.
+const clientMinute = () => Math.floor(Date.now() / ISRAEL_TODAY_CHECK_MS) * ISRAEL_TODAY_CHECK_MS;
+
+/** @param {string | null} provided */
+function serverMinute(provided) {
+  const at = provided ? Date.parse(provided) : (documentRenderTime()?.getTime() ?? NaN);
+  return Number.isNaN(at) ? clientMinute() : at;
+}
+
+/**
+ * "Now" for anything a component decides by the clock while rendering (is
+ * this certificate still valid, is this order past). The server render and
+ * the hydration use the layout's render time; after that it is the visitor's
+ * own clock, to the minute. Never `new Date()` in a component body: under
+ * `cacheComponents` that drops the component from the server HTML.
+ *
+ * @returns {Date}
+ */
+export function useNow() {
+  const provided = useContext(RenderTimeContext);
+  const ms = useSyncExternalStore(subscribeToDayChange, clientMinute, () => serverMinute(provided));
+  return useMemo(() => new Date(ms), [ms]);
 }
 
 /**
  * @returns {string} `YYYY-MM-DD` in Israel, updated when the day changes.
  */
 export default function useIsraelToday() {
-  return useSyncExternalStore(subscribeToDayChange, clientDay, serverDay);
+  const provided = useContext(RenderTimeContext);
+  return useSyncExternalStore(subscribeToDayChange, clientDay, () => serverDay(provided));
 }

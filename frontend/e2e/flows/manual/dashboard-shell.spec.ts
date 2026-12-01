@@ -576,7 +576,10 @@ test.describe("dashboard shell — KPI strip", () => {
       page.getByRole("heading", { name: "ערים מובילות" }),
       "control: the insights tab never rendered — the absence below is void",
     ).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("overview-kpi-strip")).toHaveCount(0);
+    // MEH-3987: the Overview she just left is kept alive and hidden (Next
+    // `cacheComponents`), so its strip is still in the DOM under
+    // `display: none`. The rule is about what the insights tab SHOWS.
+    await expect(page.getByTestId("overview-kpi-strip").filter({ visible: true })).toHaveCount(0);
   });
 });
 

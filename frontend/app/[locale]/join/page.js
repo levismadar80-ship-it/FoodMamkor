@@ -11,6 +11,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * /join — producer recruitment landing (MEH-995; rebuilt to the approved
  * 07/11 design in MEH-2799).

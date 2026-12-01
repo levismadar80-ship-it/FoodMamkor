@@ -39,6 +39,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonList } from "@/components/Skeleton";
+import { useNow } from "@/lib/use-israel-today";
 import MyOrdersRow from "./MyOrdersRow";
 import GuestOrdersByPhone from "./GuestOrdersByPhone";
 
@@ -112,7 +113,7 @@ export default function MyOrdersClient() {
 
   const retry = () => { setState(null); setAttempt((a) => a + 1); };
   const allFailed = state?.failed === SOURCES.length;
-  const now = new Date();
+  const now = useNow();
   const merged = state && !allFailed ? mergeMyOrders(state.lists, { now, today: israelToday(now) }) : null;
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
 

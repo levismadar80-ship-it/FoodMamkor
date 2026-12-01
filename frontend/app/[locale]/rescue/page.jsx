@@ -12,6 +12,11 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { buildAlternates } from "@/lib/i18n-seo";
 import { getHubCount } from "@/lib/listing-supply";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Route:    /rescue
  * Purpose:  «הערב בשכונה» — the full list of today's rescue bags.

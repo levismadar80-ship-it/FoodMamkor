@@ -31,8 +31,12 @@ export const SPEC_ONLY_SLUGS: readonly string[] = ["order-journey-demo"];
 
 /** The catalog without other runs' temporary businesses and spec-only ones. */
 export function stableCatalog<T extends object>(list: T[]): T[] {
+  // An event or a group buy carries its tag in `title`, not `name`.
   return list.filter((p) => {
-    const row = p as { name?: unknown; slug?: unknown };
-    return !RUN_FIXTURE_NAME.test(String(row.name ?? "")) && !SPEC_ONLY_SLUGS.includes(String(row.slug ?? ""));
+    const row = p as { name?: unknown; title?: unknown; slug?: unknown };
+    return (
+      !RUN_FIXTURE_NAME.test(String(row.name ?? row.title ?? "")) &&
+      !SPEC_ONLY_SLUGS.includes(String(row.slug ?? ""))
+    );
   });
 }

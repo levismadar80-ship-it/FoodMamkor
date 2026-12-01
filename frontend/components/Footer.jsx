@@ -76,7 +76,8 @@ import { currentIsraelYear } from "@/lib/established-year";
 // accordion row, so nothing is held there.
 const DISCOVER_RESERVE = "md:min-h-[11.5rem]";
 
-export default function Footer() {
+/** @param {{ year?: number }} props */
+export default function Footer({ year }) {
   const t = useTranslations();
   // MEH-3059: prefetch on intent (the footer was first; /producers renders per
   // request). MEH-3628: the helper is shared with BottomNav and Header.
@@ -424,7 +425,7 @@ export default function Footer() {
           {/* MEH-788 copy-Δ: P5-v2 bottom-row lock — wordmark only; the leaf
               emoji dropped per the UI-surface emoji LOCK (MEH-657). */}
           <p className="text-green-100" style={{ fontSize: "11px" }}>
-            © {currentIsraelYear()} {t("footer.copyright")}
+            © {year ?? currentIsraelYear()} {t("footer.copyright")}
           </p>
           {/* MEH-2417: wraps (and centres) at 375 instead of running five links
               edge to edge under the floating back-to-top button. */}

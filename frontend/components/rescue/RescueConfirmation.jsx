@@ -9,7 +9,7 @@ import ShareCodeButton, { shareCodeText } from "@/components/rescue/ShareCodeBut
 import PrepayButton from "@/components/ui/PrepayButton";
 
 import { bagDay, rescueCancelText, israelTime, shekels } from "@/lib/rescue";
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 
 /**
  * Module:   RescueConfirmation
@@ -37,6 +37,7 @@ import useIsraelToday from "@/lib/use-israel-today";
  *   prepay?: { link: string | null, timing: string | null } | null }} props
  */
 export default function RescueConfirmation({ order, onCancel, cancelling = false, place = null, prepay = null }) {
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
   // MEH-2737: the cancel link asks before it acts — one stray tap used to
@@ -48,7 +49,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   const cancelUntil = rescueCancelText(order.cancel_until, t, day); // MEH-3702
   const from = israelTime(order.pickup_start);
   const until = israelTime(order.pickup_end);
-  const started = order.pickup_start ? new Date(order.pickup_start) <= new Date() : false;
+  const started = order.pickup_start ? new Date(order.pickup_start) <= now : false;
   // MEH-2694: once the bag is handed, or the cancel cutoff has passed, the API
   // refuses a cancel (409), so the button would be a tap that can only fail.
   const handed = order.status === "handed";
@@ -57,7 +58,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   // rule, which still applies until the bag is collected.
   const cancellable =
     order.status === "reserved" &&
-    (!order.cancel_until || new Date(order.cancel_until) > new Date());
+    (!order.cancel_until || new Date(order.cancel_until) > now);
   // MEH-3897: once the business marked the payment received, the pay button
   // gives way to a line saying so — paying twice is the mistake to prevent.
   // Only on a live order: a cancelled or no-show one is a refund, not a payment.

@@ -47,7 +47,7 @@ import { humanTime } from "@/lib/time-format";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import useImageLoads from "@/lib/use-image-loads";
 
 // MEH-1678: bidi-safe amount interpolation, mirroring the pattern
@@ -316,7 +316,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // tooltips' collision boundary (as before MEH-3321): the overlay prefers
   // ABOVE it, which is open photo space.
   const badgeStripRef = useRef(null);
-  const earnedBadges = badgeCount(producer);
+  // MEH-3987: a dated badge (kashrut) is judged by the shared "now", never by
+  // the clock read in render.
+  const now = useNow();
+  const earnedBadges = badgeCount(producer, now);
   const shownBadges = useBadgesThatFit(badgeLineRef, earnedBadges);
   const hiddenBadges = earnedBadges - shownBadges;
   // MEH-3321/3508: neither strip renders empty — the body's pill row would
@@ -696,7 +699,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   visible cap, the MEH-1714 heading and the MEH-1593 overlay
                   behaviour are all unaffected. */}
               <span className="flex flex-col gap-2" role="list">
-                {allBadges(producer)
+                {allBadges(producer, now)
                   .slice(shownBadges)
                   .map(withBadgeCopy)
                   .map((b) => {

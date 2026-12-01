@@ -38,6 +38,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 vi.mock("framer-motion", () => ({
+  useInView: () => true,
   motion: { div: ({ children, initial, whileInView, viewport, transition, ...p }) => <div {...p}>{children}</div> },
 }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="card" /> }));

@@ -3,6 +3,7 @@
 
 import BadgeRow from "@/components/BadgeRow";
 import { allBadges } from "@/lib/badges";
+import { useNow } from "@/lib/use-israel-today";
 
 /**
  * Module:   ReservistBadgeLine
@@ -17,8 +18,9 @@ import { allBadges } from "@/lib/badges";
  * Related:  ProducerSections.jsx (both mount points), ReservistOwnedCard.jsx.
  */
 export default function ReservistBadgeLine({ producer, className = "" }) {
+  const now = useNow(); // MEH-3987: never the clock in a component body
   if (producer?.reservist_owned !== true) return null;
-  const hideKeys = allBadges(producer)
+  const hideKeys = allBadges(producer, now)
     .map((b) => b.key)
     .filter((k) => k !== "reservist_owned");
   return (

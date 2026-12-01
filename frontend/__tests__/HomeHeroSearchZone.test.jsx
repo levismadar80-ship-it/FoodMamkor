@@ -44,6 +44,7 @@ vi.mock("framer-motion", () => {
   );
   return {
     MotionConfig: ({ children }) => <>{children}</>,
+    useInView: () => true,
     motion: {
       div: (props) => strip(props, "div"),
       h1: (props) => strip(props, "h1"),
@@ -51,7 +52,7 @@ vi.mock("framer-motion", () => {
     },
   };
 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
 
 // MEH-1975: HeroSearch's no-results exit uses the locale-aware Link from
 // @/i18n/navigation (routing.js is localePrefix "as-needed", so a hardcoded

@@ -2,6 +2,11 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import ConfirmClient from "./ConfirmClient";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // Page freshness: landing for the «כן, הכול נכון» link in the monthly owner
 // email. REUSES: app/[locale]/unsubscribe/weekly/page.js — a utility page
 // reached only from an email, kept out of the index (it carries a token).
