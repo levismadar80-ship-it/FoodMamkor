@@ -26,8 +26,10 @@ export default function OrderProgress({ status }) {
   const tStatus = useTranslations("my_orders.status");
   const at = progressStep(status);
   if (at === null) return null;
+  // role="list": Tailwind removes list-style, and Safari then drops the list
+  // from VoiceOver.
   return (
-    <ol className="flex items-start" aria-label={t("label")} data-testid="order-progress" data-step={at}>
+    <ol role="list" className="flex items-start" aria-label={t("label")} data-testid="order-progress" data-step={at}>
       {PROGRESS_STEPS.map((key, i) => {
         const done = i < at || (i === at && key === "handed");
         const current = i === at;

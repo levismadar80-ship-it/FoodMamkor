@@ -37,12 +37,14 @@ describe("OrderProgress", () => {
   ])("%s → %j", (status, expected) => {
     show(status);
     expect(states()).toEqual(expected);
-    const current = screen.getByTestId("order-progress").querySelector('[aria-current="step"]');
+    const marked = screen.getByTestId("order-progress").querySelectorAll('[aria-current="step"]');
+    expect(marked).toHaveLength(1);
+    const current = marked[0];
     const key = PROGRESS_STEPS[progressStep(status)];
     expect(current?.textContent).toBe(key === "sent" ? he.order_status.progress.sent : he.my_orders.status[key]);
   });
 
-  it.each(["declined", "cancelled", "expired", "no_show", "something_new"])("%s → no bar", (status) => {
+  it.each(["declined", "cancelled", "expired", "no_show", "something_new", "constructor", "toString"])("%s → no bar", (status) => {
     show(status);
     expect(screen.queryByTestId("order-progress")).toBeNull();
   });

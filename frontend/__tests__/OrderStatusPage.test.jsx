@@ -157,6 +157,18 @@ describe("what each status shows", () => {
     expect(screen.getByText("את ההזמנה הזאת כבר אי אפשר לבטל באתר. אפשר לפנות לבית העסק.")).toBeTruthy();
   });
 
+  // MEH-4119: the four steps sit right under the headline; an order that
+  // ended without a hand-over shows none.
+  it("the progress row: under the headline while the order runs, gone when it ended", () => {
+    const { unmount } = show(order());
+    const headline = screen.getByTestId("order-headline");
+    const bar = screen.getByTestId("order-progress");
+    expect(headline.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    show(order({ status: "declined", can_cancel: false }));
+    expect(screen.queryByTestId("order-progress")).toBeNull();
+  });
+
   it("closed orders offer nothing to do", () => {
     for (const status of ["declined", "cancelled", "expired", "handed", "no_show"]) {
       expect(statusView(order({ status })).cancel).toBeNull();
