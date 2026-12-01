@@ -12,10 +12,13 @@
  *           its own heading and one-line explanation. A row with nothing in it
  *           is not rendered.
  * Touches:  GET /events/upcoming, GET /experiences, GET /group-buys and
- *           GET /rescue/offers — all four public and unauthenticated, all four
- *           asked ONLY once the strip nears the viewport, so the home page's
- *           first paint spends no request on a section below the fold
- *           (MEH-2233).
+ *           GET /rescue/offers — all four public and unauthenticated. From
+ *           the browser all four are asked ONLY once the strip nears the
+ *           viewport, so the first paint spends no request on a section
+ *           below the fold (MEH-2233). MEH-4110: the page hands in the lists
+ *           the server read (lib/whats-on-ssr.js), so the rows are in the
+ *           first HTML and the browser's read is a refresh; the pictures
+ *           still wait for the strip to come near.
  * Does NOT: gate the nav (lib/use-hub-nav-gate.js and the two per-hub hooks own
  *           that), own the /events hub tab row, or render a countdown — a group
  *           buy states its closing date and never "closes in N days".
@@ -28,7 +31,7 @@
  *           MEH-2962 (cards with pictures, three rows; Sapir 12/11).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { z } from "zod";
 
@@ -66,19 +69,14 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import { agorotToShekels } from "@/lib/money";
 import useImageLoads from "@/lib/use-image-loads";
 import useNearViewport from "@/hooks/useNearViewport";
+import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
+
+export { WHATS_ON_MAX_CARDS };
 
 /** One phone screen of warning, as HomepageMiniMapLazy uses for the map. */
 export const WHATS_ON_PRELOAD_MARGIN = "600px 0px";
-// MEH-2962: cards per row. A phone scrolls sideways through all of them; from
-// lg the row is a 3-up grid and shows the first three.
-export const WHATS_ON_MAX_CARDS = 6;
-
-// REUSES: lib/rescue.js:39 rescueBagsEnabled() — read inline, exactly as
-// lib/use-hub-nav-gate.js:29-32 does and for the same reason: importing
-// lib/rescue.js pulls lib/generated/api.zod.js in with it, and this strip
-// renders on the one page that sits under a Lighthouse budget (MEH-2850).
-// Build-time constant; the string "true" only, as there.
-const rescueOn = () => process.env.NEXT_PUBLIC_RESCUE_BAGS_ENABLED === "true";
+// MEH-4110: the cards-per-row cap and the pilot flag moved, with the feed
+// paths, to lib/whats-on-feeds.js.
 
 const HHMM_LENGTH = 5;
 const MINUTES_PER_HOUR = 60;
@@ -240,9 +238,7 @@ function positive(value) {
 const SOURCES = Object.freeze([
   {
     type: "event",
-    endpoint: "/events/upcoming",
-    params: { limit: WHATS_ON_MAX_CARDS },
-    enabled: () => true,
+    ...WHATS_ON_FEEDS.event,
     schema: DatedSchema,
     toEntry: (row) => ({
       key: `event-${row.id}`,
@@ -264,8 +260,7 @@ const SOURCES = Object.freeze([
   },
   {
     type: "experience",
-    endpoint: "/experiences",
-    enabled: () => true,
+    ...WHATS_ON_FEEDS.experience,
     schema: DatedSchema,
     toEntry: (row) => ({
       key: `experience-${row.id}`,
@@ -288,8 +283,7 @@ const SOURCES = Object.freeze([
   },
   {
     type: "groupBuy",
-    endpoint: "/group-buys",
-    enabled: () => true,
+    ...WHATS_ON_FEEDS.groupBuy,
     schema: GroupBuySchema,
     toEntry: (row) => ({
       key: `groupBuy-${row.id}`,
@@ -313,8 +307,7 @@ const SOURCES = Object.freeze([
   },
   {
     type: "rescue",
-    endpoint: "/rescue/offers",
-    enabled: rescueOn,
+    ...WHATS_ON_FEEDS.rescue,
     schema: BasketSchema,
     // MEH-3586: a bag has its own page now — the card opens it, as a Too Good
     // To Go card opens the bag. Its name is the business's — a bag has no
@@ -370,29 +363,61 @@ function interleaveWhatsOn(buckets, max = WHATS_ON_MAX_CARDS) {
   return ranked.slice(0, max).map((ranking) => ranking.entry);
 }
 
-/** One source → its entries. Any failure is an empty bucket, never a throw. */
+/**
+ * A list body → its entries, or null when the body is not a list. MEH-4110:
+ * the same parse for the browser's read and for the server's seed.
+ */
+function toEntries(source, data) {
+  const rows = z.array(z.unknown()).safeParse(data);
+  if (!rows.success) return null;
+  return rows.data
+    .map((row) => {
+      const parsed = source.schema.safeParse(row);
+      if (!parsed.success) return null;
+      const entry = source.toEntry(parsed.data);
+      // A row whose date could not be turned into an instant has nothing to
+      // sort by and nothing to show in the «when» column, so it is dropped
+      // rather than rendered with a hole or sorted to the end by accident.
+      return entry.at ? entry : null;
+    })
+    .filter(Boolean);
+}
+
+/** One source → its entries. Any failure is null (nothing learned), never a throw. */
 async function loadSource(source) {
   try {
     const res = await api.get(source.endpoint, source.params ? { params: source.params } : undefined);
-    const rows = z.array(z.unknown()).safeParse(res?.data);
-    if (!rows.success) return [];
-    return rows.data
-      .map((row) => {
-        const parsed = source.schema.safeParse(row);
-        if (!parsed.success) return null;
-        const entry = source.toEntry(parsed.data);
-        // A row whose date could not be turned into an instant has nothing to
-        // sort by and nothing to show in the «when» column, so it is dropped
-        // rather than rendered with a hole or sorted to the end by accident.
-        return entry.at ? entry : null;
-      })
-      .filter(Boolean);
+    return toEntries(source, res?.data);
   } catch {
     // A quiet strip and an unreachable backend look the same to a reader, and
     // neither is an error she did anything about. The nav gates take the same
     // silent path (lib/use-hub-nav-gate.js:101-103).
-    return [];
+    return null;
   }
+}
+
+/** The server's lists → entries per type; a list it could not read is left out. */
+function seededBuckets(seed) {
+  /** @type {Record<string, any[]>} */
+  const byType = {};
+  if (!seed) return byType;
+  for (const source of SOURCES) {
+    const entries = source.enabled() ? toEntries(source, seed[source.type]) : null;
+    if (entries) byType[source.type] = entries;
+  }
+  return byType;
+}
+
+/** Entries per type → the three rows. */
+function whatsOnRows(byType) {
+  const of = (type) => byType[type] ?? [];
+  const soonest = (bucket) => [...bucket].sort((a, b) => a.at - b.at).slice(0, WHATS_ON_MAX_CARDS);
+  return {
+    // Events and experiences share a row: both are "be there on a date".
+    go: interleaveWhatsOn([of("event"), of("experience")]),
+    groupBuy: soonest(of("groupBuy")),
+    rescue: soonest(of("rescue")),
+  };
 }
 
 const TYPE_LABEL_KEY = Object.freeze({
@@ -409,10 +434,10 @@ const TYPE_LABEL_KEY = Object.freeze({
  * because the date tile takes the start-top one (MEH-2844: a seed never sits
  * under or against a control).
  */
-function CardPicture({ entry, children }) {
+function CardPicture({ entry, children, show }) {
   // MEH-3894: a photo that fails to load shows the plate, not an empty box.
   const image = useImageLoads(
-    entry.image ? optimizeCloudinary(entry.image, { aspectRatio: IMAGE_RATIOS.strip, width: 640 }) : null,
+    show && entry.image ? optimizeCloudinary(entry.image, { aspectRatio: IMAGE_RATIOS.strip, width: 640 }) : null,
   );
   return (
     <div className="relative aspect-[16/10] overflow-hidden bg-background-alt" aria-hidden="true">
@@ -488,7 +513,7 @@ function WhatsOnCard({ entry, labels }) {
         href={entry.href}
         className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface-card transition hover:border-primary"
       >
-        <CardPicture entry={entry}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
+        <CardPicture entry={entry} show={labels.pictures}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
         <div className="flex flex-1 flex-col p-3">
           <span className="flex flex-1 flex-col pb-2">
             {label && (
@@ -598,9 +623,13 @@ function WhatsOnGroup({ group, first, labels }) {
   );
 }
 
-const EMPTY_ROWS = Object.freeze({ go: [], groupBuy: [], rescue: [] });
-
-export default function HomeWhatsOn() {
+/**
+ * @param {{ initialSeed?: Record<string, unknown[] | null> | null }} props
+ *   MEH-4110: the lists the server read with the page (lib/whats-on-ssr.js).
+ *   With them the strip is in the first HTML; the read near the viewport then
+ *   only refreshes it.
+ */
+export default function HomeWhatsOn({ initialSeed = null }) {
   const t = useTranslations("home.whats_on");
   // MEH-2962: every string a card or a row heading shows already exists under
   // its own feature — nothing here is new copy.
@@ -613,7 +642,8 @@ export default function HomeWhatsOn() {
   const locale = useLocale();
   // MEH-3993: the near-viewport sentinel moved to hooks/useNearViewport.js.
   const [sentinelRef, near] = useNearViewport(WHATS_ON_PRELOAD_MARGIN);
-  const [rows, setRows] = useState(EMPTY_ROWS);
+  const [byType, setByType] = useState(() => seededBuckets(initialSeed));
+  const rows = useMemo(() => whatsOnRows(byType), [byType]);
 
   useEffect(() => {
     if (!near) return undefined;
@@ -621,13 +651,14 @@ export default function HomeWhatsOn() {
     const sources = SOURCES.filter((source) => source.enabled());
     Promise.all(sources.map(loadSource)).then((buckets) => {
       if (!alive) return;
-      const of = (type) => buckets[sources.findIndex((source) => source.type === type)] ?? [];
-      const soonest = (bucket) => [...bucket].sort((a, b) => a.at - b.at).slice(0, WHATS_ON_MAX_CARDS);
-      setRows({
-        // Events and experiences share a row: both are "be there on a date".
-        go: interleaveWhatsOn([of("event"), of("experience")]),
-        groupBuy: soonest(of("groupBuy")),
-        rescue: soonest(of("rescue")),
+      // A list that failed teaches nothing: what is already shown for that
+      // type (the server's rows) stays, instead of the strip losing a row.
+      setByType((shown) => {
+        const next = { ...shown };
+        sources.forEach((source, index) => {
+          if (buckets[index]) next[source.type] = buckets[index];
+        });
+        return next;
       });
     });
     return () => {
@@ -706,6 +737,10 @@ export default function HomeWhatsOn() {
 
   const labels = {
     locale,
+    // MEH-4110: the rows can be in the first HTML now; their pictures still
+    // wait for the strip to come near, so they do not compete with the
+    // first paint (MEH-2233). Until then a card shows its plate.
+    pictures: near,
     // The category a visitor knows («סדנה», «שוק») rather than our own split
     // into event / experience; «אחר» and anything unmapped fall back to it.
     category: (entry) => {
@@ -742,7 +777,13 @@ export default function HomeWhatsOn() {
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 section-y border-t border-border" data-testid="home-whats-on">
+    // The sentinel ref moves here once there are rows, so a seeded strip still
+    // gets its one refresh when it nears the viewport.
+    <section
+      ref={sentinelRef}
+      className="max-w-7xl mx-auto px-4 section-y border-t border-border"
+      data-testid="home-whats-on"
+    >
       {/* The eyebrow + 32×1px gold rule + display heading of the «קטגוריות»
           section (HomeCategoryGrid.jsx:61-67) — same pattern, no new one. */}
       <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-1">

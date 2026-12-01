@@ -156,6 +156,11 @@ inventory.
    request, reads `/categories` and the unfiltered `/producers` on the server,
    both cached 30 s, so its two extra reads reach the backend at most twice a
    minute each whatever the traffic.
+   Since MEH-4110 `/` also reads the four lists of its «מה קורה» strip
+   (`/events/upcoming`, `/experiences`, `/group-buys`, and `/rescue/offers`
+   when the pilot is on) once a minute, so the strip is in the first HTML.
+   The strip still makes its one read from the browser when it nears the
+   viewport, as before.
    Since MEH-3987 the frontend builds with Next `cacheComponents`. A
    prerendered page still takes its lifetime from the shortest `revalidate`
    among its fetches (the home page, `/events`, `/experiences`, `/group-buys`

@@ -66,6 +66,7 @@ export default function HomeClient({
   // the trust band's numbers and the gated chips are in the first HTML.
   initialStats = null,
   initialChipGate = null,
+  initialWhatsOn = null,
 }) {
   const t = useTranslations();
   const {
@@ -338,10 +339,11 @@ export default function HomeClient({
           WHAT'S ON AT THE BUSINESSES (MEH-2859) — one strip over all four
           date-bound types (events, experiences, group buys, surprise baskets),
           in the slot the events-only preview held. Self-hides when none of the
-          four has anything, and asks nothing of any of them until the strip
-          nears the viewport.
+          four has anything. MEH-4110: its rows come with the page; the
+          browser's own read and the pictures wait until the strip nears the
+          viewport.
           ========================= */}
-      <HomeWhatsOn />
+      <HomeWhatsOn initialSeed={initialWhatsOn} />
 
       {/* MEH-912: recently-viewed demoted from between the category grid and the
           producer grid to a "resume browsing" band just above the closing CTA,
