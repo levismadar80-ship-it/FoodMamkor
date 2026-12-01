@@ -4325,7 +4325,8 @@
       "general": "General question",
       "business": "Business inquiry",
       "correction": "Correcting site info",
-      "other": "Other"
+      "other": "Other",
+      "order": "A problem with an order"
     },
     "field_message_label": "How can we help?",
     "submit": "Send",
@@ -5156,10 +5157,10 @@
   "guides": {
     "index": {
       "meta_title": "Guides for businesses",
-      "meta_description": "Four short guides for businesses on Mehamakor: how to write your story, how to photograph your products, how to reply to customer messages, and how to ask for reviews.",
-      "og_description": "Four short guides for businesses on Mehamakor — story, photography, messages, reviews.",
+      "meta_description": "Short guides for businesses on Mehamakor: your story, product photos, customer messages, reviews, pricing, getting ready for the holidays, and how customers find you.",
+      "og_description": "Short guides for businesses on Mehamakor: story, photos, messages, reviews, pricing and holidays.",
       "eyebrow": "Guides for business owners",
-      "heading": "Four guides for your first month",
+      "heading": "Short guides for businesses",
       "intro": "Joined recently? These are the guides we recommend to every new business owner on Mehamakor. Short, direct, no big promises — just what works.",
       "cta": "Read the guide →",
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
@@ -5171,8 +5172,7 @@
     },
     "article": {
       "eyebrow": "A guide for business owners · {minutes} min read",
-      "founder_name": "Sapir Schnapp and Topaz Schnapp",
-      "founder_role": "Founders · {brand}",
+      "team_name": "The Mehamakor team",
       "back": "Back to guides"
     },
     "business_story": {
@@ -5415,6 +5415,87 @@
           "i1": "Don't offer a discount or a gift for a review, and don't ask for 5 stars.",
           "i2": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
         }
+      }
+    },
+    "product_pricing": {
+      "title": "How to price a product",
+      "subtitle": "A price that only covers the ingredients leaves you nothing. Here is how to work out a price that also pays for your time.",
+      "preview": "A four-part calculation: ingredients, packaging, working time and profit. And a jar of jam, worked out step by step.",
+      "body": {
+        "b0": "Four parts of a price",
+        "b1": {
+          "i0": "**Ingredients:** what everything in one unit costs. Use what you pay today, not six months ago.",
+          "i1": "**Packaging and delivery:** jar, label, box, bag, fuel. Small things that add up.",
+          "i2": "**Your time:** how many minutes one unit takes, times the hourly wage you would pay someone to do the work for you.",
+          "i3": "**Fixed costs and profit:** a share of electricity, gas, licence and equipment, plus a profit that lets the business grow. Pick one percentage, and check it once a year."
+        },
+        "b2": "Example: a jar of jam",
+        "b3": "A jar of jam: ingredients ₪9, jar and label ₪4, and 15 minutes of work at ₪60 an hour, which is ₪15. Together ₪28. With 25% for fixed costs and profit, the price is ₪35.",
+        "b4": "Compare, but don't copy",
+        "b5": "Check what similar businesses charge on the site and at the market. If your price comes out higher, don't lower it right away. Tell people on your page what makes your product different: where the ingredients come from, how it is made, and how long it takes. The guide on your business story helps with that.",
+        "b6": "How to show the price on your page",
+        "b7": {
+          "i0": "Give a price for a clear unit: per jar, per kilo, per box. The customer should know exactly what she gets.",
+          "i1": "For a box, write what is inside and how much of each.",
+          "i2": "If there is a delivery fee or a minimum order, write it on your page, not only in the chat."
+        },
+        "b8": "When to update",
+        "b9": {
+          "i0": "When ingredients or packaging get more expensive.",
+          "i1": "Once a year, before your busy season. A price change goes down more easily when regular customers hear about it in advance."
+        }
+      }
+    },
+    "getting_found": {
+      "title": "How customers find you",
+      "subtitle": "Your page on Mehamakor is a start. Four small things bring more customers to it.",
+      "preview": "Your Google business profile, your link to share, a card with a QR code, and a weekly look at views and clicks.",
+      "body": {
+        "b0": "1. Your Google profile",
+        "b1": "Many customers search Google and Google Maps first. In your dashboard, in the «Edit» tab, the «Your Google profile» tile explains how to open or update a profile, and connects it to your page. Once connected you can check that the name, phone and opening hours match in both places. When you have 10 or more reviews on Google, your Google rating also shows on your page here.",
+        "b2": "2. Your link",
+        "b3": "In the «Tools» tab, under «Share», you will find «My link»: a short link to your page. Put it in your Instagram bio, your WhatsApp status and your email signature. Anyone who taps it lands straight on your page, with your photos, products and reviews.",
+        "b4": "3. A card with a QR code",
+        "b5": "In the same place there is a printable card with a QR code. Put it on your market stall, stick it on packaging, or add it to a delivery. A customer who scans it lands on your page, and remembers where to find you next time.",
+        "b6": "4. A 5-minute weekly check",
+        "b7": {
+          "i0": "Open the «Insights» tab in your dashboard and choose «7 days».",
+          "i1": "Look at views and clicks, and at the line that compares them with the previous week.",
+          "i2": "A week that went up? Check what you did differently: a post, a new product, a share in a group. And do it again."
+        },
+        "b8": "Most important: a complete page",
+        "b9": "A customer who arrives from Google or a link decides by the photos, the story, the products and the reviews. Each of them has a short guide here."
+      }
+    },
+    "seasonal_calendar": {
+      "title": "Holiday calendar: what to prepare and when",
+      "subtitle": "Customers look for holiday products a few weeks ahead. Have your page ready before they start.",
+      "preview": "What people look for on each holiday, what to do a month, three weeks and two weeks ahead, and how to reach the holiday shelf on the home page.",
+      "body": {
+        "b0": "How it works on the site",
+        "b1": {
+          "i0": "**Two weeks before each holiday** your dashboard shows a reminder to update your products.",
+          "i1": "**A week before the holiday** the home page shows a holiday shelf with businesses from the holiday's category, such as oils at Hanukkah and dairy at Shavuot. A business from another category joins the shelf when the holiday product is written in its name or description, such as «olive oil».",
+          "i2": "The shelf appears only when at least three businesses fit."
+        },
+        "b2": "The holidays, and what people look for",
+        "b3": {
+          "i0": "**Rosh Hashanah (September or October):** honey, apples, pomegranates and holiday gift boxes.",
+          "i1": "**Sukkot (September or October):** local fruit, seasonal produce and good things for hosting in the sukkah.",
+          "i2": "**Hanukkah (November or December):** olive oil from this year's harvest, and holiday baking.",
+          "i3": "**Tu BiShvat (January or February):** dried fruit, nuts, honey and local fruit.",
+          "i4": "**Passover (March or April):** kosher-for-Passover products and Seder boxes. Write «kosher for Passover» only on a product that really is.",
+          "i5": "**Shavuot (May or June):** cheese, dairy and cheesecakes."
+        },
+        "b4": "What to do, and when",
+        "b5": {
+          "i0": "**A month ahead:** decide what you will offer. One clear box is easier to choose than a long list.",
+          "i1": "**Three weeks ahead:** add the holiday products in your dashboard, with a photo and a price, and write in the description the last day to order.",
+          "i2": "**Two weeks ahead:** share your page on WhatsApp and Instagram. The link and the QR card are in the «Tools» tab, under «Share».",
+          "i3": "**After the holiday:** remove products that are no longer available, and ask customers who bought for a review."
+        },
+        "b6": "A holiday event or workshop too",
+        "b7": "A Hanukkah workshop, a Shavuot cheese tasting or an orchard tour before Rosh Hashanah shows on the site under events and experiences. Add them from the «Tools» tab in your dashboard."
       }
     }
   },
@@ -6784,7 +6865,10 @@
           "business_story": "How to write your business story",
           "orders": "How site orders work",
           "customer_messages": "How to reply to customer messages",
-          "asking_for_reviews": "How to ask for reviews"
+          "asking_for_reviews": "How to ask for reviews",
+          "product_pricing": "Pricing a product",
+          "getting_found": "How people find you",
+          "seasonal_calendar": "What to prepare for each holiday"
         },
         "minutes": "About {minutes} min read"
       },
@@ -8813,6 +8897,14 @@
   },
   "order_status": {
     "title": "Your order",
+    "problem": {
+      "toggle": "A problem with this order?",
+      "business_first": "The quickest way to sort it out is directly with {business_name}.",
+      "wa_text": "Hi, this is {name}, about my Mehamakor order for {day}:",
+      "wa_text_no_day": "Hi, this is {name}, about my Mehamakor order:",
+      "then_us": "If that doesn't sort it out,",
+      "us_only": "For help with this order,"
+    },
     "sent": "Request sent. {business_name} will confirm soon.",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
