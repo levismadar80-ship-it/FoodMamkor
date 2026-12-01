@@ -36,6 +36,7 @@ from app.services.experience_moderation import _parse_response_text
 from app.services.moderation_prompt import wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
+from app.services.review_ordered_here import ordered_here_user_ids
 from app.auth import (
     decode_review_invite_token,
     get_current_user,
@@ -281,7 +282,11 @@ def public_reviewer_name(full_name: str | None) -> str | None:
     return parts[0]
 
 
-def _serialize(review: ProducerReview, viewer: User | None = None) -> ReviewOut:
+def _serialize(
+    review: ProducerReview,
+    viewer: User | None = None,
+    ordered_here: set[UUID] | None = None,
+) -> ReviewOut:
     # MEH-3221 (B10): no user_id in the public payload — it linked every
     # review by one person across businesses. The client only ever needed
     # "is this one mine", so the server answers exactly that.
@@ -296,6 +301,20 @@ def _serialize(review: ProducerReview, viewer: User | None = None) -> ReviewOut:
         # MEH-1039: business-owner reply surfaced in the public GET payload.
         reply=review.reply,
         reply_at=review.reply_at.isoformat() if review.reply_at else None,
+        # MEH-4127: «הזמנה דרך מהמקור» — the author received an order from
+        # this business through the site.
+        ordered_here=review.user_id in (ordered_here or set()),
+    )
+
+
+def _ordered_here(
+    db: Session, producer_id: UUID, reviews: list[ProducerReview]
+) -> set[UUID]:
+    """MEH-4127: one query for a whole page of one business's reviews."""
+    return ordered_here_user_ids(
+        db,
+        producer_id,
+        [r.user_id for r in reviews if r.producer_id == producer_id],  # type: ignore[misc]
     )
 
 
@@ -334,6 +353,7 @@ def list_reviews_nested(
         .limit(PAGE_SIZE)
         .all()
     )
+    here = _ordered_here(db, producer_id, rows)
     # MEH-1337: per-star counts over every visible review, not this page.
     # Same visibility filter as `base` (and as _recompute_producer_rating).
     by_star: dict[Any, int] = dict(
@@ -345,7 +365,7 @@ def list_reviews_nested(
         )
     )
     return ReviewsPage(
-        reviews=[_serialize(r, viewer) for r in rows],
+        reviews=[_serialize(r, viewer, here) for r in rows],
         total=total,
         page=page,
         pages=max(1, math.ceil(total / PAGE_SIZE)),
@@ -376,7 +396,8 @@ def list_reviews(
         .order_by(ProducerReview.created_at.desc())
         .all()
     )
-    return [_serialize(r, viewer) for r in reviews]
+    here = _ordered_here(db, producer_id, reviews)
+    return [_serialize(r, viewer, here) for r in reviews]
 
 
 # ---------------------------------------------------------------------------
@@ -637,7 +658,7 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         .filter(ProducerReview.id == review.id)
         .first()
     )
-    return _serialize(review, user)
+    return _serialize(review, user, _ordered_here(db, producer_id, [review]))
 
 
 # ---------------------------------------------------------------------------
@@ -771,7 +792,11 @@ def set_review_reply(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-30
         .filter(ProducerReview.id == review.id)
         .first(),
     )
-    return _serialize(review)
+    return _serialize(
+        review,
+        None,
+        _ordered_here(db, review.producer_id, [review]),  # type: ignore[arg-type]
+    )
 
 
 # ---------------------------------------------------------------------------

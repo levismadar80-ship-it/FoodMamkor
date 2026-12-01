@@ -4219,6 +4219,7 @@
     "section_heading": "מה אומרים הלקוחות",
     "anonymous_fallback": "לקוח",
     "star_aria": "{value, plural, one {כוכב אחד} two {{value} כוכבים} other {{value} כוכבים}}",
+    "ordered_here": "הזמנה דרך מהמקור",
     "summary_based_on": "{total, plural, one {מבוסס על ביקורת אחת} two {מבוסס על {total} ביקורות} other {מבוסס על {total} ביקורות}}",
     "summary_count": "{count, plural, one {ביקורת אחת} two {{count} ביקורות} other {{count} ביקורות}}",
     "show_more": "הצגת עוד ביקורות",
