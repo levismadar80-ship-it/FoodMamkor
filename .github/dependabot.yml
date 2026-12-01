@@ -12,7 +12,11 @@
 version: 2
 updates:
   # Backend — uv-managed, audited via pip-audit in CI
-  - package-ecosystem: "pip"
+  # MEH-4078: ecosystem "uv", not "pip". The pip ecosystem edits pyproject.toml
+  # only, so every backend PR failed `uv lock --check` until someone ran
+  # `uv lock` by hand (#5544). The uv ecosystem regenerates uv.lock itself
+  # (docs.astral.sh/uv/guides/integration/dependabot).
+  - package-ecosystem: "uv"
     directory: "/backend"
     schedule:
       interval: "weekly"
@@ -21,6 +25,13 @@ updates:
       timezone: "Asia/Jerusalem"
     target-branch: "staging"
     open-pull-requests-limit: 3
+    # MEH-4078: wait before proposing a fresh release, so a broken version is
+    # caught and replaced upstream before it reaches us (Renovate
+    # minimumReleaseAge / Dependabot cooldown). Security updates are not
+    # delayed — cooldown applies to version updates only.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
     # MEH-2078: pip grouping RELEASED — mirrors npm-minor-patch /
     # github-actions-minor-patch. The MEH-1518 freeze here read "intentionally
     # NO pip group … blocked on MEH-1527 Chunk 2b"; that block is gone. Strict
@@ -29,11 +40,9 @@ updates:
     # PR that drifts the lock is now caught at the gate before merge and by the
     # net after it.
     #
-    # What did NOT change: dependabot still does not regenerate uv.lock in this
-    # repo (it edits pyproject.toml only — MEH-1332/1527/#1531). Grouping does
-    # not fix that; it reduces the number of drifting PRs from N to 1. Fix flow
-    # for any grouped pip PR: run `uv lock` on the PR branch before merging —
-    # the CI gate enforces it, so an un-regenerated lock cannot land.
+    # Until MEH-4078 dependabot did not regenerate uv.lock (pip ecosystem —
+    # MEH-1332/1527/#1531). The uv ecosystem does; `uv lock --check` in CI
+    # stays as the net.
     #
     # Majors stay individual PRs (they need human review anyway).
     groups:
@@ -57,6 +66,13 @@ updates:
         update-types:
           - "version-update:semver-minor"
           - "version-update:semver-patch"
+      # SQLAlchemy 2.1 resolves postgresql:// to psycopg v3; the backend ships
+      # psycopg2 only (backend/pyproject.toml, #3956, #5544). Hold 2.0.x until
+      # a psycopg3 migration is done on purpose (MEH-4078).
+      - dependency-name: "sqlalchemy"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     labels:
       - "dependencies"
       - "meh-330"
@@ -73,6 +89,13 @@ updates:
       timezone: "Asia/Jerusalem"
     target-branch: "staging"
     open-pull-requests-limit: 3
+    # MEH-4078: wait before proposing a fresh release, so a broken version is
+    # caught and replaced upstream before it reaches us (Renovate
+    # minimumReleaseAge / Dependabot cooldown). Security updates are not
+    # delayed — cooldown applies to version updates only.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
     # MEH-1044: one grouped PR for all npm minor+patch bumps instead of one
     # PR (→ one Vercel preview deploy) per package.
     groups:
@@ -125,6 +148,13 @@ updates:
       timezone: "Asia/Jerusalem"
     target-branch: "staging"
     open-pull-requests-limit: 3
+    # MEH-4078: wait before proposing a fresh release, so a broken version is
+    # caught and replaced upstream before it reaches us (Renovate
+    # minimumReleaseAge / Dependabot cooldown). Security updates are not
+    # delayed — cooldown applies to version updates only.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
     # MEH-1518: mirror npm-minor-patch — one grouped PR for all minor+patch
     # action bumps. Majors stay individual (they need human review — see the
     # setup-node/checkout/github-script majors #1700/#1701/#1964).
