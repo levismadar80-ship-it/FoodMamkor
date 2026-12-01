@@ -5472,6 +5472,11 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_27": {
+            "i0": "Next to each dish in an order, customers can write a «Note for this dish», like «no sesame», and you see it on the order card.",
+            "i1": "In the event form you can choose «No sign-up»: people just come, without registering in advance.",
+            "i2": "An event that repeats every week? Tick «This event repeats every week», fill in one form, and a date is created for each week."
+          },
           "v1_5_25": {
             "i0": "Experiences without a fixed date: choose «By arrangement», people who want to join leave their details, and when you add a date they get an email.",
             "i1": "On every order you can mark «Paid», see who hasn't paid yet, and send the customer a WhatsApp payment reminder in one tap.",
