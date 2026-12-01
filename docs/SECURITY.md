@@ -574,7 +574,8 @@ per-PR and weekly via cron. Dependabot opens weekly PRs to `staging` for
 - 3 ecosystems × weekly Mon 06:00 Asia/Jerusalem.
 - All PRs target `staging` (never `main` per CLAUDE.md branch strategy).
 - `open-pull-requests-limit: 3` per ecosystem (MEH-1044).
-- `cooldown` 7 days (majors 14) on every ecosystem (MEH-4078): a release
+- `cooldown` 7 days on every ecosystem, 14 for majors on npm and uv
+  (github-actions takes no semver keys) (MEH-4078): a release
   must be a week old before a version PR is opened. Security updates are
   not delayed.
 - The backend ecosystem is `uv`, so Dependabot regenerates `uv.lock` itself
