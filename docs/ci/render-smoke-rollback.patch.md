@@ -1,9 +1,8 @@
 # Patch — `post-deploy-checks.yml`: render check on production, automatic rollback (MEH-4134)
 
-> **Status: pending (second commit).** First version applied in 589e3a6c8
-> (web editor, Claude in Chrome, sha256 matched). The rule-5a review of #5637
-> asked for four workflow fixes (§2a); the prepared file now carries them and
-> waits for the second web-editor commit. Prepared 01/12/2026 after MEH-4129. Sapir approved the
+> **Status: applied** in two web-editor commits (Claude in Chrome, sha256
+> matched both times): 589e3a6c8, then 3c56f43e1 with the four workflow fixes
+> the rule-5a review of #5637 asked for (§2a). Prepared 01/12/2026 after MEH-4129. Sapir approved the
 > automatic rollback the same night (thread «Fix blank business page on
 > production», 23:20, option «Check + automatic rollback») and asked for it to
 > be applied through Claude in Chrome. The register row moves to `applied` in
