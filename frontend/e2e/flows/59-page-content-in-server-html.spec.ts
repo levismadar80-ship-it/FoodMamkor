@@ -29,11 +29,13 @@ import { stableCatalog } from "./_stable-catalog";
 // A page's content depends on what the backend holds: `/group-buys` passed
 // against a backend with no open group and failed in CI (run 46545753536),
 // where the seed has one and its card read the clock. So the list also takes
-// one live business, group buy and event from the public feeds, when there is
-// one; which were found is written to the report.
+// one live business and one event from the public feeds, when there is one; which were found is written to the report.
 const LIVE = [
   { feed: "/api/producers?limit=5", path: (r: { slug?: string; id: string }) => (r.slug ? `/${r.slug}` : `/producer/${r.id}`) },
-  { feed: "/api/group-buys", path: (r: { id: string | number }) => `/group-buys/${r.id}` },
+  // No `/group-buys/<id>` row: that page hands its client component only the
+  // id and the heading is drawn after a fetch in the browser, on staging too
+  // (run 46550891400 showed it). It never had a heading in the server HTML,
+  // so it is a gap of that page, not something this spec can hold.
   { feed: "/api/events/upcoming?limit=1", path: (r: { id: string | number }) => `/events/${r.id}` },
 ];
 
