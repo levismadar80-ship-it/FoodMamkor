@@ -356,7 +356,7 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
 
 def store_hours(producer: Any) -> str | None:
     """hours.js resolveStoreHours: the primary location's hours, then the
-    legacy business column (LEGACY(2026-11-30, MEH-1938))."""
+    legacy business column (LEGACY(2026-12-31, MEH-4083))."""
     primary = next((loc for loc in producer.locations if loc.is_primary), None)
     for raw in (getattr(primary, "opening_hours", None), producer.opening_hours):
         if isinstance(raw, str) and raw.strip():

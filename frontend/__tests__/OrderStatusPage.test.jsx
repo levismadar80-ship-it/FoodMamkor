@@ -293,3 +293,10 @@ describe("the business photo", () => {
     expect(cell.textContent).toContain("ה");
   });
 });
+
+describe("a note on a dish (MEH-4073)", () => {
+  it("the buyer sees her note under that dish", () => {
+    show(order({ items: [{ name: "חלה", qty: 2, note: "בלי שומשום", unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }] }));
+    expect(screen.getByTestId("order-line-note").textContent).toBe("הערה: ⁨בלי שומשום⁩");
+  });
+});
