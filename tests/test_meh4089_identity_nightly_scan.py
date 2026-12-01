@@ -52,7 +52,8 @@ def test_one_pair_sends_one_email_naming_both(db, outbox):
     _biz(db, "פרמרים", phone="052-555-1234")
     assert scan.run_nightly_scan(db) == 1
     assert len(outbox) == 1
-    _to, _subject, body = outbox[0]
+    to, _subject, body = outbox[0]
+    assert to == "ops@example.com"
     assert "Farmerim" in body and "פרמרים" in body
     assert "אותו טלפון" in body
 
@@ -159,12 +160,86 @@ def test_no_admin_address_sends_nothing_and_marks_nothing(db, outbox, monkeypatc
     assert db.get(AdminSetting, scan.REPORTED_KEY) is None
 
 
-def test_a_corrupt_saved_list_is_read_as_empty(db, outbox):
+@pytest.mark.parametrize("saved", ["not json", "{}", '"x"', "[1, 2]"])
+def test_a_corrupt_saved_list_is_read_as_empty(db, outbox, saved):
     _biz(db, "Farmerim", phone="0525551234")
     _biz(db, "פרמרים", phone="0525551234")
-    db.add(AdminSetting(key=scan.REPORTED_KEY, value="not json"))
+    db.add(AdminSetting(key=scan.REPORTED_KEY, value=saved))
     db.commit()
     assert scan.run_nightly_scan(db) == 1
+
+
+def test_a_business_of_a_test_account_is_left_out(db, outbox):
+    owned = _biz(db, "של חשבון בדיקה", phone="0525551234")
+    tester = make_user(db, role="producer")
+    tester.is_test = True
+    tester.producer_id = owned.id
+    db.commit()
+    _biz(db, "אמיתי", phone="0525551234")
+    assert scan.find_pairs(db) == []
+
+
+def test_an_unsent_email_still_forgets_a_fixed_pair(db, outbox, monkeypatch):
+    a = _biz(db, "ישן1", phone="0521111111")
+    _biz(db, "ישן2", phone="0521111111")
+    scan.run_nightly_scan(db)
+    a.phone = "0509999999"  # the old pair is fixed
+    db.commit()
+    _biz(db, "חדש1", website="https://new-farm.co.il")
+    _biz(db, "חדש2", website="new-farm.co.il")
+    monkeypatch.setattr(scan, "send_email_result", lambda *a, **k: "failed")
+    assert scan.run_nightly_scan(db) == 0
+    assert db.get(AdminSetting, scan.REPORTED_KEY).value == "[]"
+    a.phone = "0521111111"  # the old pair comes back while sends fail
+    db.commit()
+    monkeypatch.setattr(
+        scan,
+        "send_email_result",
+        lambda to, s, b, **k: outbox.append((to, s, b)) or "sent",
+    )
+    assert scan.run_nightly_scan(db) == 2
+
+
+def test_a_second_process_holding_the_lock_sends_nothing(db, outbox):
+    from sqlalchemy import text
+
+    from app.database import SessionLocal
+
+    _biz(db, "Farmerim", phone="0525551234")
+    _biz(db, "פרמרים", phone="0525551234")
+    other = SessionLocal()
+    try:
+        other.execute(text("SELECT pg_advisory_lock(:k)"), {"k": scan._LOCK_KEY})
+        assert scan.run_nightly_scan(db) == 0
+        assert outbox == []
+    finally:
+        other.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": scan._LOCK_KEY})
+        other.close()
+    assert scan.run_nightly_scan(db) == 1
+
+
+def test_a_crash_in_the_scan_never_leaves_the_job(monkeypatch):
+    import app.database
+    from app import startup
+
+    class _Session:
+        def rollback(self):
+            pass
+
+        def close(self):
+            pass
+
+    def boom(_db):
+        raise RuntimeError("db down")
+
+    captured = []
+    monkeypatch.setattr(app.database, "SessionLocal", _Session)
+    monkeypatch.setattr(scan, "run_nightly_scan", boom)
+    monkeypatch.setattr(
+        startup, "capture_background_exception", lambda e, task: captured.append(task)
+    )
+    startup._run_identity_scan_job()  # no raise
+    assert captured == ["identity_scan"]
 
 
 def test_a_name_cannot_add_a_line_to_the_email(db, outbox):

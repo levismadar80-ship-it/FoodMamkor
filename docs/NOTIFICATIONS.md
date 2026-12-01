@@ -84,7 +84,7 @@
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
-| `services/identity_nightly_scan.py` | `run_nightly_scan` | מייל | בלי שורת עסק |
+| `services/identity_nightly_scan.py` | `_scan_and_send` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |

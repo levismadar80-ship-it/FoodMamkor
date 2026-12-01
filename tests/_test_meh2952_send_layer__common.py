@@ -884,7 +884,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ),
     (
         "services/identity_nightly_scan.py",
-        "run_nightly_scan",
+        "_scan_and_send",
         "send_email_result",
     ): (
         1,

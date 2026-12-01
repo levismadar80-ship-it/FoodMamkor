@@ -169,6 +169,12 @@ inventory.
    moved out of process first. The two outbox
    ticks are the first to move (MEH-3535, the outbox worker); the daily jobs
    and the rate limiter have not.
+   The nightly duplicate-business scan (MEH-4089) compares every business
+   with every other one in pure Python, inside this process: about 1 s at
+   1,000 businesses and 8 s at 3,000 (measured 01/12), growing with the square.
+   It runs at 03:15 UTC, when traffic is lowest. An advisory lock keeps a
+   second process from sending the same email. Past ~10,000 businesses it
+   needs an index by key instead of the full comparison.
 9. **The Postgres volume.** 0.5 GB. Far from full today; the analytics tables
    are what grow.
 10. **CI in private mode.** With the repo private (or `CI_MODE=private`), every
