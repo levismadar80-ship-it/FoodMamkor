@@ -24,6 +24,11 @@ export const BUSINESS_GUIDES = Object.freeze([
   { slug: "product-photography", nsKey: "product_photography", readMinutes: 3, cardKey: "product_photography.preview" },
   { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6, cardKey: "index.card_previews.customer_messages" },
   { slug: "asking-for-reviews", nsKey: "asking_for_reviews", readMinutes: 3, cardKey: "index.card_previews.asking_for_reviews" },
+  // 1/12/2026 (Refs MEH-3429): three topics the big sellers' handbooks cover
+  // and ours did not (Etsy: pricing, seasonal; Wolt / Airbnb: getting found).
+  { slug: "product-pricing", nsKey: "product_pricing", readMinutes: 3, cardKey: "product_pricing.preview" },
+  { slug: "getting-found", nsKey: "getting_found", readMinutes: 3, cardKey: "getting_found.preview" },
+  { slug: "seasonal-calendar", nsKey: "seasonal_calendar", readMinutes: 3, cardKey: "seasonal_calendar.preview" },
 ]);
 
 /** @param {string} slug */
@@ -34,7 +39,8 @@ export const REVIEWS_GUIDE_PATH = guidePath("asking-for-reviews");
 
 /**
  * The rows of the dashboard «מדריכים» group, in the order an owner meets the
- * tasks: photos, story, orders, messages, reviews. The orders guide is a
+ * tasks: photos, story, orders, messages, reviews, then pricing, getting
+ * found and the holiday calendar (1/12/2026). The orders guide is a
  * /join page, not an article, and organizers take no orders.
  * @param {{ isOrganizer?: boolean }} [opts]
  */
@@ -51,5 +57,8 @@ export function dashboardGuideRows({ isOrganizer = false } = {}) {
     ...(isOrganizer ? [] : [{ key: "orders", href: ORDERS_GUIDE_PATH, readMinutes: 3 }]),
     article("customer_messages"),
     article("asking_for_reviews"),
+    article("product_pricing"),
+    article("getting_found"),
+    article("seasonal_calendar"),
   ];
 }
