@@ -596,7 +596,6 @@ unused	producer.detail.header.vacation_return
 unused	rescue.dashboard.leftover_share
 unused	reviews.submit_update
 unused	reviews.summary_based_on
-unused	reviews.write_cta
 unused	search.smart.product_by_prefix
 unused	search.smart.section_products
 unused	share_page.native
