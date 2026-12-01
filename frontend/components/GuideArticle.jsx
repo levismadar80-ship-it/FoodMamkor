@@ -176,12 +176,9 @@ export default async function GuideArticle({
           {/* Signed like the emails: «צוות מהמקור» + the logo's seeds, not the founders' names (Sapir 1/12/2026). */}
           <div className="flex items-center gap-3 mb-6" data-testid="guide-signature">
             <SeedMark size={40} />
-            <div>
-              <p className="text-base font-headline-md text-text font-semibold">
-                {t("team_name", { brand: BRAND_NAME })}
-              </p>
-              <p className="text-sm text-text/90">mehamakor.co.il</p>
-            </div>
+            <p className="text-base font-headline-md text-text font-semibold">
+              {t("team_name", { brand: BRAND_NAME })}
+            </p>
           </div>
           {/* MEH-3060: BackLink — the old rtl:rotate-180 arrow pointed FORWARD in Hebrew. */}
           <BackLink href={backHref} label={t("back")} />
