@@ -29,6 +29,7 @@ export default function OrderProgress({ status }) {
   // role="list": Tailwind removes list-style, and Safari then drops the list
   // from VoiceOver.
   return (
+    // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role (above)
     <ol role="list" className="flex items-start" aria-label={t("label")} data-testid="order-progress" data-step={at}>
       {PROGRESS_STEPS.map((key, i) => {
         const done = i < at || (i === at && key === "handed");
