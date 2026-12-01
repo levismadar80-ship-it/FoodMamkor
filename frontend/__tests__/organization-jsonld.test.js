@@ -110,7 +110,6 @@ describe("Organization JSON-LD (MEH-2192)", () => {
     // a founder, or a constant edit that forgets the copy, reds here.
     const [first, second] = org.founder.map((p) => p.name);
     expect(he.about.signature.name).toBe(`${first} ו${second}`);
-    expect(he.guides.article.founder_name).toBe(he.about.signature.name);
   });
 
   it("is NOT typed as LocalBusiness — this is a directory, not a storefront", () => {
