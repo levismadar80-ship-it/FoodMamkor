@@ -1770,7 +1770,11 @@ Automatic since MEH-2749: `post-deploy-checks.yml` runs
 preview) after a push to `main` that touched frontend/backend — non-blocking
 (`continue-on-error`), so the release thread also runs it and reads the lines. The rows it cannot see are run by the
 thread (Google login via Claude in Chrome, admin via the demo admin account),
-never by hand (MEH-3151). Historical list:
+never by hand (MEH-3151). Since MEH-4134 the same workflow also opens 3
+business pages in a browser (`scripts/checks/render_smoke.mjs`) and rolls the
+Vercel frontend back when one renders wrong
+(`scripts/checks/vercel_rollback.mjs`, needs the `VERCEL_TOKEN` secret;
+`docs/release/ROLLBACK.md`). Historical list:
 
 - [ ] `https://mehamakor.co.il` loads the homepage with producer cards
 - [ ] `/map` shows the Leaflet map with markers

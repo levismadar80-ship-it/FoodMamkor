@@ -1026,6 +1026,26 @@ test.describe("manual › /producer/[id] — main-column content", () => {
   });
 
   // MT:PDP:11 — Review dates display correctly in RTL (dir="ltr").
+  // MEH-4129: v1.5.28 shipped every business page with «אודות» at opacity 0.
+  // FadeInSection's own ref was replaced by the caller's ref, so the reveal
+  // never fired. The owner-card test above stayed green: Playwright's
+  // toBeVisible() counts an opacity-0 element as visible. So this test reads
+  // the computed opacity, after the section has been scrolled into view.
+  test("the about section becomes opaque once it is scrolled into view", async ({ page }) => {
+    const list = await catalog(page);
+    const withBio = pick(list, (p) => !!p.description?.trim(), "a business with a description");
+    const root = await openProducer(page, withBio.id);
+    const bio = root.locator("#section-bio");
+    await expect(bio).toHaveCount(1, CLIENT_FETCH);
+    await bio.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => bio.evaluate((el) => getComputedStyle(el).opacity), {
+        message: "#section-bio must reach opacity 1 once in view (a reveal that never fires leaves it at 0)",
+        timeout: 5_000,
+      })
+      .toBe("1");
+  });
+
   test("every review date is bidi-isolated with dir=ltr", async ({ page }) => {
     const list = await catalog(page);
     const target = pick(
