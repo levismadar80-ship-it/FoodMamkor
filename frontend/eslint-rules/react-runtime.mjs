@@ -21,6 +21,9 @@
  *           file is the repo's shape.
  * Related:  components/FadeInSection.jsx (the incident), components/ui/IconButton.jsx:45
  *           (the forwardRef pattern), MEH-1522 (the full React 19 migration).
+ * Retire:   when MEH-1522 moves vitest to React 19 (approved 01/12/2026), the
+ *           tests see `ref` as the site does; this rule then pushes toward the
+ *           forwardRef API React 19 deprecates. Remove it in that PR.
  * History:  MEH-4133 (creation, 01/12/2026).
  */
 
