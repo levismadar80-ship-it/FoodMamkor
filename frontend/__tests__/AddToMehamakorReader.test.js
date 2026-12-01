@@ -443,6 +443,17 @@ describe("Instagram business address (MEH-4091)", () => {
     expect(R.readInstagram(page(withH1("דבש מהגולן"), IG_HEAD), IG_URL).address).toBe("");
   });
 
+  it("an address with no comma fills address but not city (the last part would be the street)", () => {
+    const p = R.readInstagram(page(withH1("התאנה 109"), IG_HEAD), IG_URL);
+    expect(p.address).toBe("התאנה 109");
+    expect(p.city).toBe("");
+  });
+
+  it("the name spaced differently in the h1 is still the name, not an address", () => {
+    const head = '<meta property="og:title" content="קפה22 (@dvash_harama) • Instagram photos and videos">';
+    expect(R.readInstagram(page(withH1("קפה 22"), head), IG_URL).address).toBe("");
+  });
+
   it("no h1 → no address", () => {
     const p = R.readInstagram(page(IG_BODY, IG_HEAD), IG_URL);
     expect(p.address).toBe("");
