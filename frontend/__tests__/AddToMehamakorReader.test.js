@@ -419,3 +419,44 @@ describe("admin-bridge.js loads on the form the extension opens (MEH-4087)", () 
     expect(covered("https://mehamakor.co.il/admin/producers/12/edit")).toBe(false);
   });
 });
+
+// MEH-4091 — Instagram shows a business profile's address in the header's
+// <h1> (measured on bisholala, 01/12: «כפר אביב  התאנה 109, Kefar Aviv
+// 7924100»). The reader used to skip every <h1>, so the address was lost.
+describe("Instagram business address (MEH-4091)", () => {
+  const withH1 = (h1) => IG_BODY.replace("<span dir=\"auto\">דבש הרמה</span>", `<span dir="auto">דבש הרמה</span><h1>${h1}</h1>`);
+
+  it("reads the address from the header h1, and a Hebrew settlement into city", () => {
+    const p = R.readInstagram(page(withH1("התאנה 109, כפר אביב, 7924100"), IG_HEAD), IG_URL);
+    expect(p.address).toBe("התאנה 109, כפר אביב, 7924100");
+    expect(p.city).toBe("כפר אביב");
+  });
+
+  it("keeps the address but leaves city empty when the settlement is not in Hebrew (bisholala's shape)", () => {
+    const p = R.readInstagram(page(withH1("כפר אביב  התאנה 109, Kefar Aviv 7924100"), IG_HEAD), IG_URL);
+    expect(p.address).toBe("כפר אביב התאנה 109, Kefar Aviv 7924100");
+    expect(p.city).toBe("");
+  });
+
+  it("an h1 that is the name, or has no digit and no comma, is not an address", () => {
+    expect(R.readInstagram(page(withH1("דבש הרמה"), IG_HEAD), IG_URL).address).toBe("");
+    expect(R.readInstagram(page(withH1("דבש מהגולן"), IG_HEAD), IG_URL).address).toBe("");
+  });
+
+  it("an address with no comma fills address but not city (the last part would be the street)", () => {
+    const p = R.readInstagram(page(withH1("התאנה 109"), IG_HEAD), IG_URL);
+    expect(p.address).toBe("התאנה 109");
+    expect(p.city).toBe("");
+  });
+
+  it("the name spaced differently in the h1 is still the name, not an address", () => {
+    const head = '<meta property="og:title" content="קפה22 (@dvash_harama) • Instagram photos and videos">';
+    expect(R.readInstagram(page(withH1("קפה 22"), head), IG_URL).address).toBe("");
+  });
+
+  it("no h1 → no address", () => {
+    const p = R.readInstagram(page(IG_BODY, IG_HEAD), IG_URL);
+    expect(p.address).toBe("");
+    expect(p.city).toBe("");
+  });
+});
