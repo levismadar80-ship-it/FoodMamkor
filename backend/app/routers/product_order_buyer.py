@@ -47,6 +47,7 @@ from app.services import whatsapp
 from app.services.product_order_create import create_order, token_hash
 from app.services.product_order_quote import quote_order
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
+from app.services.product_order_buyer_scope import own_orders_clause
 from app.services.product_order_menu import takes_orders
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -171,9 +172,10 @@ def _own_order(db: Session, body: BuyerRefIn, user: User | None) -> ProductOrder
             .first()
         )
     elif body.order_id is not None and user is not None:
+        # MEH-4070: also a guest order placed to her verified phone.
         order = (
             db.query(ProductOrder)
-            .filter(ProductOrder.id == body.order_id, ProductOrder.user_id == user.id)
+            .filter(ProductOrder.id == body.order_id, own_orders_clause(user))
             .first()
         )
     if order is None or buyer_view_expired(order, utc_now()):
@@ -259,7 +261,7 @@ def list_own_orders(
     shown_since = utc_now() - BUYER_VIEW_AFTER_CLOSE
     orders = (
         db.query(ProductOrder)
-        .filter(ProductOrder.user_id == user.id)
+        .filter(own_orders_clause(user))  # MEH-4070: + guest orders on her verified phone
         .filter(
             ProductOrder.closed_at.is_(None) | (ProductOrder.closed_at >= shown_since)
         )

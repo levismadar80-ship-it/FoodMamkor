@@ -8938,6 +8938,14 @@
       "no_show": "Not collected",
       "cancelled_by_business": "Cancelled by the business"
     },
+    "guest_link": {
+      "title": "Ordered without signing in?",
+      "verify_description": "We will send a code to the WhatsApp number on your account. Once it is verified, orders sent from that number without signing in will show up here too.",
+      "add_phone_description": "Add the WhatsApp number you ordered from and we will send it a code. Once it is verified, those orders will show up here.",
+      "phone_label": "WhatsApp number",
+      "save": "Save number",
+      "save_error": "We could not save the number. Please try again."
+    },
     "partial_error": "Part of the list didn't load.",
     "group_buy_status": {
       "open": "Open to join",
