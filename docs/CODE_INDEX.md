@@ -833,6 +833,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ProducerOAuthButtons.jsx` | <reference path="../types/browser-globals.d.ts" /> |
 | `ProducerUpdatesButton.jsx` | — אין כותרת — |
 | `ProducersClient.jsx` | — אין כותרת — |
+| `ProducersPageLinks.jsx` | The /producers page links for the server-rendered pages: «previous / next» under the grid, and the state for a ?page= past the end. … |
 | `ProductDescriptionSuggest.jsx` | «הצעת תיאור» under a product's description field (MEH-3479): asks the server for a short description from what the form holds now, shows it as an editable … |
 | `ProductGroupSuggest.jsx` | «הצעת קבוצות» inside the organizer (MEH-3478): asks the server for a group per product that has none, shows the suggestion as a preview the owner edits … |
 | `ProductOrganizer.jsx` | Inside the dashboard's products card: the owner sets the order of her products (drag handle or arrows) and sorts them into groups (MEH-3055). … |
@@ -1148,7 +1149,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/map/state/useMapSync.js` | — אין כותרת — |
 | `[locale]/map/state/useProducersFeed.js` | — אין כותרת — |
 | `[locale]/my-orders/MyOrdersClient.jsx` | «ההזמנות שלי»: everything the signed-in buyer ordered on the site — product orders, group buys and surprise bags — in one list, split into «פעילות» and … |
-| `[locale]/my-orders/MyOrdersRow.jsx` | MEH-3698 — one row of «ההזמנות שלי»: what it is (a tag), the business, the date and the status, linking to the item's own page. |
+| `[locale]/my-orders/MyOrdersRow.jsx` | MEH-3698 — one row of «ההזמנות שלי»: the business's photo, what was ordered, the business and the date, a kind tag and a status tag, linking to the item's own … |
 | `[locale]/newsletter/confirm/ConfirmClient.jsx` | — אין כותרת — |
 | `[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx` | — אין כותרת — |
 | `[locale]/order/[id]/OrderAccountOffer.jsx` | On the order page of a buyer who ordered as a guest: a short offer to open an account, so her next orders wait in one place and she can repeat an order every … |

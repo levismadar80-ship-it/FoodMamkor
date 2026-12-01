@@ -240,6 +240,8 @@ class _OrderOut(BaseModel):
 
 class BuyerOrderOut(_OrderOut):
     producer_name: str
+    # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
+    producer_image_url: str | None = None
     # MEH-3216 stage 5a: confirmed pickups only; city only for an
     # approximate location (services/product_order_views.pickup_address).
     pickup_address: str | None = None
@@ -315,7 +317,14 @@ class CustomerMessageOut(BaseModel):
     """«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034)."""
 
     kind: Literal[
-        "confirmed", "day_before", "change_proposed", "closed", "review_request"
+        "confirmed",
+        "day_before",
+        "change_proposed",
+        "closed",
+        "review_request",
+        # MEH-4066: the buyer's «נשלחה» and «closed» emails.
+        "received",
+        "closed_email",
     ]
     channel: Literal["whatsapp", "email"]
     text: str

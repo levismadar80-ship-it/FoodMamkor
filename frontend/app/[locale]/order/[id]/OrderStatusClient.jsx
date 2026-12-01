@@ -16,7 +16,8 @@
  *           MEH-3755 (business link, contact, nav — OrderBusinessLinks.jsx);
  *           MEH-3764 («להזמין שוב» once finished); MEH-3933 (the weekly repeat);
  *           MEH-4008 (the seller's details behind «פרטי המוכר»)
- *           MEH-4005 (an account offer for a guest, OrderAccountOffer.jsx)
+ *           MEH-4005 (an account offer for a guest, OrderAccountOffer.jsx);
+ *           MEH-4066 (the business photo beside the headline)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -27,6 +28,7 @@ import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ProductThumb from "@/components/ui/ProductThumb";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonList } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
@@ -38,6 +40,9 @@ import { acceptChange, buyerRef, cancelOrder, readStatus, statusView, tokenFromH
 import { dayLabel, estimateKind, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
+
+// MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
+const THUMB_PX = 56;
 import OrderBusinessLinks from "./OrderBusinessLinks";  // MEH-3755
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -148,9 +153,22 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const deadline = order.expires_at ? `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` : null;
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
-      <SectionHeading size="content" data-testid="order-headline">
-        {t(view.headline, { business_name: isolate(order.producer_name) })}
-      </SectionHeading>
+      {/* MEH-4066: the same business photo as its «ההזמנות שלי» row, beside the
+          headline, and the business's name under it unless the headline says
+          it already. Decorative: the name beside it is read. */}
+      <div className="flex items-center gap-3">
+        <span data-testid="order-business-photo" className="shrink-0">
+          <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
+        </span>
+        <div className="min-w-0">
+          <SectionHeading size="content" data-testid="order-headline">
+            {t(view.headline, { business_name: isolate(order.producer_name) })}
+          </SectionHeading>
+          {order.producer_name && !String(t.raw(view.headline)).includes("{business_name}") && (
+            <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{order.producer_name}</p>
+          )}
+        </div>
+      </div>
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>

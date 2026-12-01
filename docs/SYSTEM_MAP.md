@@ -148,6 +148,11 @@ inventory.
    with its open list and the counts (MEH-2233). Each visit still makes one
    quiet client refresh after the page paints, so the backend load per visit
    is unchanged; only the first paint stops waiting for it.
+   The same holds for the first frame of the filter rows (MEH-4063): `/`
+   also reads `/stats` once a minute, and `/producers`, which renders on each
+   request, reads `/categories` and the unfiltered `/producers` on the server,
+   both cached 30 s, so its two extra reads reach the backend at most twice a
+   minute each whatever the traffic.
    Since MEH-3987 the frontend builds with Next `cacheComponents`. A
    prerendered page still takes its lifetime from the shortest `revalidate`
    among its fetches (the home page, `/events`, `/experiences`, `/group-buys`

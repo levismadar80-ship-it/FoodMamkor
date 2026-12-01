@@ -390,3 +390,29 @@ describe("MEH-3748 — «הצגה במפה» is not prefetched on sight, only on
     expect(navPrefetch).toHaveBeenCalledWith("/map?vegan=1");
   });
 });
+
+// MEH-4063: the wiring, not the rule (the rule is AxisGateFromServer.test.js).
+// While the browser's snapshot is still pending, the grid must hand the
+// server's counts to the gate, or the gated chips arrive after the paint.
+describe("MEH-4063 — gated chips from the server's counts while the snapshot is pending", () => {
+  const pending = async () => {
+    const { snapshotState } = await import("./helpers/catalog-snapshot");
+    snapshotState.catalog = null;
+    snapshotState.status = "pending";
+  };
+  const gate = { counts: { on_site: 5, site_orders: 1 }, complete: true };
+  const keys = () => promotedChips().map((el) => el.getAttribute("data-testid").replace("home-promoted-chip-", ""));
+
+  it("control: no server counts → the gated promoted chips are absent", async () => {
+    await pending();
+    render(<HomeProducersGrid {...propsBase()} />);
+    expect(keys()).toEqual(PROMOTED);
+  });
+
+  it("with the server's counts the gated promoted chips are in the first render", async () => {
+    await pending();
+    render(<HomeProducersGrid {...propsBase({ initialChipGate: gate })} />);
+    expect(keys()).toContain("on_site");
+    expect(keys().length).toBeGreaterThan(PROMOTED.length);
+  });
+});

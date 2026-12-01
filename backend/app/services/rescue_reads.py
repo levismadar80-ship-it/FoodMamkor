@@ -393,6 +393,8 @@ def _history_row(order: RescueOrder, by_business: bool) -> dict[str, Any]:
         "pickup_end": offer.pickup_end,
         "producer_id": offer.location.producer_id,
         "producer_name": (producer.name if producer else None) or "",
+        # MEH-4066: the row photo in «ההזמנות שלי».
+        "producer_image_url": first_image(producer.images) if producer else None,
         "cancelled_by_business": by_business,
     }
 
