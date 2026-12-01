@@ -55,6 +55,7 @@ import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
+import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -1447,61 +1448,5 @@ function CatalogEmptyState() {
         </Link>
       </div>
     </div>
-  );
-}
-
-function PageOverflowState() {
-  const t = useTranslations("producers.page_overflow");
-  return (
-    <div className="text-center py-16">
-      <p className="text-fg-muted mb-4">{t("message")}</p>
-      <Link
-        href="/producers"
-        className="inline-flex items-center bg-primary text-white px-5 py-2 rounded-full hover:bg-primary-dark transition"
-      >
-        {t("back_cta")}
-      </Link>
-    </div>
-  );
-}
-
-function ServerPageLinks({ page, totalPages }) {
-  const t = useTranslations("producers.pagination");
-  if (totalPages <= 1) return null;
-  const prev =
-    page > 1 ? (page - 1 === 1 ? "/producers" : `/producers?page=${page - 1}`) : null;
-  const next = page < totalPages ? `/producers?page=${page + 1}` : null;
-
-  return (
-    <nav
-      aria-label={t("aria")}
-      className="flex items-center justify-center gap-3 mt-8 text-sm"
-    >
-      {prev ? (
-        <Link
-          href={prev}
-          className="border border-border bg-surface text-text px-4 py-2 rounded-md hover:bg-green-50 transition"
-        >
-          {t("prev")}
-        </Link>
-      ) : (
-        <span className="border border-border text-fg-muted px-4 py-2 rounded-md opacity-50">
-          {t("prev")}
-        </span>
-      )}
-      <span className="text-fg-muted">{t("page_of", { page, totalPages })}</span>
-      {next ? (
-        <Link
-          href={next}
-          className="border border-border bg-surface text-text px-4 py-2 rounded-md hover:bg-green-50 transition"
-        >
-          {t("next")}
-        </Link>
-      ) : (
-        <span className="border border-border text-fg-muted px-4 py-2 rounded-md opacity-50">
-          {t("next")}
-        </span>
-      )}
-    </nav>
   );
 }

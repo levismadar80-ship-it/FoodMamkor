@@ -833,6 +833,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ProducerOAuthButtons.jsx` | <reference path="../types/browser-globals.d.ts" /> |
 | `ProducerUpdatesButton.jsx` | — אין כותרת — |
 | `ProducersClient.jsx` | — אין כותרת — |
+| `ProducersPageLinks.jsx` | The /producers page links for the server-rendered pages: «previous / next» under the grid, and the state for a ?page= past the end. … |
 | `ProductDescriptionSuggest.jsx` | «הצעת תיאור» under a product's description field (MEH-3479): asks the server for a short description from what the form holds now, shows it as an editable … |
 | `ProductGroupSuggest.jsx` | «הצעת קבוצות» inside the organizer (MEH-3478): asks the server for a group per product that has none, shows the suggestion as a preview the owner edits … |
 | `ProductOrganizer.jsx` | Inside the dashboard's products card: the owner sets the order of her products (drag handle or arrows) and sorts them into groups (MEH-3055). … |
