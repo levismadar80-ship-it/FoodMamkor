@@ -50,6 +50,8 @@
  * failed beacon, fetch, or storage write cannot break the user flow.
  */
 
+import { recordContact } from "@/lib/contact-history";
+
 export function trackContactClick(producerId, method) {
   if (!producerId) return;
   // MEH-2999: any contact channel opens the first-review gate server-side
@@ -135,11 +137,14 @@ export function markWhatsAppClickedLocal(producerId) {
   announceContacted(producerId);
 }
 
+// MEH-4092: every contact (WhatsApp here, other channels in markContactedLocal)
+// is also stamped in lib/contact-history.js for the home review card.
 // MEH-2999: tell an already-mounted ReviewsSection on THIS page. A tel: /
 // mailto: tap does not leave the page, so the unlock must not wait for a
 // reload (localStorage `storage` events only reach OTHER tabs).
 export const CONTACTED_EVENT = "mehamakor:contacted";
 function announceContacted(producerId) {
+  recordContact(producerId);
   try {
     window.dispatchEvent(new CustomEvent(CONTACTED_EVENT, { detail: { producerId } }));
   } catch {
