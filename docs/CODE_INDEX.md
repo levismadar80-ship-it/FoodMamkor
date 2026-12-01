@@ -623,6 +623,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `rescue.js` | The one place the rescue-bags pilot's flag, its fetches and its unit formatting live, so no component re-derives any of them. |
 | `resolved-questions.js` | Resolve WHICH ready-made questions a producer's public page shows right now, and how each one is served (answered in-page vs opens a channel). … |
 | `restock-requests.js` | «לעדכן אותי» on a business page (MEH-4000 follow-up, Sapir 29/11): which sold-out products the signed-in buyer waits for, shared by every row and the product … |
+| `reveal-gate-inline.js` | MEH-4135 — the scroll reveal of components/FadeInSection.jsx fails visible. A '.reveal' block is hidden (opacity 0, slid down) only under 'html[data-reveal]', … |
 | `review-invite.js` | Keep the owner's "request a review" token ('?rt=' on the shared link) for the producer it was minted for, so ReviewsSection can unlock the form and forward it … |
 | `reviews-page.js` | One read of a business's reviews page 1 shared by the two parts of the business page that need it: the quote under the header (ReviewExcerpt) and the reviews … |
 | `route-memory.js` | Small facts about client-side navigation that the page components cannot learn on their own, and one use of them: 1. … |
@@ -867,6 +868,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `RemountWhenShown.jsx` | MEH-3987 — a page that stays alive while another page is open (Next 'cacheComponents', React Activity) has its effects cleaned up when it is hidden and run … |
 | `ReportButton.jsx` | — אין כותרת — |
 | `ReportInfoModal.jsx` | ReportInfoModal — "מצאתן טעות בפרטים?" (MEH-1443) |
+| `RevealReady.jsx` | MEH-4135 — tells the <head> reveal gate (lib/reveal-gate-inline.js) that the app's JS runs, on every page, so the gate keeps html[data-reveal] and … |
 | `ReviewCardCanvas.jsx` | MEH-1428 chunk B ("ערכת שיתוף") — turns one of the owner's visible reviews into a ready-to-post 1080×1920 story card: stars, the review text, her business … |
 | `ReviewInviteCard.jsx` | — אין כותרת — |
 | `ReviewReportMenu.jsx` | The ⋮ at the top-end of a review card, with one item «דיווח על הביקורת» that opens the report dialog (MEH-3260). … |
