@@ -167,6 +167,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       // eslint-disable-next-line playwright/no-conditional-in-test -- the list of held pages is a constant of this file, not page state
       if (HEIGHT_HELD.has(start)) {
         const heights = settled.map((f) => f.height);
+        // eslint-disable-next-line playwright/no-conditional-expect -- same constant gate as the line above
         expect(Math.max(...heights) - Math.min(...heights), "page height after Back").toBeLessThanOrEqual(
           STILL_TOLERANCE,
         );
