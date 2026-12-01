@@ -10,6 +10,8 @@
  * site, save the page's header HTML here as a fixture and fix the reader.
  */
 import { describe, it, expect, beforeAll } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { readImportHash, toFormPrefill } from "@/lib/extension-import";
 
 /** @type {any} */
@@ -214,7 +216,7 @@ describe("payload → #fragment → form values", () => {
   it("round-trips Hebrew text and maps category slugs to ids", () => {
     const payload = R.readInstagram(page(IG_BODY, IG_HEAD), IG_URL);
     const url = R.draftUrl("staging", payload);
-    expect(url.startsWith("https://staging.mehamakor.co.il/he/admin/producers/new#import=")).toBe(true);
+    expect(url.startsWith("https://staging.mehamakor.co.il/admin/producers/new#import=")).toBe(true);
     const imp = readImportHash(url.slice(url.indexOf("#")));
     expect(imp?.name).toBe("דבש הרמה");
     const values = toFormPrefill(/** @type {any} */ (imp), { categories, notes });
@@ -377,5 +379,43 @@ describe("Instagram: the links dialog and the category line", () => {
   it("a «Followed by user.name and 12 others» button is not read as the website", () => {
     const body = `<main><header><h2>x</h2><div role="button"><span>Followed by dvash.farm and 12 others</span></div></header></main>`;
     expect(R.readInstagram(page(body), IG_URL).website).toBe("");
+  });
+});
+
+// MEH-4087 — admin-bridge.js hands the photos to the form, so it has to load on
+// the URL the form really ends up on. Hebrew has no locale prefix on the site
+// (localePrefix "as-needed"), so /he/… redirects to /admin/…, and a match
+// pattern that required a locale segment never loaded the bridge on prod.
+// The manifest is config, not code a test can run, so it is read as JSON here.
+describe("admin-bridge.js loads on the form the extension opens (MEH-4087)", () => {
+  const manifest = JSON.parse(
+    readFileSync(resolve(__dirname, "../../extensions/add-to-mehamakor/manifest.json"), "utf8"),
+  );
+  const bridgeMatches = manifest.content_scripts
+    .filter((/** @type {any} */ c) => c.js.includes("admin-bridge.js"))
+    .flatMap((/** @type {any} */ c) => c.matches);
+  // Chrome match pattern → RegExp ("*" in the path is any run of characters).
+  const toRe = (/** @type {string} */ p) =>
+    new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
+  const covered = (/** @type {string} */ url) => bridgeMatches.some((/** @type {string} */ p) => toRe(p).test(url));
+
+  it.each(["production", "staging"])("%s: the URL draftUrl opens loads the bridge", (target) => {
+    const url = R.draftUrl(target, R.readInstagram(page(IG_BODY, IG_HEAD), IG_URL));
+    const noHash = url.slice(0, url.indexOf("#"));
+    expect(new URL(noHash).pathname).toBe("/admin/producers/new");
+    expect(covered(noHash)).toBe(true);
+  });
+
+  it.each([
+    "https://mehamakor.co.il/admin/producers/new",
+    "https://mehamakor.co.il/en/admin/producers/new",
+    "https://staging.mehamakor.co.il/admin/producers/new",
+    "https://staging.mehamakor.co.il/en/admin/producers/new",
+  ])("%s loads the bridge", (url) => {
+    expect(covered(url)).toBe(true);
+  });
+
+  it("does not load on other admin pages", () => {
+    expect(covered("https://mehamakor.co.il/admin/producers/12/edit")).toBe(false);
   });
 });

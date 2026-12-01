@@ -123,6 +123,10 @@ UPDATE product_orders SET
     owner_note = NULL,
     status_token_hash = NULL;
 
+-- MEH-4073: the buyer's free-text note on one dish («בלי שומשום»).
+UPDATE product_order_items SET
+    note = NULL;
+
 -- MEH-3933: a weekly repeat carries the same buyer fields as its orders.
 UPDATE product_order_repeats SET
     customer_name = 'לקוח ' || left(id::text, 8),

@@ -125,6 +125,7 @@
 > **MEH-4077 (2026-11-30) — the duplicate-business check on two more paths:** no route, schema or response change. `POST /producers` (a signed-in user creates a draft) and the owner `PUT /producers/me` now queue the same one admin email as signup and submit-for-review (`services/business_identity.py` → `queue_identity_alerts`, moments `create` / `edit`). The owner's own account (`PATCH /users/me`, phone or email) counts too, since a business's identity includes its accounts. The edit looks only when the body carries a contact field (`CONTACT_FIELDS`: phone, secondary_phone, contact_email, instagram, website, facebook) and names only businesses that did not match before the save (`skip_ids`). None blocks the caller; a failed lookup is logged, rolls back only its own savepoint, and the write stands. `scripts/checks/identity-check-guard.sh` fails a new `Producer(` construction under `backend/app` that is not paired with a file running the check. Pinned by `tests/test_meh4077_identity_create_edit.py`.
 
 > **MEH-4089 (2026-12-01) — the nightly duplicate-business scan:** no route, schema or response change. A scheduled job (`_run_identity_scan_job`, 03:15 UTC) compares every real business with every other one through the same rule (`services/identity_nightly_scan.py` → `business_identity._match`; test businesses left out) and emails the admin ONE list of the pairs not reported before (at most 10 named, the rest counted). No new pair → no email. The pairs already emailed live in `admin_settings` under the key `identity_scan_reported` (a JSON list of `id:id`); the list is replaced by tonight's pairs only after a sent email or when nothing is new, so a fixed pair is forgotten and a failed send is retried the next night. Pinned by `tests/test_meh4089_identity_nightly_scan.py`.
+
 > **MEH-3999 follow-up (2026-11-29) — the owner read says whether she takes orders:** `GET /producers/me` fills `ProducerOwnerOut.takes_site_orders` (already on the schema, inherited from `ProducerDetailOut`, default false) with the public page's answer (`services/product_order_menu.attach_takes_site_orders`; no query while `PRODUCT_ORDERS_ENABLED` is off). The contact-card preview in «עריכה» reads it. No schema change.
 
 > **MEH-3055 (2026-11-13) — product order and product groups:** migration `b7d4e2a9c615` (on `e3a5c1d7f904`; expand-only, no backfill, no table, `EXPECTED_TABLES` unchanged) adds `products.position` (int NULL — the owner's order, 0-based; NULL = never ordered), `products.group_id` (varchar(36) NULL, no FK — an id in the business's list) and `producers.product_groups` (JSONB NULL, ordered `[{id, name}]`, ≤ 20, name ≤ 40). Owner routes 👤 in `routers/product_organize.py`: `GET`/`PUT /producers/me/product-groups` (PUT replaces the whole ordered list — add without id, rename, reorder, delete by omission; products of a removed group become ungrouped; 60/hour), `PUT /producers/me/product-order` (`product_ids` must be exactly the business's products, else 409 Hebrew; 120/hour), `PUT /producers/me/products/{id}/group` (`group_id` or null; unknown group or another business's product → 404; 120/hour). Read on `ProductOut.position/group_id` and `ProducerDetailOut.product_groups` (`[]` when NULL). Display order has one owner: `frontend/lib/product-display-order.js` (owner order, else photos first; grouped products laid out by group, ungrouped last). The public page shows group chips only when 2+ groups hold products. **MEH-3477:** `PUT /producers/me/product-groups/assign` `{moves: [{group_id|null, product_ids[]}]}` (≤ 21 moves, ≤ 100 products in all, each once, else 422) moves many products in one all-or-nothing transaction under the producer lock; an unknown group or a product outside the business (or a draft) → 404 and nothing changes; 120/hour. **MEH-3478:** `POST /producers/me/product-groups/suggest` (no body) asks Claude (`AI_MENU_MODEL`, `services/group_suggester.py`) to group the products that are in no live group, from their names, and answers `{groups: [{id|null, name, product_ids}]}` — `id` set when the name matches an existing group; new groups stop at the room left under 20; nothing is saved; no key or a failed call → 503 Hebrew; 10/hour per IP and **10/day per business** (MEH-3497). Both have admin twins under `/admin/producers/{producer_id}/…` with drafts in scope (suggest 30/hour).
@@ -509,6 +510,7 @@ events (
   registration_url text,             -- external signup link
   registration_method varchar(20) NOT NULL DEFAULT 'site_form',
                                      -- MEH-2763 «איך נרשמים?»: site_form|whatsapp|phone|external_url (CHECK)
+                                     -- MEH-4080: + none («בלי הרשמה», events only; revision c4e7a2f9b1d6)
   is_active bool,
   created_at
 )
@@ -922,7 +924,8 @@ product_order_items    (id uuid PK, order_id uuid FK→product_orders CASCADE,
                         price_unit unit|kg|100g|bottle|box|pack, qty int (1..99),
                         contains_alcohol bool,                        -- MEH-3218
                         variant_id uuid FK→product_variants SET NULL nullable,
-                        variant_name varchar(40) nullable)            -- MEH-3617: copied at order time
+                        variant_name varchar(40) nullable,            -- MEH-3617: copied at order time
+                        note varchar(140) nullable)                   -- MEH-4073: the buyer's note on this dish
 product_variants       (id uuid PK, product_id uuid FK→products CASCADE,
                         name varchar(40), price_agorot int nullable (NULL = the product's price; CHECK 0..),
                         in_stock bool default true, position int default 0,
@@ -1025,6 +1028,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > **MEH-3976 (27/11/2026):** the buyer view (`POST /product-orders/status` and its two siblings) gains `business_note`: for a `declined` or `cancelled` order, the note on the event that made that move when the actor was the business or an admin acting for it (the decline reason, the cancel note); null for a buyer or system close, a blank note and any other status. Read by `/order/[id]` under the headline.
 
 > **MEH-3620 (21/11/2026):** the buyer view (`POST /product-orders/status` and its two siblings) gains `review_url`: null unless the order is `handed` and the business is `approved`, then the same verified-review URL as `GET /producers/me/review-link` (one builder, `services/review_invite.py`). Read by `/order/[id]` for «כתבו ביקורת».
+
+> **MEH-4073 (01/12/2026) — a note on one dish:** new nullable column `product_order_items.note` VARCHAR(140) (migration `b6d1e4f8a2c7`, expand-only, no new table). `POST /product-orders` takes an optional `note` on each line (`OrderLineIn`, max 140 → 422, trimmed, blank → null); the buyer view and the business view return it on each line (`OrderLineOut.note`). A weekly repeat keeps each line's note in its `items` JSON. Deleting the buyer's account clears it (`release_buyer_orders`). The order emails and WhatsApp messages name no line, so they are unchanged. Test: `tests/test_meh4073_line_note.py`.
 
 > **MEH-3764 (23/11/2026):** every order line in the buyer view and the business view (`OrderLineOut`, `app/schemas/product_order_buy.py`) gains `product_id` and `variant_id` (UUID, nullable). They are the stored columns of `product_order_items`, so a product or variant deleted since reads null and the line keeps its copied name. No new column, no migration. Read by `/order/[id]` for «להזמין שוב», which puts the lines back in the cart on the business page (`frontend/lib/order-again.js`).
 
@@ -1938,7 +1943,14 @@ DELETE /events/{event_id}          auth    — owner or admin (stranger → 404)
 ```
 
 **MEH-2763 — «איך נרשמים?».** `EventCreate/Update.registration_method`
-(`site_form` default | `whatsapp` | `phone` | `external_url`). Prerequisites →
+(`site_form` default | `whatsapp` | `phone` | `external_url` | `none` — events only,
+MEH-4080: «בלי הרשמה», no prerequisite, no on-site sign-ups; experiences keep the
+first four). **MEH-4082:** `EventCreate.repeat_weekly_until` (date, create only) makes
+one event per week from `event_date` to it, inclusive, in one commit: 422
+`repeat_until_not_after_start` / `repeat_too_long` (> 26 weeks), 409 when the weeks
+would pass the 30 upcoming events (none created). Followers get one new-event alert.
+`POST /events` and the admin create answer `EventCreatedOut` (= `EventOut` +
+`repeat_count`). Prerequisites →
 422 `{code, message}`: whatsapp needs an Israeli **mobile** on the business
 (`registration_whatsapp_needs_mobile`), phone needs a phone
 (`registration_phone_needs_phone`), external_url needs `registration_url`
