@@ -52,19 +52,25 @@ const EASE = [0.25, 0.46, 0.45, 0.94];
 const NOT_OBSERVED = { current: null };
 
 /**
- * @param {object} props
- * @param {import("react").ReactNode} [props.children]
- * @param {keyof import("react").JSX.IntrinsicElements} [props.as]
- * @param {number} [props.delay] seconds
- * @param {number} [props.duration] seconds
- * @param {number} [props.y] px the block rises
- * @param {boolean} [props.immediate] reveal as soon as any of the block is on screen (hero text)
- * @param {boolean} [props.fade] false = slide only
- * @param {number} [props.amount] share of the block in view that triggers it
- * @param {number[]} [props.ease] cubic-bezier control points
- * @param {boolean} [props.shown] set by a parent that owns the trigger
- * @param {string} [props.className]
- * @param {import("react").CSSProperties} [props.style]
+ * Any other prop (id, role, aria-*, data-*, ref) goes to the element.
+ * @param {{
+ *   children?: import("react").ReactNode,
+ *   as?: keyof import("react").JSX.IntrinsicElements,
+ *   delay?: number,
+ *   duration?: number,
+ *   y?: number,
+ *   immediate?: boolean,
+ *   fade?: boolean,
+ *   amount?: number,
+ *   ease?: number[],
+ *   shown?: boolean,
+ *   className?: string,
+ *   style?: import("react").CSSProperties,
+ * } & import("react").HTMLAttributes<HTMLElement> & { ref?: unknown, [data: `data-${string}`]: unknown }} props
+ *   delay / duration in seconds; y = px the block rises; immediate = reveal
+ *   as soon as any of the block is on screen (hero text); fade false = slide
+ *   only; amount = share of the block in view that triggers it; ease =
+ *   cubic-bezier control points; shown = set by a parent that owns the trigger.
  */
 export default function FadeInSection({
   children,

@@ -141,11 +141,19 @@ inventory.
    with its open list and the counts (MEH-2233). Each visit still makes one
    quiet client refresh after the page paints, so the backend load per visit
    is unchanged; only the first paint stops waiting for it.
-   Since MEH-3987 the frontend builds with Next `cacheComponents`. A page is
-   cached only where a `"use cache"` function says so (`cacheLife`), not by
-   `revalidate` on a fetch: the sitemap and `/llms.txt` for an hour, the
-   nav supply in the locale layout for an hour (a minute while an answer is
-   unknown). In the route table of the first build, 79 static pages stayed
+   Since MEH-3987 the frontend builds with Next `cacheComponents`. A
+   prerendered page still takes its lifetime from the shortest `revalidate`
+   among its fetches (the home page, `/events`, `/experiences`, `/group-buys`
+   and the stories at 60 s in the route table of 01/12; `/about` at an hour).
+   A `"use cache"` function adds its own (`cacheLife`): the sitemap and
+   `/llms.txt` for an hour, and in the locale layout the nav supply and the
+   render time for an hour (the supply a minute while an answer is unknown).
+   The render time is the "now" every client component draws with on the
+   server (`RenderTimeProvider`, `frontend/lib/use-israel-today.js`): a
+   component that reads the clock while a page is prerendered is left out of
+   the server HTML. An unknown first segment or story slug gets a real 404
+   that is kept per path (60 s, an hour for a story); `dynamicParams = false`,
+   which refused them unrendered, is not supported in this mode. In the route table of the first build, 79 static pages stayed
    static, 33 pages that rendered on each request now send a prerendered
    shell and stream the rest, and 48 still render on each request.
    `/map` is prerendered per locale since MEH-3628 and regenerated hourly

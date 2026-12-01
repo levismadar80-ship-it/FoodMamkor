@@ -53,7 +53,7 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 |---|---|---|
 | Print a date | `format-date.js` | `formatDate`, `formatEventDate` |
 | "Today" in Israel time | `israel-date.js` | `israelToday` |
-| "Today" drawn in a component (hydration-safe, MEH-3861) | `use-israel-today.js` | `useIsraelToday` (default export) |
+| "Today" drawn in a component (hydration-safe, MEH-3861) | `use-israel-today.js` | `useIsraelToday` (default export), `useNow` ("now" in a component body, MEH-3987) |
 | Price, price range | `utils.js` | `formatPrice`, `formatPriceRange` |
 | Agorot ↔ shekels (API prices are agorot) | `money.js` | `formatAgorot`, `agorotToShekels`, `shekelsToAgorot` |
 | Phone: normalise · validate | `utils.js` · `validators.js` | `normalizePhone` · `validateIsraeliPhone` |
@@ -232,6 +232,12 @@ component under `app/[locale]/**/page` must be right on that second run:
 - **A library that destroys its instance in an effect cleanup and keeps the
   handle in state** (react-leaflet's `MapContainer`) is wrapped in
   `components/RemountWhenShown.jsx`. Never wrap a form in it.
+- **"Now" in a component body is `useNow()` or `useIsraelToday()`**
+  (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a client
+  component that reads the clock while a page is prerendered is left out of
+  the server HTML with everything in its Suspense boundary, and under
+  `loading.js` that is the whole page. `59-page-content-in-server-html.spec.ts`
+  reads the raw HTML for it.
 - **A component in the layout** (BottomNav, ChatWidget, Header) is not hidden
   with the page, and must not read the next page's scroll or DOM as its own.
 - `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` follows one card frame

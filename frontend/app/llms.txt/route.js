@@ -21,7 +21,8 @@ async function llmsText() {
   } catch {
     producers = null;
   }
-  cacheLife(producers ? "hours" : { stale: 60, revalidate: 60, expire: 3600 });
+  if (producers) cacheLife("hours");
+  else cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
   return buildLlmsTxt(producers);
 }
 

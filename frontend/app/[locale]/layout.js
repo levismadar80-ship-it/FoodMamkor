@@ -233,6 +233,14 @@ const CLARITY_PROJECT_ID = env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
 export default async function LocaleLayout({ children, params }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
+    // MEH-2878 under cacheComponents (MEH-3987): a first segment that is not
+    // a locale is a scanner's dotted path (/wp-login.php skips the
+    // middleware). `dynamicParams = false` used to refuse it unrendered; that
+    // export is not supported any more, so the 404 comes from here: a real
+    // 404 status, Next's plain page, kept for 60 s per path.
+    // DO NOT put `await connection()` before it to keep it out of the cache:
+    // the response then starts with the prerendered shell and the status
+    // becomes 200 (measured 01/12).
     notFound();
   }
   setRequestLocale(locale);
