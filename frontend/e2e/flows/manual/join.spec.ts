@@ -429,12 +429,28 @@ test.describe("manual › /join (MEH-995)", () => {
         const path = new URL(req.url()).pathname;
         bodyBytes.set(path, (bodyBytes.get(path) ?? 0) + responseBodySize);
       });
-      await page.setViewportSize({ width: 390, height: 844 });
+      // MEH-4081: since MEH-4024 moved the tools to /join/tools, the clip sits at
+      // y≈455 on a 390-wide phone, so at 390×844 it is in view on load and
+      // playing it is correct. That read only passed when it beat hydration
+      // (measured on staging, 01/12: 5/5 loads at 844 high requested the clip
+      // within ~1.1–3 s; 3/3 at 400 high requested nothing). A 400-high
+      // viewport keeps the clip below the fold, and the control below checks it.
+      await page.setViewportSize({ width: 390, height: 400 });
       await gotoTools(page);
       // Gate on a real readiness signal: the features section is hydrated (its
       // selected card exists) before the "nothing yet" read is trusted.
       await expect(scope(page).locator('[data-testid="join-group-card"][data-selected="true"]')).toHaveCount(1);
+      // Control: the premise of "none on load" is that the clip is out of view.
+      const clipTop = await scope(page).getByTestId("join-clip").evaluate((el) => el.getBoundingClientRect().top);
+      const viewportHeight = page.viewportSize()?.height ?? 0;
+      expect(clipTop, "the clip is already in view on load, so a request is correct").toBeGreaterThanOrEqual(viewportHeight);
       if (browserName === "chromium") {
+        // Proving a request did NOT happen: wait for one with a bound (testing.md,
+        // MEH-215). Any request in that window lands in videoUrls through the
+        // listener above, so the one read below covers it.
+        await page
+          .waitForRequest((req) => /\.mp4(?:$|\?)/.test(req.url()), { timeout: 2_000 })
+          .catch(() => null);
         expect(videoUrls, "a video was requested before any interaction").toEqual([]);
       } else {
         // MEH-3153: Playwright's WebKit opens a request for every preload="none"
