@@ -380,8 +380,8 @@ html[data-from-map] [data-map-replaces-back] [data-history-back-only] {
    A footer that is not drawn yet cannot move; it appears with the page.
    Without :has() (Safari < 15.4) the footer stays as before. */
 @supports selector(:has(*)) {
-  body:has([data-route-loader]) footer[data-site-footer],
-  body:has([data-route-loader]) [data-after-page] {
+  body:has([data-route-loader]:not([style*="display: none"], [style*="display: none"] *)) footer[data-site-footer],
+  body:has([data-route-loader]:not([style*="display: none"], [style*="display: none"] *)) [data-after-page] {
     display: none;
   }
 }
@@ -390,7 +390,11 @@ html[data-from-map] [data-map-replaces-back] [data-history-back-only] {
    row; the dashboard's own loaders carry data-route-loader. On a reload the
    browser restores the scroll (528px on a phone) before the overview arrives,
    so the row and the footer were in view under the loading line and the
-   overview pushed both out of it (CLS 0.299 on /producer/dashboard). */
+   overview pushed both out of it (CLS 0.299 on /producer/dashboard).
+   A loader inside a page kept alive and hidden (cacheComponents: React
+   Activity writes display: none !important on the hidden page's top nodes)
+   does not count: a page left while it was still loading must not hide the
+   footer of the page shown now. */
 
 /* MEH-2487: a page whose last band is full colour (marked data-meets-footer)
    runs straight into the footer, without the footer's 64px cream top margin.
