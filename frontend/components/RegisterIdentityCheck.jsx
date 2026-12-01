@@ -27,6 +27,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { AccessRequestResponseSchema, IdentityCheckResponseSchema } from "@/lib/api-responses";
 import { validateIsraeliPhone } from "@/lib/validators";
 
@@ -160,9 +161,9 @@ export default function RegisterIdentityCheck({ phone, signedIn = false, request
         </p>
       )}
       {canRequest && access.status === "failed" && (
-        <p className="mt-2 text-error" role="alert" data-testid="register-identity-check-request-failed">
+        <InlineMessage className="mt-2" data-testid="register-identity-check-request-failed">
           {t("producer.identity_check.request_failed")}
-        </p>
+        </InlineMessage>
       )}
       {canRequest && access.status !== "sent" && (
         <Button
