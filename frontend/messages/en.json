@@ -6706,11 +6706,13 @@
           "rows": {
             "confirmed": "When you confirm the order · WhatsApp",
             "day_before": "The day before · WhatsApp",
+            "ready": "When you mark the order ready · WhatsApp",
             "change_proposed": "When you propose a change · WhatsApp",
             "closed": "When the order is declined, cancelled or not answered in time · WhatsApp",
             "review_request": "The day after hand-over, to customers with an account · Email",
             "received": "When an order is sent, to customers with an account · Email",
-            "closed_email": "When the order is declined, cancelled or not answered in time, to customers with an account · Email"
+            "closed_email": "When the order is declined, cancelled or not answered in time, to customers with an account · Email",
+            "ready_email": "When the business marks the order ready, to customers with an account · Email"
           },
           "failed": "We couldn't load the messages. Please try again."
         },
