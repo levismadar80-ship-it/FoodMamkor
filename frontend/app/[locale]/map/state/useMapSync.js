@@ -6,6 +6,7 @@ import { showToast } from "@/lib/toast";
 import { GeoSearchSchema, GEO_SEARCH_ERROR_KEYS } from "@/lib/schemas";
 import { boundsToCenterRadius } from "@/lib/map-chips";
 import { PEEK } from "@/components/MapBottomSheet";
+import { trackEvent } from "@/lib/analytics";
 
 /**
  * Map ↔ list synchronization for /map. Owns Leaflet refs, marker /
@@ -156,6 +157,8 @@ export function useMapSync({
     // no longer a lat/lng fallback marker to be null FOR (MEH-1938 chunk 5a).
     setSelectedLocation(location);
     const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+    // MEH-4094: a pin opened on the map (consent-gated; the device only).
+    trackEvent("map_pin_opened", { device: isDesktop ? "desktop" : "phone" });
     if (!isDesktop) {
       // MEH-3119: a marker tap on a phone drops the sheet to PEEK; the picked
       // business shows as ONE card floating over the map (MapClient renders
