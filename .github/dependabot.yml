@@ -152,9 +152,10 @@ updates:
     # caught and replaced upstream before it reaches us (Renovate
     # minimumReleaseAge / Dependabot cooldown). Security updates are not
     # delayed — cooldown applies to version updates only.
+    # github-actions has no semver-*-days (Dependabot rejected the key,
+    # 01/12): default-days only.
     cooldown:
       default-days: 7
-      semver-major-days: 14
     # MEH-1518: mirror npm-minor-patch — one grouped PR for all minor+patch
     # action bumps. Majors stay individual (they need human review — see the
     # setup-node/checkout/github-script majors #1700/#1701/#1964).
