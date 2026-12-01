@@ -27,9 +27,7 @@ BUSINESS = Actor("business")
 
 
 def _ready(db, buyer):
-    order = due_order(
-        db, Shop(db), "confirmed", user_id=buyer.id if buyer else None
-    )
+    order = due_order(db, Shop(db), "confirmed", user_id=buyer.id if buyer else None)
     apply_transition(db, order, "ready", BUSINESS)
     db.commit()
     return order
@@ -62,9 +60,7 @@ def _send(db, monkeypatch, fulfilment):
     buyer = make_user(db, email=f"{fulfilment}-4113@example.com")
     order = due_order(db, shop, "ready", user_id=buyer.id, fulfilment=fulfilment)
     db.add(
-        ProductOrderItem(
-            order_id=order.id, name="חלה", qty=2, unit_price_agorot=2800
-        )
+        ProductOrderItem(order_id=order.id, name="חלה", qty=2, unit_price_agorot=2800)
     )
     db.commit()
     db.refresh(order)
