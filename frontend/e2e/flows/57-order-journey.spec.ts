@@ -25,7 +25,8 @@ import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
  *           route allows 5 sends an hour per IP, and the phone is where
  *           buyers order. Businesses that "any business" specs pick skip this
  *           one (flows/_stable-catalog.ts SPEC_ONLY_SLUGS).
- * History:  MEH-4084 (creation).
+ * History:  MEH-4084 (creation). MEH-4108: a reload keeps the cart, and
+ *           sending the order empties it (the saved cart, MEH-4069).
  */
 
 const API = process.env.E2E_API_URL || "";
