@@ -204,6 +204,20 @@ test.describe("unauthenticated visitor is redirected with a return target", () =
     await expect(page.getByTestId(DENIED)).toHaveCount(0);
   });
 
+  // MEH-4121 follow-up: the business guides link to exact dashboard places
+  // (lib/guide-dashboard-links.js). A guest following one must come back to
+  // THAT place after login, in her language, not to the dashboard home.
+  for (const [from, redirect] of [
+    ["/producer/dashboard/share", /\/login\?redirect=%2Fproducer%2Fdashboard%2Fshare$/],
+    ["/en/producer/dashboard/insights", /\/en\/login\?redirect=%2Fen%2Fproducer%2Fdashboard%2Finsights$/],
+    ["/producer/dashboard/edit#products", /\/login\?redirect=%2Fproducer%2Fdashboard%2Fedit%23products$/],
+  ] as const) {
+    test(`guest following a guide link to ${from} keeps that place as the return target`, async ({ page }) => {
+      await page.goto(from);
+      await expect(page).toHaveURL(redirect);
+    });
+  }
+
   test("logging in from that /login returns her to the dashboard", async ({ page }) => {
     // MEH-3159: the 429 path below waits out up to three limiter windows
     // (3 x 20s, login-retry.ts). The waits are the SERVER's window, not a

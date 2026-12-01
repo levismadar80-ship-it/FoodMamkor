@@ -53,6 +53,7 @@ export default async function ProductPricingGuidePage({ params }) {
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      slug="product-pricing"
     />
   );
 }

@@ -51,6 +51,7 @@ export default async function SeasonalCalendarGuidePage({ params }) {
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      slug="seasonal-calendar"
     />
   );
 }

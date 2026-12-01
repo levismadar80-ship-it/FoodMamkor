@@ -5172,7 +5172,9 @@
     "article": {
       "eyebrow": "A guide for business owners · {minutes} min read",
       "team_name": "The Mehamakor team",
-      "back": "Back to guides"
+      "back": "Back to guides",
+      "dashboard_link": "Open in your dashboard: {place}",
+      "related_heading": "More guides"
     },
     "business_story": {
       "title": "How to write a good story about your business",

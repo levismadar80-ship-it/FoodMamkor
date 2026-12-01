@@ -43,6 +43,7 @@ import {
 } from "@phosphor-icons/react";
 import { useOrdersTab } from "@/lib/use-orders-tab";
 import { useAuth } from "@/lib/auth-context";
+import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -223,8 +224,14 @@ export default function ProducerDashboardLayout({ children }) {
   // server-side (require_producer); this only keeps non-producers off the UI.
   useEffect(() => {
     if (!isUnauthenticated) return;
-    router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
-  }, [isUnauthenticated, pathname, router]);
+    // MEH-4121 follow-up: LoginClient pushes the target with a router that
+    // adds no locale, so an /en owner (a link from an English guide) needs the
+    // prefix in the value or she comes back to the Hebrew dashboard.
+    // The query and #anchor ride along too: a guide links to a card of the
+    // edit page (#products), and she should land on that card, not the hub.
+    const { search, hash } = window.location;
+    router.push(loginLinkFor(pathname + search + hash, locale === "en" ? "/en" : ""));
+  }, [isUnauthenticated, pathname, router, locale]);
   useEffect(() => {
     if (staffElsewhere) router.replace(ORDERS_TAB.href);
   }, [staffElsewhere, router]);
