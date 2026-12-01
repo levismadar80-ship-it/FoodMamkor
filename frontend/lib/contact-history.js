@@ -27,7 +27,7 @@ const DAY_MS = 86_400_000; // 24 h
  * @param {string} key
  * @returns {any[]}
  */
-function readList(key) {
+function readStoredList(key) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- read after mount by a card at the bottom of home; it reserves no space above the fold (MEH-4092)
     const raw = globalThis.localStorage.getItem(key);
@@ -42,7 +42,7 @@ function readList(key) {
  * @param {string} key
  * @param {any[]} list
  */
-function writeList(key, list) {
+function writeStoredList(key, list) {
   try {
     globalThis.localStorage.setItem(key, JSON.stringify(list));
   } catch {
@@ -59,14 +59,14 @@ function writeList(key, list) {
 export function recordContact(producerId, now = Date.now()) {
   if (producerId === null || producerId === undefined || producerId === "") return;
   const id = String(producerId);
-  const list = readList(HISTORY_KEY);
+  const list = readStoredList(HISTORY_KEY);
   // A repeat inside the window keeps the FIRST contact time and its place:
   // ReviewsSection re-sends the click when the form opens (MEH-2999), and
   // restamping would push a 5-day-old contact back to day 0 (MEH-4092 review).
   const known = list.find((entry) => entry && entry.id === id);
   if (known && typeof known.at === "number" && now - known.at <= NUDGE_MAX_DAYS * DAY_MS) return;
   const rest = list.filter((entry) => entry && entry.id !== id);
-  writeList(HISTORY_KEY, [{ id, at: now }, ...rest].slice(0, MAX_HISTORY));
+  writeStoredList(HISTORY_KEY, [{ id, at: now }, ...rest].slice(0, MAX_HISTORY));
 }
 
 /**
@@ -76,8 +76,8 @@ export function recordContact(producerId, now = Date.now()) {
  * @returns {string|null}
  */
 export function pickReviewNudge(now = Date.now()) {
-  const done = new Set(readList(DONE_KEY).map(String));
-  const hit = readList(HISTORY_KEY).find((entry) => {
+  const done = new Set(readStoredList(DONE_KEY).map(String));
+  const hit = readStoredList(HISTORY_KEY).find((entry) => {
     if (!entry || typeof entry.at !== "number" || done.has(String(entry.id))) return false;
     const age = now - entry.at;
     return age >= NUDGE_MIN_DAYS * DAY_MS && age <= NUDGE_MAX_DAYS * DAY_MS;
@@ -92,6 +92,6 @@ export function pickReviewNudge(now = Date.now()) {
 export function dismissReviewNudge(producerId) {
   if (producerId === null || producerId === undefined) return;
   const id = String(producerId);
-  const rest = readList(DONE_KEY).filter((done) => String(done) !== id);
-  writeList(DONE_KEY, [id, ...rest].slice(0, MAX_DONE));
+  const rest = readStoredList(DONE_KEY).filter((done) => String(done) !== id);
+  writeStoredList(DONE_KEY, [id, ...rest].slice(0, MAX_DONE));
 }
