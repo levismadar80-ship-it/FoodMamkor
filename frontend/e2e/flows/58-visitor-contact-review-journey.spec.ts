@@ -1,5 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
-import { pickProducer, openDetail, watchPageErrors, REQUIREMENTS } from "./_producer-fixture";
+import { pickProducer, openDetail, watchPageErrors, detailPath, REQUIREMENTS } from "./_producer-fixture";
 import { layoutSettled } from "./_layout-settled";
 
 /**
@@ -28,9 +28,13 @@ const NUDGE_AGE_DAYS = 3;
 // Proving the card does NOT come: give it longer than it needs to appear
 // (one /api/producers/{id} read after mount) and require that it never does.
 const ABSENT_BOUND_MS = 6_000;
+// Five page loads (each allowed 20 s) and two 6 s absence bounds do not fit
+// the 45 s default of playwright.config.ts on a loaded runner.
+const JOURNEY_TIMEOUT_MS = 120_000;
 
 test.describe("Visitor journey: contact → home asks for a review", () => {
   test("home asks about a business contacted 3 days ago, once", async ({ page }) => {
+    test.setTimeout(JOURNEY_TIMEOUT_MS);
     const pageErrors = watchPageErrors(page);
     const producer = await pickProducer(page.request, REQUIREMENTS.whatsappPrimary);
     await page.route("https://wa.me/**", (route) => route.abort());
@@ -42,7 +46,7 @@ test.describe("Visitor journey: contact → home asks for a review", () => {
     await expect(
       page.waitForSelector(NUDGE, { timeout: ABSENT_BOUND_MS }),
       "a visitor who contacted no one was asked for a review",
-    ).rejects.toThrow();
+    ).rejects.toThrow(/Timeout/);
 
     // 2. The business page, and a tap on its WhatsApp button.
     await openDetail(page, producer, pageErrors);
@@ -88,7 +92,8 @@ test.describe("Visitor journey: contact → home asks for a review", () => {
     await expect(card, "home did not ask about the business contacted 3 days ago").toBeVisible({
       timeout: 20_000,
     });
-    if (producer.name) await expect(card).toContainText(producer.name);
+    expect(producer.name, "the picked business has no name to look for").toBeTruthy();
+    await expect(card).toContainText(producer.name!);
 
     // 5. «כתבו ביקורת» points at that business's reviews, and the address
     //    opens them. Followed with goto, not a click: the Link routes
@@ -98,9 +103,16 @@ test.describe("Visitor journey: contact → home asks for a review", () => {
     //    The CTA closing the card on click is unit-tested
     //    (__tests__/HomeReviewNudge.test.jsx, "closed by the CTA").
     const href = await card.locator('[data-testid="home-review-nudge-write"]').getAttribute("href");
-    expect(href, "the CTA does not point at the business's reviews").toMatch(/#reviews$/);
+    // Decoded: a Hebrew slug reaches the attribute and the URL percent-encoded.
+    const ownReviews = `${detailPath(producer)}#reviews`;
+    expect(decodeURI(href || ""), "the CTA does not point at this business's reviews").toMatch(
+      new RegExp(`(^|/[a-z]{2})${ownReviews.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+    );
     await page.goto(href!);
     await expect(page.locator("#reviews")).toBeAttached({ timeout: 20_000 });
+    expect(decodeURI(new URL(page.url()).pathname), "the CTA opened another page").toMatch(
+      new RegExp(`${detailPath(producer).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+    );
 
     // 6. Back home the card is still there (nothing closed it yet); «לא
     //    עכשיו» closes it, and the next visit does not ask again.
@@ -119,6 +131,6 @@ test.describe("Visitor journey: contact → home asks for a review", () => {
     await expect(
       page.waitForSelector(NUDGE, { timeout: ABSENT_BOUND_MS }),
       "home asked again about a business whose card was closed",
-    ).rejects.toThrow();
+    ).rejects.toThrow(/Timeout/);
   });
 });
