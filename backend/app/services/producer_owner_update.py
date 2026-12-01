@@ -13,7 +13,8 @@ Related:  routers/producer_me.py (update_my_producer) ·
           routers/producer_me_locations.py (_fire_sensitive_edit) ·
           routers/producer_me_review.py (_test_cause).
 History:  MEH-3841 (moved out of routers/producer_me.py, MEH-3537; no
-          behaviour change).
+          behaviour change). MEH-4077 (a contact edit that makes the business
+          match another one sends the admin one identity email).
 """
 
 import logging
@@ -27,6 +28,11 @@ from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
+from app.services.business_identity import (  # MEH-4077
+    CONTACT_FIELDS,
+    alert_after_edit,
+    snapshot_before_edit,
+)
 from app.services.auth_notifications import (
     notify_admin_producer_review_ready,
     notify_admin_producer_sensitive_edit,
@@ -491,6 +497,13 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "delivery_min_order",
     }
     payload = data.model_dump(exclude_unset=True)
+    # MEH-4077: who this business matched before the save, so the admin
+    # email after it names only matches the new contact details created.
+    identity_before = snapshot_before_edit(
+        db,
+        producer.id,  # type: ignore[arg-type]
+        bool(CONTACT_FIELDS & payload.keys()),
+    )
     category_ids = payload.pop("category_ids", None)
     delivery_cities = payload.pop("delivery_area_cities", None)
     # MEH-1644: structured rows (city · min_order · delivery_day) from the
@@ -670,6 +683,13 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # locations CRUD pings "city" through the same gate).
     if organizer_city_changed:
         _fire_sensitive_edit(background_tasks, producer, ["city"], actor=user)
+    alert_after_edit(  # MEH-4077: Farmerim, 26/11, was a phone
+        db,
+        background_tasks,
+        producer.id,  # type: ignore[arg-type]
+        identity_before,
+        _test_cause(producer, user),
+    )
     # MEH-2852: the public profile changed — tell IndexNow (production only).
     indexnow.schedule_public_producer(background_tasks, producer)
 

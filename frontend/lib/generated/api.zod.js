@@ -2914,6 +2914,7 @@ export const AdminListBusinessEventsAdminProducersProducerIdEventsGetResponse = 
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseOwnerKindDefault = `producer`;
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegisteredCountDefault = 0;
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegistrationMethodDefault = `site_form`;
+export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRepeatCountDefault = 1;
 
 export const AdminCreateBusinessEventAdminProducersProducerIdEventsPostResponse = /*#__PURE__*/ zod.object({
   "category": /*#__PURE__*/ zod.string(),
@@ -2940,9 +2941,10 @@ export const AdminCreateBusinessEventAdminProducersProducerIdEventsPostResponse 
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegisteredCountDefault),
   "registration_method": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegistrationMethodDefault),
   "registration_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "repeat_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRepeatCountDefault),
   "spots_left": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "title": /*#__PURE__*/ zod.string()
-})
+}).check(/*#__PURE__*/ zod.describe('POST /events: the first (or only) event, plus how many were created —\nmore than one with repeat_weekly_until (MEH-4082).'))
 
 
 /**
@@ -4981,6 +4983,7 @@ export const ListEventsEventsGetResponse = /*#__PURE__*/ zod.array(ListEventsEve
 export const createEventEventsPostResponseOwnerKindDefault = `producer`;
 export const createEventEventsPostResponseRegisteredCountDefault = 0;
 export const createEventEventsPostResponseRegistrationMethodDefault = `site_form`;
+export const createEventEventsPostResponseRepeatCountDefault = 1;
 
 export const CreateEventEventsPostResponse = /*#__PURE__*/ zod.object({
   "category": /*#__PURE__*/ zod.string(),
@@ -5007,9 +5010,10 @@ export const CreateEventEventsPostResponse = /*#__PURE__*/ zod.object({
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), createEventEventsPostResponseRegisteredCountDefault),
   "registration_method": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), createEventEventsPostResponseRegistrationMethodDefault),
   "registration_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "repeat_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), createEventEventsPostResponseRepeatCountDefault),
   "spots_left": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "title": /*#__PURE__*/ zod.string()
-})
+}).check(/*#__PURE__*/ zod.describe('POST /events: the first (or only) event, plus how many were created —\nmore than one with repeat_weekly_until (MEH-4082).'))
 
 
 /**

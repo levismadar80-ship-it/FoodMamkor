@@ -1,7 +1,7 @@
 """meh4073_order_line_note
 
 Revision ID: b6d1e4f8a2c7
-Revises: 253d84bdd6cf
+Revises: c4e7a2f9b1d6
 Create Date: 2026-12-01 01:00:00.000000+00:00
 
 MEH-4073: the buyer writes a short note on one dish («בלי כוסברה»), and the
@@ -22,7 +22,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b6d1e4f8a2c7"
-down_revision: Union[str, None] = "253d84bdd6cf"
+down_revision: Union[str, None] = "c4e7a2f9b1d6"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
