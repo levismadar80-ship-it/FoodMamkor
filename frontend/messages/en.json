@@ -8940,7 +8940,7 @@
     },
     "guest_link": {
       "title": "Ordered without signing in?",
-      "verify_description": "We will send a code to the WhatsApp number on your account. Once it is verified, orders sent from that number without signing in will show up here too, and WhatsApp updates you asked businesses for will go to it. Reply «הסר» at any time to stop.",
+      "verify_description": "We will send a code to the WhatsApp number on your account. Once it is verified, orders sent from that number without signing in will show up here too, and WhatsApp updates you asked businesses for will go to it. Reply STOP at any time to stop them.",
       "add_phone_description": "Add the WhatsApp number you ordered from and we will send it a code. Once it is verified, those orders will show up here.",
       "phone_label": "WhatsApp number",
       "save": "Save number",
