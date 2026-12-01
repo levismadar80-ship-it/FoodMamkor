@@ -38,6 +38,10 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.28 (01/12): every PR since 1.5.27 declares Launch tier ג׳ (order
+  // page, buyer messages, guides, Back keeps the page, search) and the
+  // pending list is empty, so items: 0, like 1.5.26.
+  { version: "1.5.28", key: "v1_5_28", date: "2026-12-01", items: 0 },
   // 1.5.27 (01/12): three lines for businesses. i0 the per-dish note on an
   // order line (#5588, MEH-4073); i1 «בלי הרשמה» events (#5590, MEH-4080);
   // i2 weekly-repeat events (#5591, MEH-4082). The pending list was empty.
