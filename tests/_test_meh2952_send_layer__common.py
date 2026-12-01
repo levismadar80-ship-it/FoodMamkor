@@ -883,6 +883,15 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "aggregate admin digest; test rows are filtered out by the query (MEH-3147)",
     ),
     (
+        "services/identity_nightly_scan.py",
+        "run_nightly_scan",
+        "send_email_result",
+    ): (
+        1,
+        NONE,
+        "aggregate admin digest; test businesses are filtered out by find_pairs (MEH-4089)",
+    ),
+    (
         "services/billing_start_signal.py",
         "send_billing_start_signal",
         "send_email",

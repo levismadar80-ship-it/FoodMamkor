@@ -16,7 +16,8 @@ Related:  services/draft_twins.py (imports the keys from here) ·
           routers/producer_identity_check.py (signup warning) ·
           routers/auth_register_producer.py + routers/producer_me_review.py
           + routers/producers.py (POST /producers) +
-          services/producer_owner_update.py (contact edits) (admin email).
+          services/producer_owner_update.py (contact edits) (admin email) ·
+          services/identity_nightly_scan.py (every pair, once a night).
 History:  MEH-3865 (the key functions, in draft_twins). MEH-3884 (creation:
           keys moved here; the check covers owned businesses too, after
           Farmerim's staff member opened a second business on 26/11).
