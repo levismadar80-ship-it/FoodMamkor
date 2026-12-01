@@ -25,11 +25,27 @@ const MAX_INPUT = 1e9; // a typo like 1e308 would print «∞₪»
 export function parseCostInput(raw) {
   const s = String(raw ?? "").replace(/\s/g, "");
   if (s === "") return 0;
+  // Split on commas instead of one big regex: a nested-quantifier regex here
+  // is a backtracking risk (eslint security/detect-unsafe-regex).
+  const parts = s.split(",");
   let norm = s;
-  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) norm = s.replace(/,/g, "");
-  else if (/^\d*,\d+$/.test(s)) norm = s.replace(",", ".");
-  if (!/^\d*\.?\d+$|^\d+\.$/.test(norm)) return NaN;
+  if (parts.length > 1 && isThousands(parts)) norm = parts.join("");
+  else if (parts.length === 2 && !s.includes(".")) norm = parts.join(".");
+  else if (parts.length > 1) return NaN;
+  const dots = norm.split(".").length - 1;
+  if (dots > 1 || !/^[\d.]+$/.test(norm) || !/\d/.test(norm)) return NaN;
   return Number(norm);
+}
+
+const GROUP = 3;
+
+/** «1,234» / «12,345.6»: 1–3 digits, then groups of exactly three.
+ * @param {string[]} parts */
+function isThousands(parts) {
+  const [head, ...rest] = parts;
+  const last = rest[rest.length - 1].split(".")[0];
+  const groups = [...rest.slice(0, -1), last];
+  return /^\d+$/.test(head) && head.length <= GROUP && groups.every((g) => g.length === GROUP && /^\d+$/.test(g));
 }
 
 /** @param {unknown} v */
