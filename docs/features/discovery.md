@@ -20,6 +20,7 @@
 * סינון «הזמנה במהמקור» (`?site_orders=true`, ציר `site_orders` ב-`frontend/lib/filter-taxonomy.js`): בתי עסק שאפשר לשלוח להם הזמנה מהדף. `site_orders_condition` בשרת הוא התאום ב-SQL של `takes_orders` ב-`backend/app/services/product_order_menu.py`, וכל כרטיס ברשימה מקבל `takes_site_orders` מאותה תשובה. מאז 29/11 נדרש גם מוצר אחד לפחות שהתפריט מציג (`menu_product_clause`: לא טיוטה, «להזמנה», עם מחיר, ואלכוהול רק עם רישיון). הצ'יפ מופיע מבית עסק אחד (MEH-4000).
 * `frontend/lib/use-home-page.js` — הזנת עמוד הבית. כשסינון עיר מחזיר אפס תוצאות, ההצעות מהאזור נטענות לפני שהרשת מתעדכנת, ושתיהן מוצגות יחד (MEH-3821).
 * `frontend/app/[locale]/home/HomeProducersGrid.jsx` — רשת בתי העסק בעמוד הבית. השלד מוצג רק בטעינה הראשונה. בשינוי סינון התוצאות הקודמות נשארות מעומעמות עד שהחדשות מגיעות (MEH-3821).
+* `frontend/app/[locale]/home/HomeHolidayShelf.jsx` · `frontend/lib/holiday-shelf-rows.js` — מדף החג בעמוד הבית. קודם בתי העסק בקטגוריה של החג (`categorySlug` ב-`frontend/lib/holidays.js`: חנוכה ← `oil`), ואז השלמה מהחיפוש רק למי שכותב את ביטוי החג כמו שהוא (`?q=` מחפש כל מילה בנפרד, ולכן מאפייה עם «שמן» ו«זיתים» נמצאה תחת «שמן זית»). פחות מ-3 → אין מדף (MEH-3993, MEH-4051).
 * `backend/app/routers/search.py` · `backend/app/utils/hebrew_search.py` — ההצעות בחיפוש, וכללי ההתאמה בעברית לשני מסלולי החיפוש: תחיליות, סמיכות, ניקוד, ומקלדת בשפה הלא נכונה (`sca` → «דבש», השדה `corrected_query`; MEH-3415).
 
 **Flags.** אין.
@@ -33,6 +34,7 @@
 * `frontend/__tests__/nextDelivery.test.js` (כולל בדיקה מול אורקל סביב החלפת שעון) · `frontend/__tests__/NextDeliveryLine.test.jsx`
 * `tests/test_producers_sort.py` · `tests/test_producers_cities_filter.py` · `tests/test_producer_listing_stable_order.py`
 * `tests/test_meh4000_site_orders_filter.py` · `frontend/__tests__/SiteOrdersChip.test.js` — הסינון והכרטיס מסכימים על כל צורה של בית עסק, והצ'יפ מוסתר באפס (MEH-4000).
+* `frontend/__tests__/HomeHolidayShelf.test.jsx` — מדף החג: קטגוריה, השלמה בביטוי שלם, כלל ה-3 (MEH-4051).
 * `tests/test_search.py` · `tests/test_hebrew_search.py` · `tests/test_meh3415_search_layout.py` · `frontend/__tests__/HeroSearchLayoutCorrection.test.jsx` — התאמת החיפוש, כולל מקלדת הפוכה.
 
 **מזהי רישום שזה מכסה.** `discovery`, `delivery_areas`, `delivery_checker`, `waitlist`.

@@ -111,3 +111,18 @@ describe("holiday banner — frozen clock (MEH-2263)", () => {
     expect(h?.daysUntil).toBe(6);
   });
 });
+
+// MEH-4051: the category each holiday's homepage shelf lists. The slugs are
+// backend/app/services/category_slug.py NAME_TO_SLUG values; a typo here would
+// leave the shelf with only its free-text fill.
+describe("categorySlug per holiday (MEH-4051)", () => {
+  const SEEDED_SLUGS = ["meat", "dairy", "eggs", "bread", "oil", "veg", "fruit", "ferments", "prepared", "herbs", "care", "cosmetics", "candles", "drinks", "spices", "chocolate", "honey", "fish"];
+  it("maps each holiday to its category, and pesach to none", () => {
+    const got = Object.fromEntries(Object.entries(HOLIDAYS).map(([k, h]) => [k, h.categorySlug ?? null]));
+    expect(got).toEqual({ rosh_hashana: "honey", sukkot: "fruit", chanuka: "oil", tu_bishvat: "honey", pesach: null, shavuot: "dairy" });
+    for (const slug of Object.values(got).filter(Boolean)) expect(SEEDED_SLUGS).toContain(slug);
+  });
+  it("getActiveHoliday carries the slug through", () => {
+    expect(getActiveHoliday("chanuka").categorySlug).toBe("oil");
+  });
+});
