@@ -17,7 +17,9 @@ Related:  app/services/product_order_state.py (calls on_status on every move),
           app/startup.py (the two scheduler jobs)
 History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-3624 (the «איך היה?»
           email a day after the hand-over); MEH-4066 (the buyer's «נשלחה» and
-          «closed» emails, and what she ordered in «נשלחה» and «אושרה»)
+          «closed» emails, and what she ordered in «נשלחה» and «אושרה»);
+          MEH-4113 («מוכנה»: a WhatsApp to every buyer, an email to an
+          account)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends
@@ -137,10 +139,27 @@ CLOSED_EMAIL = {
         "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
     ),
 }
+# MEH-4113: the business marked the order ready. Shopify's «Ready for pickup»
+# notification is the model: one email, when to come, the order link.
+READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
+READY_BODY = {
+    "pickup": (
+        "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. "
+        "מחכים לכם ב{day}, {starts}–{ends}.{to_pay}\n"
+        "{items}פרטי ההזמנה: {link}"
+    ),
+    "delivery": (
+        "ההזמנה שלכם מ{business_name} מוכנה והמשלוח יגיע ב{day}, {starts}–{ends}."
+        "{to_pay}\n{items}פרטי ההזמנה: {link}"
+    ),
+}
+# Left out once the business marked the order paid (MEH-3962 lets it from
+# «אושרה» on): «לתשלום» would ask for money already taken.
+READY_TO_PAY = " לתשלום {total} ₪."
 CLOSED_NOTE_LINE = "מה כתבו: {note}"
 CLOSED_LINK_LINE = "פרטים: {link}"
 # The kinds that are an email to the buyer, whatever their row says.
-_BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email")
+_BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email", "ready_email")
 
 _BUSINESS_KINDS = ("new_order", "business_reminder", "buyer_cancelled")
 
@@ -187,6 +206,8 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
             and slot_start - now >= DAY_BEFORE_MIN_NOTICE
         ):
             _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
+    elif to_status == "ready":
+        _owe_ready(db, order, now)
     elif to_status == "handed" and order.user_id is not None:
         # MEH-3624: only a buyer with an account has an email; a guest sees
         # «כתבו ביקורת» on her order page instead (MEH-3620).
@@ -221,6 +242,15 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         ("whatsapp", "email"),
         active_deadline(now, REMIND_BUSINESS_AFTER_HOURS),
     )
+
+
+def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
+    """MEH-4113: every buyer by WhatsApp (template product_order_ready_v1,
+    approved 01/12); a buyer with an account also by email, with the items and
+    what to pay."""
+    _owe(db, order, "ready", ("whatsapp",), now)
+    if order.user_id is not None:
+        _owe(db, order, "ready_email", ("email",), now)
 
 
 def _owe_closed(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -403,6 +433,15 @@ def _buyer_template(
         )
     if kind == "closed":
         return wt.ProductOrderClosedV1(business_name=name, link=link)
+    if kind == "ready":
+        return wt.ProductOrderReadyV1(
+            business_name=name,
+            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            day=_day(order.slot_start),
+            starts=_hhmm(order.slot_start),
+            ends=_hhmm(order.slot_end),
+            link=link,
+        )
     # MEH-3624: an unknown kind must not fall through to «closed». A dispatcher
     # that did so would tell a buyer her order was closed (see ROLLBACK.md §2b).
     raise ValueError(f"no buyer WhatsApp for kind {kind!r}")
@@ -513,6 +552,29 @@ def _received_email(
     )
     subject = RECEIVED_SUBJECT.format(business_name=name)
     return _Message(_mail(address, subject, body, test, "order_received"))
+
+
+def _ready_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4113: «ההזמנה מוכנה», worded for pickup or delivery."""
+    address, link = _buyer_address(buyer), buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    body = READY_BODY[str(order.fulfilment)].format(
+        business_name=name,
+        day=_day(order.slot_start),
+        starts=_hhmm(order.slot_start),
+        ends=_hhmm(order.slot_end),
+        to_pay=""
+        if order.paid_at is not None
+        else READY_TO_PAY.format(total=shekels_text(_to_pay(order))),
+        items=items_block(order),
+        link=link,
+    )
+    subject = READY_SUBJECT.format(business_name=name)
+    return _Message(_mail(address, subject, body, test, "order_ready"))
 
 
 def _closed_variant(db: Session, order: ProductOrder) -> str:
@@ -641,6 +703,7 @@ def _compose(
             "review_request": _review_request,
             "received": _received_email,
             "closed_email": _closed_email,
+            "ready_email": _ready_email,
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
@@ -675,7 +738,12 @@ def _compose(
 # the «closed» message is the news now.
 _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
+    # MEH-4113: handed over (or closed) before it went out — not news.
+    "ready": ("ready",),
+    "ready_email": ("ready",),
 }
+# MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
+_SLOT_BOUND = ("ready", "ready_email")
 
 
 def _still_relevant(
@@ -693,7 +761,8 @@ def _still_relevant(
         # MEH-4008: an order closed before the email went out is not news.
         return str(order.status) in ("confirmed", "ready", "handed")
     if row.kind in _RELEVANT_WHILE:
-        return str(order.status) in _RELEVANT_WHILE[str(row.kind)]
+        in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
+        return in_state and (row.kind not in _SLOT_BOUND or bool(order.slot_end > now))
     if row.kind == "day_before":
         return str(order.status) in ("confirmed", "ready") and bool(
             order.slot_start > now

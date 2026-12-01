@@ -412,6 +412,22 @@ class ProductOrderClosedV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderReadyV1(WhatsAppTemplate):
+    """To the buyer: the business marked the order ready (MEH-4113).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_ready_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # approved, Sapir 01/12/2026
+    business_name: str
+    fulfilment: str
+    day: str
+    starts: str
+    ends: str
+    link: str
+
+
 class ProductOrderTomorrowV1(WhatsAppTemplate):
     """To the buyer, the day before.
 
