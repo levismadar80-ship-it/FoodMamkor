@@ -31,8 +31,7 @@ const round2 = (n) => Math.round(n * PERCENT) / PERCENT;
  *
  * @param {{ ingredients?: unknown, units?: unknown, packaging?: unknown,
  *           minutes?: unknown, hourlyRate?: unknown, markupPct?: unknown }} input
- * @returns {null | { costPerUnit: number, extraPerUnit: number,
- *                    price: number, marginPct: number }}
+ * @returns {null | { costPerUnit: number, extraPerUnit: number, price: number }}
  */
 export function computeUnitPrice(input) {
   const units = num(input.units);
@@ -44,9 +43,6 @@ export function computeUnitPrice(input) {
     costPerUnit: round2(costPerUnit),
     extraPerUnit: round2(price - costPerUnit),
     price: round2(price),
-    // Share of the price that is not cost (what Shopify's calculator calls
-    // the margin); 0 when the price is 0.
-    marginPct: price > 0 ? Math.round(((price - costPerUnit) / price) * PERCENT) : 0,
   };
 }
 

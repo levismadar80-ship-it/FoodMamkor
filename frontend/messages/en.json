@@ -5156,33 +5156,35 @@
   "guides": {
     "pricing_calculator": {
       "title": "Price calculator",
-      "intro": "Fill in your costs and the price updates as you type. The numbers already filled in are the jam jar from the example.",
+      "intro": "The numbers already filled in are the jam jar from the example. Type your own numbers instead and the price updates as you go.",
       "fields": {
         "ingredients": {
-          "label": "Ingredients for one batch",
-          "helper": "Everything that goes into one round of making, such as a tray or a pot."
+          "label": "Ingredients for what you make in one go",
+          "helper": "For example a tray of cookies, a pot of jam or a crate of vegetables."
+        },
+        "minutes": {
+          "label": "Minutes of work on that amount"
         },
         "units": {
-          "label": "Units from one batch"
+          "label": "How many units for sale it makes",
+          "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
         },
         "packaging": {
           "label": "Packaging and delivery per unit"
         },
-        "minutes": {
-          "label": "Minutes of work for one batch"
-        },
         "hourlyRate": {
           "label": "Hourly wage",
-          "helper": "What you would pay someone to do the work for you."
+          "helper": "What you would pay someone to do the work for you. Your own time costs money too."
         },
         "markupPct": {
           "label": "Percent for fixed costs and profit",
-          "helper": "Electricity, gas, licence and equipment, plus profit for the business."
+          "helper": "Electricity, gas, licence and equipment, plus profit for the business. 25% is only the example; change it."
         }
       },
       "result_label": "Suggested price per unit",
-      "breakdown": "Cost per unit {cost}, plus {extra} for fixed costs and profit ({margin}% of the price).",
-      "empty": "To see a price, fill in how many units come from one batch."
+      "breakdown": "Cost per unit {cost}. Another {extra} covers fixed costs and profit.",
+      "round_hint": "Feel free to round to a convenient price.",
+      "empty": "To see a price, fill in how many units for sale it makes."
     },
     "index": {
       "meta_title": "Guides for businesses",

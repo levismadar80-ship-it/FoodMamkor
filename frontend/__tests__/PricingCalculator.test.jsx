@@ -17,7 +17,6 @@ describe("computeUnitPrice", () => {
       costPerUnit: 28,
       extraPerUnit: 7,
       price: 35,
-      marginPct: 20,
     });
   });
 

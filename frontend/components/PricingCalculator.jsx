@@ -23,11 +23,13 @@ import { computeUnitPrice, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
 import { formatPrice } from "@/lib/utils";
 
 /** Field order on screen; `shekel` puts ₪ at the field's start. */
+// Batch first (ingredients, minutes, units), then per unit and rates — the
+// order an owner thinks in (MEH-4124 walkthrough, 1/12).
 const FIELDS = [
   { name: "ingredients", shekel: true, helper: true },
-  { name: "units", shekel: false, helper: false },
-  { name: "packaging", shekel: true, helper: false },
   { name: "minutes", shekel: false, helper: false },
+  { name: "units", shekel: false, helper: true },
+  { name: "packaging", shekel: true, helper: false },
   { name: "hourlyRate", shekel: true, helper: true },
   { name: "markupPct", shekel: false, helper: true },
 ];
@@ -40,15 +42,12 @@ function Result({ result, t }) {
   return (
     <>
       <p className="text-sm text-text/90">{t("result_label")}</p>
-      <p className="font-headline-md text-3xl font-bold text-primary" data-testid="pricing-result">
+      <p className="font-headline-md text-3xl font-bold leading-tight text-primary" data-testid="pricing-result">
         {formatPrice(result.price)}
       </p>
       <p className="mt-1 text-sm text-text/90">
-        {t("breakdown", {
-          cost: formatPrice(result.costPerUnit),
-          extra: formatPrice(result.extraPerUnit),
-          margin: result.marginPct,
-        })}
+        {t("breakdown", { cost: formatPrice(result.costPerUnit), extra: formatPrice(result.extraPerUnit) })}{" "}
+        {t("round_hint")}
       </p>
     </>
   );
@@ -74,6 +73,15 @@ export default function PricingCalculator({ copy }) {
         {t("title")}
       </Heading>
       <p className="mt-1 mb-4 text-base text-text/90">{t("intro")}</p>
+      {/* MEH-4124: the result sits above the fields and sticks under the site
+          header, so on a phone it stays in view while the keyboard is open.
+          REUSES: app/[locale]/producer/dashboard/DashboardLayoutClient.jsx:140 — sticky top-[var(--chrome-top)] */}
+      <div
+        className="sticky top-[var(--chrome-top,82px)] z-10 mb-4 border-b border-border bg-surface-card py-3"
+        aria-live="polite"
+      >
+        <Result result={result} t={t} />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <Input
@@ -89,9 +97,6 @@ export default function PricingCalculator({ copy }) {
             onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
           />
         ))}
-      </div>
-      <div className="mt-5 border-t border-border pt-4" aria-live="polite">
-        <Result result={result} t={t} />
       </div>
     </section>
   );
