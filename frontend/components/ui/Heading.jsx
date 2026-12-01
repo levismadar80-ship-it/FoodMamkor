@@ -42,7 +42,7 @@ const LEVEL_SIZE = {
 
 export default function Heading({
   level = 2,
-  size: sizeStep,
+  size: sizeStep = undefined,
   variant = "editorial",
   className = "",
   children,
