@@ -234,6 +234,8 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
     render(<ProducersClient {...PROPS} />);
     pick("other");
     const field = screen.getByTestId("order-date-field");
+    // At 390 the row scrolls sideways: her tap moves focus (and the view) to the field.
+    expect(document.activeElement).toBe(field);
     expect(field).toHaveAttribute("min", "2026-12-01");
     expect(field).toHaveAttribute("max", "2027-01-29");
     fireEvent.change(field, { target: { value: "2026-12-24" } });

@@ -13,7 +13,7 @@
  * History:  MEH-4074 (creation)
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
@@ -41,10 +41,18 @@ export default function OrderDateRow({ value, onChange }) {
   const today = useIsraelToday();
   const tomorrow = addDays(today, 1);
   const [otherOpen, setOtherOpen] = useState(false);
+  const [asked, setAsked] = useState(0);
+  const row = useRef(/** @type {HTMLDivElement | null} */ (null));
+  // After her tap on «תאריך אחר» the field takes focus, which also scrolls it
+  // into view: at 390 the row scrolls sideways and the field opened off screen.
+  useEffect(() => {
+    if (asked) row.current?.querySelector("input[type=date]")?.focus();
+  }, [asked]);
   // «תאריך אחר» stays open while its field is in use, even on today's date (review of MEH-4074).
   const choice = otherOpen ? "other" : value === today ? "today" : value === tomorrow ? "tomorrow" : value ? "other" : "";
   const pick = (/** @type {string} */ next) => {
     setOtherOpen(next === "other");
+    if (next === "other") setAsked((n) => n + 1);
     if (next === "today") onChange(today);
     else if (next === "tomorrow") onChange(tomorrow);
   };
@@ -53,7 +61,7 @@ export default function OrderDateRow({ value, onChange }) {
     onChange("");
   };
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2" data-testid="order-date-row">
+    <div ref={row} className="flex shrink-0 flex-wrap items-center gap-2" data-testid="order-date-row">
       <span className="text-sm font-medium text-text" aria-hidden="true">{t("title")}</span>
       <PillChoice
         hideLabel
