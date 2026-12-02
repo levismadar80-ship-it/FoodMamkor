@@ -1,6 +1,6 @@
 # Patch — new workflow `ios-safari-check.yml`: Safari on an iOS Simulator, weekly (MEH-4167)
 
-> **Status: pending.** Prepared 02/12/2026. Sapir chose it in thread «Fix
+> **Status: applied** 02/12/2026 (commit b31f8dc, sha256 matched). Prepared 02/12/2026. Sapir chose it in thread «Fix
 > top-of-page rendering glitch» (decision card, «קודם 3, אחר כך 1»). The file
 > to paste is [`ios-safari-check.yml`](./ios-safari-check.yml), byte for byte,
 > as `.github/workflows/ios-safari-check.yml` (the sandbox cannot write
