@@ -48,12 +48,27 @@ import { isolate } from "@/lib/bidi"; // MEH-3978
  * @param {string | null} date
  */
 function handoverLine(t, option, date) {
-  const when = date ? "_dated" : "";
   const values = { place: isolate(option.place), date: date || "" };
-  if (option.kind === "pickup") return t(option.place ? `wa_pickup${when}` : `wa_pickup_plain${when}`, values);
-  if (option.placeKind === "zone") return t(`wa_delivery_zone${when}`, values);
-  if (option.placeKind === "city") return t(`wa_delivery_city${when}`, values);
-  return t(`wa_delivery${when}`, values);
+  return t(date ? LINE_KEYS[lineKind(option)][1] : LINE_KEYS[lineKind(option)][0], values);
+}
+
+/** [undated, dated] message key per kind of option, spelled out so each key has a reader. */
+const LINE_KEYS = {
+  pickup: ["wa_pickup", "wa_pickup_dated"],
+  pickup_plain: ["wa_pickup_plain", "wa_pickup_plain_dated"],
+  zone: ["wa_delivery_zone", "wa_delivery_zone_dated"],
+  city: ["wa_delivery_city", "wa_delivery_city_dated"],
+  delivery: ["wa_delivery", "wa_delivery_dated"],
+};
+
+/**
+ * @param {HandoverOption} option
+ * @returns {keyof typeof LINE_KEYS}
+ */
+function lineKind(option) {
+  if (option.kind === "pickup") return option.place ? "pickup" : "pickup_plain";
+  if (option.placeKind === "zone" || option.placeKind === "city") return option.placeKind;
+  return "delivery";
 }
 
 /**
@@ -133,6 +148,7 @@ export function useHandoverChoice(producer, enabled = true) {
  */
 function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
   const t = useTranslations("handover_choice");
+  const tSheet = useTranslations("producer.detail.order_sheet");
   const titleId = useId();
   /** @param {HandoverOption | null} o */
   const go = (o) => {
@@ -144,7 +160,7 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
     <Dialog onClose={onClose} labelledBy={titleId} size="sm" testId="handover-dialog">
       <div className="flex items-start justify-between gap-3 mb-1">
         <Heading level={2} variant="sans" id={titleId} className="!text-lg">{t(titleKey(options))}</Heading>
-        <IconButton label={t("close")} onClick={onClose} className="text-fg-muted">
+        <IconButton label={tSheet("close")} onClick={onClose} className="text-fg-muted">
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
@@ -168,16 +184,17 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
 /** @param {{ option: HandoverOption, date: string | null, onPick: () => void }} props */
 function OptionRow({ option, date, onPick }) {
   const t = useTranslations("handover_choice");
+  const tSheet = useTranslations("producer.detail.order_sheet");
   const Icon = option.kind === "pickup" ? Package : Truck;
   const place = { place: option.place || "" };
   const name =
     option.kind === "pickup"
-      ? t(option.place ? "pickup" : "pickup_plain", place)
+      ? option.place ? t("pickup", place) : tSheet("pickup")
       : option.placeKind === "zone"
         ? t("delivery_zone", place)
         : option.placeKind === "city"
           ? t("delivery_city", place)
-          : t("delivery");
+          : tSheet("delivery");
   return (
     <Button
       variant="secondary"

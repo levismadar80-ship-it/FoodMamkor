@@ -9325,11 +9325,9 @@
     "title_pickup": "Where would you like to pick up?",
     "title_delivery": "Where should we deliver?",
     "sub": "WhatsApp will open with a ready message. You can change it before sending.",
-    "close": "Close",
     "pickup": "Pickup: {place}",
     "delivery_city": "Delivery to {place}",
     "delivery_zone": "Delivery: {place}",
-    "delivery": "Delivery",
     "skip": "Write a message without choosing",
     "wa_pickup_dated": "I'd like to order for pickup on {date}, {place}. What can I order?",
     "wa_pickup": "I'd like to order for pickup, {place}. What can I order?",
@@ -9339,7 +9337,6 @@
     "wa_delivery_zone": "I'd like to order a delivery ({place} area). What can I order?",
     "wa_delivery_dated": "I'd like to order a delivery on {date}. What can I order?",
     "wa_delivery": "I'd like to order a delivery. What can I order?",
-    "pickup_plain": "Pickup",
     "wa_pickup_plain_dated": "I'd like to order for pickup on {date}. What can I order?",
     "wa_pickup_plain": "I'd like to order for pickup. What can I order?"
   }

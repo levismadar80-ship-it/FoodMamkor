@@ -80,7 +80,7 @@ function sameDays(rows) {
 }
 
 /** @param {string | null | undefined} s */
-const cityKey = (s) => canonicalCity(s || "").toLowerCase();
+const handoverCityKey = (s) => canonicalCity(s || "").toLowerCase();
 
 /**
  * Zones → one option each. Areas outside every zone (a nationwide business
@@ -112,7 +112,7 @@ function deliveryOptions(producer, ctx) {
   const outsideZones = loose.length > 0 || zones.size === 0 || producer?.delivery_nationwide;
   if (!outsideZones) return out;
   // Same city match as DeliveryChecker (canonical name, aliases folded).
-  const mine = ctx.city ? loose.filter((a) => cityKey(a.city) === cityKey(ctx.city)) : [];
+  const mine = ctx.city ? loose.filter((a) => handoverCityKey(a.city) === handoverCityKey(ctx.city)) : [];
   if (mine.length > 0) {
     out.push({ kind: "delivery", key: `delivery:city:${ctx.city}`, place: mine[0].city, placeKind: "city", ...nextForRows(producer, mine, ctx) });
   } else if (sameDays(loose)) {
