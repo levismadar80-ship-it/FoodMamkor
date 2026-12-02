@@ -146,7 +146,22 @@ function renderBody(id, t) {
         </>
       );
     case "ip":
-      return t("sections.ip.body");
+      // MEH-4170: 7.1–7.6 (ownership, copying, scraping, upload licence,
+      // uploader warranty, infringement reports).
+      return (
+        <>
+          {["p1", "p2", "p3", "p4", "p5"].map((key) => (
+            <p key={key} className="mb-3">
+              {t(`sections.ip.${key}`)}
+            </p>
+          ))}
+          <p>
+            {t.rich("sections.ip.p6", {
+              email: () => <MailLink email={CONTACT_EMAIL} />,
+            })}
+          </p>
+        </>
+      );
     case "changes":
       return t("sections.changes.body");
     case "law":
