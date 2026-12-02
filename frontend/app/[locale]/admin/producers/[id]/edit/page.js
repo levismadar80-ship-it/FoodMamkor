@@ -37,6 +37,7 @@ import AdminOrdersOnBehalfPanel from "@/components/admin/AdminOrdersOnBehalfPane
 import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-3081
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
+import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
 
 export default function EditProducerPage() {
   const { user, loading } = useAuth();
@@ -121,6 +122,9 @@ export default function EditProducerPage() {
   // MEH-3818: the form's category list, read with the producer so the form
   // draws once, complete (ProducerForm reads the same cached key).
   const categories = useApi(user?.role === "admin" ? "/categories" : null);
+  // MEH-4141: the «הוסף למהמקור» extension's details for THIS draft — only its
+  // empty fields, plus its photos for the gallery; saved with «שמרו שינויים».
+  const draftImport = useDraftImport({ producer, ready: !loading && user?.role === "admin", categories: categories.data, t });
   if (loading || !user || fetching || categories.isLoading) {
     return (
       <SkeletonForm fields={6} label={t("common.loading")} className="max-w-4xl mx-auto px-4 py-12" />
@@ -161,6 +165,7 @@ export default function EditProducerPage() {
         )}
         <TestBusinessToggle producerId={String(id)} />
       </div>
+      {draftImport.notice}
       {/* MEH-2326: the catalogue the owner receives with the claim link. Only a
           draft; once she has claimed it the server answers 409, shown verbatim. */}
       {producer.status === "draft" && (
@@ -294,6 +299,8 @@ export default function EditProducerPage() {
         producerId={id}
         unsavedSections={unsavedSections}
         reportDirty={reportDirty}
+        prefill={draftImport.prefill}
+        galleryExtra={draftImport.galleryExtra}
       />
       {/* MEH-3475: delivery day + minimum per city, order window, payment —
           the owner's own editors, saved through the admin PUT. */}

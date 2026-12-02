@@ -403,12 +403,29 @@
   // photo_srcs stays in the extension: the CDN links carry access tokens, and
   // the photos themselves reach the admin page through admin-bridge.js under
   // photos_key.
-  function draftUrl(target, payload) {
+  // MEH-4141: a draft id (from a draft's edit page, remembered by
+  // background.js) sends the details to THAT draft's edit page instead of a
+  // new form. Anything that is not a UUID falls back to the new form.
+  const DRAFT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function draftUrl(target, payload, draftId) {
     const base = TARGETS[target] || TARGETS.production;
     const { photo_srcs, ...rest } = payload;
     // No /he: Hebrew has no locale prefix on the site, and /he/… redirects.
     // The redirect target is what admin-bridge.js must match (MEH-4087).
-    return `${base}/admin/producers/new#import=${encodePayload(rest)}`;
+    const path = typeof draftId === "string" && DRAFT_ID_RE.test(draftId) ? `producers/${draftId}/edit` : "producers/new";
+    return `${base}/admin/${path}#import=${encodePayload(rest)}`;
+  }
+
+  // MEH-4141: the drafts offered in the button's menu — the ones opened on
+  // the chosen site, a draft whose Instagram is the open profile first, then
+  // the most recently opened. At most `max`.
+  function draftChoices(drafts, origin, handle, max = 3) {
+    const h = String(handle || "").toLowerCase();
+    const same = (d) => h && String(d.instagram || "").replace(/^@/, "").toLowerCase() === h;
+    return (Array.isArray(drafts) ? drafts : [])
+      .filter((d) => d && d.origin === origin && DRAFT_ID_RE.test(String(d.id)))
+      .sort((a, b) => Number(same(b)) - Number(same(a)) || (b.at || 0) - (a.at || 0))
+      .slice(0, max);
   }
 
   root.MehamakorReader = {
@@ -425,5 +442,7 @@
     readPage,
     encodePayload,
     draftUrl,
+    draftChoices,
+    instagramHandle,
   };
 })(globalThis);

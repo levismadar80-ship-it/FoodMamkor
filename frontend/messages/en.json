@@ -2057,12 +2057,18 @@
           "photos_pick": "Photo {n}",
           "photos_add": "Add to gallery ({count})",
           "notes_hours": "Hours on Google",
+          "notes_header_update": "Added with the «Add to Mehamakor» extension from {source}",
           "photos_broken": "The photo could not be read. Try again from the profile, or upload it by hand."
         }
       },
       "edit": {
         "title": "Edit: {name}",
         "not_found": "Business not found",
+        "import": {
+          "banner": "Details from {source} were added only to empty fields, and the rest went into the internal note. Nothing is saved until you press «Save changes».",
+          "not_draft": "The extension adds details to drafts only. This page is no longer a draft, so nothing was added.",
+          "photos_hint": "Pick up to 3 photos of the business itself. They are added after the photos already in the gallery. A product photo goes on its product card above."
+        },
         "last_confirmed": "Last checked: {date}"
       },
       "form": {

@@ -333,10 +333,10 @@ function Field({ label, children, full = false }) {
  *   unsavedSections — MEH-3915: titles of the edit page's sections that have
  *   their own save and hold unsaved edits; while any does, the save waits.
  *   reportDirty — handed to the locations editor below, which is one of them.
- *   prefill — MEH-4049: create only. Values from the «הוסף למהמקור» extension
- *   (lib/extension-import.js); they seed the empty form and tick «טיוטה».
+ *   prefill — MEH-4049/4141: the «הוסף למהמקור» extension's values (create: and
+ *   tick «טיוטה»; a draft's edit: its empty fields only, lib/extension-import.js).
  *   galleryExtra — MEH-4049: drawn under the gallery picker with its uploader
- *   (the extension's photo picker on the new page).
+ *   (the extension's photo picker on the new page and a draft's edit page).
  */
 export default function ProducerForm({ initial = null, producerId = null, unsavedSections = [], reportDirty = undefined, prefill = null, galleryExtra = null }) {
   // MEH-3861: the first date a picker allows, the same in both renders.
