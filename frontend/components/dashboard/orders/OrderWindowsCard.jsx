@@ -164,6 +164,12 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
     }
   };
 
+  const addShared = rows.length < MAX_WINDOWS && (
+    <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setRows((old) => [...old, { ...NEW_ROW, fulfilment }])}>
+      {t("add")}
+    </Button>
+  );
+
   return (
     <details
       open={!collapsed}
@@ -185,6 +191,9 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
           ),
         )}
       </ul>
+      {/* MEH-4187: with points listed, the week's own «הוספת שעות» sits under the
+          week, so it does not read as adding hours to the last point. */}
+      {showPoints && <div>{addShared}</div>}
       {showPoints && (
         <section className="space-y-3 border-t border-border pt-3" data-testid="order-windows-points">
           <h3 className="font-semibold text-text">{t("points_title")}</h3>
@@ -227,11 +236,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
         </InlineMessage>
       )}
       <div className="flex flex-wrap gap-2">
-        {rows.length < MAX_WINDOWS && (
-          <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setRows((old) => [...old, { ...NEW_ROW, fulfilment }])}>
-            {t("add")}
-          </Button>
-        )}
+        {!showPoints && addShared}
         <Button size="sm" onClick={save} loading={state.busy} data-testid="order-windows-save">{tHours("save_cta")}</Button>
       </div>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
