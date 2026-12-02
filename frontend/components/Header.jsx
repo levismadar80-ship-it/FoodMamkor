@@ -395,7 +395,16 @@ export default function Header() {
         // = isHomepage && scrollY < 60). Past the hero the same bleed-through
         // happened on `/` — hero stats and the CTA button showed under the
         // iOS status bar beside the pill — so the cream band applies there too.
-        className={`sticky top-0 z-header pointer-events-none${transparent ? "" : " bg-background"}`}
+        // MEH-4161: `transform-gpu` puts the sticky band on its own compositing
+        // layer. On iPhone Safari, Back to /producers (the kept page shown again
+        // + scroll restored) left the band unpainted for 2–5 frames while the
+        // pill stayed drawn, so cards showed above and below it (screen
+        // recording 02/12; Chromium paints it every frame). Same class of
+        // WebKit sticky-repaint bug as WebKit 263004. No geometry change, no
+        // fixed-position descendant (a transform would re-anchor one), and a
+        // transform is not a backdrop root, so the home pill's blur still
+        // samples the page.
+        className={`sticky top-0 z-header pointer-events-none transform-gpu${transparent ? "" : " bg-background"}`}
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
