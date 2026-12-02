@@ -239,6 +239,7 @@
       "min_order",
       "order_cutoff_day",
       "order_cutoff_time",
+      "upcoming",
       "zone_name"
     ],
     "ProducerDetailOut.kashrut_certs": [
@@ -257,7 +258,8 @@
       "phone",
       "pickup_days",
       "pickup_note",
-      "precision"
+      "precision",
+      "upcoming"
     ],
     "ProducerDetailOut.product_groups": [
       "id",
@@ -330,6 +332,7 @@
       "min_order",
       "order_cutoff_day",
       "order_cutoff_time",
+      "upcoming",
       "zone_name"
     ],
     "ProducerListOut.kashrut_certs": [
@@ -348,7 +351,8 @@
       "phone",
       "pickup_days",
       "pickup_note",
-      "precision"
+      "precision",
+      "upcoming"
     ],
     "ProducerListOut.rescue_today": [
       "location_id",

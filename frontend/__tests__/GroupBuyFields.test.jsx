@@ -13,6 +13,8 @@ import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
       {children}

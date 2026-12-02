@@ -29,7 +29,8 @@ const DAY_LIST = new Intl.ListFormat("he", { type: "conjunction" });
 
 /**
  * @param {{ loc: { pickup_days?: string[] | null, order_cutoff_day?: string | null,
- *   order_cutoff_time?: string | null }, producer?: any,
+ *   order_cutoff_time?: string | null, upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null },
+ *   producer?: any,
  *   hours?: import("react").ReactNode, hoursText?: string }} props
  */
 export default function PickupSchedule({ loc, producer = null, hours = null, hoursText = "" }) {
@@ -65,6 +66,7 @@ export default function PickupSchedule({ loc, producer = null, hours = null, hou
           days={days}
           producer={producer}
           cutoff={cutoff}
+          upcoming={loc.upcoming}
           pickup
           className="mt-0.5"
           textClass="text-xs font-medium text-primary"

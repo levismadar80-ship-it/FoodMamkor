@@ -5,7 +5,7 @@
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, cleanup } from "@testing-library/react";
+import { render, screen, act, cleanup, fireEvent } from "@testing-library/react";
 
 const MESSAGES = {
   "group_buys.holiday_banner.eyebrow": "לקראת {name}",
@@ -43,8 +43,12 @@ vi.mock("@/components/BusinessCtaLink", () => ({ default: () => null }));
 vi.mock("@/components/ProducerCard", () => ({
   default: ({ producer }) => <article data-testid="card">{producer.name}</article>,
 }));
+// MEH-4088: data-prefetch shows what the Link was asked to do on sight; the
+// router spy shows what loads on intent.
+const routerPrefetch = vi.fn();
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ href, children, prefetch, ...rest }) => <a href={href} data-prefetch={String(prefetch)} {...rest}>{children}</a>,
+  useRouter: () => ({ prefetch: routerPrefetch, push: () => {}, replace: () => {} }),
 }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
@@ -122,6 +126,16 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(shelf().querySelectorAll("li")).toHaveLength(3);
     const all = screen.getByRole("link", { name: /לכל השמנים/ });
     expect(all.getAttribute("href")).toBe("/producers?category=19");
+  });
+
+  it("MEH-4088: the link to all results loads /producers on intent, not on sight", async () => {
+    routerPrefetch.mockClear();
+    await mount({ rows: many(3) });
+    const all = screen.getByRole("link", { name: /לכל השמנים/ });
+    expect(all.getAttribute("data-prefetch")).toBe("false");
+    expect(routerPrefetch).not.toHaveBeenCalled();
+    fireEvent.touchStart(all);
+    expect(routerPrefetch).toHaveBeenCalledWith("/producers?category=19");
   });
 
   it("asks for the holiday's category (by its id here) with a limit of 5; a full category needs no free text; shows at most 5", async () => {

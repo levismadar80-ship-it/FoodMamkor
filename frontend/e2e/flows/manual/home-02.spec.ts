@@ -610,13 +610,14 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const grid = scope(page).getByTestId("home-producers-grid");
     const gapAt = (l: Locator) => l.evaluate((el) => parseFloat(getComputedStyle(el as HTMLElement).columnGap));
+    // MEH-4163: the computed gap is read after the resize has re-laid the
+    // grid out (a poll), not on the next tick — a read right after
+    // setViewportSize returned the old 12px once on a loaded runner
+    // (staging run 46889447063, shard 2/4).
     await page.setViewportSize({ width: 390, height: 900 });
-    const mobileGap = await gapAt(grid);
+    await expect.poll(() => gapAt(grid), { message: "mobile gap is 12px (gap-3)" }).toBe(12);
     await page.setViewportSize({ width: 1440, height: 900 });
-    const desktopGap = await gapAt(grid);
-    expect(mobileGap, "mobile gap is 12px (gap-3)").toBe(12);
-    expect(desktopGap, "desktop gap is 24px (md:gap-6)").toBe(24);
-    expect(mobileGap).toBeLessThan(desktopGap);
+    await expect.poll(() => gapAt(grid), { message: "desktop gap is 24px (md:gap-6)" }).toBe(24);
   });
 
   // MT:1142:1 — every card in a row ends at the same height, including cards

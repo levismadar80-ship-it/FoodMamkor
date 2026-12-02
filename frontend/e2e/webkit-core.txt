@@ -24,3 +24,5 @@ e2e/flows/15-map-markers.spec.ts
 e2e/flows/16-producers-browse.spec.ts
 e2e/flows/manual/producer-detail.spec.ts
 e2e/flows/manual/dashboard-shell.spec.ts
+# MEH-4165: green in the 2/12 nightly WebKit run (its first night on staging).
+e2e/flows/58-back-keeps-the-list.spec.ts

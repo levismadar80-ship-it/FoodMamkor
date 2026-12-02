@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { rootClientMessages } from "@/lib/client-messages";
+import { clientMessagesFor } from "@/lib/client-messages";
 
 /**
  * MEH-2827 PR 1 — /about trust cards, founder quote, business line and the
@@ -79,7 +79,7 @@ const PARTS = {
 
 function renderAbout() {
   return render(
-    <NextIntlClientProvider locale="he" messages={rootClientMessages(he)}>
+    <NextIntlClientProvider locale="he" messages={clientMessagesFor("about", he)}>
       <AboutClient />
     </NextIntlClientProvider>,
   );
@@ -142,7 +142,7 @@ describe("/about trust group — a summary that links to /about/badges", () => {
 describe("/about/badges carries the full text /about used to show (MEH-3667)", () => {
   function renderBadges() {
     return render(
-      <NextIntlClientProvider locale="he" messages={rootClientMessages(he)}>
+      <NextIntlClientProvider locale="he" messages={clientMessagesFor("about/badges", he)}>
         <BadgesExplainer />
       </NextIntlClientProvider>,
     );
@@ -239,7 +239,7 @@ describe("closing heading in plural (row 2)", () => {
 describe("the community chip IS the TrustBadge tier-4 face", () => {
   it("same classes and label as the real TrustBadge (no tooltip wrapper, no aria-label)", () => {
     const { container } = render(
-      <NextIntlClientProvider locale="he" messages={rootClientMessages(he)}>
+      <NextIntlClientProvider locale="he" messages={clientMessagesFor("about", he)}>
         <TrustBadge tier={4} />
       </NextIntlClientProvider>,
     );

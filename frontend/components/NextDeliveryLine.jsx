@@ -58,6 +58,7 @@ export function useNextDateText() {
 /**
  * @param {{ days?: string[] | null, producer?: any, city?: string | null,
  *   cutoff?: { dayIndex: number, close: string } | null, pickup?: boolean,
+ *   upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null,
  *   className?: string, textClass?: string }} props
  */
 export default function NextDeliveryLine({
@@ -65,6 +66,8 @@ export default function NextDeliveryLine({
   producer = null,
   city = null,
   cutoff = null,
+  // MEH-4166: the server's dates for this row, when the payload has them.
+  upcoming = null,
   pickup = false,
   className = "",
   // Size and colour, replaced whole (two font sizes in one class list resolve
@@ -83,6 +86,7 @@ export default function NextDeliveryLine({
     orderWindow: producer?.order_window,
     cutoff,
     onVacation: isOnVacation(producer),
+    upcoming,
   });
   if (!next) return null;
   const date = dateText(next);
