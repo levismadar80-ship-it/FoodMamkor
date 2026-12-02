@@ -10,6 +10,7 @@
 
 import { normalizePhone, getWhatsAppHref } from "@/lib/utils";
 import { instagramUrl } from "@/lib/social-links";
+import { isMehamakorLink } from "@/lib/own-page-link";
 
 // MEH-2753: keys only. The labels that used to sit here had no reader; the
 // words a person sees are `contact_cta.<key>` in messages/{he,en}.json.
@@ -119,8 +120,12 @@ export function contactHref(method, producer, waMessage = "") {
     }
     case "phone":
       return telHref(producer.phone);
+    // MEH-4147: a website or order form that points back at Mehamakor is a
+    // loop (the button reopens the same page). MEH-3999 refuses a NEW one on
+    // save; a row stored before it (or by an admin) is dropped here, so no
+    // surface can render it.
     case "website":
-      return httpUrl(producer.website);
+      return isMehamakorLink(producer.website) ? null : httpUrl(producer.website);
     case "email": {
       const email = (producer.contact_email || "").trim();
       if (!email) return null;
@@ -134,7 +139,7 @@ export function contactHref(method, producer, waMessage = "") {
     case "facebook":
       return httpUrl(producer.facebook);
     case "external_order":
-      return httpUrl(producer.external_order_form);
+      return isMehamakorLink(producer.external_order_form) ? null : httpUrl(producer.external_order_form);
     case "whatsapp_group":
       return httpUrl(producer.whatsapp_group);
     default:

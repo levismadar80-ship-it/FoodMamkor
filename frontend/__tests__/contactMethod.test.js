@@ -224,3 +224,27 @@ describe("MEH-4147 order form on the business website", () => {
     expect(getCtaVariant("external_order").Icon).not.toBe(getCtaVariant("website").Icon);
   });
 });
+
+// MEH-4147: a website / order form pointing back at Mehamakor is a loop. MEH-3999
+// refuses a new one on save; a stored one (Ariel Power on prod, 02/12) is
+// dropped at the one href owner, so no surface can render it.
+import { contactHref } from "@/lib/contact-method";
+describe("MEH-4147 a link back to Mehamakor is never a contact channel", () => {
+  const own = {
+    phone: "0501234567",
+    primary_contact_method: "website",
+    website: "https://mehamakor.co.il/he/ariel-power",
+    external_order_form: "staging.mehamakor.online/he/x",
+  };
+  it("website and order form on a Mehamakor host → no href", () => {
+    expect(contactHref("website", own)).toBeNull();
+    expect(contactHref("external_order", own)).toBeNull();
+  });
+  it("a website-primary business whose website is its Mehamakor page falls back", () => {
+    expect(getPrimaryMethod(own)).toBe("whatsapp");
+  });
+  it("an outside site is kept", () => {
+    expect(contactHref("website", { website: "magbena.co.il" })).toBe("https://magbena.co.il");
+    expect(contactHref("external_order", { external_order_form: "https://mypips.app/x" })).toBe("https://mypips.app/x");
+  });
+});
