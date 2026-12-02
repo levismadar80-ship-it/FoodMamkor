@@ -6,7 +6,7 @@ https://instagram.com/{handle} itself, so a stored full URL becomes a
 doubled, dead link on the public contact card. instagram was the only
 ContactChannels field with no validator (MEH-1537 covered phone /
 whatsapp_group / contact_email); _normalize_instagram closes the gap on all
-four producer write schemas: forgiving in input (full URL, www, leading @,
+every producer write schema (MEH-4139 deleted the fourth, ProducerCreate): forgiving in input (full URL, www, leading @,
 trailing slash, query/# tails), canonical (bare handle) in storage.
 Empty/whitespace → None, per the MEH-1537 empty-contact convention.
 
@@ -25,7 +25,6 @@ from app.schemas.schemas import (
     OutreachLeadCreate,
     OutreachLeadUpdate,
     ProducerAdminCreate,
-    ProducerCreate,
     ProducerRegister,
     ProducerUpdate,
     _normalize_instagram,
@@ -97,20 +96,12 @@ def test_normalize_instagram(raw, expected):
             id="ProducerRegister",
         ),
         pytest.param(
-            lambda ig: ProducerCreate(
-                name="חוות הניסוי",
-                instagram=ig,
-                category_ids=[1],
-            ),
-            id="ProducerCreate",
-        ),
-        pytest.param(
             lambda ig: ProducerAdminCreate(name="חוות הניסוי", instagram=ig),
             id="ProducerAdminCreate",
         ),
     ],
 )
-def test_all_four_write_schemas_normalize(schema_kwargs_factory):
+def test_every_producer_write_schema_normalizes(schema_kwargs_factory):
     """Every schema that writes producers.instagram runs the normalizer —
     fixing only ProducerUpdate would leave the register/create/admin paths
     storing broken values (the MEH-1537 four-of-five-fields lesson)."""

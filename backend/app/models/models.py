@@ -131,7 +131,7 @@ class Producer(Base):
     # MEH-2100: `draft` is where every newly created producer starts, from
     # all THREE creation sites (routers/auth.py's upgrade and new-email
     # branches, plus producer_queries.create_producer_with_relations behind
-    # POST /producers). It leaves via POST /producers/me/submit-for-review
+    # POST /producers — deleted by MEH-4139). It leaves via POST /producers/me/submit-for-review
     # and no other path.
     #
     # MEH-2124: a sixth value, `pending_whatsapp`, was retained through the

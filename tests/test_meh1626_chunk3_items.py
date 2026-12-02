@@ -1,7 +1,8 @@
 """MEH-1626 chunk 3 — items 2 and 3, the two intentional behaviour changes.
 
-Item 2: ProducerCreate.name gains bleach (it had the >=3-letter floor but no
-sanitize, unlike its two siblings). Found in review of chunk 2; invisible to
+Item 2: ProducerCreate.name gained bleach (it had the >=3-letter floor but no
+sanitize, unlike its two siblings). Its tests went with the schema and
+POST /producers in MEH-4139. Found in review of chunk 2; invisible to
 the asymmetry scan, which tests presence of a validator rather than
 equivalence of rule.
 
@@ -17,58 +18,10 @@ from app.schemas.schemas import (
     OutreachLeadCreate,
     OutreachLeadUpdate,
     ProducerAdminCreate,
-    ProducerCreate,
     ProducerRegister,
     ProducerUpdate,
 )
 from pydantic import ValidationError
-
-
-def _producer_create(**over):
-    return ProducerCreate(**{"name": "מאפיית שקד", "category_ids": [1], **over})
-
-
-# ---------- Item 2: ProducerCreate.name ----------
-
-
-def test_producer_create_name_html_wrapping_short_name_is_422():
-    """THE pin the chunk-3 brief named.
-
-    Before this change "<b>אב</b>" was ACCEPTED: the floor ran on the raw
-    string, where the ASCII tag letters (b, b) counted toward the >=3-letter
-    requirement alongside the 2 Hebrew ones. Bleaching first leaves "אב" — 2
-    letters — so it now correctly 422s. Markup can no longer pad the floor.
-    """
-    with pytest.raises(ValidationError):
-        _producer_create(name="<b>אב</b>")
-
-
-def test_producer_create_name_is_bleached():
-    assert _producer_create(name="<b>מאפיית שקד</b>").name == "מאפיית שקד"
-
-
-def test_producer_create_name_matches_its_siblings_exactly():
-    """The point of item 2: three write paths for the same column must agree.
-    A future divergence on any one of them turns this red."""
-    raw = "<b>מאפיית שקד</b>"
-    assert (
-        _producer_create(name=raw).name
-        == ProducerAdminCreate(name=raw).name
-        == ProducerUpdate(name=raw).name
-        == "מאפיית שקד"
-    )
-
-
-def test_producer_create_name_keeps_meh229_length_semantics():
-    """MEH-229: over-length must be a clean 422, never a DB-level 500. The
-    domain type's validator never returns None (the floor raises), so the
-    outer Field(max_length=200) is safe here and still fires."""
-    with pytest.raises(ValidationError):
-        _producer_create(name="א" * 250)
-
-
-def test_producer_create_name_accepts_a_normal_hebrew_business_name():
-    assert _producer_create(name="חוות הזית").name == "חוות הזית"
 
 
 # ---------- Item 3: website ""->None ----------
@@ -80,14 +33,12 @@ def test_producer_create_name_accepts_a_normal_hebrew_business_name():
         lambda v: OutreachLeadCreate(name="ליד בדיקה", website=v),
         lambda v: OutreachLeadUpdate(website=v),
         lambda v: ProducerUpdate(website=v),
-        lambda v: ProducerCreate(name="מאפיית שקד", category_ids=[1], website=v),
         lambda v: ProducerAdminCreate(name="מאפיית שקד", website=v),
     ],
     ids=[
         "OutreachLeadCreate",
         "OutreachLeadUpdate",
         "ProducerUpdate",
-        "ProducerCreate",
         "ProducerAdminCreate",
     ],
 )

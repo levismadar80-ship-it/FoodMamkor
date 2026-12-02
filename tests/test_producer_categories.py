@@ -11,7 +11,8 @@ Three behaviours introduced by MEH-1297:
      producers returns 409 instead of silently orphaning those businesses.
 
 Surfaces exercised:
-  - POST /producers               (ProducerCreate — cap + order on create)
+  - POST /admin/producers         (ProducerAdminCreate — cap + order on create;
+                                   POST /producers was deleted in MEH-4139)
   - PUT  /admin/producers/{id}    (ProducerUpdate — order on update)
   - DELETE /admin/categories/{id} (delete-guard 409 / empty 200)
   - /auth/register/producer       (license any-match with 3 categories)
@@ -30,35 +31,39 @@ HONEY = "דבש"
 
 
 def _create_payload(category_ids: list[int]) -> dict:
-    """Minimal schema-valid ProducerCreate body (name ≥3 letters + categories)."""
-    return {"name": "חוות הבדיקה", "category_ids": category_ids}
+    """Minimal schema-valid admin create body: a draft, name ≥3 letters."""
+    return {
+        "name": "חוות הבדיקה",
+        "city": "תל אביב",
+        "as_draft": True,
+        "category_ids": category_ids,
+    }
+
+
+def _admin_create(client, db, category_ids: list[int]):
+    admin = make_user(db, role="admin", email=f"admin-{len(category_ids)}@example.com")
+    return client.post(
+        "/admin/producers",
+        json=_create_payload(category_ids),
+        headers=auth_header(admin),
+    )
 
 
 class TestCategoryCap:
-    """MEH-1297 — the Pydantic category cap on POST /producers (5 since MEH-2925)."""
+    """MEH-1297 — the Pydantic category cap on create (5 since MEH-2925)."""
 
     def test_six_categories_422(self, client, db):
         """MEH-2925: 6 → 422 with the Hebrew message."""
-        user = make_user(db)
         cats = [make_category(db, name=f"קטגוריה-{i}", emoji="🥬") for i in range(6)]
-        resp = client.post(
-            "/producers",
-            json=_create_payload([c.id for c in cats]),
-            headers=auth_header(user),
-        )
+        resp = _admin_create(client, db, [c.id for c in cats])
         assert resp.status_code == 422, resp.text
         assert CAP_MSG in resp.text
 
     def test_five_categories_201(self, client, db):
         """MEH-2925: 5 → 201 (the cap boundary is inclusive)."""
-        user = make_user(db)
         cats = [make_category(db, name=f"קטגוריה-{i}", emoji="🥬") for i in range(5)]
-        resp = client.post(
-            "/producers",
-            json=_create_payload([c.id for c in cats]),
-            headers=auth_header(user),
-        )
-        assert resp.status_code == 201, resp.text
+        resp = _admin_create(client, db, [c.id for c in cats])
+        assert resp.status_code in (200, 201), resp.text
         assert len(resp.json()["categories"]) == 5
 
 
@@ -72,12 +77,8 @@ class TestCategoryOrder:
         c = make_category(db, name="גימל", emoji="🇨")
         # Send B, A, C — deliberately NOT ascending id order.
         order = [b.id, a.id, c.id]
-        resp = client.post(
-            "/producers",
-            json=_create_payload(order),
-            headers=auth_header(make_user(db)),
-        )
-        assert resp.status_code == 201, resp.text
+        resp = _admin_create(client, db, order)
+        assert resp.status_code in (200, 201), resp.text
         returned = [cat["id"] for cat in resp.json()["categories"]]
         assert returned == order, "categories[0] must be the first selected (primary)"
 
@@ -86,11 +87,7 @@ class TestCategoryOrder:
         a = make_category(db, name="אלף", emoji="🅰️")
         b = make_category(db, name="בית", emoji="🅱️")
         order = [b.id, a.id]
-        resp = client.post(
-            "/producers",
-            json=_create_payload(order),
-            headers=auth_header(make_user(db)),
-        )
+        resp = _admin_create(client, db, order)
         pid = resp.json()["id"]
         rows = (
             db.query(ProducerCategory)

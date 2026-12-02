@@ -238,6 +238,8 @@ Additional notes:
   no user association. Fixed in `feature/fix-producers-post-auth`
   (PR #33): now requires `get_current_user`. The public producer
   signup flow at `POST /auth/register/producer` was always correct.
+  MEH-4139 (02/12/2026) deleted the route: it still made an ownerless
+  draft for any signed-in caller and nothing called it. → 405.
 - **`ProducerFollower` notification preferences (historical):** each
   follower row stored `notify_new_products` + `notify_back_in_stock`
   booleans. Personal data — admin override was intentionally **not**
