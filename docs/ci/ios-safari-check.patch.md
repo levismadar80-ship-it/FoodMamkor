@@ -1,0 +1,73 @@
+# Patch — new workflow `ios-safari-check.yml`: Safari on an iOS Simulator, weekly (MEH-4167)
+
+> **Status: pending.** Prepared 02/12/2026. Sapir chose it in thread «Fix
+> top-of-page rendering glitch» (decision card, «קודם 3, אחר כך 1»). The file
+> to paste is [`ios-safari-check.yml`](./ios-safari-check.yml), byte for byte,
+> as `.github/workflows/ios-safari-check.yml` (the sandbox cannot write
+> `.github/workflows/**`). The register row moves to `applied` in the PR that
+> carries the workflow.
+
+## 1 · Why
+
+MEH-4161: on an iPhone, Back from a business page to `/producers` left the
+header band unpainted for 2–5 frames. Measured 02/12: Chromium and Playwright's
+Linux WebKit both paint it on every frame (3 rounds on prod, video), so no
+existing test can see this class of bug. The only free engine that is the
+iPhone's own is Safari in Apple's iOS Simulator, which needs macOS.
+
+## 2 · What it adds
+
+- **When:** Monday 03:40 UTC, and by hand (`workflow_dispatch`, input
+  `base_url`, default production).
+- **Where:** `macos-15`, GitHub-hosted. Free: the repo is public, and standard
+  runners on a public repo are not billed. Skipped in private CI mode
+  (MEH-3453), where the only runner is Sapir's PC.
+- **What:** boots an iPhone simulator (newest iOS runtime, a plain iPhone),
+  enables safaridriver, runs `scripts/ios-sim/back_check.py`: 3 × `/producers`
+  and 1 × `/`, list → third visible card → Back, screen recorded with
+  `simctl io recordVideo`. `scripts/ios-sim/flash_detect.py` then looks for a
+  strip of the screen that changes and returns within 150 ms, in the 2.5 s
+  after each Back.
+- **Result:** exit 1 (red) on a flash, 2 when the run proved nothing (a step
+  failed, under 10 s of video), 0 clean. The video, `findings.json` and, on an
+  early stop, a screenshot are uploaded as the `ios-safari-check` artifact
+  (14 days).
+
+## 3 · What it does not do
+
+- **No swipe.** Back is `history.back()`, the path Next's kept page takes.
+  Safari's swipe snapshot (the white frame at 9.12 s in the recording) is not
+  exercised.
+- **Public URLs only.** The address bar is in the video, so a Vercel bypass
+  secret in a URL would be published in the artifact. Staging and previews are
+  out until there is a way in without a URL secret.
+- **Not a gate.** It is not in any aggregator; a red run is read by the thread
+  that owns MEH-4059 and becomes a card.
+
+## 4 · Evidence for the detector
+
+On Sapir's iPhone recording of 02/12 (35 s, 60 fps) it finds exactly the three
+flashes found by hand — 9.12 s (white + band, 67 ms), 13.30 s (band, 83 ms),
+16.15 s (band, 33 ms) — and not the two iOS swipe animations. On a Playwright
+WebKit recording of the same path on prod it finds 0.
+`tests/test_meh4167_flash_detect.py` holds both, on strip means cut from that
+recording (`tests/fixtures/meh4167_iphone_back_strips.json`), plus synthetic
+edges; shown red when the detector is broken (return check disabled: 4 red;
+length limit removed: 1 red).
+
+## 5 · Not verified until the first run
+
+- safaridriver driving the simulator with `safari:useSimulator` and
+  `safari:deviceUDID`. Apple's forum says simulators need no Remote Automation
+  switch since iOS 14; not tried here (no macOS in the sandbox).
+- The runner image's simulator runtimes and the picker's choice.
+
+The first `workflow_dispatch` run after the paste is the check: its video is
+read before the card closes.
+
+## 6 · How to apply
+
+Web editor (Claude in Chrome), on the PR's branch: Add file →
+`.github/workflows/ios-safari-check.yml`, paste [`ios-safari-check.yml`](./ios-safari-check.yml),
+commit. sha256 of the committed file must equal the prepared one. Then move
+the register row to `applied`.
