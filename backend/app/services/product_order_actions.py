@@ -34,7 +34,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
 )
-from app.services import product_daily_stock
+from app.services import order_places, product_daily_stock
 from app.services.product_order_clock import answer_deadline
 from app.services.product_order_menu import offered_slots
 from app.services.product_order_state import (
@@ -301,6 +301,9 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
                 if s.start == slot_start
                 and s.fulfilment == order.fulfilment
                 and (s.alcohol_ok or not has_alcohol)
+                # MEH-4180: a new hour at the order's own point or zone, so
+                # the buyer is not sent to a place that has no such hour.
+                and order_places.same_place(s, order)
             ),
             None,
         )

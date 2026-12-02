@@ -447,6 +447,7 @@ files = [
     "app/services/product_order_phone.py",
     "app/services/product_order_privacy.py",
     "app/services/product_order_slots.py",
+    "app/services/order_places.py",
     "app/services/product_order_state.py",
     "app/services/product_order_sweeper.py",
     "app/services/product_order_views.py",
