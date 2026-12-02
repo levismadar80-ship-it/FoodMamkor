@@ -329,16 +329,17 @@ function Field({ label, children, full = false }) {
  * @param {{ initial?: any, producerId?: any, unsavedSections?: string[],
  *   reportDirty?: (key: string, dirty: boolean) => void,
  *   prefill?: Record<string, any> | null,
- *   galleryExtra?: ((upload: (files: File[]) => Promise<void>, busy: boolean) => any) | null }} props
+ *   galleryExtra?: ((upload: (files: File[]) => Promise<void>, busy: boolean) => any) | null,
+ *   onPrefillApplied?: (() => void) | null }} props
  *   unsavedSections — MEH-3915: titles of the edit page's sections that have
  *   their own save and hold unsaved edits; while any does, the save waits.
  *   reportDirty — handed to the locations editor below, which is one of them.
- *   prefill — MEH-4049: create only. Values from the «הוסף למהמקור» extension
- *   (lib/extension-import.js); they seed the empty form and tick «טיוטה».
+ *   prefill — MEH-4049/4141: the «הוסף למהמקור» extension's values (create: and
+ *   tick «טיוטה»; a draft's edit: its empty fields only, lib/extension-import.js).
  *   galleryExtra — MEH-4049: drawn under the gallery picker with its uploader
- *   (the extension's photo picker on the new page).
+ *   (the extension's photo picker on the new page and a draft's edit page).
  */
-export default function ProducerForm({ initial = null, producerId = null, unsavedSections = [], reportDirty = undefined, prefill = null, galleryExtra = null }) {
+export default function ProducerForm({ initial = null, producerId = null, unsavedSections = [], reportDirty = undefined, prefill = null, galleryExtra = null, onPrefillApplied = null }) {
   // MEH-3861: the first date a picker allows, the same in both renders.
   const today = useIsraelToday();
   // MEH-3333: the page-open values of the fields another editor can change
@@ -489,7 +490,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   }, [initial]);
 
   // MEH-4049: the extension's values, on the create form only, once.
-  useExtensionPrefill(prefill, producerId, setForm, setAsDraft);
+  useExtensionPrefill(prefill, producerId, setForm, setAsDraft, onPrefillApplied);
 
   const update = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 

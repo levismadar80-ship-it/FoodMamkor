@@ -12,13 +12,18 @@ Does NOT: send anything — the senders are email.py, whatsapp.py, push.py and
 Related:  config.py `get_settings` (the same production test, MEH-2890/3388);
           docs/DEPLOYMENT.md (RAILWAY_ENVIRONMENT=production on prod).
 History:  MEH-3402 (creation — staging business built from real data, owner's
-          real email, no is_test, could receive staging mail).
+          real email, no is_test, could receive staging mail); MEH-4146
+          (a scheduled job sends nothing outside production — the daily
+          admin digests reached Sapir from staging every morning).
 """
 
 from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from app.config import settings
@@ -50,6 +55,39 @@ def is_production() -> bool:
     if railway and railway != "production":
         return False
     return settings.env.strip().lower() == "production" or railway == "production"
+
+
+# MEH-4146: set while a scheduled job runs (job_heartbeat.heartbeat). Outside
+# production nothing sent from inside it goes anywhere — not to a staff
+# address, not redirected to ADMIN_EMAIL. Staff addresses pass the redirect
+# above on purpose (a QA tester needs the mail her own click caused); a cron
+# digest is caused by nobody, so on staging it is only noise in the admin's
+# inbox. Industry shape: staging mail goes to a sink, and only mail a tester
+# caused is let out to an allowlist.
+_IN_SCHEDULED_JOB: ContextVar[str | None] = ContextVar(
+    "outbound_guard_scheduled_job", default=None
+)
+
+
+@contextmanager
+def scheduled_job(slug: str) -> Iterator[None]:
+    """Mark the code inside as a scheduled job's work (see _IN_SCHEDULED_JOB)."""
+    token = _IN_SCHEDULED_JOB.set(slug)
+    try:
+        yield
+    finally:
+        _IN_SCHEDULED_JOB.reset(token)
+
+
+def scheduled_send_blocked() -> str | None:
+    """The job slug when a send must be dropped: inside a scheduled job and
+    outside production. None = not blocked by this rule.
+    # DO NOT exempt staff addresses here — that is the leak MEH-4146 closed.
+    """
+    slug = _IN_SCHEDULED_JOB.get()
+    if slug is None or is_production():
+        return None
+    return slug
 
 
 # A single plain address only: a list ("a@x,b@y"), a display name or any
@@ -143,6 +181,8 @@ def phone_allowed(to: str) -> bool:
     OTP_TEST_NUMBERS harness numbers."""
     if is_production():
         return True
+    if scheduled_send_blocked():  # MEH-4146: no WhatsApp from a staging cron
+        return False
     configured = [settings.admin_whatsapp_to, *settings.otp_test_numbers.split(",")]
     allowed = {_digits(p) for p in configured if _digits(p)}
     return _digits(to) in allowed

@@ -26,6 +26,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.database import get_db
 from app.models.models import Producer, Product, User
@@ -45,9 +46,10 @@ router = APIRouter(prefix="/admin", tags=["product-orders"])
 
 # MEH-3216: the order form shows the seller's number, so "on" needs one. The
 # owner types it on her dashboard; the admin route does not take it.
-NEEDS_BUSINESS_ID_DETAIL = (
+NEEDS_BUSINESS_ID_DETAIL = api_error_detail(  # MEH-1943
+    "orders_on_behalf_needs_business_id",
     "לבית העסק עוד אין מספר עוסק שמור, ולכן אי אפשר להדליק הזמנות. "
-    "בעלת העסק מוסיפה אותו בלוח הבקרה, בלשונית «הזמנות»."
+    "בעלת העסק מוסיפה אותו בלוח הבקרה, בלשונית «הזמנות».",
 )
 
 

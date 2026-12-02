@@ -6,7 +6,7 @@
  * user out with nothing in the server logs — the 28.10 admin logouts.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
 
 vi.mock("next-intl", () => ({
@@ -105,7 +105,9 @@ function FlagProbe() {
   return <p data-testid="flag">{String(authUnreachable)}</p>;
 }
 
-async function flagAfter(error) {
+// MEH-4142: the flag div can render "false" before the boot effect sets the
+// flag, so wait for the expected value instead of reading the first render.
+async function expectFlagAfter(error, expected) {
   localStorage.setItem("token", "jwt");
   apiGet.mockRejectedValueOnce(error);
   render(
@@ -113,20 +115,20 @@ async function flagAfter(error) {
       <FlagProbe />
     </AuthProvider>,
   );
-  return (await screen.findByTestId("flag")).textContent;
+  await waitFor(() => expect(screen.getByTestId("flag").textContent).toBe(expected));
 }
 
 describe("AuthProvider — authUnreachable (MEH-3172)", () => {
   it("Network Error with a stored token → unreachable", async () => {
-    expect(await flagAfter(axiosError(null))).toBe("true");
+    await expectFlagAfter(axiosError(null), "true");
   });
 
   it("502 → unreachable", async () => {
-    expect(await flagAfter(axiosError(502))).toBe("true");
+    await expectFlagAfter(axiosError(502), "true");
   });
 
   it("401 → not unreachable (a real sign-out)", async () => {
-    expect(await flagAfter(axiosError(401))).toBe("false");
+    await expectFlagAfter(axiosError(401), "false");
   });
 
   it("no stored token → not unreachable", async () => {
@@ -153,6 +155,8 @@ function RetryProbe() {
   );
 }
 
+// MEH-4142: the state div is in the DOM before the boot effect settles
+// (React 19 under CI load), so wait for the value, not for the element.
 async function bootUnreachable() {
   localStorage.setItem("token", "jwt");
   apiGet.mockRejectedValueOnce(axiosError(502));
@@ -161,7 +165,7 @@ async function bootUnreachable() {
       <RetryProbe />
     </AuthProvider>,
   );
-  expect((await screen.findByTestId("state")).textContent).toBe("null|true");
+  await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("null|true"));
 }
 
 describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () => {
@@ -173,7 +177,7 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
     // While the retry is in flight the layouts must see loading, not "signed out".
     expect(screen.getByTestId("loading")).toBeTruthy();
     await act(async () => resolve({ data: { id: "u1", name: "ספיר" } }));
-    expect((await screen.findByTestId("state")).textContent).toBe("ספיר|false");
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("ספיר|false"));
     expect(apiGet).toHaveBeenCalledTimes(2);
   });
 
@@ -181,7 +185,7 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
     await bootUnreachable();
     apiGet.mockRejectedValueOnce(axiosError(401));
     fireEvent.click(screen.getByText("retry"));
-    expect((await screen.findByTestId("state")).textContent).toBe("null|false");
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("null|false"));
     expect(localStorage.getItem("token")).toBeNull();
   });
 
