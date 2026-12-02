@@ -11,7 +11,10 @@
  * Related:  lib/order-window-status.js `getSingleOrderCutoff` (MEH-1646: a cutoff is
  *           stated only when exactly one order day is open), lib/israel-date.js.
  * History:  MEH-3485 (creation); MEH-3512 (a row's own cutoff — a pickup
- *           point's «מזמינים עד» — wins over the business order window).
+ *           point's «מזמינים עד» — wins over the business order window);
+ *           MEH-4166 (the server's `upcoming` dates win: they skip festivals,
+ *           closed dates and vacation — backend/app/services/next_handover.py;
+ *           the computation below is the fallback for a payload without them).
  *
  * The rule, as posted to Sapir 20/11:
  *   - one clear order cutoff (e.g. orders until Monday 12:00) → the first
@@ -88,15 +91,52 @@ export function sharedCutoff(rows) {
 }
 
 /**
+ * @typedef {{ date: string, open_until: string }} UpcomingDate
+ */
+
+/**
+ * MEH-4166: the first of the server's dates still open at `now`. The page is
+ * cached, so the server sends a few and the browser drops the ones whose
+ * cutoff has passed.
+ * @param {UpcomingDate[]} upcoming
+ * @param {Date} now
+ * @returns {{ date: string, dayIndex: number } | null}
+ */
+function firstOpen(upcoming, now) {
+  const hit = upcoming.find((u) => Date.parse(u.open_until) > now.getTime());
+  if (!hit) return null;
+  const [y, m, d] = hit.date.split("-").map(Number);
+  // guard-ok: UTC weekday of a fixed calendar date, not a clock read
+  return { date: hit.date, dayIndex: new Date(Date.UTC(y, m - 1, d)).getUTCDay() };
+}
+
+/**
+ * MEH-4166: the server's dates for a group of rows (a zone, a day group), when
+ * the group's date follows its first row: same cutoff as that row's own.
+ * Otherwise undefined, and the group's date is computed here.
+ * @param {Array<{ upcoming?: UpcomingDate[] | null, order_cutoff_day?: string | null, order_cutoff_time?: string | null }>} rows
+ * @returns {UpcomingDate[] | undefined}
+ */
+export function upcomingOfRows(rows) {
+  const first = rows?.[0];
+  if (!first?.upcoming) return undefined;
+  // The group uses the cutoff all rows share, else the business window; the
+  // server used the first row's own, else the business window.
+  return cutoffOfRow(first) === null || sharedCutoff(rows) !== null ? first.upcoming : undefined;
+}
+
+/**
  * @param {{ days?: string[] | null, orderWindow?: object | null,
  *   cutoff?: { dayIndex: number, close: string } | null,
- *   onVacation?: boolean, now?: Date }} args — `cutoff` (MEH-3512), when
+ *   onVacation?: boolean, now?: Date, upcoming?: UpcomingDate[] | null }} args —
+ *   `upcoming` (MEH-4166), when given, decides alone. `cutoff` (MEH-3512), when
  *   given, replaces the one derived from `orderWindow`. — `days` are bare Hebrew day
  *   names (lib/delivery-days.js); anything else is ignored.
  * @returns {{ date: string, dayIndex: number } | null} `date` is the Israel
  *   calendar day `YYYY-MM-DD`; `dayIndex` Sunday=0 … Saturday=6.
  */
-export function nextDeliveryDate({ days, orderWindow = null, cutoff = null, onVacation = false, now = new Date() }) {
+export function nextDeliveryDate({ days, orderWindow = null, cutoff = null, onVacation = false, now = new Date(), upcoming = null }) {
+  if (Array.isArray(upcoming)) return firstOpen(upcoming, now);
   if (onVacation) return null;
   const wanted = new Set((days || []).map((d) => DELIVERY_DAYS.indexOf(d)).filter((i) => i >= 0));
   if (wanted.size === 0) return null;
