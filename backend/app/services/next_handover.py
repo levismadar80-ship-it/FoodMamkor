@@ -39,21 +39,13 @@ from typing import Any
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.hebrew_calendar import festival_days
 from app.services.product_order_slots import ClosedDays, israel_weekday
+from app.services.producer_listing import _ORDER_DAY_KEYS  # Sunday-first, one home
 from app.utils.clock import ISRAEL_TZ
 
 # Enough for a weekly day to appear three times past a two-week vacation.
 HORIZON_DAYS = 35
 UPCOMING_COUNT = 3
 logger = logging.getLogger(__name__)
-_ORDER_DAY_KEYS = (
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-)
 
 
 @dataclass(frozen=True)
@@ -79,7 +71,7 @@ def row_cutoff(day: str | None, close: str | None) -> Cutoff | None:
     return Cutoff(DELIVERY_DAYS.index(day), parsed) if parsed else None
 
 
-def _ranges(entry: Any) -> list[tuple[time, time]]:
+def _cutoff_ranges(entry: Any) -> list[tuple[time, time]]:
     items = entry if isinstance(entry, list) else [entry] if entry else []
     found = []
     for item in items:
@@ -98,7 +90,7 @@ def window_cutoff(order_window: dict[str, Any] | None) -> Cutoff | None:
         return None
     found = None
     for index, key in enumerate(_ORDER_DAY_KEYS):
-        ranges = _ranges(order_window.get(key))
+        ranges = _cutoff_ranges(order_window.get(key))
         if not ranges:
             continue
         if found:
@@ -116,7 +108,7 @@ def _open_until(day: date, cutoff: Cutoff | None) -> datetime:
     return local.replace(tzinfo=ISRAEL_TZ).astimezone(UTC)
 
 
-def upcoming(
+def upcoming_dates(
     days: list[str] | None,
     cutoff: Cutoff | None,
     closed: ClosedDays,
@@ -174,7 +166,7 @@ def _attach(result: Any, producer: Any, now: datetime) -> None:
     for loc in result.locations:
         if loc.kind == "pickup":
             own = row_cutoff(loc.order_cutoff_day, loc.order_cutoff_time)
-            loc.upcoming = upcoming(loc.pickup_days, own or business, closed, now)
+            loc.upcoming = upcoming_dates(loc.pickup_days, own or business, closed, now)
     for area in result.delivery_areas:
         own = row_cutoff(area.order_cutoff_day, area.order_cutoff_time)
-        area.upcoming = upcoming(area.delivery_days, own or business, closed, now)
+        area.upcoming = upcoming_dates(area.delivery_days, own or business, closed, now)

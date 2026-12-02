@@ -14,7 +14,7 @@ import pytest
 from app.services.next_handover import (
     Cutoff,
     row_cutoff,
-    upcoming,
+    upcoming_dates,
     window_cutoff,
 )
 from app.services.product_order_slots import ClosedDays
@@ -38,7 +38,7 @@ def _closed(spec: dict | None) -> ClosedDays:
 def _run(case: dict) -> list[dict[str, str]]:
     own = row_cutoff(*case["cutoff"]) if case.get("cutoff") else None
     now = datetime.fromisoformat(case["now"].replace("Z", "+00:00"))
-    return upcoming(
+    return upcoming_dates(
         case["days"],
         own or window_cutoff(case.get("window")),
         _closed(case.get("closed")),
@@ -63,13 +63,13 @@ def test_every_date_is_still_open_and_in_order(case: dict) -> None:
 
 def test_three_dates_when_the_calendar_is_clear() -> None:
     now = datetime.fromisoformat("2026-11-24T07:00:00+00:00")
-    found = upcoming(["שלישי"], None, ClosedDays(), now)
+    found = upcoming_dates(["שלישי"], None, ClosedDays(), now)
     assert [f["date"] for f in found] == ["2026-12-01", "2026-12-08", "2026-12-15"]
 
 
 def test_open_until_is_the_cutoff_in_utc() -> None:
     now = datetime.fromisoformat("2026-11-23T09:00:00+00:00")
-    found = upcoming(
+    found = upcoming_dates(
         ["חמישי"], Cutoff(1, row_cutoff("שני", "12:00").close), ClosedDays(), now
     )  # type: ignore[union-attr]
     # Monday 23/11 12:00 in Israel (UTC+2) is 10:00 UTC.
@@ -78,7 +78,7 @@ def test_open_until_is_the_cutoff_in_utc() -> None:
 
 def test_no_cutoff_is_open_until_the_start_of_the_day() -> None:
     now = datetime.fromisoformat("2026-11-24T07:00:00+00:00")
-    found = upcoming(["רביעי"], None, ClosedDays(), now)
+    found = upcoming_dates(["רביעי"], None, ClosedDays(), now)
     # Wednesday 25/11 00:00 in Israel is 22:00 UTC the evening before.
     assert found[0] == {"date": "2026-11-25", "open_until": "2026-11-24T22:00:00Z"}
 
@@ -138,7 +138,7 @@ def test_attach_upcoming_fails_open(monkeypatch) -> None:
     def boom(*_args: object) -> None:
         raise RuntimeError("broken row")
 
-    monkeypatch.setattr(next_handover, "upcoming", boom)
+    monkeypatch.setattr(next_handover, "upcoming_dates", boom)
     loc = SimpleNamespace(
         kind="pickup",
         pickup_days=["שני"],
