@@ -89,7 +89,7 @@
 |---|---|---|---|
 | `auto-reply-watchdog` | :351 | כל 5 דקות | **כן** |
 | `onboarding-followups-daily` | :264 | `0 10 * * *` UTC | לא |
-| `admin-pending-reminder-daily` | :329 | `0 5 * * *` UTC | לא |
+| `admin-pending-reminder-daily` | :329 | `0 8 * * *` Asia/Jerusalem (MEH-4148; `0 5 * * *` UTC until 02/12) | לא |
 | `analytics-rollup-daily` | :382 | `30 1 * * *` UTC | לא |
 | `retention-purge-daily` | :413 | `30 2 * * *` UTC | לא |
 | `rescue-codes-digest` | :438 | כל 5 דקות | לא |

@@ -160,6 +160,9 @@ def _claim(db: Session, now: datetime) -> EmailOutbox | None:
     return (
         db.query(EmailOutbox)
         .filter(EmailOutbox.outcome == "pending", EmailOutbox.send_after <= now)
+        # MEH-4148: lines held for the admin's morning digest are sent by
+        # admin_digest.send_morning_digest, never one by one.
+        .filter(EmailOutbox.kind != "admin_digest")
         .order_by(EmailOutbox.send_after)
         .with_for_update(skip_locked=True)
         .first()

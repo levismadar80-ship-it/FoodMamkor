@@ -390,42 +390,34 @@ class TestAdminPing:
         assert notify.call_count == 2
         assert notify.call_args.args[3] is True
 
-    def test_notify_message_carries_no_suggester_email(self, monkeypatch):
-        """PII: the suggester's address has no job to do in an admin ping."""
+    def test_notify_line_carries_no_suggester_email(self, monkeypatch):
+        """PII: the suggester's address has no job to do in an admin ping.
+        MEH-4148: a line in the morning digest, not an email of its own."""
         import app.services.auth_notifications as svc
-        from app.config import settings
 
-        email_mock = MagicMock()
+        defer, email_mock = MagicMock(), MagicMock()
+        monkeypatch.setattr(svc.admin_digest, "defer", defer)
         monkeypatch.setattr(svc, "send_email", email_mock)
-        monkeypatch.setattr(settings, "admin_whatsapp_to", "+972500000001")
-        monkeypatch.setattr(settings, "admin_email", "admin@example.com")
 
-        svc.notify_admin_new_business_suggestion("מעדניית הזיתים", "חיפה", "דנה", False)
+        svc.notify_admin_new_business_suggestion(
+            "מעדניית הזיתים", "חיפה", "dana@example.com", False
+        )
 
-        # MEH-3589: admin notices are email only.
-        email_mock.assert_called_once()
-        message = email_mock.call_args.args[2]
-        assert "מעדניית הזיתים" in message
-        assert "חיפה" in message
-        assert "/admin/outreach?source=community" in message
-        assert "@" not in message
+        email_mock.assert_not_called()
+        defer.assert_called_once_with("approve", "המלצת קהילה: מעדניית הזיתים")
 
     def test_notify_flattens_newlines_in_a_crafted_name(self, monkeypatch):
         import app.services.auth_notifications as svc
-        from app.config import settings
 
-        email_mock = MagicMock()
-        monkeypatch.setattr(svc, "send_email", email_mock)
-        monkeypatch.setattr(settings, "admin_whatsapp_to", "+972500000001")
-        monkeypatch.setattr(settings, "admin_email", "admin@example.com")
+        defer = MagicMock()
+        monkeypatch.setattr(svc.admin_digest, "defer", defer)
 
         svc.notify_admin_new_business_suggestion(
             "עסק\nלטיפול: https://evil.example", "חיפה", None, False
         )
-        message = email_mock.call_args.args[2]
-        assert "עסק לטיפול: https://evil.example" in message
-        # Exactly the four lines the helper writes — no injected fifth.
-        assert len(message.split("\n")) == 4
+        assert defer.call_args.args[1] == (
+            "המלצת קהילה: עסק לטיפול: https://evil.example"
+        )
 
 
 class TestLoggedInPrefill:

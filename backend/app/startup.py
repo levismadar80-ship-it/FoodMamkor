@@ -13,6 +13,7 @@ from app.config import settings
 from app.sentry import capture_background_exception
 from app.services.job_heartbeat import (
     ADMIN_PENDING_REMINDER_CRON,
+    ADMIN_PENDING_REMINDER_TZ,
     IDENTITY_SCAN_CRON,
     ANALYTICS_ROLLUP_CRON,
     BILLING_START_SIGNAL_CRON,
@@ -397,13 +398,19 @@ def _run_identity_scan_job() -> None:
 
 
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
+# MEH-4148: the slug stays (Sentry monitor history); the job is now the
+# admin's morning digest, which includes the MEH-3147 overdue list.
 @heartbeat(
-    "admin-pending-reminder-daily", cron_monitor_config(ADMIN_PENDING_REMINDER_CRON)
+    "admin-pending-reminder-daily",
+    cron_monitor_config(
+        ADMIN_PENDING_REMINDER_CRON, timezone=ADMIN_PENDING_REMINDER_TZ
+    ),
 )
 def _run_admin_pending_reminder_job() -> None:
-    """MEH-3147: morning email to the admin listing businesses waiting for
-    approval 2+ business days. Fresh session per run; any exception is
-    swallowed so the scheduler thread never dies."""
+    """MEH-4148: the admin's morning digest at 08:00 Israel — everything
+    deferred since the last one, plus businesses waiting 2+ business days.
+    Fresh session per run; any exception is swallowed so the scheduler thread
+    never dies."""
     from app.database import SessionLocal
     from app.services.admin_pending_reminder import send_admin_pending_reminder
 
@@ -951,12 +958,14 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         id="meh_539_onboarding_followups_daily",
         replace_existing=True,
     )
-    # MEH-3147: admin pending-approval reminder. 05:00 UTC = 07:00/08:00
-    # Israel, before the admin's day starts. coalesce + a 3h grace: a pause
-    # over the fire time sends it late rather than skipping the day.
+    # MEH-4148: the admin's morning digest (was the MEH-3147 reminder), 08:00
+    # Israel. coalesce + a 3h grace: a pause over the fire time sends it late
+    # rather than skipping the day.
     followup_scheduler.add_job(
         _run_admin_pending_reminder_job,
-        CronTrigger.from_crontab(ADMIN_PENDING_REMINDER_CRON, timezone="UTC"),
+        CronTrigger.from_crontab(
+            ADMIN_PENDING_REMINDER_CRON, timezone=ADMIN_PENDING_REMINDER_TZ
+        ),
         id="meh_3147_admin_pending_reminder_daily",
         replace_existing=True,
         max_instances=1,
