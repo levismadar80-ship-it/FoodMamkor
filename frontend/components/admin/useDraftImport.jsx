@@ -17,7 +17,7 @@
  *           shared with the new page); components/admin/ExtensionPhotoPicker.jsx.
  * History:  MEH-4141 (creation). MEH-3611 (the logo of a live business).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ExtensionPhotoPicker from "@/components/admin/ExtensionPhotoPicker";
 import { announceDraft, toDraftFill } from "@/lib/extension-import";
@@ -38,12 +38,16 @@ export default function useDraftImport({ producer, ready, categories, t, formKey
   const instagram = producer?.instagram;
   // MEH-3611: a live business with no logo can still take the profile picture.
   const logoOnly = !!producer && !isDraft && !producer.logo_url;
+  // Once the picture arrived for a business with no logo, keep saying so after
+  // the save sets logo_url (otherwise the notice turns into «nothing was added»).
+  const logoOnlyAtImport = useRef(false);
   useEffect(() => {
     if (!ready || !(isDraft || logoOnly) || !id) return;
     return announceDraft(window, { id: String(id), name, instagram, live: logoOnly });
   }, [ready, isDraft, logoOnly, id, name, instagram]);
 
   const { imported, photos, logo } = useExtensionImport(ready && !!producer, isDraft || logoOnly);
+  if (logoOnly && imported && logo) logoOnlyAtImport.current = true;
   // The form reports when it took the values (onApplied); a form with
   // another key — a remount — gets nothing after that.
   const [appliedKey, setAppliedKey] = useState(/** @type {unknown} */ (undefined));
@@ -64,7 +68,7 @@ export default function useDraftImport({ producer, ready, categories, t, formKey
     <InlineMessage tone="info" variant="box" className="mb-6 rounded-md p-4" data-testid="extension-draft-banner">
       {isDraft
         ? t("producers.edit.import.banner", { source })
-        : t(logoOnly && logo ? "producers.edit.import.logo_only" : "producers.edit.import.not_draft")}
+        : t((logoOnly && logo) || logoOnlyAtImport.current ? "producers.edit.import.logo_only" : "producers.edit.import.not_draft")}
     </InlineMessage>
   );
   /** @type {((upload: (files: File[]) => Promise<void>, busy: boolean) => any) | null} */

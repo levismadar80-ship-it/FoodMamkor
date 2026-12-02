@@ -141,7 +141,8 @@
     const target = await getTarget();
     const origin = R.TARGETS[target] || R.TARGETS.production;
     const handle = R.pageKind(location.href) === "instagram" ? R.instagramHandle(location.href) : "";
-    const choices = R.draftChoices(await listDrafts(), origin, handle);
+    // A live business takes only the logo, and only Instagram has one (MEH-3611).
+    const choices = R.draftChoices(await listDrafts(), origin, handle).filter((d) => !d.live || !!handle);
     if (choices.length) return openMenu(choices);
     return send(null);
   }

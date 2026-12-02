@@ -259,15 +259,20 @@ describe("useDraftImport — the profile picture as the logo (MEH-3611)", () => 
         </div>
       );
     }
-    render(
+    const live = { id: ID_A, status: "approved", name: "חי", phone: "" };
+    const tree = (producer) => (
       <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <Both producer={{ id: ID_A, status: "approved", name: "חי", phone: "", logo_url: null }} />
-      </NextIntlClientProvider>,
+        <Both producer={producer} />
+      </NextIntlClientProvider>
     );
+    const { rerender } = render(tree({ ...live, logo_url: null }));
     expect(posted).toContainEqual({ type: "mehamakor-ext:draft-open", id: ID_A, name: "חי", instagram: "", live: true });
     answer();
     expect(screen.getByTestId("logo").textContent).toBe(JPEG);
     expect(screen.getByTestId("prefill").textContent).toBe("null");
+    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(he.admin.producers.edit.import.logo_only);
+    // After «שמרו שינויים» the refetch brings logo_url; the notice keeps saying the logo was added.
+    rerender(tree({ ...live, logo_url: "https://res.cloudinary.com/x/logo.jpg" }));
     expect(screen.getByTestId("extension-draft-banner").textContent).toBe(he.admin.producers.edit.import.logo_only);
     spy.mockRestore();
   });
