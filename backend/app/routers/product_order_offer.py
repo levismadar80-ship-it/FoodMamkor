@@ -56,6 +56,7 @@ from app.schemas.product_order_offer import (
     ProductOrderingIn,
     ProductOrderingOut,
 )
+from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_variants  # MEH-3617
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
@@ -368,9 +369,12 @@ def _menu_body(
                 "end": slot.end.replace(tzinfo=UTC),
                 "fulfilment": slot.fulfilment,
                 "alcohol_ok": slot.alcohol_ok,
+                "location_id": slot.location_id,
+                "zone_name": slot.zone_name,
             }
             for slot in slots
         ],
+        "pickup_points": order_places.menu_points(db, producer.id, slots),
     }
 
 

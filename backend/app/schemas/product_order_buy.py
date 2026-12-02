@@ -113,11 +113,22 @@ class OrderCreateIn(BaseModel):
     # MEH-3933: «להזמין את זה שוב כל שבוע» — the same order on the same
     # weekday and time, made by the hourly job (services/product_order_repeat).
     repeat_weekly: bool = False
+    # MEH-4180: the place of the chosen slot (OrderMenuSlotOut). Omitted by a
+    # form from before it: the slot is then matched by time and kind.
+    pickup_location_id: UUID | None = None
+    delivery_zone_name: str | None = Field(default=None, max_length=40)
 
     @field_validator("items", mode="before")
     @classmethod
     def _cap_in_hebrew(cls, value: Any) -> Any:
         return cap_list(value, PRODUCT_ORDER_MAX_LINES, TOO_MANY_LINES_DETAIL)
+
+    @field_validator("delivery_zone_name", mode="before")
+    @classmethod
+    def _blank_zone_is_none(cls, value: Any) -> Any:
+        if value is None or isinstance(value, str):
+            return (value or "").strip() or None
+        return value
 
     @field_validator("slot_start")
     @classmethod
@@ -229,6 +240,8 @@ class _OrderOut(BaseModel):
     final_total_agorot: int | None
     delivery_fee_agorot: int
     delivery_city: str | None
+    # MEH-4180: the pickup point or delivery zone, as it read at ordering.
+    place_label: str | None = None
     customer_name: str
     note: str | None
     proposal: ProposalOut | None
