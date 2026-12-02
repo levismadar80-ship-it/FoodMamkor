@@ -43,11 +43,14 @@ _LOCK_KEY = 4148
 
 APPROVE = "approve"
 CHECK = "check"
-# Copy approved word for word by Sapir, 02/12/2026.
+AUTO = "auto"  # MEH-4188: published by the AI with no admin (MEH-4150)
+# Copy approved word for word by Sapir, 02/12/2026 (AUTO: MEH-4188, same night).
 SECTION_TITLES = {
     APPROVE: "ממתינים לאישור שלך",
     CHECK: "כדאי לבדוק",
+    AUTO: "פורסמו אוטומטית (אושרו ב-AI)",
 }
+SECTION_ORDER = (APPROVE, CHECK, AUTO)
 INTRO = "אלה העדכונים מ-24 השעות האחרונות שלא צריכים טיפול מיידי."
 
 
@@ -112,7 +115,7 @@ def build_email(sections: dict[str, list[str]]) -> tuple[str, str]:
         else f"מהמקור - סיכום הבוקר: {count} עדכונים"
     )
     parts = [INTRO]
-    for key in (APPROVE, CHECK):
+    for key in SECTION_ORDER:
         lines = sections.get(key) or []
         if lines:
             parts.append(
