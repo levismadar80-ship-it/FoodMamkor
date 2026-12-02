@@ -1,7 +1,8 @@
 /**
  * MEH-4049 — ProducerForm's `prefill` (values from the «הוסף למהמקור»
  * extension): seeds the CREATE form, ticks «טיוטה», and the create posts them
- * with as_draft. On edit (producerId) it is ignored.
+ * with as_draft. On a draft's edit (producerId, MEH-4141) it lands without the
+ * draft box and saves through the ordinary PUT.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -56,12 +57,22 @@ describe("ProducerForm prefill (MEH-4049)", () => {
     expect(screen.getByTestId("as-draft-checkbox").checked).toBe(false);
   });
 
-  it("on the edit form (producerId) a prefill is ignored", async () => {
-    api.get.mockResolvedValue({ data: [] });
-    wrap(<ProducerForm producerId="22222222-2222-4222-8222-222222222222" initial={{ name: "שם שמור" }} prefill={PREFILL} />);
+  // MEH-4141: a draft's edit page passes only the draft's EMPTY fields
+  // (toDraftFill); they land on the form, the draft box stays create-only,
+  // and the save is the ordinary PUT.
+  it("on a draft's edit form the prefill lands, with no draft box and no as_draft", async () => {
+    api.put.mockResolvedValue({ data: {} });
+    const DRAFT_FILL = { phone: "0521234567", admin_notes: "הערה ישנה\n\nנוסף בתוסף" };
+    wrap(<ProducerForm producerId="22222222-2222-4222-8222-222222222222" initial={{ name: "שם שמור", phone: "" }} prefill={DRAFT_FILL} />);
     const name = await screen.findByLabelText(FORM.fields.name, { exact: false });
-    await waitFor(() => expect(name.value).toBe("שם שמור"));
+    await waitFor(() => expect(screen.getByLabelText(FORM.fields.phone, { exact: false }).value).toBe("0521234567"));
+    expect(name.value).toBe("שם שמור");
     expect(screen.queryByTestId("as-draft-checkbox")).toBeNull();
+    fireEvent.submit(screen.getByRole("button", { name: FORM.submit_update }).closest("form"));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(api.put.mock.calls[0][1]).toMatchObject({ name: "שם שמור", ...DRAFT_FILL });
+    expect(api.put.mock.calls[0][1]).not.toHaveProperty("as_draft");
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it("applies once: an edit after the prefill is not put back on re-render", async () => {
