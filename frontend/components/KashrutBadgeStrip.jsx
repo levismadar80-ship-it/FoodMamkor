@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations, useFormatter } from "next-intl";
-import { StarOfDavid, X } from "@phosphor-icons/react";
+import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
 import { useNow } from "@/lib/use-israel-today";
 import { Link } from "@/i18n/navigation";
@@ -199,9 +199,13 @@ export default function KashrutBadgeStrip({
                     onClick={() => setOpenCert(code)}
                     aria-haspopup="dialog"
                     data-testid={`kashrut-cert-trigger-${code}`}
-                    className="underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
                     {label}
+                    {/* MEH-4159: a phone has no hover, so the underline alone
+                        did not say «tap to see the certificate» (Sapir 02/12).
+                        The icon marks only labels that open one. */}
+                    <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
                   </button>
                 ) : (
                   label
@@ -243,9 +247,11 @@ export default function KashrutBadgeStrip({
               onClick={() => setOpenCert(code)}
               aria-haspopup="dialog"
               data-testid={`kashrut-cert-trigger-${code}`}
-              className={`${pill} hover:bg-primary/10 transition focus-visible:ring-2 focus-visible:ring-primary`}
+              className={`${pill} gap-1 hover:bg-primary/10 transition focus-visible:ring-2 focus-visible:ring-primary`}
             >
               {label}
+              {/* MEH-4159: same no-hover signifier as the quiet line above. */}
+              <Certificate size={12} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
             </button>
           );
         }

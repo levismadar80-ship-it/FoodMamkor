@@ -32,7 +32,9 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { StarOfDavid: Stub, X: Stub };
+  // MEH-4159: the certificate icon keeps its data-testid so the test can find it.
+  const Certificate = ({ "data-testid": testId }) => <span data-testid={testId} />;
+  return { Certificate, StarOfDavid: Stub, X: Stub };
 });
 
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
@@ -62,6 +64,13 @@ describe("KashrutBadgeStrip certificate viewer — chips variant (MEH-1672)", ()
     const trigger = screen.getByTestId("kashrut-cert-trigger-badatz");
     expect(trigger.tagName).toBe("BUTTON");
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+  });
+
+  it("only a badge WITH a cert carries the certificate icon (tap signifier, MEH-4159)", () => {
+    setup();
+    const icon = screen.getByTestId("kashrut-cert-icon-badatz");
+    expect(screen.getByTestId("kashrut-cert-trigger-badatz").contains(icon)).toBe(true);
+    expect(screen.queryByTestId("kashrut-cert-icon-rabanut")).toBeNull();
   });
 
   it("a badge WITHOUT a cert renders exactly as before — no button, no data-testid", () => {
