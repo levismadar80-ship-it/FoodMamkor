@@ -30,8 +30,12 @@ import { producerPath } from "@/lib/producer-path";
 import { getWhatsAppHref } from "@/lib/utils";
 import { weekMenuText } from "@/lib/weekly-menu-share";
 
-/** @param {{ text: string }} props */
-function ShareActions({ text }) {
+/**
+ * «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message; also the
+ * «הימים הקרובים» card (components/producer/HandoverWeekShareCard.jsx).
+ * @param {{ text: string }} props
+ */
+export function ShareActions({ text }) {
   const t = useTranslations("dashboard.producer.orders.share");
   const [note, setNote] = useState(/** @type {"copied" | "copy_failed" | null} */ (null));
   const copy = () =>

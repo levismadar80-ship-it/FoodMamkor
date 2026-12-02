@@ -27,6 +27,7 @@ import BackLink from "@/components/ui/BackLink";
 import Button from "@/components/ui/Button";
 import BusinessQrCard from "@/components/producer/BusinessQrCard";
 import ShareKitSection from "@/components/producer/ShareKitSection";
+import HandoverWeekShareCard from "@/components/producer/HandoverWeekShareCard";
 import VanityLinkCard from "@/components/producer/VanityLinkCard";
 import { LockSimple } from "@phosphor-icons/react";
 import { producerCompleteness } from "@/lib/producer-completeness";
@@ -123,6 +124,7 @@ export default function ProducerDashboardSharePage() {
             isApproved
             isOrganizer={false}
           />
+          <HandoverWeekShareCard business={profile} />
           <ShareKitSection profile={profile} />
         </div>
       )}

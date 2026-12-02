@@ -19,6 +19,25 @@ import { formatDate } from "@/lib/format-date";
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
+ * «יום שלישי 24.11» for a next date. Shared with the handover choice before
+ * WhatsApp (components/HandoverChooser.jsx), so the page and the choice name
+ * the same day the same way. Call after mount: it reads the page's <html lang>.
+ * @returns {(next: { date: string, dayIndex: number }) => string}
+ */
+export function useNextDateText() {
+  const tWeekdays = useTranslations("opening_hours.weekdays");
+  return (next) => {
+    // The page's own <html lang> (app/[locale]/layout.js) — so this works
+    // under every test's next-intl mock, which rarely has useLocale.
+    const locale = document.documentElement.lang || "he";
+    // «24.11» in Hebrew; English spells the month («November 24»), since en-US
+    // «11/24» reads the other way round to most of the world.
+    const style = locale === "en" ? "dayMonth" : "dayMonthShort";
+    return `${tWeekdays(WEEKDAY_KEYS[next.dayIndex])} ${formatDate(next.date, locale, style)}`;
+  };
+}
+
+/**
  * @param {{ days?: string[] | null, producer?: any, city?: string | null,
  *   cutoff?: { dayIndex: number, close: string } | null, pickup?: boolean,
  *   className?: string, textClass?: string }} props
@@ -35,7 +54,7 @@ export default function NextDeliveryLine({
   textClass = "text-sm text-fg-muted",
 }) {
   const t = useTranslations("group_buys.delivery");
-  const tWeekdays = useTranslations("opening_hours.weekdays");
+  const dateText = useNextDateText();
   // Clock-derived, so nothing renders until mounted: the server and the
   // browser would disagree on "now" (same idiom as ProducerCard.jsx:396).
   const [mounted, setMounted] = useState(false);
@@ -48,13 +67,7 @@ export default function NextDeliveryLine({
     onVacation: isOnVacation(producer),
   });
   if (!next) return null;
-  // The page's own <html lang> (app/[locale]/layout.js), read after mount —
-  // so this works under every test's next-intl mock, which rarely has useLocale.
-  const locale = document.documentElement.lang || "he";
-  // «24.11» in Hebrew; English spells the month («November 24»), since en-US
-  // «11/24» reads the other way round to most of the world.
-  const style = locale === "en" ? "dayMonth" : "dayMonthShort";
-  const date = `${tWeekdays(WEEKDAY_KEYS[next.dayIndex])} ${formatDate(next.date, locale, style)}`;
+  const date = dateText(next);
   return (
     <p className={`${textClass} ${className}`} data-testid="next-delivery">
       {pickup

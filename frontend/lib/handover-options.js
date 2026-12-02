@@ -20,6 +20,7 @@ import { isOnVacation } from "@/lib/availability";
 /**
  * @typedef {{ date: string, dayIndex: number } | null} NextDate
  * @typedef {{ kind: "pickup" | "delivery", key: string, place: string | null,
+ *   placeKind: "point" | "zone" | "city" | null,
  *   next: NextDate, cutoff: { dayIndex: number, close: string } | null }} HandoverOption
  */
 
@@ -43,6 +44,7 @@ function pickupOptions(producer, ctx) {
         kind: /** @type {const} */ ("pickup"),
         key: `pickup:${loc.id}`,
         place: pointName(loc),
+        placeKind: /** @type {const} */ ("point"),
         cutoff,
         next: nextDeliveryDate({ days, orderWindow: producer?.order_window, cutoff, onVacation: ctx.onVacation, now: ctx.now }),
       };
@@ -62,8 +64,10 @@ function nextForRows(producer, rows, ctx) {
 }
 
 /**
- * Zones → one option each. No zones → the buyer's own city when it is
- * covered, else one generic «משלוח» (a list of 191 cities is not a choice).
+ * Zones → one option each. Areas outside every zone (a nationwide business
+ * whose zones are only the exceptions, services/delivery_zones.py) → the
+ * buyer's own city when it is one of them, else one generic «משלוח» (a list
+ * of 191 cities is not a choice).
  * @param {any} producer
  * @param {{ now: Date, onVacation: boolean, city: string | null }} ctx
  * @returns {HandoverOption[]}
@@ -77,19 +81,24 @@ function deliveryOptions(producer, ctx) {
     if (!a.zone_name) continue;
     zones.set(a.zone_name, [...(zones.get(a.zone_name) || []), a]);
   }
-  if (zones.size > 0) {
-    return [...zones].map(([zone, rows]) => ({
-      kind: /** @type {const} */ ("delivery"),
-      key: `delivery:zone:${zone}`,
-      place: zone,
-      ...nextForRows(producer, rows, ctx),
-    }));
-  }
-  const mine = ctx.city ? areas.filter((a) => a.city === ctx.city) : [];
+  /** @type {HandoverOption[]} */
+  const out = [...zones].map(([zone, rows]) => ({
+    kind: /** @type {const} */ ("delivery"),
+    key: `delivery:zone:${zone}`,
+    place: zone,
+    placeKind: /** @type {const} */ ("zone"),
+    ...nextForRows(producer, rows, ctx),
+  }));
+  const loose = areas.filter((a) => !a.zone_name);
+  const outsideZones = loose.length > 0 || zones.size === 0 || producer?.delivery_nationwide;
+  if (!outsideZones) return out;
+  const mine = ctx.city ? loose.filter((a) => a.city === ctx.city) : [];
   if (mine.length > 0) {
-    return [{ kind: "delivery", key: `delivery:city:${ctx.city}`, place: ctx.city, ...nextForRows(producer, mine, ctx) }];
+    out.push({ kind: "delivery", key: `delivery:city:${ctx.city}`, place: ctx.city, placeKind: "city", ...nextForRows(producer, mine, ctx) });
+  } else {
+    out.push({ kind: "delivery", key: "delivery", place: null, placeKind: null, next: null, cutoff: null });
   }
-  return [{ kind: "delivery", key: "delivery", place: null, next: null, cutoff: null }];
+  return out;
 }
 
 /** Soonest first; a row with no date keeps its place after the dated ones. */
@@ -100,9 +109,9 @@ function byDate(a, b) {
 }
 
 /**
- * @param {any} producer — the business payload (locations, delivery_areas,
+ * @param {any} producer - the business payload (locations, delivery_areas,
  *   order_window, availability_state)
- * @param {{ now?: Date, city?: string | null }} [opts] — `city`: the buyer's
+ * @param {{ now?: Date, city?: string | null }} [opts] - `city`: the buyer's
  *   city, when the page knows it (lib/use-user-city.js)
  * @returns {HandoverOption[]}
  */

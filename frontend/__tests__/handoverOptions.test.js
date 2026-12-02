@@ -66,6 +66,16 @@ describe("handoverOptions — what a row is called", () => {
 describe("handoverOptions — delivery", () => {
   const area = (city, zone, days = ["חמישי"]) => ({ city, zone_name: zone, delivery_days: days });
 
+  it("zones plus areas outside every zone: the zones and one more for the rest", () => {
+    const p = { delivery_areas: [area("חיפה", "צפון"), area("אילת", null, ["ראשון"])] };
+    expect(handoverOptions(p, { now: NOW }).map((o) => [o.place, o.placeKind])).toEqual([
+      ["צפון", "zone"],
+      [null, null],
+    ]);
+    const mine = handoverOptions(p, { now: NOW, city: "אילת" });
+    expect(mine.map((o) => [o.place, o.placeKind])).toEqual([["צפון", "zone"], ["אילת", "city"]]);
+  });
+
   it("named zones: one option per zone, not per city", () => {
     const p = { delivery_areas: [area("חיפה", "צפון"), area("עכו", "צפון"), area("תל אביב", "מרכז", ["שני"])] };
     const out = handoverOptions(p, { now: NOW });
