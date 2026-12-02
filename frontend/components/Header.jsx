@@ -399,8 +399,9 @@ export default function Header() {
         // layer. On iPhone Safari, Back to /producers (the kept page shown again
         // + scroll restored) left the band unpainted for 2–5 frames while the
         // pill stayed drawn, so cards showed above and below it (screen
-        // recording 02/12; Chromium paints it every frame). Same class of
-        // WebKit sticky-repaint bug as WebKit 263004. No geometry change, no
+        // recording 02/12; Chromium paints it every frame). Suspected, not
+        // confirmed: a WebKit sticky-repaint bug like WebKit 263004 (that one
+        // is a programmatic scroll, not Back). No geometry change, no
         // fixed-position descendant (a transform would re-anchor one), and a
         // transform is not a backdrop root, so the home pill's blur still
         // samples the page.
