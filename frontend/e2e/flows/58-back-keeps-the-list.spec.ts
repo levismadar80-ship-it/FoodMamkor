@@ -5,15 +5,18 @@
  *           page is open (Next `cacheComponents` + React Activity), so on Back
  *           it is the same DOM: the cards are there on the first frame, at the
  *           same scroll position, and the page height does not move.
- * Does NOT: run in WebKit on a PR (the WebKit core list is separate), and does
- *           not cover Back after a full reload of the business page: a reload
+ * Does NOT: cover Back after a full reload of the business page: a reload
  *           drops every kept page, and the list is then built again as before.
+ *           Nor a frame WebKit fails to paint (MEH-4161): it reads the DOM on
+ *           each frame, not pixels, and Linux WebKit did not show that bug.
+ *           It runs in the blocking WebKit core list (MEH-4165).
  * Related:  next.config.js (`cacheComponents`), the Next guide
  *           «preserving UI state», flows/15-map-list-sync.spec.ts (MEH-2714,
  *           scroll restore before this change).
  * History:  MEH-3987 (creation). Drafted under MEH-4064 and held back until
  *           the keep-alive change, because before it the desktop run was
- *           intermittently red (the list was remounted on Back).
+ *           intermittently red (the list was remounted on Back). MEH-4165:
+ *           added to e2e/webkit-core.txt.
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
