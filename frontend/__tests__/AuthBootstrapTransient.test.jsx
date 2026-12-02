@@ -105,7 +105,9 @@ function FlagProbe() {
   return <p data-testid="flag">{String(authUnreachable)}</p>;
 }
 
-async function flagAfter(error) {
+// MEH-4142: the flag div can render "false" before the boot effect sets the
+// flag, so wait for the expected value instead of reading the first render.
+async function expectFlagAfter(error, expected) {
   localStorage.setItem("token", "jwt");
   apiGet.mockRejectedValueOnce(error);
   render(
@@ -113,20 +115,20 @@ async function flagAfter(error) {
       <FlagProbe />
     </AuthProvider>,
   );
-  return (await screen.findByTestId("flag")).textContent;
+  await waitFor(() => expect(screen.getByTestId("flag").textContent).toBe(expected));
 }
 
 describe("AuthProvider — authUnreachable (MEH-3172)", () => {
   it("Network Error with a stored token → unreachable", async () => {
-    expect(await flagAfter(axiosError(null))).toBe("true");
+    await expectFlagAfter(axiosError(null), "true");
   });
 
   it("502 → unreachable", async () => {
-    expect(await flagAfter(axiosError(502))).toBe("true");
+    await expectFlagAfter(axiosError(502), "true");
   });
 
   it("401 → not unreachable (a real sign-out)", async () => {
-    expect(await flagAfter(axiosError(401))).toBe("false");
+    await expectFlagAfter(axiosError(401), "false");
   });
 
   it("no stored token → not unreachable", async () => {
