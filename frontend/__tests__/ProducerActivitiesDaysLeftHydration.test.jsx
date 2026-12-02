@@ -17,6 +17,7 @@ vi.mock("@/components/SaveButton", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
 import ProducerActivities from "@/app/[locale]/producer/[id]/components/ProducerActivities";
+import { RENDER_TIME_META } from "@/lib/render-time";
 
 const DAY = 86400000;
 const DEADLINE = "2030-01-10T00:00:00Z";
@@ -27,7 +28,7 @@ const GB = {
 };
 const tree = <ProducerActivities producerId="p-1" events={[]} experiences={[]} groupBuys={[GB]} />;
 
-afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ""; });
+afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ""; document.head.innerHTML = ""; });
 
 describe("group-buy days left survive a late hydration (MEH-3819)", () => {
   it("server HTML made 3 days before the deadline, hydrated 1.5 days later: no hydration error, the browser's count wins", async () => {
@@ -35,6 +36,15 @@ describe("group-buy days left survive a late hydration (MEH-3819)", () => {
     vi.setSystemTime(Date.parse(DEADLINE) - 3 * DAY);
     const html = renderToString(tree);
     expect(html).toContain('days_left:{&quot;days&quot;:3}');
+    // The root layout writes the server's render time into <head>
+    // (lib/render-time.js); hydration reads it. MEH-1522: without the tag the
+    // hydration render already used the browser's clock, so the text differed
+    // and only React 18's patching of it made the row end on 2 — React 19
+    // keeps the server text under suppressHydrationWarning.
+    const meta = document.createElement("meta");
+    meta.setAttribute("name", RENDER_TIME_META);
+    meta.setAttribute("content", new Date(Date.parse(DEADLINE) - 3 * DAY).toISOString());
+    document.head.appendChild(meta);
 
     vi.setSystemTime(Date.parse(DEADLINE) - 1.5 * DAY);
     const host = document.createElement("div");

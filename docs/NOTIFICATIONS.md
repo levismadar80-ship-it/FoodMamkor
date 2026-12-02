@@ -8,7 +8,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-103 send sites · 100 on a single channel.
+93 send sites · 90 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -28,8 +28,7 @@
 | `routers/report_info.py` | `report_review` | מייל | בית עסק / מנהלת |
 | `routers/whatsapp_webhook.py` | `_maybe_process_optout` | וואטסאפ | בלי שורת עסק |
 | `services/access_request.py` | `request_access` | מייל | בעלת העסק |
-| `services/admin_pending_reminder.py` | `send_admin_pending_reminder` | מייל | בלי שורת עסק |
-| `services/approved_edit_moderation.py` | `notify_admin_content_edit` | מייל | בעלת העסק |
+| `services/admin_digest.py` | `send_morning_digest` | מייל | בלי שורת עסק |
 | `services/auth_emails.py` | `send_deletion_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_duplicate_attempt_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_email_changed_notice` | מייל | משתמשת (חשבון) |
@@ -40,12 +39,7 @@
 | `services/auth_emails.py` | `send_verify_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_welcome_email` | מייל | משתמשת (חשבון) |
 | `services/auth_notifications.py` | `notify_admin_claim_link_requested` | מייל | בית עסק / מנהלת |
-| `services/auth_notifications.py` | `notify_admin_draft_claimed` | מייל | בית עסק / מנהלת |
-| `services/auth_notifications.py` | `notify_admin_new_business_suggestion` | מייל | בלי שורת עסק |
-| `services/auth_notifications.py` | `notify_admin_new_category_request` | מייל | בית עסק / מנהלת |
 | `services/auth_notifications.py` | `notify_admin_new_producer` | מייל + וואטסאפ | בית עסק / מנהלת |
-| `services/auth_notifications.py` | `notify_admin_new_recipe` | מייל | בית עסק / מנהלת |
-| `services/auth_notifications.py` | `notify_admin_owner_invite_accepted` | מייל | בית עסק / מנהלת |
 | `services/auth_notifications.py` | `notify_admin_producer_resubmit` | מייל + וואטסאפ | בית עסק / מנהלת |
 | `services/auth_notifications.py` | `notify_admin_producer_review_ready` | מייל + וואטסאפ | בית עסק / מנהלת |
 | `services/auth_notifications.py` | `notify_admin_producer_sensitive_edit` | מייל | בית עסק / מנהלת |
@@ -64,11 +58,8 @@
 | `services/content_notifications.py` | `notify_reviewer_reply` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `_notify_cities` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `send_host_confirmation` | מייל | לקוחה |
-| `services/draft_merge_emails.py` | `notify_admin_draft_twin` | מייל | בית עסק / מנהלת |
-| `services/draft_merge_emails.py` | `notify_admin_identity_matches` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
 | `services/email_outbox.py` | `_handle` | מייל | בלי שורת עסק |
-| `services/experience_notifications.py` | `notify_admin_new_submission` | מייל | בית עסק / מנהלת |
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_rejected` | מייל | בעלת העסק |
@@ -85,7 +76,6 @@
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
-| `services/identity_nightly_scan.py` | `_scan_and_send` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |

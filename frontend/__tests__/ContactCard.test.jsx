@@ -14,6 +14,7 @@ vi.mock("next-intl", () => ({
     const full = ns ? `${ns}.${key}` : key;
     const map = {
       "producer.detail.contact_card.status_open": "פתוח להזמנות",
+      "producer.detail.contact_card.aria.whatsapp": "וואטסאפ",
       "producer.detail.contact_card.aria.phone": "התקשרו",
       "producer.detail.contact_card.aria.instagram": "אינסטגרם",
       "producer.detail.contact_card.aria.website": "אתר",
@@ -71,7 +72,7 @@ vi.mock("@phosphor-icons/react", () => {
 
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
 // MEH-1426: the mocked helpers, imported to assert the primary-CTA gating.
-import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
+import { trackContactClick, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 
 const base = {
   id: 7,
@@ -128,6 +129,58 @@ describe("ContactCard (MEH-1146 chunk A · MEH-1334 chunk 1)", () => {
     expect(screen.queryByLabelText("אתר")).not.toBeInTheDocument();
     // but phone/instagram/email remain
     expect(screen.getByLabelText("התקשרו")).toBeInTheDocument();
+  });
+
+  // MEH-4147 (Sapir 02/12): WhatsApp lived only in the big button, so moving
+  // the button to the website made WhatsApp vanish from the page (מגבנא).
+  it("keeps WhatsApp as a row channel when the main button is the website", () => {
+    render1({ primary_contact_method: "website" });
+    const wa = screen.getByTestId("contact-channel-whatsapp");
+    expect(wa).toHaveAttribute("aria-label", "וואטסאפ");
+    expect(wa.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972501234567/);
+  });
+
+  it("keeps WhatsApp as a row channel when the main button is the phone", () => {
+    render1({ primary_contact_method: "phone" });
+    expect(screen.getByTestId("contact-channel-whatsapp")).toBeInTheDocument();
+  });
+
+  // MEH-4147 review: /contact-click 422s "whatsapp" (its own beacon endpoint),
+  // so the circle must route like the WhatsApp button.
+  it("a WhatsApp circle click goes to the WhatsApp tracker, not contact-click", () => {
+    trackPrimaryCtaClick.mockClear();
+    trackContactClick.mockClear();
+    render1({ primary_contact_method: "website" });
+    fireEvent.click(screen.getByTestId("contact-channel-whatsapp"));
+    expect(trackPrimaryCtaClick).toHaveBeenCalledWith(7, "whatsapp");
+    expect(trackContactClick).not.toHaveBeenCalled();
+  });
+
+  // MEH-4147 (ארץ גשור): order-form button on the business's own site → no
+  // second «אתר» circle; an order form elsewhere keeps the circle.
+  it("drops the «אתר» circle when the order-form button is on the same website", () => {
+    render1({ primary_contact_method: "external_order", website: "shikma.co.il", external_order_form: "https://www.shikma.co.il/order" });
+    expect(screen.getByTestId("contact-channel-instagram")).toBeInTheDocument(); // control
+    expect(screen.queryByTestId("contact-channel-website")).not.toBeInTheDocument();
+  });
+
+  it("keeps the «אתר» circle when the order form is on another host", () => {
+    render1({ primary_contact_method: "external_order", website: "shikma.co.il", external_order_form: "forms.gle/abc" });
+    expect(screen.getByTestId("contact-channel-website")).toBeInTheDocument();
+  });
+
+  it("shows no WhatsApp circle when WhatsApp is the main button (no duplicate)", () => {
+    render1();
+    // control: the row itself rendered
+    expect(screen.getByTestId("contact-channel-phone")).toBeInTheDocument();
+    expect(screen.queryByTestId("contact-channel-whatsapp")).not.toBeInTheDocument();
+  });
+
+  it("shows no WhatsApp circle without a phone number", () => {
+    render1({ primary_contact_method: "website", phone: "" });
+    // control: other channels still render
+    expect(screen.getByTestId("contact-channel-instagram")).toBeInTheDocument();
+    expect(screen.queryByTestId("contact-channel-whatsapp")).not.toBeInTheDocument();
   });
 
   // MEH-1334: follow + share moved to the header quiet-actions row — the card

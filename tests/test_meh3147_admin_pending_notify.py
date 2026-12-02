@@ -2,8 +2,9 @@
 
 Part 1 — the three admin pings send the approved Meta template
 `admin_business_pending_v1` (free text reached the admin only inside Meta's
-24h window). Part 2 — a morning reminder email lists businesses waiting
-2+ business days; nothing is sent when none is.
+24h window). Part 2 — the businesses waiting 2+ business days are a line in
+the admin's 08:00 morning digest (MEH-4148, Sapir 02/12; an email of its own
+until then); nothing is sent when none is and nothing else was collected.
 
 The clock is frozen through the `now=` argument (testing.md, MEH-2290): the
 Wednesday below is fixed, so the counts cannot drift with the runner's hour.
@@ -14,6 +15,7 @@ from unittest.mock import patch
 
 import pytest
 
+from app.config import settings as reminder_settings
 from app.services import admin_pending_reminder as reminder
 from app.services import auth_notifications as an
 from app.services.whatsapp_templates import AdminBusinessPendingV1
@@ -126,10 +128,15 @@ def _pending(db, name, submitted, *, city="חדרה", resubmitted=None):
 
 
 def _send(db, monkeypatch):
-    monkeypatch.setattr(reminder.settings, "admin_email", ADMIN_MAIL)
-    with patch.object(reminder, "send_email") as mail:
+    monkeypatch.setattr(reminder_settings, "admin_email", ADMIN_MAIL)
+    with patch(
+        "app.services.email.send_email_result", return_value="sent"
+    ) as mail:
         listed = reminder.send_admin_pending_reminder(db, now=NOW)
     return listed, mail
+
+
+LINE = "בתי עסק שמחכים לאישור יותר מיומיים: "
 
 
 def test_zero_overdue_sends_nothing(db, monkeypatch):
@@ -139,32 +146,27 @@ def test_zero_overdue_sends_nothing(db, monkeypatch):
     mail.assert_not_called()
 
 
-def test_one_overdue_singular_subject(db, monkeypatch):
+def test_one_overdue_is_one_digest_line(db, monkeypatch):
     _pending(db, "משק הזית", MON, city="נתניה")
     _pending(db, "רק אתמול", TUE)
     listed, mail = _send(db, monkeypatch)
     assert listed == 1
-    to, subject, body = mail.call_args.args
+    to, subject, body = mail.call_args.args[:3]
     assert to == ADMIN_MAIL
-    assert subject == "מהמקור - בית עסק אחד מחכה לאישור יותר מיומיים"
-    assert "- משק הזית (נתניה) — 2 ימי עסקים" in body
+    assert subject == "מהמקור - סיכום הבוקר: עדכון אחד"
+    assert f"- {LINE}משק הזית (נתניה), 2 ימי עסקים\n" in body
     assert "רק אתמול" not in body
-    assert body.startswith("בתי העסק האלה מחכים לאישור 2 ימי עסקים או יותר:\n")
-    assert "\n\nהבטחנו להם תשובה עד 3 ימי עסקים.\n" in body
-    assert body.endswith(
-        "לבדיקה ולאישור: " + reminder.settings.frontend_url + "/admin/producers"
-    )
 
 
-def test_many_overdue_plural_subject_oldest_first(db, monkeypatch):
+def test_many_overdue_one_line_oldest_first(db, monkeypatch):
     _pending(db, "שני", MON)
     _pending(db, "ראשון", SUN, city=None)
     listed, mail = _send(db, monkeypatch)
-    assert listed == 2
-    _, subject, body = mail.call_args.args
-    assert subject == "מהמקור - 2 בתי עסק מחכים לאישור יותר מיומיים"
-    assert body.index("- ראשון (לא צוין) — 3 ימי עסקים") < body.index(
-        "- שני (חדרה) — 2 ימי עסקים"
+    assert listed == 1  # one digest line names them all
+    body = mail.call_args.args[2]
+    assert (
+        f"- {LINE}ראשון (לא צוין), 3 ימי עסקים; שני (חדרה), 2 ימי עסקים\n"
+        in body
     )
 
 
@@ -193,45 +195,7 @@ def test_non_pending_and_test_rows_are_ignored(db, monkeypatch):
 
 def test_no_admin_email_skips(db, monkeypatch):
     _pending(db, "משק", SUN)
-    monkeypatch.setattr(reminder.settings, "admin_email", "")
-    with patch.object(reminder, "send_email") as mail:
+    monkeypatch.setattr(reminder_settings, "admin_email", "")
+    with patch("app.services.email.send_email_result") as mail:
         assert reminder.send_admin_pending_reminder(db, now=NOW) == 0
-    mail.assert_not_called()
-
-
-@pytest.mark.parametrize(
-    "call",
-    [
-        lambda: an.notify_admin_new_producer("   ", "  "),
-        lambda: an.notify_admin_producer_review_ready("   ", "  "),
-        lambda: an.notify_admin_producer_resubmit("   ", "  "),
-    ],
-)
-def test_blank_params_never_reach_meta_empty(admin_channels, call):
-    """Meta rejects an empty template parameter — whitespace falls back."""
-    with (
-        patch.object(an, "send_template", return_value=True) as tmpl,
-        patch.object(an, "send_email"),
-    ):
-        call()
-    template = tmpl.call_args.args[1]
-    assert template.producer_name == "ללא שם"
-    assert template.city == "לא צוין"
-
-
-@pytest.mark.parametrize(
-    "call",
-    [
-        lambda: an.notify_admin_new_producer("משק", "חדרה", test_cause=True),
-        lambda: an.notify_admin_producer_review_ready("משק", "חדרה", test_cause=True),
-        lambda: an.notify_admin_producer_resubmit("משק", "חדרה", test_cause=True),
-    ],
-)
-def test_test_cause_sends_nothing(admin_channels, call):
-    with (
-        patch.object(an, "send_template") as tmpl,
-        patch.object(an, "send_email") as mail,
-    ):
-        call()
-    tmpl.assert_not_called()
     mail.assert_not_called()

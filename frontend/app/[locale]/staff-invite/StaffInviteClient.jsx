@@ -6,13 +6,15 @@
  * Purpose:  What someone a business invited to its order team opens from the
  *           email (MEH-3526): sign in with the invited address, tap once,
  *           land on the business's orders tab.
- * Touches:  POST /staff-invites/accept (lib/staff.js). sessionStorage via
- *           lib/claim-token.js.
+ * Touches:  POST /staff-invites/preview and /staff-invites/accept
+ *           (lib/staff.js). sessionStorage via lib/claim-token.js.
  * Does NOT: check the address or the link — the server does, and its Hebrew
  *           reason is shown as is. Does not create accounts (/login and
  *           /register do, and send her back here).
  * Related:  app/[locale]/claim/ClaimClient.jsx (same token swap and the same
  *           token-less redirect) · components/dashboard/staff/StaffCard.jsx.
+ * History:  MEH-3526 (creation); MEH-4137 (the page names the business and the
+ *           masked invited address, read before the first paint of the text).
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -21,7 +23,8 @@ import { LinkBreak, UsersThree } from "@phosphor-icons/react";
 import { getPathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
-import { acceptStaffInvite } from "@/lib/staff";
+import { isolate } from "@/lib/bidi";
+import { acceptStaffInvite, previewStaffInvite } from "@/lib/staff";
 import { clearStaffInviteToken, readStaffInviteToken, stashStaffInviteToken } from "@/lib/claim-token";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
@@ -30,6 +33,33 @@ import InlineMessage from "@/components/ui/InlineMessage";
 const ORDERS = "/producer/dashboard/orders";
 
 const noSubscription = () => () => {};
+const NOT_FOUND = 404;
+// Keeps the address left-to-right inside the Hebrew sentence.
+
+/**
+ * MEH-4137: whose team and which (masked) address, before the text renders, so
+ * the body does not change under her. "gone" = the server says the link is
+ * dead; "unknown" = the read failed some other way, and today's text stands.
+ * @param {string | null | undefined} token
+ */
+function useInvitePreview(token) {
+  const [state, setState] = useState(
+    /** @type {{ token: string | null, status: "ok" | "gone" | "unknown", data?: { business_name: string, invited_email: string } } | null} */ (null),
+  );
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    previewStaffInvite(token).then(
+      // An empty field would print «» in the sentence: keep the old text instead.
+      (data) => live && setState({ token, status: data.business_name && data.invited_email ? "ok" : "unknown", data }),
+      (err) => live && setState({ token, status: err?.response?.status === NOT_FOUND ? "gone" : "unknown" }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [token]);
+  return state && state.token === token ? state : null;
+}
 
 /**
  * The token: moved out of the address on first load, then read from the tab.
@@ -60,13 +90,22 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
   const router = useRouter();
   const { user, loading, refreshUser } = useAuth();
   const token = useInviteToken(tokenFromPath);
+  const preview = useInvitePreview(token);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
-  if (token === undefined || loading) return <BrandLoader label={tA11y("loading")} testId="staff-invite-loading" />;
-  if (!token) {
+  if (token === undefined || loading || (token && !preview)) {
+    return <BrandLoader label={tA11y("loading")} testId="staff-invite-loading" />;
+  }
+  if (!token || preview?.status === "gone") {
     return <StatusPage testid="staff-invite-invalid" icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} />;
   }
+
+  const sentTo =
+    preview?.status === "ok" && preview.data
+      ? t("sent_to", { business: preview.data.business_name, email: isolate(preview.data.invited_email) })
+      : "";
+  const intro = sentTo ? `${t("intro")} ${sentTo}` : t("intro");
 
   // Back to the token-less address after signing in (ClaimClient.jsx:145-149).
   const backHere = encodeURIComponent(getPathname({ href: "/staff-invite", locale }));
@@ -76,7 +115,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
         testid="staff-invite-guest"
         icon={UsersThree}
         title={t("title")}
-        body={`${t("intro")} ${t("guest")}`}
+        body={`${intro} ${sentTo ? t("guest_to") : t("guest")}`}
         primary={{ label: tNav("login"), href: `/login?redirect=${backHere}`, testid: "staff-invite-login" }}
         secondary={{ label: t("register"), href: `/register?redirect=${backHere}`, testid: "staff-invite-register" }}
       />
@@ -102,7 +141,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       testid="staff-invite-signed-in"
       icon={UsersThree}
       title={t("title")}
-      body={t("intro")}
+      body={intro}
       primary={{ label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" }}
     >
       {error && (

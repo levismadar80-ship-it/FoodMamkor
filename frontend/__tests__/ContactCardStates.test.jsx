@@ -78,8 +78,18 @@ const base = {
   external_order_form: "forms.gle/order",
 };
 
+// MEH-4147: a phone now also yields a WhatsApp circle unless WhatsApp is the
+// main button. A case that sets a phone therefore makes WhatsApp the button
+// (and drops the order form, which would otherwise become a channel), so the
+// channel count stays exactly the field count.
+const PHONE_BASE = { primary_contact_method: "whatsapp", external_order_form: null };
 const renderCard = (extra = {}) =>
-  render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+  render(
+    <ContactCard
+      producer={{ ...base, ...(extra.phone ? PHONE_BASE : {}), ...extra }}
+      isVacation={false}
+    />,
+  );
 
 /** Force the desktop branch of the click-time matchMedia read. */
 function withDesktop(fn) {
@@ -309,5 +319,21 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
     expect(evt).toBe(true); // not preventDefault()-ed → the tel: href navigates
     expect(screen.queryByTestId("revealed-phone")).not.toBeInTheDocument();
     expect(trackContactClick).toHaveBeenCalledWith(7, "phone");
+  });
+});
+
+// MEH-4147: the common new state — main button elsewhere, a mobile number →
+// phone AND WhatsApp circles (many), never a lone row.
+describe("ContactCard with a phone and a non-WhatsApp main button (MEH-4147)", () => {
+  it("draws phone and WhatsApp as two circles", () => {
+    render(
+      <ContactCard
+        producer={{ ...base, phone: "0501234567", external_order_form: null, website: "x.co.il", primary_contact_method: "website" }}
+        isVacation={false}
+      />,
+    );
+    expect(screen.getByTestId("contact-channel-phone")).toBeInTheDocument();
+    expect(screen.getByTestId("contact-channel-whatsapp")).toBeInTheDocument();
+    expect(screen.queryByTestId("contact-single-row")).not.toBeInTheDocument();
   });
 });

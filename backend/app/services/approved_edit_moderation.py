@@ -31,7 +31,6 @@ from fastapi import BackgroundTasks, HTTPException
 
 from app.config import ai_fast_request_kwargs, settings
 from app.services.auth_notifications import _sanitize_wa_param, _skip_test_cause
-from app.services.email import send_email
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_prompt import wrap_submission
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
@@ -59,7 +58,6 @@ CONTENT_FIELD_LABELS: dict[str, str] = {
     "images": "תמונות",
     "products": "מוצרים",
 }
-FLAGGED_SUFFIX = " — טקסט סומן ע״י AI"
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
 REJECTED_DETAIL = "הטקסט אינו עומד בהנחיות הקהילה שלנו. אפשר לנסח מחדש ולשמור שוב."
@@ -257,12 +255,6 @@ def check_product(
         fire_content_edit(background_tasks, producer, ["products"], True, test_cause)
 
 
-def content_edit_message(name: str, changed: list[str], flagged: bool) -> str:
-    fields = " · ".join(CONTENT_FIELD_LABELS.get(f, f) for f in changed)
-    suffix = FLAGGED_SUFFIX if flagged else ""
-    return f"עסק מאושר עדכן תוכן: {_sanitize_wa_param(name)} — {fields}{suffix}"
-
-
 def notify_admin_content_edit(
     name: str, changed: list[str], flagged: bool, test_cause: bool = False
 ) -> None:
@@ -270,16 +262,14 @@ def notify_admin_content_edit(
     # channel: email only (MEH-3589).
     if test_cause:  # MEH-2952
         return _skip_test_cause("notify_admin_content_edit", None)
-    message = content_edit_message(name, changed, flagged)
-    # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
+    # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
+    from app.services import admin_digest
+
     try:
-        if settings.admin_email:
-            send_email(
-                settings.admin_email,
-                f"מהמקור - {_sanitize_wa_param(name)} עדכן תוכן"
-                + (" (סומן ע״י AI)" if flagged else ""),
-                message,
-                test_cause=test_cause,
-            )
+        admin_digest.defer(
+            admin_digest.APPROVE,
+            f"{_sanitize_wa_param(name)} עדכן תוכן"
+            + (" (סומן ע״י AI)" if flagged else ""),
+        )
     except Exception:  # noqa: BLE001
-        log.exception("[NOTIFY] content-edit email failed for '%s'", name)
+        log.exception("[NOTIFY] content-edit digest line failed for '%s'", name)

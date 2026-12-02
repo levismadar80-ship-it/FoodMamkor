@@ -92,7 +92,7 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
   const raw = getPrimaryContactHref(producer, t("contact_cta.wa_greeting", { name: producer?.name || "" }));
   if (!raw) return null;
   const isWebsite = method === "website";
-  const variant = getCtaVariant(method);
+  const variant = getCtaVariant(method, producer);
   const Icon = variant.Icon;
   return (
     <a

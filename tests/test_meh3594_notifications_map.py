@@ -138,9 +138,11 @@ def test_map_sees_the_known_sites():
         "whatsapp",
     ]
     # MEH-3589 (Sapir 21/11): every other admin notice is email only.
-    assert rows[("services/auth_notifications.py", "notify_admin_new_recipe")] == [
-        "email"
-    ]
+    assert rows[
+        ("services/auth_notifications.py", "notify_admin_producer_sensitive_edit")
+    ] == ["email"]
+    # MEH-4148 (Sapir 02/12): the non-urgent ones are one morning email.
+    assert rows[("services/admin_digest.py", "send_morning_digest")] == ["email"]
     assert any("push" in ch for ch in rows.values()), "no Web Push site found"
 
 

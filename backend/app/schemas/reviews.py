@@ -84,6 +84,10 @@ class ReviewOut(BaseModel):
     # MEH-1039: business-owner reply (owner-only PUT /reviews/{id}/reply).
     reply: str | None = None
     reply_at: str | None = None
+    # MEH-4127: the author received an order from this business through the
+    # site (a handed product order). Read-time only, see
+    # services/review_ordered_here.py.
+    ordered_here: bool = False
     # MEH-1428: `source` ("click" | "invite_link") is deliberately NOT here.
     # It says how a reviewer passed the contact gate — whether the owner
     # sent them an invite link — which is moderation signal, not something

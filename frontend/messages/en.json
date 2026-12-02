@@ -263,7 +263,8 @@
         "prefill_notice": "We pre-filled your business details — you can update any field before continuing.",
         "upgrade_banner": {
           "connected_with": "You're signed in as {email}",
-          "attached_to_account": "The business will be attached to this account"
+          "attached_to_account": "The business will be attached to this account",
+          "leaves_staff": "This account handles orders for “{business}”. Registering a business removes it from that team."
         },
         "draft": {
           "prompt": "We saved a draft from a previous session — want to continue?",
@@ -492,6 +493,21 @@
       "not_found": "Item not found.",
       "rate_limited": "Too many attempts. Try again in a few minutes.",
       "server": "The server is unavailable right now. Try again in a moment."
+    },
+    "api": {
+      "badge_request_pending": "A request for this badge is already waiting for approval",
+      "distance_sort_needs_location": "To sort by distance, share your location",
+      "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
+      "order_no_show_too_early": "You can mark «Didn't show» only after the order time has passed",
+      "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
+      "orders_on_behalf_needs_business_id": "This business has no saved business ID number yet, so orders can't be turned on. The owner adds it on the dashboard, in the «Orders» tab.",
+      "product_price_max_below_min": "«Price to» must be equal to or higher than «Price from»",
+      "product_price_max_needs_min": "«Price to» needs «Price from» too",
+      "rejection_other_needs_reason": "Write the rejection reason when «Other» is selected",
+      "rescue_no_show_too_early": "You can mark «Didn't come» only once the pickup time is over",
+      "rescue_paid_mark_needs_prepay": "A payment can be marked only when the business takes prepayment by link",
+      "rescue_paid_mark_wrong_status": "A payment can be marked only on an active reservation or a handed-over bag",
+      "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only."
     }
   },
   "home": {
@@ -800,8 +816,8 @@
       "offer_catalog_name": "Products"
     },
     "draft_preview": {
-      "title": "Page preview",
-      "description": "The page we prepared for you on Mehamakor"
+      "title": "A sample page on Mehamakor",
+      "description": "Free. It does not go live without your approval."
     },
     "owner_invite": {
       "title": "Set a password for your business page",
@@ -985,6 +1001,7 @@
       "contact_card": {
         "status_open": "Open for orders",
         "aria": {
+          "whatsapp": "WhatsApp",
           "phone": "Call",
           "instagram": "Instagram",
           "website": "Website",
@@ -995,6 +1012,7 @@
           "whatsapp_group_chat": "WhatsApp group"
         },
         "single": {
+          "whatsapp": "WhatsApp",
           "phone": "Call us",
           "instagram": "Instagram",
           "website": "Visit the website",
@@ -2056,12 +2074,18 @@
           "photos_pick": "Photo {n}",
           "photos_add": "Add to gallery ({count})",
           "notes_hours": "Hours on Google",
+          "notes_header_update": "Added with the «Add to Mehamakor» extension from {source}",
           "photos_broken": "The photo could not be read. Try again from the profile, or upload it by hand."
         }
       },
       "edit": {
         "title": "Edit: {name}",
         "not_found": "Business not found",
+        "import": {
+          "banner": "Details from {source} were added only to empty fields, and the rest went into the internal note. Nothing is saved until you press «Save changes».",
+          "not_draft": "The extension adds details to drafts only. This page is no longer a draft, so nothing was added.",
+          "photos_hint": "Pick up to 3 photos of the business itself. They are added after the photos already in the gallery. A product photo goes on its product card above."
+        },
         "last_confirmed": "Last checked: {date}"
       },
       "form": {
@@ -2223,7 +2247,7 @@
       },
       "claim": {
         "title": "Invite link for the business owner",
-        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review. A new link does not revoke an earlier one; each link is valid until its own date.",
+        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review. A new link cancels the earlier one; only the latest link works.",
         "create": "Create link",
         "creating": "Creating link…",
         "url_label": "Link",
@@ -4219,6 +4243,7 @@
     "section_heading": "What customers say",
     "anonymous_fallback": "Customer",
     "star_aria": "{value, plural, one {1 star} other {{value} stars}}",
+    "ordered_here": "Ordered through Mehamakor",
     "summary_based_on": "{total, plural, one {Based on 1 review} other {Based on {total} reviews}}",
     "summary_count": "{count, plural, one {1 review} other {{count} reviews}}",
     "show_more": "Show more reviews",
@@ -4687,8 +4712,8 @@
   },
   "join": {
     "eyebrow": "For local businesses",
-    "h1": "Your business. A page of its own.",
-    "subhead": "A page with your photos and story, and local customers contact you directly, on the channel you choose.",
+    "h1": "People nearby are looking for food like yours. Here they will find you.",
+    "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor, they are the ones people find: a page with your photos and story, and customers contact you directly, on the channel you choose. Free.",
     "cta": "Join",
     "trust_hint": "Free to join",
     "how": {
@@ -4720,7 +4745,7 @@
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
       "q_updates": "Is this one more place I need to keep updated?",
-      "a_google": "Google is good for being found in search, and it's worth keeping. Here you get a page of your own in an article style, a contact button on the channel you chose (on WhatsApp, with a ready-made message too), and reviews only from people who contacted you. You can also put the link to your Mehamakor page on your Google profile. Keep your Instagram as usual and link to it from your page; here the customer also sees prices, delivery areas and hours without asking.",
+      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food and find small businesses in particular, and every page is built so Google finds it too. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. There is no stock to keep up to date on the site, so when something runs out, customers just ask you. You only update when something permanent changes.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
@@ -5206,7 +5231,9 @@
     "article": {
       "eyebrow": "A guide for business owners · {minutes} min read",
       "team_name": "The Mehamakor team",
-      "back": "Back to guides"
+      "back": "Back to guides",
+      "dashboard_link": "Open in your dashboard: {place}",
+      "related_heading": "More guides"
     },
     "business_story": {
       "title": "How to write a good story about your business",
@@ -7745,6 +7772,13 @@
   },
   "draft_preview": {
     "banner": "This is a preview of the page we prepared for you on Mehamakor. It is not on the site yet, and only people with this link can see it.",
+    "about": {
+      "title": "What is Mehamakor?",
+      "body": "A new site that helps people find food from small local businesses, by area. On Google, small businesses get buried under the big ones; here, they are the ones people find. Your page is free, and customers contact you directly.",
+      "built": "We built the page from what you have already published. You can correct it, or ask us to delete it, at any point.",
+      "approve": "To put it on the site, reply to the message you received and tell us you approve.",
+      "who": "Who we are"
+    },
     "invalid": {
       "title": "This link is no longer active",
       "body": "It may have expired, or the page may already be live. Write to us and we will send a new link.",
@@ -7791,7 +7825,8 @@
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
     },
-    "submit_error": "We could not link the page. Try again in a moment."
+    "submit_error": "We could not link the page. Try again in a moment.",
+    "verify_gate": "Please verify your email address first to take over this page."
   },
   "organizers": {
     "page": {
@@ -8248,6 +8283,7 @@
     "instagram": "Message on Instagram",
     "facebook": "Message on Facebook",
     "external_order": "Order on the business's site",
+    "external_order_form": "Order on the business's form",
     "wa_greeting": "Hi! I found you on Mehamakor — {name}"
   },
   "registration": {
@@ -9171,7 +9207,9 @@
   "staff_invite": {
     "title": "Join a business's team",
     "intro": "A business on Mehamakor is asking you to help handle its orders. Once you join, you will see its orders tab, and only that.",
+    "sent_to": "The team invite from “{business}” was sent to {email}.",
     "guest": "To join, sign in with the account of the email address that got the link.",
+    "guest_to": "To join, sign in or create an account with that address.",
     "register": "Create an account",
     "accept": "Join the team",
     "invalid_title": "This link is not valid",

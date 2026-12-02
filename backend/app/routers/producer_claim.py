@@ -29,6 +29,9 @@ History:  MEH-2322 (MEH-2321 chunk A, creation). MEH-2326 (chunk D): admin
           asks; the admin is told; nothing is minted or sent to the owner.
           MEH-3945: the link survives publish-with-consent and dies at the
           claim, at hide and at reject (`claim_link_sent_at` cleared).
+          MEH-4106: claiming needs a verified email; a new mint expires every
+          earlier /c/ code (share_links.revoke_share_codes), and so does a
+          detach (producer_owner_detach).
 """
 
 import threading
@@ -44,8 +47,8 @@ from app.auth import (
     PRODUCER_CLAIM_TTL_DAYS,
     decode_lapsed_producer_claim_token,
     decode_producer_claim_token,
-    get_current_user,
     require_admin,
+    require_verified_email,
 )
 from app.config import settings
 from app.constants import DECLARATION_VERSION, TERMS_VERSION
@@ -77,7 +80,11 @@ from app.services.farmer_declaration import farmer_declaration_stamp_for_existin
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_risk import score_producer
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
-from app.services.share_links import link_producer_id, mint_share_code
+from app.services.share_links import (
+    link_producer_id,
+    mint_share_code,
+    revoke_share_codes,  # MEH-4106
+)
 from app.services.staff_membership import end_staff_membership
 
 logger = structlog.get_logger(__name__)
@@ -91,10 +98,12 @@ _LINK_INVALID = "הקישור לא תקין או שפג תוקפו. אפשר ל�
 _ALREADY_CLAIMED = "העמוד הזה כבר שויך לחשבון."
 
 # MEH-2322 residual risks, accepted and written down rather than discovered:
-# - The link is a bearer credential: ANY signed-in account that holds it and
-#   ticks the two boxes claims the draft, first one wins. What bounds that is
-#   draft-only claiming (or, MEH-3945, a page the admin published after the
-#   owner's recorded consent; the link dies at the claim, hide and reject),
+# - The link is a bearer credential: ANY signed-in account with a verified
+#   email (MEH-4106) that holds it and ticks the two boxes claims the draft,
+#   first one wins. A new link and a detach expire every earlier /c/ code
+#   (MEH-4106); a legacy /claim/<JWT> cannot be expired and lives to its exp.
+#   What bounds that is draft-only claiming (or, MEH-3945, a page the admin
+#   published after the owner's recorded consent; the link dies at the claim, hide and reject),
 #   publication needing the owner's own submit AND a manual admin approval
 #   (or that consent), the real owner seeing a 409 (so a hijack is loud),
 #   the 14-day expiry, and the link dying once the draft has an owner.
@@ -213,6 +222,10 @@ def create_claim_link(
         )
     if _has_owner(db, producer.id):  # type: ignore[arg-type]
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
+    # MEH-4106: the new link replaces every earlier one. Before, an earlier
+    # link stayed valid until its own expiry, so a link sent to the wrong
+    # number could not be taken back by sending the right one.
+    revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
     # MEH-3896: a short /c/<code> link backed by a share_links row, added in
     # the same commit as the stamp below.
     code, expires_at = mint_share_code(
@@ -224,9 +237,10 @@ def create_claim_link(
     )
     # MEH-2496: the stamp the drafts list reads («קישור נשלח ב-…»). Every 409
     # above raises before this line, so a refused mint stamps nothing. It
-    # records the LATEST link only — an earlier link stays valid until its own
-    # expiry (links are not revoked), and the latest is always the
-    # last-expiring one, so «בתוקף עד» derived from it is the true horizon.
+    # records the LATEST link, which since MEH-4106 is the only live /c/ code,
+    # so «בתוקף עד» derived from it is the true horizon. A legacy /claim/<JWT>
+    # (minted before MEH-3896, 14-day exp) cannot be revoked; the last one
+    # dies at its own exp, 14 days after the release that shipped MEH-3896.
     # Read before the commit: it expires every instance in the session (the
     # admin `user` included), and an attribute read after it re-SELECTs.
     admin_id = str(user.id)
@@ -342,13 +356,44 @@ def request_new_claim_link(
     return ProducerClaimNewLinkOut(ok=True)
 
 
+def _lock_linked_producer(db: Session, token: str) -> Producer | None:
+    """The producer behind a claim link, locked FOR UPDATE, or None.
+
+    FOR UPDATE serialises two claims racing on one link: the second waits,
+    then sees the owner the first one set and gets the 409 (MEH-2321 D3).
+    test_two_accounts_one_link_in_flight_second_is_409 covers it.
+    MEH-4106: the code is read again under the lock. A re-mint or a detach
+    that held this row may have expired it while we waited, and the first
+    read saw it live."""
+    producer_id = link_producer_id(
+        db, token, "producer_claim", decode_producer_claim_token
+    )
+    if not producer_id:
+        return None
+    producer = (
+        db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
+    )
+    if producer is None:
+        return None
+    if (
+        link_producer_id(db, token, "producer_claim", decode_producer_claim_token)
+        != producer.id
+    ):
+        return None
+    return producer
+
+
 @router.post("/producer-claim", response_model=ProducerClaimOut)
 @limiter.limit("10/hour")
 def claim_producer(
     request: Request,
     body: ProducerClaimRequest,
     background_tasks: BackgroundTasks,
-    user: User = Depends(get_current_user),
+    # MEH-4106: a verified address only. The claim notices and the welcome
+    # email go to this address, and the owner-invite path (accept-existing)
+    # already required it. An email sign-up from the claim page is verified
+    # before she is signed in (MEH-3087), and comes back here (MEH-3975).
+    user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> ProducerClaimOut:
     # MEH-2322: lock the claimant's row FIRST, and re-read it under the lock.
@@ -391,17 +436,7 @@ def claim_producer(
             status_code=422, detail="יש לאשר את תנאי השימוש ומדיניות הפרטיות כדי להמשיך"
         )
 
-    producer_id = link_producer_id(
-        db, body.token, "producer_claim", decode_producer_claim_token
-    )
-    # FOR UPDATE serialises two claims racing on one link: the second waits,
-    # then sees the owner the first one set and gets the 409 (MEH-2321 D3).
-    # test_two_accounts_one_link_in_flight_second_is_409 covers it.
-    producer = (
-        db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
-        if producer_id
-        else None
-    )
+    producer = _lock_linked_producer(db, body.token)
     if not producer:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     if not _claim_link_usable(db, producer):
@@ -424,7 +459,7 @@ def claim_producer(
     user.role = "producer"  # type: ignore[assignment]
     user.is_producer = True  # type: ignore[assignment]
     # MEH-3526: an owner is no longer someone else's order staff.
-    end_staff_membership(db, user.id)
+    end_staff_membership(db, user.id, str(user.email))
     user.terms_accepted_at = now  # type: ignore[assignment]
     user.terms_version = TERMS_VERSION  # type: ignore[assignment]
     live = bool(producer.status == "approved")

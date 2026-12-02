@@ -34,7 +34,7 @@ from app.models import AdminSetting, User
 from app.services.auth_notifications import _sanitize_wa_param
 from app.services.business_identity import _existing, _match
 from app.services.draft_merge_emails import reasons_text
-from app.services.email import send_email_result
+from app.services import admin_digest
 
 logger = logging.getLogger(__name__)
 
@@ -141,22 +141,6 @@ def _pair_line(p: Pair) -> str:
     return f"- {a} (חשבון: {oa}) ו-{b} (חשבון: {ob}). למה: {reasons_text(p.reasons)}"
 
 
-def build_scan_email(pairs: list[Pair]) -> tuple[str, str]:
-    """(subject, body) for the new pairs. Copy approved word for word by Sapir, 01/12."""
-    lines = [_pair_line(p) for p in pairs[:MAX_PAIRS_LISTED]]
-    extra = len(pairs) - MAX_PAIRS_LISTED
-    if extra > 0:
-        lines.append(f"ועוד {extra}.")
-    subject = "מהמקור - ייתכן שיש עמודים כפולים באתר"
-    body = (
-        "בבדיקה של הלילה נמצאו עמודים שנראים כמו אותו עסק:\n"
-        + "\n".join(lines)
-        + "\n\nזוג שכבר נשלח לא יישלח שוב."
-        + f"\nכדאי לבדוק באדמין: {settings.frontend_url}/admin/producers"
-    )
-    return subject, body
-
-
 def run_nightly_scan(db: Session) -> int:
     """Email the pairs not reported before. Returns how many were emailed.
 
@@ -197,12 +181,24 @@ def _scan_and_send(db: Session) -> int:
         logger.warning("[MEH-4089] ADMIN_EMAIL not set — nightly scan email skipped")
         _forget_fixed(db, reported, current)
         return 0
-    subject, body = build_scan_email(new)
-    outcome = send_email_result(settings.admin_email, subject, body)
-    if outcome != "sent":
-        logger.warning("[MEH-4089] nightly scan email not sent: %s", outcome)
-        _forget_fixed(db, reported, current)
-        return 0
+    # MEH-4148 (Sapir 02/12): the new pairs are lines in the admin's morning
+    # digest, written in this transaction (_remember commits), not an email.
+    for line in scan_digest_lines(new):
+        admin_digest.defer_in(db, admin_digest.CHECK, line)
     _remember(db, current)
-    logger.info("[MEH-4089] nightly scan emailed %d new pair(s)", len(new))
+    logger.info(
+        "[MEH-4089] nightly scan queued %d new pair(s) for the digest", len(new)
+    )
     return len(new)
+
+
+def scan_digest_lines(pairs: list[Pair]) -> list[str]:
+    """One digest line per pair (at most MAX_PAIRS_LISTED, then a count)."""
+    lines = [
+        "ייתכן שיש עמודים כפולים באתר: " + _pair_line(p).removeprefix("- ")
+        for p in pairs[:MAX_PAIRS_LISTED]
+    ]
+    extra = len(pairs) - MAX_PAIRS_LISTED
+    if extra > 0:
+        lines.append(f"ייתכן שיש עמודים כפולים באתר: ועוד {extra}.")
+    return lines

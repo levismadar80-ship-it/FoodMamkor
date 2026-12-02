@@ -767,12 +767,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "wrapper param ← producer.is_test (no account exists until acceptance)",
     ),
     # --- auth_notifications ---
-    # MEH-2974 v3: tells the admin an invite was accepted.
-    (
-        "services/auth_notifications.py",
-        "notify_admin_owner_invite_accepted",
-        "send_email",
-    ): (1, BUS, "same"),
     ("services/auth_notifications.py", "notify_producer_registered", "send_template"): (
         1,
         OWN,
@@ -788,11 +782,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "notify_producer_changes_requested",
         "send_template",
     ): (1, OWN, "wrapper param ← p_test"),
-    ("services/auth_notifications.py", "notify_admin_new_recipe", "send_email"): (
-        1,
-        BUS,
-        "same",
-    ),
     # MEH-3122: the owner of a draft asked for a new claim link.
     (
         "services/auth_notifications.py",
@@ -828,36 +817,9 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "notify_admin_producer_sensitive_edit",
         "send_email",
     ): (1, BUS, "same"),
-    (
-        "services/auth_notifications.py",
-        "notify_admin_new_category_request",
-        "send_email",
-    ): (1, BUS, "same"),
-    (
-        "services/auth_notifications.py",
-        "notify_admin_new_business_suggestion",
-        "send_email",
-    ): (1, NONE, "same"),
-    # MEH-3865: a draft looks like a business sent for review — admin email;
-    # the owner's email after the admin moved the draft to her account.
-    ("services/draft_merge_emails.py", "notify_admin_draft_twin", "send_email"): (
-        1,
-        BUS,
-        "same",
-    ),
-    # MEH-3884: a new business looks like one we already have — one admin email.
-    ("services/draft_merge_emails.py", "notify_admin_identity_matches", "send_email"): (
-        1,
-        BUS,
-        "same",
-    ),
+    # MEH-3865: the owner's email after the admin moved the draft to her
+    # account. (The admin notices are digest lines since MEH-4148.)
     ("services/draft_merge_emails.py", "send_owner_draft_merged", "send_email"): (
-        1,
-        BUS,
-        "same",
-    ),
-    # MEH-3410: an owner claimed a draft — admin email (MEH-3589: no WhatsApp).
-    ("services/auth_notifications.py", "notify_admin_draft_claimed", "send_email"): (
         1,
         BUS,
         "same",
@@ -873,14 +835,13 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "same",
     ),
     # --- schedulers / unwired ---
-    (
-        "services/admin_pending_reminder.py",
-        "send_admin_pending_reminder",
-        "send_email",
-    ): (
+    # MEH-4148: the admin's morning digest. Its lines were written only by
+    # notifiers that skip a test cause before `defer`, and the overdue line
+    # comes from find_overdue, which filters test businesses (MEH-3147).
+    ("services/admin_digest.py", "send_morning_digest", "send_email_result"): (
         1,
         NONE,
-        "aggregate admin digest; test rows are filtered out by the query (MEH-3147)",
+        "aggregate admin digest; test-caused lines are never deferred",
     ),
     (
         "services/access_request.py",
@@ -890,15 +851,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         OWN,
         "requester_is_test or the owner's is_test (MEH-4096)",
-    ),
-    (
-        "services/identity_nightly_scan.py",
-        "_scan_and_send",
-        "send_email_result",
-    ): (
-        1,
-        NONE,
-        "aggregate admin digest; test businesses are filtered out by find_pairs (MEH-4089)",
     ),
     (
         "services/billing_start_signal.py",
@@ -926,11 +878,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "p.is_test or user.is_test",
     ),
-    (
-        "services/approved_edit_moderation.py",
-        "notify_admin_content_edit",
-        "send_email",
-    ): (1, OWN, "same"),
     ("services/page_freshness.py", "send_freshness_emails", "send_email"): (
         1,
         OWN,
@@ -1015,11 +962,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param",
     ),
-    (
-        "services/experience_notifications.py",
-        "notify_admin_new_submission",
-        "_send_email",
-    ): (1, BUS, "wrapper param ← host_test_cause(host)"),
     ("services/experience_notifications.py", "notify_host_approved", "_send_email"): (
         1,
         OWN,

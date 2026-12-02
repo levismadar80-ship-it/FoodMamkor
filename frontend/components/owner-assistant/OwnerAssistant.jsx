@@ -84,7 +84,7 @@ export default function OwnerAssistant({ className = "" }) {
 
   const close = useCallback(() => {
     setOpen(false);
-    // Button does not forward a ref (React 18), so focus goes back by its id.
+    // Button did not forward a ref before React 19 (MEH-1522), so focus goes back by its id.
     /** @type {HTMLElement | null} */ (document.querySelector(`[data-testid="${OPEN_ID}"]`))?.focus();
   }, []);
 

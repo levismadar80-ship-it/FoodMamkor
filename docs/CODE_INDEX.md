@@ -19,6 +19,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
 | `allergens.py` | Product allergen codes (MEH-2662). |
+| `api_errors.py` | Build the '{code, message, params}' error detail (MEH-1943) that an HTTPException carries, so the copy a person reads lives in frontend/messages/*.json under … |
 | `auth.py` | — אין כותרת — |
 | `body_limit.py` | No request body above MAX_BODY_BYTES enters the app. A declared Content-Length above the cap is answered 413 before a byte is read; … |
 | `cloudinary_utils.py` | Cloudinary helpers for orphan-image cleanup (MEH-375). |
@@ -199,9 +200,10 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/admin_category_writes.py` | The admin's create, rename and delete of a category, with the guards that keep the taxonomy safe: a duplicate name, a seeded (system) row, a licensed row, and … |
 | `services/admin_create_duplicates.py` | Stop the admin «new business» form from opening a second page for a business we already have. … |
 | `services/admin_dashboard.py` | The numbers behind the admin home ('GET /admin/dashboard') and the admin analytics page ('GET /admin/analytics'). |
+| `services/admin_digest.py` | One morning email to the admin instead of one email per event. A notice that does not need her action now is written here with 'defer'; … |
 | `services/admin_draft_missing.py` | For a draft its owner has claimed («נקלט, בהשלמה»), say what is still missing before she can send it for review, so the admin's follow-up call is about one … |
 | `services/admin_passkey.py` | The second factor of an admin account: a passkey (WebAuthn) checked after the password or Google / Apple sign-in, and ten one-time recovery codes for a lost … |
-| `services/admin_pending_reminder.py` | Once a morning, email the admin a list of the businesses that have waited for approval 2 business days or more. The owner was told «תשובה עד 3 ימי עסקים»; … |
+| `services/admin_pending_reminder.py` | The businesses that have waited for approval 2 business days or more, for the admin's morning digest (MEH-4148; one email of its own until then). … |
 | `services/admin_producer_emails.py` | Text and HTML bodies of the emails an admin decision sends to a business owner: approved, rejected, changes requested. |
 | `services/admin_producer_reads.py` | What the admin business screens READ: the business list with its queue order and per-row enrichment, one business, the licence-expiry list and the … |
 | `services/admin_producer_writes.py` | The admin's create and edit of a business (POST /admin/producers and PUT /admin/producers/{id}): slug, categories, delivery areas, the editorial pick, the … |
@@ -379,13 +381,14 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/retired_slugs.py` | MEH-2528 — tombstones for public business URLs ('retired_slugs'). |
 | `services/review_conflicts.py` | Keep a review out of the public list and the rating once its author has a conflict of interest with the business: she now owns it, or she owns a business … |
 | `services/review_invite.py` | The one builder of a business's «request a review» URL — the verified-review link ('?rt=<30-day invite token>') that the owner shares from her dashboard and … |
+| `services/review_ordered_here.py` | Which reviewers of one business received an order from it through the site, so their review shows «הזמנה דרך מהמקור» (Amazon «Verified purchase», Etsy … |
 | `services/review_reports.py` | «דיווח על ביקורת» (MEH-3260) — build the admin email for a visitor's report on one review, and drop a repeat of the same report. |
 | `services/sanitization.py` | HTML sanitization helper — defense-in-depth per ASVS V13 (MEH-329). |
 | `services/share_links.py` | Mint and resolve the short code behind a draft's preview link (/v/<code>) and claim link (/c/<code>) — MEH-3896. … |
 | `services/signup_fill_digest.py` | Once a week (Sunday, Israel clock) check what share of the businesses that signed up in the last 7 days have a referral source («מאיפה שמעתם») and a location, … |
 | `services/signup_race.py` | Commit a brand-new signup, and tell the caller when a parallel signup with the same email committed first, so both signup routes answer with the same … |
 | `services/staff_emails.py` | The email a business sends to invite someone to handle its orders. |
-| `services/staff_membership.py` | End a person's active order-staff membership when the same account becomes a business owner, so the old business's team list and its 5 seats stop counting … |
+| `services/staff_membership.py` | When an account becomes a business owner, end its active order-staff membership and the pending staff invites sent to its address, so no team list or 5-seat … |
 | `services/staging_reset_job.py` | Once a week, put the STAGING database back to the seed recipe by running 'scripts/reset_staging.py --confirm', so E2E users and hand-made test rows stop … |
 | `services/submission_confirmation.py` | Confirm in writing, to the business owner, that a profile reached the review queue — fixing the submission timestamp and the "עד 3 ימי עסקים" promise the SLA … |
 | `services/submission_gate.py` | The single answer to "may this business be sent to the admin review queue, and if not, what is it missing?". … |
@@ -493,7 +496,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `event-ics.js` | Turn one event into an iCalendar (RFC 5545) file the visitor can open in Google / Apple / Outlook calendar — the «הוספה ליומן» button on the event page. |
 | `event-when.js` | How close an event's date is to today in Israel — the «היום» / «מחר» / «השבוע» chip beside the date, and whether the event is already over (MEH-2548). |
 | `experience-format.js` | An experience's duration as a reader says it — «שעה וחצי», not «90 דקות» (MEH-2476). |
-| `extension-import.js` | Reads the «הוסף למהמקור» Chrome extension's #import=… fragment on /admin/producers/new and turns it into ProducerForm values. |
+| `extension-import.js` | Reads the «הוסף למהמקור» Chrome extension's #import=… fragment on /admin/producers/new (and, MEH-4141, a draft's edit page) and turns it into ProducerForm … |
 | `farmer-declaration.js` | MEH-759 Chunk C (ADR-022 gate 2): agricultural categories that trigger the conditional grower declaration ("תוצרת שגידלתי בחלקתי בלבד"). … |
 | `favorites-cache.js` | In-memory cache of the current user's favorited producer IDs. |
 | `featured-producer.js` | §10 "Meet a Producer" selector — extracted from use-home-page.js for unit testability (MEH-542). Reuses the existing is_recommended flag (no schema). |
@@ -511,6 +514,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `group-buy-transitions.js` | MEH-2868 — which status a group buy may move to, from each status, as the server enforces it. … |
 | `guest-to-login-inline.js` | Send a visitor with no stored session from a signed-in-only page to /login before the page's JavaScript loads, instead of after it hydrates and the auth check … |
 | `guide-blocks.js` | MEH-3623: the three business guides each carried the same buildBlocks(): turn a page's block outline into the translated blocks GuideArticle renders. … |
+| `guide-dashboard-links.js` | Where each business guide points into the dashboard (a screenshot of the place + a link to it), and which 2–3 guides close it under «מדריכים נוספים». |
 | `guide-metadata.js` | MEH-3590: one generateMetadata for the three business guides — they were three copies, and the share image had to be added to each by hand. |
 | `hebrew-holidays.js` | Computes the Israeli dates of the food holidays from the Hebrew calendar, for any year, so nobody has to type next year's table (MEH-3017). … |
 | `highlight-match.js` | highlightMatch(text, query) — MEH-99 Enhancement 3. |
@@ -788,6 +792,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `GoogleRatingLine.jsx` | Two views of ONE live Google rating, both fed by useGoogleRating: GoogleRatingChip (named) — a bordered pill under the header one-liner: «★★★★½ 4.5 · 610 … |
 | `GroupBuyProductPicker.jsx` | «מילוי ממוצר קיים» above the group-buy product name: picking one of the business's own products fills the name and the regular price, both still editable. … |
 | `GuideArticle.jsx` | Shared shell for MEH-539 onboarding guide pages under /about/for-businesses/guides/{slug}. … |
+| `GuideCard.jsx` | One business guide as a card: read time, title, preview, «לקריאה». The guides index lists them; a guide's «מדריכים נוספים» shows 2–3. |
+| `GuideDashboardLink.jsx` | Inside a business guide: a screenshot of the dashboard place the text is talking about, and a link that opens that exact place. |
 | `Header.jsx` | — אין כותרת — |
 | `HeroSearch.jsx` | — אין כותרת — |
 | `HistoryBackLink.jsx` | MEH-2857 — «→ חזרה» on an item page (group buy, event, experience, recipe) that returns to the exact page the visitor came from, with its scroll and filters … |
@@ -930,7 +936,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/TestBusinessTag.jsx` | — אין כותרת — |
 | `admin/TestBusinessToggle.jsx` | — אין כותרת — |
 | `admin/WhatsappBlockedSection.jsx` | Admin: WhatsApp messages the outbound guard dropped outside production (MEH-3402 follow-up). … |
-| `admin/useExtensionPrefill.js` | Puts the «הוסף למהמקור» extension's values on the admin create form once, as a draft (MEH-4049). Moved out of ProducerForm.jsx. |
+| `admin/useDraftImport.jsx` | On a draft's admin edit page: tells the «הוסף למהמקור» extension which draft is open, and when the extension sent details here (#import), fills only the … |
+| `admin/useExtensionImport.js` | Reads the «הוסף למהמקור» extension's #import fragment once, clears it from the address bar, and fetches the photos the extension stashed. … |
+| `admin/useExtensionPrefill.js` | Puts the «הוסף למהמקור» extension's values on the admin form once: the create form as a draft (MEH-4049), or an existing draft's edit form (MEH-4141). … |
 | `admin/useGalleryUpload.js` | Uploads the admin's picked gallery photos one by one and keeps every photo that made it, even when a later one fails; … |
 | `auth/AuthSplitLayout.jsx` | — אין כותרת — |
 | `brand/Seed.jsx` | Seed — one seed, as a brand element (MEH-2833). Unlike the logo, a single seed may be rotated, scaled and given any seed colour. … |

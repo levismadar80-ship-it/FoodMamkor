@@ -1221,10 +1221,9 @@ function Field({ label, hint, children }) {
 }
 
 // MEH-2144: forwardRef so the same-city clash can focus תווית after revealing
-// the disclosure. React here is 18.3.1 (measured from node_modules, not from
-// the `^18.3.1` range) — `ref` is not a plain prop until 19, so forwardRef is
-// required rather than stylistic. Every existing call site passes no ref and is
-// unaffected.
+// the disclosure. Written on React 18.3.1, where `ref` was not a plain prop, so
+// forwardRef was required; on 19 (MEH-1522) it still works and is kept. Every
+// existing call site passes no ref and is unaffected.
 const TextInput = forwardRef(function TextInput(
   { value, onChange, type = "text", inputMode, testid, placeholder, maxLength },
   ref,

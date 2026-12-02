@@ -41,7 +41,6 @@ from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     MAX_DELIVERY_MONEY,
     SanitizedBusinessNameField,
-    SanitizedDescriptionField,
     SanitizedLabelField,
     SanitizedPersonNameField,
     _cap_categories_validator,
@@ -55,7 +54,6 @@ from app.schemas.schemas import (
     _order_window_validator,
     _payment_info_validator,
     _phone_validator,
-    _require_categories_validator,
     _special_hours_validator,
     _url_scheme_validator,
     _whatsapp_group_validator,
@@ -70,71 +68,6 @@ from app.schemas.catalog import (
 
 
 # --- Producer ---
-class ProducerCreate(BaseModel):
-    # MEH-229: cap at the DB column width (models.py name = String(200)) so an
-    # over-length name returns a clean 422 instead of a DB-level 500.
-    # MEH-1626 chunk 3 (item 2): was floor-only — _validate_name_letters with
-    # no bleach — while its siblings ProducerAdminCreate.name and
-    # ProducerUpdate.name carry the full type. The AST scan could not see it:
-    # it tests PRESENCE of a validator, not equivalence of rule. Found in
-    # review of chunk 2. MEH-229 max_length stays: the type's validator never
-    # returns None (the floor raises), so the outer cap is safe here and still
-    # yields a clean 422 instead of a DB-level 500.
-    name: SanitizedBusinessNameField = Field(max_length=200)
-    description: SanitizedDescriptionField | None = None
-    city: str | None = None
-    lat: float | None = None
-    lng: float | None = None
-    phone: str | None = None
-    instagram: str | None = None
-    website: str | None = None
-    # MEH-296 3d: public-create parity (URL fields only; ProducerCreate has
-    # no primary_contact_method, so only the URL-scheme guard applies below).
-    facebook: str | None = None
-    external_order_form: str | None = None
-    # MEH-3137: grower declaration for ירקות/פירות (services/farmer_declaration.py).
-    farmer_declaration_accepted: bool = False
-    # MEH-1153: same ≥1-category server-side parity as ProducerRegister.
-    category_ids: list[int] = Field(
-        default_factory=list, validate_default=True, max_length=MAX_SMALL_LIST
-    )
-    # MEH-530: see ProducerRegister for the validation rationale.
-    producer_license_number: str | None = Field(default=None, max_length=20)
-    delivery_areas: list[DeliveryAreaCreate] = Field(
-        default_factory=list, max_length=MAX_DELIVERY_CITIES
-    )
-
-    # MEH-296 3d: http(s) scheme guard on the URL fields (reuse Chunk-2 helper).
-    @field_validator("website", "facebook", "external_order_form")
-    @classmethod
-    def _validate_contact_urls(cls, v: str | None) -> str | None:
-        return _url_scheme_validator(v)
-
-    # MEH-1537: phone format (no contact_email / whatsapp_group on this schema).
-    @field_validator("phone")
-    @classmethod
-    def _validate_phone(cls, v: str | None) -> str | None:
-        return _phone_validator(v)
-
-    # MEH-1608: URL/@ → bare handle (the renderer builds the link itself).
-    @field_validator("instagram")
-    @classmethod
-    def _normalize_instagram_handle(cls, v: str | None) -> str | None:
-        return _normalize_instagram(v)
-
-    @field_validator("category_ids")
-    @classmethod
-    def _require_categories(cls, v: list[int]) -> list[int] | list[int] | None:
-        # MEH-1297: enforce the ≤3 cap alongside the MEH-1153 ≥1 requirement.
-        return _cap_categories_validator(_require_categories_validator(v))
-
-    @field_validator("delivery_areas", mode="before")
-    @classmethod
-    def _cap_delivery_meh3022(cls, v: Any) -> Any:
-        # MEH-3022: Hebrew sentence before pydantic's English max_length one.
-        return cap_list(v, MAX_DELIVERY_CITIES, DELIVERY_CITIES_DETAIL)
-
-
 class ProducerAdminCreate(BaseModel):
     """Used by admin form — pre-approved, supports all extended fields."""
 
@@ -145,7 +78,7 @@ class ProducerAdminCreate(BaseModel):
     # MEH-3883: True = the admin saw the 409 list of businesses that look
     # like this one and chose to create it anyway. Not stored.
     allow_duplicate: bool = False
-    # MEH-229: mirror ProducerCreate — cap at the String(200) column width.
+    # MEH-229: cap at the String(200) column width.
     name: SanitizedBusinessNameField = Field(max_length=200)
     # MEH-1626 chunk 3: surfaced by the family-based guard, NOT by the
     # asymmetry scan — both siblings were equally unvalidated, so the pair

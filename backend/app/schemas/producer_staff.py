@@ -36,6 +36,14 @@ class StaffAcceptIn(BaseModel):
     token: str = Field(min_length=20, max_length=200)
 
 
+class StaffInvitePreviewOut(BaseModel):
+    """What the invite page shows before anyone signs in (MEH-4137): whose
+    team, and which address the invite went to, masked."""
+
+    business_name: str
+    invited_email: str
+
+
 class StaffOfOut(BaseModel):
     """Which business this account handles orders for (`/auth/me`)."""
 

@@ -18,9 +18,11 @@ describe("buildGuideBlocks", () => {
       t,
     );
     expect(out).toEqual([
-      { type: "p", text: "T(body.intro)" },
+      // The key stays on the block: a guide's dashboard link is placed after
+      // it (lib/guide-dashboard-links.js).
+      { type: "p", key: "intro", text: "T(body.intro)" },
       { type: "hr" },
-      { type: "ul", items: ["T(body.tips.i0)", "T(body.tips.i1)"] },
+      { type: "ul", key: "tips", items: ["T(body.tips.i0)", "T(body.tips.i1)"] },
     ]);
   });
 

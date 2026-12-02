@@ -101,7 +101,6 @@ duplicate	2	העברה בנקאית
 duplicate	2	העלאת תמונה
 duplicate	2	העלו תפריט
 duplicate	2	העסק
-duplicate	2	העסק שלכם. עמוד משלו.
 duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
 duplicate	2	הפעולה לא הצליחה. נסו שוב.
@@ -200,6 +199,7 @@ duplicate	2	מאת {name}
 duplicate	2	מדיניות הפרטיות
 duplicate	2	מדיניות פרטיות
 duplicate	2	מדריכים לבתי עסק
+duplicate	2	מה זה מהמקור?
 duplicate	2	מה חדש במהמקור
 duplicate	2	מה כדאי להכין
 duplicate	2	מה לא לעשות
@@ -503,7 +503,6 @@ duplicate	6	תאריך
 duplicate	7	אירועים
 duplicate	7	בתיאום מראש
 duplicate	7	הועתק
-duplicate	7	וואטסאפ
 duplicate	7	מאומת
 duplicate	7	סיסמה
 duplicate	7	שם מלא
@@ -516,6 +515,7 @@ duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	8	קטגוריות
+duplicate	9	וואטסאפ
 duplicate	9	חוויות
 duplicate	9	סגור
 duplicate	9	פייסבוק

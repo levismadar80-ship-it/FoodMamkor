@@ -138,7 +138,7 @@ class TestRefusals:
         resp = _put(client, producer, _admin(db), week={"windows": SUN_TO_THU}, open_priced_products=True)
 
         assert resp.status_code == 409
-        assert "מספר עוסק" in resp.json()["detail"]
+        assert "מספר עוסק" in resp.json()["detail"]["message"]
         assert set(_orderable(db, producer).values()) == {False}
         assert db.query(ProducerOrderWindow).filter(ProducerOrderWindow.producer_id == producer.id).count() == 0
         assert db.query(ProducerOrderSettings).filter(ProducerOrderSettings.producer_id == producer.id).count() == 0

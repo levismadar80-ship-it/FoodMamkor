@@ -14584,152 +14584,6 @@
         "title": "ProducerClaimRequest",
         "type": "object"
       },
-      "ProducerCreate": {
-        "properties": {
-          "category_ids": {
-            "items": {
-              "type": "integer"
-            },
-            "maxItems": 20,
-            "title": "Category Ids",
-            "type": "array"
-          },
-          "city": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City"
-          },
-          "delivery_areas": {
-            "items": {
-              "$ref": "#/components/schemas/DeliveryAreaCreate"
-            },
-            "maxItems": 300,
-            "title": "Delivery Areas",
-            "type": "array"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "external_order_form": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "External Order Form"
-          },
-          "facebook": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Facebook"
-          },
-          "farmer_declaration_accepted": {
-            "default": false,
-            "title": "Farmer Declaration Accepted",
-            "type": "boolean"
-          },
-          "instagram": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instagram"
-          },
-          "lat": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lat"
-          },
-          "lng": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lng"
-          },
-          "name": {
-            "maxLength": 200,
-            "title": "Name",
-            "type": "string"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
-          },
-          "producer_license_number": {
-            "anyOf": [
-              {
-                "maxLength": 20,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Producer License Number"
-          },
-          "website": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Website"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "ProducerCreate",
-        "type": "object"
-      },
       "ProducerDetailOut": {
         "properties": {
           "active_offer": {
@@ -24352,6 +24206,11 @@
             "title": "Is Mine",
             "type": "boolean"
           },
+          "ordered_here": {
+            "default": false,
+            "title": "Ordered Here",
+            "type": "boolean"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -25230,6 +25089,25 @@
           "email"
         ],
         "title": "StaffInviteIn",
+        "type": "object"
+      },
+      "StaffInvitePreviewOut": {
+        "description": "What the invite page shows before anyone signs in (MEH-4137): whose\nteam, and which address the invite went to, masked.",
+        "properties": {
+          "business_name": {
+            "title": "Business Name",
+            "type": "string"
+          },
+          "invited_email": {
+            "title": "Invited Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_name",
+          "invited_email"
+        ],
+        "title": "StaffInvitePreviewOut",
         "type": "object"
       },
       "StaffListOut": {
@@ -37194,51 +37072,6 @@
         "tags": [
           "producers"
         ]
-      },
-      "post": {
-        "description": "Create a DRAFT producer row.\n\nSECURITY: this endpoint was historically public, which meant anyone\ncould create pending producers with no audit trail. It's now\nauthenticated — any logged-in user can create, but anonymous callers\nget 401. The public \"become a producer\" signup flow lives at\nPOST /auth/register/producer (see routers/auth.py) and is unaffected.\n\nMEH-2100: the row lands in `draft`, so \"any logged-in user can create\"\nno longer means \"any logged-in user can put a row in front of the\nadmin\". Reaching the review queue now requires\nPOST /producers/me/submit-for-review, which is owner-scoped and gated\non a complete profile. Deepens the audit-trail fix above rather than\nreplacing it.",
-        "operationId": "create_producer_producers_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProducerCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProducerDetailOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Create Producer",
-        "tags": [
-          "producers"
-        ]
       }
     },
     "/producers/by-slug/{slug}": {
@@ -43378,6 +43211,48 @@
           }
         ],
         "summary": "Accept Staff Invite",
+        "tags": [
+          "producer-staff"
+        ]
+      }
+    },
+    "/staff-invites/preview": {
+      "post": {
+        "description": "MEH-4137: whose team and which (masked) address, for the invite page.\nNo sign-in: a guest needs it to know which account to create. Reads only.\nPOST, so the token never sits in a URL or an access log. The full address\nis never sent: a forwarded link would hand it to whoever holds it.",
+        "operationId": "preview_staff_invite_staff_invites_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffAcceptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffInvitePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Staff Invite",
         "tags": [
           "producer-staff"
         ]

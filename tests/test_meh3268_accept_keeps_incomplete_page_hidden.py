@@ -108,21 +108,24 @@ def test_signed_in_account_gets_the_same_treatment(client, db, monkeypatch):
     assert [m for m in mails if m[1] == _APPROVED_SUBJECT] == []
 
 
-def test_admin_message_says_the_page_did_not_go_live(monkeypatch):
+def test_admin_message_says_the_page_did_not_go_live(db, monkeypatch):
+    from app.models.email_outbox import EmailOutbox
     from app.services import auth_notifications as an
 
     sent = []
     monkeypatch.setattr(an.settings, "admin_email", "admin@example.com")
-    # MEH-3589: the admin reads it by email only.
     monkeypatch.setattr(an, "send_email", lambda to, subj, body, **k: sent.append(body))
 
     an.notify_admin_owner_invite_accepted(
         "מאפיית דנה", "o@example.com", False, missing=["תמונה"]
     )
 
-    assert len(sent) == 1
-    assert "הדף לא עלה לאוויר" in sent[0]
-    assert "חסר: תמונה" in sent[0]
+    # MEH-4148: not urgent — a line of the admin's morning digest, no email now.
+    assert sent == []
+    lines = [r.body for r in db.query(EmailOutbox).filter_by(kind="admin_digest")]
+    assert len(lines) == 1
+    assert "הדף לא עלה לאוויר" in lines[0]
+    assert "חסר: תמונה" in lines[0]
 
 
 def test_held_page_user_is_a_real_owner(client, db, monkeypatch):

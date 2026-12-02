@@ -7,7 +7,7 @@ Touches:  categories (read by id + name).
 Does NOT: stamp the licensing declaration (declared_at — each route does
           that itself). Callers: routers/auth.py (registration),
           producer_claim.py, producer_owner_invite.py, producer_me.py (PUT
-          category change), producers.py (POST /producers).
+          category change). (POST /producers, deleted by MEH-4139.)
 Related:  constants.py FARMER_DECLARATION_CATEGORIES / _VERSION,
           frontend/lib/farmer-declaration.js (the client mirror).
 History:  MEH-2923 (creation); MEH-3137 (claim, invite, PUT, POST paths).

@@ -93,7 +93,7 @@ def test_an_order_not_taken_on_cannot_be_marked_paid(client, db, flag_on):
         order = stored_order(db, shop, state)
         res = _paid(client, shop, order)
         assert res.status_code == 409, state
-        assert paid_module.NOT_PAYABLE_DETAIL in res.text
+        assert res.json()["detail"] == paid_module.NOT_PAYABLE_DETAIL
         db.expire_all()
         assert db.get(ProductOrder, order.id).paid_at is None
 
