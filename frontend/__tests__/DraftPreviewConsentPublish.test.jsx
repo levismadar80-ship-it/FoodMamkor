@@ -280,12 +280,24 @@ describe("DraftPreviewClient — what the business opens", () => {
     expect(api.get).toHaveBeenCalledWith("/producer-preview/aaa.bbb.ccc");
   });
 
+  it("a valid link: says what Mehamakor is, what to reply, and links to /about and /join", async () => {
+    api.get.mockResolvedValue({ data: { id: "p-1", name: "משק הדוגמה" } });
+    wrap(<DraftPreviewClient token="aaa.bbb.ccc" />);
+    const about = await screen.findByTestId("draft-preview-about");
+    expect(about).toHaveTextContent(D.about.title);
+    expect(about).toHaveTextContent(D.about.body);
+    expect(about).toHaveTextContent(D.about.approve);
+    expect(screen.getByRole("link", { name: D.about.who })).toHaveAttribute("href", expect.stringMatching(/\/about$/));
+    expect(screen.getByRole("link", { name: he.join.how.eyebrow })).toHaveAttribute("href", expect.stringMatching(/\/join$/));
+  });
+
   it("a dead link (404): the «לא פעיל» page, and no business page", async () => {
     api.get.mockRejectedValue({ response: { status: 404 } });
     wrap(<DraftPreviewClient token="dead" />);
     expect(await screen.findByTestId("draft-preview-invalid")).toHaveTextContent(D.invalid.title);
     expect(screen.queryByTestId("producer-detail")).not.toBeInTheDocument();
     expect(screen.queryByTestId("draft-preview-banner")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("draft-preview-about")).not.toBeInTheDocument();
   });
 
   it("a 200 with no business in it: treated as dead, never rendered", async () => {
