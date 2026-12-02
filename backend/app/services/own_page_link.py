@@ -38,7 +38,10 @@ def is_mehamakor_link(value: str | None) -> bool:
     raw = value.strip()
     if "://" not in raw:
         raw = f"https://{raw}"
-    host = (urlsplit(raw).hostname or "").lower()
+    try:
+        host = (urlsplit(raw).hostname or "").lower()
+    except ValueError:  # MEH-4147: malformed URL (e.g. "https://[bad")
+        return False
     return any(host == h or host.endswith(f".{h}") for h in _MEHAMAKOR_HOSTS)
 
 

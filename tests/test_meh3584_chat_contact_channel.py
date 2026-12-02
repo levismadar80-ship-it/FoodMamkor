@@ -69,6 +69,20 @@ def _p(**fields):
         ({"method": None, "phone": "+972 50-123-4567"}, "whatsapp"),
         ({"method": "phone", "phone": "---", "website": "x.example.com"}, "website"),
         ({"method": "instagram", "instagram": "@", "facebook": "fb.com/x"}, "facebook"),
+        # MEH-4147: a website / order form that is the business's own
+        # Mehamakor page is not a channel (the page's contactHref drops it).
+        (
+            {
+                "method": "website",
+                "phone": "050-1234567",
+                "website": "https://mehamakor.co.il/he/ariel-power",
+            },
+            "whatsapp",
+        ),
+        (
+            {"method": "external_order", "external_order_form": "staging.mehamakor.online/x"},
+            None,
+        ),
     ],
 )
 def test_contact_channel_is_the_buttons_channel(fields, expected):
@@ -112,3 +126,19 @@ def test_the_prompt_forbids_a_page_path_and_explains_contact_by():
     assert "אל תכתבי כתובת או נתיב של העמוד של בית העסק" in ctx.PREAMBLE
     assert "contact_by" in ctx.PREAMBLE and "phone=שיחת טלפון" in ctx.PREAMBLE
     assert "(page)" not in ctx.PREAMBLE
+
+
+def test_a_mehamakor_order_form_is_not_an_order_form():
+    """MEH-4147: has_order_form follows the same host rule as the page."""
+    assert extras.has_channel(_p(external_order_form="https://mehamakor.co.il/he/x"), "external_order") is False
+    assert extras.has_channel(_p(external_order_form="https://mypips.app/x"), "external_order") is True
+
+
+def test_the_facts_drop_a_mehamakor_order_form(db):
+    """MEH-4147 reviewer: assert through facts(), not only the helper."""
+    p = _business(db, external_order_form="https://mehamakor.co.il/he/x")
+    db.commit()
+    assert ctx.facts(p, "איך מזמינים?")["how_to_order"]["has_order_form"] is False
+    p.external_order_form = "https://mypips.app/x"
+    db.commit()
+    assert ctx.facts(p, "איך מזמינים?")["how_to_order"]["has_order_form"] is True

@@ -36,6 +36,9 @@ def _owner(db, **producer_fields):
         ("https://forms.gle/abc?ref=mehamakor.co.il", False),
         ("", False),
         (None, False),
+        # MEH-4147: a malformed URL (an admin PUT is not validated) is not a
+        # Mehamakor link; it must not raise, now that the chat reads it.
+        ("https://[bad", False),
     ],
 )
 def test_is_mehamakor_link_reads_the_host(value, expected):
