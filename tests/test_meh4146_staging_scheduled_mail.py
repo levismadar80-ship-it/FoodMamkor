@@ -188,7 +188,11 @@ def test_every_registered_job_runs_in_the_scheduled_mail_context(
 
 
 class _NoWriteDb:
+    def __init__(self):
+        self.writes = 0
+
     def execute(self, *_a, **_k):
+        self.writes += 1
         raise AssertionError("a row was written")
 
 
@@ -198,10 +202,10 @@ def test_order_message_inside_a_job_on_staging_is_not_owed(staging):
     from app.services import product_order_outbox
 
     order = SimpleNamespace(id=1)
+    db = _NoWriteDb()
     with outbound_guard.scheduled_job("order-repeats-hourly"):
-        product_order_outbox._owe(
-            _NoWriteDb(), order, "new_order", ("email",), utc_now()
-        )
+        product_order_outbox._owe(db, order, "new_order", ("email",), utc_now())
+    assert db.writes == 0
 
 
 def test_order_message_inside_a_job_in_production_is_owed(production):
