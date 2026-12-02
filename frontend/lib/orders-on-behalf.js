@@ -17,7 +17,7 @@ const DEFAULT_FROM = "09:00";
 const DEFAULT_TO = "20:00";
 const HHMM_LENGTH = 5;
 
-/** @typedef {{ weekday: number, start_time: string, end_time: string, fulfilment: string }} OrderWindow */
+/** @typedef {{ weekday: number, start_time: string, end_time: string, fulfilment: string, location_id?: string | null, zone_name?: string | null }} OrderWindow */
 /** @typedef {{ days: number[], from: string, to: string }} PickupRange */
 
 /** "09:00:00" → "09:00". @param {string} time */
