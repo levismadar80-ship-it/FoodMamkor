@@ -133,17 +133,24 @@ def test_context_resets_after_the_job(staging):
 # Adding one here means its sends reach the admin's inbox from staging.
 QUEUE_DELIVERY_JOBS = {
     "email-outbox-tick": "delivers mail a request queued (MEH-3535)",
-    "product-orders-tick": "delivers order messages a request queued (MEH-3296)",
+    "product-orders-tick": "delivers order messages a request queued (MEH-3296); "
+    "its expiry step runs in the context (startup._run_product_order_jobs)",
 }
 # Jobs registered without @heartbeat, each with why it cannot send.
 NON_HEARTBEAT_JOBS = {
+    # startup._register_job_staleness_check returns early unless production.
     "meh_3332_job_staleness_check": "registered in production only",
+    # staging_reset_job.run only runs a reset script in a subprocess.
     "meh_3630_staging_weekly_reset": "runs a reset script, sends nothing",
 }
 
 
+class _EnteredContext(Exception):
+    """Raised by the spy so the real job body never runs."""
+
+
 @pytest.mark.parametrize("railway_env", ["production", "staging"])
-def test_every_registered_job_is_in_the_scheduled_mail_context(
+def test_every_registered_job_runs_in_the_scheduled_mail_context(
     monkeypatch, railway_env
 ):
     from apscheduler.schedulers.background import BackgroundScheduler
@@ -153,12 +160,60 @@ def test_every_registered_job_is_in_the_scheduled_mail_context(
     startup.register_scheduler_jobs(scheduler)
     jobs = scheduler.get_jobs()
     assert len(jobs) >= 8  # the real scheduler, not an empty one
+
+    entered: list[str] = []
+
+    def spy(slug):
+        entered.append(slug)
+        raise _EnteredContext
+
+    # heartbeat imports scheduled_job from the module at call time.
+    monkeypatch.setattr(outbound_guard, "scheduled_job", spy)
+    monkeypatch.setenv("ENV", "development")  # no Sentry check-ins
+    checked = 0
     for job in jobs:
         slug = getattr(job.func, "heartbeat_slug", None)
         if slug is None:
-            assert job.id in NON_HEARTBEAT_JOBS, (
-                f"{job.id}: no @heartbeat, so no MEH-4146 context"
-            )
+            assert job.id in NON_HEARTBEAT_JOBS, f"{job.id}: no @heartbeat"
             continue
-        opted_out = job.func.delivers_queued_mail
-        assert opted_out == (slug in QUEUE_DELIVERY_JOBS), slug
+        assert job.func.delivers_queued_mail == (slug in QUEUE_DELIVERY_JOBS), slug
+        if slug in QUEUE_DELIVERY_JOBS:
+            continue
+        entered.clear()
+        with pytest.raises(_EnteredContext):
+            job.func()
+        assert entered == [slug]
+        checked += 1
+    assert checked >= 6
+
+
+class _NoWriteDb:
+    def execute(self, *_a, **_k):
+        raise AssertionError("a row was written")
+
+
+def test_order_message_inside_a_job_on_staging_is_not_owed(staging):
+    from types import SimpleNamespace
+
+    from app.services import product_order_outbox
+
+    order = SimpleNamespace(id=1)
+    with outbound_guard.scheduled_job("order-repeats-hourly"):
+        product_order_outbox._owe(
+            _NoWriteDb(), order, "new_order", ("email",), utc_now()
+        )
+
+
+def test_order_message_inside_a_job_in_production_is_owed(production):
+    from types import SimpleNamespace
+
+    from app.services import product_order_outbox
+
+    order = SimpleNamespace(id=1)
+    with (
+        outbound_guard.scheduled_job("order-repeats-hourly"),
+        pytest.raises(AssertionError, match="a row was written"),
+    ):
+        product_order_outbox._owe(
+            _NoWriteDb(), order, "new_order", ("email",), utc_now()
+        )

@@ -52,6 +52,7 @@ from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_menu import seller_id_number
+from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
 from app.utils.phone import canonical_il_msisdn
@@ -174,6 +175,12 @@ def _owe(
     channels: tuple[str, ...],
     when: datetime,
 ) -> None:
+    # MEH-4146: an order a scheduled job made (a repeat, an expiry) owes no
+    # message outside production — the delivering tick is opted out, so the
+    # refusal has to happen here, where the row is written.
+    if scheduled_send_blocked():
+        log.info("[PRODUCT-ORDERS] %s not owed outside production: scheduled job", kind)
+        return
     for channel in channels:
         db.execute(
             pg_insert(ProductOrderNotification)
