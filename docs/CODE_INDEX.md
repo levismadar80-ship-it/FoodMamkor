@@ -227,6 +227,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/business_name_key.py` | The one comparison key for a business name: lower-case, no quote marks or invisible characters, single spaces. «ג׳חנון» and «ג'חנון» get the same key. |
 | `services/capabilities.py` | The one place that answers "what may this business do?" — so no route reads 'producer.plan' or a billing column on its own. … |
 | `services/category_slug.py` | Produce the stable ASCII identity for a category row, server-side, so 'categories.slug' can be NOT NULL without any writer having to remember it. |
+| `services/cert_badges.py` | Which certificate badges (organic, olive oil) and which «בעונה» badge a business shows today, set on a page of producers in one query. |
 | `services/chat_business_context.py` | The facts the site chat answers from when a question names ONE business (MEH-3481). … |
 | `services/chat_business_extras.py` | The business-page facts added after the chat first learned a business (MEH-3510): delivery zones with several days per city (MEH-3484), the next delivery date … |
 | `services/chat_db_tools.py` | Four bounded, parametrized, read-only Postgres queries the site chat can run to answer live-data questions (counts, producers by category/city, site stats, … |

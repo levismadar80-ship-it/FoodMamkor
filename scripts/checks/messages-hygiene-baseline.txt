@@ -58,6 +58,7 @@ duplicate	2	בישול ואפייה
 duplicate	2	בית עסק מאומת
 duplicate	2	במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.
 duplicate	2	במחיקה…
+duplicate	2	בעונה
 duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה

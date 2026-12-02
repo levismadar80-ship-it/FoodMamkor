@@ -50,7 +50,7 @@ describe("unified attribute labels (MEH-1082)", () => {
   // That trade is deliberate and it is NOT free: the label alone no longer
   // names the document. What carries MEH-1418's intent now is the FilterSheet
   // row's explanation, which falls back to BADGE_CONFIG.verified.tooltip
-  // ("בית העסק הציג מסמך רישוי או אישור פטור רשמי שנבדק ידנית") because the
+  // ("בית העסק הציג מסמך רישוי או אישור פטור רשמי") because the
   // axis declares subtext: null. The assertion below is renamed to describe
   // what it actually checks -- a name claiming "names WHAT was verified" while
   // asserting a word that does not would be the coverage-claim failure

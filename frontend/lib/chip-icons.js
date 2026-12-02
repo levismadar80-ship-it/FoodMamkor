@@ -86,6 +86,10 @@ const CHIP_ICON_COMPONENTS = {
   lactose_free: DropSlash,
   no_added_sugar: Cube,
   open_for_orders_now: Clock,  // MEH-2131
+  // MEH-4159: a checked document, the same glyph as kosher's certificate.
+  cert_organic: Certificate,
+  cert_olive_oil_lab: Certificate,
+  cert_olive_oil_board: Certificate,
 };
 
 const CHIP_ICON_SIZE = 16;

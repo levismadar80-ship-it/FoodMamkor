@@ -134,14 +134,15 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
 
   // ── MEH-1753 ─────────────────────────────────────────────────────────────
 
-  it("BADGE_CONFIG carries all fifteen badges (guards a shrinking scan)", () => {
+  it("BADGE_CONFIG carries all twenty badges (guards a shrinking scan)", () => {
     // A COUNT, not a list of names: the loop above is satisfied by an empty
     // BADGE_CONFIG, so without this a deleted entry would leave the contract
     // reporting a clean pass over ten.
     // MEH-1508 chunk 3ב-2: 11 → 13 (vegan_all + vegetarian_all).
     // MEH-2693: 13 → 14 (reservist_owned).
     // MEH-2716: 14 → 15 (rescue_saving).
-    expect(Object.keys(BADGE_CONFIG)).toHaveLength(15);
+    // MEH-4159: 15 → 20 (three certificate badges + two «בעונה»).
+    expect(Object.keys(BADGE_CONFIG)).toHaveLength(20);
   });
 
   it("every badge that is also a filter axis agrees with it on scope + evidence", () => {
@@ -202,8 +203,44 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       verified: {
         key: "verified",
         label: "מאומת",
-        tooltip: "בית העסק הציג מסמך רישוי או אישור פטור רשמי שנבדק ידנית.",
+        tooltip: "בית העסק הציג מסמך רישוי או אישור פטור רשמי.",
         color: "primary",
+        aboutHref: null,
+      },
+      // MEH-4159: certificate badges and the automatic «בעונה».
+      cert_organic: {
+        key: "cert_organic",
+        label: "אורגני בתעודה",
+        tooltip: "לבית העסק יש תעודת גידול אורגני בתוקף מגוף פיקוח.",
+        color: "primary",
+        aboutHref: null,
+      },
+      cert_olive_oil_lab: {
+        key: "cert_olive_oil_lab",
+        label: "בדיקת מעבדה לשמן",
+        tooltip: "לבית העסק יש בדיקת מעבדה לשמן הזית מהעונה הזו.",
+        color: "primary",
+        aboutHref: null,
+      },
+      cert_olive_oil_board: {
+        key: "cert_olive_oil_board",
+        label: "אישור מועצת הזית",
+        tooltip: "לבית העסק יש אישור של מועצת הזית לשמן הזית.",
+        color: "primary",
+        aboutHref: null,
+      },
+      in_season_oil: {
+        key: "in_season_oil",
+        label: "בעונה",
+        tooltip: "עכשיו העונה של שמן זית. כדאי לשאול את בית העסק מה יש כרגע.",
+        color: "muted",
+        aboutHref: null,
+      },
+      in_season_honey: {
+        key: "in_season_honey",
+        label: "בעונה",
+        tooltip: "עכשיו העונה של דבש. כדאי לשאול את בית העסק מה יש כרגע.",
+        color: "muted",
         aboutHref: null,
       },
       recommended: {

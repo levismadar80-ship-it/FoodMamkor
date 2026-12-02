@@ -41,11 +41,11 @@ from app.data.cities import canonical_city, city_variants
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import ON_VACATION
+from app.services.cert_badges import attach_page_badges
 from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
 from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_counts,
-    attach_rescue_saving,
     attach_rescue_today,
     haversine_min_km,
     weighted_rating_expr,
@@ -1357,7 +1357,7 @@ def _finalize_results(
             attach_badge_fields(producer)
             results.append(producer)
         attach_favorites_counts(results, db)
-        attach_rescue_saving(results, db)
+        attach_page_badges(results, db)  # MEH-2716 · MEH-4159
         attach_rescue_today(results, db)  # MEH-3824
         attach_offer_flags(results, db)  # MEH-3824 map switches
         _attach_site_orders(results, db)  # MEH-4000
@@ -1367,7 +1367,7 @@ def _finalize_results(
     for p in rows:
         attach_badge_fields(p)
     attach_favorites_counts(rows, db)
-    attach_rescue_saving(rows, db)
+    attach_page_badges(rows, db)  # MEH-2716 · MEH-4159
     attach_rescue_today(rows, db)  # MEH-3824
     attach_offer_flags(rows, db)  # MEH-3824 map switches
     _attach_site_orders(rows, db)  # MEH-4000

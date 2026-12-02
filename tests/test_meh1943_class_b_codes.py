@@ -57,7 +57,8 @@ def test_availability_state_is_a_code(client, db):
 
 
 def test_kashrut_badge_code_is_a_code(client, db):
-    from app.routers.producer_me_review import VALID_BADGE_CODES
+    # MEH-4159: the route accepts kashrut and certificate codes alike.
+    from app.routers.producer_me_review import REQUESTABLE_BADGE_CODES
 
     user = _owner(db)
     r = client.post(
@@ -70,9 +71,9 @@ def test_kashrut_badge_code_is_a_code(client, db):
     assert detail == {
         "code": "invalid_badge_code",
         "message": "קוד תג לא תקין",
-        "params": {"allowed": sorted(VALID_BADGE_CODES)},
+        "params": {"allowed": sorted(REQUESTABLE_BADGE_CODES)},
     }
-    _no_raw_values(detail, VALID_BADGE_CODES)
+    _no_raw_values(detail, REQUESTABLE_BADGE_CODES)
 
 
 def test_event_category_is_a_code(client, db):

@@ -43,7 +43,7 @@ from app.services.business_identity import (  # MEH-3884
     queue_identity_alerts,
 )
 from app.services.submission_gate import submission_missing_items
-from app.services.trust_tier import VALID_BADGE_CODES
+from app.services.trust_tier import REQUESTABLE_BADGE_CODES
 from app.services.review_invite import review_invite_url
 from app.routers.producer_me import (
     OTP_NOT_SENT,
@@ -301,14 +301,14 @@ def request_kashrut_badge(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> KashrutRequestOut:
-    if body.badge_code not in VALID_BADGE_CODES:
+    if body.badge_code not in REQUESTABLE_BADGE_CODES:
         raise HTTPException(
             status_code=400,
             # MEH-1943 chunk 2: the allowed set moves to params, never the message.
             detail={
                 "code": "invalid_badge_code",
                 "message": "קוד תג לא תקין",
-                "params": {"allowed": sorted(VALID_BADGE_CODES)},
+                "params": {"allowed": sorted(REQUESTABLE_BADGE_CODES)},
             },
         )
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
