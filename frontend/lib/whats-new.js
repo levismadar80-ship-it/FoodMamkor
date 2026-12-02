@@ -38,6 +38,10 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.31 (02/12): the admin logo field and the extension's profile picture
+  // as the logo (MEH-3611, an admin tool, ג׳), plus outreach docs; the
+  // pending list is empty, so items: 0.
+  { version: "1.5.31", key: "v1_5_31", date: "2026-12-02", items: 0 },
   // 1.5.30 (02/12): React 19, the guides' dashboard links (MEH-4128) and the
   // «הזמנה דרך מהמקור» review badge (MEH-4127); the pending list is empty,
   // so items: 0.
