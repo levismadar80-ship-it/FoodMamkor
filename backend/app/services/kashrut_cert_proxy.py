@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.models import KashrutBadgeRequest, Producer
 from app.utils.clock import utc_now
+from app.services.trust_tier import VALID_BADGE_CODES
 
 # MEH-3559: the logger keeps the router's name, so the two warnings below land
 # under the same logger they always did.
@@ -92,6 +93,9 @@ def servable_kashrut_certs(
         .filter(
             KashrutBadgeRequest.producer_id == producer.id,
             KashrutBadgeRequest.status == "approved",
+            # MEH-4159: certificate badges share the table; this list (and
+            # the public proxy) serve kashrut certificates only.
+            KashrutBadgeRequest.badge_code.in_(sorted(VALID_BADGE_CODES)),
             KashrutBadgeRequest.cert_url.isnot(None),
             KashrutBadgeRequest.cert_url != "",
         )

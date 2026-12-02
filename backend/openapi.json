@@ -10259,6 +10259,18 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "start_time": {
             "format": "time",
             "title": "Start Time",
@@ -10269,6 +10281,18 @@
             "minimum": 0.0,
             "title": "Weekday",
             "type": "integer"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
           }
         },
         "required": [
@@ -10295,6 +10319,18 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "start_time": {
             "format": "time",
             "title": "Start Time",
@@ -10303,6 +10339,17 @@
           "weekday": {
             "title": "Weekday",
             "type": "integer"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
           }
         },
         "required": [
@@ -12427,6 +12474,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "changes_requested_at": {
             "anyOf": [
               {
@@ -12860,6 +12915,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "in_season_until": {
             "anyOf": [
@@ -14662,6 +14728,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "city": {
             "anyOf": [
               {
@@ -14984,6 +15058,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "instagram": {
             "anyOf": [
@@ -15639,6 +15724,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "city": {
             "anyOf": [
               {
@@ -15875,6 +15968,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "is_recommended": {
             "default": false,
@@ -17474,6 +17578,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "changes_requested_at": {
             "anyOf": [
               {
@@ -17828,6 +17940,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "instagram": {
             "anyOf": [

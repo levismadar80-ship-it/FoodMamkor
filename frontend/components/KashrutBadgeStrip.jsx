@@ -4,9 +4,10 @@
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations, useFormatter } from "next-intl";
-import { StarOfDavid, X } from "@phosphor-icons/react";
+import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
 import { useNow } from "@/lib/use-israel-today";
+import { Link } from "@/i18n/navigation";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
@@ -41,6 +42,7 @@ function daysUntil(dateStr, now) {
  * `max-h`-capped so it fits a 375px viewport with native pinch-zoom intact.
  */
 function CertModal({ src, expiryText, onClose, t }) {
+  const tNav = useTranslations("nav");
   // MEH-3583: a photo the proxy cannot serve (404 when the stored asset is
   // gone, 502 when Cloudinary is down) rendered the browser's broken-image
   // «?» box. Keyed by src so opening another badge's cert retries.
@@ -93,6 +95,12 @@ function CertModal({ src, expiryText, onClose, t }) {
           {/* Over-claim guard (MEH-579): we show the document and say who
               checked it — we never assert the business "is kosher". */}
           <p className="text-fg-muted">{t("cert.original_at_business")}</p>
+          {/* MEH-4159: every other badge popover links to its group on
+              /about/badges (BadgeRow); the certificate dialog did not. Reuses
+              the footer's label, so no new copy. */}
+          <Link href="/about/badges#admin-verified" className="inline-block text-primary underline underline-offset-2">
+            {tNav("footer.badges")}
+          </Link>
         </div>
     </Dialog>
   );
@@ -191,9 +199,13 @@ export default function KashrutBadgeStrip({
                     onClick={() => setOpenCert(code)}
                     aria-haspopup="dialog"
                     data-testid={`kashrut-cert-trigger-${code}`}
-                    className="underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
                     {label}
+                    {/* MEH-4159: a phone has no hover, so the underline alone
+                        did not say «tap to see the certificate» (Sapir 02/12).
+                        The icon marks only labels that open one. */}
+                    <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
                   </button>
                 ) : (
                   label
@@ -235,9 +247,11 @@ export default function KashrutBadgeStrip({
               onClick={() => setOpenCert(code)}
               aria-haspopup="dialog"
               data-testid={`kashrut-cert-trigger-${code}`}
-              className={`${pill} hover:bg-primary/10 transition focus-visible:ring-2 focus-visible:ring-primary`}
+              className={`${pill} gap-1 hover:bg-primary/10 transition focus-visible:ring-2 focus-visible:ring-primary`}
             >
               {label}
+              {/* MEH-4159: same no-hover signifier as the quiet line above. */}
+              <Certificate size={12} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
             </button>
           );
         }
