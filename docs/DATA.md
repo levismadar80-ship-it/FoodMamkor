@@ -2368,7 +2368,8 @@ preserved (admin → 200).
 
 ```
 POST /producers/{id}/report                auth  — 3 OPEN reports auto-flag for admin; 409 if already reported (MEH-773); every new report emails settings.admin_email (MEH-3223)
-GET  /admin/reports                        admin — every producer with >=1 OPEN report; report_count (open) + auto_flagged (>=3). Closed excluded (MEH-1266)
+POST /reports/{kind}/{item_id}             auth, 5/hour — MEH-4182: kind = recipe | experience | event | group_buy. Body {reason}. Only an item a stranger can see (the kind's own public query) → else 404 «הפריט לא נמצא»; the business is derived from the item. One per visitor per item → 409 «כבר דיווחת על המתכון הזה» (per kind). Row: target_kind, <kind>_id, target_title. Admin email names the item. A review is NOT a kind: POST /reports/review (MEH-3260)
+GET  /admin/reports                        admin — every producer with >=1 OPEN report; report_count (open rows) + auto_flagged (>=3 distinct open reporters since MEH-4182, so one visitor reporting many items cannot flag alone). Each report carries target_kind, target_title, target_path (the item's page; null for a business report or a deleted item). Closed excluded (MEH-1266)
 POST /admin/reports/{report_id}/resolve    admin — status→resolved + resolved_at/by; 409 if already closed (MEH-1266)
 POST /admin/reports/{report_id}/dismiss    admin — status→dismissed + resolved_at/by; 409 if already closed (MEH-1266)
 ```

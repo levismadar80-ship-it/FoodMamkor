@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
+import Link from "@/components/ui/Link";
 
 export default function AdminReportsPage() {
   const t = useTranslations("admin");
@@ -138,6 +139,20 @@ export default function AdminReportsPage() {
                         key={rep.id}
                         className={`rounded-sm p-2 text-xs ${r.auto_flagged ? "bg-danger-50" : "bg-background"}`}
                       >
+                        {/* MEH-4182: what an item report is about; the link is gone
+                            once the item was deleted (the title stays). */}
+                        {rep.target_kind && rep.target_kind !== "business" && (
+                          <p className="font-medium mb-1" data-testid="report-item">
+                            {t(`reports.item_kind.${rep.target_kind}`)}:{" "}
+                            {rep.target_path ? (
+                              <Link href={rep.target_path}>{rep.target_title}</Link>
+                            ) : (
+                              <>
+                                {rep.target_title} <span className="text-fg-muted">({t("reports.item_deleted")})</span>
+                              </>
+                            )}
+                          </p>
+                        )}
                         <p>{rep.reason}</p>
                         <p className="text-fg-muted mt-1">
                           {formatEventDate(rep.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}

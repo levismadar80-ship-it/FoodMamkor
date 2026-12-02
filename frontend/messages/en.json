@@ -2874,7 +2874,14 @@
         "empty": "No hidden products",
         "restore": "Restore"
       },
-      "page_hidden": "The page is already hidden"
+      "page_hidden": "The page is already hidden",
+      "item_kind": {
+        "recipe": "Recipe",
+        "experience": "Experience",
+        "event": "Event",
+        "group_buy": "Group buy"
+      },
+      "item_deleted": "The item was deleted"
     },
     "reviews": {
       "title": "Reviews",
@@ -4487,7 +4494,11 @@
     "error_generic": "Submission error",
     "success_title": "Thanks for the report",
     "success_message": "We'll look into it within 48 hours.",
-    "success_close": "Close"
+    "success_close": "Close",
+    "trigger_recipe": "Report this recipe",
+    "trigger_experience": "Report this experience",
+    "trigger_event": "Report this event",
+    "trigger_group_buy": "Report this group buy"
   },
   "share": {
     "trigger": "Share",

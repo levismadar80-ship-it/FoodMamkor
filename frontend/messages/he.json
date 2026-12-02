@@ -2874,7 +2874,14 @@
         "empty": "אין מוצרים מוסתרים",
         "restore": "שחזרי"
       },
-      "page_hidden": "הדף כבר מוסתר"
+      "page_hidden": "הדף כבר מוסתר",
+      "item_kind": {
+        "recipe": "מתכון",
+        "experience": "חוויה",
+        "event": "אירוע",
+        "group_buy": "קבוצת רכישה"
+      },
+      "item_deleted": "הפריט נמחק"
     },
     "reviews": {
       "title": "ביקורות",
@@ -4483,7 +4490,11 @@
     "error_generic": "שגיאה בשליחה",
     "success_title": "תודה על הדיווח",
     "success_message": "נבדוק ונטפל תוך 48 שעות.",
-    "success_close": "סגור"
+    "success_close": "סגור",
+    "trigger_recipe": "דיווח על המתכון",
+    "trigger_experience": "דיווח על החוויה",
+    "trigger_event": "דיווח על האירוע",
+    "trigger_group_buy": "דיווח על קבוצת הרכישה"
   },
   "share": {
     "trigger": "שתפו",
