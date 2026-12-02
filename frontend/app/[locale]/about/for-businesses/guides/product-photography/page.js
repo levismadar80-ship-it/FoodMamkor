@@ -69,6 +69,7 @@ export default async function ProductPhotographyGuidePage({ params }) {
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      slug="product-photography"
     />
   );
 }

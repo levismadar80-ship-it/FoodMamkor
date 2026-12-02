@@ -16,12 +16,18 @@
  *           CTA), frontend/tailwind.config.js:10-22 (color tokens),
  *           frontend/tailwind.config.js:29-36 (font tokens).
  * History:  MEH-539 (creation, 2026-05-16) — Phase 2D of MEH-615.
+ *           1/12/2026 (Refs MEH-4121): `slug` adds the dashboard screenshots +
+ *           links (`dashboard` blocks) and «מדריכים נוספים» at the end.
  */
 import { getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import SeedMark from "@/components/brand/SeedMark";
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
+import GuideCard from "@/components/GuideCard";
+import GuideDashboardLink from "@/components/GuideDashboardLink";
+import { BUSINESS_GUIDES } from "@/lib/owner-guides";
+import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 
 // MEH-821: brand colors via canonical ADR-019 token classes (text-primary,
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
@@ -54,6 +60,17 @@ function InlineBold({ text, idBase }) {
 function renderBlock(block, i) {
   const key = `b-${i}`;
   switch (block.type) {
+    case "dashboard":
+      // MEH-4121 follow-up: a screenshot of the dashboard place the text just
+      // named, linked to it (lib/guide-dashboard-links.js says which, where).
+      return (
+        <GuideDashboardLink
+          key={key}
+          place={DASHBOARD_PLACES[block.place]}
+          label={block.label}
+          testId={`guide-dashboard-${block.place}`}
+        />
+      );
     case "h2":
       return (
         <SectionHeading
@@ -154,10 +171,21 @@ export default async function GuideArticle({
   subtitle,
   readMinutes,
   blocks,
+  slug,
   backHref = "/about/for-businesses/guides",
 }) {
   // MEH-2772: shell copy lives in messages (guides.article).
   const t = await getTranslations("guides.article");
+  // Place names are the dashboard's own titles (full keys), so a root translator.
+  const tAll = await getTranslations();
+  const shown = withDashboardLinks(blocks, slug).map((b) =>
+    "place" in b
+      ? { ...b, label: t("dashboard_link", { place: tAll(DASHBOARD_PLACES[b.place].labelKey) }) }
+      : b,
+  );
+  const related = (RELATED_GUIDES[slug] ?? [])
+    .map((s) => BUSINESS_GUIDES.find((g) => g.slug === s))
+    .filter(Boolean);
   return (
     <section className="min-h-screen bg-background text-text">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
@@ -175,7 +203,29 @@ export default async function GuideArticle({
           ) : null}
         </header>
 
-        <GuideBlocks blocks={blocks} />
+        <GuideBlocks blocks={shown} />
+
+        {related.length > 0 ? (
+          <nav aria-labelledby="related-guides-heading" className="mt-14 sm:mt-16" data-testid="related-guides">
+            <SectionHeading id="related-guides-heading" size="content" className="mb-4 text-primary">
+              {t("related_heading")}
+            </SectionHeading>
+            <ul className="flex flex-col gap-4">
+              {related.map((g) => (
+                <li key={g.slug}>
+                  <GuideCard
+                    guide={g}
+                    headingLevel="h3"
+                    minutes={tAll("dashboard.producer.guides.minutes", { minutes: g.readMinutes })}
+                    title={tAll(`guides.${g.nsKey}.title`)}
+                    preview={tAll(`guides.${g.cardKey}`)}
+                    cta={tAll("guides.index.cta")}
+                  />
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
 
         <footer className="mt-14 sm:mt-16 border-t border-border pt-8">
           {/* Signed like the emails: «צוות מהמקור» + the logo's seeds, not the founders' names (Sapir 1/12/2026). */}

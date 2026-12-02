@@ -55,6 +55,7 @@ export default async function AskingForReviewsGuidePage({ params }) {
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      slug="asking-for-reviews"
     />
   );
 }
