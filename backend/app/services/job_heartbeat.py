@@ -153,6 +153,9 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-3312: the evening-before reminder. No Sentry monitor (plan
         # limit, MEH-3332).
         "registration-reminder-daily",
+        # MEH-4189: daily Cloudinary credits check. No Sentry monitor (plan
+        # limit, MEH-3332); job_staleness catches it if it stops.
+        "cloudinary-usage-daily",
         # MEH-3413: monthly billing-start signal. Same plan limit (MEH-3332).
         "billing-start-signal-monthly",
         # MEH-3296: on-site orders tick; flag-gated, no Sentry monitor (plan limit).

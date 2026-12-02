@@ -66,6 +66,8 @@ def _send_alert(pct: float, usage: Usage) -> None:
 
     credits = usage.get("credits") or {}
     used, limit = credits.get("usage"), credits.get("limit")
+    # A report with the percent but no usage/limit still alerts, without them.
+    detail = f" ({used} מתוך {limit} קרדיטים)" if used is not None and limit else ""
     report_ops_alert(
         "cloudinary-usage",
         "credits",
@@ -80,7 +82,7 @@ def _send_alert(pct: float, usage: Usage) -> None:
     send_email(
         settings.admin_email,
         f"מהמקור - נוצלו {pct:.0f}% ממכסת התמונות ב-Cloudinary",
-        f"נוצלו {pct:.0f}% מהמכסה החודשית של Cloudinary ({used} מתוך {limit} קרדיטים).\n"
+        f"נוצלו {pct:.0f}% מהמכסה החודשית של Cloudinary{detail}.\n"
         "כשהמכסה נגמרת, Cloudinary משביתה את החשבון וכל התמונות באתר מפסיקות להיטען.\n\n"
         "מה אפשר לעשות: לשדרג את התוכנית ב-Cloudinary, או לבדוק בדוחות שלה מה צורך "
         "את רוב התעבורה.\n"
