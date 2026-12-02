@@ -41,7 +41,7 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   business waiting for approval (new, ready for review, resubmitted), a
   report, the contact form, a sensitive edit, a claim-link request. Anything
   else is one line in the 08:00 Israel digest: `admin_digest.defer(APPROVE |
-  CHECK, line)` in `backend/app/services/admin_digest.py`. Pure FYI (a draft
+  CHECK | AUTO, line)` (AUTO: content the AI published on its own, MEH-4188) in `backend/app/services/admin_digest.py`. Pure FYI (a draft
   claimed, an invite accepted with the page live) is no email; it is in
   `/admin`. A new admin notice defaults to the digest. Digest copy needs her
   word-for-word approval (rule 22).

@@ -64,7 +64,7 @@ async function loadStaff() {
 async function loadAll() {
   const settings = await loadSettings();
   if (settings === null) return { settings: null };
-  const [{ windows, deliveryPriced }, orders, me] = await Promise.all([
+  const [{ windows, deliveryPriced, pickupPoints }, orders, me] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
@@ -74,7 +74,7 @@ async function loadAll() {
   const business = me ? { name: me.name, slug: me.slug, id: me.id } : null;
   // MEH-4011: before setup, the answer her category suggests fills the cards.
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
-  return { settings, windows, deliveryPriced, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested };
+  return { settings, windows, deliveryPriced, pickupPoints, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested };
 }
 
 export default function OrdersPage() {
@@ -149,7 +149,7 @@ export default function OrdersPage() {
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
       <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
     </>
   );
 

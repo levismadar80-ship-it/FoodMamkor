@@ -8073,9 +8073,15 @@ export const PutMyOrderSettingsProducersMeOrderSettingsPutResponse = /*#__PURE__
  * @summary Get My Order Windows
  */
 export const getMyOrderWindowsProducersMeOrderWindowsGetResponseDeliveryPricedDefault = true;
+export const getMyOrderWindowsProducersMeOrderWindowsGetResponsePickupPointsDefault = [];
 
 export const GetMyOrderWindowsProducersMeOrderWindowsGetResponse = /*#__PURE__*/ zod.object({
   "delivery_priced": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyOrderWindowsProducersMeOrderWindowsGetResponseDeliveryPricedDefault),
+  "pickup_points": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+})), getMyOrderWindowsProducersMeOrderWindowsGetResponsePickupPointsDefault),
   "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "end_time": /*#__PURE__*/ zod.iso.time({}),
   "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
@@ -8093,9 +8099,15 @@ export const GetMyOrderWindowsProducersMeOrderWindowsGetResponse = /*#__PURE__*/
  * @summary Put My Order Windows
  */
 export const putMyOrderWindowsProducersMeOrderWindowsPutResponseDeliveryPricedDefault = true;
+export const putMyOrderWindowsProducersMeOrderWindowsPutResponsePickupPointsDefault = [];
 
 export const PutMyOrderWindowsProducersMeOrderWindowsPutResponse = /*#__PURE__*/ zod.object({
   "delivery_priced": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), putMyOrderWindowsProducersMeOrderWindowsPutResponseDeliveryPricedDefault),
+  "pickup_points": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+})), putMyOrderWindowsProducersMeOrderWindowsPutResponsePickupPointsDefault),
   "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "end_time": /*#__PURE__*/ zod.iso.time({}),
   "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),

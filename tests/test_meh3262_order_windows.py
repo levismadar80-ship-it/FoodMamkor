@@ -331,6 +331,8 @@ def test_owner_saves_her_week_and_reads_it_back_in_order(client, db, flag_on):
         ],
         # MEH-3970: the business publishes no delivery fee here.
         "delivery_priced": False,
+        # MEH-4187: her pickup points (none here).
+        "pickup_points": [],
     }
 
 

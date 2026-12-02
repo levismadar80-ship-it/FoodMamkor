@@ -12,7 +12,7 @@
 * `backend/app/routers/producer_recipes.py`
 * `backend/app/services/producer_recipe_moderation.py`
 * `backend/app/services/moderation_common.py` — הלקוח והקריאה למודל, משותפים עם בדיקת החוויות (MEH-3619). `auto_publishable` מחליט אם תשובת המודל מפרסמת בלי אדמין (MEH-4150).
-* `backend/app/services/content_publish.py` — הפרסום עצמו, משותף לאישור האדמין ולפרסום האוטומטי (MEH-4150).
+* `backend/app/services/content_publish.py` — הפרסום עצמו, משותף לאישור האדמין ולפרסום האוטומטי (MEH-4150). פרסום אוטומטי מוסיף שורה לסיכום הבוקר של האדמין (MEH-4188).
 * `backend/app/routers/form_fill.py` · `backend/app/services/form_filler.py` · `backend/app/data/form_maps/recipe.json` — «יש לכם מתכון כתוב?» (MEH-3740): מדביקים מתכון ומקבלים טיוטה של הטופס, בלי שמירה. מפת השדות היא המקור לרשימת השדות; ההסבר של כל «?» נמצא ב-`recipes.form.help` בקבצי ההודעות.
 * `frontend/components/FormFillBox.jsx` · `frontend/components/FieldHelpLabel.jsx` · `frontend/lib/recipe-draft.js` — התיבה בראש הטופס (מצב יצירה בלבד), ה-«?» ליד כל שדה, והכנסת הטיוטה לטופס.
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף המתכונים באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.

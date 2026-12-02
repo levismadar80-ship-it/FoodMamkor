@@ -10497,6 +10497,42 @@
         "title": "OrderWindowOut",
         "type": "object"
       },
+      "OrderWindowPointOut": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OrderWindowPointOut",
+        "type": "object"
+      },
       "OrderWindowsIn": {
         "additionalProperties": false,
         "description": "The whole week. PUT replaces every window of the business.",
@@ -10522,6 +10558,14 @@
             "default": true,
             "title": "Delivery Priced",
             "type": "boolean"
+          },
+          "pickup_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderWindowPointOut"
+            },
+            "title": "Pickup Points",
+            "type": "array"
           },
           "windows": {
             "items": {
