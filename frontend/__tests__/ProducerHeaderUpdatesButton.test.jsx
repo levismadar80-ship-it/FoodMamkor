@@ -132,7 +132,9 @@ describe("MEH-2526 · an open panel never shows prefs older than the button's wr
     };
     const { rerender } = render(<ProducerHeader {...props} panelKey={0} />);
     await screen.findByTestId("alert-prefs-panel");
-    expect(panel.mounts).toBe(1);
+    // MEH-4142: the stub counts in useEffect, which can run after the div is
+    // in the DOM (React 19 under CI load), so wait for the count.
+    await waitFor(() => expect(panel.mounts).toBe(1));
 
     // The page bumps panelKey after any bell write (hero circle or this row).
     // A stale mount would let the panel's Save PUT the pre-write values back.

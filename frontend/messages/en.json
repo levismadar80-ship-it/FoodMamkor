@@ -4235,6 +4235,7 @@
     "section_heading": "What customers say",
     "anonymous_fallback": "Customer",
     "star_aria": "{value, plural, one {1 star} other {{value} stars}}",
+    "ordered_here": "Ordered through Mehamakor",
     "summary_based_on": "{total, plural, one {Based on 1 review} other {Based on {total} reviews}}",
     "summary_count": "{count, plural, one {1 review} other {{count} reviews}}",
     "show_more": "Show more reviews",

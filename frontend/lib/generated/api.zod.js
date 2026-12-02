@@ -10117,6 +10117,7 @@ export const GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetRespon
  */
 export const listReviewsNestedProducersProducerIdReviewsGetResponseRatingCountsDefault = {};
 export const listReviewsNestedProducersProducerIdReviewsGetResponseReviewsItemIsMineDefault = false;
+export const listReviewsNestedProducersProducerIdReviewsGetResponseReviewsItemOrderedHereDefault = false;
 
 export const ListReviewsNestedProducersProducerIdReviewsGetResponse = /*#__PURE__*/ zod.object({
   "page": /*#__PURE__*/ zod.int(),
@@ -10127,6 +10128,7 @@ export const ListReviewsNestedProducersProducerIdReviewsGetResponse = /*#__PURE_
   "created_at": /*#__PURE__*/ zod.string(),
   "id": /*#__PURE__*/ zod.uuid(),
   "is_mine": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listReviewsNestedProducersProducerIdReviewsGetResponseReviewsItemIsMineDefault),
+  "ordered_here": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listReviewsNestedProducersProducerIdReviewsGetResponseReviewsItemOrderedHereDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "reply": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "reply_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -10153,12 +10155,14 @@ export const ListReviewsNestedProducersProducerIdReviewsGetResponse = /*#__PURE_
  * @summary Create Review Nested
  */
 export const createReviewNestedProducersProducerIdReviewsPostResponseIsMineDefault = false;
+export const createReviewNestedProducersProducerIdReviewsPostResponseOrderedHereDefault = false;
 
 export const CreateReviewNestedProducersProducerIdReviewsPostResponse = /*#__PURE__*/ zod.object({
   "body": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "created_at": /*#__PURE__*/ zod.string(),
   "id": /*#__PURE__*/ zod.uuid(),
   "is_mine": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), createReviewNestedProducersProducerIdReviewsPostResponseIsMineDefault),
+  "ordered_here": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), createReviewNestedProducersProducerIdReviewsPostResponseOrderedHereDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "reply": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "reply_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -11008,12 +11012,14 @@ export const CreateReviewRescueOrdersOrderIdReviewPostResponse = /*#__PURE__*/ z
  * @summary List Reviews
  */
 export const listReviewsReviewsGetResponseIsMineDefault = false;
+export const listReviewsReviewsGetResponseOrderedHereDefault = false;
 
 export const ListReviewsReviewsGetResponseItem = /*#__PURE__*/ zod.object({
   "body": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "created_at": /*#__PURE__*/ zod.string(),
   "id": /*#__PURE__*/ zod.uuid(),
   "is_mine": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listReviewsReviewsGetResponseIsMineDefault),
+  "ordered_here": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listReviewsReviewsGetResponseOrderedHereDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "reply": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "reply_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -11038,12 +11044,14 @@ export const DeleteReviewReviewsReviewIdDeleteResponse = /*#__PURE__*/ zod.unkno
  * @summary Set Review Reply
  */
 export const setReviewReplyReviewsReviewIdReplyPutResponseIsMineDefault = false;
+export const setReviewReplyReviewsReviewIdReplyPutResponseOrderedHereDefault = false;
 
 export const SetReviewReplyReviewsReviewIdReplyPutResponse = /*#__PURE__*/ zod.object({
   "body": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "created_at": /*#__PURE__*/ zod.string(),
   "id": /*#__PURE__*/ zod.uuid(),
   "is_mine": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), setReviewReplyReviewsReviewIdReplyPutResponseIsMineDefault),
+  "ordered_here": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), setReviewReplyReviewsReviewIdReplyPutResponseOrderedHereDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "reply": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "reply_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),

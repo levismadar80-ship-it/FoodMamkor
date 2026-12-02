@@ -38,6 +38,10 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.30 (02/12): React 19, the guides' dashboard links (MEH-4128) and the
+  // «הזמנה דרך מהמקור» review badge (MEH-4127); the pending list is empty,
+  // so items: 0.
+  { version: "1.5.30", key: "v1_5_30", date: "2026-12-02", items: 0 },
   // 1.5.29 (01/12): 1.5.28 again plus the «אודות» fix (MEH-4129, ג׳) and an
   // E2E test (MEH-4064); the pending list is empty, so items: 0.
   { version: "1.5.29", key: "v1_5_29", date: "2026-12-01", items: 0 },

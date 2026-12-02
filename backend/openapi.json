@@ -24206,6 +24206,11 @@
             "title": "Is Mine",
             "type": "boolean"
           },
+          "ordered_here": {
+            "default": false,
+            "title": "Ordered Here",
+            "type": "boolean"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
