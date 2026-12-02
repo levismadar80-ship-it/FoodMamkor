@@ -49,6 +49,15 @@ WEBKIT_CORE_PREFIX = "Playwright E2E (WebKit core"
 CONTEXT = "Staging health"
 FIX_LABEL = "fixes-staging-red"
 RUN_WINDOW = 50  # one full window, never paged with varying sizes (CLAUDE.md)
+# MEH-4175: only runs of staging itself count. A release PR (staging → main)
+# also has head_branch=staging, so `?branch=staging` returns its pull_request
+# runs too; those run with --fail-on-flaky-tests on a merge ref with main and
+# said nothing new about staging (02/12: a PR run with one passed retry kept
+# every PR red while the push run on the same commit was green). A push run
+# skips Playwright on a docs- or backend-only diff (and starts no job in private
+# mode), so such a commit is measured by the next nightly or manual run, not by
+# the release-PR run (a merge ref with main, not staging itself).
+STAGING_EVENTS = ("push", "schedule", "workflow_dispatch")
 
 
 @dataclass
@@ -84,7 +93,7 @@ def _decide_prefix(runs: list[dict], jobs_of, prefix: str) -> Verdict:
     clear an earlier failure».
     """
     for run in runs:
-        if run.get("status") != "completed":
+        if run.get("status") != "completed" or run.get("event") not in STAGING_EVENTS:
             continue
         pw = [j for j in jobs_of(run) if (j.get("name") or "").startswith(prefix)]
         ran = [j for j in pw if j.get("conclusion") not in (None, "skipped", "cancelled")]
@@ -134,8 +143,8 @@ def _req(method: str, path: str, body: dict | None = None):
 def live_verdict(repo: str) -> Verdict:
     runs = _req("GET", f"/repos/{repo}/actions/workflows/{E2E_WORKFLOW}/runs"
                        f"?branch={BASE}&per_page={RUN_WINDOW}")["workflow_runs"]
-    # PR-event runs carry head_branch of the PR, so branch=staging already
-    # limits this to push / schedule / dispatch runs on staging itself.
+    # branch=staging also returns release-PR runs (head_branch=staging);
+    # _decide_prefix drops every event outside STAGING_EVENTS (MEH-4175).
     return decide(runs, lambda run: _req(
         "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"])
 
@@ -179,8 +188,8 @@ def main(argv: list[str]) -> int:
 
 # ---------------------------------------------------------------- self-test
 def self_test() -> int:
-    def run(i, status="completed"):
-        return {"id": i, "status": status, "head_sha": f"{i:07d}", "html_url": f"u{i}"}
+    def run(i, status="completed", event="push"):
+        return {"id": i, "status": status, "head_sha": f"{i:07d}", "html_url": f"u{i}", "event": event}
 
     def pw(c, shard=1):
         return {"name": f"{PLAYWRIGHT_PREFIX} {shard}/2", "conclusion": c}
@@ -215,6 +224,14 @@ def self_test() -> int:
          {2: [pw("skipped"), core("success")], 1: [pw("success"), core("failure")]}, "green"),
         ("no WebKit core run in the window = no vote", [run(1)], {1: [pw("success")]}, "green"),
         ("no runs at all = unknown", [], {}, "unknown"),
+        # MEH-4175 — a release PR's pull_request run is not a staging run.
+        ("release-PR red newer than a push green is ignored", [run(2, event="pull_request"), run(1)],
+         {2: [pw("failure")], 1: [pw("success")]}, "green"),
+        ("release-PR green does not clear a push red", [run(2, event="pull_request"), run(1)],
+         {2: [pw("success")], 1: [pw("failure")]}, "red"),
+        ("only release-PR runs in the window = unknown", [run(1, event="pull_request")],
+         {1: [pw("success")]}, "unknown"),
+        ("schedule run counts", [run(1, event="schedule")], {1: [pw("failure")]}, "red"),
     ]
     status = 0
     for name, runs, jobs, want in cases:

@@ -582,7 +582,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     **Deciding whether staging is red is the hard half, and the obvious test
     is wrong.** "The latest staging run passed" is not it: a run that SKIPPED
     Playwright reports `E2E gate: success`, so the newest green can mean
-    nothing ran. Read back through the staging runs to the last one whose
+    nothing ran. Read back through the staging runs (push, schedule and
+    dispatch only; release-PR runs are excluded, MEH-4175) to the last one whose
     `Playwright E2E` jobs actually EXECUTED, and use that conclusion. A gap of
     skips does not clear an earlier failure — it leaves the question open, and
     an open question is not a green.

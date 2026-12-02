@@ -9,7 +9,8 @@ actions and the CI_MODE runner), and the `protect-staging` ruleset requires the
 
 Rule 41: nothing merges to staging while staging is red, and «the latest
 staging run passed» is the wrong test, because a run that skipped Playwright
-reports green. `staging_health.py` walks back through the staging E2E runs to
+reports green. `staging_health.py` walks back through the staging E2E runs
+(push, schedule and dispatch only; release-PR runs are excluded, MEH-4175) to
 the last one whose `Playwright E2E (Vercel preview)` jobs actually executed, and
 uses that conclusion. Skipped, cancelled and still-running runs say nothing. No
 executed run in a 50-run window = unknown, which is not a green.
