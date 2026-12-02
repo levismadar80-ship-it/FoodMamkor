@@ -339,6 +339,15 @@ class DeliveryZoneOut(BaseModel):
         return v or []
 
 
+class UpcomingHandover(BaseModel):
+    """MEH-4166: one coming pickup or delivery date of a row and the UTC
+    instant it stops taking orders (services/next_handover.py). Filled on the
+    business page payload only; the browser shows the first one still open."""
+
+    date: str
+    open_until: str
+
+
 class DeliveryAreaOut(BaseModel):
     id: UUID
     city: str
@@ -364,6 +373,8 @@ class DeliveryAreaOut(BaseModel):
     delivery_days_max: int | None = None
     order_cutoff_day: str | None = None
     order_cutoff_time: str | None = None
+    # MEH-4166: the coming dates (business page only; None elsewhere).
+    upcoming: list[UpcomingHandover] | None = None
 
     model_config = {"from_attributes": True}
 
@@ -424,6 +435,8 @@ class ProducerLocationOut(BaseModel):
     # for an approximate point (below): the note may name the street the
     # point hides (MEH-829).
     pickup_note: str | None = None
+    # MEH-4166: a pickup point's coming dates (business page only).
+    upcoming: list[UpcomingHandover] | None = None
     # Field name matches the ORM attribute (from_attributes reads it directly);
     # serialization_alias emits the epic's contract key `precision` on the wire
     # (FastAPI dumps response models with by_alias=True).
