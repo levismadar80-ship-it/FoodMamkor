@@ -49,7 +49,7 @@ router = APIRouter(prefix="/admin", tags=["product-orders"])
 NEEDS_BUSINESS_ID_DETAIL = api_error_detail(  # MEH-1943
     "orders_on_behalf_needs_business_id",
     "לבית העסק עוד אין מספר עוסק שמור, ולכן אי אפשר להדליק הזמנות. "
-    "בעלת העסק מוסיפה אותו בלוח הבקרה, בלשונית «הזמנות»."
+    "בעלת העסק מוסיפה אותו בלוח הבקרה, בלשונית «הזמנות».",
 )
 
 
