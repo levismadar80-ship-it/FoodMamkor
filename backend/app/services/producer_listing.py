@@ -460,7 +460,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
 
 
 # MEH-1487: region-fallback OR-list cap — the largest region in
-# frontend/data/regions.js is ~18 cities; 40 is generous headroom while
+# frontend/data/regions.js is ~22 cities (sharon, MEH-4158); 40 is generous headroom while
 # still bounding a hostile caller's ?delivery_cities= list.
 _MAX_DELIVERY_CITIES = 40
 # MEH-2790: the same bound, under a public name, so the router can 422 on an
