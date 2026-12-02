@@ -188,4 +188,7 @@ def compute_slots(
         for window in windows:
             if window.weekday == israel_weekday(day):
                 slots.extend(_day_slots(day, window, rules, earliest))
-    return sorted(slots, key=lambda s: (s.start, s.fulfilment))
+    # MEH-4157: two pickup points may now share an hour. Until slots carry
+    # their point (stage 2b-2), the menu offers that hour once, not twice.
+    unique = {(s.start, s.fulfilment): s for s in slots}
+    return sorted(unique.values(), key=lambda s: (s.start, s.fulfilment))
