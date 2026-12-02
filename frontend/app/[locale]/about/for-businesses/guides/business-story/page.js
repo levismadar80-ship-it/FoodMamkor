@@ -100,6 +100,7 @@ export default async function BusinessStoryGuidePage({ params }) {
       subtitle={t("subtitle")}
       readMinutes={4}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      slug="business-story"
     />
   );
 }

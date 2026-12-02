@@ -5218,7 +5218,9 @@
     "article": {
       "eyebrow": "מדריך לבעלי עסקים · קריאה כ-{minutes} דקות",
       "team_name": "צוות {brand}",
-      "back": "חזרה למדריכים"
+      "back": "חזרה למדריכים",
+      "dashboard_link": "פתחו בלוח הבקרה: {place}",
+      "related_heading": "מדריכים נוספים"
     },
     "business_story": {
       "title": "איך לכתוב סיפור טוב על העסק",
