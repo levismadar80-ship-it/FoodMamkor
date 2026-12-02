@@ -227,12 +227,17 @@ def _rescue_knowledge() -> str | None:
     # REUSES: backend/app/routers/rescue.py:130 — the same switches the
     # /rescue routes read, so the chat and the routes cannot disagree.
     from app.routers.rescue import rescue_bags_enabled, rescue_cities
+    from app.services.rescue_reads import ALL_TOWNS
 
     if not rescue_bags_enabled():
         return None
     cities = rescue_cities()
     if not cities:
         return None
+    if ALL_TOWNS in cities:  # MEH-4160: never print the "*" to the model
+        return RESCUE_KNOWLEDGE_TEMPLATE.replace(
+            "כרגע הם פועלים רק ב: {cities}.", "הם פועלים בכל הארץ."
+        )
     return RESCUE_KNOWLEDGE_TEMPLATE.format(cities=", ".join(cities))
 
 
