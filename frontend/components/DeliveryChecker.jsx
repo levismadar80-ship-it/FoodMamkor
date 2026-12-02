@@ -5,7 +5,7 @@ import { useId, useRef, useState } from "react";
 import { CheckCircle, Crosshair, XCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
-import { daysOfRow, cutoffOfRow } from "@/lib/next-delivery";
+import { daysOfRow, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import { formatPrice } from "@/lib/utils";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
@@ -283,6 +283,7 @@ export default function DeliveryChecker({
                 producer={producer}
                 city={result.city}
                 cutoff={cutoffOfRow(result.area)}
+                upcoming={upcomingOfRows([result.area])}
                 className="mt-0.5 ms-6"
               />
             )}

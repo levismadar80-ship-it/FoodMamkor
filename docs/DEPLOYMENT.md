@@ -310,6 +310,13 @@ ruleset belong to the aggregators, the practical consequences invert:
   Settings list, is what must change with any job merge (MEH-2212's
   consolidation proposal) — and `scripts/checks/gate-wiring-guard.sh` now fails
   the PR when the two drift (MEH-3192).
+- **Label and body events may read legs from an earlier run (MEH-4173).** On
+  `labeled` / `unlabeled` / `edited`, `ci-gate` takes the heavy legs from
+  `needs.changes.outputs.prior` when the `reuse` step of `Paths filter` found
+  an earlier run on the same head and base; those jobs are `skipped` in that
+  run. The lookup needs `actions: read`. A renamed heavy job must also be
+  renamed in that step's `leg(...)` list, or reuse never fires (fail-safe:
+  every leg runs). Patch: `docs/ci/meh-4173-meta-event-ci.patch.md`.
 
 **Decision rule — skipping a check on docs-only PRs:**
 

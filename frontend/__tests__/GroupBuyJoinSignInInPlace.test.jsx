@@ -13,6 +13,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 const mockPush = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/link", () => ({

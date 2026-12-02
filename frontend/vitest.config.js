@@ -123,6 +123,9 @@ export default defineConfig({
       // stub it so tests importing server-guarded modules (lib/server-fetch.js,
       // app/sitemap.js) load cleanly under jsdom/node.
       "server-only": path.resolve(__dirname, "__tests__/stubs/server-only.js"),
+      // MEH-4088: `next/root-params` is a compiler placeholder that throws when
+      // imported outside a Next build; the stub returns the default locale.
+      "next/root-params": path.resolve(__dirname, "__tests__/stubs/next-root-params.js"),
     },
   },
 });

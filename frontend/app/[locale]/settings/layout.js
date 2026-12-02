@@ -7,9 +7,17 @@
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
+import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
+import { routeMessages } from "@/lib/client-messages";
+
 export const metadata = { robots: { index: false, follow: false } };
 
 /** @param {{ children: import("react").ReactNode }} props */
 export default function SettingsLayout({ children }) {
-  return children;
+  // MEH-4088: this route's own message namespaces (lib/client-messages.js).
+  return (
+    <RouteMessagesProvider pick={routeMessages("settings")}>
+      {children}
+    </RouteMessagesProvider>
+  );
 }

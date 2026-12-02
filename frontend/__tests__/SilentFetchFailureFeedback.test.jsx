@@ -32,6 +32,8 @@ vi.mock("next/navigation", () => {
 // MEH-1334: BadgeRow (in the ProducerCard import chain) now imports the
 // locale-aware Link for its hero popover — mock the wrapper.
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 

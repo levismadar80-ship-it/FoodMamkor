@@ -304,7 +304,8 @@ graph LR
 
 > **The per-town gate (MEH-2649).** `RESCUE_BAGS_CITIES` is comma separated and
 > **empty means NO town, not every town** — the value a missing env var
-> produces must not open the pilot nationwide. Names run through
+> produces must not open the pilot nationwide. Only the explicit value `*` opens every town
+> (MEH-4160, `rescue_reads.ALL_TOWNS`). Names run through
 > `canonical_city`, so «תל אביב» matches rows stored as «תל אביב-יפו». It is
 > enforced on the **read** as well as the write: without that, an offer
 > published while a town was listed keeps being served after the town is

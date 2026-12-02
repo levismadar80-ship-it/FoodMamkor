@@ -31,7 +31,7 @@ import { TOGGLE_CHIPS } from "@/lib/map-chips";
  * config would let these pass against any chip set at all.
  */
 
-const router = { replace: vi.fn(), push: vi.fn() };
+const router = { replace: vi.fn(), push: vi.fn(), prefetch: vi.fn() };
 let params = {};
 
 // MEH-819: ProducersClient now mounts EnSearchNotice, which pulls LanguageToggle
@@ -53,6 +53,13 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
+// MEH-4088: the localized Link and router, stubbed so the map link's touch
+// handler is reachable and its prefetch lands on the router spy above.
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, prefetch: _p, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  useRouter: () => router,
+  usePathname: () => "/producers",
+}));
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
   ArrowLeft: (p) => <span {...p} />,
@@ -319,6 +326,17 @@ describe("MEH-1862 — the /map surface is not disturbed", () => {
 // MEH-2569: «סינון», the city chip and the day chip were three controls on
 // two rows; they are one row now, as on home (MEH-2537). Order is the
 // contract: the trigger leads (inline-start), then city, then day.
+describe("MEH-4088 — the map link loads /map on intent, not on render", () => {
+  it("rendering prefetches nothing; a touch on «הצגה במפה» prefetches /map", () => {
+    router.prefetch.mockClear();
+    render(<ProducersClient {...props(items(3))} />);
+    expect(router.prefetch).not.toHaveBeenCalled();
+    fireEvent.touchStart(screen.getByTestId("producers-map-link"));
+    expect(router.prefetch).toHaveBeenCalledTimes(1);
+    expect(String(router.prefetch.mock.calls[0][0])).toMatch(/\/map/);
+  });
+});
+
 describe("MEH-2569 — one filter row on /producers", () => {
   it("puts the trigger, the city chip and the day chip in ONE row, trigger first", () => {
     render(<ProducersClient {...props(items(3))} />);
