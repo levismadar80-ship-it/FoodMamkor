@@ -76,6 +76,22 @@ describe("MEH-4137 the invite page names the invited address", () => {
     expect(screen.queryByTestId("staff-invite-login")).toBeNull();
   });
 
+  it("signed in, a dead link also shows the invalid page, not the join button", async () => {
+    auth.user = { role: "consumer" };
+    api.post.mockRejectedValue({ response: { status: 404, data: { detail: "x" } } });
+    renderPage();
+    expect(await screen.findByTestId("staff-invite-invalid")).toBeInTheDocument();
+    expect(screen.queryByTestId("staff-invite-accept")).toBeNull();
+  });
+
+  it("an empty field keeps the old text, never «»", async () => {
+    api.post.mockResolvedValue({ data: { business_name: "", invited_email: "o***@x.com" } });
+    renderPage();
+    const page = await screen.findByTestId("staff-invite-guest");
+    expect(page).toHaveTextContent(he.staff_invite.guest);
+    expect(page).not.toHaveTextContent("«»");
+  });
+
   it("a read that fails another way keeps the old text and the way in", async () => {
     api.post.mockRejectedValue(new Error("network"));
     renderPage();

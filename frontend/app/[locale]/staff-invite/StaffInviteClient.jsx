@@ -34,7 +34,7 @@ const ORDERS = "/producer/dashboard/orders";
 const noSubscription = () => () => {};
 const NOT_FOUND = 404;
 // Keeps the address left-to-right inside the Hebrew sentence.
-const isolate = (/** @type {string} */ text) => `\u2068${text}\u2069`;
+const isolate = (/** @type {string} */ text) => `\u2066${text}\u2069`;
 
 /**
  * MEH-4137: whose team and which (masked) address, before the text renders, so
@@ -50,7 +50,8 @@ function useInvitePreview(token) {
     if (!token) return;
     let live = true;
     previewStaffInvite(token).then(
-      (data) => live && setState({ token, status: "ok", data }),
+      // An empty field would print «» in the sentence: keep the old text instead.
+      (data) => live && setState({ token, status: data.business_name && data.invited_email ? "ok" : "unknown", data }),
       (err) => live && setState({ token, status: err?.response?.status === NOT_FOUND ? "gone" : "unknown" }),
     );
     return () => {
