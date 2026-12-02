@@ -15,7 +15,8 @@ Does NOT: store any Google value. Google Maps Platform ToS §3.2.3(b) allows
 Related:  routers/google_rating.py:150 (the admin search this mirrors),
           utils/phone.py (mobile-only canonical form, too narrow here: a
           business's Google number is often a landline).
-History:  MEH-3641 (creation).
+History:  MEH-3641 (creation); MEH-4149 (one Text Search request for every
+          caller, with service-area businesses included).
 """
 
 from __future__ import annotations
@@ -73,6 +74,23 @@ def _headers(mask: str) -> dict[str, str]:
     }
 
 
+def text_search_request(query: str) -> tuple[str, dict[str, Any]]:
+    """URL + JSON body for a Places Text Search (New) call. The one place any
+    caller in backend/app builds it (tests/test_meh4149_* holds that).
+
+    # MEH-4149: includePureServiceAreaBusinesses — without it Google leaves out
+    # every business with no storefront address (a home kitchen, a farm that
+    # delivers), which is most of ours. Default is false.
+    # DO NOT drop it — מגבנא returned nothing for every query (02/12/2026).
+    """
+    return _TEXT_SEARCH_URL, {
+        "textQuery": query,
+        "languageCode": "he",
+        "regionCode": "IL",
+        "includePureServiceAreaBusinesses": True,
+    }
+
+
 def search_candidates(query: str) -> list[dict[str, Any]] | None:
     """Up to three profiles for `query`. [] = Google found none;
     None = no key or Google failed (the caller says «לא זמין»)."""
@@ -80,10 +98,11 @@ def search_candidates(query: str) -> list[dict[str, Any]] | None:
     if not available() or not query:
         return None
     try:
+        url, body = text_search_request(query)
         resp = httpx.post(
-            _TEXT_SEARCH_URL,
+            url,
             headers=_headers(_SEARCH_FIELD_MASK),
-            json={"textQuery": query, "languageCode": "he", "regionCode": "IL"},
+            json=body,
             timeout=_TIMEOUT_SECONDS,
         )
         if resp.status_code != 200:
