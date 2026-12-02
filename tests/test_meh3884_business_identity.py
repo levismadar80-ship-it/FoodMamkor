@@ -348,20 +348,19 @@ class TestAdminAlert:
 
 
 class TestAdminEmail:
-    def _send(self, monkeypatch, matches, **kw):
+    # MEH-4148 (Sapir 02/12): a match is one line in the admin's morning
+    # digest («כדאי לבדוק»), not an email; the matches are in /admin/producers.
+    def _send(self, monkeypatch, matches, new_name="פרמרים", **kw):
         from app.services import draft_merge_emails as mod
 
-        sent = []
-        monkeypatch.setattr(mod.settings, "admin_email", "admin@example.com")
+        lines, mail = [], []
         monkeypatch.setattr(
-            mod,
-            "send_email",
-            lambda to, subject, body, test_cause=False: sent.append(
-                (to, subject, body)
-            ),
+            mod.admin_digest, "defer", lambda section, line: lines.append((section, line))
         )
-        mod.notify_admin_identity_matches("פרמרים", matches, "signup", **kw)
-        return sent
+        monkeypatch.setattr(mod, "send_email", lambda *a, **k: mail.append(a))
+        mod.notify_admin_identity_matches(new_name, matches, "signup", **kw)
+        assert mail == []
+        return lines
 
     def _match(self, i, owner="order@farmerim.com"):
         from uuid import uuid4
@@ -370,28 +369,17 @@ class TestAdminEmail:
 
         return IdentityMatch(uuid4(), f"עסק {i}", "draft", owner, [PHONE])
 
-    def test_one_email_names_the_pair_the_account_and_the_reason(self, monkeypatch):
-        sent = self._send(monkeypatch, [self._match(1), self._match(2, owner=None)])
-        assert len(sent) == 1
-        to, subject, body = sent[0]
-        assert to == "admin@example.com"
-        assert subject == "מהמקור - ייתכן שיש כבר עמוד לפרמרים"
-        assert "פרמרים נרשם עכשיו" in body
-        assert "- עסק 1 (חשבון: order@farmerim.com). למה: אותו טלפון" in body
-        assert "- עסק 2 (חשבון: אין בעלים)" in body
-        assert body.rstrip().endswith("/admin/producers")
+    def test_one_digest_line_names_the_new_business(self, monkeypatch):
+        lines = self._send(monkeypatch, [self._match(1), self._match(2, owner=None)])
+        assert lines == [("check", "ייתכן שיש כבר עמוד לפרמרים")]
 
-    def test_many_matches_are_capped_and_counted(self, monkeypatch):
-        sent = self._send(monkeypatch, [self._match(i) for i in range(8)])
-        body = sent[0][2]
-        assert body.count("\n- ") == 5
-        assert "ועוד 3." in body
+    def test_many_matches_are_still_one_line(self, monkeypatch):
+        lines = self._send(monkeypatch, [self._match(i) for i in range(8)])
+        assert len(lines) == 1
 
     def test_a_crafted_name_cannot_add_a_line(self, monkeypatch):
-        m = self._match(1)
-        m.name = "שם\nלמה: מזויף"
-        body = self._send(monkeypatch, [m])[0][2]
-        assert "\nלמה: מזויף" not in body
+        lines = self._send(monkeypatch, [self._match(1)], new_name="שם\nלמה: מזויף")
+        assert lines == [("check", "ייתכן שיש כבר עמוד לשם למה: מזויף")]
 
     def test_a_test_business_sends_nothing(self, monkeypatch):
         assert self._send(monkeypatch, [self._match(1)], test_cause=True) == []
