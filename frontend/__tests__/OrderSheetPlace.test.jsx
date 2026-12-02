@@ -77,6 +77,13 @@ describe("pickupPlaces", () => {
   });
 });
 
+describe("pickupPlaces names", () => {
+  it("tells apart two points that read the same by their street", () => {
+    const twins = [{ id: A, label: "החנות", city: "רחובות", address: "הרצל 1" }, { id: B, label: "החנות", city: "רחובות", address: "ויצמן 5" }];
+    expect(pickupPlaces([slot(AT_08, { location_id: A }), slot(AT_10, { location_id: B })], twins).map((p) => p.text)).toEqual(["החנות, רחובות (הרצל 1)", "החנות, רחובות (ויצמן 5)"]);
+  });
+});
+
 describe("orderBody pickup point", () => {
   const base = { producerId: PRODUCER, picks: { [BREAD]: 1 }, slotStart: AT_08, name: "דנה", phone: "050", code: "", city: "", address: "", note: "", ageDeclared: false, key: "k" };
   it("sends the picked point with a pickup, never with a delivery or without one", () => {
@@ -111,7 +118,8 @@ describe("OrderSheet with pickup points", () => {
     pick("order-sheet-place", B);
     expect(options("order-sheet-slot")).toEqual([AT_08, AT_12]);
     // Same hour at the other point: still not picked for her.
-    expect(screen.getByTestId("order-sheet").querySelector("[role=radio][aria-checked=true][data-value^='2026']")).toBeNull();
+    expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(2);
+    expect(screen.getByTestId("order-sheet-slot").querySelector("[aria-checked=true]")).toBeNull();
     expect(screen.getByTestId("order-sheet-send-hint").textContent).toBe("בחרו מועד כדי לשלוח את הבקשה.");
   });
 
@@ -157,6 +165,12 @@ describe("OrderSheet with pickup points", () => {
     renderSheet(menu({ slots: [slot(AT_08, { location_id: A }), slot(AT_10, { location_id: A })] }));
     expect(screen.queryByTestId("order-sheet-place")).toBeNull();
     expect(options("order-sheet-slot")).toEqual([AT_08, AT_10]);
+  });
+
+  it("shows the times when the menu names no points", () => {
+    renderSheet(menu({ pickup_points: undefined }));
+    expect(screen.queryByTestId("order-sheet-place")).toBeNull();
+    expect(screen.getByTestId("order-sheet-slot")).toBeTruthy();
   });
 
   it("is unchanged with no points at all", () => {

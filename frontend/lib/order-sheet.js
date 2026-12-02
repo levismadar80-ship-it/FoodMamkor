@@ -126,6 +126,8 @@ export function quoteBody({ producerId, picks, fulfilment, city }) {
 /**
  * MEH-4191: the pickup points she chooses among — those that have one of the
  * offered slots, in the business's order. Fewer than two: no choice, [].
+ * A pickup slot with no point cannot sit beside points: the server copies a
+ * placeless window to every point (order_places.expand_to_points, MEH-4187).
  * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
  * @param {OrderMenu["pickup_points"] | undefined} points
  * @returns {{ id: string, text: string }[]}
@@ -138,8 +140,13 @@ export function pickupPlaces(slots, points) {
     .map((point) => {
       const name = (point.label || point.address || point.city || "").trim();
       const city = (point.city ?? "").trim();
-      return { id: point.id, text: city && city !== name ? `${name}, ${city}` : name };
-    });
+      return { id: point.id, address: (point.address ?? "").trim(), text: city && city !== name ? `${name}, ${city}` : name };
+    })
+    // Two points that read the same are told apart by the street.
+    .map((point, _at, all) => ({
+      id: point.id,
+      text: point.address && all.filter((other) => other.text === point.text).length > 1 ? `${point.text} (${point.address})` : point.text,
+    }));
 }
 
 /**
