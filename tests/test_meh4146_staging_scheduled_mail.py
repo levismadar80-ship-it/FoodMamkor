@@ -82,7 +82,8 @@ def test_production_admin_digest_job_still_sends(
     startup._run_admin_pending_reminder_job()
     db.rollback()
     assert [m["to"] for m in resend_spy] == [ADMIN]
-    assert "מחכה לאישור" in resend_spy[0]["subject"]
+    # MEH-4148: the overdue list is a section of the morning digest now.
+    assert "סיכום הבוקר" in resend_spy[0]["subject"]
 
 
 # ── the choke points ──────────────────────────────────────────────────
