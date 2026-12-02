@@ -21,6 +21,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Query, Session
 
+from app.api_errors import api_error_detail
 from app.models.product_orders import ProductOrder
 from app.utils.clock import utc_now
 
@@ -35,7 +36,9 @@ OPEN_OWED_STATUSES = ("confirmed", "ready")
 # orders paid weeks ago (MEH-3962 review). 28/11/2026 00:00 Israel, naive UTC
 # like handed_at.
 OWED_HANDED_SINCE = datetime(2026, 11, 27, 22, 0)
-NOT_PAYABLE_DETAIL = "אפשר לסמן «שולם» רק בהזמנה שאישרתם"
+NOT_PAYABLE_DETAIL = api_error_detail(  # MEH-1943
+    "order_paid_mark_not_payable", "אפשר לסמן «שולם» רק בהזמנה שאישרתם"
+)
 
 
 def is_owed(order: ProductOrder) -> bool:

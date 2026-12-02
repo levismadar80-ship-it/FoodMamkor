@@ -32,6 +32,8 @@ History:  MEH-3155 (creation, 14/11/2026: found by the repo health scan,
           MEH-3515 (20/11/2026: the cause. app/sentry.py:before_send ran the
           MEH-2114 burst cap on check-ins too, all slugs sharing one empty
           fingerprint, so 3 per 6 h got through. Check-ins now bypass it).
+          MEH-4146 (02/12/2026: each job runs in outbound_guard.scheduled_job,
+          so outside production it sends no email or WhatsApp).
 """
 
 from __future__ import annotations
@@ -198,9 +200,18 @@ def _enabled() -> bool:
 
 
 def heartbeat(
-    slug: str, monitor_config: dict[str, Any]
+    slug: str,
+    monitor_config: dict[str, Any],
+    *,
+    delivers_queued_mail: bool = False,
 ) -> Callable[[Callable[[], None]], Callable[[], None]]:
     """Wrap a scheduler job: in_progress check-in, run, then ok/error.
+
+    MEH-4146: the job runs inside outbound_guard.scheduled_job, so outside
+    production it sends no email and no WhatsApp. `delivers_queued_mail=True`
+    is ONLY for a tick that delivers mail a request already queued (the
+    outbox ticks): that mail was caused by a person and keeps the MEH-3402
+    redirect. DO NOT set it on a job that writes its own messages.
 
     Interval jobs skip the in_progress check-in: at a 5-minute cadence it
     doubles the volume for nothing, and their runs are short. Daily jobs
@@ -212,8 +223,17 @@ def heartbeat(
     """
     track_start = monitor_config["schedule"]["type"] == "crontab"
 
-    def decorate(job: Callable[[], None]) -> Callable[[], None]:
-        @functools.wraps(job)
+    def decorate(raw_job: Callable[[], None]) -> Callable[[], None]:
+        def job() -> None:
+            if delivers_queued_mail:
+                raw_job()
+                return
+            from app.services.outbound_guard import scheduled_job
+
+            with scheduled_job(slug):
+                raw_job()
+
+        @functools.wraps(raw_job)
         def run() -> None:
             if not _enabled():
                 job()
@@ -249,6 +269,8 @@ def heartbeat(
         # MEH-3332: job_staleness reads these off the registered jobs.
         run.heartbeat_slug = slug  # type: ignore[attr-defined]
         run.heartbeat_config = monitor_config  # type: ignore[attr-defined]
+        # MEH-4146: read by tests/test_meh4146_staging_scheduled_mail.py.
+        run.delivers_queued_mail = delivers_queued_mail  # type: ignore[attr-defined]
         return run
 
     return decorate
