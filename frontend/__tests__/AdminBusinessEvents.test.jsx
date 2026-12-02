@@ -111,6 +111,40 @@ describe("EventForm in admin mode", () => {
     );
   });
 
+  // MEH-4181: an ownerless draft — the business approves page + event together
+  // at «פרסום העמוד», so the form shows a note instead of the box and sends none.
+  it("ownerless draft: no box, the note, and the post carries no owner_consent", async () => {
+    api.post.mockResolvedValue({ data: { id: "e-draft" } });
+    wrap(<EventForm adminProducerId="p1" consentAtPublish />);
+    expect(screen.queryByTestId("event-owner-consent")).toBeNull();
+    expect(screen.getByTestId("event-consent-at-publish")).toHaveTextContent(A.consent_at_publish);
+    fillValid();
+    fireEvent.click(screen.getByText(T.submit));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    const [url, body] = api.post.mock.calls[0];
+    expect(url).toBe("/admin/producers/p1/events");
+    expect(body).not.toHaveProperty("owner_consent");
+  });
+
+  it("ownerless draft edit: PUT without owner_consent", async () => {
+    api.put.mockResolvedValue({ data: { id: "e1" } });
+    const initial = {
+      id: "e1", title: "יום שוק", event_date: "2099-02-01", category: "שוק", city: "גבעת עדה",
+      registration_method: "site_form",
+    };
+    wrap(<EventForm mode="edit" initial={initial} adminProducerId="p1" consentAtPublish />);
+    fireEvent.click(screen.getByText(T.save));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(api.put.mock.calls[0][1]).not.toHaveProperty("owner_consent");
+  });
+
+  it("the panel passes consentAtPublish down to the form", () => {
+    wrap(<AdminBusinessEventsPanel producerId="p1" consentAtPublish />);
+    fireEvent.click(screen.getByText(A.add));
+    expect(screen.getByTestId("event-consent-at-publish")).toBeTruthy();
+    expect(screen.queryByTestId("event-owner-consent")).toBeNull();
+  });
+
   it("the owner's form has no consent box and still posts to /events", async () => {
     api.post.mockResolvedValue({ data: { id: 3 } });
     wrap(<EventForm />);

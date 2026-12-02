@@ -301,9 +301,16 @@
             "title": "Max Participants"
           },
           "owner_consent": {
-            "const": true,
-            "title": "Owner Consent",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Consent"
           },
           "price": {
             "default": 0,
@@ -353,7 +360,6 @@
           }
         },
         "required": [
-          "owner_consent",
           "title",
           "event_date",
           "city",
@@ -500,9 +506,16 @@
             "title": "Max Participants"
           },
           "owner_consent": {
-            "const": true,
-            "title": "Owner Consent",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Consent"
           },
           "price": {
             "anyOf": [
@@ -556,9 +569,6 @@
             "title": "Title"
           }
         },
-        "required": [
-          "owner_consent"
-        ],
         "title": "AdminEventUpdate",
         "type": "object"
       },
@@ -36574,6 +36584,53 @@
           }
         },
         "summary": "Read Draft Preview",
+        "tags": [
+          "producer-draft-preview"
+        ]
+      }
+    },
+    "/producer-preview/{token}/events": {
+      "get": {
+        "description": "MEH-4181: the draft's upcoming events, for whoever holds the link —\nthe list the live page will show once the business says yes (active,\ntoday in Israel onward, soonest first; the same rows GET /events?producer_id\nserves for an approved business). /events itself keeps refusing a draft.",
+        "operationId": "read_draft_preview_events_producer_preview__token__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventOut"
+                  },
+                  "title": "Response Read Draft Preview Events Producer Preview  Token  Events Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Draft Preview Events",
         "tags": [
           "producer-draft-preview"
         ]

@@ -43,12 +43,18 @@ const PreviewModeContext = createContext(false);
 // Not implied by preview mode: the draft-preview page is opened without a
 // login, and the dashboard preview of a pending business has no menu yet.
 const OwnerOrderMenuContext = createContext(false);
+// MEH-4181: false on the draft-preview page. A draft's event has no public
+// page until the business is published (/events/<id> answers 404 to anyone
+// but the admin), so its row there is not a link.
+const EventLinksContext = createContext(true);
 
-/** @param {{ children: import("react").ReactNode, ownerOrderMenu?: boolean }} props */
-export function PreviewModeProvider({ children, ownerOrderMenu = false }) {
+/** @param {{ children: import("react").ReactNode, ownerOrderMenu?: boolean, eventLinks?: boolean }} props */
+export function PreviewModeProvider({ children, ownerOrderMenu = false, eventLinks = true }) {
   return (
     <PreviewModeContext.Provider value={true}>
-      <OwnerOrderMenuContext.Provider value={ownerOrderMenu}>{children}</OwnerOrderMenuContext.Provider>
+      <OwnerOrderMenuContext.Provider value={ownerOrderMenu}>
+        <EventLinksContext.Provider value={eventLinks}>{children}</EventLinksContext.Provider>
+      </OwnerOrderMenuContext.Provider>
     </PreviewModeContext.Provider>
   );
 }
@@ -56,6 +62,11 @@ export function PreviewModeProvider({ children, ownerOrderMenu = false }) {
 /** @returns {boolean} true only inside the owner's dashboard preview. */
 export function usePreviewMode() {
   return useContext(PreviewModeContext);
+}
+
+/** @returns {boolean} false only on the draft-preview page (MEH-4181). */
+export function useEventLinks() {
+  return useContext(EventLinksContext);
 }
 
 /** @returns {boolean} true only in the owner's order preview (MEH-3746). */
