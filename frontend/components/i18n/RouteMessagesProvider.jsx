@@ -1,5 +1,6 @@
 // @ts-check
 import { getMessages } from "next-intl/server";
+import { locale as rootLocale } from "next/root-params";
 import { routeMessages, routeScopedMessages } from "@/lib/client-messages";
 import MergeMessagesProvider from "./MergeMessagesProvider";
 
@@ -9,11 +10,16 @@ import MergeMessagesProvider from "./MergeMessagesProvider";
  * the root set is already on the page — and the client merges the two.
  * `pick` narrows the extra set (the sign-up form needs one admin subtree).
  */
-export default async function RouteMessagesProvider({ pick = routeScopedMessages, locale, children }) {
-  // MEH-4088: pass the locale. Without it a nested layout makes next-intl read
-  // headers(), which turns a prerendered route into a per-request one (review
-  // 02/12: /about and /map lost their static HTML).
-  const messages = await getMessages(locale ? { locale } : undefined);
+export default async function RouteMessagesProvider({ pick = routeScopedMessages, children }) {
+  // MEH-4088: the locale comes from the root param (next/root-params), which
+  // is part of every route's static shell.
+  // DO NOT call getMessages() without a locale: next-intl then reads headers(),
+  // and the route loses its prerendered HTML (review 02/12: /about and /map).
+  // DO NOT await the layout's `params` for it either: on a route with its own
+  // dynamic segment (producer/[id]) that suspends the layout outside its own
+  // loading.js, and the site-wide blank loader shows instead
+  // (nav-throttled.spec.ts, 02/12).
+  const messages = await getMessages({ locale: await rootLocale() });
   return <MergeMessagesProvider messages={pick(messages)}>{children}</MergeMessagesProvider>;
 }
 
@@ -25,13 +31,8 @@ export default async function RouteMessagesProvider({ pick = routeScopedMessages
  */
 export function routeMessagesLayout(route) {
   const pick = routeMessages(route);
-  /** @param {{ children: import("react").ReactNode, params: Promise<{ locale: string }> }} props */
-  return async function RouteMessagesLayout({ children, params }) {
-    const { locale } = await params;
-    return (
-      <RouteMessagesProvider pick={pick} locale={locale}>
-        {children}
-      </RouteMessagesProvider>
-    );
+  /** @param {{ children: import("react").ReactNode }} props */
+  return function RouteMessagesLayout({ children }) {
+    return <RouteMessagesProvider pick={pick}>{children}</RouteMessagesProvider>;
   };
 }

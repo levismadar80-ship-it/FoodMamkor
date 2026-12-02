@@ -178,19 +178,26 @@ describe("route message namespaces (MEH-4088)", () => {
     }
   });
 
+  // Source text on purpose: what breaks is how the route renders (static shell
+  // vs per-request), which no unit render can see.
   // Review 02/12: getMessages() without a locale in a nested layout reads
   // headers(), and the route loses its prerendered HTML (/about, /map went to
   // 0 bytes). The static-routes guard cannot see that (the route stays
-  // PARTIALLY_STATIC in the manifest), so every new mount passes the locale.
-  it("every route-level provider passes the locale (or the route loses its static HTML)", () => {
+  // PARTIALLY_STATIC in the manifest).
+  // E2E 02/12 (nav-throttled.spec.ts): taking the locale from `await params`
+  // in the folder layout suspends it outside its own loading.js on a route
+  // with its own dynamic segment, and the site-wide blank loader shows. The
+  // locale comes from the root param instead, and no mount reads params for it.
+  it("the provider takes the locale from the root param, and no layout awaits params for it", () => {
     const factory = src.get(path.join(ROOT, "components/i18n/RouteMessagesProvider.jsx"));
-    expect(factory).toMatch(/getMessages\(locale \? \{ locale \} : undefined\)/);
-    expect(factory).toMatch(/<RouteMessagesProvider pick=\{pick\} locale=\{locale\}>/);
-    const bare = [...src]
-      .filter(([f]) => f.startsWith(LOCALE + path.sep) && !FULL_CATALOG.test(key(path.dirname(f))))
-      .filter(([, s]) => /<RouteMessagesProvider pick=\{routeMessages\(/.test(s) && !/<RouteMessagesProvider pick=\{routeMessages\([^}]*\)\} locale=/.test(s))
+    expect(factory).toMatch(/from "next\/root-params"/);
+    expect(factory).toMatch(/getMessages\(\{ locale: await rootLocale\(\) \}\)/);
+    expect(factory).not.toMatch(/await params/);
+    const withParams = [...src]
+      .filter(([f]) => f.startsWith(LOCALE + path.sep) && /\/layout\.jsx?$/.test(f))
+      .filter(([, s]) => /RouteMessagesProvider/.test(s) && /await params|\(await params\)/.test(s))
       .map(([f]) => key(f));
-    expect(bare).toEqual([]);
+    expect(withParams).toEqual([]);
   });
 
   it("core names real client namespaces", () => {

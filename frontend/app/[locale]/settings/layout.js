@@ -12,12 +12,11 @@ import { routeMessages } from "@/lib/client-messages";
 
 export const metadata = { robots: { index: false, follow: false } };
 
-/** @param {{ children: import("react").ReactNode, params: Promise<{ locale: string }> }} props */
-export default async function SettingsLayout({ children, params }) {
+/** @param {{ children: import("react").ReactNode }} props */
+export default function SettingsLayout({ children }) {
   // MEH-4088: this route's own message namespaces (lib/client-messages.js).
-  const { locale } = await params;
   return (
-    <RouteMessagesProvider pick={routeMessages("settings")} locale={locale}>
+    <RouteMessagesProvider pick={routeMessages("settings")}>
       {children}
     </RouteMessagesProvider>
   );

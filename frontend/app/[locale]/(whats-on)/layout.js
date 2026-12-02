@@ -24,7 +24,7 @@ export const instant = false;
  *           which showed one URL with the other page's tree and left the screen
  *           half events, half experiences on a phone (20/11).
  */
-export default async function WhatsOnLayout({ children, params }) {
+export default async function WhatsOnLayout({ children }) {
   // MEH-2233: both lists are read here, on the server, so the first HTML
   // already holds the rows. Before, the list waited for the JS bundle and a
   // client request: the LCP (a row's text) landed at ~6.3s on a phone
@@ -34,7 +34,7 @@ export default async function WhatsOnLayout({ children, params }) {
   // MEH-4088: the hub's own message namespaces (lib/client-messages.js),
   // around EventsClient too, which the layout renders outside the pages.
   return (
-    <RouteMessagesProvider pick={routeMessages("(whats-on)")} locale={(await params).locale}>
+    <RouteMessagesProvider pick={routeMessages("(whats-on)")}>
       <EventsClient initialRows={{ events, experiences }} />
       {children}
     </RouteMessagesProvider>
