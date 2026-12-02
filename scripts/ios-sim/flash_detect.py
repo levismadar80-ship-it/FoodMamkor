@@ -11,6 +11,7 @@ History:  MEH-4167 (creation).
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 
@@ -29,19 +30,13 @@ def ffmpeg_exe():
 
 
 def probe(path):
-    """Frame rate and size, from ffmpeg's own stream line."""
+    """Frame size, from ffmpeg's own stream line ("Video: h264 ..., 1170x2532, ...")."""
     err = subprocess.run([ffmpeg_exe(), "-i", path], capture_output=True, text=True).stderr
     for line in err.splitlines():
         if "Video:" in line:
-            fps = None
-            for part in line.split(","):
-                part = part.strip()
-                if part.endswith(" fps"):
-                    fps = float(part.split()[0])
-                if "x" in part and part.split()[0].replace("x", "").isdigit():
-                    w, h = part.split()[0].split("x")
-                    size = (int(w), int(h))
-            return fps, size
+            m = re.search(r"\b(\d{2,5})x(\d{2,5})\b", line)
+            if m:
+                return int(m.group(1)), int(m.group(2))
     raise SystemExit(f"flash_detect: no video stream in {path}")
 
 
@@ -49,7 +44,7 @@ def frames(path, fps_out):
     """Gray frames scaled to WIDTH, resampled to a constant fps_out."""
     import numpy as np  # decoding only; the detection below is plain Python
 
-    _, (w, h) = probe(path)
+    w, h = probe(path)
     height = int(round(h * WIDTH / w / 2)) * 2
     cmd = [ffmpeg_exe(), "-v", "error", "-i", path, "-vf",
            f"fps={fps_out},scale={WIDTH}:{height}", "-f", "rawvideo", "-pix_fmt", "gray", "-"]

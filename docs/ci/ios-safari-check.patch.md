@@ -71,3 +71,9 @@ Web editor (Claude in Chrome), on the PR's branch: Add file →
 `.github/workflows/ios-safari-check.yml`, paste [`ios-safari-check.yml`](./ios-safari-check.yml),
 commit. sha256 of the committed file must equal the prepared one. Then move
 the register row to `applied`.
+
+The new `cron:` line also needs a row in `docs/JOBS.md`:
+`tests/test_meh3599_jobs_map.py` reads every cron in `.github/workflows/` and
+fails without it. In the PR that applies the file, run
+`UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py` and commit the
+regenerated table.

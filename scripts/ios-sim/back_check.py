@@ -32,29 +32,41 @@ from selenium.webdriver.safari.options import Options  # noqa: E402
 from selenium.webdriver.support import expected_conditions as EC  # noqa: E402
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
+FPS = 60             # the video is resampled to this rate before detection
 AFTER_BACK_S = 2.5   # how long after Back a flash counts
-BEFORE_BACK_S = 0.2  # clock slack between this script and the video
+BEFORE_BACK_S = 0.5  # clock slack between this script and the video (unmeasured until the first run)
 ROUNDS = [("/producers", "producers-grid"), ("/producers", "producers-grid"),
           ("/producers", "producers-grid"), ("/", "home-producers-grid")]
 
 
-def start_recording(udid, path):
+def start_recording(udid, path, log_path):
+    """simctl's messages go to a file, polled with a deadline: a pipe could
+    block simctl once full, and readline() on it has no timeout."""
+    log = open(log_path, "w")
     proc = subprocess.Popen(
         ["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", "--force", path],
-        stderr=subprocess.PIPE, text=True)
+        stdout=log, stderr=subprocess.STDOUT)
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:  # simctl prints this once frames flow
-        line = proc.stderr.readline()
-        if "Recording started" in line:
-            return proc, time.monotonic()
+        with open(log_path) as fh:
+            if "Recording started" in fh.read():
+                return proc, time.monotonic()
         if proc.poll() is not None:
             break
-    raise RuntimeError("simctl recordVideo did not start")
+        time.sleep(0.05)
+    stop_recording(proc)
+    raise RuntimeError("simctl recordVideo did not start (see simctl.log)")
 
 
 def stop_recording(proc):
-    proc.send_signal(signal.SIGINT)
-    proc.wait(timeout=60)
+    if proc.poll() is not None:
+        return
+    proc.send_signal(signal.SIGINT)  # SIGINT lets simctl finish the file
+    try:
+        proc.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=10)
 
 
 def one_round(driver, base, path, grid, scroll_y, t0):
@@ -93,26 +105,34 @@ def main():
     opts.set_capability("platformName", "iOS")
     opts.set_capability("safari:useSimulator", True)
     opts.set_capability("safari:deviceUDID", args.udid)
-    driver = webdriver.Safari(options=opts)
-    backs, proc = [], None
+    backs, proc, driver = [], None, None
     try:
-        proc, t0 = start_recording(args.udid, video)
+        driver = webdriver.Safari(options=opts)
+        proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
         for i, (path, grid) in enumerate(ROUNDS):
             backs.append({"path": path, "t": round(one_round(driver, args.base, path, grid, 900 + 300 * i, t0), 2)})
     except Exception as exc:  # any step that failed means the run proved nothing
         print(f"back_check: the run stopped early — {exc}", file=sys.stderr)
         try:
-            driver.save_screenshot(os.path.join(args.out, "stopped.png"))
+            if driver:
+                driver.save_screenshot(os.path.join(args.out, "stopped.png"))
         except Exception:
             pass
         return 2
-    finally:
-        if proc:
-            stop_recording(proc)
-        driver.quit()
+    finally:  # each cleanup on its own, so one failing does not skip the other
+        try:
+            if proc:
+                stop_recording(proc)
+        except Exception as exc:
+            print(f"back_check: stopping the recording failed — {exc}", file=sys.stderr)
+        try:
+            if driver:
+                driver.quit()
+        except Exception as exc:
+            print(f"back_check: closing Safari failed — {exc}", file=sys.stderr)
 
-    a = flash_detect.frames(video, 60)
-    found = flash_detect.find_flashes(a, 60, 150)
+    a = flash_detect.frames(video, FPS)
+    found = flash_detect.find_flashes(a, FPS, 150)
     windows = [(b["t"] - BEFORE_BACK_S, b["t"] + AFTER_BACK_S) for b in backs]
     counted = [f for f in found if flash_detect.in_windows(f["t"], windows)]
     report = {"base": args.base, "backs": backs, "frames": len(a), "all": found, "after_back": counted}
@@ -122,7 +142,7 @@ def main():
           f"{len(counted)} right after a Back")
     for f in counted:
         print(f"  {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f} of the height")
-    if len(a) < 60 * 10:
+    if len(a) < FPS * 10:
         print("back_check: under 10 s of video — this run proves nothing", file=sys.stderr)
         return 2
     return 1 if counted else 0
