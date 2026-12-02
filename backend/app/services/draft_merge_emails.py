@@ -20,6 +20,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from app.config import settings
+from app.services import admin_digest
 from app.services.auth_notifications import _sanitize_wa_param, _skip_test_cause
 from app.services.email import send_email
 
@@ -58,30 +59,14 @@ def notify_admin_draft_twin(
     # flatten each so a crafted value cannot add a line to the message.
     safe_target = _sanitize_wa_param(target_name) or "ללא שם"
     safe_draft = _sanitize_wa_param(draft_name) or "ללא שם"
-    subject = f"מהמקור - ייתכן שיש טיוטה מוכנה ל{safe_target}"
-    message = (
-        f"{safe_target} נשלח לבדיקה, ויש טיוטה בלי בעלים שנראית כמו אותו עסק: {safe_draft}."
-        f"\nלמה: {reasons_text(reasons)}"
-        f"\nאפשר להעביר אותה אליו מהאדמין: {settings.frontend_url}/admin/producers"
-    )
+    # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
+    del safe_draft, reasons  # the match and its reasons are in /admin/producers
     try:
-        if settings.admin_email:
-            send_email(settings.admin_email, subject, message, test_cause=test_cause)
+        admin_digest.defer(admin_digest.CHECK, f"ייתכן שיש טיוטה מוכנה ל{safe_target}")
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
-        logger.error("[NOTIFY] Draft-twin email FAILED for '%s': %s", safe_target, e)
-
-
-# MEH-3884: where the new business was noticed.
-IDENTITY_MOMENTS = {
-    "signup": "נרשם עכשיו",
-    "submit": "נשלח עכשיו לבדיקה",
-    "edit": "עדכן עכשיו פרטי קשר",
-}
-
-
-# MEH-3884: at most this many businesses are named in one email; the rest
-# are counted (one common phone must not flood the admin's inbox).
-MAX_IDENTITY_MATCHES_LISTED = 5
+        logger.error(
+            "[NOTIFY] Draft-twin digest line FAILED for '%s': %s", safe_target, e
+        )
 
 
 def notify_admin_identity_matches(
@@ -97,25 +82,14 @@ def notify_admin_identity_matches(
     # Every name and email was typed outside Mehamakor: flatten each so a
     # crafted value cannot add a line to the message (as notify_admin_draft_twin).
     safe_new = _sanitize_wa_param(new_name) or "ללא שם"
-    lines = []
-    for m in matches[:MAX_IDENTITY_MATCHES_LISTED]:
-        existing = _sanitize_wa_param(m.name or "") or "ללא שם"
-        owner = _sanitize_wa_param(m.owner_email or "") or "אין בעלים"
-        lines.append(f"- {existing} (חשבון: {owner}). למה: {reasons_text(m.reasons)}")
-    extra = len(matches) - MAX_IDENTITY_MATCHES_LISTED
-    if extra > 0:
-        lines.append(f"ועוד {extra}.")
-    subject = f"מהמקור - ייתכן שיש כבר עמוד ל{safe_new}"
-    message = (
-        f"{safe_new} {IDENTITY_MOMENTS.get(moment, moment)}, ונראה כמו עסק שכבר יש באתר:\n"
-        + "\n".join(lines)
-        + f"\nכדאי לבדוק באדמין: {settings.frontend_url}/admin/producers"
-    )
+    # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
+    del matches, moment  # the matches are in /admin/producers
     try:
-        if settings.admin_email:
-            send_email(settings.admin_email, subject, message, test_cause=test_cause)
+        admin_digest.defer(admin_digest.CHECK, f"ייתכן שיש כבר עמוד ל{safe_new}")
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
-        logger.error("[NOTIFY] Identity-match email FAILED for '%s': %s", safe_new, e)
+        logger.error(
+            "[NOTIFY] Identity-match digest line FAILED for '%s': %s", safe_new, e
+        )
 
 
 def send_owner_draft_merged(

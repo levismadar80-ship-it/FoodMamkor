@@ -44,33 +44,17 @@ def notify_admin_new_submission(
     moderation_status: str,
     test_cause: bool = False,
 ) -> None:
-    """Fired from POST /experiences once the row is persisted."""
-    if not settings.admin_email:
-        logger.debug("[notifications] ADMIN_EMAIL not set — admin notification skipped")
+    """Fired from POST /experiences once the row is persisted.
+
+    MEH-4148 (Sapir 02/12): a line in the admin's morning digest, not an
+    email. The queue, with the AI verdict, is in /admin/experiences."""
+    del host_name, city, moderation_status
+    if test_cause:  # MEH-2952
+        logger.info("[notifications] experience digest line skipped: test row")
         return
-    subject = f"מהמקור — חוויה חדשה ממתינה לאישור: {title}"
-    flag_line = (
-        "Claude סימן כ-FLAGGED — כדאי להסתכל מהר."
-        if moderation_status == "FLAGGED"
-        else ""
-    )
-    body = (
-        f"שלום,\n\n"
-        f'חוויה חדשה בהמתנה: "{title}"\n'
-        f"מארחת: {host_name}\n"
-        f"עיר: {city or 'לא צוין'}\n"
-        f"Claude pre-moderation: {moderation_status}\n"
-        f"{flag_line}\n\n"
-        f"לעיון ואישור: {settings.frontend_url}/admin/experiences\n\n"
-        f"בברכה,\nמערכת מהמקור"
-    )
-    _send_email(
-        settings.admin_email,
-        subject,
-        body,
-        test_cause=test_cause,
-        kind="admin_experience",
-    )
+    from app.services import admin_digest
+
+    admin_digest.defer(admin_digest.APPROVE, f"חוויה חדשה: {title}")
 
 
 def notify_host_approved(
