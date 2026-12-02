@@ -1,0 +1,69 @@
+# iOS Safari check (MEH-4167) — Safari in an iOS Simulator on a GitHub macOS
+# runner opens a list, a business page, goes Back, and records the screen.
+# scripts/ios-sim/back_check.py fails the job on a flash in the 2.5 s after a
+# Back (the MEH-4161 class: Chromium and Linux WebKit do not show it).
+#
+# Free on a public repo (standard runners). Skipped in private CI mode
+# (MEH-3453): the self-hosted runner is not a Mac. Public URLs only — the
+# address bar is in the video, so no bypass secret ever goes in a URL.
+# Prepared in docs/ci/ios-safari-check.yml; applied by the web editor.
+name: iOS Safari check (simulator)
+
+on:
+  schedule:
+    - cron: "40 3 * * 1"   # Monday 03:40 UTC
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Public site to check (no secrets)"
+        default: "https://mehamakor.co.il"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-safari-check
+  cancel-in-progress: false
+
+jobs:
+  ios-safari:
+    if: ${{ vars.CI_MODE != 'private' && !github.event.repository.private }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      BASE_URL: ${{ inputs.base_url || 'https://mehamakor.co.il' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Install the script's packages
+        run: python -m pip install selenium==4.38.0 numpy==2.3.5 imageio-ffmpeg==0.6.0
+      - name: Allow safaridriver
+        run: sudo safaridriver --enable
+      - name: Boot an iPhone simulator
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.rsplit("iOS-", 1)[1].split("-")])
+          for rt in reversed(ios):
+              for dev in d[rt]:
+                  if dev["name"].startswith("iPhone") and "Pro" not in dev["name"] and "Plus" not in dev["name"]:
+                      print(dev["udid"]); sys.exit(0)
+          sys.exit("no iPhone simulator")')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl list devices | grep "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Back check (record + find flashes)
+        run: python scripts/ios-sim/back_check.py --base "$BASE_URL" --udid "$UDID" --out ios-sim-out
+      - name: Upload the video and findings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-safari-check
+          path: ios-sim-out/
+          retention-days: 14
