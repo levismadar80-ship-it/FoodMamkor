@@ -72,7 +72,7 @@ vi.mock("@phosphor-icons/react", () => {
 
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
 // MEH-1426: the mocked helpers, imported to assert the primary-CTA gating.
-import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
+import { trackContactClick, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 
 const base = {
   id: 7,
@@ -143,6 +143,17 @@ describe("ContactCard (MEH-1146 chunk A · MEH-1334 chunk 1)", () => {
   it("keeps WhatsApp as a row channel when the main button is the phone", () => {
     render1({ primary_contact_method: "phone" });
     expect(screen.getByTestId("contact-channel-whatsapp")).toBeInTheDocument();
+  });
+
+  // MEH-4147 review: /contact-click 422s "whatsapp" (its own beacon endpoint),
+  // so the circle must route like the WhatsApp button.
+  it("a WhatsApp circle click goes to the WhatsApp tracker, not contact-click", () => {
+    trackPrimaryCtaClick.mockClear();
+    trackContactClick.mockClear();
+    render1({ primary_contact_method: "website" });
+    fireEvent.click(screen.getByTestId("contact-channel-whatsapp"));
+    expect(trackPrimaryCtaClick).toHaveBeenCalledWith(7, "whatsapp");
+    expect(trackContactClick).not.toHaveBeenCalled();
   });
 
   it("shows no WhatsApp circle when WhatsApp is the main button (no duplicate)", () => {

@@ -321,3 +321,19 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
     expect(trackContactClick).toHaveBeenCalledWith(7, "phone");
   });
 });
+
+// MEH-4147: the common new state — main button elsewhere, a mobile number →
+// phone AND WhatsApp circles (many), never a lone row.
+describe("ContactCard with a phone and a non-WhatsApp main button (MEH-4147)", () => {
+  it("draws phone and WhatsApp as two circles", () => {
+    render(
+      <ContactCard
+        producer={{ ...base, phone: "0501234567", external_order_form: null, website: "x.co.il", primary_contact_method: "website" }}
+        isVacation={false}
+      />,
+    );
+    expect(screen.getByTestId("contact-channel-phone")).toBeInTheDocument();
+    expect(screen.getByTestId("contact-channel-whatsapp")).toBeInTheDocument();
+    expect(screen.queryByTestId("contact-single-row")).not.toBeInTheDocument();
+  });
+});

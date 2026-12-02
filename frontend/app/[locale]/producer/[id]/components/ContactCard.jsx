@@ -22,7 +22,7 @@ import { contactHref, getPrimaryMethod } from "@/lib/contact-method";
 import { instagramHandle } from "@/lib/social-links";
 import { withReferralParams } from "@/lib/utils";
 import { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
-import { trackContactClick } from "@/lib/contact-tracking";
+import { trackContactClick, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { showToast } from "@/lib/toast";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 
@@ -275,7 +275,10 @@ export default function ContactCard({ producer, isVacation }) {
     // MEH-2626: every channel is tracked now — the `track: false` opt-out
     // existed only for the old untracked whatsapp_group circle.
     // Fires exactly once per click (fallback must not double-track).
-    trackContactClick(producer.id, key);
+    // MEH-4147: the WhatsApp circle goes where the WhatsApp button goes — its
+    // own beacon (contact-click 422s "whatsapp"); trackPrimaryCtaClick routes it.
+    if (key === "whatsapp") trackPrimaryCtaClick(producer.id, key);
+    else trackContactClick(producer.id, key);
     // MEH-1221: email-only silent-mailto fallback.
     if (key === "email") {
       armMailtoFallback(producer.contact_email?.trim(), t);
