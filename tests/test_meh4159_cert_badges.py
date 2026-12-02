@@ -7,6 +7,7 @@ category slug and the Israel month.
 """
 
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from app.models.models import KashrutBadgeRequest
 from app.services import cert_badges
@@ -121,6 +122,105 @@ def test_public_page_carries_in_season(client, db, monkeypatch):
     cat.slug = "oil"
     producer.categories.append(cat)
     db.commit()
+    # «שמנים» holds every oil: without the olive in her own words, no badge.
+    assert _public(client, producer)["in_season"] is None
+    producer.description = "שמן זית כתית מעולה מהמסיק של השנה"
+    db.commit()
     assert _public(client, producer)["in_season"] == "oil"
     monkeypatch.setattr(cert_badges, "israel_today", lambda: date(2026, 6, 2))
     assert _public(client, producer)["in_season"] is None
+
+
+def test_expiring_today_still_shows_and_no_date_never_shows(client, db):
+    producer, admin, req = _setup(db, "organic-certified")
+    assert _approve(client, admin, req, 10).status_code == 200
+    req.expires_on = israel_today()
+    db.commit()
+    assert _public(client, producer)["cert_badges"] == ["organic-certified"]
+    req.expires_on = None
+    db.commit()
+    assert _public(client, producer)["cert_badges"] == []
+
+
+def test_rejected_certificate_shows_nothing_and_sends_no_kashrut_mail(client, db):
+    producer, admin, req = _setup(db, "organic-certified")
+    make_user(db, role="producer", email="owner4159@example.com").producer_id = producer.id
+    db.commit()
+    with patch("app.routers.admin_kashrut.notify_kashrut_rejected") as mail:
+        r = client.post(
+            f"/admin/kashrut/{req.id}/reject",
+            json={"notes": "התעודה לא קריאה"},
+            headers=auth_header(admin),
+        )
+    assert r.status_code == 200, r.text
+    mail.assert_not_called()
+    assert _public(client, producer)["cert_badges"] == []
+
+
+def test_revoking_a_certificate_keeps_the_kashrut_badge(client, db):
+    producer, admin, req = _setup(db, "organic-certified")
+    assert _approve(client, admin, req, 90).status_code == 200
+    # A legacy «כשר»: verified, with no badge list. Revoking the certificate
+    # must not read the empty list as "the last kashrut badge just went".
+    producer.kashrut_badges = None
+    producer.kashrut_verified_at = israel_today()
+    producer.kashrut_expires_at = israel_today() + timedelta(days=60)
+    db.commit()
+    r = client.post(
+        f"/admin/kashrut/{req.id}/revoke",
+        json={"notes": "התעודה בוטלה"},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 200, r.text
+    db.refresh(producer)
+    assert producer.kashrut_badges is None
+    assert producer.kashrut_verified_at is not None
+    assert producer.kashrut_expires_at is not None
+
+
+def test_certificate_file_is_not_served_by_the_kashrut_proxy(client, db):
+    producer = make_producer(db, name="שמן מהגליל")
+    admin = make_user(db, role="admin")
+    r = client.post(
+        f"/admin/producers/{producer.id}/kashrut",
+        json={
+            "badge_code": "olive-oil-board",
+            "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+            "expires_on": (israel_today() + timedelta(days=120)).isoformat(),
+        },
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 201, r.text
+    assert _public(client, producer)["kashrut_certs"] == []
+    proxy = client.get(f"/producers/{producer.id}/kashrut-cert/olive-oil-board")
+    assert proxy.status_code == 404
+
+
+def test_owner_may_request_a_certificate_but_not_an_unknown_code(client, db):
+    producer = make_producer(db, name="משק אורגני")
+    owner = make_user(db, role="producer", email="owner-cert@example.com")
+    owner.producer_id = producer.id
+    owner.is_producer = True
+    db.commit()
+    url = "https://res.cloudinary.com/demo/image/upload/v1/organic.jpg"
+    ok = client.post(
+        "/producers/me/kashrut-request",
+        json={"badge_code": "organic-certified", "cert_url": url},
+        headers=auth_header(owner),
+    )
+    assert ok.status_code == 201, ok.text
+    bad = client.post(
+        "/producers/me/kashrut-request",
+        json={"badge_code": "made-in-israel", "cert_url": url},
+        headers=auth_header(owner),
+    )
+    assert bad.status_code == 400
+
+
+def test_the_list_carries_the_certificate_too(client, db):
+    producer, admin, req = _setup(db, "olive-oil-lab")
+    assert _approve(client, admin, req, 60).status_code == 200
+    body = client.get("/producers").json()
+    rows = body["items"] if isinstance(body, dict) else body
+    row = next(r for r in rows if r["id"] == str(producer.id))
+    assert row["cert_badges"] == ["olive-oil-lab"]

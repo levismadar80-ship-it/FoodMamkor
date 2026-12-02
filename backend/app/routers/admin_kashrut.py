@@ -205,7 +205,10 @@ def reject_kashrut_request(
     # MEH-2602: the owner learns why, instead of finding out in the dashboard.
     owner = db.query(User).filter(User.producer_id == req.producer_id).first()
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
-    if owner and owner.email and producer:
+    # MEH-4159: a certificate badge has no rejection mail of its own yet; the
+    # kashrut one would tell the owner her kashrut certificate was refused.
+    is_cert = req.badge_code in CERT_BADGE_CODES
+    if owner and owner.email and producer and not is_cert:
         background_tasks.add_task(
             notify_kashrut_rejected,
             owner.email,  # type: ignore[arg-type]
@@ -257,15 +260,18 @@ def revoke_kashrut_badge(
         sibling.reviewed_by = user.id
         sibling.notes = body.notes  # type: ignore[assignment]
 
-    badges = [
-        code
-        for code in (producer.kashrut_badges or [])  # type: ignore[union-attr]
-        if code != req.badge_code
-    ]
-    producer.kashrut_badges = badges  # type: ignore[assignment]
-    if not badges:
-        producer.kashrut_verified_at = None  # type: ignore[assignment]
-        producer.kashrut_expires_at = None  # type: ignore[assignment]
+    # MEH-4159: a certificate badge never entered producers.kashrut_*, so its
+    # revoke must not touch them (it would clear a business's «כשר»).
+    if req.badge_code not in CERT_BADGE_CODES:
+        badges = [
+            code
+            for code in (producer.kashrut_badges or [])  # type: ignore[union-attr]
+            if code != req.badge_code
+        ]
+        producer.kashrut_badges = badges  # type: ignore[assignment]
+        if not badges:
+            producer.kashrut_verified_at = None  # type: ignore[assignment]
+            producer.kashrut_expires_at = None  # type: ignore[assignment]
     db.commit()
     return {"detail": "התג בוטל"}
 

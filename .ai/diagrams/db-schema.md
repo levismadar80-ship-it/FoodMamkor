@@ -673,6 +673,10 @@ erDiagram
 > `uq_referral_one_per_referee` were dropped in MEH-2393, and `producer_followers`
 > in MEH-2392 — migration `e5b2d8f4a913`.)
 > `users.producer_id` is `ON DELETE SET NULL`. `phone_otp_tokens` and
+> **MEH-4159 `kashrut_badge_requests.expires_on` (migration `d8a3f6c2b1e4`):** DATE
+> NULL — the printed expiry of an approved certificate badge (organic, olive
+> oil). Kashrut rows leave it NULL and keep `producers.kashrut_expires_at`.
+
 > `kashrut_badge_requests` carry `ON DELETE CASCADE` producer FKs with ORM
 > `passive_deletes=True`, so deleting a producer cascades children at the DB
 > layer instead of the ORM nullifying a NOT-NULL column.

@@ -93,13 +93,22 @@ def season_for(category_slugs: Iterable[str | None], today: date) -> str | None:
     return None
 
 
+def _mentions_olive(p: Any) -> bool:
+    """The «שמנים» category holds every oil; its season and tooltip are olive
+    oil's. Only a business whose own words name the olive gets it (MEH-4159)."""
+    fields = ("name", "short_description", "description")
+    return any("זית" in str(getattr(p, f, None) or "") for f in fields)
+
+
 def attach_in_season(producers: list[Any]) -> list[Any]:
     """Set `in_season` to the category slug in season today, or None."""
     today = israel_today()
     for p in producers:
-        slugs = [
+        slugs = {
             getattr(c, "slug", None) for c in (getattr(p, "categories", None) or [])
-        ]
+        }
+        if "oil" in slugs and not _mentions_olive(p):
+            slugs.discard("oil")
         p.in_season = season_for(sorted(s for s in slugs if s), today)
     return producers
 
