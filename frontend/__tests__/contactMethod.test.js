@@ -183,3 +183,44 @@ describe("isPrimaryExternal", () => {
     expect(isPrimaryExternal({ primary_contact_method: "email" })).toBe(false);
   });
 });
+
+// MEH-4147 (Sapir 02/12, ארץ גשור): an order form on the business's own website
+// is the same place as «אתר» — one entry on the page, and the button's globe.
+import { duplicatesPrimary, orderFormOnWebsite, urlHost } from "@/lib/contact-method";
+import { getCtaVariant } from "@/components/ContactCtaVariants";
+
+describe("MEH-4147 order form on the business website", () => {
+  const geshur = {
+    primary_contact_method: "external_order",
+    website: "www.Eretz-Geshur.co.il",
+    external_order_form: "https://eretz-geshur.co.il/shop/order",
+  };
+
+  it("urlHost drops scheme, www and path, lower-cases", () => {
+    expect(urlHost("https://www.Site.co.il/a?b")).toBe("site.co.il");
+    expect(urlHost("")).toBeNull();
+  });
+
+  it("same host → the website circle duplicates the order-form button", () => {
+    expect(orderFormOnWebsite(geshur)).toBe(true);
+    expect(duplicatesPrimary("website", geshur)).toBe(true);
+    expect(duplicatesPrimary("instagram", geshur)).toBe(false);
+  });
+
+  it("website button + order form on that site → the form circle duplicates it", () => {
+    expect(duplicatesPrimary("external_order", { ...geshur, primary_contact_method: "website" })).toBe(true);
+  });
+
+  it("an order form on another host (forms.gle) is its own place", () => {
+    const other = { ...geshur, external_order_form: "forms.gle/abc" };
+    expect(orderFormOnWebsite(other)).toBe(false);
+    expect(duplicatesPrimary("website", other)).toBe(false);
+  });
+
+  it("the order-form button wears the globe only when the form is on the website", () => {
+    expect(getCtaVariant("external_order", geshur).Icon).toBe(getCtaVariant("website").Icon);
+    const other = { ...geshur, external_order_form: "forms.gle/abc" };
+    expect(getCtaVariant("external_order", other).Icon).toBe(getCtaVariant("external_order").Icon);
+    expect(getCtaVariant("external_order").Icon).not.toBe(getCtaVariant("website").Icon);
+  });
+});

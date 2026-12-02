@@ -67,7 +67,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
   const isWebsite = method === "website";
   const href = isWebsite ? withReferralParams(rawHref) : rawHref;
 
-  const variant = getCtaVariant(method);
+  const variant = getCtaVariant(method, producer);
   const Icon = variant.Icon;
   const label = getPrimaryContactLabel(producer, t);
   const external = isPrimaryExternal(producer);

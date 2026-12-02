@@ -18,7 +18,7 @@ import {
 import PrimaryContactButton, { waGreeting } from "@/components/PrimaryContactButton";
 import Button from "@/components/ui/Button";
 import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
-import { contactHref, getPrimaryMethod } from "@/lib/contact-method";
+import { contactHref, duplicatesPrimary, getPrimaryMethod } from "@/lib/contact-method";
 import { instagramHandle } from "@/lib/social-links";
 import { withReferralParams } from "@/lib/utils";
 import { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
@@ -221,7 +221,11 @@ export default function ContactCard({ producer, isVacation }) {
 
   // whatsapp primary has no matching row icon (its CTA is phone-derived), so
   // the phone tel: icon — a distinct "call" action — is intentionally kept.
-  const available = CHANNELS.filter((c) => c.key !== primaryMethod && c.href(producer, t));
+  // MEH-4147: nor a circle that opens the same site as the button (website ↔
+  // an order form on that website) — «אתר» showed twice on ארץ גשור.
+  const available = CHANNELS.filter(
+    (c) => c.key !== primaryMethod && !duplicatesPrimary(c.key, producer) && c.href(producer, t),
+  );
 
   // MEH-1583: once the number is on screen the phone LEAVES the channel map
   // entirely and the number takes its own full-width row as the last child of

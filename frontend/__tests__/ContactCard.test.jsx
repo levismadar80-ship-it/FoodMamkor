@@ -156,6 +156,19 @@ describe("ContactCard (MEH-1146 chunk A · MEH-1334 chunk 1)", () => {
     expect(trackContactClick).not.toHaveBeenCalled();
   });
 
+  // MEH-4147 (ארץ גשור): order-form button on the business's own site → no
+  // second «אתר» circle; an order form elsewhere keeps the circle.
+  it("drops the «אתר» circle when the order-form button is on the same website", () => {
+    render1({ primary_contact_method: "external_order", website: "shikma.co.il", external_order_form: "https://www.shikma.co.il/order" });
+    expect(screen.getByTestId("contact-channel-instagram")).toBeInTheDocument(); // control
+    expect(screen.queryByTestId("contact-channel-website")).not.toBeInTheDocument();
+  });
+
+  it("keeps the «אתר» circle when the order form is on another host", () => {
+    render1({ primary_contact_method: "external_order", website: "shikma.co.il", external_order_form: "forms.gle/abc" });
+    expect(screen.getByTestId("contact-channel-website")).toBeInTheDocument();
+  });
+
   it("shows no WhatsApp circle when WhatsApp is the main button (no duplicate)", () => {
     render1();
     // control: the row itself rendered

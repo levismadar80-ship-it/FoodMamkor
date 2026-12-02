@@ -2,6 +2,7 @@
 "use client";
 
 import { useId } from "react";
+import { orderFormOnWebsite } from "@/lib/contact-method"; // MEH-4147
 import {
   WhatsappLogo,
   Phone,
@@ -112,6 +113,14 @@ const CTA_VARIANTS = {
   external_order: { Icon: ExternalOrderGlyph, className: OUTLINE },
 };
 
-export function getCtaVariant(method) {
+/**
+ * @param {string} method the primary method (getPrimaryMethod)
+ * @param {any} [producer] MEH-4147: with it, an order form on the business's
+ *   own website wears the globe (its label says «באתר של העסק»).
+ */
+export function getCtaVariant(method, producer) {
+  if (method === "external_order" && producer && orderFormOnWebsite(producer)) {
+    return { ...CTA_VARIANTS.external_order, Icon: CTA_VARIANTS.website.Icon };
+  }
   return CTA_VARIANTS[method] || CTA_VARIANTS.whatsapp;
 }

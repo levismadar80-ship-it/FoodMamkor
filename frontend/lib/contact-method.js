@@ -30,6 +30,49 @@ function declaredMethod(producer) {
   return CONTACT_METHODS.some((c) => c.key === m) ? m : "whatsapp";
 }
 
+/**
+ * MEH-4147 (Sapir 02/12, ארץ גשור): the host of a stored URL field, lower-case,
+ * without `www.` — "Shop.Site.co.il/order" → "shop.site.co.il". "" → null.
+ * @param {string | null | undefined} raw
+ * @returns {string | null}
+ */
+export function urlHost(raw) {
+  const v = (raw || "").trim().toLowerCase();
+  if (!v) return null;
+  return v.replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0] || null;
+}
+
+/**
+ * MEH-4147: the order form lives on the business's own website (same host).
+ * Then «אתר» and «טופס הזמנות» are one place: the page shows it once, and an
+ * order-form button wears the website's globe, which is what its label
+ * («להזמנה באתר של העסק») already says.
+ * @param {any} producer
+ */
+export function orderFormOnWebsite(producer) {
+  const form = urlHost(producer?.external_order_form);
+  return Boolean(form) && form === urlHost(producer?.website);
+}
+
+const SITE_PAIR = new Set(["website", "external_order"]);
+
+/**
+ * MEH-4147: a secondary channel that opens the same site as the main button
+ * (website ↔ an order form on that website) — drawing it again showed «אתר»
+ * twice. Callers drop it from the channel row.
+ * @param {string} channelKey
+ * @param {any} producer
+ */
+export function duplicatesPrimary(channelKey, producer) {
+  const primary = getPrimaryMethod(producer);
+  return (
+    channelKey !== primary &&
+    SITE_PAIR.has(channelKey) &&
+    SITE_PAIR.has(primary) &&
+    orderFormOnWebsite(producer)
+  );
+}
+
 /** Coerce a bare / protocol-less URL field into a safe https href; "" → null.
  *  (A stored value without a scheme must never become an in-site relative path.) */
 export function httpUrl(raw) {

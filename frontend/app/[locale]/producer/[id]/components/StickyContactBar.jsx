@@ -42,7 +42,7 @@ export default function StickyContactBar({
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const t = useTranslations();
-  const variant = getCtaVariant(getPrimaryMethod(producer));
+  const variant = getCtaVariant(getPrimaryMethod(producer), producer);
   const CtaIcon = variant.Icon;
   // MEH-1525: mirror PrimaryContactButton — a business-website sticky CTA
   // carries referral UTM and drops `noreferrer` (keeps `noopener`). Website
