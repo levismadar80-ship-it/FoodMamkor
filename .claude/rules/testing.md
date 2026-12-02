@@ -334,6 +334,15 @@ the same E2E run since 20/11 (MEH-1932); before that GitHub never created one. "
 right after a push = gates still registering; retry once. Re-measure any
 as-of claim here before acting on it.
 
+**Label and body events reuse the code run (MEH-4173).** On `labeled`,
+`unlabeled` and `edited`, `PR Checks` runs only the light legs (branch name,
+marker, repo guards, qa size, env drift, paths filter). Its `CI gate` reads
+each heavy leg (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage,
+pip-audit) from the latest earlier `pr-checks.yml` run on the same head
+commit. Only a completed success or failure counts there; still running,
+cancelled or never run reads `missing` and fails, until the code run's own
+gate lands later and supersedes it. Workflow rule 46: open as a draft, then
+mark ready once.
 **Two CI modes (MEH-3453), decided per run** (private = private repo or
 `CI_MODE=private`). Private runs on Sapir's `self-hosted` runner, with E2E only
 on a `run-e2e` PR, the nightly and a manual run: a PR without the label gets no
