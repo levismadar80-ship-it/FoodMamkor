@@ -53,8 +53,10 @@ RUN_WINDOW = 50  # one full window, never paged with varying sizes (CLAUDE.md)
 # also has head_branch=staging, so `?branch=staging` returns its pull_request
 # runs too; those run with --fail-on-flaky-tests on a merge ref with main and
 # said nothing new about staging (02/12: a PR run with one passed retry kept
-# every PR red while the push run on the same commit was green). Every push to
-# staging gets its own push run, so no staging commit goes unmeasured.
+# every PR red while the push run on the same commit was green). A push run
+# skips Playwright on a docs- or backend-only diff (and starts no job in private
+# mode), so such a commit is measured by the next nightly or manual run, not by
+# the release-PR run (a merge ref with main, not staging itself).
 STAGING_EVENTS = ("push", "schedule", "workflow_dispatch")
 
 
