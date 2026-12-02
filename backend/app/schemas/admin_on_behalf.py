@@ -2,8 +2,9 @@
 """
 Module:   schemas/admin_on_behalf
 Purpose:  Request bodies for an admin writing a business's events and
-          experiences: the owner's own create/update shapes plus one required
-          field, `owner_consent`, that the business agreed in writing.
+          experiences: the owner's own create/update shapes plus `owner_consent`,
+          that the business agreed in writing (an event on an ownerless draft
+          may leave it out, MEH-4181).
 Does NOT: Store the consent anywhere. The route records it on the admin audit
           row (services/admin_audit.note, MEH-3306), which already holds who
           and when.

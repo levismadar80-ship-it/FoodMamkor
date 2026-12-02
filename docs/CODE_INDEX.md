@@ -146,7 +146,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/whatsapp_webhook.py` | Meta WhatsApp Cloud API webhook receiver — GET verification challenge + POST inbound-message persistence + outbound-status reconciliation, all gated by … |
 | `schemas/__init__.py` | Load schemas.py first: its sibling modules import the shared validators from it, and it re-exports them at its bottom (MEH-3270). |
 | `schemas/admin_block.py` | Admin moderation switches on a user or a business. |
-| `schemas/admin_on_behalf.py` | Request bodies for an admin writing a business's events and experiences: the owner's own create/update shapes plus one required field, 'owner_consent', that … |
+| `schemas/admin_on_behalf.py` | Request bodies for an admin writing a business's events and experiences: the owner's own create/update shapes plus 'owner_consent', that the business agreed … |
 | `schemas/admin_passkey.py` | Request and response shapes of the admin passkey routes (MEH-3305). |
 | `schemas/admin_review.py` | Admin review inputs and outputs: kashrut requests and reminders, checklist, review checks, approve / reject / request-changes bodies. |
 | `schemas/billing.py` | Response shapes for the billing summary routes (MEH-3181). |

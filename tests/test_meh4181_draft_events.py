@@ -117,7 +117,10 @@ class TestConsentBoxOnADraft:
         resp = _create(client, admin, pending.id)
 
         assert resp.status_code == 422
+        assert resp.json()["detail"]["code"] == "owner_consent_required"
         assert db.query(Event).count() == 0
+        # Control: the same call with the box saves.
+        assert _create(client, admin, pending.id, owner_consent=True).status_code == 201
 
     def test_draft_with_an_owner_still_needs_the_box(self, client, db):
         # Her own draft: she is the one who says yes, not a later publish.
@@ -130,6 +133,21 @@ class TestConsentBoxOnADraft:
         resp = _create(client, admin, draft.id)
 
         assert resp.status_code == 422
+        assert resp.json()["detail"]["code"] == "owner_consent_required"
+        assert db.query(Event).count() == 0
+        assert _create(client, admin, draft.id, owner_consent=True).status_code == 201
+
+    def test_organizer_draft_still_needs_the_box(self, client, db):
+        # An organizer row has no business page and is never published as one.
+        draft = _draft(db)
+        draft.kind = "organizer"
+        db.commit()
+        admin = _admin(db)
+
+        resp = _create(client, admin, draft.id)
+
+        assert resp.status_code == 422
+        assert resp.json()["detail"]["code"] == "owner_consent_required"
         assert db.query(Event).count() == 0
 
     def test_box_set_to_false_is_refused_even_on_a_draft(self, client, db):
@@ -171,8 +189,15 @@ class TestConsentBoxOnADraft:
         )
 
         assert resp.status_code == 422
+        assert resp.json()["detail"]["code"] == "owner_consent_required"
         db.refresh(ev)
         assert ev.title == "יום שוק"
+        ok = client.put(
+            f"/admin/events/{ev.id}",
+            json={"title": "כותרת חדשה", "owner_consent": True},
+            headers=auth_header(admin),
+        )
+        assert ok.status_code == 200
 
     def test_draft_event_fires_no_follower_alert(self, client, db, monkeypatch):
         import app.routers.alerts as alerts

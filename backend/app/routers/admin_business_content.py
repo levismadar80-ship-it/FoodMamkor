@@ -94,7 +94,13 @@ def _check_event_consent(db: Session, producer: Producer, consent: bool | None) 
     """MEH-4181: the consent box may be left out only on an ownerless draft
     (status draft, no owner account). Such a draft is not public, and its
     events go live with it when the admin publishes it with the business's
-    written consent. Any other business: the box, as before (MEH-3873)."""
+    written consent. Any other business: the box, as before (MEH-3873).
+
+    Without the box the row is re-read FOR UPDATE — the same producers-row
+    lock a claim and publish-with-consent take — so neither can land between
+    this check and the save's commit."""
+    if consent is None:
+        db.refresh(producer, with_for_update=True)
     if consent is None and not _ownerless_draft(db, producer):
         raise HTTPException(
             status_code=422,
