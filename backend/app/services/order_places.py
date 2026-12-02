@@ -12,6 +12,7 @@ Does NOT: decide which slots are offered (product_order_menu.offered_slots).
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
@@ -36,6 +37,52 @@ def point_text(point: ProducerLocation) -> str:
         if text and text not in parts:
             parts.append(text)
     return ", ".join(parts)[:PLACE_LABEL_MAX]
+
+
+def pickup_points(db: Session, producer_id: Any) -> list[ProducerLocation]:
+    """The business's own pickup points (kind=pickup), oldest first."""
+    return (
+        db.query(ProducerLocation)
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            ProducerLocation.kind == "pickup",
+        )
+        .order_by(ProducerLocation.created_at, ProducerLocation.id)
+        .all()
+    )
+
+
+def expand_to_points(windows: list[Any], point_ids: list[Any]) -> list[Any]:
+    """MEH-4187: one week for every point. A pickup window with no place
+    applies to each pickup point that has no windows of its own, so a
+    business with many points sets her week once (Barn2Door's master
+    schedule). No points → the windows as they are; a point with its own
+    windows → only those for it. Delivery windows are untouched."""
+    known = set(point_ids)
+    # A window at a point that is gone or no longer a pickup point offers
+    # nothing; the owner screen drops it on her next save.
+    windows = [w for w in windows if w.location_id is None or w.location_id in known]
+    if not point_ids:
+        return windows
+    own = {w.location_id for w in windows if w.location_id is not None}
+    shared = [p for p in point_ids if p not in own]
+    out: list[Any] = []
+    for window in windows:
+        if window.fulfilment != "pickup" or window.location_id is not None:
+            out.append(window)
+            continue
+        for point_id in shared:
+            out.append(
+                SimpleNamespace(
+                    weekday=window.weekday,
+                    start_time=window.start_time,
+                    end_time=window.end_time,
+                    fulfilment=window.fulfilment,
+                    location_id=point_id,
+                    zone_name=None,
+                )
+            )
+    return out
 
 
 def menu_points(

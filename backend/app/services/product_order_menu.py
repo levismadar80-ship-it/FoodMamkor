@@ -32,7 +32,7 @@ from app.models.product_orders import (
     ProducerOrderWindow,
     ProductOrder,
 )
-from app.services import indexnow
+from app.services import indexnow, order_places
 from app.services import product_order_delivery as delivery
 from app.services.product_order_slots import (
     ClosedDays,
@@ -233,8 +233,9 @@ def offered_slots(
         lead_time_hours=0 if as_business else int(row.lead_time_hours),
         shabbat_observant=bool(row.shabbat_observant),
     )
+    point_ids = [p.id for p in order_places.pickup_points(db, producer.id)]
     slots = compute_slots(
-        list(windows(db, producer.id)),  # type: ignore[arg-type]
+        order_places.expand_to_points(list(windows(db, producer.id)), point_ids),
         rules,
         now_utc,
         closed_days(producer),

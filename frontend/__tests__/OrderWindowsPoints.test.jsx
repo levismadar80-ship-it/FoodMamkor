@@ -1,0 +1,101 @@
+// @ts-check
+// MEH-4187: one week for every pickup point; «שעות אחרות לנקודה הזו» shows only
+// for a business with 2+ points (a business with 0-1 sees nothing new).
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
+const saveWindows = vi.fn();
+vi.mock("@/lib/product-orders", () => ({ saveWindows: (/** @type {any} */ rows) => saveWindows(rows) }));
+
+import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
+
+const pickup = { weekday: 0, start_time: "09:00", end_time: "12:00", fulfilment: "pickup" };
+const north = { id: "p-north", label: "הגורן", city: "קריית שמונה" };
+const south = { id: "p-south", label: "המרכז", city: "באר שבע" };
+
+/** @param {any[]} windows @param {any[] | null} pickupPoints */
+function show(windows, pickupPoints) {
+  render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <OrderWindowsCard windows={windows} orderWindow={null} deliveryPriced pickupPoints={pickupPoints} />
+    </NextIntlClientProvider>,
+  );
+}
+
+const section = () => screen.queryByTestId("order-windows-points");
+const pointBox = (/** @type {number} */ i) => screen.getAllByTestId("order-windows-point")[i];
+
+describe("OrderWindowsCard: hours per pickup point (MEH-4187)", () => {
+  it("0 points: no points section", () => {
+    show([pickup], []);
+    expect(section()).toBeNull();
+  });
+
+  it("1 point: no points section (her one place uses the week)", () => {
+    show([pickup], [north]);
+    expect(section()).toBeNull();
+  });
+
+  it("many points, closed: each point listed, unchecked, no own rows", () => {
+    show([pickup], [north, south]);
+    expect(section()).toHaveTextContent("השעות שלמעלה חלות על כל נקודות האיסוף");
+    expect(screen.getAllByTestId("order-windows-point")).toHaveLength(2);
+    expect(pointBox(0)).toHaveTextContent("הגורן, קריית שמונה");
+    expect(within(pointBox(0)).getByRole("checkbox", { name: "שעות אחרות לנקודה הזו" })).not.toBeChecked();
+    expect(within(pointBox(0)).queryAllByTestId("order-window-row")).toHaveLength(0);
+    expect(screen.getAllByTestId("order-window-row")).toHaveLength(1);
+  });
+
+  it("many points, opened: own rows start as a copy of the shared pickup hours, with no kind select", () => {
+    show([pickup, { ...pickup, weekday: 3 }], [north, south]);
+    fireEvent.click(within(pointBox(1)).getByRole("checkbox"));
+    const own = within(pointBox(1)).getAllByTestId("order-window-row");
+    expect(own).toHaveLength(2);
+    expect(within(own[0]).queryByLabelText("איסוף או משלוח")).toBeNull();
+    expect(within(pointBox(0)).queryAllByTestId("order-window-row")).toHaveLength(0);
+  });
+
+  it("unchecking removes that point's own rows and leaves the shared week", () => {
+    show([pickup], [north, south]);
+    fireEvent.click(within(pointBox(0)).getByRole("checkbox"));
+    expect(within(pointBox(0)).getAllByTestId("order-window-row")).toHaveLength(1);
+    fireEvent.click(within(pointBox(0)).getByRole("checkbox"));
+    expect(within(pointBox(0)).queryAllByTestId("order-window-row")).toHaveLength(0);
+    expect(screen.getAllByTestId("order-window-row")).toHaveLength(1);
+  });
+
+  it("saving sends the point's own rows with its id, and the shared row without one", async () => {
+    saveWindows.mockResolvedValueOnce([]);
+    show([pickup], [north, south]);
+    fireEvent.click(within(pointBox(0)).getByRole("checkbox"));
+    fireEvent.click(screen.getByTestId("order-windows-save"));
+    await waitFor(() => expect(saveWindows).toHaveBeenCalledTimes(1));
+    const sent = saveWindows.mock.calls[0][0];
+    expect(sent.map((/** @type {any} */ w) => w.location_id ?? null)).toEqual([null, "p-north"]);
+  });
+
+  it("saved own hours open checked; hours at a point that is gone are dropped", () => {
+    show([pickup, { ...pickup, weekday: 2, location_id: "p-south" }, { ...pickup, weekday: 4, location_id: "p-gone" }], [north, south]);
+    expect(within(pointBox(1)).getByRole("checkbox")).toBeChecked();
+    expect(within(pointBox(1)).getAllByTestId("order-window-row")).toHaveLength(1);
+    expect(screen.getAllByTestId("order-window-row")).toHaveLength(2);
+  });
+});
+
+describe("orders on behalf keep a point's own hours (MEH-4187)", async () => {
+  const { pickupRange, weekWithPickup } = await import("@/lib/orders-on-behalf");
+  const own = { ...pickup, weekday: 5, start_time: "16:00", end_time: "18:00", location_id: "p-north" };
+
+  it("pickupRange reads the shared week, not a point's own hours", () => {
+    expect(pickupRange([own, pickup])).toEqual({ days: [0], from: "09:00", to: "12:00" });
+  });
+
+  it("weekWithPickup replaces the shared pickup days and keeps the point's own row", () => {
+    const week = weekWithPickup([pickup, own], { days: [1], from: "09:00", to: "20:00" });
+    expect(week.filter((w) => w.location_id)).toEqual([own]);
+    expect(week.filter((w) => !w.location_id).map((w) => w.weekday)).toEqual([1]);
+  });
+});

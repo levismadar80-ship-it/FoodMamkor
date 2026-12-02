@@ -30,7 +30,8 @@ const clockOf = (time) => time.slice(0, HHMM_LENGTH);
  * @returns {PickupRange}
  */
 export function pickupRange(windows) {
-  const pickup = windows.filter((w) => w.fulfilment === PICKUP);
+  // MEH-4187: a point's own hours are not the shared week.
+  const pickup = windows.filter((w) => w.fulfilment === PICKUP && !w.location_id);
   if (pickup.length === 0) return { days: [], from: DEFAULT_FROM, to: DEFAULT_TO };
   const days = [...new Set(pickup.map((w) => w.weekday))].sort((a, b) => a - b);
   return { days, from: clockOf(pickup[0].start_time), to: clockOf(pickup[0].end_time) };
@@ -45,7 +46,7 @@ export function pickupRange(windows) {
  */
 export function weekWithPickup(windows, range) {
   const kept = windows
-    .filter((w) => w.fulfilment !== PICKUP)
+    .filter((w) => w.fulfilment !== PICKUP || w.location_id)
     .map((w) => ({ ...w, start_time: clockOf(w.start_time), end_time: clockOf(w.end_time) }));
   const pickup = [...range.days]
     .sort((a, b) => a - b)
