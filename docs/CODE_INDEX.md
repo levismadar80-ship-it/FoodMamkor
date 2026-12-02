@@ -19,6 +19,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
 | `allergens.py` | Product allergen codes (MEH-2662). |
+| `api_errors.py` | Build the '{code, message, params}' error detail (MEH-1943) that an HTTPException carries, so the copy a person reads lives in frontend/messages/*.json under … |
 | `auth.py` | — אין כותרת — |
 | `body_limit.py` | No request body above MAX_BODY_BYTES enters the app. A declared Content-Length above the cap is answered 413 before a byte is read; … |
 | `cloudinary_utils.py` | Cloudinary helpers for orphan-image cleanup (MEH-375). |
@@ -495,7 +496,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `event-ics.js` | Turn one event into an iCalendar (RFC 5545) file the visitor can open in Google / Apple / Outlook calendar — the «הוספה ליומן» button on the event page. |
 | `event-when.js` | How close an event's date is to today in Israel — the «היום» / «מחר» / «השבוע» chip beside the date, and whether the event is already over (MEH-2548). |
 | `experience-format.js` | An experience's duration as a reader says it — «שעה וחצי», not «90 דקות» (MEH-2476). |
-| `extension-import.js` | Reads the «הוסף למהמקור» Chrome extension's #import=… fragment on /admin/producers/new and turns it into ProducerForm values. |
+| `extension-import.js` | Reads the «הוסף למהמקור» Chrome extension's #import=… fragment on /admin/producers/new (and, MEH-4141, a draft's edit page) and turns it into ProducerForm … |
 | `farmer-declaration.js` | MEH-759 Chunk C (ADR-022 gate 2): agricultural categories that trigger the conditional grower declaration ("תוצרת שגידלתי בחלקתי בלבד"). … |
 | `favorites-cache.js` | In-memory cache of the current user's favorited producer IDs. |
 | `featured-producer.js` | §10 "Meet a Producer" selector — extracted from use-home-page.js for unit testability (MEH-542). Reuses the existing is_recommended flag (no schema). |
@@ -935,7 +936,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/TestBusinessTag.jsx` | — אין כותרת — |
 | `admin/TestBusinessToggle.jsx` | — אין כותרת — |
 | `admin/WhatsappBlockedSection.jsx` | Admin: WhatsApp messages the outbound guard dropped outside production (MEH-3402 follow-up). … |
-| `admin/useExtensionPrefill.js` | Puts the «הוסף למהמקור» extension's values on the admin create form once, as a draft (MEH-4049). Moved out of ProducerForm.jsx. |
+| `admin/useDraftImport.jsx` | On a draft's admin edit page: tells the «הוסף למהמקור» extension which draft is open, and when the extension sent details here (#import), fills only the … |
+| `admin/useExtensionImport.js` | Reads the «הוסף למהמקור» extension's #import fragment once, clears it from the address bar, and fetches the photos the extension stashed. … |
+| `admin/useExtensionPrefill.js` | Puts the «הוסף למהמקור» extension's values on the admin form once: the create form as a draft (MEH-4049), or an existing draft's edit form (MEH-4141). … |
 | `admin/useGalleryUpload.js` | Uploads the admin's picked gallery photos one by one and keeps every photo that made it, even when a later one fails; … |
 | `auth/AuthSplitLayout.jsx` | — אין כותרת — |
 | `brand/Seed.jsx` | Seed — one seed, as a brand element (MEH-2833). Unlike the logo, a single seed may be rotated, scaled and given any seed colour. … |

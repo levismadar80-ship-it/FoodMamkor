@@ -60,6 +60,7 @@ const MAPS_BODY = `
 </div>`;
 
 const IG_URL = "https://www.instagram.com/dvash_harama/";
+const DRAFT_ID = "0b6f2a4e-5d1c-4a8e-9f3b-2c7d1e0a9b84";
 const MAPS_URL = "https://www.google.com/maps/place/x/@31.8,34.8,17z/data=!3m1";
 
 describe("which pages get the button", () => {
@@ -415,8 +416,19 @@ describe("admin-bridge.js loads on the form the extension opens (MEH-4087)", () 
     expect(covered(url)).toBe(true);
   });
 
+  // MEH-4141: a draft's edit page announces itself to the extension and takes
+  // its details and photos, so the bridge loads there too.
+  it.each(["production", "staging"])("%s: the draft edit URL draftUrl opens loads the bridge", (target) => {
+    const url = R.draftUrl(target, R.readInstagram(page(IG_BODY, IG_HEAD), IG_URL), DRAFT_ID);
+    const noHash = url.slice(0, url.indexOf("#"));
+    expect(new URL(noHash).pathname).toBe(`/admin/producers/${DRAFT_ID}/edit`);
+    expect(covered(noHash)).toBe(true);
+  });
+
   it("does not load on other admin pages", () => {
-    expect(covered("https://mehamakor.co.il/admin/producers/12/edit")).toBe(false);
+    expect(covered("https://mehamakor.co.il/admin")).toBe(false);
+    expect(covered("https://mehamakor.co.il/admin/producers")).toBe(false);
+    expect(covered("https://mehamakor.co.il/admin/events/new")).toBe(false);
   });
 });
 
