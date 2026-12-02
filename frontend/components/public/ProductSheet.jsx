@@ -5,12 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   WhatsappLogo,
-  Phone,
-  Globe,
-  EnvelopeSimple,
-  InstagramLogo,
-  FacebookLogo,
-  Receipt,
   X,
   CaretLeft,
   CaretRight,
@@ -41,6 +35,7 @@ import {
 } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import IconButton from "@/components/ui/IconButton";
+import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 /**
  * Module:   ProductSheet
@@ -115,40 +110,12 @@ const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
-// (primary_contact_method) instead of hardcoding WhatsApp. Icon + surface class
-// per method, mirroring the inline primary button so the two read as one system.
-// REUSES: components/PrimaryContactButton.jsx VARIANTS (icon + className), the
-// same way StickyContactBar.jsx:24-32 mirrors it — there is no shared CTA
-// component and MEH-1901 recorded that duplication as deliberate.
-const METHOD_CTA = {
-  whatsapp: { Icon: WhatsappLogo, className: "btn-whatsapp" },
-  phone: {
-    Icon: Phone,
-    className: "bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary/40",
-  },
-  website: {
-    Icon: Globe,
-    className:
-      "bg-surface text-text border border-primary hover:bg-green-50 focus-visible:ring-primary/40",
-  },
-  email: {
-    Icon: EnvelopeSimple,
-    className:
-      "bg-primary-dark text-white hover:bg-primary focus-visible:ring-primary-dark/40",
-  },
-  instagram: {
-    Icon: InstagramLogo,
-    className: "bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary/40",
-  },
-  facebook: {
-    Icon: FacebookLogo,
-    className: "bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary/40",
-  },
-  external_order: {
-    Icon: Receipt,
-    className: "bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary/40",
-  },
-};
+// (primary_contact_method) instead of hardcoding WhatsApp. MEH-4147: icon +
+// surface class come from the ONE map (components/ContactCtaVariants.jsx), the
+// same one the contact card, the sticky bar and the order bar read. This file
+// held its own copy, which drifted: an order form on the business's own website
+// kept the receipt icon here, and instagram / facebook / external_order stayed
+// a filled button after MEH-2813 made them outlined everywhere else.
 
 // MEH-2045: the two chevrons and the close button are the same overlay control,
 // so they share one class string — a contrast or hit-area change cannot drift
@@ -408,7 +375,7 @@ export default function ProductSheet({
   const waIsPrimary = Boolean(!methodHref && waHref) || method === "whatsapp";
   const primaryHref = methodHref || waHref;
   const primaryMethod = waIsPrimary ? "whatsapp" : method;
-  const variant = METHOD_CTA[primaryMethod] || METHOD_CTA.whatsapp;
+  const variant = getCtaVariant(primaryMethod, producer);
   const PrimaryIcon = variant.Icon;
   // MEH-1525, mirroring PrimaryContactButton.jsx:78-79 and
   // StickyContactBar.jsx:58-63: a business-website CTA carries referral UTM and

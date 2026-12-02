@@ -53,7 +53,10 @@ vi.mock("@phosphor-icons/react", () => {
 });
 // Focus the suite on the icon row — stub the heavy children.
 vi.mock("@/components/ShareButton", () => ({ default: () => <button>share</button> }));
-vi.mock("@/components/PrimaryContactButton", () => ({ default: () => <button>cta</button> }));
+vi.mock("@/components/PrimaryContactButton", () => ({
+  default: () => <button>cta</button>,
+  waGreeting: () => "", // MEH-4147: the WhatsApp circle reads the shared prefill
+}));
 vi.mock("@/components/WhatsAppQuestionChips", () => ({ default: () => null }));
 
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";

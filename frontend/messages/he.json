@@ -1001,6 +1001,7 @@
       "contact_card": {
         "status_open": "פתוח להזמנות",
         "aria": {
+          "whatsapp": "וואטסאפ",
           "phone": "התקשרו",
           "instagram": "אינסטגרם",
           "website": "אתר",
@@ -1011,6 +1012,7 @@
           "whatsapp_group_chat": "קבוצת וואטסאפ"
         },
         "single": {
+          "whatsapp": "וואטסאפ",
           "phone": "חייגו אלינו",
           "instagram": "אינסטגרם",
           "website": "לאתר העסק",
@@ -8270,6 +8272,7 @@
     "instagram": "שליחת הודעה באינסטגרם",
     "facebook": "שליחת הודעה בפייסבוק",
     "external_order": "להזמנה באתר של העסק",
+    "external_order_form": "להזמנה בטופס העסק",
     "wa_greeting": "היי! הגעתי דרך מהמקור — {name}"
   },
   "registration": {
