@@ -1,0 +1,52 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   ShareMessageActions
+ * Purpose:  «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message the
+ *           business sends to her customers, with «הועתק» / an error line.
+ * Touches:  the clipboard; opens wa.me with no number (WhatsApp asks her who
+ *           to send it to: a chat, a group or her status).
+ * Does NOT: write the message (the card above it does).
+ * Related:  components/dashboard/orders/OrderWeekShareCard.jsx («מה יש
+ *           השבוע»), components/producer/HandoverWeekShareCard.jsx («הימים
+ *           הקרובים»).
+ * History:  MEH-3931 (inside OrderWeekShareCard); MEH-4157 (moved here when
+ *           a second card needed it, rule of two).
+ */
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Copy, WhatsappLogo } from "@phosphor-icons/react";
+
+import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
+import { copyOrThrow } from "@/lib/clipboard";
+import { getWhatsAppHref } from "@/lib/utils";
+
+/** @param {{ text: string, testIdPrefix: string }} props */
+export default function ShareMessageActions({ text, testIdPrefix }) {
+  const t = useTranslations("dashboard.producer.share_message");
+  const [note, setNote] = useState(/** @type {"copied" | "copy_failed" | null} */ (null));
+  const copy = () =>
+    copyOrThrow(text)
+      .then(() => setNote("copied"))
+      .catch(() => setNote("copy_failed"));
+  // A plain wa.me link with no number: WhatsApp asks her who to send it to.
+  const send = () => window.open(getWhatsAppHref("", text), "_blank", "noopener,noreferrer");
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={send} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-whatsapp`}>
+          {t("send")}
+        </Button>
+        <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-copy`}>
+          {t("copy")}
+        </Button>
+      </div>
+      {note && (
+        <InlineMessage tone={note === "copied" ? "success" : "error"}>{t(note)}</InlineMessage>
+      )}
+    </div>
+  );
+}
