@@ -43,6 +43,7 @@ from app.schemas.schemas import (
     EventUpdate,
     event_end_time_problem,
 )
+from app.services import approved_edit_moderation  # MEH-4184
 from app.services import indexnow  # MEH-2852
 from app.services.booking_cancellations import (  # MEH-3227
     after_item_edit,
@@ -305,12 +306,32 @@ def create_event(
 ) -> EventCreatedOut:
     if not user.producer_id:
         raise HTTPException(status_code=403, detail="הפעולה זמינה רק לחשבון של בית עסק")
+    # MEH-4184: the owner's text gets the AI check (422 on REJECTED). Here and
+    # not in create_event_for — the admin's on-behalf create shares that path.
+    _check_owner_text(background_tasks, db, user, None, data.model_dump())
     return create_event_for(
         db,
         user.producer_id,  # type: ignore[arg-type]
         data,
         actor=user,
         background_tasks=background_tasks,
+    )
+
+
+def _check_owner_text(
+    background_tasks: BackgroundTasks,
+    db: Session,
+    user: User,
+    event: Event | None,
+    payload: dict[str, Any],
+) -> None:
+    """MEH-4184: the AI text check of an approved business's event."""
+    producer = db.get(Producer, user.producer_id)
+    test_cause = bool(
+        producer is not None and (producer.is_test or getattr(user, "is_test", False))
+    )
+    approved_edit_moderation.check_item(
+        background_tasks, producer, event, payload, "event", test_cause
     )
 
 
@@ -517,6 +538,9 @@ def update_event(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3022 a
     # management lives on admin endpoints (REUSES producer_recipes.py:203-206).
     if event.producer_id != user.producer_id:
         raise HTTPException(status_code=404, detail="האירוע לא נמצא")
+    _check_owner_text(  # MEH-4184 — before any attribute is written
+        background_tasks, db, user, event, data.model_dump(exclude_unset=True)
+    )
     return update_event_row(
         db, event, data, actor=user, background_tasks=background_tasks
     )
