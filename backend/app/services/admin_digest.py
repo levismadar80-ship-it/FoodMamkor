@@ -23,6 +23,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -36,6 +37,9 @@ DIGEST_KIND = "admin_digest"
 # morning job. DO NOT give it a real time — the dispatcher would send it
 # alone (email_outbox._claim also skips the kind, belt and braces).
 HOLD_UNTIL = datetime(9999, 12, 31)  # naive, like every send_after
+
+# Advisory lock key for the morning send (MEH-4148).
+_LOCK_KEY = 4148
 
 APPROVE = "approve"
 CHECK = "check"
@@ -87,8 +91,14 @@ def _overdue_lines(db: Session, now: datetime | None) -> list[str]:
     overdue = find_overdue(db, now=now)
     if not overdue:
         return []
+    from app.services.auth_notifications import _sanitize_wa_param
+
+    # Name and city are typed by the owner: flattened so neither can add a
+    # line (a fake link) to the email.
     names = "; ".join(
-        f"{w.name} ({w.city or 'לא צוין'}), {w.days} ימי עסקים" for w in overdue
+        f"{_sanitize_wa_param(w.name)} "
+        f"({_sanitize_wa_param(w.city or '') or 'לא צוין'}), {w.days} ימי עסקים"
+        for w in overdue
     )
     return [f"בתי עסק שמחכים לאישור יותר מיומיים: {names}"]
 
@@ -118,6 +128,16 @@ def send_morning_digest(db: Session, *, now: datetime | None = None) -> int:
     other outcome leaves them for tomorrow's digest."""
     from app.services.email import send_email_result
 
+    # Two processes firing the same minute (a second replica): the first
+    # holds this lock until its commit/rollback; the second sends nothing,
+    # or it would mail an overdue-only digest while the first holds the
+    # rows (SKIP LOCKED). REUSES: identity_nightly_scan._LOCK_KEY idea.
+    if not db.execute(
+        text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": _LOCK_KEY}
+    ).scalar():
+        db.rollback()
+        logger.info("[ADMIN-DIGEST] another process is sending — skipped")
+        return 0
     rows = (
         db.query(EmailOutbox)
         .filter(EmailOutbox.kind == DIGEST_KIND, EmailOutbox.outcome == "pending")

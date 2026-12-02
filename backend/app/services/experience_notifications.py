@@ -53,8 +53,10 @@ def notify_admin_new_submission(
         logger.info("[notifications] experience digest line skipped: test row")
         return
     from app.services import admin_digest
+    from app.services.auth_notifications import _sanitize_wa_param
 
-    admin_digest.defer(admin_digest.APPROVE, f"חוויה חדשה: {title}")
+    # The title is typed by the host: flattened so it cannot add a line.
+    admin_digest.defer(admin_digest.APPROVE, f"חוויה חדשה: {_sanitize_wa_param(title)}")
 
 
 def notify_host_approved(

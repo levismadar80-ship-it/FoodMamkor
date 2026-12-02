@@ -205,3 +205,77 @@ def test_overdue_businesses_are_a_check_line(db, mail):
         "כדאי לבדוק\n- בתי עסק שמחכים לאישור יותר מיומיים: משק הזית (נתניה), " in body
     )
     assert "ימי עסקים\n\nלכל העדכונים: https://mehamakor.co.il/admin" in body
+
+
+# ── review fixes (rule 5a) ────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: an.notify_admin_new_recipe("משק", "א", test_cause=True),
+        lambda: an.notify_admin_new_category_request("א", "משק", test_cause=True),
+        lambda: notify_admin_content_edit("משק", ["description"], False, True),
+        lambda: experience_notifications.notify_admin_new_submission(
+            "א", "רות", None, "APPROVED", test_cause=True
+        ),
+        lambda: draft_merge_emails.notify_admin_draft_twin(
+            "א", "ב", ["phone"], test_cause=True
+        ),
+        lambda: draft_merge_emails.notify_admin_identity_matches(
+            "א", [], "signup", test_cause=True
+        ),
+        lambda: an.notify_admin_owner_invite_accepted(
+            "א", "o@example.com", False, missing=["תמונה"], test_cause=True
+        ),
+    ],
+    ids=[
+        "recipe",
+        "category",
+        "content_edit",
+        "experience",
+        "draft_twin",
+        "identity",
+        "invite_held",
+    ],
+)
+def test_a_test_caused_notice_writes_no_digest_line(db, call):
+    call()
+    assert _digest_rows(db) == []
+
+
+def test_typed_names_cannot_add_a_line(db, mail):
+    from conftest import make_producer
+
+    experience_notifications.notify_admin_new_submission(
+        "סדנה\nhttps://evil.example", "רות", None, "APPROVED"
+    )
+    p = make_producer(db, name="משק\n- מזויף", city="עיר\nשורה", status="pending")
+    p.submitted_for_review_at = utc_now() - timedelta(days=10)
+    db.commit()
+    admin_digest.send_morning_digest(db)
+    body = mail.call_args.args[2]
+    assert "- חוויה חדשה: סדנה https://evil.example\n" in body
+    assert "\n- מזויף" not in body and "\nשורה" not in body
+
+
+def test_a_second_process_holding_the_lock_sends_nothing(db, mail):
+    from sqlalchemy import text
+
+    from app.database import SessionLocal
+
+    admin_digest.defer(admin_digest.APPROVE, "מתכון חדש: א")
+    other = SessionLocal()
+    try:
+        other.execute(
+            text("SELECT pg_advisory_lock(:k)"), {"k": admin_digest._LOCK_KEY}
+        )
+        assert admin_digest.send_morning_digest(db) == 0
+        mail.assert_not_called()
+    finally:
+        other.execute(
+            text("SELECT pg_advisory_unlock(:k)"), {"k": admin_digest._LOCK_KEY}
+        )
+        other.close()
+    assert admin_digest.send_morning_digest(db) == 1
+    mail.assert_called_once()

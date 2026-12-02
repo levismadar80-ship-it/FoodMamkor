@@ -58,9 +58,8 @@ def notify_admin_draft_twin(
     # Both names were typed outside Mehamakor (the owner's one certainly):
     # flatten each so a crafted value cannot add a line to the message.
     safe_target = _sanitize_wa_param(target_name) or "ללא שם"
-    safe_draft = _sanitize_wa_param(draft_name) or "ללא שם"
     # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
-    del safe_draft, reasons  # the match and its reasons are in /admin/producers
+    del draft_name, reasons  # the match and its reasons are in /admin/producers
     try:
         admin_digest.defer(admin_digest.CHECK, f"ייתכן שיש טיוטה מוכנה ל{safe_target}")
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
