@@ -12,9 +12,10 @@ import {
   Phone,
   Receipt,
   UsersThree,
+  WhatsappLogo,
 } from "@phosphor-icons/react";
 
-import PrimaryContactButton from "@/components/PrimaryContactButton";
+import PrimaryContactButton, { waGreeting } from "@/components/PrimaryContactButton";
 import Button from "@/components/ui/Button";
 import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 import { contactHref, getPrimaryMethod } from "@/lib/contact-method";
@@ -104,6 +105,18 @@ function armMailtoFallback(email, t) {
 // channel without one (facebook / order form / updates: their value is a long
 // URL that says nothing) keeps its `single.*` label.
 const CHANNELS = [
+  // MEH-4147 (Sapir 02/12): the business's own WhatsApp chat (wa.me from its
+  // phone). Before this, WhatsApp lived ONLY in the big button, so moving the
+  // button to the website / phone / email made WhatsApp vanish from the page
+  // (מגבנא). It is a row channel like any other: dropped by the primary-method
+  // filter below when WhatsApp IS the button, so it never doubles it
+  // (MEH-1466 / MEH-1049). Same greeting as the button (waGreeting).
+  {
+    key: "whatsapp",
+    Icon: WhatsappLogo,
+    href: (p, t) => contactHref("whatsapp", p, t ? waGreeting(t, p) : ""),
+    display: (p) => p.phone?.trim() || null,
+  },
   {
     key: "phone",
     Icon: Phone,
@@ -208,7 +221,7 @@ export default function ContactCard({ producer, isVacation }) {
 
   // whatsapp primary has no matching row icon (its CTA is phone-derived), so
   // the phone tel: icon — a distinct "call" action — is intentionally kept.
-  const available = CHANNELS.filter((c) => c.key !== primaryMethod && c.href(producer));
+  const available = CHANNELS.filter((c) => c.key !== primaryMethod && c.href(producer, t));
 
   // MEH-1583: once the number is on screen the phone LEAVES the channel map
   // entirely and the number takes its own full-width row as the last child of
@@ -351,7 +364,7 @@ export default function ContactCard({ producer, isVacation }) {
                 return (
                   <a
                     key={key}
-                    {...linkTarget(href(producer))}
+                    {...linkTarget(href(producer, t))}
                     {...linkAttrs(key)}
                     data-testid="contact-single-row"
                     // MEH-2775: a bare value ("0501234567") says nothing to a
@@ -385,7 +398,7 @@ export default function ContactCard({ producer, isVacation }) {
               return (
                 <a
                   key={key}
-                  {...linkTarget(href(producer))}
+                  {...linkTarget(href(producer, t))}
                   {...linkAttrs(key)}
                   // MEH-1583: stable locator for the VRT reveal shot — the
                   // circle's only other handle is its Hebrew aria-label, and

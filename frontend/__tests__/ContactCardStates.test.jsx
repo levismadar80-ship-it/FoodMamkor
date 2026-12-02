@@ -78,8 +78,18 @@ const base = {
   external_order_form: "forms.gle/order",
 };
 
+// MEH-4147: a phone now also yields a WhatsApp circle unless WhatsApp is the
+// main button. A case that sets a phone therefore makes WhatsApp the button
+// (and drops the order form, which would otherwise become a channel), so the
+// channel count stays exactly the field count.
+const PHONE_BASE = { primary_contact_method: "whatsapp", external_order_form: null };
 const renderCard = (extra = {}) =>
-  render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+  render(
+    <ContactCard
+      producer={{ ...base, ...(extra.phone ? PHONE_BASE : {}), ...extra }}
+      isVacation={false}
+    />,
+  );
 
 /** Force the desktop branch of the click-time matchMedia read. */
 function withDesktop(fn) {

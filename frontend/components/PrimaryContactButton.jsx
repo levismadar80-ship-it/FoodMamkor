@@ -25,6 +25,16 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-3999
 // with the sticky bar so the two CTAs cannot drift apart again.
 
 /**
+ * MEH-4147: the WhatsApp prefill, shared with ContactCard's WhatsApp circle so
+ * the button and the circle open the same chat with the same first line.
+ * @param {(key: string, values?: Record<string, string>) => string} t root-namespace translator
+ * @param {{ name?: string } | null | undefined} producer
+ */
+export function waGreeting(t, producer) {
+  return t("contact_cta.wa_greeting", { name: producer?.name || "" });
+}
+
+/**
  * @param {{
  *   producer: import("@/types/entities").ProducerSummary,
  *   onClick?: (e: import("react").MouseEvent) => void,
@@ -46,7 +56,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
   // MEH-2753: label + WhatsApp prefill come from messages (contact_cta.*).
   const rawHref = getPrimaryContactHref(
     producer,
-    waMessage ?? t("contact_cta.wa_greeting", { name: producer?.name || "" }),
+    waMessage ?? waGreeting(t, producer),
   );
   if (!rawHref) return null;
 

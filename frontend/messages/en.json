@@ -986,6 +986,7 @@
       "contact_card": {
         "status_open": "Open for orders",
         "aria": {
+          "whatsapp": "WhatsApp",
           "phone": "Call",
           "instagram": "Instagram",
           "website": "Website",
@@ -996,6 +997,7 @@
           "whatsapp_group_chat": "WhatsApp group"
         },
         "single": {
+          "whatsapp": "WhatsApp",
           "phone": "Call us",
           "instagram": "Instagram",
           "website": "Visit the website",
