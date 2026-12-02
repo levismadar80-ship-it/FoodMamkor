@@ -29,6 +29,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
 import { loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
 import ProducerCard from "@/components/ProducerCard";
@@ -46,6 +47,7 @@ export default function HomeHolidayShelf() {
   const t = useTranslations("group_buys.holiday_banner");
   // MEH-2741: the holiday's own words live under `holidays.<key>`.
   const tHoliday = useTranslations("holidays");
+  const intent = useIntentPrefetch();
   const [holiday, setHoliday] = useState(null);
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
@@ -129,7 +131,10 @@ export default function HomeHolidayShelf() {
       </ul>
       <div className="mt-1">
         {/* DESIGN.md «Text links look tappable without hover» (MEH-2831). */}
+        {/* MEH-4088: loads /producers on intent, like the category tiles. */}
         <Link
+          prefetch={false}
+          {...intent(href)}
           href={href}
           className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
