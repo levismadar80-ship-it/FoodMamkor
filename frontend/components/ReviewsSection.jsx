@@ -21,6 +21,7 @@ import ReviewReportMenu from "@/components/ReviewReportMenu";
 import { showToast } from "@/lib/toast";
 import { formatEventDate } from "@/lib/format-date";
 import EmptyState from "@/components/ui/EmptyState";
+import Badge from "@/components/ui/Badge";
 import { SkeletonReviewRows } from "@/components/Skeleton";
 import { seedColorFor } from "@/lib/brand-seeds";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -684,12 +685,19 @@ export default function ReviewsSection({
                         </span>
                       )}
                     </p>
-                    <div className="mt-1 flex">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <StarRow
                         value={review.stars}
                         size={14}
                         ariaLabel={t("star_aria", { value: review.stars })}
                       />
+                      {/* MEH-4127: the author received an order from this
+                          business through the site (Amazon «Verified purchase»). */}
+                      {review.ordered_here && (
+                        <span data-testid="review-ordered-here">
+                          <Badge size="sm">{t("ordered_here")}</Badge>
+                        </span>
+                      )}
                     </div>
                   </div>
                   {/* MEH-3260: ⋮ «דיווח על הביקורת» at the card's top-end. */}
