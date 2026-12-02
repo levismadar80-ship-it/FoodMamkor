@@ -217,7 +217,7 @@ def _get_client() -> Any:
 # frontend one (frontend/app/[locale]/rescue/page.js:22).
 RESCUE_KNOWLEDGE_TEMPLATE = """**סלי הפתעה**
 - **מה זה סל הפתעה?** — סל של מה שנשאר היום בבית עסק באזור, במחיר מוזל. לא יודעים מראש בדיוק מה יהיה בתוכו. משריינים באתר (עד שני סלים מכל בית עסק), מגיעים לאסוף בשעות האיסוף שכתובות בסל, אומרים בקופה את הקוד בן ארבע הספרות, ומשלמים שם. כדי לשריין צריך להתחבר לאתר, ואפשר לבטל שריון בחינם.
-- **איפה מוצאים סלי הפתעה?** — בעמוד /rescue, וכשיש סלים היום גם בדף הבית. כרגע הם פועלים רק ב: {cities}.
+- **איפה מוצאים סלי הפתעה?** — בעמוד /rescue, וכשיש סלים היום גם בדף הבית. {where}
 - **בית עסק שרוצה לפרסם סלים** — עושה את זה מלוח הבקרה, במסך «סלי הפתעה», אחרי שהעסק אושר."""
 
 
@@ -227,13 +227,18 @@ def _rescue_knowledge() -> str | None:
     # REUSES: backend/app/routers/rescue.py:130 — the same switches the
     # /rescue routes read, so the chat and the routes cannot disagree.
     from app.routers.rescue import rescue_bags_enabled, rescue_cities
+    from app.services.rescue_reads import ALL_TOWNS
 
     if not rescue_bags_enabled():
         return None
     cities = rescue_cities()
     if not cities:
         return None
-    return RESCUE_KNOWLEDGE_TEMPLATE.format(cities=", ".join(cities))
+    if ALL_TOWNS in cities:  # MEH-4160: never print the "*" to the model
+        where = "הם פועלים בכל הארץ."
+    else:
+        where = f"כרגע הם פועלים רק ב: {', '.join(cities)}."
+    return RESCUE_KNOWLEDGE_TEMPLATE.format(where=where)
 
 
 def _system_blocks(base_prompt: str, live: str | None) -> list[dict[str, Any]]:

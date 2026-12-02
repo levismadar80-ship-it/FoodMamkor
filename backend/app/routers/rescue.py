@@ -152,6 +152,7 @@ from app.services.rescue_writes import (  # MEH-3554
     save_typical_items,
 )
 from app.services.rescue_reads import (  # MEH-3541
+    ALL_TOWNS,
     RESERVE_CLOSES_BEFORE_END,  # noqa: F401 — re-exported for tests
     business_offers_today,
     business_orders_today,
@@ -160,6 +161,7 @@ from app.services.rescue_reads import (  # MEH-3541
     offer_detail,
     pilot_numbers,
     public_offers,
+    town_in_pilot,
     typical_items,
 )
 
@@ -202,7 +204,8 @@ def rescue_cities() -> tuple[str, ...]:
     """The towns the pilot is open in.
 
     `RESCUE_BAGS_CITIES` is a comma-separated list and **empty means no town**,
-    not every town. That default is the safe direction: the switch that opens
+    not every town. Only the explicit value `*` means every town (MEH-4160,
+    `ALL_TOWNS`). That default is the safe direction: the switch that opens
     the pilot and the switch that chooses where are separate, and a missing
     value must not silently open it everywhere.
 
@@ -218,9 +221,10 @@ def rescue_cities() -> tuple[str, ...]:
 
 
 def city_in_pilot(city: str | None) -> bool:
+    pilot = rescue_cities()
     if not city:
-        return False
-    return (canonical_city(city) or city) in rescue_cities()
+        return ALL_TOWNS in pilot  # MEH-4160: "*" opens a point with no town too
+    return town_in_pilot(canonical_city(city) or city, pilot)
 
 
 def require_rescue_enabled() -> None:
