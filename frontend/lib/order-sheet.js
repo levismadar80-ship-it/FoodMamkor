@@ -124,6 +124,25 @@ export function quoteBody({ producerId, picks, fulfilment, city }) {
 }
 
 /**
+ * MEH-4191: the pickup points she chooses among — those that have one of the
+ * offered slots, in the business's order. Fewer than two: no choice, [].
+ * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
+ * @param {OrderMenu["pickup_points"] | undefined} points
+ * @returns {{ id: string, text: string }[]}
+ */
+export function pickupPlaces(slots, points) {
+  const used = new Set(slots.map((slot) => slot.location_id).filter(Boolean));
+  if (used.size < 2) return [];
+  return (points ?? [])
+    .filter((point) => used.has(point.id))
+    .map((point) => {
+      const name = (point.label || point.address || point.city || "").trim();
+      const city = (point.city ?? "").trim();
+      return { id: point.id, text: city && city !== name ? `${name}, ${city}` : name };
+    });
+}
+
+/**
  * The order request. The idempotency key is made once per sheet, so a double
  * tap or a retry after a lost answer is one order on the server.
  * @param {{
@@ -131,6 +150,7 @@ export function quoteBody({ producerId, picks, fulfilment, city }) {
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
+ *   pickupLocationId?: string,
  * }} f
  */
 export function orderBody(f) {
@@ -145,6 +165,9 @@ export function orderBody(f) {
     // MEH-3680: no code for a buyer ordering to her own verified phone.
     ...(f.code.trim() ? { code: f.code.trim() } : {}),
     ...(delivery ? { delivery_city: f.city.trim(), delivery_address: f.address.trim() } : {}),
+    // MEH-4191: the point she picked, so two points open at one hour are not
+    // one ambiguous slot on the server.
+    ...(!delivery && f.pickupLocationId ? { pickup_location_id: f.pickupLocationId } : {}),
     ...(f.note.trim() ? { note: f.note.trim() } : {}),
     age_declared: f.ageDeclared,
     // MEH-3933: «להזמין את זה שוב כל שבוע».

@@ -1088,6 +1088,7 @@
         "phone_help": "We send a code and order updates to it on WhatsApp",
         "needs_city": "Enter a city to see the total and send the request.",
         "pick_slot": "Pick a time to send the request.",
+        "pick_place": "Pick a pickup point to send the request.",
         "quote_pending": "Working out the total…",
         "send_code": "Send code",
         "send_code_again": "Send a new code",
@@ -1126,6 +1127,7 @@
         "stock_short": "No open day has enough “{name}”. You can order up to {count, plural, one {#} other {#}} for one day.",
         "day": "Which day?",
         "time": "What time?",
+        "where": "Where do you pick up?",
         "more_days": "More days",
         "other_time": "Need a different time?",
         "other_time_note": "I'd like to arrange a different time: "

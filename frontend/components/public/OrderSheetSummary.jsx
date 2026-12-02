@@ -72,12 +72,13 @@ export function OrderByLine({ slot, leadHours }) {
  * Why the send button is grey, in the order she can fix it. Nothing when it
  * is enabled, in the owner's preview (its own label says why), or when a
  * message already explains it (no slots, a day conflict, a quote error).
- * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean }} props
+ * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean, needsPlace?: boolean }} props
+ *   needsPlace: MEH-4191, two pickup points and none picked yet.
  */
-export function SendHint({ explained, slot, quote, needsCity }) {
+export function SendHint({ explained, slot, quote, needsCity, needsPlace = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   // The order she meets them in the form: the time first, then the city.
-  const key = explained ? null : !slot ? "pick_slot" : needsCity ? "needs_city" : !quote ? "quote_pending" : null;
+  const key = explained ? null : needsPlace ? "pick_place" : !slot ? "pick_slot" : needsCity ? "needs_city" : !quote ? "quote_pending" : null;
   // The live region is always there and only its text changes: a region
   // mounted already filled is often not announced.
   return (
