@@ -55,7 +55,7 @@ const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
 // 08/11). The split may only move line breaks, never words.
 const OLD_HE = {
   verification:
-    "כל בית עסק במהמקור עובר אישור ידני: אנחנו מדברות עם בעלי העסק, הם חותמים על הצהרה שהפרטים נכונים, ורק אז העסק עולה לאתר. בלי הרשמה אוטומטית, בלי קיצורי דרך. ואם יש לעסק מסמך רישוי או אישור פטור, אנחנו בודקות את המסמך בעצמנו במועד ההצטרפות: כשמופיע ✓ מאומת, זה אומר שמישהי מאיתנו באמת ראתה אותו — והתאריך שלצידו הוא מועד הבדיקה, לא הבטחה להמשך.",
+    "כל בית עסק במהמקור עובר אישור ידני: אנחנו מדברות עם בעלי העסק, הם חותמים על הצהרה שהפרטים נכונים, ורק אז העסק עולה לאתר. בלי הרשמה אוטומטית, בלי קיצורי דרך. אם יש לעסק מסמך רישוי או אישור פטור, אנחנו בודקות אותו כשהעסק מצטרף. התאריך ליד ✓ מאומת הוא מועד הבדיקה.",
   editors_pick:
     // MEH-3323 (Sapir 15/11): words changed on purpose — founder voice is plural now.
     "מדי פעם אנחנו מסמנות עסק שאהבנו במיוחד — בגלל איכות המוצרים, הטריות, או סיפור שראוי שתכירו. זו בחירה אישית שלנו, אחרי היכרות עם העסק. שני דברים חשוב שתדעו: אי אפשר לשלם על התגית הזו — לא בפרימיום ולא בשום דרך אחרת. והיא לא ציון — עסק בלי התגית הוא לא פחות טוב; פשוט עוד לא הספקנו, או שעוד לא יצא.",
@@ -64,7 +64,7 @@ const OLD_HE = {
 };
 const OLD_EN = {
   verification:
-    "Every business on Mehamakor is approved by hand: we talk with the owner, she signs a declaration that the details are true, and only then does the business go live. No automatic sign-ups, no shortcuts. And if the business has a licensing document or exemption approval, we check the document ourselves at the time it joins: when you see the ✓ Verified seal, you know a real person actually saw it — and that the date beside it is the date of the check, not a promise about what came after.",
+    "Every business on Mehamakor is approved by hand: we talk with the owner, she signs a declaration that the details are true, and only then does the business go live. No automatic sign-ups, no shortcuts. If the business has a licensing document or exemption approval, we check it when the business joins. The date next to ✓ Verified is the date of the check.",
   editors_pick:
     // MEH-3323: plural founder voice.
     "Every so often we mark a business we especially loved — for the quality of its products, its freshness, or a story worth knowing. It's our personal choice, after getting to know the business. Two things worth knowing: you can't pay for this tag — not with premium, not in any other way. And it isn't a score — a business without it is no less good; we simply haven't gotten to it yet, or the moment hasn't come.",

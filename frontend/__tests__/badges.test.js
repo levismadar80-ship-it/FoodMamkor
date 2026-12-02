@@ -417,7 +417,7 @@ describe("allBadges", () => {
   it("each returned badge carries label + tooltip", () => {
     const [badge] = allBadges({ verification_tier: "verified" }).map(heBadgeCopy);
     expect(badge.label).toBe("מאומת");
-    expect(badge.tooltip).toMatch(/נבדק/);
+    expect(badge.tooltip).toMatch(/מסמך רישוי/);
   });
 });
 

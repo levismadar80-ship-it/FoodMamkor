@@ -857,10 +857,10 @@
       "aria_verified": "Verified business. {tooltip}",
       "aria_verified_plain": "Verified business",
       "verified_popover_title": "Verified business",
-      "verified_popover_body_license": "Manually approved after checking a valid license.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_exemption": "Manually approved after checking license-exemption documents.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_cosmetics": "Manually approved after checking cosmetics-sector documents.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_generic": "Manually approved.{hasDate, select, yes { Checked on {date}.} other {}}",
+      "verified_popover_body_license": "The business showed a valid license.{hasDate, select, yes { We checked it on {date}.} other {}}",
+      "verified_popover_body_exemption": "The business showed a license exemption.{hasDate, select, yes { We checked it on {date}.} other {}}",
+      "verified_popover_body_cosmetics": "The business showed cosmetics-sector documents.{hasDate, select, yes { We checked them on {date}.} other {}}",
+      "verified_popover_body_generic": "{hasDate, select, yes {We checked the business on {date}.} other {We checked the business.}}",
       "verified_popover_link": "How do we verify?"
     },
     "detail": {
@@ -3900,7 +3900,7 @@
       "verification": {
         "heading": "How we verify",
         "body_1": "Every business on Mehamakor is approved by hand: we talk with the owner, she signs a declaration that the details are true, and only then does the business go live. No automatic sign-ups, no shortcuts.",
-        "body_2": "And if the business has a licensing document or exemption approval, we check the document ourselves at the time it joins: when you see the ✓ Verified seal, you know a real person actually saw it — and that the date beside it is the date of the check, not a promise about what came after."
+        "body_2": "If the business has a licensing document or exemption approval, we check it when the business joins. The date next to ✓ Verified is the date of the check."
       },
       "editors_pick": {
         "heading": "Editors' Pick",
@@ -7598,7 +7598,7 @@
     "groups": {
       "admin-verified": {
         "heading": "Checked by us",
-        "intro": "The business showed us a document and we checked it by hand. <link>How we check</link>"
+        "intro": "The business showed us a document. <link>How we check</link>"
       },
       "editorial": {
         "heading": "Editors' pick",
@@ -8234,7 +8234,7 @@
   "badges": {
     "verified": {
       "label": "Verified",
-      "tooltip": "The business showed a licence or an official exemption document that was checked by hand."
+      "tooltip": "The business showed a licence or an official exemption document."
     },
     "recommended": {
       "label": "Editors' pick",
@@ -8705,9 +8705,9 @@
         "tip": "Pick the days and hours once and the bag goes up on its own. On a day with nothing left, skip it."
       },
       "verified_badge": {
-        "label": "A \"verified\" badge after a manual licence check",
+        "label": "A \"verified\" badge after we check the licence",
         "tile_title": "Verified badge",
-        "tile_line": "After a manual licence check"
+        "tile_line": "After we check the licence"
       },
       "kashrut_verified": {
         "label": "\"Kashrut verified\" after a certificate has been checked",

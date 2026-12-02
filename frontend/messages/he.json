@@ -857,10 +857,10 @@
       "aria_verified": "בית עסק מאומת. {tooltip}",
       "aria_verified_plain": "בית עסק מאומת",
       "verified_popover_title": "עסק מאומת",
-      "verified_popover_body_license": "אישרנו את העסק באופן ידני אחרי בדיקת רישיון בתוקף.{hasDate, select, yes { נבדק ב-{date}.} other {}}",
-      "verified_popover_body_exemption": "אישרנו את העסק באופן ידני אחרי בדיקת מסמכי פטור מרישיון.{hasDate, select, yes { נבדק ב-{date}.} other {}}",
-      "verified_popover_body_cosmetics": "אישרנו את העסק באופן ידני אחרי בדיקת מסמכי פעילות בתחום התמרוקים.{hasDate, select, yes { נבדק ב-{date}.} other {}}",
-      "verified_popover_body_generic": "אישרנו את העסק באופן ידני.{hasDate, select, yes { נבדק ב-{date}.} other {}}",
+      "verified_popover_body_license": "בית העסק הציג רישיון בתוקף.{hasDate, select, yes { בדקנו אותו ב-{date}.} other {}}",
+      "verified_popover_body_exemption": "בית העסק הציג אישור פטור מרישיון.{hasDate, select, yes { בדקנו אותו ב-{date}.} other {}}",
+      "verified_popover_body_cosmetics": "בית העסק הציג מסמכי פעילות בתחום התמרוקים.{hasDate, select, yes { בדקנו אותם ב-{date}.} other {}}",
+      "verified_popover_body_generic": "{hasDate, select, yes {בדקנו את העסק ב-{date}.} other {בדקנו את העסק.}}",
       "verified_popover_link": "איך אנחנו מאמתים?"
     },
     "detail": {
@@ -3900,7 +3900,7 @@
       "verification": {
         "heading": "איך אנחנו מאמתות",
         "body_1": "כל בית עסק במהמקור עובר אישור ידני: אנחנו מדברות עם בעלי העסק, הם חותמים על הצהרה שהפרטים נכונים, ורק אז העסק עולה לאתר. בלי הרשמה אוטומטית, בלי קיצורי דרך.",
-        "body_2": "ואם יש לעסק מסמך רישוי או אישור פטור, אנחנו בודקות את המסמך בעצמנו במועד ההצטרפות: כשמופיע ✓ מאומת, זה אומר שמישהי מאיתנו באמת ראתה אותו — והתאריך שלצידו הוא מועד הבדיקה, לא הבטחה להמשך."
+        "body_2": "אם יש לעסק מסמך רישוי או אישור פטור, אנחנו בודקות אותו כשהעסק מצטרף. התאריך ליד ✓ מאומת הוא מועד הבדיקה."
       },
       "editors_pick": {
         "heading": "בחירת העורכות",
@@ -7594,7 +7594,7 @@
     "groups": {
       "admin-verified": {
         "heading": "נבדק על ידינו",
-        "intro": "בית העסק הציג מסמך, ואנחנו בדקנו אותו ידנית. <link>איך אנחנו בודקות</link>"
+        "intro": "בית העסק הציג לנו מסמך. <link>איך אנחנו בודקות</link>"
       },
       "editorial": {
         "heading": "בחירת העורכות",
@@ -8230,7 +8230,7 @@
   "badges": {
     "verified": {
       "label": "מאומת",
-      "tooltip": "בית העסק הציג מסמך רישוי או אישור פטור רשמי שנבדק ידנית."
+      "tooltip": "בית העסק הציג מסמך רישוי או אישור פטור רשמי."
     },
     "recommended": {
       "label": "בחירת העורכות",
@@ -8701,9 +8701,9 @@
         "tip": "בוחרים ימים ושעות פעם אחת, והסל עולה לבד. ביום בלי עודפים מדלגים עליו."
       },
       "verified_badge": {
-        "label": "תג \"מאומת\" אחרי בדיקה ידנית של הרישיון",
+        "label": "תג \"מאומת\" אחרי שבדקנו את הרישיון",
         "tile_title": "תג מאומת",
-        "tile_line": "אחרי בדיקה ידנית של הרישיון"
+        "tile_line": "אחרי שבדקנו את הרישיון"
       },
       "kashrut_verified": {
         "label": "\"כשרות מאומתת\" אחרי שתעודה נבדקה",

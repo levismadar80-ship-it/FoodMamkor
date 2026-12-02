@@ -49,7 +49,7 @@ describe("MEH-1843 — masthead popover, real ICU", () => {
     });
     // If verificationDocType were mis-mapped, this would silently be the
     // generic sentence — true, plausible, and wrong.
-    expect(text).toContain("אחרי בדיקת רישיון בתוקף");
+    expect(text).toContain("בית העסק הציג רישיון בתוקף");
     expect(text).toContain("5.6.2026");
   });
 
@@ -58,14 +58,14 @@ describe("MEH-1843 — masthead popover, real ICU", () => {
       verificationDocType: "exemption",
       verifiedAt: "2026-06-05",
     });
-    expect(text).toContain("מסמכי פטור מרישיון");
+    expect(text).toContain("אישור פטור מרישיון");
     expect(text).not.toContain("רישיון בתוקף");
   });
 
   it("no doc type and no date → clean generic sentence, no stub", () => {
     const text = openMasthead({});
-    expect(text).toContain("אישרנו את העסק באופן ידני");
-    expect(text).not.toContain("נבדק ב");
+    expect(text).toContain("בדקנו את העסק.");
+    expect(text).not.toContain("ב-.");
     expect(text).not.toMatch(/\{date\}|undefined|null/);
   });
 
