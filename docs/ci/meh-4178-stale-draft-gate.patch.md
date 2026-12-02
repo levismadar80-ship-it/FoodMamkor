@@ -6,35 +6,52 @@
 
 **What changes:**
 
+- New permission `checks: read`, for the commit's check runs.
 - A new first step in `ci-gate`, `Stale draft run`. It runs only when the event payload says the PR is a draft. It reads the PR's live state. If the PR is still a draft, or the read fails, nothing changes: the gate judges this run's legs as before.
-- If the PR is now ready, the step reads the commit's check runs (not the runs listing: `actions/runs?head_sha=` returned nothing for `ce74980` while three runs existed). Runs where `Env drift (.env.example)` finished `success` or `failure` are runs with the PR ready. The newest finished `CI gate (required)` among them, other than this run's, is the verdict.
-- The aggregate step then copies that verdict: `success` → green. `failure`, or no such run yet → red, and the ready run posts its own verdict when it finishes.
+- If the PR is now ready, the step reads the commit's check runs, paginated (not the runs listing: `actions/runs?head_sha=` returned nothing for `ce74980` while three runs existed). A run "with the PR ready" is one where `Env drift (.env.example)` executed (`success` / `failure`) or has not finished yet; a skipped job finishes at once. Only `pull_request` runs count (a `workflow_dispatch` run measured the branch, not the merge ref). This run is excluded.
+- If any such run still has a `CI gate` not finished, the verdict is `none`. Otherwise it is the newest finished `CI gate` among them.
+- The aggregate step copies the verdict: `success` → green. `failure` or `none` → red, and the ready run posts its own verdict when it finishes.
 
-No gate is loosened (rule 32): a green is copied only from a gate that judged this commit with every leg running, and a red is copied as red. A draft-payload run on a PR that is still a draft fails exactly as before.
+No gate is loosened (rule 32): a green is copied only from a finished gate that judged this commit with every leg running, and only when no other ready run of the commit is still going. A red is copied as red. A draft-payload run on a PR that is still a draft fails exactly as before. Every API or jq error ends in red.
 
-**Expected file sha256 after applying:** `3ec79d2e421bb5603b106168f706670139d2b6d415da01465a0886816e50d858`
+**Reviewer (rule 5a, fresh subagent):** no red-to-green path found. Four findings, all fixed before applying: (1) `checks: read` was missing from the token; (2) an older green could be copied while a newer ready run was still running, now `none`; (3) no paging, now `--paginate`; (4) a `workflow_dispatch` run could supply the verdict, now `pull_request` only. Docs it named were updated in this PR: testing.md «Required status checks», workflow.md rule 46, docs/DEPLOYMENT.md (Env drift does skip on a draft, and MEH-4178 relies on it).
 
-**Checked:** `git apply --check` on staging `72a0abf08`; `yaml.safe_load`; `bash -n` on the step. The step ran against real commits, and against a `gh` shim for the cases no live commit shows:
+**Expected file sha256 after applying:** `648e97dfa91b75d28e72ec49cd3e7f288f4d1772df8a4d99fc8d7300d7369bf3`
+
+**Checked:** `git apply --check` on staging `72a0abf08`; `yaml.safe_load`; `bash -n` on the step. The step ran against real commits with a personal token (the job token's `checks: read` is proven by the first real run after merge), and against a `gh` shim for the cases no live commit shows:
 
 | Case | Result |
 |---|---|
-| #5701 `ce74980`, as the stale `opened` run 46940175671 | verdict `success` (from 46939225266) |
-| #5697 `790d549`, as the stale `edited` run 46907332332 | verdict `success` (from 46907334185) |
-| #5699 `df0f2e7`, as the stale code run 46914186342 | verdict `success` (from 46914234821) |
-| #5701, as the ready run itself (self excluded, no other ready run) | verdict `none` → red |
-| shim: newest ready gate `failure`, older `success` | verdict `failure` → red |
-| shim: newest ready gate `success`, older `failure` | verdict `success` |
+| #5701 `ce74980`, as the stale `opened` run 46940175671 | `success` (from 46939225266) |
+| #5697 `790d549`, as the stale `edited` run 46907332332 | `success` (from 46907334185) |
+| #5699 `df0f2e7`, as the stale code run 46914186342 | `success` (from 46914234821) |
+| #5701, as the ready run itself (self excluded, no other ready run) | `none` → red |
+| shim: newest ready gate `failure`, older `success` | `failure` → red |
+| shim: newest ready gate `success`, older `failure` | `success` |
+| shim: the ready run's gate is re-running (queued) | `none` → red |
+| shim: a newer ready run still has Env drift running | `none` → red |
+| shim: a newer `workflow_dispatch` green, the PR run red | `failure` → red |
+| shim: no run with Env drift executed | `none` → red |
 | shim: PR still a draft | `stale=false`, old behaviour |
-| shim: no run with Env drift executed | verdict `none` → red |
 | PR read fails (PR 999999) | `stale=false`, old behaviour |
-| aggregate with `STALE=true` and verdict `success` / `failure` / `none` | exit 0 / 1 / 1 |
+| aggregate with `STALE=true` and `success` / `failure` / `none` | exit 0 / 1 / 1 |
 
 ## Diff
 
 ```diff
 --- a/.github/workflows/pr-checks.yml
 +++ b/.github/workflows/pr-checks.yml
-@@ -1204,8 +1204,54 @@
+@@ -46,6 +46,9 @@
+   # MEH-4173: the Paths filter job looks up the earlier code run of the same
+   # commit (Actions runs/jobs API) so a label or body edit can reuse it.
+   actions: read
++  # MEH-4178: CI gate reads the commit's check runs to tell a draft-time run
++  # from a run with the PR ready.
++  checks: read
+ 
+ concurrency:
+   # MEH-1653: ready_for_review מקבל group נפרד כדי שלא יבטל ריצת synchronize
+@@ -1204,8 +1207,72 @@
      runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
      timeout-minutes: 3
      steps:
@@ -66,19 +83,37 @@ No gate is loosened (rule 32): a green is copied only from a gate that judged th
 +          fi
 +          # Check runs by commit, not the runs listing: `actions/runs?head_sha=`
 +          # was seen to return nothing for a commit with three finished runs
-+          # (02/12, ce74980).
++          # (02/12, ce74980). Paginated: `filter=all` keeps every attempt.
 +          q="repos/$GH_REPO/commits/$HEAD_SHA/check-runs?filter=all&per_page=100&check_name"
-+          ready=$(gh api "$q=Env%20drift%20(.env.example)" \
-+            --jq '[.check_runs[] | select(.conclusion == "success" or .conclusion == "failure") | .details_url | capture("/runs/(?<r>[0-9]+)/").r]') || ready='[]'
-+          verdict=$(gh api "$q=CI%20gate%20(required)" --jq '.check_runs' \
-+            | jq -r --argjson ready "$ready" --arg self "$SELF" '
-+                [ .[] | select(.status == "completed")
-+                      | . + {run: (.details_url | capture("/runs/(?<r>[0-9]+)/").r)}
-+                      | select(.run != $self and (.run as $r | $ready | index($r))) ]
-+                | sort_by(.started_at) | last
-+                | if . == null then "none" else "\(.conclusion) (run \(.run))" end') || verdict=none
-+          echo "Newest finished CI gate of $HEAD_SHA from a run with the PR ready: $verdict"
-+          verdict=${verdict%% *}
++          run_of='(.details_url // "") | capture("/runs/(?<r>[0-9]+)/").r'
++          # A run with the PR ready = Env drift executed there, or has not
++          # finished yet (a skipped job finishes at once). Not this run.
++          ready=$(gh api --paginate "$q=Env%20drift%20(.env.example)" \
++            --jq ".check_runs[] | select(.status != \"completed\" or .conclusion == \"success\" or .conclusion == \"failure\") | $run_of" \
++            | sort -u | grep -vx "$SELF") || ready=""
++          gates=$(gh api --paginate "$q=CI%20gate%20(required)" --jq '.check_runs[]' | jq -s '.') || gates=""
++          verdict=none
++          if [ -n "$ready" ] && [ -n "$gates" ]; then
++            ok=true
++            for r in $ready; do
++              ev=$(gh api "repos/$GH_REPO/actions/runs/$r" --jq .event) || { ok=false; break; }
++              # Only a pull_request run measured the merge ref.
++              [ "$ev" = "pull_request" ] || continue
++              g=$(jq -r --arg r "$r" "[.[] | select(($run_of) == \$r)]
++                | if length == 0 then \"none\"
++                  elif any(.status != \"completed\") then \"running\"
++                  else (sort_by(.started_at) | last | \"\\(.status) \\(.conclusion) \\(.started_at)\") end" <<<"$gates") || { ok=false; break; }
++              case "$g" in
++                completed\ *) echo "$g $r" ;;
++                *) echo "Run $r with the PR ready has not finished its CI gate ($g) — waiting for it." >&2; ok=false; break ;;
++              esac
++            done > ready_gates.txt
++            if [ "$ok" = true ] && [ -s ready_gates.txt ]; then
++              verdict=$(sort -k3 ready_gates.txt | tail -1 | awk '{print $2}')
++              echo "Newest finished CI gate of $HEAD_SHA from a run with the PR ready: $(sort -k3 ready_gates.txt | tail -1)"
++            fi
++          fi
++          echo "Verdict copied: $verdict"
 +          echo "stale=true" >>"$GITHUB_OUTPUT"
 +          echo "verdict=$verdict" >>"$GITHUB_OUTPUT"
 +
@@ -89,7 +124,7 @@ No gate is loosened (rule 32): a green is copied only from a gate that judged th
            FRONTEND_TOUCHED: ${{ needs.changes.outputs.frontend }}
            BACKEND_TOUCHED: ${{ needs.changes.outputs.backend }}
            # MEH-1907 F-1: this output was never loaded into the step, so the
-@@ -1239,6 +1285,17 @@
+@@ -1239,6 +1306,17 @@
            set -euo pipefail
            fail=0
  
