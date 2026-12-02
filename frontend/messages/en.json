@@ -5066,7 +5066,7 @@
     "meta_title": "Terms of Use",
     "meta_description": "Terms of use for Mehamakor — local food businesses from across Israel, in one place.",
     "heading": "Terms of Use",
-    "date_label": "Last updated: November 2026",
+    "date_label": "Last updated: December 2026",
     "sections": {
       "operator": {
         "title": "Site operator details",
@@ -5114,7 +5114,12 @@
       },
       "ip": {
         "title": "7. Intellectual property",
-        "body": "All content on the platform, including the brand name, logo, and design, is the property of Mehamakor. Content uploaded by users remains theirs, but the user grants Mehamakor a non-exclusive license to display and distribute it for operating the service."
+        "p1": "7.1. The site and everything on it belong to the site operator, including: the name «Mehamakor», the logo, the design, the interface, the code, and the texts, photos and illustrations the site operator prepared. The site's directory of businesses also belongs to the site operator: the selection of businesses and the sorting, arrangement and grouping of the information about them. All of these are protected by copyright, trademark and other laws.",
+        "p2": "7.2. You may not copy, reproduce, distribute, publish, sell, translate or create derivative works from content on the site, in whole or in part, without the site operator's prior written consent. Sharing a link to a page on the site is allowed, as is fair use as defined by law.",
+        "p3": "7.3. You may not collect information from the site automatically or systematically, including by robots, crawlers or scraping tools. You may not use information from the site to build a competing database, index or service, or to train artificial intelligence systems. Search engines may crawl the site according to the instructions in its robots.txt file.",
+        "p4": "7.4. Content that a business or user uploads to the site, such as texts, photos, videos and reviews, remains theirs. By uploading content, or by approving a page the site operator prepared for them, they grant the site operator a non-exclusive, royalty-free license, for as long as the content appears on the site, to display, store, resize and publish it on the site, in newsletters and on Mehamakor's social media channels, to promote the business and the site. A business may ask at any time for its content to be removed from these channels.",
+        "p5": "7.5. Anyone who uploads content to the site declares that they hold the rights to it and that it does not infringe the rights of others.",
+        "p6": "7.6. Think content on the site infringes your rights? Write to <email>contact@mehamakor.co.il</email> with the content and the right concerned. We will review the request and remove the content if needed."
       },
       "changes": {
         "title": "8. Changes to these terms",
