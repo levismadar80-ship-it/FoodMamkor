@@ -812,8 +812,13 @@ def _register_weekly_owner_summary(scheduler: Any, now: datetime | None = None) 
     return True
 
 
+# MEH-4146: delivers order messages queued by requests; outside production
+# they keep the MEH-3402 redirect. Its own expiry step runs in the scheduled
+# context below, so the notes it would owe are not written there.
 @heartbeat(
-    "product-orders-tick", interval_monitor_config(PRODUCT_ORDERS_INTERVAL_MINUTES)
+    "product-orders-tick",
+    interval_monitor_config(PRODUCT_ORDERS_INTERVAL_MINUTES),
+    delivers_queued_mail=True,
 )
 def _run_product_order_jobs() -> None:
     """MEH-3296: one 2-minute tick for on-site orders — expire the requests
@@ -825,6 +830,7 @@ def _run_product_order_jobs() -> None:
     so a crash costs at most the row it was on.
     """
     from app.database import SessionLocal
+    from app.services.outbound_guard import scheduled_job
     from app.services.product_order_outbox import dispatch_due
     from app.services.product_order_sweeper import expire_due
 
@@ -833,7 +839,12 @@ def _run_product_order_jobs() -> None:
     for step in (expire_due, dispatch_due):
         db = SessionLocal()
         try:
-            step(db)
+            if step is expire_due:
+                # MEH-4146: an expiry is the cron's own doing, not a request's.
+                with scheduled_job("product-orders-expiry"):
+                    step(db)
+            else:
+                step(db)
         except Exception as exc:
             capture_background_exception(exc, task="product_orders")
             log.error("[PRODUCT-ORDERS] %s crashed", step.__name__, exc_info=True)
@@ -841,7 +852,13 @@ def _run_product_order_jobs() -> None:
             db.close()
 
 
-@heartbeat("email-outbox-tick", interval_monitor_config(EMAIL_OUTBOX_INTERVAL_MINUTES))
+# MEH-4146: delivers what requests queued; scheduled jobs queue nothing
+# outside production (email_outbox.enqueue_email, product_order_outbox._owe).
+@heartbeat(
+    "email-outbox-tick",
+    interval_monitor_config(EMAIL_OUTBOX_INTERVAL_MINUTES),
+    delivers_queued_mail=True,
+)
 def _run_email_outbox_job() -> None:
     """MEH-3535: send the queued emails that are due (services/email_outbox).
 
