@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_producer
 from app.database import get_db
+from app.api_errors import api_error_detail
 from app.models.catalog import ProducerLocation, ProductVariant
 from app.models.models import Producer, Product, User
 from app.models.product_orders import (
@@ -138,10 +139,6 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
 
 
-UNKNOWN_POINT_DETAIL = "נקודת האיסוף לא נמצאה אצל בית העסק"
-UNKNOWN_ZONE_DETAIL = "אזור המשלוח לא נמצא אצל בית העסק"
-
-
 def _check_places(db: Session, producer: Producer, body: OrderWindowsIn) -> None:
     """MEH-4157: a window names only this business's own pickup points and
     delivery zones (IDOR: a point id of another business is refused, with the
@@ -157,10 +154,21 @@ def _check_places(db: Session, producer: Producer, body: OrderWindowsIn) -> None
             )
         }
         if wanted_points - own:
-            raise HTTPException(status_code=422, detail=UNKNOWN_POINT_DETAIL)
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail(
+                    "order_window_unknown_point",
+                    "נקודת האיסוף לא נמצאה אצל בית העסק",
+                ),
+            )
     wanted_zones = {w.zone_name for w in body.windows if w.zone_name}
     if wanted_zones - zone_names(producer):
-        raise HTTPException(status_code=422, detail=UNKNOWN_ZONE_DETAIL)
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "order_window_unknown_zone", "אזור המשלוח לא נמצא אצל בית העסק"
+            ),
+        )
 
 
 def _week(db: Session, producer_id: Any) -> dict[str, Any]:

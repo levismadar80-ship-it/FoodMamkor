@@ -23,13 +23,16 @@ from app.models.product_orders import (
 from app.routers import product_orders as orders_module
 from app.schemas import catalog as catalog_schemas
 from app.schemas import product_order_offer as offer_schemas
-from app.routers.product_order_offer import UNKNOWN_POINT_DETAIL, UNKNOWN_ZONE_DETAIL
 from app.services.product_order_slots import SlotRules, compute_slots
 from app.schemas.product_order_offer import (
     WINDOW_PLACE_KIND_DETAIL,
     WINDOWS_OVERLAP_DETAIL,
 )
 from tests.conftest import auth_header, make_producer, make_user
+
+
+UNKNOWN_POINT = "order_window_unknown_point"
+UNKNOWN_ZONE = "order_window_unknown_zone"
 
 
 @pytest.fixture
@@ -129,7 +132,7 @@ def test_another_business_point_is_refused(client, db, flag_on):
     theirs = _point(db, other)
     res = _put(client, user, _window(location_id=str(theirs.id)))
     assert res.status_code == 422
-    assert res.json()["detail"] == UNKNOWN_POINT_DETAIL
+    assert res.json()["detail"]["code"] == UNKNOWN_POINT
     assert db.query(ProducerOrderWindow).count() == 0
 
 
@@ -138,7 +141,7 @@ def test_a_branch_is_not_a_pickup_point(client, db, flag_on):
     branch = _point(db, producer, kind="branch")
     res = _put(client, user, _window(location_id=str(branch.id)))
     assert res.status_code == 422
-    assert res.json()["detail"] == UNKNOWN_POINT_DETAIL
+    assert res.json()["detail"]["code"] == UNKNOWN_POINT
 
 
 def test_a_zone_window_names_one_of_her_zones(client, db, flag_on):
@@ -148,7 +151,7 @@ def test_a_zone_window_names_one_of_her_zones(client, db, flag_on):
     assert ok.json()["windows"][0]["zone_name"] == "השרון"
     unknown = _put(client, user, _window(fulfilment="delivery", zone_name="הגליל"))
     assert unknown.status_code == 422
-    assert unknown.json()["detail"] == UNKNOWN_ZONE_DETAIL
+    assert unknown.json()["detail"]["code"] == UNKNOWN_ZONE
 
 
 @pytest.mark.parametrize(
@@ -215,7 +218,7 @@ def test_the_admin_on_behalf_route_refuses_another_business_point(client, db, fl
         headers=auth_header(admin),
     )
     assert res.status_code == 422
-    assert res.json()["detail"] == UNKNOWN_POINT_DETAIL
+    assert res.json()["detail"]["code"] == UNKNOWN_POINT
     assert db.query(ProducerOrderWindow).count() == 0
 
 
@@ -223,7 +226,7 @@ def test_an_id_that_is_no_point_at_all_is_a_422_not_a_500(client, db, flag_on):
     user, _ = _owner(db)
     res = _put(client, user, _window(location_id=str(uuid.uuid4())))
     assert res.status_code == 422
-    assert res.json()["detail"] == UNKNOWN_POINT_DETAIL
+    assert res.json()["detail"]["code"] == UNKNOWN_POINT
 
 
 def test_a_padded_zone_name_of_the_full_length_is_stripped_first(client, db, flag_on):
