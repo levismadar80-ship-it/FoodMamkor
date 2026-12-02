@@ -115,6 +115,7 @@ export default async function CustomerMessagesGuidePage({ params }) {
       subtitle={t("subtitle")}
       readMinutes={6}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      slug="customer-messages"
     />
   );
 }

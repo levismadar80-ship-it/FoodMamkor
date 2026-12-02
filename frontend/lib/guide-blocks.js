@@ -14,9 +14,12 @@ export function buildGuideBlocks(structure, t) {
     if (b.count !== undefined) {
       return {
         type: b.type,
+        key: b.key,
         items: Array.from({ length: b.count }, (_, i) => t(`body.${b.key}.i${i}`)),
       };
     }
-    return { type: b.type, text: t(`body.${b.key}`) };
+    // `key` stays on the block so a dashboard link can be placed after it
+    // (lib/guide-dashboard-links.js, MEH-4121 follow-up).
+    return { type: b.type, key: b.key, text: t(`body.${b.key}`) };
   });
 }

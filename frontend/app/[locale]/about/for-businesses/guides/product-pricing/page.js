@@ -71,6 +71,7 @@ export default async function ProductPricingGuidePage({ params }) {
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
       blocks={withCalculator(buildGuideBlocks(BLOCKS_STRUCTURE, t), guides.raw("pricing_calculator"))}
+      slug="product-pricing"
     />
   );
 }
