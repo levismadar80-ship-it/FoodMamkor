@@ -43,6 +43,7 @@ from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
 from app.schemas.schemas import GooglePlaceIdIn, GooglePlaceIdOut, GoogleRatingOut
+from app.services.google_profile import text_search_request
 from app.utils.clock import israel_today
 
 router = APIRouter(tags=["google-rating"])
@@ -68,7 +69,7 @@ _TIMEOUT_SECONDS = 4.0
 # "N ביקורות" line + the "< 10" transparency note in ProducerForm) tips it to
 # Enterprise. No field dropped. userRatingCount is DISPLAYED to the admin and
 # never stored (only the chosen place_id is persisted — ToS §3.2.3(b)).
-_TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
+# MEH-4149: the URL + body come from google_profile.text_search_request().
 _SEARCH_FIELD_MASK = (
     "places.id,places.displayName,places.formattedAddress,places.userRatingCount"
 )
@@ -220,14 +221,15 @@ def _search_place_candidates(
     if not query:
         return None
     try:
+        url, body = text_search_request(query)
         resp = httpx.post(
-            _TEXT_SEARCH_URL,
+            url,
             headers={
                 "X-Goog-Api-Key": api_key,
                 "X-Goog-FieldMask": _SEARCH_FIELD_MASK,
                 "Content-Type": "application/json",
             },
-            json={"textQuery": query, "languageCode": "he", "regionCode": "IL"},
+            json=body,
             timeout=_TIMEOUT_SECONDS,
         )
         if resp.status_code != 200:
