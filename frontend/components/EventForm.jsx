@@ -39,6 +39,7 @@ import { showToast } from "@/lib/toast";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
+import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import { EVENT_CATEGORIES as CATEGORY_KEYS } from "@/lib/event-categories";
@@ -48,6 +49,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
+import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 
 const DEFAULTS = {
@@ -107,6 +109,7 @@ const EVENT_FIELD_ORDER = [
   "title",
   "event_date",
   "end_time",
+  "repeat_until", // MEH-4082
   "city",
   "category",
   "price",
@@ -154,7 +157,7 @@ function validateEventForm(f, t, tReg) {
     // banner, which is what the browser's implicit step=1 used to prevent.
     else if (!isWholeNumber(f.price)) errors.price = t("error_whole_number");
   }
-  if (f.max_participants !== "") {
+  if (f.max_participants !== "" && f.registration_method !== "none") {
     if (Number(f.max_participants) < 1) errors.max_participants = t("error_max_participants_min");
     else if (!isWholeNumber(f.max_participants)) errors.max_participants = t("error_whole_number");
   }
@@ -190,6 +193,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const tAdmin = useTranslations("admin.business_events"); // MEH-3873
+  const tRepeat = useTranslations("events.form.repeat"); // MEH-4082
+  // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
+  const [repeat, setRepeat] = useState(false);
+  const [repeatUntil, setRepeatUntil] = useState("");
   // MEH-3873: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
 
@@ -299,6 +306,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
 
     const errors = validateEventForm(form, t, tReg);
     if (adminProducerId && !ownerConsent) errors.owner_consent = tAdmin("consent_required");
+    const repeatIssue = !isEdit && repeat ? repeatProblem(form.event_date, repeatUntil) : null;
+    if (repeatIssue) {
+      errors.repeat_until = repeatIssue === "until_required" ? t("error_date_required") : tRepeat(`error_${repeatIssue}`);
+    }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       const firstInvalid = [...EVENT_FIELD_ORDER, "owner_consent"].find((field) => errors[field]);
@@ -316,11 +327,13 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         // rejected an empty/whitespace value by the time we get here.
         city: form.city.trim(),
         price: Number(form.price) || 0,
-        max_participants: form.max_participants ? Number(form.max_participants) : null,
+        // MEH-4080: «בלי הרשמה» has no places (the server drops a cap too).
+        max_participants: form.registration_method !== "none" && form.max_participants ? Number(form.max_participants) : null,
         event_time: form.event_time || null,
         end_time: form.end_time || null, // MEH-2469
         registration_url:
           form.registration_method === "external_url" ? form.registration_url.trim() || null : null,
+        ...(!isEdit && repeat ? { repeat_weekly_until: repeatUntil } : {}), // MEH-4082
       };
       const r = adminProducerId
         ? isEdit
@@ -331,6 +344,8 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           : await api.post("/events", payload);
       // MEH-3213: awaited, so the button stays disabled while the page decides
       // where to land (events/new may still be asking for the business status).
+      // MEH-4082: a weekly repeat says how many events it made.
+      if (r.data?.repeat_count > 1) showToast.success(tRepeat("created", { count: r.data.repeat_count }));
       await onSuccess?.(r.data);
     } catch (err) {
       if (isUnverifiedEmailError(err)) {
@@ -396,20 +411,31 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           </div>
           <div>
             <FieldHelpLabel htmlFor="event_time" label={t("field_time_label")} help={help("event_time")} testId="event-help-event_time" />
-            <Input id="event_time" type="time" value={form.event_time} onChange={update("event_time")} />
+            <TimeOfDaySelect id="event_time" optional ariaLabel={t("field_time_label")} value={form.event_time} onChange={(v) => update("event_time")({ target: { value: v } })} />
           </div>
           {/* MEH-2469: optional end time — shown as «09:30–15:00». */}
           <div>
             <FieldHelpLabel htmlFor="end_time" label={t("field_end_time_label")} help={help("end_time")} testId="event-help-end_time" />
-            <Input
+            <TimeOfDaySelect
               id="end_time"
-              type="time"
+              optional
+              ariaLabel={t("field_end_time_label")}
               value={form.end_time}
-              onChange={update("end_time")}
+              onChange={(v) => update("end_time")({ target: { value: v } })}
               error={fieldErrors.end_time}
             />
           </div>
         </div>
+
+        {!isEdit && (
+          <EventRepeatField
+            repeat={repeat}
+            until={repeatUntil}
+            onRepeatChange={setRepeat}
+            onUntilChange={setRepeatUntil}
+            error={fieldErrors.repeat_until}
+          />
+        )}
 
         {/* MEH-2932: only when there is something to choose. A business with no
             saved points sees the form exactly as it was — no empty picker, no
@@ -542,23 +568,26 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             <FieldHelpLabel htmlFor="price" label={t("field_price_label_full")} help={help("price")} testId="event-help-price" />
             <Input id="price" type="number" min="0" value={form.price} onChange={update("price")} error={fieldErrors.price} />
           </div>
-          <div>
-            <FieldHelpLabel
-              htmlFor="max_participants"
-              label={t("field_max_participants_label_full")}
-              help={help("max_participants")}
-              testId="event-help-max_participants"
-            />
-            <Input
-              id="max_participants"
-              type="number"
-              min="1"
-              value={form.max_participants}
-              onChange={update("max_participants")}
-              placeholder={t("field_max_participants_hint")}
-              error={fieldErrors.max_participants}
-            />
-          </div>
+          {/* MEH-4080: no sign-up → no places to cap. */}
+          {form.registration_method !== "none" && (
+            <div>
+              <FieldHelpLabel
+                htmlFor="max_participants"
+                label={t("field_max_participants_label_full")}
+                help={help("max_participants")}
+                testId="event-help-max_participants"
+              />
+              <Input
+                id="max_participants"
+                type="number"
+                min="1"
+                value={form.max_participants}
+                onChange={update("max_participants")}
+                placeholder={t("field_max_participants_hint")}
+                error={fieldErrors.max_participants}
+              />
+            </div>
+          )}
         </div>
 
         <div>
@@ -633,6 +662,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           onUrlChange={(v) => update("registration_url")({ target: { value: v } })}
           urlError={fieldErrors.registration_url}
           businessUrl={adminProducerId ? `/admin/producers/${adminProducerId}` : undefined}
+          allowNone
         />
 
         <CollectionNotice

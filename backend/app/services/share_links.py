@@ -4,7 +4,8 @@ Purpose:  Mint and resolve the short code behind a draft's preview link
           (/v/<code>) and claim link (/c/<code>) — MEH-3896. A 12-character
           random code replaces the ~250-character JWT, which read like
           phishing in a WhatsApp message.
-Touches:  DB table share_links (INSERT on mint, SELECT on resolve).
+Touches:  DB table share_links (INSERT on mint, SELECT on resolve, UPDATE
+          expires_at on revoke).
 Does NOT: decide who may see or claim a draft — the routers still read the
           producer row and refuse anything that is not an ownerless draft;
           commit (the caller does, with its own writes); or replace the JWT
@@ -14,7 +15,7 @@ Does NOT: decide who may see or claim a draft — the routers still read the
 Related:  app/models/share_links.py · app/routers/producer_draft_preview.py ·
           app/routers/producer_claim.py · app/services/draft_preview.py and
           app/auth.py (the JWT decoders kept for old links).
-History:  MEH-3896 (creation).
+History:  MEH-3896 (creation); MEH-4106 (revoke_share_codes).
 
 Why a stored random code and not a shorter signed token: industry practice
 for links that a person receives (password reset, invitations, Google Docs /
@@ -83,6 +84,29 @@ def mint_share_code(
         )
     )
     return code, expires_at.replace(tzinfo=timezone.utc)
+
+
+def revoke_share_codes(db: Session, *, producer_id: UUID, scope: str) -> int:
+    """Expire every live code of `scope` for this producer, now. Returns how
+    many rows changed. The caller commits, with its own writes.
+
+    MEH-4106: a claim link used to stay valid until its own expiry, after a
+    newer link was sent and after the owner was detached. A claim itself does
+    not call this: her own link must still answer «כבר שויך». Expiring (not
+    deleting) keeps the row for the record, and lets the «send me a new link»
+    request still find it inside its grace window."""
+    if scope not in SHARE_LINK_SCOPES:
+        raise ValueError(f"unknown share-link scope: {scope}")
+    now = utc_now()
+    return (
+        db.query(ShareLink)
+        .filter(
+            ShareLink.producer_id == producer_id,
+            ShareLink.scope == scope,
+            ShareLink.expires_at > now,
+        )
+        .update({ShareLink.expires_at: now}, synchronize_session=False)
+    )
 
 
 def resolve_share_code(

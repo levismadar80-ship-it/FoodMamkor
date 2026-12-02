@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.limits import cap_list
 from app.models.product_orders import (
     PRODUCT_ORDER_MAX_LINES,
+    LINE_NOTE_MAX,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
@@ -71,6 +72,13 @@ class OrderLineIn(BaseModel):
     # variants, or with one (the server applies it). Never a price.
     variant_id: UUID | None = None
     qty: int = Field(..., ge=1, le=PRODUCT_ORDER_MAX_QTY_PER_ITEM)
+    # MEH-4073: «בלי כוסברה». Optional; blank → None.
+    note: str | None = Field(default=None, max_length=LINE_NOTE_MAX)
+
+    @field_validator("note")
+    @classmethod
+    def _collapse_note(cls, value: str | None) -> str | None:
+        return _clean(value)
 
 
 def _no_twin_lines(items: list[OrderLineIn]) -> None:
@@ -102,6 +110,9 @@ class OrderCreateIn(BaseModel):
     # Chosen by the client once per attempt (a UUID): a double tap or a retry
     # after a lost answer creates one order, not two.
     idempotency_key: UUID
+    # MEH-3933: «להזמין את זה שוב כל שבוע» — the same order on the same
+    # weekday and time, made by the hourly job (services/product_order_repeat).
+    repeat_weekly: bool = False
 
     @field_validator("items", mode="before")
     @classmethod
@@ -191,6 +202,7 @@ class OrderLineOut(BaseModel):
     variant_id: UUID | None = None
     name: str
     variant_name: str | None = None  # MEH-3617: «{name} · {variant_name}»
+    note: str | None = None  # MEH-4073: the buyer's note on this dish
     qty: int
     unit_price_agorot: int
     price_unit: str
@@ -222,10 +234,14 @@ class _OrderOut(BaseModel):
     proposal: ProposalOut | None
     created_at: datetime
     expires_at: datetime | None
+    # MEH-3933: set when the order belongs to a weekly repeat.
+    repeat: Literal["active", "stopped"] | None = None
 
 
 class BuyerOrderOut(_OrderOut):
     producer_name: str
+    # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
+    producer_image_url: str | None = None
     # MEH-3216 stage 5a: confirmed pickups only; city only for an
     # approximate location (services/product_order_views.pickup_address).
     pickup_address: str | None = None
@@ -235,10 +251,15 @@ class BuyerOrderOut(_OrderOut):
     can_cancel: bool
     # MEH-3620: the verified-review link, only once the order was handed.
     review_url: str | None = None
+    # MEH-3976: what the business wrote when it declined or cancelled.
+    business_note: str | None = None
+    # MEH-4008: the seller's business number (§14ג record after the order).
+    seller_id_number: str | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):
-    # Shown once. The buyer's only way back to a guest order.
+    # Shown once. The buyer's way back to a guest order, besides verifying the
+    # same phone on an account (MEH-4070, services/product_order_buyer_scope.py).
     status_token: str
 
 
@@ -251,6 +272,13 @@ class BusinessOrderOut(_OrderOut):
     delivery_address: str | None
     age_declared: bool
     has_estimate: bool
+    # MEH-4038: the business's private note. Business view only — never on
+    # _OrderOut, which the buyer's shapes extend.
+    owner_note: str | None = None
+    # MEH-3962: when the business marked the order paid; None = not marked.
+    paid_at: datetime | None = None
+    # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
+    owed: bool = False
 
 
 class BusinessOrdersOut(BaseModel):
@@ -265,10 +293,48 @@ class BusinessCustomerOut(BaseModel):
     phone: str
     order_count: int
     last_order_at: datetime
+    # MEH-4038: the business's private note on this customer.
+    note: str | None = None
 
 
 class BusinessCustomersOut(BaseModel):
     customers: list[BusinessCustomerOut]
+
+
+class OrderHistoryEventOut(BaseModel):
+    """«היסטוריית ההזמנה»: one status change of one order."""
+
+    to_status: str
+    actor: str
+    actor_name: str | None
+    at: datetime
+
+
+class OrderHistoryOut(BaseModel):
+    events: list[OrderHistoryEventOut]
+
+
+class CustomerMessageOut(BaseModel):
+    """«מה הלקוחות מקבלים»: one message as the customer reads it (MEH-4034)."""
+
+    kind: Literal[
+        "confirmed",
+        "day_before",
+        "change_proposed",
+        "closed",
+        "review_request",
+        # MEH-4066: the buyer's «נשלחה» and «closed» emails.
+        "received",
+        "closed_email",
+        "ready_email",  # MEH-4113
+        "ready",  # MEH-4113
+    ]
+    channel: Literal["whatsapp", "email"]
+    text: str
+
+
+class CustomerMessagesOut(BaseModel):
+    messages: list[CustomerMessageOut]
 
 
 class ConfirmIn(BaseModel):
@@ -276,6 +342,14 @@ class ConfirmIn(BaseModel):
 
     # Required when a line was an estimate (weighed goods, a price range).
     final_total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
+
+
+class PaidIn(BaseModel):
+    """MEH-3962: true marks the order paid, false takes the mark back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    paid: bool
 
 
 class NoteIn(BaseModel):

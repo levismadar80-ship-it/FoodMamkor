@@ -54,3 +54,13 @@ vi.mock("@/i18n/navigation", async () => {
     getPathname: ({ href }) => toHref(href),
   };
 });
+
+// MEH-3987: `cacheLife` (next/cache) throws outside a Next build with
+// `cacheComponents`. Files that are cached (`"use cache"`: app/sitemap.js,
+// app/llms.txt/route.js, the locale layout) call it; under vitest the
+// directive is a plain string and the call is a no-op. A test that needs
+// another part of next/cache still vi.mock()s it in its own file.
+vi.mock("next/cache", async (importOriginal) => ({
+  ...(await importOriginal()),
+  cacheLife: () => {},
+}));

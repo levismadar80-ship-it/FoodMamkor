@@ -15,17 +15,19 @@
  *           One switch, on the server — no second env var to keep in step.
  * Related:  lib/generated/api.zod.js (response schemas, generated),
  *           backend/app/routers/product_order_business.py
- * History:  MEH-3316 (creation; stage 4 of MEH-3216)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory)
  */
 
 import api from "@/lib/api";
 import {
   GetMyOrderSettingsProducersMeOrderSettingsGetResponse,
   GetMyOrderWindowsProducersMeOrderWindowsGetResponse,
+  GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse,
   GetOrderMenuProducersProducerIdOrderMenuGetResponse,
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
 } from "@/lib/generated/api.zod";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
+import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
 const TZ = "Asia/Jerusalem";
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -87,6 +89,27 @@ export function shekelsText(agorot) {
   if (typeof agorot !== "number" || !Number.isFinite(agorot)) return "";
   const value = agorotToShekels(agorot);
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
+/** Price units whose amount is known only once the order is weighed (backend WEIGHED_PRICE_UNITS). */
+const WEIGHED_UNITS = new Set(["kg", "100g"]);
+
+/** @param {string | null | undefined} unit */
+export function isWeighedUnit(unit) {
+  return WEIGHED_UNITS.has(unit ?? "");
+}
+
+/**
+ * Why an order's price is not final yet (MEH-3974): "weighed" when an
+ * estimated line is sold by weight, "range" when every estimate is a price
+ * range on a unit product, null when the price is exact.
+ * @param {{ price_unit?: string, price_is_estimate?: boolean }[] | null | undefined} lines
+ * @returns {"weighed" | "range" | null}
+ */
+export function estimateKind(lines) {
+  const estimates = (lines ?? []).filter((line) => line.price_is_estimate);
+  if (estimates.length === 0) return null;
+  return estimates.some((line) => isWeighedUnit(line.price_unit)) ? "weighed" : "range";
 }
 
 /** What the buyer pays: the final total once set, else the estimate, plus delivery. */
@@ -187,9 +210,11 @@ export async function saveSettings(body) {
   return GetMyOrderSettingsProducersMeOrderSettingsGetResponse.parse(data);
 }
 
+/** The week, and whether a delivery can be priced at all (MEH-3970). */
 export async function loadWindows() {
   const { data } = await api.get("/producers/me/order-windows");
-  return GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data).windows;
+  const week = GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data);
+  return { windows: week.windows, deliveryPriced: week.delivery_priced };
 }
 
 /** @param {any[]} windows the whole week */
@@ -216,6 +241,11 @@ async function allOf(/** @type {string} */ status) {
   return orders;
 }
 
+/** MEH-3964: the first page of orders waiting for an answer — the open board's one-request check. */
+export async function loadPendingPage() {
+  return ordersPage({ status: "pending", limit: PAGE_LIMIT });
+}
+
 /** The latest page of a closed status (the list is soonest-first, so its tail). */
 async function latestOf(/** @type {string} */ status) {
   const { total } = await ordersPage({ status, limit: 1 });
@@ -230,8 +260,12 @@ async function latestOf(/** @type {string} */ status) {
  * per status keeps a busy business's open orders from falling off the page.
  */
 export async function loadOrders() {
-  const lists = await Promise.all([...OPEN_STATUSES.map(allOf), ...DONE_STATUSES.map(latestOf)]);
-  return lists.flat();
+  const [owed, ...lists] = await Promise.all([
+    loadOwedOrders(), // MEH-3962: an owed handed order older than the latest page
+    ...OPEN_STATUSES.map(allOf),
+    ...DONE_STATUSES.map(latestOf),
+  ]);
+  return withOwed(lists.flat(), owed);
 }
 
 /** MEH-3770: every order the business already accepted (confirmed, ready). */
@@ -257,6 +291,15 @@ export async function pendingCount() {
 export async function act(orderId, action, body = {}) {
   const { data } = await api.post(`/producers/me/product-orders/${orderId}/${action}`, body);
   return data;
+}
+
+/**
+ * MEH-4033: «היסטוריית ההזמנה» — one order's status changes, oldest first.
+ * @param {string} orderId
+ */
+export async function loadOrderHistory(orderId) {
+  const { data } = await api.get(`/producers/me/product-orders/${orderId}/history`);
+  return GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse.parse(data).events;
 }
 
 /** The slots a proposed change may move to (the business's own windows). */

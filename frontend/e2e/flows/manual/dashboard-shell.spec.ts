@@ -576,7 +576,10 @@ test.describe("dashboard shell — KPI strip", () => {
       page.getByRole("heading", { name: "ערים מובילות" }),
       "control: the insights tab never rendered — the absence below is void",
     ).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("overview-kpi-strip")).toHaveCount(0);
+    // MEH-3987: the Overview she just left is kept alive and hidden (Next
+    // `cacheComponents`), so its strip is still in the DOM under
+    // `display: none`. The rule is about what the insights tab SHOWS.
+    await expect(page.getByTestId("overview-kpi-strip").filter({ visible: true })).toHaveCount(0);
   });
 });
 
@@ -729,9 +732,14 @@ test.describe("dashboard shell — tools tab", () => {
     await stubSession(page);
     const grid = await openTools(page);
 
-    await expect(grid.getByRole("link")).toHaveCount(5);
+    // 29/11/2026 (Refs MEH-3429): the request-review card carries a link to
+    // the public reviews guide. It is reading, not a tool, so the tool count
+    // leaves it out and asserts it on its own.
+    const tools = grid.locator('a:not([data-testid="request-review-guide-link"])');
+    await expect(grid.getByTestId("request-review-guide-link")).toHaveCount(1);
+    await expect(tools).toHaveCount(5);
     await grid.getByTestId("tool-group-events").getByRole("button").click();
-    await expect(grid.getByRole("link")).toHaveCount(7);
+    await expect(tools).toHaveCount(7);
 
     for (const href of [
       "/producer/dashboard/events",

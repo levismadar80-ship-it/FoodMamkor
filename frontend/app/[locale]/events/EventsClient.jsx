@@ -38,6 +38,7 @@ import { presentCategories, visibleCategoryChips } from "@/lib/event-category-ga
 // it reads as a plausible line either way.
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import HubShell from "@/components/HubShell";
+import HostAddCta from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -85,6 +86,7 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 /** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null } }} props */
 export default function EventsPage({ initialTab = "events", initialRows = undefined }) {
   const t = useTranslations("events.list");
+  const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tCat = useTranslations("events.categories");
   const tExpCat = useTranslations("events.experience_categories");
@@ -144,7 +146,15 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const loadTicket = useRef(0);
   // MEH-3124: the categories that have at least one result for {tab, city},
   // read from a category-less list. cats === null = unknown → all chips show.
-  const [present, setPresent] = useState({ tab: null, city: null, cats: null });
+  // MEH-4109: the server's rows are a category-less list for this tab with no
+  // city, so the set is known in the first render and the chip row is in the
+  // server HTML as it will stay (it used to draw every chip, then drop the
+  // empty ones once the effect below ran).
+  const [present, setPresent] = useState(() =>
+    initialSeed
+      ? { tab: initialSeed.tab, city: "", cats: presentCategories(initialSeed.rows) }
+      : { tab: null, city: null, cats: null },
+  );
   // MEH-1085 (DISC-08): city + category are deep-linkable. MEH-2847: categories
   // are MULTI-select (ProducersClient.jsx:227), carried as repeated
   // ?category=A&category=B; each value is checked against the tab's vocabulary
@@ -306,7 +316,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const events = useMemo(
     () => {
       if (!when) return rows;
-      return rows.filter((row) => matchesWhen(row.event_date, when, today));
+      // MEH-4020: a by-arrangement workshop has no date to match.
+      return rows.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, when, today));
     },
     [rows, when, today],
   );
@@ -366,8 +377,11 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     const groups = [];
     const index = {};
     for (const row of events) {
-      const monthLabel = formatEventDate(row.event_date, locale, { month: "long" });
-      const yearLabel = formatEventDate(row.event_date, locale, { year: "numeric" });
+      // MEH-4020: by-arrangement workshops get one group of their own, last
+      // (the API sorts them after the dated ones).
+      const arranged = Boolean(row.by_arrangement);
+      const monthLabel = arranged ? tWhen("when_by_arrangement") : formatEventDate(row.event_date, locale, { month: "long" });
+      const yearLabel = arranged ? "" : formatEventDate(row.event_date, locale, { year: "numeric" });
       const key = `${yearLabel}-${monthLabel}`;
       if (index[key] == null) {
         index[key] = groups.length;
@@ -376,7 +390,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       groups[index[key]].items.push(row);
     }
     return groups;
-  }, [events, locale]);
+  }, [events, locale, tWhen]);
 
   const resetFilters = () => {
     setCity("");
@@ -421,7 +435,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     return Object.fromEntries(
       WHEN_KEYS.map((k) => [
         `${WHEN_CHIP_PREFIX}${k}`,
-        rows.filter((row) => matchesWhen(row.event_date, k, today)).length,
+        rows.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, k, today)).length,
       ]),
     );
   }, [rows, busy, loadError, today]);
@@ -472,14 +486,21 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
         action={
-          <Link
+          // MEH-3969: owner → the dashboard form; anyone else → a short
+          // dialog to business sign-up (was a straight link that sent a
+          // visitor to /login, then «אין גישה»).
+          <HostAddCta
             href={isExp ? "/producer/dashboard/experiences/new" : "/producer/dashboard/events/new"}
-            className="min-w-0 min-h-touch inline-flex items-center text-sm font-medium text-primary hover:underline"
+            kind={isExp ? "experiences" : "events"}
+            variant="text"
+            size="sm"
+            testId="events-add-cta"
+            className="min-w-0 hover:underline"
+            /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
+            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
           >
             {isExp ? t("submit_experience") : t("add_event")}
-            {/* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */}
-            <ArrowRight size={16} weight="bold" aria-hidden="true" className="ms-1 rtl:rotate-180" />
-          </Link>
+          </HostAddCta>
         }
       />
 
@@ -628,13 +649,15 @@ function EmptyState({ tab, t }) {
       </p>
       <div className="mt-6 flex flex-col items-center gap-4 w-full">
         {isExp && (
-          <Link
+          <HostAddCta
             href="/producer/dashboard/experiences/new"
-            className="w-full max-w-[260px] inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-semibold px-5 py-3 rounded-full"
+            kind="experiences"
+            testId="events-empty-add-cta"
+            className="w-full max-w-[260px]"
+            leadingIcon={<Plus size={18} weight="bold" aria-hidden="true" />}
           >
-            <Plus size={18} weight="bold" />
             {t("empty_experiences_cta")}
-          </Link>
+          </HostAddCta>
         )}
         <Link
           href="/producers"

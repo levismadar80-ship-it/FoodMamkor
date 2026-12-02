@@ -18,6 +18,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { BRAND_NAME } from "@/lib/constants";
 import { PRICING_PATH } from "@/lib/pricing";
+import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
@@ -75,7 +76,8 @@ import { currentIsraelYear } from "@/lib/established-year";
 // accordion row, so nothing is held there.
 const DISCOVER_RESERVE = "md:min-h-[11.5rem]";
 
-export default function Footer() {
+/** @param {{ year?: number }} props */
+export default function Footer({ year }) {
   const t = useTranslations();
   // MEH-3059: prefetch on intent (the footer was first; /producers renders per
   // request). MEH-3628: the helper is shared with BottomNav and Header.
@@ -178,6 +180,10 @@ export default function Footer() {
     // MEH-721/995: the canonical recruitment door; the wizard stays one tap
     // away via /join's single CTA.
     { href: "/join", label: t("nav.footer.add_business") },
+    // The orders guide (MEH-3981) right after the recruitment door, for a
+    // business that already joined and is looking for how to take orders
+    // (Smadar 29/11). Reuses the approved label of the /join row.
+    { href: ORDERS_GUIDE_PATH, label: t("join.guide_link") },
     // MEH-3219: the price list is one tap from every page, in the business
     // group only; the reader-facing groups carry no price.
     { href: PRICING_PATH, label: t("pricing.link_footer") },
@@ -419,7 +425,7 @@ export default function Footer() {
           {/* MEH-788 copy-Δ: P5-v2 bottom-row lock — wordmark only; the leaf
               emoji dropped per the UI-surface emoji LOCK (MEH-657). */}
           <p className="text-green-100" style={{ fontSize: "11px" }}>
-            © {currentIsraelYear()} {t("footer.copyright")}
+            © {year ?? currentIsraelYear()} {t("footer.copyright")}
           </p>
           {/* MEH-2417: wraps (and centres) at 375 instead of running five links
               edge to edge under the floating back-to-top button. */}

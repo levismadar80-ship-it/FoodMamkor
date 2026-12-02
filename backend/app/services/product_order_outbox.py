@@ -16,7 +16,10 @@ Related:  app/services/product_order_state.py (calls on_status on every move),
           app/services/product_order_sweeper.py (expiry),
           app/startup.py (the two scheduler jobs)
 History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-3624 (the «איך היה?»
-          email a day after the hand-over)
+          email a day after the hand-over); MEH-4066 (the buyer's «נשלחה» and
+          «closed» emails, and what she ordered in «נשלחה» and «אושרה»);
+          MEH-4113 («מוכנה»: a WhatsApp to every buyer, an email to an
+          account)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends
@@ -39,13 +42,16 @@ from app.models.models import Producer, User
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import email as email_service
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
+from app.services.product_order_menu import seller_id_number
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
 from app.utils.phone import canonical_il_msisdn
@@ -88,6 +94,73 @@ REVIEW_REQUEST_BODY = (
     "לכתיבת ביקורת: {link}"
 )
 
+# MEH-4008: the written record after the order (Consumer Protection Law
+# §14ג): who sold it and her number. The WhatsApp template's approved text
+# cannot carry it, so the email does, and the order page its link opens.
+CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
+CONFIRMED_BODY = (
+    "{business_name} אישרו את ההזמנה: {fulfilment} ב{day} {starts}–{ends}, "
+    "לתשלום {total} ₪.\n{items}פרטי ההזמנה: {link}\n\n{seller}"
+)
+SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
+SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
+
+# MEH-4066: what the big sites send a buyer with an account. Copy drafted
+# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «פרטי ההזמנה: <link>» and «פרטים: <link>» sit on their
+# own line, so the email frame (email_layout.text_to_html) draws a button.
+RECEIVED_SUBJECT = "ההזמנה נשלחה ל{business_name}"
+RECEIVED_BODY = (
+    "ההזמנה שלכם נשלחה ל{business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
+    "{fulfilment} ב{day}, {starts}–{ends}, לתשלום {total} ₪. "
+    "התשלום נעשה ישירות מול בית העסק.\n{items}פרטי ההזמנה: {link}"
+)
+ITEMS_HEADING = "מה הזמנתם:"
+ITEM_LINE = "{qty} × {name}"
+ITEM_VARIANT = " · {variant}"
+# Subject and opening line per way an order closes without a hand-over.
+CLOSED_EMAIL = {
+    "declined": (
+        "{business_name} לא יכולים למלא את ההזמנה",
+        "{business_name} לא יכולים למלא את ההזמנה שלכם ל{day}. לא חויבתם.",
+    ),
+    "cancelled": (
+        "ההזמנה מ{business_name} בוטלה",
+        "{business_name} ביטלו את ההזמנה שלכם ל{day}. לא חויבתם.",
+    ),
+    "expired": (
+        "ההזמנה מ{business_name} לא אושרה בזמן",
+        "{business_name} לא ענו על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
+    ),
+    # Neither the business's decline nor its silence: the site took the
+    # business off (a system cancel), or the buyer did not answer the change
+    # the business proposed. The same words as the «closed» WhatsApp.
+    "neutral": (
+        "ההזמנה מ{business_name} בוטלה",
+        "ההזמנה שלכם מ{business_name} ל{day} בוטלה. לא חויבתם.",
+    ),
+}
+# MEH-4113: the business marked the order ready. Shopify's «Ready for pickup»
+# notification is the model: one email, when to come, the order link.
+READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
+READY_BODY = {
+    "pickup": (
+        "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. "
+        "מחכים לכם ב{day}, {starts}–{ends}.{to_pay}\n"
+        "{items}פרטי ההזמנה: {link}"
+    ),
+    "delivery": (
+        "ההזמנה שלכם מ{business_name} מוכנה והמשלוח יגיע ב{day}, {starts}–{ends}."
+        "{to_pay}\n{items}פרטי ההזמנה: {link}"
+    ),
+}
+# Left out once the business marked the order paid (MEH-3962 lets it from
+# «אושרה» on): «לתשלום» would ask for money already taken.
+READY_TO_PAY = " לתשלום {total} ₪."
+CLOSED_NOTE_LINE = "מה כתבו: {note}"
+CLOSED_LINK_LINE = "פרטים: {link}"
+# The kinds that are an email to the buyer, whatever their row says.
+_BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email", "ready_email")
+
 _BUSINESS_KINDS = ("new_order", "business_reminder", "buyer_cancelled")
 
 
@@ -121,22 +194,20 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
     the birth of an order (to_status "pending") and for every move."""
     now = now or utc_now()
     if to_status == "pending":
-        _owe(db, order, "new_order", ("whatsapp", "email"), now)
-        _owe(
-            db,
-            order,
-            "business_reminder",
-            ("whatsapp", "email"),
-            active_deadline(now, REMIND_BUSINESS_AFTER_HOURS),
-        )
+        _owe_born(db, order, now)
     elif to_status == "confirmed":
-        _owe(db, order, "confirmed", ("whatsapp",), now)
+        # MEH-4008: an account buyer also gets it by email, with the seller's
+        # details; a guest has no address on file.
+        channels = ("whatsapp", "email") if order.user_id is not None else ("whatsapp",)
+        _owe(db, order, "confirmed", channels, now)
         slot_start = order.slot_start
         if (
             isinstance(slot_start, datetime)
             and slot_start - now >= DAY_BEFORE_MIN_NOTICE
         ):
             _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
+    elif to_status == "ready":
+        _owe_ready(db, order, now)
     elif to_status == "handed" and order.user_id is not None:
         # MEH-3624: only a buyer with an account has an email; a guest sees
         # «כתבו ביקורת» on her order page instead (MEH-3620).
@@ -154,7 +225,41 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
         # still owes the buyer the «בוטלה» message below.
         _owe(db, order, "buyer_cancelled", ("email",), now)
     elif to_status in ("cancelled", "declined", "expired"):
-        _owe(db, order, "closed", ("whatsapp",), now)
+        _owe_closed(db, order, now)
+
+
+def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
+    """A new order: the business hears now and is reminded later."""
+    _owe(db, order, "new_order", ("whatsapp", "email"), now)
+    if order.user_id is not None:
+        # MEH-4066: the buyer hears her order went out; a guest has no
+        # address on file. Dropped in _still_relevant once answered.
+        _owe(db, order, "received", ("email",), now)
+    _owe(
+        db,
+        order,
+        "business_reminder",
+        ("whatsapp", "email"),
+        active_deadline(now, REMIND_BUSINESS_AFTER_HOURS),
+    )
+
+
+def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
+    """MEH-4113: every buyer by WhatsApp (template product_order_ready_v1,
+    approved 01/12); a buyer with an account also by email, with the items and
+    what to pay."""
+    _owe(db, order, "ready", ("whatsapp",), now)
+    if order.user_id is not None:
+        _owe(db, order, "ready_email", ("email",), now)
+
+
+def _owe_closed(db: Session, order: ProductOrder, now: datetime) -> None:
+    """Declined, cancelled by the business, or expired: the buyer hears."""
+    _owe(db, order, "closed", ("whatsapp",), now)
+    if order.user_id is not None:
+        # MEH-4066: a kind of its own, not an email channel on «closed»
+        # (see the revision's docstring: the deploy overlap).
+        _owe(db, order, "closed_email", ("email",), now)
 
 
 # --- composing ---------------------------------------------------------------
@@ -239,6 +344,17 @@ def _mail(to: str, subject: str, body: str, test: bool, kind: str) -> Callable[[
     return send
 
 
+def sold_out_line(db: Session, order: ProductOrder) -> str:
+    """Daily stock (27/11): the new-order email's last line when the order's
+    day has no units left of a limited product or variant. Email only, by the
+    channel table (.claude/rules/notifications.md): a heads-up, not urgent."""
+    names = product_daily_stock.filled_by(db, order)
+    if not names:
+        return ""
+    listed = ", ".join(f"«{name}»" for name in names)
+    return f"\n\nליום {_day(order.slot_start)} כבר אזל: {listed}. לקוחות לא יוכלו להזמין אותם לאותו יום."
+
+
 def _business_text(
     kind: str, order: ProductOrder, now: datetime
 ) -> tuple[wt.WhatsAppTemplate, str, str]:
@@ -317,6 +433,15 @@ def _buyer_template(
         )
     if kind == "closed":
         return wt.ProductOrderClosedV1(business_name=name, link=link)
+    if kind == "ready":
+        return wt.ProductOrderReadyV1(
+            business_name=name,
+            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            day=_day(order.slot_start),
+            starts=_hhmm(order.slot_start),
+            ends=_hhmm(order.slot_end),
+            link=link,
+        )
     # MEH-3624: an unknown kind must not fall through to «closed». A dispatcher
     # that did so would tell a buyer her order was closed (see ROLLBACK.md §2b).
     raise ValueError(f"no buyer WhatsApp for kind {kind!r}")
@@ -375,6 +500,176 @@ def _review_request(
     return _Message(_mail(str(buyer.email), subject, body, test, "review_request"))
 
 
+def _buyer_address(buyer: User | None) -> str | None:
+    """An address the buyer proved is hers, or none."""
+    if buyer is None or not buyer.email or not buyer.email_verified:
+        return None  # an unverified address may be someone else's
+    return str(buyer.email)
+
+
+# REUSES: backend/app/services/email_layout.py:43 — the pattern the email frame
+# turns into a button.
+_LINK = re.compile(r"https?://[^\s<>\"']+")
+
+
+def _no_links(text: str) -> str:
+    """Text a business wrote (a note, an item name), on one line and with any
+    link removed. DO NOT drop this — the email frame turns a link into a
+    branded button, so a note «https://…» would become a Mehamakor button to
+    another site (MEH-4066 review)."""
+    return " ".join(_LINK.sub("", text).split())
+
+
+def items_block(order: ProductOrder) -> str:
+    """MEH-4066: «מה הזמנתם:» and one line per item, as the order page shows
+    them («2 × חלה · קופסה של 12»); empty when the order has no lines."""
+    lines = []
+    for item in order.items:
+        line = ITEM_LINE.format(qty=int(item.qty), name=_no_links(str(item.name)))
+        if item.variant_name:
+            line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
+        lines.append(line)
+    return "\n".join([ITEMS_HEADING, *lines]) + "\n" if lines else ""
+
+
+def _received_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4066: «ההזמנה נשלחה», with what she ordered."""
+    address, link = _buyer_address(buyer), buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    body = RECEIVED_BODY.format(
+        business_name=name,
+        fulfilment=_FULFILMENT[str(order.fulfilment)],
+        day=_day(order.slot_start),
+        starts=_hhmm(order.slot_start),
+        ends=_hhmm(order.slot_end),
+        total=shekels_text(_to_pay(order)),
+        items=items_block(order),
+        link=link,
+    )
+    subject = RECEIVED_SUBJECT.format(business_name=name)
+    return _Message(_mail(address, subject, body, test, "order_received"))
+
+
+def _ready_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4113: «ההזמנה מוכנה», worded for pickup or delivery."""
+    address, link = _buyer_address(buyer), buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    body = READY_BODY[str(order.fulfilment)].format(
+        business_name=name,
+        day=_day(order.slot_start),
+        starts=_hhmm(order.slot_start),
+        ends=_hhmm(order.slot_end),
+        to_pay=""
+        if order.paid_at is not None
+        else READY_TO_PAY.format(total=shekels_text(_to_pay(order))),
+        items=items_block(order),
+        link=link,
+    )
+    subject = READY_SUBJECT.format(business_name=name)
+    return _Message(_mail(address, subject, body, test, "order_ready"))
+
+
+def _closed_variant(db: Session, order: ProductOrder) -> str:
+    """Which «closed» wording is true: the business declined or cancelled, the
+    business did not answer in time, or neither (see CLOSED_EMAIL["neutral"])."""
+    status = str(order.status)
+    event = (
+        db.query(ProductOrderEvent)
+        .filter(
+            ProductOrderEvent.order_id == order.id,
+            ProductOrderEvent.to_status == status,
+        )
+        .order_by(ProductOrderEvent.created_at.desc())
+        .first()
+    )
+    if event is None:
+        return "neutral"
+    if status == "expired" and event.from_status == "change_proposed":
+        return "neutral"  # the buyer was the one asked to answer
+    if status == "cancelled" and event.actor not in ("business", "admin"):
+        return "neutral"  # e.g. the business was taken off the site
+    return status
+
+
+def _closed_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4066: declined, cancelled by the business, or expired, by email —
+    with the reason the business wrote, when it wrote one."""
+    address, link = _buyer_address(buyer), buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    subject, opening = CLOSED_EMAIL[_closed_variant(db, order)]
+    lines = [opening.format(business_name=name, day=_day(order.slot_start))]
+    # Imported here: product_order_views → product_order_actions →
+    # product_order_state → this module would be a cycle at import time.
+    from app.services.product_order_views import business_note
+
+    note = business_note(db, order)
+    note = _no_links(note) if note else None
+    if note:
+        lines.append(CLOSED_NOTE_LINE.format(note=note))
+    lines.append(CLOSED_LINK_LINE.format(link=link))
+    return _Message(
+        _mail(
+            address,
+            subject.format(business_name=name),
+            "\n".join(lines),
+            test,
+            "order_closed",
+        )
+    )
+
+
+def _confirmed_email(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> _Message | str:
+    """MEH-4008: «ההזמנה אושרה» by email, naming the seller and her number;
+    MEH-4066: and what she ordered."""
+    address, link = _buyer_address(buyer), buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    name = wa_param(str(producer.name))
+    number = seller_id_number(db, producer.id)
+    seller = (
+        SELLER_LINE.format(name=name, number=number)
+        if number
+        else SELLER_LINE_NO_NUMBER.format(name=name)
+    )
+    body = CONFIRMED_BODY.format(
+        business_name=name,
+        fulfilment=_FULFILMENT[str(order.fulfilment)],
+        day=_day(order.slot_start),
+        starts=_hhmm(order.slot_start),
+        ends=_hhmm(order.slot_end),
+        total=shekels_text(_to_pay(order)),
+        items=items_block(order),
+        link=link,
+        seller=seller,
+    )
+    subject = CONFIRMED_SUBJECT.format(business_name=name)
+    return _Message(_mail(address, subject, body, test, "order_confirmed"))
+
+
+def _owner_mobile(owner: User | None) -> str | None:
+    """MEH-3965: a shop whose public number is a landline still gets its
+    WhatsApp, on the owner's own mobile — only one she verified with a code
+    and still consents to (whatsapp_ready: «הסר» clears it). The opt-out list
+    is checked again at send time (whatsapp._recipient_opted_out)."""
+    if owner is None or not owner.whatsapp_ready:
+        return None
+    return canonical_il_msisdn(str(owner.phone or ""))
+
+
 def _compose(
     db: Session,
     row: ProductOrderNotification,
@@ -383,7 +678,13 @@ def _compose(
     now: datetime,
 ) -> _Message | str:
     """The message to send, or the skip code that says why there is none."""
-    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    # MEH-3965: the earliest linked account, so the recipient is not arbitrary.
+    owner = (
+        db.query(User)
+        .filter(User.producer_id == producer.id)
+        .order_by(User.created_at, User.id)
+        .first()
+    )
     buyer = (
         db.query(User).filter(User.id == order.user_id).first()
         if order.user_id
@@ -394,12 +695,23 @@ def _compose(
         or (owner is not None and owner.is_test)
         or (buyer is not None and buyer.is_test)
     )
-    if row.kind == "review_request":
-        return _review_request(db, order, producer, buyer, test)
+    buyer_email = row.kind in _BUYER_EMAIL_KINDS or (
+        row.kind == "confirmed" and row.channel == "email"
+    )
+    if buyer_email:
+        writer = {
+            "review_request": _review_request,
+            "received": _received_email,
+            "closed_email": _closed_email,
+            "ready_email": _ready_email,
+        }.get(str(row.kind), _confirmed_email)
+        return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
         template, subject, body = _business_text(str(row.kind), order, now)
         if row.channel == "email":
             address = owner.email if owner is not None else None
+            if row.kind == "new_order":
+                body += sold_out_line(db, order)  # daily stock (27/11)
             return (
                 _Message(_mail(str(address), subject, body, test, f"order_{row.kind}"))
                 if address
@@ -409,7 +721,7 @@ def _compose(
             return "auto_confirmed"
         # The business's phone is stored as typed (0501234567); WhatsApp
         # needs the international form, and a landline has none.
-        msisdn = canonical_il_msisdn(str(producer.phone or ""))
+        msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
         return _Message(_wa(f"+{msisdn}", template, test)) if msisdn else "no_address"
     link = buyer_link(order)
     if not order.customer_phone or link is None:
@@ -419,6 +731,19 @@ def _compose(
 
 
 # --- dispatching ---------------------------------------------------------------
+
+
+# MEH-4066: a buyer email that is news only while the order is in one of these.
+# «received» answered (or auto-confirmed) before it went out: the «אושרה» or
+# the «closed» message is the news now.
+_RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
+    "received": ("pending",),
+    # MEH-4113: handed over (or closed) before it went out — not news.
+    "ready": ("ready",),
+    "ready_email": ("ready",),
+}
+# MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
+_SLOT_BOUND = ("ready", "ready_email")
 
 
 def _still_relevant(
@@ -432,6 +757,12 @@ def _still_relevant(
         # news to the business. Auto-confirmed stays relevant: the email still
         # tells her about it, the WhatsApp is skipped in _compose.
         return str(order.status) not in ("cancelled", "declined", "expired")
+    if row.kind == "confirmed" and row.channel == "email":
+        # MEH-4008: an order closed before the email went out is not news.
+        return str(order.status) in ("confirmed", "ready", "handed")
+    if row.kind in _RELEVANT_WHILE:
+        in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
+        return in_state and (row.kind not in _SLOT_BOUND or bool(order.slot_end > now))
     if row.kind == "day_before":
         return str(order.status) in ("confirmed", "ready") and bool(
             order.slot_start > now

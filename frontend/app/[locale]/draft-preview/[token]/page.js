@@ -2,6 +2,11 @@
 import { getTranslations } from "next-intl/server";
 import DraftPreviewClient from "./DraftPreviewClient";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Route:    /draft-preview/<token>
  * Purpose:  The read-only link an admin sends a business BEFORE its page is
@@ -17,7 +22,6 @@ import DraftPreviewClient from "./DraftPreviewClient";
 
 // Per request, never cached: the HTML carries the token as a prop (same
 // reason as claim/[token]/page.js).
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;

@@ -230,9 +230,10 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
   // MEH-2840: the host dashboard's own «מבוטלת» — approving does not
   // reactivate a host-cancelled experience, so the admin sees it first.
   const tHost = useTranslations("dashboard.producer.manage_experiences");
+  const tWhen = useTranslations("experiences.new"); // MEH-4020
   const modBadge =
     ex.moderation_status === "FLAGGED"
-      ? "bg-yellow-100 text-yellow-800"
+      ? "bg-warning-100 text-warning-800"
       : ex.moderation_status === "APPROVED"
       ? "bg-green-50 text-primary"
       : "bg-gray-100 text-gray-600";
@@ -254,7 +255,10 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           )}
         </td>
         <td className="p-3 text-fg-muted" data-label={t("experiences.columns.host")}>{ex.host?.name || "—"}</td>
-        <td className="p-3 text-fg-muted" data-label={t("experiences.columns.date")}>{shortDate(ex.event_date, locale)}</td>
+        <td className="p-3 text-fg-muted" data-label={t("experiences.columns.date")}>
+          {/* MEH-4020: the date of a by-arrangement workshop is a placeholder. */}
+          {ex.by_arrangement ? tWhen("when_by_arrangement") : shortDate(ex.event_date, locale)}
+        </td>
         <td className="p-3 text-fg-muted" data-label={t("experiences.columns.city")}>{ex.city || "—"}</td>
         <td className="p-3" data-label={t("experiences.columns.claude")}>
           <span className={`text-xs px-2 py-1 rounded-full ${modBadge}`}>

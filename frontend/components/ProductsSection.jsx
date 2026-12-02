@@ -23,22 +23,16 @@ import { useEffect, useRef, useState } from "react";
 import useDialogFocus from "@/hooks/useDialogFocus";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { CaretDown, CaretUp, Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
-// MEH-1472: diet chips render the canonical MEH-1418 attribute icon (Phosphor,
-// currentColor, aria-hidden) instead of a baked-in emoji — same source the
-// FilterSheet diet group uses. `vegetarian` has no icon in the map → text-only,
-// exactly as it renders in FilterSheet.
-import { chipIcon } from "@/lib/chip-icons";
-import { ALLERGEN_CODES, toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
+import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { prepareUpload } from "@/lib/prepare-upload";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
-import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
-import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
+import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
+import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -49,38 +43,6 @@ import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
 
-// MEH-2047: the diet tags that carry a definition, in the order the chip row
-// above them renders. Each key resolves BOTH strings — the term from the chip's
-// own `diet_<key>` label (one owner, so the disclosure can never name a tag
-// differently from the chip beside it) and the body from `diet_def_<key>`.
-//
-// The definitions are INGREDIENT-level only, deliberately. Facility scope
-// (shared vs dedicated line) and "100%" declarations belong to MEH-1508, which
-// is In Progress on exactly that surface — stating either here would pre-empt
-// its decision with copy nobody ratified.
-//
-// This list is now exactly the chip row. "דל פחמימות" was withdrawn from the
-// form in the second half of MEH-2047 — a claim with no defined standard in
-// EU/UK 1924/2006 or ת"י 1145, so no honest definition could be written for it
-// and a small business could not substantiate one without a lab analysis. The
-// `products.is_low_carb` column and every value already stored in it are
-// untouched; only the surfaces are gone. Same shape as the MEH-1259 organic
-// removal, whose comments in lib/badges.js and lib/map-chips.js are the
-// precedent this followed.
-//
-// Note the form no longer SENDS is_low_carb at all: `update_my_product` (the
-// PUT /products/{product_id} handler in backend/app/routers/producer_me.py)
-// applies model_dump(exclude_unset=True), so an omitted field is not written
-// and an existing marking survives an edit untouched. Sending `false` instead
-// would have silently cleared it.
-//
-// Cited by SYMBOL, not by line number, and that is the correction rather than
-// an incidental style choice: this comment first read `producer_me.py:1445`,
-// which was accurate when written and was 56 lines stale within the hour as
-// staging moved. It had drifted onto the POST decorator — a real line, wrong
-// handler — which reads as a working citation and is worse than a dangling
-// one. `grep update_my_product` cannot rot that way.
-const DIET_DEFINITION_KEYS = ["gluten_free", "vegan", "vegetarian", "lactose_free", "no_added_sugar"];
 
 // MEH-1809: unified submit-validation — every required/range check runs
 // together (not one-at-a-time via a setError chain) and lands on its field.
@@ -708,6 +670,19 @@ export default function ProductsSection({
                   {t("edit_legacy_price_note", { range: product.price_range })}
                 </p>
               )}
+              {/* MEH-4007: the photo first — it is what the owner has in hand. */}
+              <div>
+                {/* MEH-1096: group heading — file input below is labelled by its
+                    own wrapping <label>, so this stays a <span>. */}
+                <span className="text-xs text-fg-muted mb-1 block">{tForm("image_label")}</span>
+                <UploadZone
+                  imageUrl={editForm.image_url}
+                  uploading={editUploading}
+                  onUpload={handleEditImageUpload}
+                  onRemove={() => setEditForm((f) => ({ ...f, image_url: "" }))}
+                  tForm={tForm}
+                />
+              </div>
               {/* MEH-1273 group (a) — details: name + description (tight spacing within, wider between groups). */}
               <div className="space-y-3">
                 <div>
@@ -752,7 +727,7 @@ export default function ProductsSection({
                   label={tForm("price_max_label")}
                   optionalSuffix={tForm("price_max_optional_suffix")}
                   value={editForm.price_max || ""}
-                  placeholder={tForm("price_max_placeholder")}
+                  placeholder={editForm.price_min ? tForm("price_max_placeholder") : ""} // MEH-4007: «למשל 60» read as a price
                   onChange={(e) => {
                     setEditForm((f) => ({ ...f, price_max: e.target.value }));
                     clearFieldError(setEditFormErrors, "price_max");
@@ -760,72 +735,12 @@ export default function ProductsSection({
                   error={editFormErrors.price_max}
                 />
               </div>
-              <ProductPriceUnitField
-                id={`edit-product-${product.id}-price-unit`}
-                value={editForm.price_unit}
-                onChange={(u) => setEditForm((f) => ({ ...f, price_unit: u }))}
-              />
-              {/* MEH-3617: sizes or flavours, saved on their own button. */}
-              <ProductVariantsField productId={product.id} variants={product.variants}
-                onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
-
-              {/* MEH-1273 group (c) — diet flags (toggle chips) + image. */}
-              <div className="space-y-3">
-                <div>
-                  <p id={`edit-diet-heading-${product.id}`} className="text-xs text-fg-muted mb-2">{tForm("diet_heading")}</p>
-                  <div role="group" aria-labelledby={`edit-diet-heading-${product.id}`} className="flex flex-wrap gap-2">
-                    <DietChip iconKey="gluten_free" label={tForm("diet_gluten_free")} pressed={!!editForm.is_gluten_free} onToggle={() => setEditForm((f) => ({ ...f, is_gluten_free: !f.is_gluten_free }))} />
-                    <DietChip iconKey="vegan" label={tForm("diet_vegan")} pressed={!!editForm.is_vegan} onToggle={() => setEditForm((f) => ({ ...f, is_vegan: !f.is_vegan }))} />
-                    <DietChip iconKey="vegetarian" label={tForm("diet_vegetarian")} pressed={!!editForm.is_vegetarian} onToggle={() => setEditForm((f) => ({ ...f, is_vegetarian: !f.is_vegetarian }))} />
-                    <DietChip iconKey="lactose_free" label={tForm("diet_lactose_free")} pressed={!!editForm.is_lactose_free} onToggle={() => setEditForm((f) => ({ ...f, is_lactose_free: !f.is_lactose_free }))} />
-                    {/* MEH-1934: appended last so the existing diet order is unchanged. No new chip-icons entry — same as vegetarian, which renders iconless. */}
-                    <DietChip iconKey="no_added_sugar" label={tForm("diet_no_added_sugar")} pressed={!!editForm.is_no_added_sugar} onToggle={() => setEditForm((f) => ({ ...f, is_no_added_sugar: !f.is_no_added_sugar }))} />
-                  </div>
-                  {/* MEH-1439: tell the owner what marking a diet flag does — it
-                      surfaces the business in the matching public filter. */}
-                  <p className="text-xs text-fg-muted mt-2">{tForm("diet_helper")}</p>
-                  {/* MEH-2047: …and what each tag MEANS. Per-product id — see
-                      the DietDefinitions doc comment. */}
-                  <DietDefinitions id={`edit-diet-definitions-${product.id}`} tForm={tForm} />
-                </div>
-                <IngredientsAllergensFields
-                  idPrefix={`edit-product-${product.id}`}
-                  ingredients={editForm.ingredients || ""}
-                  allergens={editForm.allergens || []}
-                  mayContain={editForm.may_contain || []}
-                  noAllergens={!!editForm.no_allergens}
-                  onIngredients={(v) => setEditForm((f) => ({ ...f, ingredients: v }))}
-                  onToggle={(kind, code) => setEditForm((f) => ({ ...f, ...toggleDeclared(f, kind, code) }))}
-                  onNone={() => setEditForm((f) => ({ ...f, ...toggleNoAllergens(f) }))}
-                  tForm={tForm}
-                />
-                <AllergenDetailFields
-                  idPrefix={`edit-product-${product.id}`}
-                  form={editForm}
-                  onChange={(column, v) => setEditForm((f) => ({ ...f, [column]: v }))}
-                  tForm={tForm}
-                />
-                <StorageField
-                  idPrefix={`edit-product-${product.id}`}
-                  value={editForm.storage_info || ""}
-                  onChange={(v) => setEditForm((f) => ({ ...f, storage_info: v }))}
-                  tForm={tForm}
-                />
-                <ProductWeekdaysField idPrefix={`edit-product-${product.id}`} value={editForm.available_weekdays}
-                  onChange={(m) => setEditForm((f) => ({ ...f, available_weekdays: m }))} />
-                <div>
-                  {/* MEH-1096: group heading — file input below is labelled by its
-                      own wrapping <label>, so this stays a <span>. */}
-                  <span className="text-xs text-fg-muted mb-1 block">{tForm("image_label")}</span>
-                  <UploadZone
-                    imageUrl={editForm.image_url}
-                    uploading={editUploading}
-                    onUpload={handleEditImageUpload}
-                    onRemove={() => setEditForm((f) => ({ ...f, image_url: "" }))}
-                    tForm={tForm}
-                  />
-                </div>
-              </div>
+              {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
+              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setEditForm} tForm={tForm} variants={product.variants}>
+                {/* MEH-3617: sizes or flavours, saved on their own button. */}
+                <ProductVariantsField productId={product.id} variants={product.variants}
+                  onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
+              </ProductMoreFields>
               <div className="flex gap-2">
                 <Button
                   type="submit"
@@ -962,6 +877,19 @@ export default function ProductsSection({
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </button>
           </div>
+          {/* MEH-4007: the photo first — it is what the owner has in hand. */}
+          <div>
+            {/* MEH-1096: group heading — file input below is labelled by its
+                own wrapping <label>, so this stays a <span>. */}
+            <span className="text-xs text-fg-muted mb-1 block">{tForm("image_label")}</span>
+            <UploadZone
+              imageUrl={form.image_url}
+              uploading={uploading}
+              onUpload={handleImageUpload}
+              onRemove={() => setForm((f) => ({ ...f, image_url: "" }))}
+              tForm={tForm}
+            />
+          </div>
           {/* MEH-1273 group (a) — details: name + description. */}
           <div className="space-y-3">
             <div>
@@ -1009,7 +937,7 @@ export default function ProductsSection({
                 label={tForm("price_max_label")}
                 optionalSuffix={tForm("price_max_optional_suffix")}
                 value={form.price_max}
-                placeholder={tForm("price_max_placeholder")}
+                placeholder={form.price_min ? tForm("price_max_placeholder") : ""} // MEH-4007: «למשל 60» read as a price
                 onChange={(e) => {
                   setForm((f) => ({ ...f, price_max: e.target.value }));
                   clearFieldError(setFormErrors, "price_max");
@@ -1019,71 +947,12 @@ export default function ProductsSection({
             </div>
             {/* MEH-1239: clarify the price pair — single price vs range (Wolt/Shopify). */}
             <p className="text-xs text-fg-muted">{tForm("price_hint")}</p>
-            <ProductPriceUnitField
-              id="new-product-price-unit"
-              value={form.price_unit}
-              onChange={(u) => setForm((f) => ({ ...f, price_unit: u }))}
-            />
             {/* MEH-2924: what an empty price does on the page. */}
             <p className="text-xs text-fg-muted">{tForm("price_optional_hint")}</p>
           </div>
 
-          {/* MEH-1273 group (c) — diet flags (toggle chips) + image. */}
-          <div className="space-y-3">
-            <div>
-              <p id="add-diet-heading" className="text-xs text-fg-muted mb-2">{tForm("diet_heading")}</p>
-              <div role="group" aria-labelledby="add-diet-heading" className="flex flex-wrap gap-2">
-                <DietChip iconKey="gluten_free" label={tForm("diet_gluten_free")} pressed={form.is_gluten_free} onToggle={() => setForm((f) => ({ ...f, is_gluten_free: !f.is_gluten_free }))} />
-                <DietChip iconKey="vegan" label={tForm("diet_vegan")} pressed={form.is_vegan} onToggle={() => setForm((f) => ({ ...f, is_vegan: !f.is_vegan }))} />
-                <DietChip iconKey="vegetarian" label={tForm("diet_vegetarian")} pressed={form.is_vegetarian} onToggle={() => setForm((f) => ({ ...f, is_vegetarian: !f.is_vegetarian }))} />
-                <DietChip iconKey="lactose_free" label={tForm("diet_lactose_free")} pressed={form.is_lactose_free} onToggle={() => setForm((f) => ({ ...f, is_lactose_free: !f.is_lactose_free }))} />
-                {/* MEH-1934 */}
-                <DietChip iconKey="no_added_sugar" label={tForm("diet_no_added_sugar")} pressed={form.is_no_added_sugar} onToggle={() => setForm((f) => ({ ...f, is_no_added_sugar: !f.is_no_added_sugar }))} />
-              </div>
-              {/* MEH-1439: tell the owner what marking a diet flag does — it
-                  surfaces the business in the matching public filter. */}
-              <p className="text-xs text-fg-muted mt-2">{tForm("diet_helper")}</p>
-              {/* MEH-2047: …and what each tag MEANS. */}
-              <DietDefinitions id="add-diet-definitions" tForm={tForm} />
-            </div>
-            <IngredientsAllergensFields
-              idPrefix="new-product"
-              ingredients={form.ingredients}
-              allergens={form.allergens}
-              mayContain={form.may_contain}
-              noAllergens={form.no_allergens}
-              onIngredients={(v) => setForm((f) => ({ ...f, ingredients: v }))}
-              onToggle={(kind, code) => setForm((f) => ({ ...f, ...toggleDeclared(f, kind, code) }))}
-              onNone={() => setForm((f) => ({ ...f, ...toggleNoAllergens(f) }))}
-              tForm={tForm}
-            />
-            <AllergenDetailFields
-              idPrefix="new-product"
-              form={form}
-              onChange={(column, v) => setForm((f) => ({ ...f, [column]: v }))}
-              tForm={tForm}
-            />
-            <StorageField
-              idPrefix="new-product"
-              value={form.storage_info}
-              onChange={(v) => setForm((f) => ({ ...f, storage_info: v }))}
-              tForm={tForm}
-            />
-            <ProductWeekdaysField idPrefix="new-product" value={form.available_weekdays}
-              onChange={(m) => setForm((f) => ({ ...f, available_weekdays: m }))} />
-            <div>
-              {/* MEH-1096: group heading — file input below is labelled by its
-                  own wrapping <label>, so this stays a <span>. */}
-              <span className="text-xs text-fg-muted mb-1 block">{tForm("image_label")}</span>
-              <UploadZone
-                imageUrl={form.image_url}
-                uploading={uploading}
-                onUpload={handleImageUpload}
-                onRemove={() => setForm((f) => ({ ...f, image_url: "" }))}
-                tForm={tForm}
-              />
-            </div>
-          </div>
+          {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
+          <ProductMoreFields idPrefix="new-product" form={form} setForm={setForm} tForm={tForm} />
           <div className="flex gap-2">
             <Button
               type="submit"
@@ -1128,7 +997,7 @@ export default function ProductsSection({
                 data-autofocus
                 disabled={deletingId != null}
                 onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-gray-50 transition disabled:opacity-50"
+                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("delete_confirm.cancel")}
               </button>
@@ -1172,7 +1041,7 @@ export default function ProductsSection({
                 data-autofocus
                 disabled={saving}
                 onClick={() => setConfirmDuplicate(false)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-gray-50 transition disabled:opacity-50"
+                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("duplicate_name_confirm.cancel")}
               </button>
@@ -1221,217 +1090,6 @@ function PriceField({ id, label, optionalSuffix, value, onChange, placeholder, r
       startAdornment="₪"
       error={error}
     />
-  );
-}
-
-/**
- * MEH-2047: "מה הסימונים אומרים?" — one collapsed disclosure under the chip
- * row, listing what each tag MEANS.
- *
- * Distinct from the MEH-1439 helper line directly above it, which stays: that
- * one states the tag's EFFECT ("marking it lists you in the matching filter"),
- * and an owner who knows the effect can still mis-mark a product because she
- * read "ללא לקטוז" as "ללא חלב". Meaning and effect are two questions.
- *
- * One disclosure rather than a ⓘ per chip (Sapir, 13/08): six icons on a
- * six-chip row is the noise the DoorDash/Deliveroo pattern avoids by putting
- * the definitions one tap away instead of beside every control.
- *
- * `id` is required and must be unique per mount — the edit form renders one of
- * these PER PRODUCT, so a constant would duplicate the id across every open
- * editor and point every trigger's aria-controls at the first panel.
- */
-function DietDefinitions({ id, tForm }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="mt-2">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls={id}
-        className="inline-flex items-center gap-1 rounded-md text-xs text-fg-muted underline underline-offset-2 focus-ring"
-      >
-        {tForm("diet_definitions_cta")}
-        {open ? <CaretUp size={14} aria-hidden="true" /> : <CaretDown size={14} aria-hidden="true" />}
-      </button>
-      {open && (
-        <dl id={id} className="mt-2 space-y-1.5 text-xs text-fg-muted">
-          {DIET_DEFINITION_KEYS.map((key) => (
-            <div key={key}>
-              <dt className="inline font-medium">{tForm(`diet_${key}`)}:</dt>{" "}
-              <dd className="inline">{tForm(`diet_def_${key}`)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </div>
-  );
-}
-
-// MEH-2662: ingredients (free text) + allergens (closed list, chips) — what
-// the owner declares about the food. Shown on the public product sheet
-// «לפי הצהרת בית העסק». Optional; nothing chosen = the sheet says so.
-// MEH-3439: a second chip group, «עלול להכיל» (cross-contact). The two groups
-// are exclusive per code — see toggleDeclared in lib/allergens.js.
-// MEH-3445: «אין במוצר אלרגנים מהרשימה» — one chip under both groups; it
-// clears them, and ticking any code clears it (lib/allergens.js).
-/** @param {{ idPrefix: string, ingredients: string, allergens: string[], mayContain: string[], noAllergens: boolean, onIngredients: (v: string) => void, onToggle: (kind: "allergens" | "may_contain", code: string) => void, onNone: () => void, tForm: (k: string) => string }} props */
-function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayContain, noAllergens, onIngredients, onToggle, onNone, tForm }) {
-  return (
-    <>
-      <div>
-        <label htmlFor={`${idPrefix}-ingredients`} className="text-xs text-fg-muted mb-1 block">
-          {tForm("ingredients_label")}
-        </label>
-        <textarea
-          id={`${idPrefix}-ingredients`}
-          data-testid="product-ingredients-input"
-          rows={2}
-          maxLength={2000}
-          value={ingredients}
-          placeholder={tForm("ingredients_placeholder")}
-          onChange={(e) => onIngredients(e.target.value)}
-          className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-text focus-ring"
-        />
-      </div>
-      <AllergenChipGroup
-        headingId={`${idPrefix}-allergens-heading`}
-        testId="product-allergens-group"
-        heading={tForm("allergens_heading")}
-        helper={tForm("allergens_helper")}
-        selected={allergens}
-        onToggle={(code) => onToggle("allergens", code)}
-        tForm={tForm}
-      />
-      <AllergenChipGroup
-        headingId={`${idPrefix}-may-contain-heading`}
-        testId="product-may-contain-group"
-        heading={tForm("may_contain_heading")}
-        helper={tForm("may_contain_helper")}
-        selected={mayContain}
-        onToggle={(code) => onToggle("may_contain", code)}
-        tForm={tForm}
-      />
-      <div data-testid="product-no-allergens">
-        <DietChip label={tForm("no_allergens_label")} pressed={noAllergens} onToggle={onNone} />
-      </div>
-    </>
-  );
-}
-
-// MEH-3442: «איזה דגן?» / «איזה אגוז?» — shown only while «גלוטן» / «אגוזים»
-// is ticked in either group; an unticked code sends null (the backend drops a
-// detail without its code too).
-const DETAIL_FIELDS = /** @type {const} */ ([
-  { code: "gluten", column: "gluten_detail", key: "gluten_detail" },
-  { code: "tree_nuts", column: "nuts_detail", key: "nuts_detail" },
-]);
-
-/** @param {{ allergens?: string[], may_contain?: string[] }} f @param {string} code */
-const isDeclared = (f, code) => (f.allergens || []).includes(code) || (f.may_contain || []).includes(code);
-
-/** @param {Record<string, any>} f */
-function detailPayload(f) {
-  /** @type {Record<string, string | null>} */
-  const out = {};
-  for (const d of DETAIL_FIELDS) {
-    out[d.column] = isDeclared(f, d.code) ? (f[d.column] || "").trim() || null : null;
-  }
-  return out;
-}
-
-/** @param {{ idPrefix: string, form: Record<string, any>, onChange: (column: string, v: string) => void, tForm: (k: string) => string }} props */
-function AllergenDetailFields({ idPrefix, form, onChange, tForm }) {
-  const shown = DETAIL_FIELDS.filter((d) => isDeclared(form, d.code));
-  if (shown.length === 0) return null;
-  return (
-    <>
-      {shown.map((d) => (
-        <Input
-          key={d.column}
-          id={`${idPrefix}-${d.column}`}
-          data-testid={`product-${d.column.replace("_", "-")}-input`}
-          size="sm"
-          label={tForm(`${d.key}_label`)}
-          maxLength={80}
-          value={form[d.column] || ""}
-          placeholder={tForm(`${d.key}_placeholder`)}
-          onChange={(e) => onChange(d.column, e.target.value)}
-        />
-      ))}
-    </>
-  );
-}
-
-// MEH-3444: «אחסון ותוקף» — optional free text, shown on the product sheet
-// under the allergens. Empty = not shown.
-/** @param {{ idPrefix: string, value: string, onChange: (v: string) => void, tForm: (k: string) => string }} props */
-function StorageField({ idPrefix, value, onChange, tForm }) {
-  return (
-    <div>
-      <label htmlFor={`${idPrefix}-storage`} className="text-xs text-fg-muted mb-1 block">
-        {tForm("storage_label")}
-      </label>
-      <textarea
-        id={`${idPrefix}-storage`}
-        data-testid="product-storage-input"
-        rows={2}
-        maxLength={300}
-        value={value}
-        placeholder={tForm("storage_placeholder")}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-text focus-ring"
-      />
-    </div>
-  );
-}
-
-/** @param {{ headingId: string, testId: string, heading: string, helper: string, selected: string[], onToggle: (code: string) => void, tForm: (k: string) => string }} props */
-function AllergenChipGroup({ headingId, testId, heading, helper, selected, onToggle, tForm }) {
-  return (
-    <div>
-      <p id={headingId} className="text-xs text-fg-muted mb-2">{heading}</p>
-      <div role="group" aria-labelledby={headingId} data-testid={testId} className="flex flex-wrap gap-2">
-        {ALLERGEN_CODES.map((code) => (
-          <DietChip
-            key={code}
-            label={tForm(`allergen_${code}`)}
-            pressed={selected.includes(code)}
-            onToggle={() => onToggle(code)}
-          />
-        ))}
-      </div>
-      <p className="text-xs text-fg-muted mt-2">{helper}</p>
-    </div>
-  );
-}
-
-// Diet flag as a toggleable chip (≥44px tap target, aria-pressed, focus ring).
-// REUSES: components/CategorySelector.jsx:163-200 selected idiom
-// (border-primary bg-green-50 vs border-border hover:border-primary) — ADR-019
-// states via the primary/cream family, no new state token.
-/** @param {{ label: import("react").ReactNode, pressed: boolean, onToggle: () => void, iconKey?: string }} props */
-function DietChip({ label, pressed, onToggle, iconKey }) {
-  // MEH-1472: leading Phosphor glyph from the canonical chip-icon map. null for
-  // keys without an icon (e.g. vegetarian) → the chip stays text-only, matching
-  // FilterSheet. Wrapped aria-hidden so the label remains the accessible name.
-  const icon = iconKey ? chipIcon(iconKey) : null;
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={pressed}
-      className={[
-        "inline-flex items-center gap-1.5 min-h-touch rounded-full border px-4 py-2 text-sm text-start transition focus-ring",
-        pressed
-          ? "border-primary bg-green-50 text-text"
-          : "border-border bg-surface text-text hover:border-primary",
-      ].join(" ")}
-    >
-      {icon && <span aria-hidden="true">{icon}</span>}
-      {label}
-    </button>
   );
 }
 

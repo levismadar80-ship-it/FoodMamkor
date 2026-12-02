@@ -2,6 +2,11 @@
 import ClaimClient from "../../claim/ClaimClient";
 import { claimMetadata } from "../../claim/claim-metadata";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 /**
  * Route:    /c/<code>
  * Purpose:  The SHORT owner-claim link (MEH-3896): mehamakor.co.il/c/<12
@@ -13,7 +18,6 @@ import { claimMetadata } from "../../claim/claim-metadata";
  */
 
 // Per request, never cached: the HTML carries the code as a prop.
-export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }) {
   return claimMetadata(params);
 }

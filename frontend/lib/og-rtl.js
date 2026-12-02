@@ -12,6 +12,7 @@
  *           not this file's job.
  * Related:  app/og/business/[file]/route.js (the only caller).
  * History:  MEH-3329 (creation; spike 16/11 — plain Hebrew renders reversed).
+ *           MEH-4075 (a run of Latin words drew in reverse word order).
  */
 
 const RTL_CHAR = /[֐-׿]/;
@@ -48,6 +49,38 @@ export function visualWords(text) {
     .map(visualWord);
 }
 
+const LTR_CHAR = /[A-Za-z0-9]/;
+
+/**
+ * MEH-4075: the line is row-reverse, so each item lands to the LEFT of the one
+ * before it. Right for Hebrew words, wrong for a run of Latin words:
+ * «Shira's Cakes» drew as «Cakes Shira's». So a run of two or more Latin words
+ * becomes ONE item, an array in reading order, drawn by a left-to-right line
+ * of its own. One item and not reversed words, so a run that wraps breaks in
+ * reading order («ORTALIS Sweet / Boutique», not «Sweet Boutique / ORTALIS»).
+ * A run starts and ends on a word with a Latin letter or digit and no Hebrew;
+ * a word with neither («&», «–») inside it belongs to it, and at its edge stays
+ * with the RTL line. Word-level only, not the Unicode bidi algorithm.
+ * @param {string} text
+ * @returns {(string | string[])[]} each word visual; a Latin run as an array
+ */
+export function lineSegments(text) {
+  const words = visualWords(text);
+  const kind = words.map((w) => (RTL_CHAR.test(w) ? "R" : LTR_CHAR.test(w) ? "L" : "N"));
+  /** @type {(string | string[])[]} */
+  const out = [];
+  let i = 0;
+  while (i < words.length) {
+    let end = i; // last L of the run that starts at i
+    if (kind[i] === "L") {
+      for (let j = i + 1; j < words.length && kind[j] !== "R"; j += 1) if (kind[j] === "L") end = j;
+    }
+    out.push(end > i ? words.slice(i, end + 1) : words[i]);
+    i = end + 1;
+  }
+  return out;
+}
+
 // Half the word gap on each side: in a row-reverse line, a one-sided margin
 // lands on the wrong side of the first word of every wrapped line.
 const WORD_GAP = { margin: "0 0.12em" };
@@ -62,11 +95,20 @@ export function rtlLine(text, style = {}) {
     type: "div",
     props: {
       style: { display: "flex", flexDirection: "row-reverse", flexWrap: "wrap", ...style },
-      children: visualWords(text).map((w, i) => ({
-        type: "span",
-        key: String(i),
-        props: { style: WORD_GAP, children: w },
-      })),
+      children: lineSegments(text).map((seg, i) =>
+        Array.isArray(seg)
+          ? {
+              // MEH-4075: a Latin run, left to right; its wrapped lines keep
+              // to the right edge, as the RTL line around it does.
+              type: "div",
+              key: String(i),
+              props: {
+                style: { display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end" },
+                children: seg.map((word, idx) => ({ type: "span", key: String(idx), props: { style: WORD_GAP, children: word } })),
+              },
+            }
+          : { type: "span", key: String(i), props: { style: WORD_GAP, children: seg } },
+      ),
     },
   };
 }

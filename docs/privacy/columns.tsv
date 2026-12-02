@@ -159,6 +159,7 @@ events.registration_url	business	an event a business publishes
 events.title	business	an event a business publishes
 experiences.address	business	an experience or workshop a host publishes
 experiences.admin_feedback	business	an experience or workshop a host publishes
+experiences.by_arrangement	business	an experience or workshop a host publishes
 experiences.category	business	an experience or workshop a host publishes
 experiences.city	business	an experience or workshop a host publishes
 experiences.created_at	business	an experience or workshop a host publishes
@@ -500,6 +501,7 @@ producers.delivery_cities	business	a business page
 producers.delivery_days_max	business	a business page
 producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
+producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
 producers.delivery_fee	business	a business page
 producers.delivery_min_order	business	a business page
 producers.delivery_nationwide	business	a business page
@@ -543,6 +545,7 @@ producers.lng	business	a business page
 producers.logo_url	business	a business page
 producers.name	business	a business page
 producers.offers_delivery	business	a business page
+producers.by_arrangement	business	a business page
 producers.opening_hours	business	a business page
 producers.order_window	business	a business page
 producers.organic_certified	business	a business page
@@ -612,6 +615,7 @@ product_order_events.to_status	orders	a status change on an order
 product_order_items.contains_alcohol	orders	a line in an order
 product_order_items.id	orders	a line in an order
 product_order_items.name	orders	a line in an order
+product_order_items.note	orders	the buyer's note on one dish (e.g. no cilantro); cleared when she deletes her account
 product_order_items.order_id	orders	a line in an order
 product_order_items.price_is_estimate	orders	a line in an order
 product_order_items.price_unit	orders	a line in an order
@@ -667,6 +671,7 @@ product_orders.status	orders	an order from a business
 product_orders.status_token_hash	orders	an order from a business
 product_orders.updated_at	orders	an order from a business
 product_orders.user_id	orders	an order from a business
+product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists
 product_variants.name	business	a product a business lists
@@ -675,6 +680,8 @@ product_variants.price_agorot	business	a product a business lists
 product_variants.product_id	business	a product a business lists
 products.allergens	business	a product a business lists
 products.available_weekdays	business	a product a business lists
+products.daily_limit	business	a product a business lists
+products.lead_days	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists
 products.gluten_detail	business	a product a business lists
@@ -711,6 +718,7 @@ registrations.email	registrations	a sign-up for an event or workshop
 registrations.event_id	registrations	a sign-up for an event or workshop
 registrations.experience_id	registrations	a sign-up for an event or workshop
 registrations.id	registrations	a sign-up for an event or workshop
+registrations.interest_notified_at	registrations	a sign-up for an event or workshop
 registrations.name	registrations	a sign-up for an event or workshop
 registrations.party_size	registrations	a sign-up for an event or workshop
 registrations.phone	registrations	a sign-up for an event or workshop
@@ -836,3 +844,33 @@ share_links.expires_at	not-personal	a short preview or claim link an admin made 
 share_links.id	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
 share_links.producer_id	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
 share_links.scope	not-personal	a short preview or claim link an admin made for a draft business; only a hash of the code, no personal data; deleted 90 days after it expires (MEH-3896)
+rescue_orders.prepay_timing	orders	a surprise-bag reservation (the payment terms the business showed when it was made, MEH-3897)
+group_buy_commits.prepay_timing	orders	a user joining a group buy (the payment terms the business showed when she joined, MEH-3897)
+product_order_repeats.created_at	orders	when the buyer asked for the order every week
+product_order_repeats.customer_name	orders	the buyer's name, copied to each week's order
+product_order_repeats.customer_phone	orders	the buyer's phone, copied to each week's order
+product_order_repeats.delivery_address	orders	the buyer's delivery address, copied to each week's order
+product_order_repeats.delivery_city	orders	the buyer's delivery city, copied to each week's order
+product_order_repeats.fulfilment	orders	pickup or delivery for each week's order
+product_order_repeats.id	orders	the weekly repeat of a buyer's order
+product_order_repeats.items	orders	what the buyer orders every week
+product_order_repeats.last_slot_start	orders	the latest week the repeat made or skipped
+product_order_repeats.note	orders	the buyer's note, copied to each week's order
+product_order_repeats.producer_id	orders	the business the buyer orders from every week
+product_order_repeats.skipped_in_row	orders	weeks in a row the repeat could not make an order
+product_order_repeats.state	orders	whether the weekly repeat still makes orders
+product_order_repeats.stopped_at	orders	when the weekly repeat was stopped
+product_order_repeats.stopped_by	orders	who stopped the weekly repeat (buyer, business or system)
+product_order_repeats.user_id	orders	the buyer's account, when she was logged in
+product_restock_requests.created_at	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.id	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.product_id	cookies	a signed-in user asked for one email when a sold-out product is back
+product_restock_requests.user_id	cookies	a signed-in user asked for one email when a sold-out product is back
+product_orders.repeat_id	orders	an order from a business
+product_orders.owner_note	orders	the business's private note on an order (e.g. an allergy); never shown to the buyer
+producer_customer_notes.id	orders	the business's private note on one customer
+producer_customer_notes.producer_id	orders	the business that wrote the note
+producer_customer_notes.phone	orders	the customer's phone the note is about, as on her orders
+producer_customer_notes.note	orders	what the business wrote about the customer (e.g. an allergy); never shown to the buyer
+producer_customer_notes.updated_at	orders	when the business last changed the note
+product_orders.paid_at	orders	an order from a business

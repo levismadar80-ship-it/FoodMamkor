@@ -13,7 +13,8 @@ Related:  routers/producer_me.py (update_my_producer) ·
           routers/producer_me_locations.py (_fire_sensitive_edit) ·
           routers/producer_me_review.py (_test_cause).
 History:  MEH-3841 (moved out of routers/producer_me.py, MEH-3537; no
-          behaviour change).
+          behaviour change). MEH-4077 (a contact edit that makes the business
+          match another one sends the admin one identity email).
 """
 
 import logging
@@ -27,16 +28,24 @@ from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
+from app.services.business_identity import (  # MEH-4077
+    CONTACT_FIELDS,
+    alert_after_edit,
+    snapshot_before_edit,
+)
 from app.services.auth_notifications import (
     notify_admin_producer_review_ready,
     notify_admin_producer_sensitive_edit,
 )
 from app.services.delivery_validation import (
     ensure_exclusion_requires_nationwide,
+    ensure_location_mode,
     ensure_nationwide_requires_delivery,
 )
+from app.services.dietary_scope_conflict import conflict_keys  # MEH-3982
 from app.services.farmer_declaration import apply_farmer_declaration_on_update
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.own_page_link import assert_no_new_own_page_link  # MEH-3999
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_me_writes import (
     _apply_organizer_city,
@@ -103,6 +112,9 @@ SENSITIVE_FIELDS = frozenset(
         # same reason whatsapp_group is here — a swapped one sends visitors to
         # a different number, and it skips phone verification by design.
         "secondary_phone",
+        # MEH-3977 (review): store names go live on the page at once — owner
+        # text no one has read, same reason as whatsapp_group.
+        "partner_stores",
     }
 )
 
@@ -142,16 +154,15 @@ def _maybe_fire_sensitive_edit(
     posts the whole card) must not ping. That is the difference between a
     signal and noise, and it is what the no-op test pins down.
     """
-    _fire_sensitive_edit(
-        background_tasks,
-        producer,
-        sorted(
-            field
-            for field in SENSITIVE_FIELDS
-            if before.get(field) != getattr(producer, field, None)
-        ),
-        actor=actor,
+    changed = sorted(
+        field
+        for field in SENSITIVE_FIELDS
+        if before.get(field) != getattr(producer, field, None)
     )
+    # MEH-3982: a «טבעוני / צמחוני: כן» on an animal category is named
+    # explicitly in the same ping, so the admin checks it. The save stands.
+    changed += conflict_keys(producer, changed)
+    _fire_sensitive_edit(background_tasks, producer, changed, actor=actor)
 
 
 def _fire_sensitive_edit(
@@ -394,10 +405,15 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # constraints (models.py) — this only opens the write path.
         "has_physical_location",
         "offers_delivery",
+        # MEH-2447: «איסוף או ביקור בתיאום מראש», edited in DeliveryCard.
+        "by_arrangement",
         "delivery_nationwide",
         # MEH-1255: nationwide exclusion list ("לכל הארץ חוץ מ:") — guarded by
         # _ensure_exclusion_requires_nationwide + the DB CHECK.
         "delivery_excluded_cities",
+        # MEH-3977: «נמכר דרך חנויות אחרות» — names normalised in
+        # schemas/partner_stores.py, effective state in ensure_location_mode.
+        "partner_stores",
         # MEH-2142 (MEH-1938 batch B3): `opening_hours` was REMOVED from this
         # set. Same disposition and the same standing rule as the two blocks
         # below — the column stays, `admin.py` / `producer_import.py` / the
@@ -412,7 +428,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         #                          this column for businesses that have not
         #                          filled one in yet. Readers-first Parallel
         #                          Change — the fallback read carries
-        #                          LEGACY(2026-11-30, MEH-1938) and its removal
+        #                          LEGACY(2026-12-31, MEH-4083) and its removal
         #                          is the contract step.
         # MEH-1543: owner-editable weekly order-acceptance window. Validated in
         # ProducerUpdate (day keys, HH:MM 24h, close>open). Explicit null in the
@@ -481,6 +497,13 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "delivery_min_order",
     }
     payload = data.model_dump(exclude_unset=True)
+    # MEH-4077: who this business matched before the save, so the admin
+    # email after it names only matches the new contact details created.
+    identity_before = snapshot_before_edit(
+        db,
+        producer.id,  # type: ignore[arg-type]
+        bool(CONTACT_FIELDS & payload.keys()),
+    )
     category_ids = payload.pop("category_ids", None)
     delivery_cities = payload.pop("delivery_area_cities", None)
     # MEH-1644: structured rows (city · min_order · delivery_day) from the
@@ -509,6 +532,9 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # MEH-1879: same shape — nationwide delivery requires the delivery flag,
     # or the DB CHECK (MEH-1849) turns a partial update into a 500.
     ensure_nationwide_requires_delivery(producer, payload)
+    ensure_location_mode(producer, payload)  # MEH-3977
+    # MEH-3999: no website / order-form link back to Mehamakor (owner only).
+    assert_no_new_own_page_link(producer, payload)
 
     # MEH-2137 switch: resolve + authorize the featured-product vote.
     _resolve_top_product(db, producer, payload)
@@ -645,7 +671,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # MEH-2073: notification only — runs after the commit above, adds a
     # BackgroundTask, and touches neither the response nor any column.
     _maybe_fire_sensitive_edit(background_tasks, producer, sensitive_before, actor=user)
-    approved_edit.fire_content_edit(  # MEH-3261: one «עדכן תוכן» ping per save
+    approved_edit.fire_content_edit(  # MEH-3261/3995: «עדכן תוכן» only if FLAGGED
         background_tasks,
         producer,
         approved_edit.changed_content(content_before, producer),
@@ -657,6 +683,13 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # locations CRUD pings "city" through the same gate).
     if organizer_city_changed:
         _fire_sensitive_edit(background_tasks, producer, ["city"], actor=user)
+    alert_after_edit(  # MEH-4077: Farmerim, 26/11, was a phone
+        db,
+        background_tasks,
+        producer.id,  # type: ignore[arg-type]
+        identity_before,
+        _test_cause(producer, user),
+    )
     # MEH-2852: the public profile changed — tell IndexNow (production only).
     indexnow.schedule_public_producer(background_tasks, producer)
 

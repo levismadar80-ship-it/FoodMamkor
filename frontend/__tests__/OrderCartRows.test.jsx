@@ -26,6 +26,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
+  ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -157,6 +158,12 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.getAllByTestId("order-sold-out")).toHaveLength(1);
     expect(screen.getAllByTestId("order-alcohol")).toHaveLength(1);
     expect(screen.getAllByTestId("order-estimate")).toHaveLength(1);
+  });
+
+  // MEH-3974: a range on a unit product is not weighed, so its row says «עד».
+  it("an estimate row names weighing only for a weighed product", () => {
+    render(<Page />);
+    expect(screen.getByTestId("order-estimate").textContent).toBe("producer.detail.order_cart.estimate_range");
   });
 
   it("the control is a sibling of the row button, never inside it", () => {

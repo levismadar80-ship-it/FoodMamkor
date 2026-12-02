@@ -66,7 +66,7 @@ left in v1" vs "what's planned for v2".
 | `/account-deleted` | Landing after an account is deleted (MEH-3248) |
 | `/favorites` | Saved businesses and items, with alert preferences (new events, group buys, rescue bags) |
 | `/my-group-buys` | MEH-3609 page; since MEH-3698 a redirect to `/my-orders`, where group buys are listed. Not in the menus |
-| `/my-orders` | MEH-3525 · MEH-3698: one list of the signed-in buyer's product orders, group buys and surprise bags, «פעילות» then «קודמות», a tag per row; each row opens that item's page. In the account menus only for someone with at least one |
+| `/my-orders` | MEH-3525 · MEH-3698: one list of the signed-in buyer's product orders, group buys and surprise bags, «פעילות» then «קודמות»; each row shows the business's photo, what was ordered, business and date, a kind tag and a status pill (MEH-4066); each row opens that item's page. In the account menus only for someone with at least one |
 | `/messages` | Messages between visitors and businesses |
 | `/settings` | Profile, security, notifications, delete account |
 | `/registration/[token]` | Cancel an event registration from the confirmation email (noindex) |
@@ -84,13 +84,15 @@ left in v1" vs "what's planned for v2".
 
 | Route | What it is |
 |---|---|
-| `/join` | Recruitment landing for business owners: what you get, tools, how it works |
+| `/join` | Recruitment landing for business owners: three benefits, how it works, FAQ |
+| `/join/tools` | The full list of business tools, moved off /join (MEH-4024) |
 | `/join/pricing` | Pricing for business owners (ADR-042) |
+| `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
 | `/claim` | Claim an existing business page (after the token step) |
 | `/claim/[token]` | Claim link landing; moves the token to sessionStorage |
-| `/order/[id]` | A buyer's on-site order: status, hand-over time and place, pickup code, what to pay, cancel or accept a proposed change, «הוספה ליומן» once confirmed or ready (MEH-3616). The business name links to its page, with its contact button, and a confirmed pickup gets Waze / Google Maps to the address (MEH-3755). «להזמין שוב» once finished (MEH-3764: the items still on the menu go back in the cart on the business page, the rest are named). The link in every order message, token after `#t=`; noindex, no-referrer; 404 while `PRODUCT_ORDERS_ENABLED` is off (MEH-3216 stage 5a) |
+| `/order/[id]` | A buyer's on-site order: status, the time she asked for while pending (MEH-3960), hand-over time and place, pickup code, what to pay, cancel or accept a proposed change, «הוספה ליומן» once confirmed or ready (MEH-3616). The business name links to its page, with its contact button, and a confirmed pickup gets Waze / Google Maps to the address (MEH-3755). «להזמין שוב» once finished (MEH-3764: the items still on the menu go back in the cart on the business page, the rest are named). The link in every order message, token after `#t=`; noindex, no-referrer; 404 while `PRODUCT_ORDERS_ENABLED` is off (MEH-3216 stage 5a) |
 | `/owner-invite` | Accept an invite to co-manage a business (after the token step) |
 | `/owner-invite/[token]` | Owner-invite link landing |
 | `/staff-invite` | Accept an invite to handle a business's orders (MEH-3526, after the token step) |
@@ -100,7 +102,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/preview` | See the page before approval |
 | `/producer/dashboard/orders/preview` | «איך זה נראה ללקוחות»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending and the WhatsApp code are off (MEH-3746) |
 | `/producer/dashboard/insights` | Views, WhatsApp clicks, searches, cities, followers |
-| `/producer/dashboard/orders` | «הזמנות» on-site orders: four lists and every action, each product's «פתוח להזמנה באתר» / «אזל כרגע» switches, «מה להכין» on the today list, «וואטסאפ ללקוח» on each card, ordering settings with one cap per slot, weekly hand-over hours (both folded once ordering is on with a window); a tab with a waiting-count. Exists only while the server has `PRODUCT_ORDERS_ENABLED` (its settings route 404 → no tab, page 404) (MEH-3316) |
+| `/producer/dashboard/orders` | «הזמנות» on-site orders: four lists and every action, each product's «פתוח להזמנה באתר» / «אזל כרגע» switches and «כמה אפשר להזמין ליום» (per size too; daily stock, 27/11), «מה להכין» above the lists for each pickup day of the coming week (confirmed apart from waiting, against the day's limit), «וואטסאפ ללקוח» on each card, ordering settings with one cap per slot, weekly hand-over hours (both folded once ordering is on with a window); a tab with a waiting-count. Exists only while the server has `PRODUCT_ORDERS_ENABLED` (its settings route 404 → no tab, page 404) (MEH-3316) |
 | `/producer/dashboard/whats-new` | «מה חדש» release notes for business owners |
 | `/producer/dashboard/followers` | Redirect stub to the insights followers section |
 | `/producer/dashboard/reviews` | Read and reply to reviews; ask for reviews |
@@ -135,6 +137,11 @@ left in v1" vs "what's planned for v2".
 | `/about/for-businesses/guides/business-story` | Guide: writing your story |
 | `/about/for-businesses/guides/customer-messages` | Guide: answering customer messages |
 | `/about/for-businesses/guides/product-photography` | Guide: product photos |
+| `/about/for-businesses/guides/asking-for-reviews` | Guide: asking customers for reviews |
+| `/about/for-businesses/guides/product-pricing` | Guide: pricing a product |
+| `/about/for-businesses/guides/getting-found` | Guide: how customers find you (Google profile, link, QR, insights) |
+| `/about/for-businesses/guides/seasonal-calendar` | Guide: holiday calendar for businesses |
+| `/stories/[slug]` | A story about one business, ending on its card (MEH-3994); only published stories are built |
 | `/contact` | Contact form |
 | `/accessibility` | Accessibility statement (IS 5568) |
 | `/privacy` | Privacy policy |
@@ -239,7 +246,7 @@ left in v1" vs "what's planned for v2".
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | Experiences moderation: Claude Haiku pre-check + admin approval gate | `backend/app/services/experience_moderation.py`, `backend/app/routers/admin_experiences.py` |
-| ✅ | v1 | Approved-business edit check (MEH-3261): changed description / tagline / owner story and product name / description / ingredients / storage («אחסון ותוקף», MEH-3444) / cereal and nut detail (MEH-3442) go through the AI check (REJECTED → 422, nothing saved; fail-open saves); one admin ping per content save, marked when FLAGGED | `backend/app/services/approved_edit_moderation.py`, `backend/app/routers/producer_me.py` |
+| ✅ | v1 | Approved-business edit check (MEH-3261): changed description / tagline / owner story and product name / description / ingredients / storage («אחסון ותוקף», MEH-3444) / cereal and nut detail (MEH-3442) go through the AI check (REJECTED → 422, nothing saved; fail-open saves); an admin email only when the AI FLAGGED the text (MEH-3995) | `backend/app/services/approved_edit_moderation.py`, `backend/app/routers/producer_me.py` |
 | ✅ | v1 | `/admin/experiences` queue with tabs, approve / request-changes / reject + feedback modal | `frontend/app/admin/experiences/page.js` |
 | ✅ | v1 | Address autocomplete via Nominatim (street + house number) | `frontend/components/AddressSearch.jsx` |
 

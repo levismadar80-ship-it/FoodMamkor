@@ -8,7 +8,7 @@ empty/whitespace value normalises to None so a cleared field never 422s.
 
 Two layers:
   * Pure-Pydantic tests — prove each write schema (ProducerRegister,
-    ProducerCreate, ProducerAdminCreate, ProducerUpdate) enforces one shared
+    ProducerAdminCreate, ProducerUpdate) enforces one shared
     definition. No HTTP/DB/auth needed (mirrors test_meh1222_image_url_validation).
   * HTTP tests on PUT /producers/me — prove the Hebrew detail reaches the client
     (the negative API probe) and that existing valid payloads still round-trip.
@@ -24,7 +24,6 @@ from pydantic import ValidationError
 
 from app.schemas.schemas import (
     ProducerAdminCreate,
-    ProducerCreate,
     ProducerRegister,
     ProducerUpdate,
 )
@@ -76,10 +75,11 @@ def test_phone_invalid_rejected_producer_update(bad):
 
 
 @pytest.mark.parametrize("bad", INVALID_PHONES)
-def test_phone_invalid_rejected_producer_create(bad):
-    # name + category_ids satisfied so the phone validator is the only failure.
+def test_phone_invalid_rejected_producer_admin_create(bad):
+    # A valid name, so the phone validator is the only failure. (Was the
+    # public ProducerCreate until MEH-4139 deleted it with POST /producers.)
     with pytest.raises(ValidationError):
-        ProducerCreate(name="חווה", category_ids=[1], phone=bad)
+        ProducerAdminCreate(name="חווה", phone=bad)
 
 
 @pytest.mark.parametrize("good", VALID_PHONES)

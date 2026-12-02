@@ -9,7 +9,9 @@ Touches:  Reads product_orders and its lines; reads the business name and,
 Does NOT: decide who may read — the routes resolve the order first.
 Related:  app/schemas/product_order_buy.py (BuyerOrderOut, BusinessOrderOut)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3216 stage 5a
-          (pickup_address for the buyer's status page)
+          (pickup_address for the buyer's status page); MEH-4008
+          (seller_id_number, the seller's details after the order); MEH-4038
+          (owner_note, business_view only)
 """
 
 from datetime import UTC, datetime, timedelta
@@ -19,14 +21,23 @@ from sqlalchemy.orm import Session
 
 from app.models.catalog import ProducerLocation
 from app.models.models import Producer
-from app.models.product_orders import PRODUCT_ORDER_CODE_STATUSES, ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_CODE_STATUSES,
+    ProductOrder,
+    ProductOrderEvent,
+)
+from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
 from app.services.product_order_actions import buyer_can_cancel, cutoff_hours
+from app.services.product_order_menu import seller_id_number
+from app.services.product_order_paid import is_owed  # MEH-3962
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
+from app.services.address_line import address_line  # MEH-3959
 
 # A token never expires on its own, so the page behind it stops answering a
-# while after the order closed: it holds a name and a city.
+# while after the order closed: it holds a name and a city. Except by id for
+# the order's own account (MEH-4122, product_order_buyer_scope.visible_after_close).
 BUYER_VIEW_AFTER_CLOSE = timedelta(days=30)
 
 _VISIBLE_PHONE_DIGITS = 2
@@ -73,6 +84,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
                 "variant_id": line.variant_id,
                 "name": line.name,
                 "variant_name": line.variant_name,  # MEH-3617
+                "note": line.note,  # MEH-4073
                 "qty": line.qty,
                 "unit_price_agorot": line.unit_price_agorot,
                 "price_unit": line.price_unit,
@@ -90,6 +102,8 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "proposal": proposal,
         "created_at": _aware(order.created_at),  # type: ignore[arg-type]
         "expires_at": _aware(order.expires_at),  # type: ignore[arg-type]
+        # MEH-3933: "active" / "stopped" for an order of a weekly repeat.
+        "repeat": order.repeat.state if order.repeat is not None else None,
     }
 
 
@@ -118,7 +132,7 @@ def pickup_address(db: Session, order: ProductOrder) -> str | None:
     city: str | None = loc.city  # type: ignore[assignment]
     if loc.location_precision != "exact" or not address:
         return city or None
-    return ", ".join(part for part in (address, city) if part)
+    return address_line(address, city)
 
 
 def review_url(producer: Producer | None, order: ProductOrder) -> str | None:
@@ -131,6 +145,33 @@ def review_url(producer: Producer | None, order: ProductOrder) -> str | None:
     return review_invite_url(producer)
 
 
+# MEH-3976: the closes whose note the business writes for the buyer.
+_NOTE_TO_BUYER_STATUSES = ("declined", "cancelled")
+
+
+def business_note(db: Session, order: ProductOrder) -> str | None:
+    """The note the business wrote with its decline or cancel. The decline
+    dialog asks for «הסיבה, כפי שהלקוח יראה אותה»; a system or buyer close
+    shows none."""
+    if order.status not in _NOTE_TO_BUYER_STATUSES:
+        return None
+    event = (
+        db.query(ProductOrderEvent)
+        .filter(
+            ProductOrderEvent.order_id == order.id,
+            ProductOrderEvent.to_status == order.status,
+        )
+        .order_by(ProductOrderEvent.created_at.desc())
+        .first()
+    )
+    # The business's words, or an admin's acting for it through the same
+    # dialog. A system note is internal wording, not a message to the buyer.
+    if event is None or event.actor not in ("business", "admin"):
+        return None
+    note = str(event.note or "").strip()
+    return note or None
+
+
 def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == order.producer_id).first()
     name = producer.name if producer is not None else None
@@ -138,11 +179,18 @@ def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
     return {
         **_common(order),
         "producer_name": name or "",
+        # MEH-4066: the row photo in «ההזמנות שלי» (same pick as the cards).
+        "producer_image_url": first_image(producer.images)
+        if producer is not None
+        else None,
         "review_url": review_url(producer, order),
         "pickup_address": pickup_address(db, order),
         "phone_masked": mask_phone(str(order.customer_phone)),
         "pickup_code": order.pickup_code if usable else None,
         "can_cancel": buyer_can_cancel(order, cutoff_hours(db, order), utc_now()),
+        "business_note": business_note(db, order),
+        # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
+        "seller_id_number": seller_id_number(db, order.producer_id),
     }
 
 
@@ -153,4 +201,10 @@ def business_view(order: ProductOrder) -> dict[str, Any]:
         "delivery_address": order.delivery_address,
         "age_declared": order.age_declared,
         "has_estimate": any(line.price_is_estimate for line in order.items),
+        # MEH-4038: here and nowhere in _common / buyer_view — the buyer never
+        # sees the business's private note.
+        "owner_note": order.owner_note,
+        # MEH-3962; the buyer's view omits both
+        "paid_at": _aware(order.paid_at),  # type: ignore[arg-type]
+        "owed": is_owed(order),
     }

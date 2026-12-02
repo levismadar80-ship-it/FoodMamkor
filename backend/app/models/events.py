@@ -60,7 +60,8 @@ class Event(Base):
     max_participants = Column(Integer, nullable=True)
     registration_url = Column(String(500), nullable=True)  # external signup link
     # MEH-2763: how a visitor signs up — the owner picks it per event. One of
-    # REGISTRATION_METHODS; CHECK in revision e8c4a1f2b7d9.
+    # REGISTRATION_METHODS, or "none" (MEH-4080); CHECK in revisions
+    # e8c4a1f2b7d9, c4e7a2f9b1d6.
     registration_method = Column(
         String(20),
         nullable=False,
@@ -144,6 +145,13 @@ class Experience(Base):
     duration_minutes = Column(Integer, nullable=True)
     is_recurring = Column(Boolean, default=False)
     recurring_schedule = Column(Text, nullable=True)  # "כל שישי 9:00-12:00"
+    # MEH-4019: «בתיאום מראש» — no fixed date. event_date is then a
+    # placeholder the API sets (the day it was saved) and is_recurring is
+    # true, so the feed keeps it; the page shows «מועד בתיאום מראש». Sign-ups
+    # while it has no upcoming date are 'interested' (services/experience_interest.py).
+    by_arrangement = Column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
     # MEH-3440 (MEH-3264): the dates an owner opens for a recurring workshop —
     # [{"date": "YYYY-MM-DD", "time": "HH:MM", "participants_count": int}].
     # NULL / [] = no dates set: one pool of places, as before. Uniqueness and
@@ -215,6 +223,9 @@ class Experience(Base):
 # "site_form" stores a Registration row; the other three are outbound links
 # the site never observes (ADR-031).
 REGISTRATION_METHODS = ("site_form", "whatsapp", "phone", "external_url")
+# MEH-4080: events (not experiences) may also be "none" — no sign-up, the
+# visitor just comes (schemas.events.EventRegistrationMethod; CHECK in
+# revision c4e7a2f9b1d6).
 
 
 class Registration(Base):
@@ -239,7 +250,9 @@ class Registration(Base):
         ),
         CheckConstraint(
             # MEH-3314: 'waitlisted' = a full item's waitlist, same form.
-            "status IN ('registered', 'cancelled', 'waitlisted')",
+            # MEH-4019: 'interested' = «אני רוצה להשתתף» on a workshop
+            # «בתיאום מראש» with no date yet; it holds no place.
+            "status IN ('registered', 'cancelled', 'waitlisted', 'interested')",
             name="ck_registrations_status",
         ),
         # MEH-3315: a sign-up for up to 10 people; who came, for the owner.
@@ -296,6 +309,8 @@ class Registration(Base):
     waitlist_offered_at = Column(DateTime, nullable=True)
     # MEH-3312: the evening-before reminder went out. NULL = not yet.
     reminder_sent_at = Column(DateTime, nullable=True)
+    # MEH-4019: this interested visitor was emailed that a date opened (once).
+    interest_notified_at = Column(DateTime, nullable=True)
     # MEH-3315: places this sign-up takes (capacity sums it), and whether the
     # party came — the owner's note only, it blocks nothing.
     party_size = Column(
@@ -426,6 +441,9 @@ class GroupBuyCommit(Base):
     # (services/group_buy_no_show.py). Both NULL = not marked yet.
     handed_at = Column(DateTime, nullable=True)
     no_show_at = Column(DateTime, nullable=True)
+    # MEH-3897: how this join is paid, as the business set it at join time
+    # (models/rescue.RESERVATION_TIMINGS). NULL = before the column.
+    prepay_timing = Column(String(10), nullable=True)
 
     __table_args__ = (
         UniqueConstraint("group_buy_id", "user_id", name="uq_group_buy_user"),
@@ -439,6 +457,10 @@ class GroupBuyCommit(Base):
         CheckConstraint(
             "handed_at IS NULL OR no_show_at IS NULL",
             name="group_buy_commits_one_outcome_check",
+        ),
+        CheckConstraint(
+            "prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')",
+            name="group_buy_commits_prepay_timing_check",
         ),
     )
 

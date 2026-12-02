@@ -71,15 +71,43 @@ export function cancelDeadline(slotStart, cutoffHours) {
   return new Date(start - cutoffHours * HOUR_MS).toISOString();
 }
 
+/** How close an order-by time must be before the sheet names it (MEH-4004). */
+const ORDER_BY_WINDOW_HOURS = 24;
+
+/**
+ * The last moment to send a request for a slot: the slot start minus the
+ * business's lead time, which is when the slot leaves the menu
+ * (backend/app/services/product_order_slots.py). Null when the business needs
+ * no lead time, or the moment is past or more than a day away — then there is
+ * nothing to hurry for. MEH-4004.
+ * @param {string} slotStart
+ * @param {{ leadHours: number, now?: number }} opts `now` in epoch ms
+ * @returns {string | null}
+ */
+export function orderByDeadline(slotStart, { leadHours, now = Date.now() }) {
+  const start = Date.parse(slotStart);
+  if (!leadHours || Number.isNaN(start)) return null;
+  const by = start - leadHours * HOUR_MS;
+  if (by <= now || by - now > ORDER_BY_WINDOW_HOURS * HOUR_MS) return null;
+  return new Date(by).toISOString();
+}
+
 /**
  * The picks as order lines, in the order she added them.
  * @param {Record<string, number>} picks
+ * @param {Record<string, string>} [notes] MEH-4073: her note per line key
  */
-function itemsOf(picks) {
+function itemsOf(picks, notes = {}) {
   // MEH-3617: a variant line carries its variant id. Never a price.
   return Object.entries(picks).map(([key, qty]) => {
     const { productId, variantId } = splitKey(key);
-    return variantId ? { product_id: productId, variant_id: variantId, qty } : { product_id: productId, qty };
+    const note = (notes[key] ?? "").trim();
+    return {
+      product_id: productId,
+      ...(variantId ? { variant_id: variantId } : {}),
+      qty,
+      ...(note ? { note } : {}),
+    };
   });
 }
 
@@ -102,14 +130,14 @@ export function quoteBody({ producerId, picks, fulfilment, city }) {
  *   producerId: string, picks: Record<string, number>, fulfilment: Fulfilment,
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
- *   key: string,
+ *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
  * }} f
  */
 export function orderBody(f) {
   const delivery = f.fulfilment === "delivery";
   return {
     producer_id: f.producerId,
-    items: itemsOf(f.picks),
+    items: itemsOf(f.picks, f.lineNotes), // MEH-4073
     fulfilment: f.fulfilment,
     slot_start: f.slotStart,
     customer_name: f.name.trim(),
@@ -119,6 +147,8 @@ export function orderBody(f) {
     ...(delivery ? { delivery_city: f.city.trim(), delivery_address: f.address.trim() } : {}),
     ...(f.note.trim() ? { note: f.note.trim() } : {}),
     age_declared: f.ageDeclared,
+    // MEH-3933: «להזמין את זה שוב כל שבוע».
+    ...(f.repeatWeekly ? { repeat_weekly: true } : {}),
     idempotency_key: f.key,
   };
 }

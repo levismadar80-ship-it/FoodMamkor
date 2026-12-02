@@ -261,6 +261,11 @@ genuinely fixed colour (a third-party brand colour, an SVG fill) is
 `--update-baseline` plus a reason in the PR body. Why it matters: a future theme
 switch (dark mode) can only re-colour what goes through the tokens.
 
+The site has no dark mode today, and says so: `:root { color-scheme: only light; }`
+in `frontend/app/globals.css` (MEH-3927) stops Chrome's Auto Dark Theme from
+inverting the cream page on a phone in dark mode. A real dark theme, when it
+comes, replaces that line. Guard: `frontend/e2e/flows/44-light-only-color-scheme.spec.ts`.
+
 ### Address/city fields must use the canonical component
 
 A hand-rolled `<input>` for an address or city, instead of `<AddressSearch>` /
@@ -663,8 +668,15 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   status colour; text on its own tint measured 29/10: primary 5.01:1,
   gold-deep 4.90:1; the grey states use `fg-muted` in the tag (5.43:1)
   because `muted` drops to 4.33:1 on its tint]. The
-  page's ONLY order status is that coloured tag on the status line — open=`primary`,
-  "לא מקבל הזמנות כרגע"=`muted`, "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
+  page's ONLY order status is that coloured tag on the status line — «פתוח
+  להזמנות · עד {שעה}»=`primary`, closed / «ההזמנות סגורות עכשיו · נפתחות
+  …»=`muted`. **The line renders only when it says something (MEH-4052, Sapir
+  30/11):** a business with no order window that is not on vacation shows no
+  status line at all (the old always-open «מקבל הזמנות» told the customer
+  nothing; Wolt / Google Maps show a status only when it carries
+  information). With a window, the server pass reserves the line's height
+  (`producer-header-status-reserve`) so it does not shift the page when it
+  appears after mount. Vacation: "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
   #7a5a10** (5.61:1 on cream, AA; the vacation banner was removed — the status
   owns the return date, "one home per fact"). Dropped from the header: premium
   chip, favorites count, TrustBadge, secondary-category chips,
@@ -783,6 +795,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Bottom:** `StickyContactBar` and `BottomNav` must not co-stack. On
   `/producer/[id]` mobile the contact bar is the sole bottom layer and
   `BottomNav` is gated off by route (`isProducerDetail`, `lib/producer-route.js`).
+  A business that takes site orders shows the bar as «להזמנה» with the contact
+  as a round icon beside it (MEH-4001); still one bottom layer.
   Since MEH-3027 the contact bar takes the pill's shape in its place: a
   floating `rounded-full` CTA with the BottomNav shell's gutters (14px sides,
   safe-area + 16px bottom), no full-width strip and no rating beside it — a
@@ -890,8 +904,13 @@ only; `warning`/`info`/`success` remain un-tokenized (success = `primary`).
 are tokens, at exactly Tailwind's `red` / `amber` values, so `red-N → danger-N` and
 `amber-N → warning-N` was a pixel-identical codemod. Use them for status surfaces,
 borders and destructive buttons; keep `error` for error text on cream. Success
-stays `primary` / `green-*`. `yellow-*`, `gray-*` and `blue-*` are still raw debt —
-moving them changes colour and needs a mock first.
+stays `primary` / `green-*`. `yellow-N → warning-N` followed in MEH-3928 (a small
+hue shift to amber; the before/after swatch sheet and contrast table are in the
+PR), and so did `bg-gray-50`: `bg-background` for admin table heads and row
+hovers on a `bg-surface` card, `hover:bg-background-alt` for button hovers (visible
+on cream and on white). The gray status chips (draft / inactive / unknown,
+told apart by colour, MEH-2126) and `blue-*` are still raw debt — moving them
+changes colour and needs a mock first.
 
 ## S4 design tokens (MEH-136)
 

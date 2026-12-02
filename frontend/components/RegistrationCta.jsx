@@ -9,7 +9,9 @@
  *                            plus «או שאלה למארחת» through the business phone;
  *             whatsapp     → «הרשמה ב-WhatsApp» to the business mobile;
  *             phone        → «התקשרות להרשמה» (tel:);
- *             external_url → «להרשמה ←» to the owner's link.
+ *             external_url → «להרשמה ←» to the owner's link;
+ *             none         → «לא צריך להירשם, פשוט מגיעים», no button and
+ *                            no sticky bar (events only, MEH-4080).
  *           A method whose channel is missing renders NOTHING rather than a
  *           link that reaches nobody — the recipient-less wa.me that started
  *           MEH-2762. WhatsApp falls back to a call when only a landline exists.
@@ -73,7 +75,7 @@ function fieldsFrom(detail) {
   return [...new Set(fields.filter((f) => ["name", "phone", "email"].includes(f)))];
 }
 
-function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, onDone }) {
+function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, interest = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tCta = useTranslations("registration.cta");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
@@ -139,7 +141,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         ...(asWaitlist ? { waitlist: true } : {}),
       });
       // The server decides: a place may have freed since the page loaded.
-      onDone(res?.data?.status === "waitlisted");
+      // MEH-4020: «interested» = a by-arrangement workshop with no date yet.
+      onDone(res?.data?.status ?? "registered");
     } catch (err) {
       const detail = err.response?.data?.detail;
       const fields = err.response?.status === 422 ? fieldsFrom(detail) : [];
@@ -207,7 +210,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         error={errors.email}
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
-      <Select id="signup-party" size="md" label={t("party_size")} value={form.party} onChange={set("party")} data-testid="registration-party">
+      <Select id="signup-party" size="md" label={interest ? t("party_size_optional") : t("party_size")} value={form.party} onChange={set("party")} data-testid="registration-party">
         {PARTY_SIZES.map((n) => (
           <option key={n} value={n}>
             {n}
@@ -226,12 +229,12 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           The component's default is now that same token, so pinning it at
           this one call site would be a second owner for the fact. */}
       <CollectionNotice
-        message={t("privacy")}
+        message={interest ? t("interest_privacy") : t("privacy")}
         linkLabel={tPrivacyLink("privacy_link")}
         testId="registration-collection-notice"
       />
       <button type="submit" disabled={sending} className={BTN} data-testid="registration-submit">
-        {sending ? t("submitting") : waitlist ? t("waitlist_submit") : t("submit")}
+        {sending ? t("submitting") : waitlist ? t("waitlist_submit") : interest ? t("interest_submit") : t("submit")}
       </button>
       <NotAPartyLine name={sellerName} testId="registration-not-a-party" />
     </form>
@@ -243,9 +246,12 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
  * sticky phone bar (MEH-3043), so the two can never disagree. `null` = no
  * channel reaches anyone, so nothing renders anywhere.
  *
- * @param {{ method: string, phone?: string | null, url?: string | null, isFull?: boolean, waitlistHref?: string, title?: string, t: (key: string, values?: Record<string, string | number>) => string }} props
+ * @param {{ method: string, phone?: string | null, url?: string | null, isFull?: boolean, waitlistHref?: string, title?: string, interest?: boolean, t: (key: string, values?: Record<string, string | number>) => string }} props
  */
-function resolveAction({ method, phone, url, isFull, waitlistHref, title, t }) {
+function resolveAction({ method, phone, url, isFull, waitlistHref, title, interest = false, t }) {
+  // MEH-4080: «בלי הרשמה» — no button, no bar; one line says so. Checked
+  // before «full»: an event nobody signs up to cannot fill.
+  if (method === "none") return { kind: "none" };
   const mobile = normalizePhone(phone);
   const anyPhone = phone && String(phone).replace(/\D/g, "").length >= 9 ? phone : null;
   const offSite = method === "external_url" || method === "whatsapp" || method === "phone";
@@ -255,13 +261,15 @@ function resolveAction({ method, phone, url, isFull, waitlistHref, title, t }) {
   if (method === "external_url") return url ? { kind: "external", href: url } : null;
   if (method === "whatsapp" || method === "phone") {
     if (method === "whatsapp" && mobile) {
-      return { kind: "whatsapp", href: getWhatsAppHref(mobile, t("whatsapp_message", { title })) };
+      // MEH-4020: no date yet — the message asks to arrange one.
+      const message = interest ? t("interest_message", { title }) : t("whatsapp_message", { title });
+      return { kind: "whatsapp", href: getWhatsAppHref(mobile, message) };
     }
     // No mobile for WhatsApp → a call still reaches the business.
     return anyPhone ? { kind: "phone", href: telHref(anyPhone) } : null;
   }
   // site_form (the default for anything unknown — the server only accepts
-  // the four methods, and the on-site form is the one that needs no channel).
+  // the four methods (+ "none" on events, above), and the on-site form is the one that needs no channel).
   const questionHref = mobile
     ? getWhatsAppHref(mobile, t("question_message", { title }))
     : anyPhone
@@ -302,6 +310,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string} [props.waitlistLabel]
  * @param {string} [props.barNote]     the date line beside the button on the phone bar
  * @param {Array<{date: string, time: string, spots_left?: number | null}>} [props.sessions] MEH-3447: a recurring workshop's upcoming dates
+ * @param {boolean} [props.interest] MEH-4020: a by-arrangement workshop with no date yet — «אני רוצה להשתתף»
  *
  * MEH-3043 (Sapir 13/11, option ב): the form opened and could never close.
  * Now: on a phone the sign-up button also rides a sticky bar while the inline
@@ -316,15 +325,29 @@ export default function RegistrationCta(props) {
   const tCommon = useTranslations("common.aria");
   // null = closed · "inline" = in the card (desktop) · "sheet" = full screen (phone)
   const [open, setOpen] = useState(null);
-  // false = not sent · "registered" | "waitlisted" = what the server answered
-  const [done, setDone] = useState(/** @type {false | "registered" | "waitlisted"} */ (false));
+  // false = not sent · "registered" | "waitlisted" | "interested" = what the server answered
+  const [done, setDone] = useState(/** @type {false | string} */ (false));
   const openBtnRef = useRef(null);
   const inlineRef = useRef(null);
   const action = resolveAction({ ...props, t });
   const inlineVisible = useInView(inlineRef, Boolean(action));
   const onWaitlist = Boolean(action?.waitlist);
-  const signupLabel = onWaitlist ? t("waitlist_join") : kind === "events" ? t("signup_event") : t("signup_experience");
-  const successText = done === "waitlisted" ? tSignup("waitlist_success") : tSignup("success");
+  const interest = Boolean(props.interest);
+  const signupLabel = onWaitlist
+    ? t("waitlist_join")
+    : interest
+      ? t("interest")
+      : kind === "events"
+        ? t("signup_event")
+        : t("signup_experience");
+  const successText =
+    done === "waitlisted"
+      ? tSignup("waitlist_success")
+      : done === "interested"
+        ? props.producerName
+          ? tSignup("interest_success", { name: props.producerName })
+          : tSignup("interest_success_bare")
+        : tSignup("success");
 
   const openForm = () => setOpen(isDesktop() ? "inline" : "sheet");
   const closeForm = useCallback(() => {
@@ -344,8 +367,9 @@ export default function RegistrationCta(props) {
   const label = {
     waitlist: waitlistLabel,
     external: t("external"),
-    whatsapp: t("whatsapp"),
-    phone: t("phone"),
+    // MEH-4020: one button, «אני רוצה להשתתף», whatever the channel.
+    whatsapp: interest ? t("interest") : t("whatsapp"),
+    phone: interest ? t("interest") : t("phone"),
     form: signupLabel,
   }[action.kind];
   const formAction = action.kind === "form";
@@ -375,9 +399,9 @@ export default function RegistrationCta(props) {
             if (action.kind === "whatsapp") trackOffSite("action");
           }
         : undefined;
-  const showBar = action.kind !== "full" && !done && !open && inlineVisible === false;
+  const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
 
-  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} onDone={(waited) => setDone(waited ? "waitlisted" : "registered")} />;
+  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} onDone={setDone} />;
   const question = formAction && action.questionHref && (
     <a
       href={action.questionHref}
@@ -412,7 +436,9 @@ export default function RegistrationCta(props) {
           openBtnRef={openBtnRef}
           onActionClick={onActionClick}
           fullText={t("full")}
+          noneText={t("none")}
           successText={successText}
+          interestNote={interest ? t("interest_note") : null}
         />
       </div>
       {showBar && (
@@ -442,7 +468,14 @@ export default function RegistrationCta(props) {
   );
 }
 
-function InlineBlock({ action, label, done, open, kind, title, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, successText }) {
+function InlineBlock({ action, label, done, open, kind, title, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, successText, interestNote = null }) {
+  if (action.kind === "none") {
+    return (
+      <p className="text-center font-semibold text-text" data-testid="registration-none">
+        {noneText}
+      </p>
+    );
+  }
   if (action.kind === "full") {
     return (
       <p className="text-center font-semibold text-text" data-testid="registration-full">
@@ -454,6 +487,12 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
     const testId = { waitlist: "registration-waitlist", external: "registration-external", whatsapp: "registration-whatsapp", phone: "registration-phone" }[action.kind];
     return <ActionLink action={action} label={label} testId={testId} onClick={onActionClick} />;
   }
+  // MEH-4020: what happens after «אני רוצה להשתתף», under the button.
+  const note = interestNote && (
+    <p className="text-sm text-fg-muted text-center" data-testid="registration-interest-note">
+      {interestNote}
+    </p>
+  );
 
   // While the phone sheet is open it carries the confirmation itself; the
   // card shows it once the sheet closes (one copy on screen at a time).
@@ -497,6 +536,7 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
           {signupLabel}
         </button>
       )}
+      {open !== "inline" && note}
       {/* While the phone sheet is open it carries the question link. */}
       {open !== "sheet" && question}
     </div>

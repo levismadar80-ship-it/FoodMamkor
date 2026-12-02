@@ -7,7 +7,7 @@ every name is still importable from app.schemas.schemas.
 """
 
 from datetime import date, datetime, time
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 from app.services.sanitization import sanitize_text
@@ -16,7 +16,15 @@ from app.schemas.schemas import (
     _image_url_validator,
     _url_scheme_validator,
 )
-from app.schemas.experiences import RegistrationMethod
+
+# MEH-4080: an event may also take no sign-up at all («בלי הרשמה» — a market,
+# an open day). Events only: a workshop has limited places, so it keeps the
+# four methods of schemas.experiences.RegistrationMethod. Spelled out (not a
+# Union) so the OpenAPI schema stays one enum; tests/test_meh4080_event_no_signup.py
+# holds it equal to those four + "none". CHECK in revision c4e7a2f9b1d6.
+EventRegistrationMethod = Literal[
+    "site_form", "whatsapp", "phone", "external_url", "none"
+]
 
 
 # --- Event ---
@@ -69,7 +77,10 @@ class EventCreate(BaseModel):
     price: int = 0
     max_participants: int | None = None
     registration_url: str | None = None
-    registration_method: RegistrationMethod = "site_form"  # MEH-2763
+    registration_method: EventRegistrationMethod = "site_form"  # MEH-2763, MEH-4080
+    # MEH-4082: «האירוע חוזר כל שבוע» — the last date; one event per week from
+    # event_date to it, inclusive. Create only (EventUpdate has no such field).
+    repeat_weekly_until: date | None = None
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
     @field_validator("event_time", "end_time")
@@ -111,7 +122,7 @@ class EventCreate(BaseModel):
     # so the server is the only boundary. Same http(s) allowlist as
     # website/facebook/external_order_form — NOT _image_url_validator, whose
     # extra netloc-extension rule is image-specific.
-    # REUSES: schemas.py:1122 — ProducerCreate._validate_contact_urls.
+    # REUSES: schemas/producer.py — ProducerAdminCreate._validate_contact_urls.
     @field_validator("registration_url")
     @classmethod
     def _validate_registration_url(cls, v: str | None) -> str | None:
@@ -145,7 +156,7 @@ class EventUpdate(BaseModel):
     price: int | None = None
     max_participants: int | None = None
     registration_url: str | None = None
-    registration_method: RegistrationMethod | None = None  # MEH-2763
+    registration_method: EventRegistrationMethod | None = None  # MEH-2763, MEH-4080
     is_active: bool | None = None
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
@@ -215,6 +226,13 @@ class EventOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class EventCreatedOut(EventOut):
+    """POST /events: the first (or only) event, plus how many were created —
+    more than one with repeat_weekly_until (MEH-4082)."""
+
+    repeat_count: int = 1
 
 
 # --- MEH-2461: public organizer page (kind='organizer', ADR-036) ---

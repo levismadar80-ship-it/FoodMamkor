@@ -27,7 +27,11 @@ from app.models import (
 )
 import logging
 from app.services.analytics import israel_day_of, unique_views_count
-from app.services.producer_insights import metric_windows, new_followers_since
+from app.services.producer_insights import (
+    metric_windows,
+    new_followers_since,
+    previous_windows,
+)
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +58,8 @@ def producer_analytics(
     Returns:
       - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}
       - share_visits (MEH-3331): visits through a link the owner shared, same shape
+      - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four
+        headline metrics — the same length immediately before each window
       - follower_count + new_followers_this_week
       - average_rating + total_reviews (from the producers.avg_rating aggregate)
       - views_by_day: 30-entry zero-filled daily series for the line chart
@@ -77,6 +83,8 @@ def producer_analytics(
     whatsapp_clicks = windows["whatsapp_clicks"]
     contact_clicks = windows["contact_clicks"]
     share_visits = windows["share_visits"]  # MEH-3331
+    # MEH-4036: the period just before each window, for «לעומת … הקודמים».
+    previous = previous_windows(db, pid)
 
     # Followers — MEH-1364 (decision A, MEH-1362): counted from `favorites`,
     # the canonical interest record, since MEH-1363 removed the follow button.
@@ -264,23 +272,13 @@ def producer_analytics(
     )
 
     # MEH-57 ── weekly_trend: compare last 7d views vs previous 7d (days 14→7).
-    now = utc_now()
-    prev_start = now - timedelta(days=14)
-    prev_end = now - timedelta(days=7)
     # MEH-160: the comparison arm has to use the SAME unit as `last_7d`, which
     # is deduped. Comparing deduped-now against raw-then reads "down" on
     # perfectly flat traffic — a permanent regression, not a rounding wobble:
     # any repeat visitor deflates only one side of the subtraction.
-    prev_7d_views = int(
-        db.query(unique_views_count(israel_day))
-        .filter(
-            ProducerPageView.producer_id == pid,
-            ProducerPageView.created_at >= prev_start,
-            ProducerPageView.created_at < prev_end,
-        )
-        .scalar()
-        or 0
-    )
+    # MEH-4036: the number is the «תובנות» comparison's own previous week,
+    # [now-14d, now-7d) deduped — one owner, not a second query.
+    prev_7d_views = previous["profile_views"]["last_7d"]
     last_7d = profile_views["last_7d"]
     if last_7d == 0 and prev_7d_views == 0:
         weekly_trend = "stable"
@@ -298,6 +296,7 @@ def producer_analytics(
         "whatsapp_clicks": whatsapp_clicks,
         "contact_clicks": contact_clicks,
         "share_visits": share_visits,
+        "previous_windows": previous,  # MEH-4036
         "follower_count": int(follower_count),
         "new_followers_this_week": int(new_followers_this_week),
         "average_rating": round(average_rating, 2),

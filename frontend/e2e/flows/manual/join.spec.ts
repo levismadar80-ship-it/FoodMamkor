@@ -135,6 +135,14 @@ async function gotoJoin(page: Page): Promise<void> {
   await expect(scope(page).getByTestId("join-hero")).toBeVisible(FIRST_PAINT);
 }
 
+// MEH-4024: the tool list (JoinFeatures) moved from /join to /join/tools; the
+// shelf, clip, panel and toggletip cases below run there.
+async function gotoTools(page: Page): Promise<void> {
+  await page.goto("/join/tools");
+  await expect(scope(page).getByTestId("join-features")).toHaveCount(1, FIRST_PAINT);
+  await expect(scope(page).getByTestId("join-features")).toBeVisible(FIRST_PAINT);
+}
+
 test.describe("manual › /join (MEH-995)", () => {
   // MT:MEH-995:1 — /join is live: hero h1, gold eyebrow, ONE "מצטרפים" CTA with the free-to-join hint; no premium/fees copy in the hero.
   test("hero: h1 + eyebrow, a single CTA with the trust hint, no fees vocabulary", async ({ page }) => {
@@ -376,6 +384,20 @@ test.describe("manual › /join (MEH-995)", () => {
         document.documentElement.clientWidth,
       ]);
       expect(scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(clientWidth + 1);
+      await noHorizontalOverflow(scope(page).getByTestId("join-benefits"));
+    });
+  }
+
+  // MEH-4024: the tool list (the wide, shelf-based part) now lives on /join/tools.
+  for (const width of [390, 768, 1024, 1280]) {
+    test(`/join/tools: no horizontal overflow — ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await gotoTools(page);
+      const [scrollWidth, clientWidth] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.clientWidth,
+      ]);
+      expect(scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(clientWidth + 1);
       await noHorizontalOverflow(scope(page).getByTestId("join-features"));
     });
   }
@@ -407,12 +429,28 @@ test.describe("manual › /join (MEH-995)", () => {
         const path = new URL(req.url()).pathname;
         bodyBytes.set(path, (bodyBytes.get(path) ?? 0) + responseBodySize);
       });
-      await page.setViewportSize({ width: 390, height: 844 });
-      await gotoJoin(page);
+      // MEH-4081: since MEH-4024 moved the tools to /join/tools, the clip sits at
+      // y≈455 on a 390-wide phone, so at 390×844 it is in view on load and
+      // playing it is correct. That read only passed when it beat hydration
+      // (measured on staging, 01/12: 5/5 loads at 844 high requested the clip
+      // within ~1.1–3 s; 3/3 at 400 high requested nothing). A 400-high
+      // viewport keeps the clip below the fold, and the control below checks it.
+      await page.setViewportSize({ width: 390, height: 400 });
+      await gotoTools(page);
       // Gate on a real readiness signal: the features section is hydrated (its
       // selected card exists) before the "nothing yet" read is trusted.
       await expect(scope(page).locator('[data-testid="join-group-card"][data-selected="true"]')).toHaveCount(1);
+      // Control: the premise of "none on load" is that the clip is out of view.
+      const clipTop = await scope(page).getByTestId("join-clip").evaluate((el) => el.getBoundingClientRect().top);
+      const viewportHeight = page.viewportSize()?.height ?? 0;
+      expect(clipTop, "the clip is already in view on load, so a request is correct").toBeGreaterThanOrEqual(viewportHeight);
       if (browserName === "chromium") {
+        // Proving a request did NOT happen: wait for one with a bound (testing.md,
+        // MEH-215). Any request in that window lands in videoUrls through the
+        // listener above, so the one read below covers it.
+        await page
+          .waitForRequest((req) => /\.mp4(?:$|\?)/.test(req.url()), { timeout: 2_000 })
+          .catch(() => null);
         expect(videoUrls, "a video was requested before any interaction").toEqual([]);
       } else {
         // MEH-3153: Playwright's WebKit opens a request for every preload="none"
@@ -453,7 +491,7 @@ test.describe("manual › /join (MEH-995)", () => {
 
     test("phone shelf: each tapped neighbour ends centred and selected", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await gotoJoin(page);
+      await gotoTools(page);
       const shelf = scope(page).getByTestId("join-shelf");
       await shelf.scrollIntoViewIfNeeded();
       const centred = () =>
@@ -491,7 +529,7 @@ test.describe("manual › /join (MEH-995)", () => {
 
     test("phone shelf: a swipe selects the card it comes to rest on", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await gotoJoin(page);
+      await gotoTools(page);
       const shelf = scope(page).getByTestId("join-shelf");
       await shelf.scrollIntoViewIfNeeded();
       await expect(shelf.locator('[data-testid="join-group-card"][data-selected="true"]')).toHaveAttribute("data-group", "page");
@@ -532,7 +570,7 @@ test.describe("manual › /join (MEH-995)", () => {
 
     test("one swipe: selection only after the shelf settles, panel never blanks, no blank media", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await gotoJoin(page);
+      await gotoTools(page);
       const shelf = scope(page).getByTestId("join-shelf");
       await shelf.scrollIntoViewIfNeeded();
       // The cards ON SCREEN have loaded before the gesture, so the per-frame
@@ -639,7 +677,7 @@ test.describe("manual › /join (MEH-995)", () => {
         };
       });
       await page.setViewportSize({ width: 390, height: 844 });
-      await gotoJoin(page);
+      await gotoTools(page);
       const shelf = scope(page).getByTestId("join-shelf");
       await shelf.scrollIntoViewIfNeeded();
       const t = await shelf.evaluate(async (node: HTMLElement) => {
@@ -687,7 +725,7 @@ test.describe("manual › /join (MEH-995)", () => {
   // The toggletip overlays: opening it moves nothing below it.
   test("toggletip opens over the list without moving it, and closes on Esc", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await gotoJoin(page);
+    await gotoTools(page);
     const panel = scope(page).getByTestId("join-panel");
     await panel.scrollIntoViewIfNeeded();
     const button = panel.getByTestId("join-feature-tip-button").first();

@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { motion } from "framer-motion";
+import FadeInSection from "@/components/FadeInSection";
 import { Crosshair } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import HeroSearch from "@/components/HeroSearch";
@@ -254,19 +254,26 @@ export function HomeHero({
                 pure enhancement (if the enter anim never runs, text still shows).
                 Desktop H1 capped at 60px inline (the token pipeline is generated
                 from docs/DESIGN.md and can't carry a clamp()). */}
-            <motion.h1
-              initial={{ y: 40 }}
-              animate={{ y: 0 }}
-              transition={{ duration: 0.64, ease: EASE_QUART }}
+            <FadeInSection
+              as="h1"
+              immediate
+              fade={false}
+              y={40}
+              duration={0.64}
+              ease={EASE_QUART}
               className="font-headline-display font-black leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto md:mx-0"
               style={{ lineHeight: 1.12 }}
             >
               {t("home.hero.title")}
-            </motion.h1>
-            <motion.p
-              initial={{ y: 24 }}
-              animate={{ y: 0 }}
-              transition={{ duration: 0.64, delay: 0.1, ease: EASE_QUART }}
+            </FadeInSection>
+            <FadeInSection
+              as="p"
+              immediate
+              fade={false}
+              y={24}
+              duration={0.64}
+              delay={0.1}
+              ease={EASE_QUART}
               className="font-body-lg text-body-lg mt-3 text-green-50"
             >
               {/* MEH-3860: both lines are in the server HTML and CSS shows one
@@ -274,7 +281,7 @@ export function HomeHero({
                   the hero does not change height when Friday mode starts. */}
               <span data-friday-only="">{t("home.hero.friday_subtitle")}</span>
               <span data-friday-off="">{t("home.hero.subtitle")}</span>
-            </motion.p>
+            </FadeInSection>
           </div>
         </div>
 
@@ -282,10 +289,13 @@ export function HomeHero({
             rides a seam: it is an in-flow child of the band, so it cannot cross
             the photo's bottom edge. `z-10` is retained verbatim from the
             pre-MEH-1690 sibling so the dropdown's stacking is unchanged. */}
-        <motion.div
-          initial={{ y: 16 }}
-          animate={{ y: 0 }}
-          transition={{ duration: 0.42, delay: 0.2, ease: EASE_QUART }}
+        <FadeInSection
+          immediate
+          fade={false}
+          y={16}
+          duration={0.42}
+          delay={0.2}
+          ease={EASE_QUART}
           role="search"
           aria-label={t("home.hero.search_area_label")}
           // MEH-991 (HOME-05) put a cream card (radius 16) around a white inner
@@ -306,7 +316,7 @@ export function HomeHero({
             srLabel={t("home.search.sr_label")}
             className="w-full"
           />
-        </motion.div>
+        </FadeInSection>
 
         {/* MEH-1812: /en visitors are told BEFORE typing that listings are
             Hebrew-only. Renders nothing on /he. `text-green-50` is the on-scrim
@@ -319,10 +329,13 @@ export function HomeHero({
             MEH-1690: it sits INSIDE the photo directly under the pill, so the
             two read as one unit; `mt-3` (was mt-5) is the tightened coupling.
             Wiring is untouched: same handlers, same testids. */}
-        <motion.div
-          initial={{ y: 12 }}
-          animate={{ y: 0 }}
-          transition={{ duration: 0.42, delay: 0.34, ease: EASE_QUART }}
+        <FadeInSection
+          immediate
+          fade={false}
+          y={12}
+          duration={0.42}
+          delay={0.34}
+          ease={EASE_QUART}
           data-testid="hero-chips-row"
           className="mt-3 px-4 flex flex-wrap items-center justify-center gap-2.5"
         >
@@ -353,7 +366,7 @@ export function HomeHero({
               ? t("home.hero.delivery_cta_city", { city: userCity })
               : t("home.hero.delivery_cta")}
           </button>
-        </motion.div>
+        </FadeInSection>
       </div>
     </section>
   );

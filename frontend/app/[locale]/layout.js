@@ -1,4 +1,6 @@
 // @ts-check
+import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import "../globals.css";
 import { FONT_VARIABLES } from "../fonts";
 import { notFound } from "next/navigation";
@@ -19,9 +21,12 @@ import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
+import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
+import RevealReady from "@/components/RevealReady";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
+import { israelToday } from "@/lib/israel-date";
 import { env, SITE_URL } from "@/lib/env";
 import { rootClientMessages } from "@/lib/client-messages";
 import { BRAND_NAME, BRAND_NAME_LATIN, CANONICAL_SENTENCE, SITE_DESCRIPTION } from "@/lib/constants";
@@ -34,6 +39,14 @@ import {
 } from "@/lib/i18n-seo";
 import { COLOR } from "@/lib/color-tokens";
 import { RENDER_TIME_META } from "@/lib/render-time";
+import { RenderTimeProvider } from "@/lib/use-israel-today";
+import { getNavSupply } from "@/lib/listing-supply";
+import { NavSupplyProvider } from "@/lib/nav-supply-context";
+
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
 
 // MEH-1831 / MEH-2029: the four brand typefaces are self-hosted from .woff2
 // files committed in this repo, and the build makes no network request for
@@ -61,7 +74,6 @@ const OG_IMAGE_EN = `${SITE_URL}/og-image-en.jpg`;
 // PR 3b2: every public route has per-page generateMetadata; this layout-level
 // metadata now functions only as fallback for routes without an override
 // (auth chrome — /login, /register, etc — and the locale root /, /en).
-export const revalidate = 3600;
 
 // Base metadata shared across all locales. PR 3 (MEH-476) will translate
 // title / description / OG content per locale — this PR is hreflang-only.
@@ -223,6 +235,14 @@ const CLARITY_PROJECT_ID = env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
 export default async function LocaleLayout({ children, params }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
+    // MEH-2878 under cacheComponents (MEH-3987): a first segment that is not
+    // a locale is a scanner's dotted path (/wp-login.php skips the
+    // middleware). `dynamicParams = false` used to refuse it unrendered; that
+    // export is not supported any more, so the 404 comes from here: a real
+    // 404 status, Next's plain page, kept for 60 s per path.
+    // DO NOT put `await connection()` before it to keep it out of the cache:
+    // the response then starts with the prerendered shell and the status
+    // becomes 200 (measured 01/12).
     notFound();
   }
   setRequestLocale(locale);
@@ -234,6 +254,13 @@ export default async function LocaleLayout({ children, params }) {
   // layout's own generateMetadata.alternates above provides the root-URL
   // fallback signal for any route that doesn't override (auth chrome).
   const dir = locale === "he" ? "rtl" : "ltr";
+  // MEH-4060: which conditional nav links exist («אירועים», «חוויות»,
+  // «הזדמנויות») is the same for every visitor, so it is read here and drawn
+  // into the HTML. Before, each nav asked from the browser and the link landed
+  // seconds after the page. Cached an hour, like this layout (`revalidate`).
+  // DO NOT read anything personal here (cookies, headers): every page under
+  // this layout would become dynamic.
+  const navSupply = await cachedNavSupply();
 
   return (
     // suppressHydrationWarning: PREHYDRATION_FLAGS_SCRIPT adds data-* flags to
@@ -248,11 +275,14 @@ export default async function LocaleLayout({ children, params }) {
             byte. Must run before any chunk, so it is inline and first in
             <head>; PrehydrationInputReplay (end of <body>) replays it. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_CAPTURE_SCRIPT }} />
+        {/* MEH-4135: FadeInSection blocks are hidden for their reveal only
+            once this has set data-reveal; no JS = every block visible. */}
+        <script dangerouslySetInnerHTML={{ __html: REVEAL_GATE_SCRIPT }} />
         {/* MEH-3861: when the server rendered this HTML. A component that
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it
             hydrates cleanly and then moves to the visitor's day. */}
-        <meta name={RENDER_TIME_META} content={new Date().toISOString()} />
+        <meta name={RENDER_TIME_META} content={await renderTimeIso()} />
         {/* MEH-1831: the fonts.googleapis/gstatic preconnects and the Google
             Fonts stylesheet that used to sit here are gone — next/font serves
             every family from our own origin, so there is nothing left to
@@ -286,7 +316,12 @@ export default async function LocaleLayout({ children, params }) {
         {/* MEH-2233: not the whole catalog — admin/dashboard/server-only
             namespaces stay out of every page's payload (lib/client-messages.js). */}
         <NextIntlClientProvider messages={rootClientMessages(await getMessages())}>
+          {/* MEH-3987: the cached render time, for every component that draws
+              by the Israel day. Without it a client component reads the clock
+              while the page is prerendered and Next leaves it out of the HTML. */}
+          <RenderTimeProvider at={await renderTimeIso()}>
           <AuthProvider>
+            <NavSupplyProvider supply={navSupply}>
               <SmoothScrollProvider>
                 {/* MEH-788: global reduced-motion off-switch for ALL
                     framer-motion (FadeInSection scroll-reveals, home hero/grid,
@@ -310,24 +345,61 @@ export default async function LocaleLayout({ children, params }) {
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
                 <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen focus:outline-none"><VerifyBanner />{children}</main>
-                <FooterSlot />
+                <FooterSlot year={israelYearOf(await renderTimeIso())} />
                 <BottomNav />
                 <Toaster />
                 <CookieBanner />
                 <CustomCursor />
-                <ChatWidgetLazy />
+                <Suspense fallback={null}><ChatWidgetLazy /></Suspense>
                 <InstallPrompt />
                 {/* iOS drift pin: iOS 26 Safari fixed-bottom drift compensation (publishes --vv-shift for .vv-pin layers). */}
                 <IosViewportPin />
+                {/* MEH-4135: the app hydrated, so the head gate keeps data-reveal. */}
+                <RevealReady />
                 {/* MEH-2602: last on purpose — sibling effects run in tree order, so every field above has hydrated when this one runs. Replays text typed before hydration. */}
                 <PrehydrationInputReplay />
                 </MotionConfig>
               </SmoothScrollProvider>
+            </NavSupplyProvider>
           </AuthProvider>
+          </RenderTimeProvider>
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}
         <SpeedInsightsRedacted />
       </body>
     </html>
   );
+}
+
+
+// MEH-3987: the render time is cached with the shell (`renderTimeIso`); a
+// prerender under cacheComponents may not read the clock on its own.
+/** @param {string} iso */
+function israelYearOf(iso) {
+  return Number(israelToday(new Date(iso)).slice(0, 4));
+}
+
+// MEH-3987: with cacheComponents a fetch is cached only inside "use cache",
+// so the hour this read was cached for (MEH-4060) is declared here. An answer
+// with an unknown in it (the backend did not answer) is refreshed after a
+// minute instead, so one bad moment does not hide a link's first frame for an
+// hour. The browser hook still reads for itself either way.
+// Refreshed every hour, and an old copy may be served for a year while the
+// refresh runs: the pages under this layout had `expire` of a year before
+// cacheComponents, and the built-in "hours" profile drops a copy after a day,
+// which on a quiet site makes the next visitor wait for a full render.
+const HOURLY = { stale: 300, revalidate: 3600, expire: 31536000 };
+
+async function cachedNavSupply() {
+  "use cache";
+  const supply = await getNavSupply();
+  const hasUnknown = Object.values(supply).some((v) => v === null);
+  cacheLife(hasUnknown ? { stale: 60, revalidate: 60, expire: 3600 } : HOURLY);
+  return supply;
+}
+
+async function renderTimeIso() {
+  "use cache";
+  cacheLife(HOURLY);
+  return new Date().toISOString();
 }

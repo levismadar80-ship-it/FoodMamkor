@@ -191,3 +191,38 @@ describe("EventForm × «איך נרשמים?»", () => {
     expect(payload.registration_url).toBeNull();
   });
 });
+
+describe("MEH-4080 — «בלי הרשמה»", () => {
+  it("is offered only when the form asks for it (events), with the approved hint", async () => {
+    api.get.mockResolvedValue({ data: { phone: "" } });
+    const { unmount } = field();
+    expect(radio("none")).toBeNull();
+    unmount();
+    field({ allowNone: true });
+    expect(screen.getByText(R.none)).toBeInTheDocument();
+    expect(screen.getByText(R.none_hint)).toBeInTheDocument();
+    // Needs no phone or link: never disabled, even for a business with none.
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(radio("none")).not.toBeDisabled();
+  });
+
+  it("the event form offers it and sends registration_method none with no link", async () => {
+    api.get.mockResolvedValue({ data: { phone: "" } });
+    api.post.mockResolvedValue({ data: { id: 1 } });
+    wrap(<EventForm />);
+    fireEvent.change(document.getElementById("title"), { target: { value: "שוק איכרים" } });
+    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-12-03" } });
+    fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
+    fireEvent.change(document.getElementById("city"), { target: { value: "חדרה" } });
+    fireEvent.change(document.getElementById("max_participants"), { target: { value: "40" } });
+    fireEvent.click(radio("none"));
+    // No sign-up → no places: the cap field goes, and its value is not sent.
+    expect(document.getElementById("max_participants")).toBeNull();
+    fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const payload = api.post.mock.calls[0][1];
+    expect(payload.registration_method).toBe("none");
+    expect(payload.registration_url).toBeNull();
+    expect(payload.max_participants).toBeNull();
+  });
+});

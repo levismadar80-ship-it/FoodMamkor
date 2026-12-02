@@ -9,13 +9,15 @@
  * Does NOT: hold state — ProducerDetail owns the picks (lib/use-order-cart.js).
  * Related:  components/public/OrderStepper.jsx, components/public/
  *           ProductVariantsBlock.jsx, lib/product-variants.js
- * History:  MEH-3617 (creation)
+ * History:  MEH-3617 (creation); MEH-4000 follow-up 29/11 (a product the
+ *           owner marked out shows «לעדכן אותי», RestockControl.jsx)
  */
 
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import OrderStepper from "@/components/public/OrderStepper";
+import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { lineKey, needsChoice, variantsOf } from "@/lib/product-variants";
 
 /**
@@ -24,31 +26,34 @@ import { lineKey, needsChoice, variantsOf } from "@/lib/product-variants";
  *   picks: Record<string, number>,
  *   onChange: (key: string, qty: number) => void,
  *   onChoose: () => void,
+ *   producerId?: string,
  * }} props
  */
-export default function RowOrderControl({ orderable, picks, onChange, onChoose }) {
+export default function RowOrderControl({ orderable, picks, onChange, onChoose, producerId }) {
   const t = useTranslations("product_variants");
-  const tCart = useTranslations("producer.detail.order_cart");
   const variants = variantsOf(orderable);
   if (!needsChoice(orderable)) {
     // 0 variants: the product itself. 1 variant: that variant, with no choice.
     const only = variants[0];
     const key = lineKey(orderable.id, only?.id);
     const inStock = orderable.in_stock && (only ? only.in_stock : true);
+    // Daily stock: the variant's `left` already counts the product's limit.
+    const left = /** @type {any} */ (only ?? orderable).left ?? null;
+    // MEH-4000 follow-up: marked out by the owner, nothing in the cart →
+    // «לעדכן אותי». With some already picked, the stepper stays for «−».
+    if (!inStock && !(picks[key] ?? 0)) {
+      return <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
+    }
     return (
       <OrderStepper
-        product={{ id: key, name: orderable.name, in_stock: inStock }}
+        product={{ id: key, name: orderable.name, in_stock: inStock, left }}
         qty={picks[key] ?? 0}
         onChange={onChange}
       />
     );
   }
   if (!orderable.in_stock) {
-    return (
-      <span className="text-sm text-fg-muted" data-testid="order-sold-out">
-        {tCart("sold_out")}
-      </span>
-    );
+    return <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
   }
   const chosen = variants.reduce((sum, v) => sum + (picks[lineKey(orderable.id, v.id)] ?? 0), 0);
   return (

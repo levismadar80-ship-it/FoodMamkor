@@ -183,20 +183,37 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   // (the map, a form, the business page's sticky contact bar while shown).
   // The set is re-scanned on DOM changes (route changes, a bar toggling its
   // attribute), throttled to one scan per frame. Desktop never steps aside.
-  const [hiddenByPage, setHiddenByPage] = useState(false);
+  // MEH-3987: `null` = not known yet. This widget is mounted again on a route
+  // change, and the observer answers a frame or two later; starting from
+  // "not hidden" drew the launcher (and its 64px of footer room) for that
+  // moment on every page where something hides it, e.g. while the cookie
+  // banner is up. Until every observed element has answered, the launcher
+  // waits.
+  const [hiddenByPage, setHiddenByPage] = useState(/** @type {boolean | null} */ (null));
   useEffect(() => {
-    if (!viewportKnown || isDesktop || typeof window === "undefined" || typeof window.IntersectionObserver === "undefined") {
+    // Not known yet either: the launcher waits for the viewport, then for the
+    // observer (a `false` here is what drew it for a moment on every mount).
+    if (!viewportKnown) return undefined;
+    if (isDesktop || typeof window === "undefined" || typeof window.IntersectionObserver === "undefined") {
       setHiddenByPage(false);
       return undefined;
     }
     const observed = new Set();
     const inView = new Set();
+    const answered = new Set();
+    /** true / false once it can be told; otherwise whatever it was. */
+    const verdict = (prev) => {
+      if (inView.size > 0) return true;
+      for (const el of observed) if (!answered.has(el)) return prev;
+      return false;
+    };
     const io = new window.IntersectionObserver((entries) => {
       for (const e of entries) {
+        answered.add(e.target);
         if (e.isIntersecting) inView.add(e.target);
         else inView.delete(e.target);
       }
-      setHiddenByPage(inView.size > 0);
+      setHiddenByPage(verdict);
     });
     const scan = () => {
       const now = new Set(document.querySelectorAll("[data-chat-hide]"));
@@ -205,6 +222,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           io.unobserve(el);
           observed.delete(el);
           inView.delete(el);
+          answered.delete(el);
         }
       }
       for (const el of now) {
@@ -213,7 +231,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           observed.add(el);
         }
       }
-      setHiddenByPage(inView.size > 0);
+      setHiddenByPage(verdict);
     };
     scan();
     // `pending` (not the rAF id) gates the throttle: an id assigned after a
@@ -236,7 +254,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
     };
   }, [viewportKnown, isDesktop]);
   // An open panel stays open: stepping aside only applies to the closed launcher.
-  const steppedAside = hiddenByPage && !isDesktop && !open;
+  const steppedAside = hiddenByPage !== false && !isDesktop && !open;
 
   const launcherOnMobile = viewportKnown && !isDesktop && !hideOnMobile && !open && !steppedAside;
   useEffect(() => {

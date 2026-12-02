@@ -169,6 +169,8 @@ const ROUTES = [
   ["/favorites", () => import("@/app/[locale]/favorites/page"), p()],
   ["/join", () => import("@/app/[locale]/join/page"), p()],
   ["/join/pricing", () => import("@/app/[locale]/join/pricing/page"), p()],
+  ["/join/orders", () => import("@/app/[locale]/join/orders/page"), p()],
+  ["/join/tools", () => import("@/app/[locale]/join/tools/page"), p()],
   ["/recommend", () => import("@/app/[locale]/recommend/page"), p()],
   ["/claim", () => import("@/app/[locale]/claim/page"), p()],
   ["/messages", () => import("@/app/[locale]/messages/page"), p()],
@@ -182,6 +184,10 @@ const ROUTES = [
   ["/about/for-businesses/guides/business-story", () => import("@/app/[locale]/about/for-businesses/guides/business-story/page"), p()],
   ["/about/for-businesses/guides/customer-messages", () => import("@/app/[locale]/about/for-businesses/guides/customer-messages/page"), p()],
   ["/about/for-businesses/guides/product-photography", () => import("@/app/[locale]/about/for-businesses/guides/product-photography/page"), p()],
+  ["/about/for-businesses/guides/asking-for-reviews", () => import("@/app/[locale]/about/for-businesses/guides/asking-for-reviews/page"), p()],
+  ["/about/for-businesses/guides/product-pricing", () => import("@/app/[locale]/about/for-businesses/guides/product-pricing/page"), p()],
+  ["/about/for-businesses/guides/getting-found", () => import("@/app/[locale]/about/for-businesses/guides/getting-found/page"), p()],
+  ["/about/for-businesses/guides/seasonal-calendar", () => import("@/app/[locale]/about/for-businesses/guides/seasonal-calendar/page"), p()],
 ];
 
 // STOPPED for Sapir (listed in the PR): making these follow the pattern needs

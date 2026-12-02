@@ -124,6 +124,9 @@ export const ENTITIES = [
 
 /** Dynamic public routes that are NOT an entity page, and why. */
 export const NON_ENTITY_ROUTES = {
+  // MEH-3994. A story is editorial copy from lib/stories.js, not a backend
+  // entity; the business it is about keeps its own page.
+  "app/[locale]/stories/[slug]": "editorial story (lib/stories.js), not a backend entity",
   "app/[locale]/claim/[token]": "one-time claim link",
   "app/[locale]/registration/[token]": "one-time registration-management link",
   // MEH-2974. Same shape as the claim link above: a credential in the path,

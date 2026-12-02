@@ -49,6 +49,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
+import DashboardSearch from "@/components/producer/DashboardSearch";
 
 // Tab order is the source of truth for the persistent nav (locked design
 // order: Overview / Edit / Insights / Tools). `exact` marks the index route
@@ -128,6 +129,7 @@ function DashboardChromeSkeleton({ label }) {
   return (
     <div
       data-testid="dashboard-chrome-skeleton"
+      data-route-loader=""
       className="bg-background"
       role="status"
       aria-busy="true"
@@ -197,7 +199,7 @@ export default function ProducerDashboardLayout({ children }) {
     staff,
   });
   const titleTab = tabsFor(user, orders.visible).find((tab) => tabIsActive(tab, pathname));
-  useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname);
+  useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname, orders.pending);
 
   // MEH-1599: 401 and 403 are DIFFERENT outcomes and must not share a branch.
   //   - unauthenticated (401) → /login, now carrying ?redirect= so she lands
@@ -357,6 +359,11 @@ export default function ProducerDashboardLayout({ children }) {
           )}
         </div>
       </nav>
+      {/* MEH-4037: «מה תרצו לעשות?» on the home only — where she lands, above
+          the overview. Not for staff (one screen) or an organizer (no tools). */}
+      {pathname === "/producer/dashboard" && !staff && !isOrganizer && (
+        <DashboardSearch canAsk={user.role === "producer" && Boolean(user.producer_id)} ordersTab={orders.visible} />
+      )}
       {children}
       {/* MEH-2490: below md the dashboard had no way out. The header avatar
           menu is md+ only (Header.jsx UserMenu `hidden md:block`), and the
@@ -370,7 +377,8 @@ export default function ProducerDashboardLayout({ children }) {
           one tap from the overview, so it stays reachable. */}
       {/* MEH-3526: staff never see «סקירה», so theirs sits under the orders. */}
       {(pathname === "/producer/dashboard" || staff) && (
-        <div className="md:hidden flex justify-center px-4 pt-2 pb-6">
+        // MEH-4112: data-after-page — hidden while the page under it still loads (globals.css).
+        <div className="md:hidden flex justify-center px-4 pt-2 pb-6" data-after-page="">
           <button
             type="button"
             data-testid="dashboard-mobile-logout"

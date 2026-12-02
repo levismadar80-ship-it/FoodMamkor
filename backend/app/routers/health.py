@@ -27,6 +27,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import engine
 from app.rate_limit import limiter
+from app.services import credential_probes
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -254,6 +255,32 @@ def ai_health(request: Request) -> dict[str, Any] | JSONResponse:
     if status != 200:
         log.warning("[health/ai] %s", body)
         _report_ai_error(body)
+    return JSONResponse(status_code=status, content=body)
+
+
+# MEH-4132 — WhatsApp and email fail open (services/whatsapp.py:9,
+# services/email.py): a dead key sends nothing and the visitor still reads
+# «נשלח». These two let the uptime cron ask the providers directly. The probes,
+# their cache and their Sentry report live in services/credential_probes.py.
+@router.get("/health/whatsapp", response_model=None)
+@limiter.limit("10/minute")
+def whatsapp_health(request: Request) -> dict[str, Any] | JSONResponse:
+    """Does Meta still accept the WhatsApp access token? Sends no message."""
+    status, body = credential_probes.cached(
+        "whatsapp", credential_probes.whatsapp_probe
+    )
+    if status != 200:
+        credential_probes.report("whatsapp", body)
+    return JSONResponse(status_code=status, content=body)
+
+
+@router.get("/health/email", response_model=None)
+@limiter.limit("10/minute")
+def email_health(request: Request) -> dict[str, Any] | JSONResponse:
+    """Does Resend still accept the API key? Sends no email."""
+    status, body = credential_probes.cached("email", credential_probes.email_probe)
+    if status != 200:
+        credential_probes.report("email", body)
     return JSONResponse(status_code=status, content=body)
 
 

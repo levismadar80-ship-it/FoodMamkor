@@ -6,15 +6,19 @@ import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 import dynamic from "next/dynamic";
+// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
+import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations, useLocale } from "next-intl";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { optimizeCloudinary } from "@/lib/cloudinary";
+import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import { badgeIcon } from "@/lib/chip-icons";
 import { formatEventDate } from "@/lib/format-date";
 import DeliveryBlock from "@/components/DeliveryBlock";
-import { hasDeliverySection } from "@/lib/quick-answers"; // MEH-3460
+import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers"; // MEH-3460, MEH-3977
+import PartnerStoresLine from "@/components/PartnerStoresLine";
 import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
 import BusinessChatPrompt from "./BusinessChatPrompt";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
@@ -40,7 +44,7 @@ import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
-import { rowEstimateAgorot } from "@/lib/order-cart";
+import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
 import ProductGroupChips, { UNGROUPED } from "@/components/public/ProductGroupChips";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
@@ -73,7 +77,7 @@ import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 // a shift rather than replace one. That is a hypothesis, not a finding —
 // entries stayed at 4 on desktop before and after, which does not obviously
 // fit it. See MEH-1853.
-const MiniMap = dynamic(() => import("@/components/MiniMap"), { ssr: false });
+const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
@@ -358,10 +362,14 @@ export default function ProducerSections({
     signatureProduct?.price_min != null
       ? formatPriceRange(signatureProduct.price_min, signatureProduct.price_max)
       : null;
+  // MEH-3973: a signature that IS a product row with no price and no
+  // business-wide label says «מחיר בפנייה», like its grid row and its sheet,
+  // instead of no price line at all.
   const signatureFreeTextPrice = signatureNumericPrice
     ? null
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
-      producerPriceLabel;
+      producerPriceLabel ||
+      (signatureProduct ? t("product_price.varies") : null);
 
   return (
     <>
@@ -517,11 +525,6 @@ export default function ProducerSections({
               {(productsCollapsed ? gridProducts.slice(0, PRODUCTS_PREVIEW_DESKTOP) : gridProducts).map((product, idx) => {
                 // MEH-3021: rows 7–8 exist for the desktop preview only.
                 const desktopOnly = productsCollapsed && idx >= PRODUCTS_PREVIEW_MOBILE;
-                // Cloudinary 1:1 square when a photo exists; otherwise the
-                // canonical no-photo state (MEH-1138) — never a package icon.
-                const img = product.image_url
-                  ? optimizeCloudinary(product.image_url, { aspectRatio: IMAGE_RATIOS.square, width: 160 })
-                  : null;
                 // MEH-1305 F: numeric prices go through the canonical
                 // formatPriceRange (MEH-1140) and are bidi-isolated; a free-text
                 // price_range is DATA (MEH-1140 — never reformatted, except a
@@ -532,7 +535,7 @@ export default function ProducerSections({
                   product.price_min != null
                     ? formatPriceRange(product.price_min, product.price_max)
                     : null;
-                // MEH-2924: no price at all = a seasonal price, said in words.
+                // MEH-2924 / MEH-3973: no price at all = «מחיר בפנייה».
                 const freeTextPrice = numericPrice
                   ? null
                   : priceLabelText(product.price_range) || t("product_price.varies");
@@ -555,33 +558,10 @@ export default function ProducerSections({
                     data-testid="product-row"
                     className={`${orderable ? "flex pe-32" : desktopOnly ? "hidden md:flex" : "flex"} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
                   >
-                    <div className="relative w-20 h-20 flex-shrink-0 rounded-md overflow-hidden bg-background">
-                      {img ? (
-                        <Image
-                          src={img}
-                          alt="" // MEH-3271: the row's visible text already names it
-                          fill
-                          className="object-cover"
-                          sizes="80px"
-                        />
-                      ) : (
-                        // MEH-1305 E: typographic no-photo cell — the product's
-                        // initial in Frank Ruhl (font-headline-md) on a
-                        // bg-primary/[0.06] tint, NO leaf glyph. Realises
-                        // MEH-1126's "אין placeholder אייקון" intent for the grid
-                        // (supersedes the MEH-1168 P1 leaf), so photo and
-                        // no-photo grid cells read as one calm, uniform system.
-                        <div
-                          className="w-full h-full bg-primary/[0.06] flex items-center justify-center"
-                          aria-label={t("producer.card.aria.image_missing", { name: product.name })}
-                          role="img"
-                        >
-                          <span className="font-headline-md text-2xl text-primary/40" aria-hidden="true">
-                            {product.name?.trim()?.[0] || "•"}
-                          </span>
-                        </div>
-                      )}
-                    </div>
+                    {/* Cloudinary 1:1 square when a photo exists; otherwise the
+                        canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
+                        package icon. MEH-4002: shared with the order sheet. */}
+                    <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 rounded-md" />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text">{product.name}</p>
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
@@ -613,7 +593,7 @@ export default function ProducerSections({
                       <ProductDietPills product={product} t={t} />
                       {orderable && typeof rowEstimateAgorot(orderable) === "number" && (
                         <p className="text-xs text-fg-muted mt-1" data-testid="order-estimate">
-                          {t("producer.detail.order_cart.estimate", { price: shekelsText(rowEstimateAgorot(orderable)) })}
+                          {t(rowEstimateKey(orderable), { price: shekelsText(rowEstimateAgorot(orderable)) })}
                         </p>
                       )}
                       {orderable?.contains_alcohol && (
@@ -640,6 +620,7 @@ export default function ProducerSections({
                         picks={orderCart.picks}
                         onChange={orderCart.change}
                         onChoose={() => openSheetFor(product)}
+                        producerId={producer.id}
                       />
                     </div>
                   </div>
@@ -785,6 +766,11 @@ export default function ProducerSections({
           sectionRefs.current.reviews = el;
         }}
       >
+        {/* MEH-4050: the Google Maps rating card opens the reviews area,
+            above our own block, in its own frame (was MEH-1490's muted
+            sentence after it). Shares one request with the header chip;
+            renders nothing for an unmapped or ineligible business. */}
+        {producer.google_place_id && <GoogleRatingLine producerId={producer.id} />}
         {/* MEH-3819: mounted with the page, so its heading, summary and
             loading rows hold their place; it was mounted only near the screen
             (useLazyReviews), growing from nothing under a reader who landed
@@ -801,17 +787,6 @@ export default function ProducerSections({
         />
       </div>
 
-      {/* MEH-1490: quiet Google-rating trust line — detached from the native
-          reviews block above (its own border-t + margin, ToS visual separation
-          + cannibalization guard). Mount is gated on a mapped place_id so
-          unmapped producers make zero requests; the component itself renders
-          nothing on a 204 (< 20 reviews / API error / no key). */}
-      {producer.google_place_id && (
-        // MEH-2581: keyed so a client-side move to another business starts
-        // fresh (no previous business's rating, no carried-over inView).
-        <GoogleRatingLine key={producer.id} producerId={producer.id} producerName={producer.name} />
-      )}
-
       {/* MEH-1168 P3 (decision A): the editorial DeliveryBlock now serves ALL
           producers — the legacy delivery_areas table retired from this page. It
           is fed the full delivery_areas (city · min order · day) + pickup_points
@@ -821,7 +796,9 @@ export default function ProducerSections({
           card's single primary CTA. */}
       {/* MEH-3460: one gate, shared with the section nav and the contact
           card's delivery question, which jumps here. */}
-      {hasDeliverySection(producer) && (
+      {/* MEH-3977: the other stores that sell the products ride this section;
+          with no delivery section they are its own «איפה קונים». */}
+      {(hasDeliverySection(producer) || hasPartnerStores(producer)) && (
         // MEH-1207: stable id = the anchor-nav's delivery target; scroll-mt
         // clears the sticky header + nav (same idiom as #reviews below).
         <div
@@ -829,13 +806,16 @@ export default function ProducerSections({
           className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
           ref={(el) => { sectionRefs.current.delivery = el; }}
         >
-          <DeliveryBlock
-            nationwide={producer.delivery_nationwide}
-            excluded={producer.delivery_excluded_cities || []}
-            areas={producer.delivery_areas || []}
-            pickup={!!producer.pickup_points}
-            producer={producer}
-          />
+          {hasDeliverySection(producer) && (
+            <DeliveryBlock
+              nationwide={producer.delivery_nationwide}
+              excluded={producer.delivery_excluded_cities || []}
+              areas={producer.delivery_areas || []}
+              pickup={!!producer.pickup_points}
+              producer={producer}
+            />
+          )}
+          <PartnerStoresLine producer={producer} standalone={!hasDeliverySection(producer)} />
         </div>
       )}
 
@@ -902,7 +882,13 @@ export default function ProducerSections({
               turn up unannounced at a home producer. */}
           {/* MEH-3028: a fact line like the city above it, so it leads with
               its kind's icon (clock) — the city had a pin and this had none. */}
-          {!storeHours && (
+          {/* MEH-2447: the owner's own «בתיאום מראש» answer wins over the
+              hours guess — said even when hours are listed. */}
+          {producer.by_arrangement && producer.has_physical_location !== false ? (
+            <FactLine icon={Clock} data-testid="location-by-arrangement" className="text-sm text-fg-muted mb-3">
+              {t("producer.detail.sections.location_by_arrangement")}
+            </FactLine>
+          ) : !storeHours && (
             <FactLine icon={Clock} data-testid="location-no-hours" className="text-sm text-fg-muted mb-3">
               {t("producer.detail.sections.location_no_hours")}
             </FactLine>

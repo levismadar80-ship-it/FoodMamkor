@@ -7,6 +7,7 @@ import { MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
 import FavoriteButton from "@/components/FavoriteButton";
+import { GoogleRatingChip, useGoogleRating } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import OfferBadge from "@/components/OfferBadge";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
@@ -15,7 +16,7 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { allBadges, isKashrutCurrent } from "@/lib/badges";
-import { getOrderWindowStatus } from "@/lib/order-window-status";
+import { getOrderWindowStatus, hasOrderWindow } from "@/lib/order-window-status";
 import { useUserLocation } from "@/lib/user-location";
 import { formatDistance, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
@@ -32,6 +33,7 @@ import { categoryLabel } from "@/lib/category-label";
 // docs/CLAUDE-REVIEW.md rule 5.)
 import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
 import { humanTime } from "@/lib/time-format";
+import { useNow } from "@/lib/use-israel-today";
 
 // MEH-2592: the kosher chip — outlined, on the card surface, 13px text-text so
 // it reads as a fact tag next to the tinted status tag, never as a second
@@ -104,6 +106,7 @@ export default function ProducerHeader({
   updatesSignal,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations();
   const locale = useLocale();
   // MEH-3033: cached visitor location only — this page never asks for one.
@@ -179,17 +182,24 @@ export default function ProducerHeader({
   // MEH-1546: order_window status is time-derived, so it must not run during
   // SSR — the server and the client would disagree and React would flag a
   // hydration mismatch (MEH-1531). Until mounted, orderStatus stays null and
-  // resolveHeaderStatus falls through to branch 5, i.e. exactly the pre-1546
-  // output. `mounted` also re-runs nothing on a timer: the status refreshes on
-  // the next navigation/render, which is honest enough for a weekly window.
+  // resolveHeaderStatus falls through to branch 5 (null since MEH-4052: no
+  // line; a business with a window gets the reserved placeholder below).
+  // `mounted` also re-runs nothing on a timer: the status refreshes on the
+  // next navigation/render, which is honest enough for a weekly window.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   // MEH-2264: today's special_hours override (if any) wins over the weekly day.
   const orderStatus = mounted
     ? getOrderWindowStatus(producer.order_window, new Date(), producer.special_hours)
     : null;
+  // MEH-4052: null = the always-open default, which renders no line at all.
   const status = resolveHeaderStatus({ isVacation, orderStatus });
-  const statusLabel = {
+  // Before mount a business WITH a window has no status yet, but will have one
+  // a frame later (getOrderWindowStatus is non-null exactly when hasOrderWindow
+  // is true). Reserve the line's height so it does not push the page down.
+  const reserveStatusLine =
+    !status && !mounted && hasOrderWindow(producer.order_window, producer.special_hours);
+  const statusLabel = status && {
     vacation: () =>
       vacationDate
         ? t("producer.detail.header.status.vacation", { date: vacationDate })
@@ -211,7 +221,6 @@ export default function ProducerHeader({
       t("producer.detail.header.status.orders_open", {
         time: humanTime(israelTime(status.nextChange)),
       }),
-    open: () => t("producer.detail.header.status.open"),
   }[status.branch]();
 
   // Single verified seal next to the name — every other earned badge left the
@@ -219,7 +228,7 @@ export default function ProducerHeader({
   // a future lib/badges key can't sneak back in. Imageless profiles anchor the
   // seal in the Tinted Masthead (MEH-1168 P2), so it hides here too and
   // BadgeRow renders nothing.
-  const badgeHideKeys = allBadges(producer)
+  const badgeHideKeys = allBadges(producer, now)
     .map((b) => b.key)
     .filter((k) => (hasImages ? k !== "verified" : true));
 
@@ -230,8 +239,17 @@ export default function ProducerHeader({
   // exists, and a line announcing the absence only underlined it. The
   // MEH-1411 «אין ביקורות עדיין» pill (MEH-1746 wording) is retired with it;
   // the jump bar still leads to the reviews section.
+  // MEH-4050: ONE rating at the top — the one backed by more reviews (Sapir
+  // 30/11: «ללקוחות יש הרבה יותר ביקורות מגוגל»). When Google's count is the
+  // larger, its chip sits right under the one-liner and our own rating leaves
+  // the facts line (our reviews stay in the reviews area, under the Google
+  // card); when ours is the larger, our rating leads as before and Google
+  // stays in that card. Same request as the card — useGoogleRating shares it.
+  const googleRating = useGoogleRating(producer.google_place_id ? producer.id : null);
+  const googleLeads =
+    googleRating !== null && Number(googleRating.user_rating_count) > Number(producer.reviews_count || 0);
   const facts = [];
-  if (producer.reviews_count > 0) {
+  if (producer.reviews_count > 0 && !googleLeads) {
     facts.push(
       <a
         key="rating"
@@ -364,6 +382,19 @@ export default function ProducerHeader({
         </p>
       )}
 
+      {/* MEH-4050: the Google Maps rating, in its own bordered chip right under
+          the one-liner, where Airbnb / Google Maps put a rating (Sapir 30/11,
+          layout 1). Visually set apart from our content (Places policy).
+          Only while Google has more reviews than we do — see googleLeads.
+          Imageless with no one-liner, it is the header's first line, so it
+          clears the pinned desktop actions row like the one-liner does. */}
+      {googleLeads && (
+        <GoogleRatingChip
+          producerId={producer.id}
+          className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
+        />
+      )}
+
       {/* Groups 3+4 — ONE facts line, the status line, then a tags row
           (MEH-2592, 30/10/2026; replaces MEH-2403's "category · city" line —
           see docs/DESIGN.md § Quiet Direction v3). The Google Maps / Airbnb /
@@ -399,19 +430,28 @@ export default function ProducerHeader({
           branch precedence in resolveHeaderStatus; order_window feeds it
           instead of adding a second line) and the page's one green. MEH-2596
           tag styling: dot + 10% tint of its own colour via color-mix on
-          currentColor. */}
-      <p className="mt-2.5 text-sm" data-testid="producer-header-status-line">
-        <span
-          className={`inline-flex items-start gap-1.5 rounded-xl px-2.5 py-0.5 font-semibold bg-[color-mix(in_srgb,currentColor_10%,transparent)] ${statusTagTone(status.tone)}`}
-          data-testid={status.testid}
-        >
+          currentColor. MEH-4052 (Sapir 30/11): shown only when it says
+          something — vacation, closed, or open until a time. The always-open
+          default renders no line, like Wolt / Google Maps. */}
+      {status && (
+        <p className="mt-2.5 text-sm" data-testid="producer-header-status-line">
           <span
-            className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-            aria-hidden="true"
-          />
-          {statusLabel}
-        </span>
-      </p>
+            className={`inline-flex items-start gap-1.5 rounded-xl px-2.5 py-0.5 font-semibold bg-[color-mix(in_srgb,currentColor_10%,transparent)] ${statusTagTone(status.tone)}`}
+            data-testid={status.testid}
+          >
+            <span
+              className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+              aria-hidden="true"
+            />
+            {statusLabel}
+          </span>
+        </p>
+      )}
+      {reserveStatusLine && (
+        <p className="mt-2.5 text-sm" aria-hidden="true" data-testid="producer-header-status-reserve">
+          <span className="invisible inline-flex rounded-xl px-2.5 py-0.5 font-semibold">{"\u00a0"}</span>
+        </p>
+      )}
 
       {/* MEH #2659: the active offer, right under the status (it used to sit
           above the delivery block, two scrolls down). Renders nothing when
@@ -428,7 +468,7 @@ export default function ProducerHeader({
           generic label — gated on admin-verified kashrut only, never the
           free-text producer.kosher (MEH-986 ch3a, חוק איסור הונאה בכשרות).
           Absent from the DOM when there is nothing to tag (no empty gap). */}
-      {(producer.kashrut_badges?.length > 0 || isKashrutCurrent(producer)) && (
+      {(producer.kashrut_badges?.length > 0 || isKashrutCurrent(producer, now)) && (
         <div
           className="flex flex-wrap items-center gap-2 mt-2"
           data-testid="producer-header-tags"
@@ -445,7 +485,7 @@ export default function ProducerHeader({
               certs={producer.kashrut_certs}
               producerId={producer.id}
             />
-          ) : isKashrutCurrent(producer) ? (
+          ) : isKashrutCurrent(producer, now) ? (
             /* MEH-2518: same expiry gate as the strip — this line used to check
              kashrut_verified_at only, so a lapsed certificate still read «כשר». */
             <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>

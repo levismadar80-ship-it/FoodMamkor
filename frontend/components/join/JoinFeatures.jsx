@@ -43,6 +43,7 @@ import {
   visibleBusinessFeatures,
 } from "@/lib/business-features";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import SectionHeading from "@/components/ui/SectionHeading";
 
@@ -60,8 +61,9 @@ import SectionHeading from "@/components/ui/SectionHeading";
  *           Never duplicate a tool here as JSX: that is what codeRef prevents.
  *           No carousel library, no auto-advance, no custom player.
  * Related:  lib/business-features.js (registry + flag); components/join/
- *           FeatureTip.jsx; app/[locale]/join/page.js (the only mount).
- * History:  MEH-2799 (creation).
+ *           FeatureTip.jsx; app/[locale]/join/tools/page.js (the only mount
+ *           since MEH-4024; /join shows components/join/JoinBenefits.jsx).
+ * History:  MEH-2799 (creation); MEH-4024 (moved to /join/tools, headingAs).
  *
  * ONE ELEMENT PER CONTROL (frontend.md, MEH-2776): the six cards are one list
  * that reflows with responsive classes — a shelf on phone, a column on
@@ -307,6 +309,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
 }
 
 function Panel({ group, features, t, tw }) {
+  const tg = useTranslations("join");
   const tiles = features.filter((f) => f.tile);
   const rest = features.filter((f) => !f.tile);
   return (
@@ -342,6 +345,12 @@ function Panel({ group, features, t, tw }) {
               <Check size={18} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0">
                 <span id={`join-item-${feature.id}`}>{t(`items.${feature.id}.label`)}</span>
+                {/* MEH-3981: a tool with its own explainer page links to it. */}
+                {feature.guide ? (
+                  <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
+                    {tg("guide_link")}
+                  </Link>
+                ) : null}
                 {feature.tip ? (
                   <FeatureTip
                     label={tw("trigger")}
@@ -367,7 +376,11 @@ function scrollShelfTo(shelf, card, behavior) {
   shelf.scrollBy?.({ left: delta, behavior });
 }
 
-export default function JoinFeatures() {
+/**
+ * @param {{ headingAs?: "h1" | "h2" }} props — "h1" on /join/tools, where the
+ *   list is the page (MEH-4024); "h2" anywhere it is one section of a page.
+ */
+export default function JoinFeatures({ headingAs = "h2" } = {}) {
   const t = useTranslations("business_features");
   const tj = useTranslations("join.features");
   const tw = useTranslations("whats_this");
@@ -510,7 +523,7 @@ export default function JoinFeatures() {
     <section data-testid="join-features" className="bg-background-alt py-14 sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <p className="mb-2 text-center text-sm font-medium text-fg-muted">{tj("eyebrow")}</p>
-        <SectionHeading className="mb-3 text-center">
+        <SectionHeading as={headingAs} className="mb-3 text-center">
           {tj("heading")}
         </SectionHeading>
         <p data-testid="join-features-count" className="mb-10 text-center text-text/85">

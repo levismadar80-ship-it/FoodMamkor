@@ -167,6 +167,34 @@ function SkeletonStatus({ label, className, testId, children }) {
   );
 }
 
+/**
+ * MEH-3871: the business page's review rows while page 1 loads, in the real
+ * row's box (ReviewsSection: py-6 · 40px initial · name 22px + 4px + stars
+ * 14px · 12px · one 26px body line = 126px). The generic list rows were 70px,
+ * so three of them grew by ~170px when the reviews arrived and pushed the
+ * delivery section down under a reader who had already scrolled to it.
+ *
+ * @param {{ count?: number, label?: string, testId?: string }} props
+ */
+export function SkeletonReviewRows({ count = 3, label, testId }) {
+  return (
+    <SkeletonStatus label={label} className="divide-y divide-border" testId={testId}>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="py-6" aria-hidden="true">
+          <div className="flex items-start gap-3 mb-3">
+            <div className="skeleton-box w-10 h-10 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <div className="h-[22px] flex items-center"><div className="skeleton-box rounded-lg h-[14px] w-[45%]" /></div>
+              <div className="mt-1 skeleton-box rounded-lg h-[14px] w-[84px]" />
+            </div>
+          </div>
+          <div className="h-[26px] flex items-center"><div className="skeleton-box rounded-lg h-[14px] w-[85%]" /></div>
+        </div>
+      ))}
+    </SkeletonStatus>
+  );
+}
+
 /** Rows of thumbnail + title + meta line — recipe / event / follower lists. */
 /** @param {{ count?: number, label?: string, className?: string, testId?: string }} props */
 export function SkeletonList({ count = 4, label, className = "", testId }) {
@@ -309,6 +337,89 @@ export function SkeletonDetail({ hero = true, width = "max-w-3xl", label, classN
           <div className="skeleton-box rounded-lg w-20 h-4" />
         </div>
         <div className="skeleton-box rounded-lg w-full h-32" />
+      </div>
+    </SkeletonStatus>
+  );
+}
+
+/**
+ * MEH-858 F7 → MEH-3983: the event page's wait state, moved here from
+ * EventDetailClient so the client fallback and the route's loading.js draw the
+ * same frame (a second copy would drift). Full-width 360px cover, then the
+ * max-w-3xl column: category pill, title, three meta lines, body block.
+ *
+ * @param {{ label?: string, testId?: string }} props
+ */
+export function SkeletonEventDetail({ label, testId }) {
+  return (
+    // MEH-1957: aria-label needs a role to be permitted (axe aria-prohibited-attr).
+    <div role="status" aria-busy="true" aria-label={label} data-testid={testId}>
+      <SkeletonBlock as="div" className="h-[360px]" />
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <SkeletonBlock className="block w-24 h-6 rounded-full mb-3" />
+        <SkeletonBlock className="block w-3/4 h-10 rounded mb-4" />
+        <div className="flex flex-wrap gap-4 mb-6">
+          <SkeletonBlock className="w-40 h-4 rounded" />
+          <SkeletonBlock className="w-28 h-4 rounded" />
+          <SkeletonBlock className="w-20 h-4 rounded" />
+        </div>
+        <SkeletonBlock className="block w-full h-32 rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * MEH-3983: the business page's frame while it renders on the server — what
+ * app/[locale]/[slug]/loading.js draws instead of the blank brand screen.
+ * Geometry measured on the real page (ProducerDetail, 390 and 1280, 28/11):
+ * max-w-6xl column with pt-6; desktop breadcrumb row 24px + mb-4; cover
+ * h-[min(78vw,340px)] edge to edge on a phone, 380px rounded from md; then
+ * mt-8 a two-column grid (1fr + 320px aside from lg): name row 40px, two
+ * 24px meta lines (mt-3, mt-2.5), and the aside's first card on desktop.
+ * `backRow`: the row the page shows above the cover on a phone, so the cover
+ * does not jump when the page arrives (ProducerDetail's breadcrumb block):
+ *   "back" — «→ חזרה» (HistoryBackLink, 44px + mb-2) when a page of the site
+ *            is behind it;
+ *   "map"  — «חזרה למפה» (BackLink, 25px measured + mb-2) on ?from=map,
+ *            which replaces «→ חזרה»; on desktop it sits on the breadcrumb line.
+ *
+ * @param {{ label?: string, testId?: string, backRow?: "back" | "map" | null }} props
+ */
+export function SkeletonProducerPage({ label, testId, backRow = null }) {
+  return (
+    <SkeletonStatus label={label} className="max-w-6xl mx-auto px-4 pt-6 pb-6" testId={testId}>
+      {backRow && (
+        <div
+          className={`lg:hidden ${backRow === "map" ? "h-[25px]" : "h-11"} mb-2 flex items-center`}
+          aria-hidden="true"
+          data-skeleton={`${backRow}-row`}
+        >
+          <div className="skeleton-box rounded-lg h-4 w-14" />
+        </div>
+      )}
+      <div className="hidden lg:block lg:mb-4 h-6" aria-hidden="true">
+        <div className="skeleton-box rounded-lg h-4 w-56" />
+      </div>
+      <div className="-mx-4 md:mx-0" aria-hidden="true">
+        <div className="skeleton-box h-[min(78vw,340px)] md:h-[380px] md:rounded-xl" data-skeleton="hero" />
+      </div>
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8" aria-hidden="true">
+        <div>
+          <div className="h-10 flex items-center">
+            <div className="skeleton-box rounded-lg h-8 w-2/3" />
+          </div>
+          <div className="mt-3 h-6 flex items-center">
+            <div className="skeleton-box rounded-lg h-4 w-1/2" />
+          </div>
+          <div className="mt-2.5 h-6 flex items-center">
+            <div className="skeleton-box rounded-lg h-4 w-1/3" />
+          </div>
+        </div>
+        {/* The aside's first card (contact) is 50px tall before its content loads. */}
+        <div className="hidden lg:block">
+          <div className="skeleton-box rounded-lg h-[50px]" />
+        </div>
       </div>
     </SkeletonStatus>
   );

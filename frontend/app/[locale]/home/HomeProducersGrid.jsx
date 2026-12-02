@@ -2,7 +2,7 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
-import { motion } from "framer-motion";
+import FadeInSection from "@/components/FadeInSection";
 import { useRevealSkip } from "@/lib/route-memory";
 import { ArrowLeft, Faders, Info, Leaf, MapPin, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -113,6 +113,7 @@ function deliveryDaysForCity(producer, city) {
  * from the hero, MEH-1288/MEH-1369). onSurprise = use-home-page handleSurprise
  * (GET /producers/random); render-gated on hasProducers.
  */
+
 export function HomeProducersGrid({
   producers,
   producersLoading,
@@ -122,6 +123,9 @@ export function HomeProducersGrid({
   filters,
   chips,
   categories,
+  // MEH-4063: the server's counts for the gated chips (lib/producer-filters.js
+  // gatedAxisCounts), used until the browser's own catalog snapshot is ready.
+  initialChipGate = null,
   // MEH-2130: remove ONE active attribute filter from the applied-filter strip.
   onRemoveChip,
   // MEH-2173: the promoted chips AND the sheet's switches both call this — one
@@ -191,8 +195,9 @@ export function HomeProducersGrid({
         fallbackComplete: true,
         chipState: chips,
         now: openNowClock,
+        pendingCounts: initialChipGate,
       }),
-    [catalogSnapshot, chips, openNowClock, producers],
+    [catalogSnapshot, chips, openNowClock, producers, initialChipGate],
   );
 
   // MEH-2173: the promoted pair, resolved out of CHIPS_CONFIG — the same
@@ -318,15 +323,18 @@ export function HomeProducersGrid({
           (WCAG 2.4.11). Measured in Chromium: neither scroll-padding on the
           rail (it shifted the RESTING position, «מאומת» under «סינון») nor
           scroll-margin on the chips (focus scrolling ignored it) did this.
-          lg+ fits on one line, so overflow is
-          visible there and the sheet's anchored panel is not clipped.
+          lg+ has no rail: overflow is visible, so the sheet's anchored panel
+          is not clipped, and the row wraps (MEH-4084). With «הזמנה במהמקור»
+          shown (once one business takes orders) and text at 200%, one line
+          ran past the glass at 1024 and the day chip sat off screen
+          (44-text-scale). At 100% the row still fits on one line.
           MEH-2574: overscroll-x-none — iOS rubber-banding dragged the whole
           rail past its start edge, so the sticky «סינון» slid off the glass
           and the row looked lopsided (Sapir's iPhone, 29/10). The rail now
           stops at its edges, as chip rails do on Google Maps / Airbnb; it only
           governs this scroller's x-axis, so page scroll is untouched. */}
       <div
-        className="-mx-4 -mt-1 mb-3 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible"
+        className="-mx-4 -mt-1 mb-3 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="home-filter-row"
         onFocus={keepFocusedChipClear}
       >
@@ -517,16 +525,9 @@ export function HomeProducersGrid({
               use-home-page.js is now unread (cleanup = MEH-3167 follow-up). */}
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
-              <motion.div
-                key={p.id}
-                className="h-full"
-                initial={skipReveal ? false : { opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.1 }}
-                transition={{ duration: 0.5, delay: (idx % 4) * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
-              >
-                <ProducerCard producer={p} referrer="home" />
-              </motion.div>
+              <FadeInSection key={p.id} className="h-full" amount={0.1} duration={0.5} delay={(idx % 4) * 0.08}>
+                <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
+              </FadeInSection>
             ))}
           </div>
           {/* MEH-1645: zero results while a DAY refinement is active → suggest
@@ -583,10 +584,10 @@ export function HomeProducersGrid({
                       ? deliveryDaysForCity(p, filters.delivery_city)
                       : null;
                   const card = (
-                    <ProducerCard producer={p} referrer="home" />
+                    <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
                   );
                   return (
-                    <motion.div
+                    <FadeInSection
                       key={p.id}
                       /* ProducerCard's own root is `h-full` (ProducerCard.jsx:306),
                          so a caption added as a plain sibling here is pushed OUTSIDE
@@ -596,10 +597,9 @@ export function HomeProducersGrid({
                          its own space inside the cell. The uncaptioned cell keeps the
                          exact markup it had before this ticket. */
                       className={captionDays === null ? "h-full" : "h-full flex flex-col"}
-                      initial={skipReveal ? false : { opacity: 0, y: 40 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.1 }}
-                      transition={{ duration: 0.5, delay: (idx % 4) * 0.08, ease: [0.25, 0.46, 0.45, 0.94] }}
+                      amount={0.1}
+                      duration={0.5}
+                      delay={(idx % 4) * 0.08}
                     >
                       {captionDays === null ? (
                         card
@@ -618,7 +618,7 @@ export function HomeProducersGrid({
                           </p>
                         </>
                       )}
-                    </motion.div>
+                    </FadeInSection>
                   );
                 })}
               </div>

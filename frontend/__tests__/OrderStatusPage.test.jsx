@@ -12,6 +12,9 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => `order_status.${key}` }));
+// MEH-4005: the account offer reads sign-in; null = no provider, as before.
+const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 
 import { notFound } from "next/navigation";
 import api from "@/lib/api";
@@ -58,7 +61,10 @@ const show = (o, onChange = () => {}) =>
     </NextIntlClientProvider>,
   );
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  auth.value = null;
+});
 
 describe("the link", () => {
   it("reads the token from #t= and ignores anything that cannot be one", () => {
@@ -76,11 +82,11 @@ describe("the link", () => {
 
 describe("one approved headline per status", () => {
   const cases = [
-    ["pending", "הבקשה נשלחה. המאפייה של רותי יאשרו בקרוב."],
+    ["pending", "הבקשה נשלחה. \u2068המאפייה של רותי\u2069 יאשרו בקרוב."],
     ["confirmed", "ההזמנה אושרה"],
     ["ready", "ההזמנה מוכנה לאיסוף"],
     ["declined", "בית העסק לא יכול למלא את ההזמנה הזאת."],
-    ["cancelled", "ההזמנה מהמאפייה של רותי בוטלה."],
+    ["cancelled", "ההזמנה מ\u2068המאפייה של רותי\u2069 בוטלה."],
     ["expired", "בית העסק לא ענה בזמן, ולכן הבקשה בוטלה. לא חויבתם."],
     ["handed", "נמסר. בתיאבון."],
   ];
@@ -99,12 +105,36 @@ describe("what each status shows", () => {
     expect(screen.queryByTestId("order-code")).toBeNull();
   });
 
+  // MEH-3960: while she waits, the time she asked for is on the page — no
+  // address and no «הוספה ליומן», since the business has not agreed to it yet.
+  it("pending pickup: the time she asked for, with no address and no calendar button", () => {
+    show(order({ pickup_address: "הרצל 12, רחובות" }));
+    const asked = screen.getByTestId("order-requested").textContent;
+    // The whole line, isolates included, so a dropped placeholder goes red.
+    expect(asked).toMatch(/^ביקשתם איסוף ביום \S+ \d{1,2}\.\d{1,2}, \u206609:00–10:00\u2069$/);
+    expect(asked).not.toContain("הרצל");
+    expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
+  });
+
+  it("pending delivery: the delivery time she asked for", () => {
+    show(order({ fulfilment: "delivery" }));
+    expect(screen.getByTestId("order-requested").textContent).toMatch(/^ביקשתם משלוח ב/);
+  });
+
+  it.each(["confirmed", "declined", "expired", "cancelled", "change_proposed"])(
+    "%s: no «ביקשתם» line",
+    (status) => {
+      show(order({ status, pickup_code: status === "confirmed" ? "4821" : null }));
+      expect(screen.queryByTestId("order-requested")).toBeNull();
+    },
+  );
+
   it("confirmed pickup: when and where, the code with its line, what to pay", () => {
     show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", final_total_agorot: 5600 }));
     const when = screen.getByTestId("order-when").textContent;
     expect(when.startsWith("איסוף ב")).toBe(true);
     expect(when).toContain("09:00");
-    expect(when.endsWith(" · הרצל 12, רחובות")).toBe(true);
+    expect(when.endsWith(" · \u2068הרצל 12, רחובות\u2069")).toBe(true);
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
     expect(screen.getByText("אומרים את הקוד בקופה")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
@@ -127,10 +157,34 @@ describe("what each status shows", () => {
     expect(screen.getByText("את ההזמנה הזאת כבר אי אפשר לבטל באתר. אפשר לפנות לבית העסק.")).toBeTruthy();
   });
 
+  // MEH-4119: the four steps sit right under the headline; an order that
+  // ended without a hand-over shows none.
+  it("the progress row: under the headline while the order runs, gone when it ended", () => {
+    const { unmount } = show(order());
+    const headline = screen.getByTestId("order-headline");
+    const bar = screen.getByTestId("order-progress");
+    expect(headline.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    show(order({ status: "declined", can_cancel: false }));
+    expect(screen.queryByTestId("order-progress")).toBeNull();
+  });
+
   it("closed orders offer nothing to do", () => {
     for (const status of ["declined", "cancelled", "expired", "handed", "no_show"]) {
       expect(statusView(order({ status })).cancel).toBeNull();
     }
+  });
+});
+
+describe("the account offer (MEH-4005)", () => {
+  it("a guest sees it on the order page; a signed-in buyer does not", () => {
+    auth.value = { loading: false, user: null };
+    const { unmount } = show(order());
+    expect(screen.getByTestId("order-account-offer")).toBeTruthy();
+    unmount();
+    auth.value = { loading: false, user: { id: 1 } };
+    show(order());
+    expect(screen.queryByTestId("order-account-offer")).toBeNull();
   });
 });
 
@@ -200,6 +254,26 @@ describe("the page around it", () => {
     expect(notFound).toHaveBeenCalled();
   });
 
+  // MEH-4122: the token's month is over, but her own account's order still
+  // opens by id; a guest (no saved login) gets the 404 without a second read.
+  it("an old link, signed in: a 404 on the token is retried once by id, with the login", async () => {
+    localStorage.setItem("token", "saved");
+    api.post.mockRejectedValueOnce({ response: { status: 404 } }).mockResolvedValueOnce({ data: order() });
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(api.post).toHaveBeenNthCalledWith(2, "/product-orders/status", { order_id: ID }, undefined);
+    expect(notFound).not.toHaveBeenCalled();
+    expect(screen.getByTestId("order-headline")).toBeTruthy();
+    localStorage.removeItem("token");
+  });
+
+  it("an old link, no saved login: the 404 stands and nothing is asked by id", async () => {
+    api.post.mockReset();
+    api.post.mockRejectedValue({ response: { status: 404 } });
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(notFound).toHaveBeenCalled();
+  });
+
   it.each([429, 500])("a %s is a failure to try again, not a 404", async (status) => {
     api.post.mockRejectedValue({ response: { status } });
     await act(async () => mount(`#t=${TOKEN}`));
@@ -218,5 +292,43 @@ describe("the page around it", () => {
       `https://mehamakor.co.il/he/order/${ID}#t=[token]`,
     );
     expect(redactClaimPath(`%2Fhe%2Forder%2F${ID}%23t%3D${TOKEN}`)).toBe(`%2Fhe%2Forder%2F${ID}%23t%3D[token]`);
+  });
+});
+
+// MEH-4066: the page a «ההזמנות שלי» row opens shows the same business photo
+// as the row, beside the headline; with no photo, the business's initial.
+describe("the business photo", () => {
+  const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/first.jpg";
+
+  it("shows the business's first photo beside the headline", () => {
+    const { container } = show(order({ status: "confirmed", producer_image_url: PHOTO }));
+    const cell = screen.getByTestId("order-business-photo");
+    const img = cell.querySelector("img");
+    expect(img).not.toBeNull();
+    expect(decodeURIComponent(img.getAttribute("src"))).toContain("first.jpg");
+    // The business is named beside it, so the photo is decorative.
+    expect(img.getAttribute("alt")).toBe("");
+    expect(container.querySelector("[data-testid='order-headline']").textContent).toBe("ההזמנה אושרה");
+    expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
+  });
+
+  it("does not name the business twice when the headline already does", () => {
+    show(order({ status: "cancelled", can_cancel: false, producer_image_url: PHOTO }));
+    expect(screen.getByTestId("order-headline").textContent).toContain("המאפייה של רותי");
+    expect(screen.queryByTestId("order-business-name")).toBeNull();
+  });
+
+  it("shows the business's initial when it has no photo", () => {
+    show(order({ producer_image_url: null }));
+    const cell = screen.getByTestId("order-business-photo");
+    expect(cell.querySelector("img")).toBeNull();
+    expect(cell.textContent).toContain("ה");
+  });
+});
+
+describe("a note on a dish (MEH-4073)", () => {
+  it("the buyer sees her note under that dish", () => {
+    show(order({ items: [{ name: "חלה", qty: 2, note: "בלי שומשום", unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }] }));
+    expect(screen.getByTestId("order-line-note").textContent).toBe("הערה: ⁨בלי שומשום⁩");
   });
 });

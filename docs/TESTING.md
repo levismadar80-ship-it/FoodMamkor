@@ -60,6 +60,16 @@ GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older p
 4. Use `page.route(...)` to block external navigations (WhatsApp, OAuth, etc.)
 5. If the test needs a logged-in user, use Playwright `storageState` fixture (v2 path)
 
+### First-frame controls — what a page opens with is what it keeps (MEH-4064)
+
+`frontend/e2e/flows/57-first-frame-controls.spec.ts` reads each page in its
+`PAGES` list, and one business page, twice: on the first frame with nothing
+left to stream, and once the page is quiet. The painted links in the header,
+nav and footer and the filter chips must be the same set. It catches what the
+load guard cannot: a control that arrives or leaves in place and moves nothing.
+A control that is late on purpose is a row in the spec's `KNOWN` list, with its
+card. What it does not cover is listed in the spec's header.
+
 ### Load guard — every flows test checks the page while it loads (MEH-3809)
 
 `frontend/e2e/flows/_load-guard.ts`, installed by the shared `page` fixture in
@@ -71,6 +81,9 @@ GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older p
 - logged a `ChunkLoadError`, unless that same chunk's request failed with no
   response or mid-way through a 2xx body: WebKit cancels the chunks of a page
   the test leaves while it loads (MEH-3907). A chunk that got a 404 still fails;
+  optional add-ons (the chat, the mini maps) no longer throw it at all: they
+  load through `frontend/lib/optional-chunk.js` and render nothing (MEH-3946),
+  so a `ChunkLoadError` now points at a chunk the page needs;
 - shifted its layout by more than CLS 0.1 (web-vitals session window, shifts
   right after a click or key press excluded; same limit as `lighthouserc.cjs`).
   The failure names each shifted element with its old and new box
@@ -492,6 +505,8 @@ pages של Screaming Frog ו-Ahrefs) רשום ב-MEH-3111.
 ```
 python scripts/checks/wait_for_deploy.py --base-url <URL> --sha <commit>  # מחכה ל-build id חדש, ומאמת את ה-backend
 python scripts/checks/smoke_production.py                                  # main בלבד
+node   scripts/checks/vercel_rollback.mjs --wait-live                      # main בלבד: מחכה שהאתר יגיש את ה-deployment של ה-commit (MEH-4134)
+node   scripts/checks/render_smoke.mjs --base-url <URL>                    # main בלבד: 3 דפי עסק בדפדפן; 1 → vercel_rollback.mjs --rollback
 python scripts/checks/smoke_production.py --quick                          # גם בכל ריצה של uptime.yml, כל 30 דק' (MEH-3555)
 node   scripts/link-check.mjs <URL> --smoke                                # עד 10 כתובות (MEH-2864)
 python scripts/checks/live_security_headers.py --base-url <URL>            # CSP, HSTS ועוד

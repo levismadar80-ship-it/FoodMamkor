@@ -17,6 +17,7 @@ import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useAuth } from "@/lib/auth-context";
+import useOrderSheetOpen from "@/lib/use-order-sheet-open"; // MEH-4002
 
 import ContactCard from "./components/ContactCard";
 import ContactSidebar from "./components/ContactSidebar";
@@ -109,7 +110,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // MEH-3216 stage 5b: the buyer's picks, shared by the product rows and the
   // order bar. Reads the menu only for a business that takes orders.
   const orderCart = useOrderCart(producer);
-  const [orderSheetOpen, setOrderSheetOpen] = useState(false);
+  // MEH-4002: shuts when the cart empties («−» on the last line in the sheet).
+  const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(orderCart.count);
 
   // MEH-1693: the post-save AlertPrefsPanel is owned HERE, not by either heart.
   // The page has two hearts on different surfaces — the hero overlay circle
@@ -208,7 +210,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           Desktop is unchanged. The BreadcrumbList JSON-LD (lib/seo.js) does not
           read this render. Margins sit on the children, so a direct arrival on
           a phone leaves no empty gap above the gallery. */}
-      <div className="lg:mb-4 lg:relative" data-testid="producer-breadcrumb-block">
+      {/* MEH-3944: data-map-replaces-back — before paint, globals.css hides
+          the server copy of «→ חזרה» here when the URL says ?from=map, as the
+          line below does after the read. */}
+      <div className="lg:mb-4 lg:relative" data-testid="producer-breadcrumb-block" data-map-replaces-back="">
         {fromMap !== true && !hideHistoryBack && <HistoryBackLink className="lg:hidden mb-2" />}
         <Breadcrumb
           // MEH-3836: room at the line's end for «חזרה למפה», always, so a

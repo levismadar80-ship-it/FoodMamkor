@@ -38,12 +38,15 @@ import he from "../messages/he.json";
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/components/LocationModal", () => ({ default: () => null }));
 vi.mock("@/components/LocationBanner", () => ({ default: () => null }));
-vi.mock("@/components/HolidayBanner", () => ({ default: () => null }));
+vi.mock("@/app/[locale]/home/HomeHolidayShelf", () => ({ default: () => null }));
 vi.mock("@/components/FridayDeliveryStrip", () => ({ default: () => null }));
 vi.mock("@/components/BackToTop", () => ({ default: () => null }));
 vi.mock("@/components/HomepageMiniMapSkeleton", () => ({ default: () => null }));
 // MEH-2859: the events-only preview became the four-type HomeWhatsOn strip.
-vi.mock("@/components/HomeWhatsOn", () => ({ default: () => null }));
+// MEH-4110: a marker that prints the seed it was handed (see the last block).
+vi.mock("@/components/HomeWhatsOn", () => ({
+  default: ({ initialSeed }) => <div data-testid="whats-on-stub" data-seed={JSON.stringify(initialSeed)} />,
+}));
 vi.mock("@/app/[locale]/home/HomeStaticBlocks", () => ({
   HomeFeaturedProducer: () => null,
   HomeRecentlyViewed: () => null,
@@ -54,7 +57,9 @@ vi.mock("@/app/[locale]/home/HomeStaticBlocks", () => ({
 // without an AuthProvider, so the hook is stubbed like useHomePage below.
 vi.mock("@/lib/use-favorite-producers", () => ({ useFavoriteProducers: () => ({ items: [], reserve: false }) }));
 vi.mock("@/app/[locale]/home/HomeCategoryGrid", () => ({ HomeCategoryGrid: () => null }));
-vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({ HomeProducersGrid: () => null }));
+vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({
+  HomeProducersGrid: () => <div data-testid="grid-stub" />,
+}));
 // MEH-1287 chunk B added a child to HomeClient. It is stubbed for the same
 // reason as every sibling above and NOT because it is inconvenient: this suite
 // mounts the real HomeClient to pin the trust band, and an unstubbed
@@ -342,5 +347,34 @@ describe("MEH-1692 — positive guards (surfaces that must NOT change)", () => {
     // MEH-2305 (24.10) changed it on purpose: Sapir does not commit to a call
     // with every business. This guard still pins it against accidental edits.
     expect(he.nav.trust_strip).toBe("היכרות אישית עם כל בית עסק");
+  });
+});
+
+describe("MEH-4110 — the «מה קורה» strip on the home page", () => {
+  const SEED = { event: [{ id: 1 }], experience: [], groupBuy: null };
+  function renderWith(props) {
+    useHomePage.mockReturnValue(hookState(30));
+    return render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <HomePage {...props} />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("gets the lists the server read, unchanged", () => {
+    renderWith({ initialWhatsOn: SEED });
+    expect(JSON.parse(screen.getByTestId("whats-on-stub").dataset.seed)).toEqual(SEED);
+  });
+
+  it("no server lists: the strip gets null and reads for itself", () => {
+    renderWith({});
+    expect(screen.getByTestId("whats-on-stub").dataset.seed).toBe("null");
+  });
+
+  it("sits after the businesses grid (MEH-2859), once", () => {
+    renderWith({});
+    const grid = screen.getByTestId("grid-stub");
+    const strip = screen.getByTestId("whats-on-stub");
+    expect(grid.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

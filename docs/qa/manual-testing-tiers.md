@@ -783,11 +783,11 @@ Listed by line so the acceptance is auditable — not silently blank.
 | 883 | MEH-1048 — עמוד עסק: trust strip ליד ה-h1 (דירוג + מספר ביקו… | **ציטוט ביקורת מעל הקפל** — עסק שהביקורת האחרונה שלו כוללת טקסט — **תוצאה מצופה:** מתחת לתת-הכותרת מופיע ציטוט… |
 | 884 | MEH-1048 — עמוד עסק: trust strip ליד ה-h1 (דירוג + מספר ביקו… | **ביקורת אחרונה בלי טקסט (דירוג בלבד)** — עסק עם ביקורות שכולן דירוג בלבד — **תוצאה מצופה:** הצ'יפ מופיע, אבל … |
 | 885 | MEH-1048 — עמוד עסק: trust strip ליד ה-h1 (דירוג + מספר ביקו… | **אפס ביקורות** — עסק ללא ביקורות — **תוצאה מצופה:** אין צ'יפ דירוג, אין ציטוט, ואין קריאת רשת ל-`/reviews` (N… |
-| 892 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **מיפוי אדמין** — אדמין → עריכת עסק → שדה "מזהה Google Place" → הדביקי place_id של עסק עם ≥20 ביקורות ב-Google… |
-| 893 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **שורה מוצגת (eligible)** — עסק ממופה עם ≥20 ביקורות — **תוצאה מצופה:** מתחת לבלוק הביקורות הטבעי (עם קו מפריד… |
+| 892 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **מיפוי אדמין** — אדמין → עריכת עסק → שדה "מזהה Google Place" → הדביקי place_id של עסק עם ≥10 ביקורות ב-Google… |
+| 893 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **שורה מוצגת (eligible)** — עסק ממופה עם ≥10 ביקורות — **תוצאה מצופה:** מתחת לבלוק הביקורות הטבעי (עם קו מפריד… |
 | 894 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **הפרדה ויזואלית** — אותו עסק — **תוצאה מצופה:** השורה מנותקת ויזואלית מבלוק הביקורות שלנו (border/מרווח), לא … |
 | 895 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **עסק לא ממופה** — עסק ללא `google_place_id` — **תוצאה מצופה:** אין שורה, ו-**אין קריאת רשת** ל-`/google-ratin… |
-| 896 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **פחות מ-20 ביקורות / שגיאת API / אין מפתח** — **תוצאה מצופה:** אין שורה (204), אין חור בלייאאוט, אין שגיאה בק… |
+| 896 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **פחות מ-10 ביקורות / שגיאת API / אין מפתח** — **תוצאה מצופה:** אין שורה (204), אין חור בלייאאוט, אין שגיאה בק… |
 | 897 | MEH-1490 — שורת "דירוג ב-Google" שקטה (live-fetch בלבד) | **RTL** — 375px — **תוצאה מצופה:** הכוכב + הטקסט + אייקון הלינק מיושרים נכון ב-RTL; "ביקורות ב-Google Maps" קר… |
 | 903 | MEH-1146 — עמוד עסק: לולאת גילוי "עוד בתי עסק באזור" (Chunk … | **לולאת גילוי מופיעה עם ≥4** — עסק בעיר עם 4+ עסקים אחרים — **תוצאה מצופה:** בתחתית העמוד סקציית "עוד בתי עסק … |
 | 904 | MEH-1146 — עמוד עסק: לולאת גילוי "עוד בתי עסק באזור" (Chunk … | **מוסתרת מתחת ל-4** — עסק בעיר עם ≤3 עסקים אחרים — **תוצאה מצופה:** הסקציה **לא** מופיעה כלל (בלי שורה דלילה ש… |
@@ -1250,7 +1250,7 @@ Listed by line so the acceptance is auditable — not silently blank.
 | 2735 | Admin ProducerForm — "סוג העסק" section | Uncheck both checkboxes → inline error "חייב לסמן לפחות אחד מהשניים" appears; save button becomes disabled |
 | 2736 | Admin ProducerForm — "סוג העסק" section | Check "משלוחים" only → cascading section appears with "משלוחים לכל הארץ" checkbox + CitiesAutocomplete below i… |
 | 2737 | Admin ProducerForm — "סוג העסק" section | Check "משלוחים לכל הארץ" → CitiesAutocomplete disappears; save is enabled |
-| 2738 | Admin ProducerForm — "סוג העסק" section | Uncheck "משלוחים לכל הארץ" with no cities selected → inline error "יש לבחור לפחות עיר אחת"; save disabled |
+| 2738 | Admin ProducerForm — "סוג העסק" section | Uncheck "משלוחים לכל הארץ" with no cities selected → muted hint «אפשר לשמור בלי ערים…», save enabled (MEH-3972) |
 | 2739 | Admin ProducerForm — "סוג העסק" section | Type "תל" in CitiesAutocomplete → dropdown shows cities starting with "תל" (requires seeded cities table); cli… |
 | 2740 | Admin ProducerForm — "סוג העסק" section | Click × on a city chip → chip is removed |
 | 2741 | Admin ProducerForm — "סוג העסק" section | Keyboard: ArrowDown/Up navigates dropdown; Enter adds selected city; Backspace removes last chip when input is… |

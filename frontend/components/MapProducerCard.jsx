@@ -224,6 +224,10 @@ export default function MapProducerCard({ producer, active, onClick }) {
               // MEH-2598: the server's answer, like the other two — it is
               // the ?on_site predicate's own result, so tag and filter agree.
               storeWithHours: !!p.sells_on_site,
+              // MEH-2447: the owner's «בתיאום מראש» answer, only with a place.
+              byArrangement: !!p.by_arrangement && p.has_physical_location !== false,
+              // MEH-3977: sold only through other stores.
+              partnerStores: Array.isArray(p.partner_stores) && p.partner_stores.length > 0,
             },
             t,
           ).map((tag) => (

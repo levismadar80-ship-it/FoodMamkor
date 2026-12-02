@@ -7,6 +7,11 @@ import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { BRAND_NAME } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // MEH-739: server-wrapper pattern (MEH-658 login precedent). The client
 // form moved verbatim to RegisterProducerClient.jsx so this page can export
 // metadata — previously this route was a client component, so it inherited

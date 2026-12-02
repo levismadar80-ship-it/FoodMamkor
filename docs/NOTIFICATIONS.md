@@ -8,7 +8,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-99 send sites · 96 on a single channel.
+103 send sites · 100 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -21,11 +21,13 @@
 | `routers/marketing.py` | `_send_contact_email` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_confirm` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_welcome` | מייל | בלי שורת עסק |
+| `routers/producer_claim.py` | `claim_producer` | מייל | בעלת העסק |
 | `routers/producer_owner_invite.py` | `accept_owner_invite` | מייל | בעלת העסק |
 | `routers/producer_owner_invite_existing.py` | `accept_owner_invite_existing` | מייל | בעלת העסק |
 | `routers/report_info.py` | `report_producer_info` | מייל | בית עסק / מנהלת |
 | `routers/report_info.py` | `report_review` | מייל | בית עסק / מנהלת |
 | `routers/whatsapp_webhook.py` | `_maybe_process_optout` | וואטסאפ | בלי שורת עסק |
+| `services/access_request.py` | `request_access` | מייל | בעלת העסק |
 | `services/admin_pending_reminder.py` | `send_admin_pending_reminder` | מייל | בלי שורת עסק |
 | `services/approved_edit_moderation.py` | `notify_admin_content_edit` | מייל | בעלת העסק |
 | `services/auth_emails.py` | `send_deletion_email` | מייל | משתמשת (חשבון) |
@@ -83,12 +85,14 @@
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
+| `services/identity_nightly_scan.py` | `_scan_and_send` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |
 | `services/pending_nudge.py` | `send_pending_nudges` | מייל | בעלת העסק |
+| `services/prepay_refunds.py` | `send_mails` | מייל | בעלת העסק |
 | `services/product_order_outbox.py` | `_mail.send` | מייל | בעלת העסק |
 | `services/product_order_outbox.py` | `_wa.send` | וואטסאפ | בית עסק / מנהלת |
 | `services/registration_emails.py` | `_send_lines` | מייל | לקוחה |

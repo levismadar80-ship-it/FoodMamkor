@@ -14,12 +14,16 @@ import ProducerForm from "@/components/admin/ProducerForm";
 import DraftProductsPanel from "@/components/admin/DraftProductsPanel";
 import AdminProductImagesPanel from "@/components/admin/AdminProductImagesPanel";
 import AdminLoadError from "@/components/admin/AdminLoadError";
-import AdminDeliveryPaymentPanel from "@/components/admin/AdminDeliveryPaymentPanel";
+import AdminDeliveryPaymentPanel, {
+  useUnsavedSections,
+} from "@/components/admin/AdminDeliveryPaymentPanel";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
+import AdminAboutFieldHints from "@/components/admin/AdminAboutFieldHints"; // MEH-3953
 import { showToast } from "@/lib/toast";
 import ClaimLinkPanel from "@/components/admin/ClaimLinkPanel";
 import TestBusinessToggle from "@/components/admin/TestBusinessToggle"; // MEH-2952
 import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
+import ReviewLinkPanel from "@/components/admin/ReviewLinkPanel";
 import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel";
 import OwnerInvitePanel, {
   OWNER_INVITABLE_STATUSES,
@@ -29,6 +33,8 @@ import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
 import AdminVerifiedPanel from "@/components/admin/AdminVerifiedPanel"; // MEH-3524
 import AdminAlcoholPanel from "@/components/admin/AdminAlcoholPanel"; // MEH-3524
+import AdminOrdersOnBehalfPanel from "@/components/admin/AdminOrdersOnBehalfPanel"; // MEH-4022
+import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-3081
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
 
@@ -57,6 +63,10 @@ export default function EditProducerPage() {
   const [groupsVersion, setGroupsVersion] = useState(0);
   const t = useTranslations("admin");
   const locale = useLocale();
+  // MEH-3915: which sections with their own «שמירה» hold unsaved edits. The
+  // form's «שמרו שינויים» saves only its own fields and then leaves the page,
+  // which threw away a delivery fee typed into «משלוחים ואיסוף» unseen.
+  const { reportDirty, unsavedSections } = useUnsavedSections();
 
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) router.push("/login");
@@ -208,6 +218,10 @@ export default function EditProducerPage() {
           onChanged={() => setReloadKey((k) => k + 1)}
         />
       )}
+      {/* MEH-4026: the owner's «request a review» link, minted here so the
+          admin can send it to her ready-made. Approved only — the server
+          answers any other status with 409. */}
+      {producer.status === "approved" && <ReviewLinkPanel producerId={id} />}
       {/* MEH-3377: the screenshot attached on «פרסום בהסכמה», read back so the
           record can be checked later. Admin-only data (it shows a private
           person's chat) — the public and owner shapes do not carry it. */}
@@ -232,6 +246,15 @@ export default function EditProducerPage() {
         kind={producer.kind}
         verifiedAt={producer.verified_at}
         docType={producer.verification_doc_type}
+      />
+      {/* MEH-3081: attach a certificate the business sent (no owner account needed). */}
+      <AdminKashrutPanel
+        key={`kashrut-${id}`}
+        producerId={String(id)}
+        kind={producer.kind}
+        badges={producer.kashrut_badges}
+        verifiedAt={producer.kashrut_verified_at}
+        expiresAt={producer.kashrut_expires_at}
       />
       {/* MEH-3524: the alcohol mark; renders nothing while ordering is off. */}
       <AdminAlcoholPanel key={`alcohol-${id}`} producerId={String(id)} />
@@ -258,21 +281,36 @@ export default function EditProducerPage() {
       )}
       {/* MEH-3483: the owner's «ספרו לנו על העסק», saved through the admin PUT;
           a save reloads the business and remounts the forms below. */}
+      <AdminAboutFieldHints producer={producer} />
+      {/* MEH-3915: `blocked` — its save remounts the panels below, which would
+          drop their unsaved edits. */}
       <PageFillPanel profile={producer} owner={false} readUrl={`/admin/producers/${id}/page-fill/read`}
+        blocked={unsavedSections.length > 0}
         saveUrl={`/admin/producers/${id}`}
         onSaved={() => api.get(`/admin/producers/${id}`).then((r) => { setProducer(r.data); setFillKey((k) => k + 1); })} />
-      <ProducerForm key={`form-${fillKey}`} initial={producer} producerId={id} />
+      <ProducerForm
+        key={`form-${fillKey}`}
+        initial={producer}
+        producerId={id}
+        unsavedSections={unsavedSections}
+        reportDirty={reportDirty}
+      />
       {/* MEH-3475: delivery day + minimum per city, order window, payment —
           the owner's own editors, saved through the admin PUT. */}
       <AdminDeliveryPaymentPanel
         key={`delivery-${fillKey}`}
         producerId={String(id)}
         producer={producer}
+        reportDirty={reportDirty}
       />
       {/* MEH-3873: the business's events, written on its behalf with consent. */}
       <AdminBusinessEventsPanel producerId={String(id)} />
       {/* MEH-3876: its experiences, same shape; needs an owner account (the host). */}
       <AdminBusinessExperiencesPanel producerId={String(id)} hasOwner={producer.has_owner} />
+      {/* MEH-4022: site orders on the business's behalf, with the owner's consent.
+          Last on the page: it loads after the form, and a panel that appears
+          above the form shifts it (load guard CLS ceiling, MEH-3872). */}
+      <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
     </div>
   );
 }

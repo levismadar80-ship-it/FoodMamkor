@@ -123,6 +123,7 @@ function SignupCountField({ ex, t, onSaved, label, max }) {
 export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tReg = useTranslations("registration.list");
+  const tWhen = useTranslations("experiences.new"); // MEH-4020
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
   const router = useRouter();
@@ -221,13 +222,15 @@ export default function ManageExperiencesPage() {
             // MEH-2840: in EVERY status, not only approved — a host who cancelled
             // and then edited (→ pending) saw «ממתינה» and no sign it was off,
             // and an admin approval does not switch it back on.
-            const past = ex.status === "approved" && ex.event_date < today;
+            // MEH-4020: a by-arrangement workshop's date is a placeholder; it
+            // never ends by date.
+            const past = ex.status === "approved" && !ex.by_arrangement && ex.event_date < today;
             const cancelled = !past && !ex.is_active;
             const siteForm = ex.registration_method === "site_form";
             return (
             <li
               key={ex.id}
-              className={`bg-surface border rounded-md p-4 ${cancelled ? "border-yellow-300 bg-yellow-50/40" : "border-border"}`}
+              className={`bg-surface border rounded-md p-4 ${cancelled ? "border-warning-300 bg-warning-50/40" : "border-border"}`}
             >
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
@@ -249,7 +252,9 @@ export default function ManageExperiencesPage() {
                     )}
                   </div>
                   <p className="text-xs text-fg-muted mt-1">
-                    {formatEventDate(ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
+                    {ex.by_arrangement
+                      ? tWhen("when_by_arrangement")
+                      : formatEventDate(ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
                     {ex.city ? ` · ${ex.city}` : ""}
                   </p>
                 </div>

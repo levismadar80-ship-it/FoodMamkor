@@ -55,6 +55,9 @@ export function isDefaultDescription(text) {
 export function producerCompleteness(p) {
   const missing = [];
   const isDeliveryOnly = p.has_physical_location === false && p.offers_delivery;
+  // MEH-3977: no place and no delivery, sold through other stores — no
+  // coordinates and no store hours to ask for (submission-gate.js agrees).
+  const noPlace = p.has_physical_location === false && (p.offers_delivery || (p.partner_stores?.length ?? 0) > 0);
   // MEH-1938 chunk 3 / 5a: true when the producer has a usable point in a
   // producer_locations row — the only source since chunk 5a.
   const hasCoords = producerPoints(p).length > 0;
@@ -63,13 +66,13 @@ export function producerCompleteness(p) {
 
   // MEH-213: delivery-only producers intentionally have no lat/lng.
   // Flag missing coords only when there IS a physical location.
-  if (!isDeliveryOnly && !hasCoords) {
+  if (!noPlace && !hasCoords) {
     missing.push(COMPLETENESS_FIELDS.coords);
   }
 
   // MEH-213: delivery-only — require either nationwide flag or at least one city.
   // MEH-904: cities are derived from the delivery_areas relation (the only
-  // path the public POST /producers writer populates — the flat
+  // path the registration writer populates — the flat
   // delivery_cities column is empty for any registration-created producer).
   const deliveryCities = [...new Set(
     (p.delivery_areas || []).map((da) => da.city).filter(Boolean),
@@ -110,12 +113,14 @@ export function producerCompleteness(p) {
   // per-location fact; a business that filled them in on her primary location
   // HAS hours, and the old check would have kept telling her she did not —
   // while pointing at an editor this change removed.
-  const noHours = !resolveStoreHours(p);
+  // MEH-2447: an owner who answered «בתיאום מראש» is not asked to invent hours.
+  const noHours = !resolveStoreHours(p) && !(p.by_arrangement && p.has_physical_location !== false)
+    && !(p.has_physical_location === false && !p.offers_delivery); // MEH-3977: no place, no hours
   if (noHours) missing.push(COMPLETENESS_FIELDS.hours);
 
   let priority = "green";
   const redCondition = !p.city
-    || (!isDeliveryOnly && !hasCoords)
+    || (!noPlace && !hasCoords)
     || noContact;
   if (redCondition) {
     priority = "red";

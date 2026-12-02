@@ -108,7 +108,9 @@ export const TOGGLE_CHIPS = chipsForKeys(axisKeysFor("map", MAP_CHIP_ORDER));
 // removable tag under it.
 // MEH-2598: + on_site, and now shared by all three surfaces through
 // components/PromotedServiceChips.jsx (Sapir 29/10: one row everywhere).
-export const SERVICE_CHIP_KEYS = ["has_delivery", "pickup_points", "on_site"];
+// MEH-4000: + site_orders («הזמנה במהמקור», in the row in the mock Sapir
+// approved 29/11). Gated like on_site, so it shows once one business takes orders.
+export const SERVICE_CHIP_KEYS = ["has_delivery", "pickup_points", "on_site", "site_orders"];
 
 // MEH-2170 (option ב׳, Sapir 25/08): the diet axes are gated on /map — a
 // toggle that is guaranteed to return "0 businesses" on the current catalog is
@@ -139,7 +141,9 @@ export const DIET_GATED_KEYS = GATED_DIET_KEYS;
  *
  * - `snapshotPending` (the mount fetch is still in flight) → "pending": gated
  *   chips are held back until it answers — a chip should arrive once, not
- *   arrive and vanish (the «קנייה במקום» flash, Sapir 30/10).
+ *   arrive and vanish (the «קנייה במקום» flash, Sapir 30/10). With the
+ *   server's `pendingCounts` (MEH-4109) the count-gated ones are decided from
+ *   it meanwhile, so they are in the first paint.
  * - `catalogSnapshot` null/undefined once settled (the load failed) →
  *   "failed": NO gating, every chip renders.
  * - otherwise "ready": the shared rule (≥ DIET_CHIP_MIN for "count" axes, the
@@ -154,11 +158,12 @@ export function visibleMapToggleChips({
   chips = TOGGLE_CHIPS,
   snapshotPending = false,
   now = null,
+  pendingCounts = null,
 }) {
   let status = "ready";
   if (snapshotPending) status = "pending";
   else if (!Array.isArray(catalogSnapshot)) status = "failed";
-  return visibleAxisChips({ chips, catalog: catalogSnapshot, status, chipState, now });
+  return visibleAxisChips({ chips, catalog: catalogSnapshot, status, chipState, now, pendingCounts });
 }
 
 // The /map axes that actually emit a query param. See the note in

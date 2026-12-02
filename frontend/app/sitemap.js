@@ -5,8 +5,10 @@
 // MEH-476: emits one entry per locale (HE no prefix, EN /en prefix) with
 // alternates.languages on every entry so Google reads <xhtml:link> hreflang
 // inline; complements <head> hreflang from MEH-476 PR 2.
+import { cacheLife } from "next/cache";
 import { SITE_URL, API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
+import { fetchAllProducers } from "@/lib/all-producers"; // MEH-3953: shared with /llms.txt
 import { routing } from "@/i18n/routing";
 // MEH-1574: single owner for the hreflang map. This file used to keep its own
 // byte-identical copy of the same object — the exact two-owners drift class
@@ -32,6 +34,7 @@ import { HUBS, getAllHubCounts, hubBelongsInSitemap } from "@/lib/listing-supply
 // MEH-2478: one owner of "a group buy can still be joined" (open + before deadline).
 import { isGroupBuyLive } from "@/lib/seo";
 import { SITEMAP_STATIC_PAGES } from "@/lib/sitemap-static";
+import { storySitemapPages } from "@/lib/stories";
 import { producerPath } from "@/lib/producer-path";
 
 // localePrefix is "as-needed": defaultLocale (he) has no prefix; others get /<locale>.
@@ -80,56 +83,9 @@ function localizeEntry(path, meta) {
   }));
 }
 
-// MEH-2787 — the listing endpoint caps `limit` at 100
-// (backend/app/routers/producers.py:220), so the whole catalog needs an
-// offset walk. sitemaps.org allows 50,000 URLs per file and we are nowhere
-// near it, so a loop is enough; `generateSitemaps` would be premature.
-const PRODUCERS_PAGE_SIZE = 100;
-const PRODUCERS_MAX_PAGES = 20; // 2,000 businesses
 // The recipes fan-out calls a 120/minute endpoint from one IP. 10 in flight
 // keeps a full 2,000-business walk comfortably under it.
 const RECIPE_FAN_OUT_LIMIT = 10;
-
-/**
- * Every approved business, walked page by page.
- *
- * THE WALK IS ONLY SAFE BECAUSE THE LISTING IS TOTALLY ORDERED. Commit 1 of
- * this PR added `Producer.id.asc()` as a final unique key in
- * backend/app/services/producer_listing.py. Without it, two pages of the same
- * query are two statements over a non-unique order, and a row on the boundary
- * can repeat while another disappears — which in a sitemap means a business
- * silently missing from search. Do not port this loop to an endpoint whose
- * ordering you have not checked.
- *
- * @returns {Promise<Array|null>} the businesses, or null when the API is
- *   unreachable — null is distinct from [] so the caller keeps today's
- *   fail-closed behaviour (emit no producer URLs) rather than publishing a
- *   sitemap that claims the catalog is empty.
- */
-async function fetchAllProducers() {
-  const all = [];
-  for (let page = 0; page < PRODUCERS_MAX_PAGES; page++) {
-    const offset = page * PRODUCERS_PAGE_SIZE;
-    const res = await serverFetch(
-      `${API_URL}/producers?limit=${PRODUCERS_PAGE_SIZE}&offset=${offset}`,
-    );
-    if (!res.ok) {
-      // A mid-walk failure must not silently truncate the sitemap: the pages
-      // already collected would look like the whole catalog.
-      return page === 0 ? null : all;
-    }
-    const batch = await res.json();
-    if (!Array.isArray(batch)) return page === 0 ? null : all;
-    all.push(...batch);
-    if (batch.length < PRODUCERS_PAGE_SIZE) return all;
-  }
-  console.warn(
-    `[sitemap] producer walk hit the ${PRODUCERS_MAX_PAGES}-page cap ` +
-      `(${PRODUCERS_MAX_PAGES * PRODUCERS_PAGE_SIZE} businesses). Businesses past ` +
-      `that are NOT in the sitemap — raise PRODUCERS_MAX_PAGES or split the file.`,
-  );
-  return all;
-}
 
 /**
  * Run `task` over `items` with at most `limit` promises in flight, preserving
@@ -155,7 +111,15 @@ async function mapWithConcurrency(items, { limit, task }) {
   return items.map((_item, index) => byIndex.get(index));
 }
 
+// MEH-3987: with cacheComponents this file is prerendered only through a
+// "use cache" function. One hour, as its reads asked for before.
 export default async function sitemap() {
+  return buildSitemap();
+}
+
+async function buildSitemap() {
+  "use cache";
+  cacheLife("hours");
   // MEH-3638: no <lastmod>. Every entry used to carry the build time, so all
   // pages claimed the same change date and Google ignores a lastmod it finds
   // inaccurate. The public API exposes no real modification date yet; an
@@ -171,6 +135,8 @@ export default async function sitemap() {
   // production had zero of each. They join only when the hub is KNOWN to list
   // at least one item; an unknown count (API down at build) omits them, the
   // same fail-closed choice the diet pages below make.
+  // MEH-3994: every published story (none yet; a draft is never offered).
+  staticDefs.push(...storySitemapPages());
   const hubCounts = await getAllHubCounts();
   for (const [key, hub] of Object.entries(HUBS)) {
     if (hubBelongsInSitemap(hubCounts[key])) {

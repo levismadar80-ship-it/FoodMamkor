@@ -58,18 +58,22 @@ import {
   GetSavedUsersMeSavedGetResponse,
   GetStatsStatsGetResponse,
   InviteStaffProducersMeStaffPostResponse,
+  PreviewStaffInviteStaffInvitesPreviewPostResponse,
   ListCategoriesCategoriesGetResponse,
   ListMyGroupBuysProducersMeGroupBuysGetResponseItem,
   ListPickupsProducersMeGroupBuysGroupBuyIdPickupsGetResponse,
   ListReviewsNestedProducersProducerIdReviewsGetResponse,
   ListStaffProducersMeStaffGetResponse,
+  GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse,
   PreviewClaimProducerClaimPreviewPostResponse,
   ProducerNameCheckProducerNameCheckGetResponse,
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
+  ProducerAccessRequestProducerAccessRequestPostResponse,
   RandomProducerProducersRandomGetResponse,
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
   GoogleCodeAuthGoogleCodePostResponse,
   MatchCitiesCitiesMatchPostResponse,
+  GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
 } from "@/lib/generated/api.zod";
 
 /** @param {unknown} value */
@@ -150,6 +154,8 @@ export const ProducerAdminCreatedSchema = /* @__PURE__ */ zod.pick(AdminCreatePr
 });
 // MEH-3865: the admin's «העברת הטיוטה לבעלים» answer.
 export const DraftMergeSchema = MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse;
+// MEH-3081: the admin attaches a kashrut certificate (AdminKashrutPanel).
+export const KashrutGrantSchema = GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse;
 
 export const ProducerClaimLinkSchema = /* @__PURE__ */ CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse.check(
   zod.refine((body) => isUrl(body.url), { message: "claim link is not a URL" }),
@@ -209,6 +215,8 @@ export const OrderBusinessSchema = GetProducerProducersProducerIdGetResponse;
 export const NameCheckResponseSchema = ProducerNameCheckProducerNameCheckGetResponse;
 // MEH-3884: «this business already has a page», under the phone field.
 export const IdentityCheckResponseSchema = ProducerIdentityCheckProducerIdentityCheckPostResponse;
+// MEH-4096: «בקשת גישה» answers only whether the request went out.
+export const AccessRequestResponseSchema = ProducerAccessRequestProducerAccessRequestPostResponse;
 
 // --- sign-in --------------------------------------------------------------
 // MEH-3690: our own Google button reads the ID token the code was swapped for.
@@ -217,3 +225,8 @@ export const GoogleCodeResponseSchema = GoogleCodeAuthGoogleCodePostResponse;
 // MEH-3526: the owner's order-staff list, and the row an invite answers with.
 export const StaffListOutSchema = ListStaffProducersMeStaffGetResponse;
 export const StaffMemberOutSchema = InviteStaffProducersMeStaffPostResponse;
+// MEH-4137: whose team and which (masked) address, for the invite page.
+export const StaffInvitePreviewSchema = PreviewStaffInviteStaffInvitesPreviewPostResponse;
+
+// MEH-4000 follow-up: the products of one business the buyer waits for.
+export const MyRestockRequestsSchema = GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse;

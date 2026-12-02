@@ -10,15 +10,18 @@ Does NOT: Store the consent anywhere. The route records it on the admin audit
 Related:  routers/admin_business_content.py, schemas/events.py EventCreate /
           EventUpdate, schemas/experiences.py ExperienceCreate / ExperienceUpdate.
 History:  MEH-3873 (creation — Sapir 25/11: «בהסכמת בית העסק», option A on the
-          card: a confirmation on every save, no standing consent column).
+          card: a confirmation on every save, no standing consent column);
+          MEH-4022 (site orders switched on for the business — Smadar 29/11,
+          the same: a tick on every save, recorded on the audit row).
 """
 
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.schemas.events import EventCreate, EventUpdate
 from app.schemas.experiences import ExperienceCreate, ExperienceUpdate
+from app.schemas.product_order_offer import OrderWindowOut, OrderWindowsIn
 
 # DO NOT relax to `bool` — False would pass validation and the save would go
 # through without the business's consent (MEH-3873).
@@ -50,3 +53,35 @@ class AdminExperienceCreate(ExperienceCreate, _OwnerConsentMixin):
 
 class AdminExperienceUpdate(ExperienceUpdate, _OwnerConsentMixin):
     pass
+
+
+# ---------- MEH-4022: site orders switched on for the business ----------
+
+
+class AdminOrdersOnBehalfIn(BaseModel):
+    """The admin switches the business's site orders on or off for it.
+
+    `week` replaces the whole week of hand-over windows when sent (the
+    owner's own shape and checks, OrderWindowsIn); left out, the week stays.
+    `open_priced_products` opens every product that has a price; a product
+    without one cannot be ordered (product_order_offer.py ORDERABLE_NEEDS_PRICE)
+    and stays closed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    owner_consent: OwnerConsent
+    week: OrderWindowsIn | None = None
+    open_priced_products: bool = False
+
+
+class AdminOrdersOnBehalfOut(BaseModel):
+    """What the admin panel shows: the switch, whether a business number is
+    saved, the week, and how many products are priced / unpriced / open."""
+
+    enabled: bool
+    has_business_id_number: bool
+    windows: list[OrderWindowOut]
+    priced_products: int
+    unpriced_products: int
+    open_products: int

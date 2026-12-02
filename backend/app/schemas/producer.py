@@ -20,6 +20,11 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from app.schemas.partner_stores import (
+    LOCATION_MODE_MESSAGE,
+    MAX_PARTNER_STORES,
+    normalize_partner_stores,
+)
 from app.limits import (
     DELIVERY_CITIES_DETAIL,
     DELIVERY_ZONES_DETAIL,
@@ -36,7 +41,6 @@ from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     MAX_DELIVERY_MONEY,
     SanitizedBusinessNameField,
-    SanitizedDescriptionField,
     SanitizedLabelField,
     SanitizedPersonNameField,
     _cap_categories_validator,
@@ -50,7 +54,6 @@ from app.schemas.schemas import (
     _order_window_validator,
     _payment_info_validator,
     _phone_validator,
-    _require_categories_validator,
     _special_hours_validator,
     _url_scheme_validator,
     _whatsapp_group_validator,
@@ -65,71 +68,6 @@ from app.schemas.catalog import (
 
 
 # --- Producer ---
-class ProducerCreate(BaseModel):
-    # MEH-229: cap at the DB column width (models.py name = String(200)) so an
-    # over-length name returns a clean 422 instead of a DB-level 500.
-    # MEH-1626 chunk 3 (item 2): was floor-only — _validate_name_letters with
-    # no bleach — while its siblings ProducerAdminCreate.name and
-    # ProducerUpdate.name carry the full type. The AST scan could not see it:
-    # it tests PRESENCE of a validator, not equivalence of rule. Found in
-    # review of chunk 2. MEH-229 max_length stays: the type's validator never
-    # returns None (the floor raises), so the outer cap is safe here and still
-    # yields a clean 422 instead of a DB-level 500.
-    name: SanitizedBusinessNameField = Field(max_length=200)
-    description: SanitizedDescriptionField | None = None
-    city: str | None = None
-    lat: float | None = None
-    lng: float | None = None
-    phone: str | None = None
-    instagram: str | None = None
-    website: str | None = None
-    # MEH-296 3d: public-create parity (URL fields only; ProducerCreate has
-    # no primary_contact_method, so only the URL-scheme guard applies below).
-    facebook: str | None = None
-    external_order_form: str | None = None
-    # MEH-3137: grower declaration for ירקות/פירות (services/farmer_declaration.py).
-    farmer_declaration_accepted: bool = False
-    # MEH-1153: same ≥1-category server-side parity as ProducerRegister.
-    category_ids: list[int] = Field(
-        default_factory=list, validate_default=True, max_length=MAX_SMALL_LIST
-    )
-    # MEH-530: see ProducerRegister for the validation rationale.
-    producer_license_number: str | None = Field(default=None, max_length=20)
-    delivery_areas: list[DeliveryAreaCreate] = Field(
-        default_factory=list, max_length=MAX_DELIVERY_CITIES
-    )
-
-    # MEH-296 3d: http(s) scheme guard on the URL fields (reuse Chunk-2 helper).
-    @field_validator("website", "facebook", "external_order_form")
-    @classmethod
-    def _validate_contact_urls(cls, v: str | None) -> str | None:
-        return _url_scheme_validator(v)
-
-    # MEH-1537: phone format (no contact_email / whatsapp_group on this schema).
-    @field_validator("phone")
-    @classmethod
-    def _validate_phone(cls, v: str | None) -> str | None:
-        return _phone_validator(v)
-
-    # MEH-1608: URL/@ → bare handle (the renderer builds the link itself).
-    @field_validator("instagram")
-    @classmethod
-    def _normalize_instagram_handle(cls, v: str | None) -> str | None:
-        return _normalize_instagram(v)
-
-    @field_validator("category_ids")
-    @classmethod
-    def _require_categories(cls, v: list[int]) -> list[int] | list[int] | None:
-        # MEH-1297: enforce the ≤3 cap alongside the MEH-1153 ≥1 requirement.
-        return _cap_categories_validator(_require_categories_validator(v))
-
-    @field_validator("delivery_areas", mode="before")
-    @classmethod
-    def _cap_delivery_meh3022(cls, v: Any) -> Any:
-        # MEH-3022: Hebrew sentence before pydantic's English max_length one.
-        return cap_list(v, MAX_DELIVERY_CITIES, DELIVERY_CITIES_DETAIL)
-
-
 class ProducerAdminCreate(BaseModel):
     """Used by admin form — pre-approved, supports all extended fields."""
 
@@ -137,7 +75,10 @@ class ProducerAdminCreate(BaseModel):
     # link, routers/producer_claim.py) — status "draft", no owner, not live.
     # False (default) = today's behaviour: pre-approved and live at once.
     as_draft: bool = False
-    # MEH-229: mirror ProducerCreate — cap at the String(200) column width.
+    # MEH-3883: True = the admin saw the 409 list of businesses that look
+    # like this one and chose to create it anyway. Not stored.
+    allow_duplicate: bool = False
+    # MEH-229: cap at the String(200) column width.
     name: SanitizedBusinessNameField = Field(max_length=200)
     # MEH-1626 chunk 3: surfaced by the family-based guard, NOT by the
     # asymmetry scan — both siblings were equally unvalidated, so the pair
@@ -187,6 +128,8 @@ class ProducerAdminCreate(BaseModel):
     # MEH-213 — location mode
     has_physical_location: bool = True
     offers_delivery: bool = False
+    # MEH-2447: «איסוף או ביקור בתיאום מראש» — meaningful only with a place.
+    by_arrangement: bool = False
     delivery_nationwide: bool = False
     delivery_cities: list[str] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
@@ -197,6 +140,15 @@ class ProducerAdminCreate(BaseModel):
     delivery_excluded_cities: list[str] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
     )
+    # MEH-3977: «נמכר דרך חנויות אחרות» — store names, normalised below.
+    partner_stores: list[str] = Field(
+        default_factory=list, max_length=MAX_PARTNER_STORES
+    )
+
+    @field_validator("partner_stores", mode="before")
+    @classmethod
+    def _partner_stores_meh3977(cls, v: Any) -> Any:
+        return normalize_partner_stores(v)
 
     # MEH-1297: cap categories (admin create); 5 since MEH-2925.
     @field_validator("category_ids")
@@ -284,8 +236,15 @@ class ProducerAdminCreate(BaseModel):
 
     @model_validator(mode="after")
     def _validate_location_mode(self) -> Self:
-        if not self.has_physical_location and not self.offers_delivery:
-            raise ValueError("חייב לפחות אחד: חנות פיזית או משלוחים")
+        # MEH-3977: partner stores alone are a valid way to reach customers.
+        if (
+            not self.has_physical_location
+            and not self.offers_delivery
+            and not self.partner_stores
+        ):
+            raise ValueError(LOCATION_MODE_MESSAGE)
+        if self.by_arrangement and not self.has_physical_location:
+            raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
         # MEH-903 A: XOR now guards delivery_area_cities (the delivery_areas store)
         # instead of the legacy delivery_cities column — same nationwide-XOR-cities
         # semantic, only the field source changed.
@@ -514,6 +473,9 @@ class ProducerUpdate(BaseModel):
     # MEH-213 — location mode
     has_physical_location: bool | None = None
     offers_delivery: bool | None = None
+    # MEH-2447: read AND has_physical_location, so a partial update that turns
+    # the place off leaves a stale True harmless (no CHECK, migration b8ee10dc69a9).
+    by_arrangement: bool | None = None
     delivery_nationwide: bool | None = None
     delivery_cities: list[str] | None = Field(None, max_length=MAX_DELIVERY_CITIES)
     # MEH-1255: nationwide exclusion list. Schema validator catches the
@@ -523,6 +485,9 @@ class ProducerUpdate(BaseModel):
     delivery_excluded_cities: list[str] | None = Field(
         None, max_length=MAX_DELIVERY_CITIES
     )
+    # MEH-3977: «נמכר דרך חנויות אחרות». [] clears; explicit null is refused
+    # (NOT NULL column) by the validator below.
+    partner_stores: list[str] | None = Field(None, max_length=MAX_PARTNER_STORES)
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = Field(None, max_length=MAX_SMALL_LIST)
     # MEH-291 — the 4-value availability enum; since MEH-2272 the only
@@ -787,13 +752,38 @@ class ProducerUpdate(BaseModel):
         delivery_time.check_range(self.delivery_days_min, self.delivery_days_max)
         return self
 
+    @field_validator("partner_stores", mode="before")
+    @classmethod
+    def _partner_stores_meh3977(cls, v: Any) -> Any:
+        if v is None:
+            raise ValueError("ערך לא תקין לרשימת החנויות")
+        return normalize_partner_stores(v)
+
     @model_validator(mode="after")
     def _validate_location_mode(self) -> Self:
         hp = self.has_physical_location
         od = self.offers_delivery
         # Only validate when both are explicitly set (partial updates allowed)
-        if hp is not None and od is not None and not hp and not od:
-            raise ValueError("חייב לפחות אחד: חנות פיזית או משלוחים")
+        # MEH-3977: partner stores sent in the same body count; the stored
+        # value is read by delivery_validation.ensure_location_mode.
+        # When partner_stores is not in the body, the stored list decides
+        # (ensure_location_mode reads it), so only a sent empty list raises here.
+        if (
+            hp is False
+            and od is False
+            and "partner_stores" in self.model_fields_set
+            and not self.partner_stores
+        ):
+            raise ValueError(LOCATION_MODE_MESSAGE)
+        if self.by_arrangement and hp is False:
+            raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
+        # MEH-2447: explicit null would hit the NOT NULL column as a 500.
+        if "by_arrangement" in self.model_fields_set and self.by_arrangement is None:
+            raise ValueError("ערך לא תקין ל«בתיאום מראש»")
+        # MEH-2447: no place left → no arrangement left either, so a stale True
+        # never outlives the place it described.
+        if hp is False and "by_arrangement" not in self.model_fields_set:
+            self.by_arrangement = False
         dn = self.delivery_nationwide
         # MEH-903 A: XOR now guards delivery_area_cities (the delivery_areas store)
         # instead of the legacy delivery_cities column — same nationwide-XOR-cities

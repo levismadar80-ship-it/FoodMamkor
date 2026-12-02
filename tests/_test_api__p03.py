@@ -58,81 +58,22 @@ class TestProducers:
         resp = client.get("/producers/00000000-0000-0000-0000-000000000000")
         assert resp.status_code == 404
 
-    # ----- POST /producers auth -----
+    # ----- POST /producers is gone (MEH-4139) -----
     #
-    # docs/DATA.md has always documented POST /producers as auth-required
-    # (it lives under the "producer dashboard" flow), but the handler
-    # historically had no auth dependency — anyone could create a pending
-    # producer row with no audit trail. Fixed in feature/fix-producers-post-auth.
-    #
-    # The public signup flow lives at POST /auth/register/producer and is
-    # untouched; POST /producers is a secondary backend helper that should
-    # only be callable by an authenticated user.
+    # It created an ownerless draft for any signed-in caller and nothing
+    # called it. A business is born at /auth/register/producer or
+    # /admin/producers; the path keeps serving GET only.
 
-    VALID_PRODUCER_PAYLOAD = {
-        "name": "חוות הבדיקה",
-        "description": "test producer",
-        "city": "תל אביב",
-        "lat": 32.0853,
-        "lng": 34.7818,
-        "phone": "0501234567",
-        "instagram": None,
-        "website": None,
-        # MEH-1153: ProducerCreate now requires ≥1 category. The guard tests
-        # below (401 / 403 / overlong-name-422) never reach the DB insert, so a
-        # non-empty placeholder id keeps them schema-valid (Regression rule 6);
-        # the 201-success test overrides this with a real seeded category id.
-        "category_ids": [1],
-        "delivery_areas": [],
-    }
-
-    def test_post_producers_requires_auth(self, client):
-        """No Authorization header → 401. Protects against anonymous
-        creation of pending producers (was a silent security gap)."""
-        resp = client.post("/producers", json=self.VALID_PRODUCER_PAYLOAD)
-        assert resp.status_code == 401
-
-    def test_post_producers_rejects_invalid_token(self, client):
-        """Garbage token → 401, not 500."""
+    def test_post_producers_is_405_and_creates_nothing(self, client, db):
+        user = make_user(db, email="creator-4139@example.com")
+        before = db.query(Producer).count()
         resp = client.post(
             "/producers",
-            json=self.VALID_PRODUCER_PAYLOAD,
-            headers={"Authorization": "Bearer not-a-real-jwt"},
-        )
-        assert resp.status_code == 401
-
-    def test_post_producers_with_auth_creates_draft_producer(self, client, db):
-        """Authenticated user → 201, producer created with status=draft.
-
-        MEH-2100: was `pending`. This endpoint is reachable by ANY logged-in
-        verified user, so a `pending` row here was a route straight into the
-        admin queue past the submit gate."""
-        user = make_user(db, email="creator@test.com")
-        # MEH-1153: this path inserts ProducerCategory rows, so the category
-        # must actually exist — override the placeholder id with a real one.
-        cat = make_category(db)
-        payload = {**self.VALID_PRODUCER_PAYLOAD, "category_ids": [cat.id]}
-        resp = client.post(
-            "/producers",
-            json=payload,
+            json={"name": "חוות הבדיקה", "category_ids": [1]},
             headers=auth_header(user),
         )
-        assert resp.status_code == 201
-        body = resp.json()
-        assert body["name"] == "חוות הבדיקה"
-        assert body["status"] == "draft"
-        # DB row exists
-        row = db.query(Producer).filter(Producer.name == "חוות הבדיקה").first()
-        assert row is not None
-        assert row.status == "draft"
-
-    def test_post_producers_overlong_name_returns_422(self, client, db):
-        """MEH-229: name longer than the String(200) column → clean 422,
-        not a DB-level 500. Validates the ProducerCreate.name max_length cap."""
-        user = make_user(db, email="longname@example.com")
-        payload = {**self.VALID_PRODUCER_PAYLOAD, "name": "א" * 201}
-        resp = client.post("/producers", json=payload, headers=auth_header(user))
-        assert resp.status_code == 422
+        assert resp.status_code == 405, resp.text
+        assert db.query(Producer).count() == before
 
     def test_admin_post_producers_overlong_name_returns_422(self, client, db):
         """MEH-229: same cap mirrored on the admin ProducerAdminCreate surface."""
@@ -143,17 +84,6 @@ class TestProducers:
             headers=auth_header(admin),
         )
         assert resp.status_code == 422
-
-    def test_post_producers_with_blocked_user_fails(self, client, db):
-        """A blocked user should not be able to create producers — the
-        get_current_user dep raises 403 for blocked accounts."""
-        blocked = make_user(db, email="blocked@test.com", is_blocked=True)
-        resp = client.post(
-            "/producers",
-            json=self.VALID_PRODUCER_PAYLOAD,
-            headers=auth_header(blocked),
-        )
-        assert resp.status_code in (401, 403)
 
 
 # ---------- Admin guard ----------
@@ -188,7 +118,7 @@ class TestAdminFlows:
             phone_verified=True,
         )
         resp = client.post(
-            f"/admin/producers/{p.id}/approve", headers=auth_header(admin)
+            f"/admin/producers/{p.id}/approve?slug=test-farm", headers=auth_header(admin)
         )
         assert resp.status_code == 200
         db.refresh(p)

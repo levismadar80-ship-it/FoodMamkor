@@ -279,6 +279,9 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
    Vercel's `FUNCTION_PAYLOAD_TOO_LARGE` 413 on uploads, #4759, is a
    documented 4.5MB function body limit, which a search would have found
    before any measurement).
+   The same holds for a library or the framework that behaves in a way the
+   fix did not expect: read its source and changelog and search the
+   behaviour before writing around it (rule 45).
 
 **Pattern — free-text input without character-class validation (MEH-555):** a
 `String` field shown to admins/users gets a `field_validator` requiring ≥ 3
@@ -484,8 +487,12 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     posts it and the expected ack (`OK, I won't notify you…`).
 36. **Multi-PR work is split into Linear sub-issues, one per chunk — each PR
     `Closes` its sub-issue; the parent carries no `Closes` and is closed by
-    Linear's auto-close-parent setting (MEH-2244).** Create the sub-issue before
-    the branch; slug = sub-issue id; body ends `Closes MEH-<sub>` on its own
+    Linear's auto-close-parent setting (MEH-2244).** **A sub-issue is opened
+    just in time — when work on that chunk starts, right before its branch —
+    never up front for every chunk** (MEH-4048: pre-opened chunk cards that
+    nobody started filled the 250-card Linear limit; 21 were merged 29/11).
+    Until then the chunks are a list (A/B/C) in the parent's description.
+    Slug = sub-issue id; body ends `Closes MEH-<sub>` on its own
     line. Auto-close-parent is ON — so a parent that must stay open (e.g. a
     drain control card) never gets its docs sub-issue as a child.
 37. **Placement research before code for every new UI feature (MEH-2725).**
@@ -628,6 +635,43 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |
     | Any code PR | `mehamakor-dod`, `adversarial-review` (+ variant, rule 5a), `security-review` for auth / upload / routers |
+
+44. **Three first-frame questions before code that changes a public page
+    (Sapir 30/11, MEH-4064).** For every part the card adds or changes on a
+    page a visitor can open (a link, a chip, a row, a number, a card), the
+    card answers, in template 06's «הפריים הראשון» table: (1) what she sees in
+    the first second, before the data arrives; (2) what she sees when she
+    comes Back to the page; (3) where the datum comes from (the server with
+    the page, the browser after load, browser storage). What the server knows
+    is sent with the page; what only the browser knows gets a reserved slot at
+    its final size; a read the browser makes after load says why the server
+    cannot send it. `frontend/e2e/flows/57-first-frame-controls.spec.ts` holds
+    the checkable part: on the pages in its `PAGES` list and one business page, a
+    link in the header, nav or footer or a filter chip that arrives or leaves
+    after the first frame fails it; its `KNOWN` list only shrinks. Text and
+    numbers that change in place, Back (until MEH-3987 ships its test) and
+    (3) no machine checks, so the rule-5a reviewer reads the table against
+    the diff.
+    A card with no such part says so in one line.
+45. **Look for an existing solution before writing code, in a fix as much
+    as in a feature (Sapir 30/11, MEH-4064).** Before code that works around
+    a library, re-implements something a library could do, or adds a
+    mechanism of its own: (1) read the docs, the source and the changelog of
+    the library involved, at the installed version and at the newest one;
+    (2) web-search the behaviour or the need; (3) prefer, in this order, a
+    documented API of something already installed, a maintained free
+    package (license, size and RTL support named, rule 43), own code. An
+    undocumented API is named and declined unless nothing else fits. The PR
+    body carries `Existing solution: <what was checked, what was used or
+    declined and why>` or `Existing solution: n/a — <reason>`;
+    `scripts/checks/existing-solution-guard.sh` (Repo guards, blocking for
+    PR #5577 and later, a warning before) fails a PR that changes product
+    code without it. Whether the search was good no machine can tell, so
+    the rule-5a reviewer reads the line against the diff. The reply to
+    Sapir says in one line what was checked. Precedent, 30/11: a private
+    in-view hook was half written for MEH-3987 before the search showed the
+    installed framer-motion has a documented `useInView`, and that motion
+    14.9 has an undocumented switch for the same case.
 
 ---
 

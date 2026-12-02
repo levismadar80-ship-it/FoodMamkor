@@ -42,6 +42,7 @@ from app.services.auth_emails import (
 from app.services.auth_notifications import (
     notify_producer_registered,
 )
+from app.services.signup_race import commit_new_signup  # MEH-4104
 from app.services.verify_session import set_signup_marker
 from app.services.producer_risk import score_producer
 from app.services.business_identity import (  # MEH-3884
@@ -296,9 +297,10 @@ async def register_producer(
             # which is also where the 3-business-day SLA starts.
             #
             # This is the UPGRADE branch, and it is the one every OAuth signup
-            # lands on, so it is one of THREE creation sites that had to move
+            # lands on, so it is one of the creation sites that had to move
             # together — the others are the new-email branch below and
-            # producer_queries.create_producer_with_relations (POST /producers).
+            # producer_queries.create_producer_with_relations (POST /producers,
+            # deleted by MEH-4139; admin create in admin.py starts approved/draft).
             # Any site left writing a queue status would be a hole straight
             # past the submit gate.
             #
@@ -322,6 +324,7 @@ async def register_producer(
             kind=data.kind,
             has_physical_location=data.has_physical_location,
             offers_delivery=data.offers_delivery,
+            by_arrangement=data.by_arrangement,  # MEH-2447
             delivery_nationwide=data.delivery_nationwide,
         )
         db.add(producer)
@@ -365,7 +368,11 @@ async def register_producer(
         user.role = "producer"  # type: ignore[assignment]
         user.is_producer = True  # type: ignore[assignment]
         # MEH-3526: an owner is no longer someone else's order staff.
-        end_staff_membership(db, user.id)
+        # MEH-4138: pending invites to the address end too, but only for a
+        # proven address; an unverified one ends them at verify_email.
+        end_staff_membership(
+            db, user.id, str(user.email) if user.email_verified else None
+        )
         # MEH-1995: the upgrade path collects ToS consent exactly like the two
         # account-creation paths — the checkbox renders in the STORY step with
         # no isUpgrade condition and hard-gates submit
@@ -555,6 +562,7 @@ async def register_producer(
             kind=data.kind,
             has_physical_location=data.has_physical_location,
             offers_delivery=data.offers_delivery,
+            by_arrangement=data.by_arrangement,  # MEH-2447
             delivery_nationwide=data.delivery_nationwide,
         )
         db.add(producer)
@@ -613,7 +621,12 @@ async def register_producer(
         )
         db.add(user)
         mark_lead_registered(db, data.prefill_token)  # MEH-3026 F11
-        db.commit()
+        # MEH-4104: a parallel signup with this email may have committed
+        # since the lookup above. The rollback inside also drops the flushed
+        # producer, so no ownerless business is left; same ack, not a 500.
+        if not commit_new_signup(db, data.email):
+            set_signup_marker(response, None)
+            return RegisterAck(detail=_REGISTER_ACK_DETAIL)
         db.refresh(user)
 
         p_name = producer.name

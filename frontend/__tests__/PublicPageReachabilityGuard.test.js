@@ -69,15 +69,24 @@ const ROUTES = {
   "/about/badges": { kind: "indexed" },
   "/about/for-businesses": { kind: "indexed" },
   "/about/for-businesses/guides": { kind: "indexed" },
-  "/about/for-businesses/guides/business-story": { kind: "indexed", linkedFrom: ["app/[locale]/about/for-businesses/guides/page.js", "`/about/for-businesses/guides/${g.slug}`", 'slug: "business-story"'] },
-  "/about/for-businesses/guides/customer-messages": { kind: "indexed", linkedFrom: ["app/[locale]/about/for-businesses/guides/page.js", "`/about/for-businesses/guides/${g.slug}`", 'slug: "customer-messages"'] },
-  "/about/for-businesses/guides/product-photography": { kind: "indexed", linkedFrom: ["app/[locale]/about/for-businesses/guides/page.js", "`/about/for-businesses/guides/${g.slug}`", 'slug: "product-photography"'] },
+  "/about/for-businesses/guides/business-story": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "business-story"'] },
+  "/about/for-businesses/guides/customer-messages": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "customer-messages"'] },
+  "/about/for-businesses/guides/product-photography": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "product-photography"'] },
+  "/about/for-businesses/guides/asking-for-reviews": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "asking-for-reviews"'] },
+  "/about/for-businesses/guides/product-pricing": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "product-pricing"'] },
+  "/about/for-businesses/guides/getting-found": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "getting-found"'] },
+  "/about/for-businesses/guides/seasonal-calendar": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "seasonal-calendar"'] },
   "/about/process": { kind: "indexed" },
   "/about/why-local": { kind: "indexed" },
   "/accessibility": { kind: "indexed" },
   "/join": { kind: "indexed" },
   // Linked through the PRICING_PATH constant (lib/pricing.js), not a literal.
   "/join/pricing": { kind: "indexed", linkedFrom: ["app/[locale]/about/for-businesses/page.js", "href={PRICING_PATH}"] },
+  // MEH-3981: linked through the ORDERS_GUIDE_PATH constant (lib/orders-guide.js)
+  // from the /join tool list (the product_orders entry's `guide`).
+  "/join/orders": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: ORDERS_GUIDE_PATH"] },
+  // MEH-4024: the full tool list, moved off /join.
+  "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },
   "/register/producer": { kind: "indexed" },
@@ -97,6 +106,8 @@ const ROUTES = {
   "/events/[id]": { kind: "family", sitemap: "`/events/${e.id}`", linkedFrom: ["lib/event-entry.js", "`/events/${row.id}`"] },
   "/experiences/[id]": { kind: "family", sitemap: "`/experiences/${x.id}`", linkedFrom: ["lib/event-entry.js", "`/experiences/${row.id}`"] },
   "/group-buys/[id]": { kind: "family", sitemap: "`/group-buys/${g.id}`", linkedFrom: ["app/[locale]/group-buys/GroupBuysClient.jsx", "`/group-buys/${gb.id}`"] },
+  // MEH-3994: published stories only; the home card links to each.
+  "/stories/[slug]": { kind: "family", sitemap: "storySitemapPages()", linkedFrom: ["app/[locale]/home/HomeHolidayStory.jsx", "storyPath(story)"] },
   "/organizers/[slug]": { kind: "family", sitemap: "`/organizers/${o.slug}`", linkedFrom: ["app/[locale]/events/[id]/EventDetailClient.jsx", "`/organizers/${event.owner_slug}`"] },
   "/producers/diet/[dietSlug]": { kind: "family", sitemap: "dietPagePath(", linkedFrom: ["app/[locale]/producers/diet/[dietSlug]/page.js", "dietPagePath("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },

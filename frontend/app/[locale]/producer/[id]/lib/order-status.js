@@ -48,7 +48,10 @@ export function israelDayKey(date) {
  *   (2 full/full_this_week → muted — REMOVED, MEH-2759: pause-only states)
  *   3 order window closed → muted, "orders closed now · reopening {day} at {time}"
  *   4 order window open   → primary, "open for orders · until {time}"
- *   5 no order window     → primary, "open for orders" (byte-identical to pre-1546)
+ *   5 no order window     → null: NOTHING renders (MEH-4052, Sapir 30/11). The
+ *                           always-open default «מקבל הזמנות» told the customer
+ *                           nothing; Wolt / Google Maps show a status only when
+ *                           it carries information (closed, closes at, away).
  *
  * Why this is a mapper and not a second line: ProducerHeader already owned a
  * 3-state ORDER status derived from availability_state. A second, window-derived
@@ -58,8 +61,10 @@ export function israelDayKey(date) {
  * 16:00.
  *
  * `orderStatus` is null on the server pass and until mount, so SSR always
- * resolves to branch 5's semantics — no hydration mismatch on a time-derived
- * value (MEH-1531 precedent).
+ * resolves to branch 5 (or vacation) — no hydration mismatch on a time-derived
+ * value (MEH-1531 precedent). ProducerHeader reserves the line's height before
+ * mount when the business has a window (`hasOrderWindow`), so it does not
+ * shift the page when it appears.
  *
  * `closing_soon` is deliberately NOT a visual state: the helper still returns
  * it, and it maps to branch 4. The "until {time}" suffix carries the cutoff
@@ -95,7 +100,7 @@ export function resolveHeaderStatus({ isVacation, orderStatus }) {
       nextChange: orderStatus.nextChange,
     };
   }
-  return { branch: "open", tone: "text-primary", testid: "status-open" };
+  return null;
 }
 
 /**

@@ -598,10 +598,39 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param",
     ),
+    # --- MEH-4019: a workshop «בתיאום מראש» ---
+    ("services/experience_interest.py", "sign_up", "enqueue_email"): (
+        1,
+        CON,
+        "host_test_cause(host) (owner «מתעניין חדש»)",
+    ),
+    ("services/experience_interest.py", "notify_date_opened", "enqueue_email"): (
+        1,
+        CON,
+        "host_test_cause(host) (each interested visitor «נפתח מועד»)",
+    ),
     ("services/email_outbox.py", "_handle", "send_email_result"): (
         1,
         NONE,
         "a row caused by a test row is never queued (enqueue_email, MEH-2952)",
+    ),
+    # --- MEH-3933: weekly repeat orders, a skipped or stopped week ---
+    # Each mails the business and the buyer; both read producer.is_test.
+    ("services/product_order_repeat.py", "_mail_skipped", "enqueue_email"): (
+        2,
+        BUS,
+        "_is_test(db, producer)",
+    ),
+    ("services/product_order_repeat.py", "_mail_stopped", "enqueue_email"): (
+        4,
+        BUS,
+        "_is_test(db, producer)",
+    ),
+    # --- MEH-4000 follow-up: «לעדכן אותי», one email per waiting buyer ---
+    ("services/product_restock.py", "take_due", "enqueue_email"): (
+        1,
+        CON,
+        "test_cause or buyer.is_test (producer.is_test, MEH-2952)",
     ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
@@ -641,6 +670,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     (
         "routers/producer_owner_invite.py",
         "accept_owner_invite",
+        "add_task(send_email)",
+    ): (
+        1,
+        OWN,
+        "p_test — producer.is_test or user.is_test, captured pre-commit",
+    ),
+    # MEH-3945: a /c/ claim of a page published with consent sends that same
+    # approved mail (not the draft welcome), flag `p_test` as above.
+    (
+        "routers/producer_claim.py",
+        "claim_producer",
         "add_task(send_email)",
     ): (
         1,
@@ -841,6 +881,24 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         NONE,
         "aggregate admin digest; test rows are filtered out by the query (MEH-3147)",
+    ),
+    (
+        "services/access_request.py",
+        "request_access",
+        "send_email_result",
+    ): (
+        1,
+        OWN,
+        "requester_is_test or the owner's is_test (MEH-4096)",
+    ),
+    (
+        "services/identity_nightly_scan.py",
+        "_scan_and_send",
+        "send_email_result",
+    ): (
+        1,
+        NONE,
+        "aggregate admin digest; test businesses are filtered out by find_pairs (MEH-4089)",
     ),
     (
         "services/billing_start_signal.py",
@@ -1050,6 +1108,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "send_business_refund_email",
         "send_email",
     ): (1, OWN, "wrapper param ← producer.is_test (MEH-3895)"),
+    (
+        "services/prepay_refunds.py",
+        "send_mails",
+        "send_email",
+    ): (1, OWN, "Mail tuple ← producer.is_test (MEH-3897)"),
     (
         "services/group_buy_goal_flap.py",
         "send_below_goal_emails",

@@ -322,16 +322,6 @@ class TestReservedSlugs:
         )
         assert resp.status_code == 422, resp.text
 
-    def test_public_create_rejects_javascript_website(self, client, db):
-        # ProducerCreate (public POST /producers) URL-scheme guard.
-        user = make_user(db, email="pub-create@example.com")
-        resp = client.post(
-            "/producers",
-            json={"name": "עסק חדש", "website": "javascript:alert(1)"},
-            headers=auth_header(user),
-        )
-        assert resp.status_code == 422, resp.text
-
     def test_admin_create_with_reserved_name_auto_suffixes_slug(self, client, db):
         """When name auto-generates a reserved slug, the slug should be suffixed."""
         admin = make_user(db, role="admin")

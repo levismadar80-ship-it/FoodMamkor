@@ -120,7 +120,19 @@ UPDATE product_orders SET
     customer_phone = '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0'),
     delivery_address = NULL,
     note = NULL,
+    owner_note = NULL,
     status_token_hash = NULL;
+
+-- MEH-4073: the buyer's free-text note on one dish («בלי שומשום»).
+UPDATE product_order_items SET
+    note = NULL;
+
+-- MEH-3933: a weekly repeat carries the same buyer fields as its orders.
+UPDATE product_order_repeats SET
+    customer_name = 'לקוח ' || left(id::text, 8),
+    customer_phone = '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0'),
+    delivery_address = NULL,
+    note = NULL;
 
 UPDATE experiences SET
     address = NULL;
@@ -170,6 +182,9 @@ DELETE FROM admin_recovery_codes;
 DELETE FROM rescue_no_show_tombstones;
 -- MEH-3896: a restored copy must not honour a live preview/claim link.
 DELETE FROM share_links;
+-- MEH-4038: a business's private notes on its customers (an allergy, a
+-- habit) name a real phone; there is no safe fake for what was written.
+DELETE FROM producer_customer_notes;
 -- MEH-3535: queued emails hold an address and the words; a restored copy
 -- must also never send a production email.
 DELETE FROM email_outbox;

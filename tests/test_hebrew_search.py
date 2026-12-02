@@ -82,8 +82,9 @@ class TestTokenVariants:
         assert token_variants("הגבינה") == ["הגבינה", "גבינה", "הגבינ", "גבינ"]
 
     def test_dedupes_collapsing_rules(self):
-        # No prefix letter and no ה/ת ending — all four rules collapse to one.
-        assert token_variants("עיזים") == ["עיזים"]
+        # No prefix letter and no ה/ת ending — rules (a)-(e) collapse to one;
+        # MEH-4095's rule (f) adds the singular base.
+        assert token_variants("עיזים") == ["עיזים", "עיז"]
 
     def test_short_token_is_left_whole(self):
         assert token_variants("הוא") == ["הוא"]
@@ -92,16 +93,20 @@ class TestTokenVariants:
         for token in ("הגבינה", "בגבינות", "שמחלבה", "עיזים", "א"):
             assert len(token_variants(token)) <= MAX_VARIANTS
 
-    def test_plural_to_singular_is_not_covered(self):
-        """Documents a deliberate gap, so a future change is a decision.
+    def test_plural_to_singular_is_covered(self):
+        """MEH-4095 lifted MEH-1664's deliberate gap (rule (f), number_forms).
 
-        The ה/ת rule takes "גבינות" to "גבינו", which does NOT reach
-        "גבינה". ות/ים plural stripping was excluded by the MEH-1664
-        over-engineering guard. The opposite direction ("גבינה" finding
-        "גבינות") already works through plain substring ILIKE.
+        On 1/12/2026 «ביצה» / «חלה» / «אורגנים» found nothing on the live
+        site while the other number found businesses.
         """
-        assert token_variants("גבינות") == ["גבינות", "גבינו"]
-        assert "גבינה" not in token_variants("גבינות")
+        assert "גבינה" in token_variants("גבינות")
+        assert "ביצ" in token_variants("ביצים")
+        assert "חלות" in token_variants("חלה")
+        assert "אורגנ" in token_variants("אורגנים")
+
+    def test_number_forms_keep_a_three_letter_base(self):
+        # «חלות» -> «חל» would match חלב; the floor keeps it out.
+        assert "חל" not in token_variants("חלות")
 
 
 class TestTokenPatterns:

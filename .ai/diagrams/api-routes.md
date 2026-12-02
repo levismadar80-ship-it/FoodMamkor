@@ -16,10 +16,11 @@
 >   - Paid-tool gate (MEH-3180, switched off: `app.pricing.BILLING_PHASE = "launch"`): once billing is on, a business in `page_only` / `unpaid` gets 403 from `services/capabilities.py` when it opens a NEW paid booking on `POST /events`, `PUT /events/{id}`, `POST /experiences`, `PUT /experiences/{id}` (priced + `site_form` only), `POST /group-buys`, and `POST /rescue/offers` (route dependency `capabilities.bags_open`, after `require_rescue_enabled`). No new route.
 >   - 🌐 group buys (MEH-2484): `GET /group-buys`, `GET /group-buys/{id}` and `POST /group-buys/{id}/commit` serve only a group buy whose business passes `is_business()` (approved, `kind='producer'`); otherwise 404 `קבוצת הרכש לא נמצאה`. The API still answers the owner and admin `200`; the public page itself is server-rendered without auth, so it 404s for them too. Leaving (`DELETE …/commit`) is not gated. MEH-3691: `POST …/commit` and `POST …/waitlist` answer 403 to the group's own business account. MEH-3735: `POST …/commit` also answers 403 after two group-buy no-shows in 30 days; the owner's pickup list and marks live in `routers/group_buy_pickup.py` (`GET /producers/me/group-buys/{id}/pickups`, `POST /group-buys/{id}/commits/{commit_id}/handed|no-show`, admin `POST /admin/group-buys/users/{user_id}/clear-block`).
 >   - 🛡️ = admin role (`require_admin`)
->   - MEH-3137: `PUT /producers/me`, claim, owner-invite accept and `POST /producers` take `farmer_declaration_accepted`; moving into ירקות/פירות with no recorded grower line and no flag → 422 Hebrew. Details: `docs/DATA.md` → MEH-3137.
->   - MEH-3261: owner `PUT /producers/me` and `POST`/`PUT /producers/me/products[/{id}]` of an APPROVED business run changed text through the AI check (REJECTED → 422, nothing saved) and ping the admin once per content save — no route or response shape change.
+>   - MEH-3137: `PUT /producers/me`, claim, owner-invite accept (and `POST /producers` until MEH-4139 deleted it) take `farmer_declaration_accepted`; moving into ירקות/פירות with no recorded grower line and no flag → 422 Hebrew. Details: `docs/DATA.md` → MEH-3137.
+>   - MEH-3261: owner `PUT /producers/me` and `POST`/`PUT /producers/me/products[/{id}]` of an APPROVED business run changed text through the AI check (REJECTED → 422, nothing saved) and email the admin only when the AI FLAGGED the text (MEH-3995) — no route or response shape change.
 >   - MEH-3660: `GET`/`PUT /producers/me` carry `owner_email_verified` (businesses), and the business submit gate (`POST /producers/me/submit-for-review`, `POST /producers/me/request-review`) adds `email_verified` to the 422 `missing` list when the owner has not confirmed her email. Details: `docs/DATA.md` → MEH-3660.
 >   - MEH-2852: the write routes that make a public page appear, change or disappear (business approve / edit / hide / reject / delete, owner `PUT /producers/me`, events, group buys, admin experience + recipe moderation) queue an IndexNow ping after the commit — production only, no response change. Full list: `docs/DATA.md` → "IndexNow".
+>   - MEH-4077: `POST /producers` (deleted, MEH-4139) and owner `PUT /producers/me` (contact fields only) email the admin when the business now looks like another one, same check as signup — no route or response change. Details: `docs/DATA.md` → MEH-4077.
 >   - MEH-2716: `GET /producers`, `/producers/{id}`, `/producers/by-slug/{slug}` and `GET /users/me/favorites` carry computed `rescued_recently` («מצילים מזון» badge: a surprise bag handed or given away free in the last 30 days; always false while the rescue pilot is off).
 >   - MEH-3824: `GET /producers` takes `rescue_today` / `group_buy` / `event` / `experience` (OR between them) and returns `has_open_group_buy` / `has_upcoming_event` / `has_listed_experience`, each read from the query that kind's public list runs (`services/offer_supply.py`). Feeds the map's offer switches in «סינון».
 
@@ -35,24 +36,26 @@ graph LR
     App --> ProductOrganize[product_organize.router<br/>/producers/me/product-groups<br/>/producers/me/product-groups/assign (MEH-3477) · /suggest (MEH-3478, AI; 10/day per business, MEH-3497)<br/>/producers/me/product-order<br/>/producers/me/products/:id/group]
     App --> ProductDescribe[product_describe.router<br/>/producers/me/product-description/suggest POST · /admin/producers/:id/product-description/suggest POST<br/>MEH-3479 Claude suggests a product description, nothing saved]
     App --> PageFill[page_fill.router<br/>/producers/me/page-fill/read POST · /admin/producers/:id/page-fill/read POST<br/>MEH-3483 Claude drafts the page fields from the owner's text, nothing saved]
-    App --> FormFill[form_fill.router<br/>/producers/me/ai-fill/:form POST<br/>MEH-3740 Claude drafts a dashboard form from the owner's text, one field map per form, nothing saved]
+    App --> FormFill[form_fill.router<br/>/producers/me/ai-fill/:form POST<br/>MEH-3740 Claude drafts a dashboard form from the owner's text, one field map per form, nothing saved; MEH-4057 form=delivery checks cities against the cities table]
     App --> ReviewReplySuggest[review_reply_suggest.router<br/>/reviews/:id/reply/suggest POST<br/>MEH-3480 Claude drafts the owner's reply to a review, nothing saved]
     App --> Billing[billing.router<br/>/producers/me/billing/summary · /admin/billing/overview<br/>MEH-3181 read-only monthly count of bookings — nothing is charged]
-    App --> ProducerClaim[producer_claim.router<br/>/admin/producers/:id/claim-link · /producer-claim/preview · /producer-claim/new-link-request (MEH-3122: lapsed link, tells the admin only) · /producer-claim<br/>MEH-2322 owner-claim link: 14-day scope=producer_claim (MEH-3896: short /c/&lt;code&gt;, a share_links row; old HS256 links still read), draft + ownerless only,<br/>claim stamps her declaration + terms, status stays draft; MEH-3410 alerts the admin]
+    App --> ProducerClaim[producer_claim.router<br/>/admin/producers/:id/claim-link · /producer-claim/preview · /producer-claim/new-link-request (MEH-3122: lapsed link, tells the admin only) · /producer-claim<br/>MEH-2322 owner-claim link: 14-day scope=producer_claim (MEH-3896: short /c/&lt;code&gt;, a share_links row; old HS256 links still read), draft + ownerless only (MEH-3945: or approved via publish-with-consent, stays approved),<br/>claim stamps her declaration + terms, a draft stays draft; MEH-3410 alerts the admin]
     App --> DraftPreview[producer_draft_preview.router<br/>/admin/producers/:id/preview-link · /producer-preview/:token · /admin/producers/:id/publish-with-consent<br/>MEH-3377: read-only 14-day scope=producer_draft_preview (MEH-3896: short /v/&lt;code&gt;; old HS256 links still read) for an ownerless draft;<br/>publish-with-consent = draft → approved with a recorded consent note, approval gates kept]
     App --> OwnerInvite[producer_owner_invite.router · .public_router<br/>/admin/producers/:id/owner-invite[/resend] · /auth/owner-invite/:token · …/email-code · …/accept<br/>MEH-2974 owner invite: APPROVED or INACTIVE + ownerless, sha256 of a token_urlsafe on the producer row,<br/>7 days, single-use, revoked by resend / cancel / suspension. NO users row until acceptance;<br/>v3 the address is optional on the invite and proved by a 6-digit code sha256 on the row 10 min 5 attempts;<br/>acceptance creates the user, stamps her declaration + terms, PUBLISHES a hidden page (MEH-3268: unless it lost its photo / required licence — then held hidden, owner still linked), and logs her in;<br/>MEH-3256 …/email-code-existing · …/accept-existing (producer_owner_invite_existing.router): a SIGNED-IN<br/>verified account accepts instead — code to her own address (MEH-3675: or a Google sign-in ≤ 5 min old of the same linked Google identity), no admin, one business per account, token_version bumped]
-    App --> ProducerStaff[producer_staff.owner_router · .invite_router · .member_router<br/>GET·POST /producers/me/staff · DELETE /producers/me/staff/:id · POST /staff-invites/accept · DELETE /users/me/staff-membership<br/>MEH-3526 orders-only staff: owner invites up to 5 by email (same answer with or without an account), sha256 of a token_urlsafe, 7 days, single-use conditional UPDATE;<br/>accept needs the invited address verified on a plain consumer account; staff reach only the 8 routes of product_order_business.py via require_order_access]
+    App --> ProducerStaff[producer_staff.owner_router · .invite_router · .member_router<br/>GET·POST /producers/me/staff · DELETE /producers/me/staff/:id · POST /staff-invites/preview · POST /staff-invites/accept · DELETE /users/me/staff-membership<br/>MEH-3526 orders-only staff: owner invites up to 5 by email (same answer with or without an account), sha256 of a token_urlsafe, 7 days, single-use conditional UPDATE;<br/>preview (no sign-in, MEH-4137) answers the business and the masked invited address; accept needs the invited address verified on a plain consumer account; staff reach only the routes of product_order_business.py via require_order_access]
     App --> Rescue[rescue.router · rescue.admin_router<br/>/rescue/* · /admin/rescue/*<br/>MEH-2646 rescue-bags pilot — EVERY route 404s while RESCUE_BAGS_ENABLED is off (its default).<br/>No payment anywhere: the buyer pays at the counter]
-    App --> ProductOrders[product_orders.me_router · .admin_router<br/>/producers/me/order-settings GET·PUT · /admin/producers/:id/order-settings/alcohol · GET /admin/producers/:id/order-settings (MEH-3524, the edit page's alcohol switch)<br/>MEH-3218 on-site ordering, stage 1 — settings only, no order route yet.<br/>EVERY route 404s while PRODUCT_ORDERS_ENABLED is off (its default)]
+    App --> ProductOrders[product_orders.me_router · .admin_router<br/>/producers/me/order-settings GET·PUT · /admin/producers/:id/order-settings/alcohol · GET /admin/producers/:id/order-settings (MEH-3524, the edit page's alcohol switch)<br/>MEH-3218 on-site ordering, stage 1 — settings only, no order route yet.<br/>admin_order_on_behalf.router: GET·PUT /admin/producers/:id/orders-on-behalf (MEH-4022, admin switches orders on with the owner's consent)<br/>EVERY route 404s while PRODUCT_ORDERS_ENABLED is off (its default)]
     App --> ProductVariants[product_variants.router<br/>PUT /products/:id/variants 👤 owner or admin, 60/hour<br/>MEH-3617 sizes or flavours, whole list, max 10 (409). Not behind the ordering flag]
-    App --> ProductOrderOffer[product_order_offer.me_router · .public_router<br/>/producers/me/order-windows GET·PUT · /producers/me/products/ordering GET · /producers/me/products/:id/ordering PUT · /producers/:id/order-menu GET · /producers/me/order-menu/preview GET (MEH-3746, the owner's own menu before ordering is on)<br/>MEH-3262 stage 2a — what a business offers: weekly windows, product ordering fields, the public menu with slots.<br/>Same flag, same 404 while off]
-    App --> ProductOrderBuyer[product_order_buyer.router<br/>/product-orders/phone-code · /product-orders/quote (MEH-3216 5c, writes nothing) · /product-orders POST · /product-orders/status · …/status/cancel · …/status/accept-change · /users/me/product-orders<br/>MEH-3263 the buyer: phone proved by a WhatsApp code (MEH-3680: no code for a logged-in buyer's own verified phone); MEH-3691: 403 when the logged-in buyer's producer_id is the order's business, before the code, server-side prices, token in the POST body, no-store. 404 while the flag is off]
-    App --> ProductOrderBusiness[product_order_business.router<br/>/producers/me/product-orders GET · …/:id/confirm · decline · propose-change · ready · handed · no-show · cancel<br/>MEH-3263 the business acts on its own orders only; every move through product_order_state. 404 while the flag is off]
+    App --> ProductOrderOffer[product_order_offer.me_router · .public_router<br/>/producers/me/order-windows GET·PUT (MEH-3970: delivery_priced; no delivery slot on the menu when no city can be priced) · /producers/me/products/ordering GET · /producers/me/products/:id/ordering PUT · /producers/:id/order-menu GET · /producers/me/order-menu/preview GET (MEH-3746, the owner's own menu before ordering is on) · /producers/me/orders/prep GET (daily stock 27/11: «מה להכין» for a week, owner or orders staff; daily_limit / variant_limits on the ordering PUT, stock rows on the menu; MEH-3932 lead_days on the ordering PUT and each menu product)<br/>MEH-3262 stage 2a — what a business offers: weekly windows, product ordering fields, the public menu with slots.<br/>Same flag, same 404 while off]
+    App --> ProductOrderBuyer[product_order_buyer.router<br/>/product-orders/phone-code · /product-orders/quote (MEH-3216 5c, writes nothing) · /product-orders POST · /product-orders/status · …/status/cancel · …/status/accept-change · …/status/repeat/stop (MEH-3933) · /users/me/product-orders<br/>MEH-3263 the buyer: phone proved by a WhatsApp code (MEH-3680: no code for a logged-in buyer's own verified phone); MEH-3691: 403 when the logged-in buyer's producer_id is the order's business, before the code, server-side prices, token in the POST body, no-store. MEH-4070: her orders include guest orders on her verified phone (services/product_order_buyer_scope.py). MEH-4122: her own account's orders stay listed and readable by id past the 30-day window; a token or a phone-matched guest order keeps it. 404 while the flag is off]
+    App --> ProductOrderBusiness[product_order_business.router<br/>/producers/me/product-orders GET · …/:id/confirm · decline · propose-change · ready · handed · no-show · cancel · repeat/stop (MEH-3933) · …/:id/history GET (MEH-4033, read-only, first names of the business's own people only) · /customer-messages GET (MEH-4034, owner only, the buyer messages rendered for a sample order) · paid (MEH-3962; ?payment=unpaid)<br/>MEH-3263 the business acts on its own orders only; every move through product_order_state. 404 while the flag is off]
+    App --> ProductRestock[product_restock.router<br/>/producers/:id/restock-requests/mine GET · /products/:id/restock-request PUT · DELETE<br/>MEH-4000 follow-up «לעדכן אותי»: signed-in buyer, one email when a product marked out is back; 404 while the flag is off]
+    App --> ProductOrderNotes[product_order_notes.router<br/>/producers/me/product-orders/:id/owner-note PUT · /producers/me/product-orders/customers/note PUT<br/>MEH-4038 the business's private notes: owner or staff on an order, owner only on a customer; never in a buyer view. 404 while the flag is off]
     App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests<br/>/admin/name-change-requests]
     App --> Favorites[favorites.router<br/>/users/me/favorites/*]
     App --> Saved[saved_items.router<br/>/users/me/saved/* MEH-2557]
-    App --> Events[events.router<br/>/events/*]
-    App --> Experiences[experiences.router<br/>/experiences/*<br/>MEH-2476: host carries her public business]
+    App --> Events[events.router<br/>/events/* (POST with repeat_weekly_until makes one row per week, MEH-4082)]
+    App --> Experiences[experiences.router<br/>/experiences/*<br/>MEH-2476: host carries her public business<br/>MEH-4019: by_arrangement + interested sign-ups]
     App --> Reviews[reviews.router<br/>/producers/:id/reviews/*]
     App --> Reports[reports.router<br/>/reports/*]
     App --> Upload[upload.router<br/>/upload/*]
@@ -63,12 +66,12 @@ graph LR
     App --> AdminLocations[admin_producer_locations.router<br/>/admin/producers/:producer_id/locations (MEH-3333, invariants imported from producer_me_locations)]
     App --> AdminBusinessContent[admin_business_content.router<br/>/admin/producers/:producer_id/events + /experiences (GET lists both, MEH-3876), /admin/events/:id, /admin/experiences/:id (MEH-3873, owner_consent on every save; writes through events/experiences shared writers)]
     App --> AdminTestBusiness[admin_test_business.router<br/>/admin/test-businesses (MEH-2952 chunk 4: «עסק בדיקה — מוסתר מהאתר», writes producers.is_test)]
-    App --> AdminOrganize[admin_product_organize.router<br/>/admin/producers/:producer_id/product-groups (+ /assign, /suggest) + product-order + products/:id/group (MEH-3472, same service as the owner)]
+    App --> AdminOrganize[admin_product_organize.router<br/>/admin/producers/:producer_id/product-groups (+ /assign, /suggest) + product-order + products/:id/group (MEH-3472, same service as the owner) + products/:id/price (MEH-3942)]
     App --> AdminImport[admin_product_import.router<br/>/admin/producers/:producer_id/product-import + product-drafts (MEH-2312, drafts → approve)]
     App --> AdminExtra[admin_extra.router<br/>/admin/users, /analytics, /dashboard, etc.]
     App --> AdminExperiences[admin_experiences.router<br/>/admin/experiences/*]
     App --> Registrations[registrations.router<br/>MEH-2763: POST /events/id/registrations + /experiences/id/registrations public,<br/>GET same paths owner/admin, /registrations/token cancel,<br/>MEH-3315: PATCH /registrations/id/attendance owner/admin,<br/>MEH-3441: a recurring workshop with dates books one date (places, waitlist, repeat check per date)]
-    App --> Health[health.router<br/>/health, /health/liveness, /health/readiness, /health/places]
+    App --> Health[health.router<br/>/health, /health/liveness, /health/readiness, /health/places,<br/>/health/ai, /health/whatsapp, /health/email]
 ```
 
 <!-- MEH-587: recipes.router removed (chunk 0/4) ahead of producer-recipes feature. -->
@@ -88,7 +91,7 @@ graph TD
     Home --> GProducerRandom[GET /producers/random<br/>🌐 MEH-1288: random approved producer<br/>ORDER BY random LIMIT 1, 404 if empty<br/>homepage הפתיעו אותי button]
 
     ProducerClick[Click producer card] --> GProducer[GET /producers/{id}<br/>🌐 + ?from=search/map/home<br/>logs producer_page_views best-effort]
-    GProducer --> GGoogleRating[GET /producers/{id}/google-rating<br/>🌐 MEH-1490 live Places proxy, 60/min<br/>204 fail-quiet; never persists rating ToS §3.2.3b<br/>404 for an organizer MEH-2465]
+    GProducer --> GGoogleRating[GET /producers/{id}/google-rating<br/>🌐 MEH-1490 live Places proxy, 60/min<br/>204 fail-quiet; never persists rating ToS §3.2.3b<br/>daily cap 25 Google calls per Israel day MEH-4061<br/>404 for an organizer MEH-2465]
     GGoogleRating -.needs.-> PGooglePlaceId[PUT /admin/producers/{id}/google-place-id<br/>🔒 admin · MEH-2582 one-field write from the approval row<br/>skips licence/delivery gates on purpose, 30/min]
     ProducerClick --> GSlug[GET /producers/by-slug/{slug}<br/>🌐 same but by slug<br/>410 if the business was deleted · MEH-2534<br/>404 + slug_moved for a renamed business → middleware 301 · MEH-3336<br/>live test business → 200 + noindex · MEH-2952]
     GSlug --> GRecipe[GET /producers/{slug}/recipes/{recipe_id}<br/>🌐 published + approved only, 120/min<br/>404 + slug_moved for a renamed business, only when the recipe is live at the new slug → middleware 301 · MEH-3342]
@@ -109,9 +112,10 @@ graph TD
 
 ```mermaid
 graph TD
-    SignUp[/register page] --> RegConsumer[POST /auth/register<br/>🌐 rate-limited 10/hour<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: returns RegisterAck no token]
+    SignUp[/register page] --> RegConsumer[POST /auth/register<br/>🌐 rate-limited 10/hour<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: returns RegisterAck no token<br/>MEH-3975: optional claim_code rides on the verify link]
     SignUp --> RegProducer[POST /auth/register/producer<br/>🌐 multi-step form<br/>🌐 rate-limited 10/hour (MEH-1635)<br/>routers/auth_register_producer.py (MEH-3293)<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: non-upgrade RegisterAck, upgrade Token<br/>creates Producer+User on new-email branch only]
     SignUp --> IdentityCheck[POST /producer-identity-check<br/>🌐 MEH-3884 phone / own account email vs every business, any status, owned or not<br/>returns one masked owner email, never reads an email from the body;<br/>register + submit-for-review also email the admin per suspected pair]
+    IdentityCheck --> AccessRequest[POST /producer-access-request<br/>🌐 MEH-4096 «בקשת גישה»: the same match, found again from the phone;<br/>emails its owner name + address + where to add to the team; grants nothing]
     SignUp --> OAuthG[POST /auth/google<br/>🌐 id_token + terms_accepted?]
     SignUp --> OAuthGC[POST /auth/google/code<br/>🌐 code → id_token, MEH-3690]
     SignUp --> OAuthA[POST /auth/apple<br/>🌐 identity_token + terms_accepted?<br/>App Store requirement]
@@ -140,7 +144,7 @@ graph TD
 graph TD
     Dashboard[/producer/dashboard page] --> Me_p[GET /producers/me<br/>👤 own producer record]
     Dashboard --> DashData[GET /producers/me/dashboard<br/>👤 favorites_count + whatsapp_clicks_week +<br/>attention «מה ממתין לטיפול» (incl. live_rescue_offers, MEH-3767)]
-    Dashboard --> Analytics[GET /producers/me/analytics<br/>👤 feature/producer-analytics<br/>windowed views+searches+whatsapp,<br/>follower delta, avg rating,<br/>30d chart, top cities,<br/>share_visits (MEH-3331, referrer=share)]
+    Dashboard --> Analytics[GET /producers/me/analytics<br/>👤 feature/producer-analytics<br/>windowed views+searches+whatsapp,<br/>follower delta, avg rating,<br/>30d chart, top cities,<br/>share_visits (MEH-3331, referrer=share),<br/>previous_windows (MEH-4036, the period before)]
     Dashboard --> Avail[POST /producers/me/availability-state<br/>👤 pause-only write: accepting_orders or on_vacation MEH-2758]
     Dashboard --> AvailConfirm[POST /producers/me/availability-confirm<br/>👤 stamps availability_confirmed_at, changes nothing else MEH-2697]
     Dashboard --> Update[PUT /producers/me<br/>👤 edit own profile<br/>city: organizer only MEH-2475]
@@ -148,6 +152,7 @@ graph TD
     Dashboard --> UploadOwner[POST /upload/owner-photo<br/>👤 MEH-1335 owner photo — no freemium gate,<br/>square crop, writes producers.owner_photo_url]
     AdminEdit[/admin/producers/:id/edit] --> UploadProductImg[POST /upload/product-image/:product_id<br/>🛡️ MEH-3456 admin-only product photo, any business;<br/>same size cap + magic-byte sniff, writes products.image_url]
     Dashboard --> ReqReview[POST /producers/me/request-review<br/>👤 MEH-1236 resubmit ping — pending: notification-only, no DB write;<br/>MEH-2210 rejected: cap 3 → 409, completeness gate → 422, else → pending + resubmission_count+1; other statuses 409; 3/hr]
+    App --> AdminReviewLink[admin_review_link.router<br/>POST /admin/producers/:id/review-link<br/>🛡 MEH-4026 the same review_invite URL, minted by an admin for an approved business → url + expires_at; 409 otherwise]
     Dashboard --> ReviewLink[GET /producers/me/review-link<br/>👤 MEH-1428 signed "request a review" URL — approved-only 403, 30/min,<br/>30-day HS256 token scope=review_invite bound to producer_id, not single-use;<br/>presented as review_token on POST /producers/:id/reviews it replaces the<br/>contact-click gate for that producer only → row source=invite_link]
     Dashboard --> SubmitReview[POST /producers/me/submit-for-review<br/>👤 MEH-2100 draft→pending — draft-only 409, 5/hr,<br/>server-side completeness gate → 422 with params.missing,<br/>stamps submitted_for_review_at + pings admin]
 
@@ -162,7 +167,7 @@ graph TD
     Events --> GbCounts[GET /group-buys/counts<br/>public — MEH-3128<br/>same query as GET /group-buys;<br/>hides an empty status tab]
     Events --> GbCapacity[PATCH /group-buys/{id}/commit · POST + DELETE /group-buys/{id}/waitlist<br/>🔑 signed in — MEH-3592: quantity edit, waitlist of a full group (MEH-3691: not the group's own business)<br/>PATCH /group-buys/{id}/settings<br/>owner or admin — caps + stop/reopen joins,<br/>pickup window (MEH-3597), allergens + own branch (MEH-3610)]
     Events --> GbMine[GET /users/me/group-buys<br/>🔑 signed in — MEH-3609: «הקבוצות שלי» → since MEH-3698 one of the three lists on /my-orders, own commits only, public businesses only, no-store]
-    Events --> OrdersAny[GET /users/me/orders/any<br/>🔑 signed in — MEH-3698: any order, group buy or bag to list? one EXISTS read for the menu gate, no-store]
+    Events --> OrdersAny[GET /users/me/orders/any<br/>🔑 signed in — MEH-3698: any order, group buy or bag to list? one EXISTS read for the menu gate, no-store; MEH-4070: counts a guest order on her verified phone; MEH-4122: her own account's orders without the 30-day window]
 ```
 
 ## 5. Admin surface (role=admin)
@@ -172,7 +177,7 @@ graph TD
     Dashboard[/admin «מה מחכה לטיפול» page + admin layout] --> AdminDash[GET /admin/dashboard<br/>🛡️ stats + pending_producers preview +<br/>monthly_producers + daily_active_users +<br/>top_cities + server_health + pending_moderation_count;<br/>MEH-2359 per-queue keys: pending_category_requests,<br/>pending_name_change_requests, undelivered_whatsapp_7d,<br/>experiences_awaiting_review, recipes_awaiting_review —<br/>the page reads stats + pending_producers only;<br/>the layout reads stats for the sidebar pills + queue filter]
 
     Producers[/admin/producers page] --> AdminPList[GET /admin/producers/pending<br/>🛡️]
-    Producers --> Approve[POST /admin/producers/{id}/approve<br/>🛡️]
+    Producers --> Approve[POST /admin/producers/{id}/approve<br/>🛡️ ?slug= — 422 slug_required when no English address exists yet (MEH-3914)]
     Producers --> Reject[POST /admin/producers/{id}/reject<br/>🛡️ MEH-226 preset_key + reason, persists rejection_reason with the status flip, 400 before mutating, email post-commit;<br/>MEH-2210 also persists rejection_reason_code = preset_key;<br/>MEH-2498 from approved: the business's open/funded group buys → cancelled, participants get the delisted-cancel email;<br/>MEH-3227 + live rescue bags and upcoming event/experience sign-ups cancelled, holders mailed]
     Producers --> RejectPresets[GET /admin/producers/rejection-presets<br/>🛡️ MEH-226 the 5 canonical reasons — backend owns the labels]
     Producers --> ProdChanges[POST /admin/producers/{id}/request-changes<br/>🛡️ MEH-1011 feedback required, pending-only 409, email + WA, non-terminal]
@@ -185,6 +190,7 @@ graph TD
     Producers --> DraftProducts[POST /admin/producers/{id}/products · DELETE …/products/{product_id}<br/>🛡️ MEH-2326 catalogue of an ownerless draft only, 409 once claimed / not draft]
     Producers --> AdminEdit[PATCH /admin/producers/{id}<br/>🛡️ any field]
     Producers --> GrantVerified[POST /admin/producers/{id}/grant-verified<br/>🛡️ MEH-762 stamp verified_at + doc_type;<br/>MEH-2459: 409 for kind=organizer;<br/>MEH-3524: called from AdminVerifiedPanel on the edit page]
+    Producers --> GrantKashrut[POST /admin/producers/{id}/kashrut<br/>🛡️ MEH-3081: attach a certificate + badge for a business with no account;<br/>called from AdminKashrutPanel on the edit page]
     Producers --> RevokeVerified[POST /admin/producers/{id}/revoke-verified<br/>🛡️ MEH-762 clear verified tier]
     Producers --> LicenseExpiry[GET /admin/license-expiry-reminders<br/>🛡️ MEH-2072 approved producers whose licence expires within 30d; read-only, no send, no auto-hide; excludes NULL and already-lapsed]
     Producers --> AdminGetOne[GET /admin/producers/{producer_id}<br/>🛡️ MEH-2072 the FULL ProducerAdminOut for one producer — the edit page was loading the PUBLIC serializer and writing admin-only fields back as blanks. Declared AFTER /pending and /rejection-presets, or the param route swallows both literals]
@@ -198,8 +204,8 @@ graph TD
     Users --> DelUser[DELETE /admin/users/{id}<br/>🛡️ not admins, MEH-2585]
     AuditLog[GET /admin/audit-log<br/>🛡️ MEH-3306: every successful admin change, newest first, with actor_email; keyset cursor before+before_id — the row is scheduled in get_current_user for every change by an admin account]
 
-    Content[/admin/content page] --> AdminCats[GET/POST/PUT/DELETE /admin/categories<br/>🛡️ CRUD]
-    Content --> AdminPages[GET/PUT /admin/pages/{slug}<br/>🛡️ about/terms editor]
+    Content[/admin/content page] --> AdminCats[GET/POST/PUT/DELETE /admin/categories<br/>🛡️ CRUD; POST takes an English slug, 400 if taken or reserved (MEH-3911)]
+    Content --> AdminPages[GET/PUT /admin/pages/{slug}<br/>🛡️ about/terms editor; slug must be English (MEH-3911)]
 
     Reports[/admin/reports page] --> AdminReports[GET /admin/reports<br/>🛡️ >=1 open report; auto_flagged >=3]
     Reports --> Resolve[POST /admin/reports/{id}/resolve<br/>🛡️ 409 if closed]
@@ -210,7 +216,7 @@ graph TD
     ReviewsAdmin --> RevUnhide[PUT /admin/reviews/{id}/unhide<br/>🛡️ MEH-2348 the only way back]
     ReviewsAdmin --> RevClearReply[PUT /admin/reviews/{id}/clear-reply<br/>🛡️ MEH-3259 remove owner reply]
 
-    Analytics[/admin/analytics page] --> AdminAnalytics[GET /admin/analytics<br/>🛡️ charts + heatmap + top producers]
+    Analytics[/admin/analytics page] --> AdminAnalytics[GET /admin/analytics<br/>🛡️ charts + heatmap + top producers<br/>+ zero-result searches MEH-4098]
 
     ExperiencesAdmin[/admin/experiences page] --> AdminExpList[GET /admin/experiences?status=<br/>🛡️ 5-tab queue]
     ExperiencesAdmin --> ExpApprove[POST /admin/experiences/{id}/approve<br/>🛡️]

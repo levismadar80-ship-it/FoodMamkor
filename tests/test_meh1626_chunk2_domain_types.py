@@ -20,7 +20,6 @@ from app.schemas.schemas import (
     OutreachLeadCreate,
     OutreachLeadUpdate,
     ProducerAdminCreate,
-    ProducerCreate,
     ProducerOAuthSignupRequest,
     ProducerUpdate,
     ProductCreate,
@@ -40,9 +39,6 @@ BASE = {
     OutreachLeadCreate: {"name": "ליד בדיקה"},
     OutreachLeadUpdate: {},
     ProducerAdminCreate: {"name": "מאפיית שקד"},
-    # category_ids has validate_default=True (MEH-1153), so the >=1 rule fires
-    # on the default [] even though the field is not "required".
-    ProducerCreate: {"name": "מאפיית שקד", "category_ids": [1]},
     ProducerOAuthSignupRequest: {"provider": "google", "id_token": "x"},
     ProducerUpdate: {},
     ProductCreate: {"name": "גבינת עיזים", "price_min": 10},
@@ -102,7 +98,7 @@ ACCEPT_CASES = [
     (ProducerOAuthSignupRequest, "name", "טל", "טל"),
     (ProfileUpdate, "name", "בר", "בר"),
     (ProducerAdminCreate, "name", "<b>מאפיית שקד</b>", "מאפיית שקד"),
-    (ProducerUpdate, "name", "מאפיית שקד", "מאפיית שקד"),
+    (ProducerUpdate, "name", "<b>מאפיית שקד</b>", "מאפיית שקד"),
     (OutreachLeadCreate, "phone", "0501234567", "0501234567"),
     (OutreachLeadUpdate, "phone", "  0501234567  ", "0501234567"),
     (ProfileUpdate, "phone", "050-123-4567", "0501234567"),
@@ -123,7 +119,6 @@ def test_good_hebrew_input_is_accepted_and_normalized(model, field, good, expect
 # Sanitize-only fields have no rejection case — the guarantee is that markup
 # is stripped while the Hebrew survives intact.
 STRIP_CASES = [
-    (ProducerCreate, "description"),
     (ProductCreate, "description"),
     (ProductUpdate, "description"),
     (CategoryRequestUpdate, "admin_notes"),

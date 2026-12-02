@@ -25,9 +25,9 @@ from app.models import Producer
 from app.services.share_links import resolve_share_code
 from app.services.draft_preview import (
     DRAFT_PREVIEW_SCOPE,
-    create_draft_preview_token,
     decode_draft_preview_token,
 )
+from _draft_preview_tokens import mint_old_draft_preview_token
 
 CONSENT = {"consent_confirmed": True, "consent_note": "אישרו בוואטסאפ, 17.11"}
 
@@ -41,7 +41,7 @@ def _read(token):
 
 
 def _publish(pid):
-    return f"/admin/producers/{pid}/publish-with-consent"
+    return f"/admin/producers/{pid}/publish-with-consent?slug=test-farm"
 
 
 def _draft(db, **kw):
@@ -57,7 +57,7 @@ def _own(db, producer):
 
 
 def _token(producer):
-    return create_draft_preview_token(producer.id)[0]
+    return mint_old_draft_preview_token(producer.id)[0]
 
 
 def _forged(
@@ -296,7 +296,7 @@ def test_plain_approve_still_refuses_a_draft(client, db):
     """This card adds a route; it does not loosen approve_producer (MEH-2121)."""
     admin = make_user(db, role="admin")
     p = _draft(db)
-    r = client.post(f"/admin/producers/{p.id}/approve", headers=auth_header(admin))
+    r = client.post(f"/admin/producers/{p.id}/approve?slug=test-farm", headers=auth_header(admin))
     assert r.status_code == 409
 
 

@@ -31,6 +31,8 @@
 
 import { forwardRef, useCallback, useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
+import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations } from "next-intl";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
@@ -62,11 +64,12 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import { addressLine } from "@/lib/address-line"; // MEH-3959
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
 // for the same component in the same confirmation role.
-const MiniMap = dynamic(() => import("@/components/MiniMap"), { ssr: false });
+const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -168,8 +171,13 @@ function toEditForm(loc) {
 // MEH-3333: the admin edit page mounts this editor against
 // /admin/producers/{id}/locations; the owner dashboard keeps the default.
 const OWNER_BASE = "/producers/me/locations";
+/** @type {(key: string, dirty: boolean) => void} */
+const noopReport = () => {};
 
-/** @param {{ basePath?: string }} props */
+/** @param {{ basePath?: string, onLocationsChange?: any, hoursElsewhere?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
+// MEH-3915: `reportDirty("locations", bool)` while the open add / edit form
+// holds typed values not yet saved — the admin edit page holds its
+// «שמרו שינויים» (which leaves the page) until they are saved or cancelled.
 // MEH-3790: `hoursElsewhere` — the owner's edit page shows opening hours in
 // its one «שעות» card (HoursCard.jsx), so the location form drops its hours
 // field AND stops sending `opening_hours`. The PUT is a partial update
@@ -181,6 +189,7 @@ export default function LocationsEditor({
   onLocationsChange,
   hoursElsewhere = false,
   refreshKey = 0,
+  reportDirty = noopReport,
 } = {}) {
   const t = useTranslations("settings.locations");
   const tKind = useTranslations("settings.locations.kind");
@@ -439,6 +448,7 @@ export default function LocationsEditor({
                 error={saveError}
                 errorCode={saveErrorCode}
                 onDirty={clearSaveError}
+                reportDirty={reportDirty}
                 onSubmit={(form) => handleUpdate(loc.id, form)}
                 onCancel={() => {
                   clearSaveError();
@@ -475,6 +485,7 @@ export default function LocationsEditor({
           error={saveError}
           errorCode={saveErrorCode}
           onDirty={clearSaveError}
+          reportDirty={reportDirty}
           onSubmit={handleCreate}
           onCancel={() => {
             clearSaveError();
@@ -573,11 +584,19 @@ function LocationForm({
   onCancel,
   siblings = [],
   showHours = true,
+  reportDirty = noopReport,
 }) {
   const t = useTranslations("settings.locations");
   const tForm = useTranslations("settings.locations.form");
   const tKind = useTranslations("settings.locations.kind");
   const [form, setForm] = useState(initial);
+  // MEH-3915: unsaved = differs from what the form opened with. A save closes
+  // the form, so the unmount clears it, as does «ביטול».
+  const unsaved = JSON.stringify(form) !== JSON.stringify(initial);
+  useEffect(() => {
+    reportDirty("locations", unsaved);
+    return () => reportDirty("locations", false);
+  }, [unsaved, reportDirty]);
   // MEH-1563: collapsed for a NEW location (the point of the disclosure — the
   // form must not open on two unexplained numbers), but expanded when the row
   // already carries coordinates, so editing never hides a value the owner
@@ -759,9 +778,7 @@ function LocationForm({
   // Coordinates attached to the text in the field right now — the single
   // condition that separates the three states below.
   const geocoded = String(form.lat).trim() !== "" && String(form.lng).trim() !== "";
-  const confirmLabel = [form.address, form.address_city || form.city]
-    .filter((s) => s && String(s).trim() !== "")
-    .join(", ");
+  const confirmLabel = addressLine(form.address, form.address_city || form.city); // MEH-3959
   // Typed an address but we hold no point for it. Covers both "the provider
   // returned nothing" and "she never picked from the list" — from the owner's
   // side those are one problem (no pin), and the remedy is the same.
@@ -1204,10 +1221,9 @@ function Field({ label, hint, children }) {
 }
 
 // MEH-2144: forwardRef so the same-city clash can focus תווית after revealing
-// the disclosure. React here is 18.3.1 (measured from node_modules, not from
-// the `^18.3.1` range) — `ref` is not a plain prop until 19, so forwardRef is
-// required rather than stylistic. Every existing call site passes no ref and is
-// unaffected.
+// the disclosure. Written on React 18.3.1, where `ref` was not a plain prop, so
+// forwardRef was required; on 19 (MEH-1522) it still works and is kept. Every
+// existing call site passes no ref and is unaffected.
 const TextInput = forwardRef(function TextInput(
   { value, onChange, type = "text", inputMode, testid, placeholder, maxLength },
   ref,

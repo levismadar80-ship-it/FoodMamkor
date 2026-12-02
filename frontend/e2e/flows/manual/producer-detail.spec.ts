@@ -1,5 +1,7 @@
 import type { Locator, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { stableCatalog } from "../_stable-catalog";
+import { expectSeen } from "../_seen";
 import he from "../../../messages/he.json";
 
 /**
@@ -163,9 +165,17 @@ const SHARE_QUIET_LABEL = SHARE_HE.quiet_label;
 
 /**
  * lib/order-status.js resolveHeaderStatus — the four branches it can return.
- * Exactly one renders in the meta line; the page has no second status element
- * (MEH-1546, "one status home per page").
+ * At most one renders; the page has no second status element (MEH-1546, "one
+ * status home per page"). MEH-4052 (Sapir 30/11): a business with no order
+ * window that is not on vacation renders NONE — the always-open «מקבל הזמנות»
+ * said nothing. `expectedStatusCount` derives which from the payload.
  */
+const hasKeys = (o: unknown) => !!o && typeof o === "object" && Object.keys(o as object).length > 0;
+function expectedStatusCount(p: Producer): 0 | 1 {
+  return p.availability_state === "on_vacation" || hasKeys(p.order_window) || hasKeys(p.special_hours)
+    ? 1
+    : 0;
+}
 const STATUS_TESTIDS = [
   "status-open",
   "status-closed",
@@ -185,6 +195,9 @@ type Producer = {
   categories?: Category[];
   reviews_count?: number;
   contact_name?: string | null;
+  availability_state?: string | null;
+  order_window?: Record<string, unknown> | null;
+  special_hours?: Record<string, unknown> | null;
 };
 
 /**
@@ -204,7 +217,8 @@ async function catalog(page: Page): Promise<Producer[]> {
   expect(res.ok(), `GET /producers must respond 2xx — got ${res.status()}`).toBeTruthy();
   const body = (await res.json()) as unknown;
   expect(Array.isArray(body), "GET /producers must return an array").toBe(true);
-  const list = body as Producer[];
+  // MEH-3845: never another run's temporary business (_stable-catalog.ts).
+  const list = stableCatalog(body as Producer[]);
   expect(list.length, "the catalog must hold at least one business").toBeGreaterThan(0);
   return list;
 }
@@ -326,7 +340,7 @@ const shareControls = (root: Locator, includeHidden = false) =>
 test.describe("manual › /producer/[id] — header and breadcrumb", () => {
   // MT:MEH-1146B:1 — כותרת דו-שכבתית: שורת זהות מעל שורת לוגיסטיקה
   //   "עיר · קטגוריה · סטטוס"; אין "המוצר החתום" בכותרת.
-  test("two-layer header: the identity row sits above one logistics line carrying city, category and exactly one status", async ({
+  test("two-layer header: the identity row sits above one logistics line carrying city, category and at most one status", async ({
     page,
   }) => {
     const list = await catalog(page);
@@ -365,17 +379,26 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
     await expect(meta).toContainText(target.city as string);
     await expect(meta).toContainText(target.categories![0].name);
 
-    // Exactly one status element on the whole page, from the four branches
-    // resolveHeaderStatus can return — never two, never none.
-    const statuses = await Promise.all(
-      STATUS_TESTIDS.map((id) => root.getByTestId(id).count()),
-    );
+    // Exactly the status count this business's payload calls for (MEH-4052):
+    // one when it is on vacation or has an order window, none otherwise —
+    // never two.
+    const expectedStatuses = expectedStatusCount(await detailOf(page, target.id));
+    // Polled: the order-window status is time-derived and renders only after
+    // mount (the server pass reserves its height, MEH-4052).
+    const countStatuses = async () =>
+      Promise.all(STATUS_TESTIDS.map((id) => root.getByTestId(id).count()));
+    await expect
+      .poll(async () => (await countStatuses()).reduce((a, b) => a + b, 0), {
+        message: `exactly ${expectedStatuses} order status(es) must render`,
+      })
+      .toBe(expectedStatuses);
+    const statuses = await countStatuses();
     expect(
       statuses.reduce((a, b) => a + b, 0),
-      `exactly one order status must render — got ${JSON.stringify(
+      `still ${expectedStatuses} after mount — got ${JSON.stringify(
         Object.fromEntries(STATUS_TESTIDS.map((id, i) => [id, statuses[i]])),
       )}`,
-    ).toBe(1);
+    ).toBe(expectedStatuses);
 
     // "אין 'המוצר החתום' בכותרת" — the signature-product trigger belongs to the
     // products section, never to the header block.
@@ -1004,6 +1027,22 @@ test.describe("manual › /producer/[id] — main-column content", () => {
   });
 
   // MT:PDP:11 — Review dates display correctly in RTL (dir="ltr").
+  // MEH-4129: v1.5.28 shipped every business page with «אודות» at opacity 0.
+  // FadeInSection's own ref was replaced by the caller's ref, so the reveal
+  // never fired. The owner-card test above stayed green: Playwright's
+  // toBeVisible() counts an opacity-0 element as visible. So this test reads
+  // the computed opacity, after the section has been scrolled into view.
+  test("the about section becomes opaque once it is scrolled into view", async ({ page }) => {
+    const list = await catalog(page);
+    const withBio = pick(list, (p) => !!p.description?.trim(), "a business with a description");
+    const root = await openProducer(page, withBio.id);
+    const bio = root.locator("#section-bio");
+    await expect(bio).toHaveCount(1, CLIENT_FETCH);
+    // MEH-4131: the shared check (in view, opaque with every ancestor, on top)
+    // replaces the opacity poll this test had.
+    await expectSeen(bio, "#section-bio (a reveal that never fires leaves it at 0)", 5_000);
+  });
+
   test("every review date is bidi-isolated with dir=ltr", async ({ page }) => {
     const list = await catalog(page);
     const target = pick(

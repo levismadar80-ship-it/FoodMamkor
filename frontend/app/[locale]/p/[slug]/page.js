@@ -1,6 +1,11 @@
 // @ts-check
 import { redirect } from "next/navigation";
 
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
 // /p/[slug] → canonical vanity URL, redirects to /[slug]
 // Keeps backwards-compat if we ever change the root slug routing.
 

@@ -122,7 +122,7 @@ describe("states from the preview", () => {
     wrap(<ClaimClient />);
     const box = await screen.findByTestId("claim-claimed");
     expect(box).toHaveTextContent(C.claimed.title);
-    expect(screen.getByRole("link", { name: C.claimed.login })).toBeInTheDocument();
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([C.claimed.login, C.claimed.contact]);
   });
 
   it("409 for a signed-in visitor hides the sign-in link", async () => {
@@ -131,6 +131,29 @@ describe("states from the preview", () => {
     wrap(<ClaimClient />);
     await screen.findByTestId("claim-claimed");
     expect(screen.queryByRole("link", { name: C.claimed.login })).not.toBeInTheDocument();
+  });
+
+  // MEH-4103: an owner who reopens her own claim link (1/12, «טעם של בית»)
+  // was told to find the page in the dashboard and offered only «צרו קשר».
+  it.each([
+    ["producer_id", { producer_id: "p-1", is_producer: true }],
+    ["is_producer only", { producer_id: null, is_producer: true }],
+  ])("409 for a signed-in business owner (%s) leads to the dashboard, contact second", async (_l, fields) => {
+    asUser({ ...OWNER, role: "producer", ...fields });
+    api.post.mockRejectedValue(httpError(409, "x"));
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-claimed");
+    const links = screen.getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual([C.has_business.dashboard, C.claimed.contact]);
+    expect(links[0]).toHaveAttribute("href", expect.stringContaining("/producer/dashboard"));
+  });
+
+  it("409 for a signed-in visitor with no business keeps contact as the only way out", async () => {
+    asUser(OWNER);
+    api.post.mockRejectedValue(httpError(409, "x"));
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-claimed");
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([C.claimed.contact]);
   });
 
   it.each([
@@ -259,6 +282,26 @@ describe("submitting", () => {
     expect(claimCall()[1]).toEqual({ token: TOKEN, declaration_accepted: true, terms_accepted: true });
     expect(refreshUser).toHaveBeenCalledTimes(1);
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();
+  });
+
+  // MEH-4106: the claim needs a verified email. The 403 shows the resend
+  // notice with the claim wording, keeps the token and stays on the form.
+  it("an unverified email gets the resend notice, not a dead-end error", async () => {
+    api.post.mockImplementation((url) =>
+      url === "/producer-claim/preview"
+        ? Promise.resolve({ data: PREVIEW })
+        : Promise.reject(httpError(403, { code: "email_unverified", message: "x" })),
+    );
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-form");
+    fireEvent.click(screen.getByTestId("claim-consent"));
+    fireEvent.click(screen.getByTestId("claim-submit"));
+    const notice = await screen.findByTestId("unverified-email-notice");
+    expect(notice).toHaveTextContent(C.verify_gate);
+    expect(notice).toHaveTextContent(he.auth.verify.resend);
+    expect(screen.queryByTestId("claim-error")).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBe(TOKEN);
   });
 
   // refreshUser hands back the new owner (producer_id set) before the dashboard

@@ -88,7 +88,10 @@ const CATEGORIES_RE = /\/api\/categories(?:\?[^#]*)?$/;
 // MEH-2168: the ONE endpoint every parity frame depends on and none of them
 // asked for. `lib/use-experiences-nav-gate.js` shows the "חוויות" link in the
 // Header AND the Footer only when `GET /experiences/count` answers >= 3 — a
-// CLIENT-side fetch that resolves after hydration and FAILS CLOSED, so a slow
+// CLIENT-side fetch (since MEH-4060 it confirms or corrects the answer the
+// server already drew; the browser's read still has the last word, which is
+// why pinning it here still pins the frame) that resolves after hydration and
+// FAILS CLOSED when the server had no answer, so a slow
 // or non-2xx response leaves the link hidden and the page 32px shorter. The
 // endpoint is rate-limited (`@limiter.limit("60/minute")`,
 // backend/app/routers/experiences.py) and in a ~1350-spec parallel run the
@@ -214,6 +217,10 @@ const PINNED_STATS = JSON.stringify({ producers_count: 31, categories_count: 18 
  * MEH-1388/1446 batch had already regenerated them post-merge, so the parity
  * baselines already reflect the glyphs and the suite is green as-is. Logged
  * here per the convention above; no snapshot bytes changed.
+ * MEH-3998 (2026-11-29): the «איך מקבלים הזמנות» → /join/orders footer row
+ * grew the desktop fullPage trio (/about /login /register) by +32px. The
+ * vrt-regen label refreshed them; each PNG was opened and the diff starts in
+ * the footer only. Mobile is unchanged (the footer group is collapsed there).
  */
 
 const STYLE_PATH = path.join(__dirname, "parity.css");
@@ -383,6 +390,9 @@ async function expectCopy(page: Page, key: string): Promise<void> {
  * baseline expects; then WAIT for the last inline opacity to resolve, since
  * the reveal is a 250ms JS tween and a shot taken mid-tween is a flake.
  *
+ * Under reduced motion (MEH-4135) no block is ever hidden, so the helper
+ * requires zero gated sections there and skips the walk.
+ *
  * The `before > 0` control is deliberate (testing.md, MEH-1619): if the page
  * ever stops mounting hidden sections — a framer upgrade, a refactor away from
  * whileInView — this helper is dead weight and the assertion says so, instead
@@ -413,7 +423,10 @@ async function revealScrollSections(page: Page): Promise<void> {
         return false;
       };
       let n = 0;
-      document.querySelectorAll<HTMLElement>('[style*="opacity"]').forEach((el) => {
+      // MEH-3987: the reveal is a CSS class now (`.reveal-fade`, opacity 0 until
+      // the section's observer adds `.reveal-shown`); the inline-style form is
+      // kept in the selector for any block that still animates through framer.
+      document.querySelectorAll<HTMLElement>('.reveal-fade, [style*="opacity"]').forEach((el) => {
         if (parseFloat(getComputedStyle(el).opacity) === 0 && !pinned(el)) {
           el.dataset.revealGate = "1";
           n += 1;
@@ -442,6 +455,16 @@ async function revealScrollSections(page: Page): Promise<void> {
     });
 
   const before = await tagGated();
+  // MEH-4135: under prefers-reduced-motion (the config's default) a reveal
+  // block is never hidden, so the premise flips: zero gated sections is the
+  // requirement, and the scroll pass below has nothing to wait for. Read from
+  // the page, not assumed from the config, so a project that sets
+  // "no-preference" still gets the scroll pass and its `> 0` control.
+  const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (reduced) {
+    expect(before, "[reveal-gate] reduced motion: no section may start hidden (MEH-4135 fails visible)").toBe(0);
+    return;
+  }
   expect(
     before,
     "[reveal-gate] /about mounted no opacity-gated sections — the scroll-reveal " +
@@ -514,6 +537,27 @@ async function settle(page: Page): Promise<void> {
       "/api/experiences/count stub in preparePage() did not reach " +
       "use-experiences-nav-gate, so this frame would be shot 32px short.",
   ).toBeAttached({ timeout: 10_000 });
+
+  // MEH-4060: the nav now STARTS from the server's answer (the layout reads
+  // the supply and the gate hooks are seeded with it), and the browser's own
+  // read, which preparePage() pins, then confirms or corrects it. On a PR run
+  // the seeded backend has an open group buy, so the footer opens WITH
+  // «קבוצות רכישה» and loses it when the pinned-empty read lands. A frame shot
+  // between the two would hold a link the baselines pin absent. Each hook
+  // writes its session cache in the same tick it takes the answer, so the three
+  // keys below mean the pinned reads have reached the hooks (the link check
+  // above no longer proves that for experiences on a seeded backend, where
+  // the server HTML already holds the link); two frames then
+  // let React commit. (Rescue is not waited for: with the pilot off its hook
+  // asks nothing and writes no key.)
+  await page.waitForFunction(
+    (keys) => keys.every((key) => sessionStorage.getItem(key) !== null),
+    ["meh_events_upcoming_any", "meh_group_buys_any", "meh_experiences_count"],
+    { timeout: 10_000 },
+  );
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))),
+  );
 
   await page.evaluate(() => document.fonts.ready);
 
@@ -781,6 +825,10 @@ test.describe("Visual parity — MEH-991", () => {
         .locator('[data-testid="home-whats-on-sentinel"], [data-testid="home-whats-on"]')
         .first()
         .scrollIntoViewIfNeeded({ timeout: 5_000 });
+      // MEH-4110: the strip is in the server HTML now, with the CI backend's
+      // own rows, and the stubs above arrive as its refresh. Wait for a
+      // stubbed title, so three server rows cannot pass the count first.
+      await expect(main.getByText("יום פתוח במשק: טעימות גבינות וסיור ברפת")).toBeVisible({ timeout: 2_000 });
       await expect(main.locator('[data-testid="whats-on-row"]')).toHaveCount(3, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
     await section.scrollIntoViewIfNeeded();

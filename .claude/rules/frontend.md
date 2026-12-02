@@ -53,7 +53,7 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 |---|---|---|
 | Print a date | `format-date.js` | `formatDate`, `formatEventDate` |
 | "Today" in Israel time | `israel-date.js` | `israelToday` |
-| "Today" drawn in a component (hydration-safe, MEH-3861) | `use-israel-today.js` | `useIsraelToday` (default export) |
+| "Today" drawn in a component (hydration-safe, MEH-3861) | `use-israel-today.js` | `useIsraelToday` (default export), `useNow` ("now" in a component body, MEH-3987) |
 | Price, price range | `utils.js` | `formatPrice`, `formatPriceRange` |
 | Agorot ↔ shekels (API prices are agorot) | `money.js` | `formatAgorot`, `agorotToShekels`, `shekelsToAgorot` |
 | Phone: normalise · validate | `utils.js` · `validators.js` | `normalizePhone` · `validateIsraeliPhone` |
@@ -63,6 +63,7 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | Phone call link (`tel:`) | `contact-method.js` | `telHref` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
 | Distance in km | `distance.js` | `haversineKm`, `formatDistance` |
+| Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`, MEH-1943), `detailToMessage`, `showErrorToast` |
 | Toast | `toast.js` | `showToast` |
@@ -89,10 +90,15 @@ covers only one of them.
 
 **Response side — validate the payload before consuming it.** Not map-only:
 producer feeds reach three surfaces and all three parse — the home grid
-(`lib/use-home-page.js:326`, `:360`, `:430`), `/map`
-(`app/[locale]/map/state/useProducersFeed.js:49`), and `/favorites`
+(`lib/use-home-page.js:463`, `:477`, `:634`), `/map`
+(`app/[locale]/map/state/useProducersFeed.js:101`, `:164`), and `/favorites`
 (`app/[locale]/favorites/FavoritesClient.jsx:140`). The grid and `/map` import
-`lib/schemas.js` (canonical `ProducerSchema` / `ProducersResponseSchema`);
+`lib/schemas.js`: the runtime feeds parse with `ProducersFeedSchema`, which
+drops and logs one broken business instead of emptying the list (MEH-3198,
+27/11 prod incident); the strict `ProducersResponseSchema` is for e2e
+fixtures and tests. `__tests__/HandwrittenSchemaNullParity.test.js` fails when
+a hand-written schema rejects a null or absent value the generated contract
+allows;
 every other response schema comes from `lib/api-responses.js`, which takes
 them from the GENERATED `lib/generated/api.zod.js` (MEH-1748). That file
 declares no field of its own — only generated schemas, a `pick` of one, or a
@@ -211,6 +217,37 @@ such file is listed with its reason in
 other caller.
 
 ---
+
+## A page is kept alive on Back — its effects run more than once (MEH-3987)
+
+`cacheComponents` keeps up to three routes mounted and hidden (React
+Activity). On Back the page is shown again with its DOM, scroll position and
+state; its effects were cleaned up when it was hidden and run again now. A
+component under `app/[locale]/**/page` must be right on that second run:
+
+- **An entry reveal is `components/FadeInSection.jsx`** (two CSS classes),
+  never a framer element with `initial={{…}}` or `whileInView`: framer puts
+  the element back in its `initial` pose every time its effects run again.
+  `scripts/checks/kept-page-motion-guard.sh` fails those two.
+- **A library that destroys its instance in an effect cleanup and keeps the
+  handle in state** (react-leaflet's `MapContainer`) is wrapped in
+  `components/RemountWhenShown.jsx`. Never wrap a form in it.
+- **"Now" in a component body is `useNow()` or `useIsraelToday()`**
+  (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a client
+  component that reads the clock while a page is prerendered is left out of
+  the server HTML with everything in its Suspense boundary, and under
+  `loading.js` that is the whole page. `59-page-content-in-server-html.spec.ts`
+  reads the raw HTML for it.
+- **A loader carries `data-route-loader`; what follows the page carries
+  `data-after-page`** (MEH-3878 · MEH-4111/4112). While a shown loader is on
+  screen, `globals.css` hides the site footer and every `[data-after-page]`,
+  so nothing below a loading page is drawn and then pushed. A loader inside a
+  hidden kept-alive page does not count (`51-footer-waits-for-page.spec.ts`).
+- **A component in the layout** (BottomNav, ChatWidget, Header) is not hidden
+  with the page, and must not read the next page's scroll or DOM as its own.
+- `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` follows one card frame
+  by frame after Back. To measure by hand: `bash scripts/local-frontend.sh`
+  (a fresh build on :3108; it fails loudly if an old server keeps the port).
 
 ## After UI changes
 

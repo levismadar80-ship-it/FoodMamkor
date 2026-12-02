@@ -72,8 +72,8 @@ import { pickCity } from "../_pick-city";
  *      disappear". The DELIVERY-CITIES one does; card 1255 then renders a second
  *      one under «חוץ מ:» for the exclusion list. Asserted as measured: the
  *      «ערים שמשלוחים אליהן» block is gone, the «חוץ מ:» block is present.
- * D5 · MT:MEH-213:5 quotes the error as «יש לבחור לפחות עיר אחת». The live copy
- *      is «יש לבחור לפחות עיר אחת או לסמן משלוחים לכל הארץ» — asserted whole.
+ * D5 · MT:MEH-213:5 once quoted the error «יש לבחור לפחות עיר אחת». Since MEH-3972
+ *      it is a hint («אפשר לשמור בלי ערים…») and the save stays enabled.
  *
  * ─── Rows this chunk does NOT convert ──────────────────────────────────────
  *
@@ -206,7 +206,7 @@ async function stubPublic(page: Page, cityCalls?: string[]): Promise<Stub> {
   // MEH-2369: the footer's «אירועים» link is gated on this public feed (use-events-nav-gate).
   await page.route((u) => /\/api\/events\/upcoming\/?$/.test(u.pathname), (r) => json(r, []));
   // MEH-2858: the footer's «קבוצות רכישה» / «סלי הפתעה» links are gated on these two public feeds
-  // (lib/use-hub-nav-gate.js) — empty, so both links stay hidden, same as the events gate above.
+  // (lib/use-hub-nav-gate.js) — empty, so both links end hidden (MEH-4060: the server may draw them first), same as the events gate above.
   await page.route((u) => /\/api\/group-buys\/?$/.test(u.pathname), (r) => json(r, []));
   await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), (r) => json(r, []));
   await page.route((u) => /\/api\/cities\/?$/.test(u.pathname), (r) => {
@@ -294,7 +294,7 @@ async function openNewProducer(page: Page): Promise<void> {
 }
 const saveBtn = (page: Page) => page.getByRole("button", { name: "צור עסק" });
 const typeSection = (page: Page) => page.getByTestId("business-type-section");
-const physical = (page: Page) => page.getByRole("checkbox", { name: "חנות פיזית (קבלת לקוחות)" });
+const physical = (page: Page) => page.getByTestId("admin-place-onsite"); // MEH-4006: «קנייה או איסוף במקום»
 const delivery = (page: Page) => page.getByRole("checkbox", { name: "משלוחים", exact: true });
 const nationwide = (page: Page) => page.getByRole("checkbox", { name: "משלוחים לכל הארץ" });
 /** The delivery-cities block (not the nationwide exclusion block, which has its own combobox). */
@@ -398,22 +398,26 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
 
 test.describe("/admin/producers/new — «סוג העסק»", () => {
   // MT:MEH-213:1 — defaults: physical checked, delivery unchecked, save enabled.
-  test("defaults: «חנות פיזית» checked, «משלוחים» unchecked, «צור עסק» enabled", async ({ page }) => {
+  test("defaults: «קנייה או איסוף במקום» ticked on «בשעות קבועות», «משלוחים» unchecked, «צור עסק» enabled", async ({ page }) => {
     await stubAdmin(page);
     await openNewProducer(page);
-    await expect(typeSection(page).getByRole("checkbox")).toHaveCount(2);
+    // MEH-4006: «קנייה או איסוף במקום» (with «מתי» under it), «משלוחים»;
+    // MEH-3977 adds «נמכר דרך חנויות אחרות», unchecked.
+    await expect(typeSection(page).getByRole("checkbox")).toHaveCount(3);
+    await expect(page.getByTestId("admin-partner-stores-toggle")).not.toBeChecked();
     await expect(physical(page)).toBeChecked();
+    await expect(page.getByTestId("admin-place-when").locator('[data-value="onsite"]')).toHaveAttribute("aria-checked", "true");
     await expect(delivery(page)).not.toBeChecked();
     await expect(saveBtn(page)).toBeEnabled();
     await expect(nationwide(page)).toHaveCount(0);
   });
 
   // MT:MEH-213:2 — neither → inline error, save disabled.
-  test("unticking both shows «חייב לסמן לפחות אחד מהשניים» and disables save", async ({ page }) => {
+  test("unticking both shows «חייב לסמן לפחות אפשרות אחת» and disables save", async ({ page }) => {
     await stubAdmin(page);
     await openNewProducer(page);
     await setChecked(physical(page), false);
-    const err = page.getByText("חייב לסמן לפחות אחד מהשניים");
+    const err = page.getByText("חייב לסמן לפחות אפשרות אחת");
     await expect(err).toBeVisible();
     await expect(err).toHaveClass(/text-danger-600/);
     await expect(saveBtn(page)).toBeDisabled();
@@ -438,7 +442,8 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await stubAdmin(page);
     await openNewProducer(page);
     await deliveryOnly(page);
-    await expect(saveBtn(page), "no cities yet — disabled").toBeDisabled();
+    // MEH-3972: no cities is «משלוחים בתיאום מראש», a valid save.
+    await expect(saveBtn(page), "no cities yet — still savable").toBeEnabled();
     await setChecked(nationwide(page), true);
     await expect(page.getByText("ערים שמשלוחים אליהן")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
@@ -447,17 +452,17 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(typeSection(page).getByRole("combobox"), "exactly one combobox — the exclusion one").toHaveCount(1);
   });
 
-  // MT:MEH-213:5 — unticking nationwide with no cities → inline error, save disabled. D5: the full copy.
-  test("unticking nationwide with no cities shows the at-least-one-city error and disables save", async ({ page }) => {
+  // MT:MEH-213:5 — unticking nationwide with no cities → a muted hint, save stays enabled (MEH-3972).
+  test("unticking nationwide with no cities shows the by-arrangement hint and keeps save enabled", async ({ page }) => {
     await stubAdmin(page);
     await openNewProducer(page);
     await deliveryOnly(page);
     await setChecked(nationwide(page), true);
     await setChecked(nationwide(page), false);
-    const err = page.getByText("יש לבחור לפחות עיר אחת או לסמן משלוחים לכל הארץ");
-    await expect(err).toBeVisible();
-    await expect(err).toHaveClass(/text-danger-600/);
-    await expect(saveBtn(page)).toBeDisabled();
+    const hint = page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».");
+    await expect(hint).toBeVisible();
+    await expect(hint).not.toHaveClass(/text-danger-600/);
+    await expect(saveBtn(page)).toBeEnabled();
   });
 
   // MT:MEH-213:6 + :7 — type «תל» → the dropdown; pick one → a chip; × removes it.
@@ -476,11 +481,11 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(citiesBlock(page).getByText("תל אביב-יפו")).toBeVisible();
     await expect(listbox).toHaveCount(0);
     await expect(cityInput(page)).toHaveValue("");
-    await expect(page.getByText("יש לבחור לפחות עיר אחת או לסמן משלוחים לכל הארץ")).toHaveCount(0);
+    await expect(page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
     // MT:MEH-213:7
     await removeChip(page, "תל אביב-יפו");
-    await expect(page.getByText("יש לבחור לפחות עיר אחת או לסמן משלוחים לכל הארץ")).toBeVisible();
+    await expect(page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».")).toBeVisible();
   });
 
   // MT:MEH-213:8 — keyboard: arrows move, Enter adds, Backspace on an empty input removes the last chip.

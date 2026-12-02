@@ -340,3 +340,78 @@ describe("MEH-3656 — the online-store link is not asked at signup", () => {
     expect(body.external_order_form).toBeNull();
   });
 });
+
+// MEH-4006: the place box opens «מתי אפשר להגיע?» (fixed hours / by
+// arrangement, one pick of two). Closed before the tick, closed again after it.
+describe("MEH-4006 — «when» opens only under a ticked place box", () => {
+  const when = () => screen.queryByTestId("register-fulfilment-when");
+  const pick = (v) => when().querySelector(`[data-value="${v}"]`);
+
+  it("closed before the tick, open after it with fixed hours picked", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    expect(when()).toBeNull();
+    fireEvent.click(screen.getByTestId("register-fulfilment-onsite"));
+    expect(when()).not.toBeNull();
+    expect(pick("onsite")).toHaveAttribute("aria-checked", "true");
+    expect(pick("arranged")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("«בתיאום מראש» + delivery posts by_arrangement with the place and delivery", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    fillDetailsFields();
+    fireEvent.click(screen.getByTestId("register-fulfilment-onsite"));
+    fireEvent.click(pick("arranged"));
+    fireEvent.click(screen.getByTestId("register-fulfilment-delivery"));
+    const body = await advanceAndSubmit();
+    expect(body).toMatchObject({ has_physical_location: true, by_arrangement: true, offers_delivery: true });
+  });
+
+  it("unticking the place after «בתיאום מראש» closes «when» and drops the place", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    fillDetailsFields();
+    fireEvent.click(screen.getByTestId("register-fulfilment-onsite"));
+    fireEvent.click(pick("arranged"));
+    fireEvent.click(screen.getByTestId("register-fulfilment-onsite"));
+    expect(when()).toBeNull();
+    fireEvent.click(screen.getByTestId("register-fulfilment-delivery"));
+    const body = await advanceAndSubmit();
+    expect(body).toMatchObject({ has_physical_location: false, by_arrangement: false, offers_delivery: true });
+  });
+});
+
+// MEH-4006 review: a draft saved with «בתיאום מראש» comes back with the box
+// ticked and the pick on «בתיאום מראש»; switching back and re-picking.
+describe("MEH-4006 — «when» from a saved draft, and switching back", () => {
+  const when = () => screen.queryByTestId("register-fulfilment-when");
+  const pick = (v) => when().querySelector(`[data-value="${v}"]`);
+
+  it("a draft with arranged+delivery loads the box ticked and «בתיאום מראש» picked", async () => {
+    localStorage.setItem("token", "tok-123");
+    authState.user = { role: "user" };
+    localStorage.setItem(
+      "producer_registration_draft",
+      JSON.stringify({ v: 2, savedAt: Date.now() - 60_000, step: 2, form: { producer_name: "העסק שלי", fulfilment: "arranged+delivery" } }),
+    );
+    render(<RegisterProducerClient />);
+    fireEvent.click(await screen.findByTestId("register-draft-continue"));
+    await waitFor(() => expect(screen.getByTestId("register-fulfilment-onsite")).toBeChecked());
+    expect(screen.getByTestId("register-fulfilment-delivery")).toBeChecked();
+    expect(pick("arranged")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("arranged → fixed hours posts by_arrangement false; re-picking changes nothing", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    fillDetailsFields();
+    fireEvent.click(screen.getByTestId("register-fulfilment-onsite"));
+    fireEvent.click(pick("arranged"));
+    fireEvent.click(pick("onsite"));
+    fireEvent.click(pick("onsite"));
+    expect(pick("onsite")).toHaveAttribute("aria-checked", "true");
+    const body = await advanceAndSubmit();
+    expect(body).toMatchObject({ has_physical_location: true, by_arrangement: false, offers_delivery: false });
+  });
+});

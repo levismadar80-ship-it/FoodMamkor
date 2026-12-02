@@ -17,6 +17,7 @@ import {
   setFavoritedLocal,
 } from "./favorites-cache";
 import { resetSavedCache } from "./saved-cache"; // MEH-2558
+import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
 import { useLaunchCohortTag } from "./launch-cohort";
 import { getPasskeyAssertion } from "./webauthn"; // MEH-3305
 
@@ -131,7 +132,13 @@ export function AuthProvider({ children }) {
         })
         .finally(() => publish(() => setLoading(false)));
     } else {
-      publish(() => setLoading(false));
+      // MEH-1522: a microtask later, outside the effect itself. Under React 19
+      // the same transition set synchronously in this mount effect showed the
+      // route loader over the hydrating page (AuthHydrationNoFallback.test.jsx,
+      // signed-out case: red when synchronous, green with a microtask or a
+      // task). Why React 19 treats the two differently is not isolated; the
+      // signed-in path already lands after /auth/me answers.
+      queueMicrotask(() => publish(() => setLoading(false)));
     }
   };
 
@@ -151,6 +158,7 @@ export function AuthProvider({ children }) {
     const handle = () => {
       resetFavoritesCache();
       resetSavedCache();
+      resetRestockRequests();
       setUser(null);
       setAuthUnreachable(false);
       const redirect = encodeURIComponent(window.location.pathname);
@@ -279,6 +287,7 @@ export function AuthProvider({ children }) {
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
     resetFavoritesCache();
     resetSavedCache();
+    resetRestockRequests();
     await api.post("/auth/logout").catch(() => {});
     const onEnglish = /^\/en(\/|$)/.test(window.location.pathname);
     window.location.replace(`${onEnglish ? "/en" : ""}/account-deleted`);
@@ -300,6 +309,7 @@ export function AuthProvider({ children }) {
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
     resetFavoritesCache();
     resetSavedCache();
+    resetRestockRequests();
     setUser(null);
     setAuthUnreachable(false);
     api.post("/auth/logout").catch(() => {});

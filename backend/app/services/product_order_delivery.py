@@ -12,7 +12,9 @@ Does NOT: own any delivery fact. The columns stay owned by the dashboard's
           before she sends the request.
 Related:  app/models/models.py (Producer.delivery_*, DeliveryArea),
           app/services/product_order_create.py (the caller)
-History:  MEH-3263 (creation; stage 2b of MEH-3216)
+History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3970 (the fee
+          before the minimum; can_price_some_city for the menu); MEH-3971
+          (the minimum refusal names the amounts)
 """
 
 from dataclasses import dataclass
@@ -22,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.data.cities import canonical_city
 from app.models.models import DeliveryArea, Producer
+from app.utils.money import shekels_text
 
 AGOROT_PER_SHEKEL = 100
 
@@ -30,8 +33,17 @@ CITY_NOT_SERVED_DETAIL = "בית העסק לא עושה משלוחים לעיר 
 FEE_NOT_PUBLISHED_DETAIL = (
     "בית העסק עוד לא פרסם דמי משלוח, ולכן אפשר להזמין ממנו רק באיסוף"
 )
-# MEH-3511: no «לעיר הזאת» — the minimum may now be the business-wide one.
-AREA_MINIMUM_DETAIL = "סכום ההזמנה נמוך מהמינימום למשלוח"
+
+
+def minimum_detail(min_shekels: int, subtotal_agorot: int) -> str:
+    """MEH-3971: the minimum and what is missing, both in shekels. No «לעיר
+    הזאת» (MEH-3511): the minimum may be the business-wide one."""
+    missing = min_shekels * AGOROT_PER_SHEKEL - subtotal_agorot
+    return (
+        # A no-break space keeps «₪» with its number (it wrapped alone at 390).
+        f"המינימום להזמנה במשלוח הוא {min_shekels}\u00a0₪. "
+        f"חסרים עוד {shekels_text(missing)}\u00a0₪."
+    )
 
 
 class DeliveryRefused(Exception):
@@ -73,20 +85,56 @@ def quote(facts: DeliveryFacts, city: str, subtotal_agorot: int) -> int:
     )
     if not served:
         raise DeliveryRefused(CITY_NOT_SERVED_DETAIL)
+    # MEH-3970: the hard «no» before the soft «add more» — a buyer who adds
+    # items to pass the minimum must not then learn there is no fee at all.
+    fee = facts.area_fee if facts.area_fee is not None else facts.fee
+    if fee is None:
+        raise DeliveryRefused(FEE_NOT_PUBLISHED_DETAIL)
     if (
         facts.area_min_order is not None
         and subtotal_agorot < facts.area_min_order * AGOROT_PER_SHEKEL
     ):
-        raise DeliveryRefused(AREA_MINIMUM_DETAIL)
-    fee = facts.area_fee if facts.area_fee is not None else facts.fee
-    if fee is None:
-        raise DeliveryRefused(FEE_NOT_PUBLISHED_DETAIL)
+        raise DeliveryRefused(minimum_detail(facts.area_min_order, subtotal_agorot))
     if (
         facts.free_above is not None
         and subtotal_agorot >= facts.free_above * AGOROT_PER_SHEKEL
     ):
         return 0
     return fee * AGOROT_PER_SHEKEL
+
+
+def can_price_some_city(
+    db: Session, producer: Producer, areas: list[DeliveryArea] | None = None
+) -> bool:
+    """MEH-3970: whether `quote` can succeed for at least one city.
+
+    False when she switched delivery off, serves no city, or published no fee
+    — none for the business and none on any city. The order menu offers no
+    delivery slot then, so the buyer never picks «משלוח» to be refused after
+    typing her city. `areas` = her delivery_areas rows when the caller
+    already loaded them for many businesses at once (MEH-4074)."""
+    if not producer.offers_delivery:
+        return False
+    if areas is None:
+        areas = (
+            db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).all()
+        )
+    if any(area.delivery_fee is not None for area in areas):
+        return True
+    if producer.delivery_fee is None:
+        return False
+    return bool(areas or producer.delivery_nationwide or producer.delivery_cities)
+
+
+def unpriced_detail(producer: Producer) -> str:
+    """The refusal for a delivery when can_price_some_city is False — the
+    same words quote() would give, so a weekly repeat that is skipped still
+    says why (fresh review of MEH-3970)."""
+    if not producer.offers_delivery:
+        return NO_DELIVERY_DETAIL
+    if producer.delivery_fee is None:
+        return FEE_NOT_PUBLISHED_DETAIL
+    return CITY_NOT_SERVED_DETAIL
 
 
 def _canonical_set(values: Any) -> frozenset[str]:

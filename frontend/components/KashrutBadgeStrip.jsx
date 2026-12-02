@@ -6,6 +6,7 @@ import Dialog from "@/components/ui/Dialog";
 import { useTranslations, useFormatter } from "next-intl";
 import { StarOfDavid, X } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
+import { useNow } from "@/lib/use-israel-today";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
@@ -22,10 +23,10 @@ export const CODE_TO_KEY = {
   "artisan-dairy": "artisan_dairy",
 };
 
-function daysUntil(dateStr) {
+function daysUntil(dateStr, now) {
   const date = dateStr ? parseNaiveUtc(dateStr) : null;
   if (!date) return null;
-  const diff = date.getTime() - new Date().getTime();
+  const diff = date.getTime() - now.getTime();
   return Math.ceil(diff / (1000 * 60 * 60 * 24));
 }
 
@@ -133,14 +134,15 @@ export default function KashrutBadgeStrip({
   // MEH-1672: which badge's certificate is open, or null. Declared before the
   // early returns so hook order is stable across every render path.
   const [openCert, setOpenCert] = useState(null);
+  const now = useNow(); // MEH-3987: never the clock in a component body
   if (!badges || badges.length === 0) return null;
   // MEH-1260: expired certificate → hide the whole strip, not just flip the
   // near-expiry chip (expiry was previously display-only). Legacy NULL
   // expires_at stays visible — pre-expiry-era rows are still valid.
   // MEH-2518: naive-UTC wire format — parse as UTC, not local time.
-  if (expires_at && parseNaiveUtc(expires_at) <= new Date()) return null;
+  if (expires_at && parseNaiveUtc(expires_at) <= now) return null;
 
-  const expiresInDays = daysUntil(expires_at);
+  const expiresInDays = daysUntil(expires_at, now);
   const nearExpiry = expiresInDays !== null && expiresInDays <= 30;
 
   const expiryText = expires_at

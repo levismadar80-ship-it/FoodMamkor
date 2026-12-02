@@ -4,7 +4,7 @@
 
 **Routes**
 * `frontend/app/[locale]/map/` — המסך היחיד.
-* הדף נבנה מראש לכל שפה ומתחדש פעם בשעה (`frontend/static-routes.expected.json`, ‏MEH-3628), ולכן ‏`setRequestLocale` ו-`getTranslations({ locale })` ב-`frontend/app/[locale]/map/page.js`. בשרת הוא קורא רק את רשימת בתי העסק לאינדקס הנסתר (`frontend/lib/map-ssr-producers.js`); אם הקריאה נכשלת בזמן ריצה, הדף הקודם נשאר. בלי זה הדף חוזר להיות דינמי, וכל מעבר אליו מציג את מסך הטעינה המלא. מעבר מהתפריט התחתון מתחיל לטעון את הדף כבר בנגיעה (`frontend/lib/use-intent-prefetch.js`).
+* הדף נבנה מראש לכל שפה ומתחדש פעם בשעה (`frontend/static-routes.expected.json`, ‏MEH-3628), ולכן ‏`setRequestLocale` ו-`getTranslations({ locale })` ב-`frontend/app/[locale]/map/page.js`. בשרת הוא קורא את רשימת בתי העסק לאינדקס הנסתר (`frontend/lib/map-ssr-producers.js`); אם הקריאה נכשלת בזמן ריצה, הדף הקודם נשאר. הוא קורא גם את הספירות של הצ'יפים שתלויים בספירה (`frontend/lib/chip-gate-ssr.js`, ‏MEH-4109), כך ששורת הצ'יפים כבר ב-HTML של השרת; אם הקריאה הזאת נכשלת, הצ'יפים ממתינים לקריאה של הדפדפן כמו קודם. בלי זה הדף חוזר להיות דינמי, וכל מעבר אליו מציג את מסך הטעינה המלא. מעבר מהתפריט התחתון מתחיל לטעון את הדף כבר בנגיעה (`frontend/lib/use-intent-prefetch.js`).
 
 **קבצים מרכזיים**
 * `frontend/app/[locale]/map/MapClient.jsx` — **רכיב מרכזי** (`.claude/central-components.json`). עריכה שלו מחייבת את הפרוטוקול ב-`docs/CENTRAL_COMPONENTS.md`.
@@ -30,6 +30,8 @@
 * `frontend/__tests__/CookieBannerHeightBeforePaint.test.jsx` · המקרה של MEH-3820 ב-`frontend/__tests__/MapManualOrigin.test.jsx` — המפה בנייד לא זזה בזמן הטעינה: הסרגל העליון בזרימה, ושטח באנר העוגיות נשמר כבר בציור הראשון (MEH-3820).
 * `frontend/__tests__/MiniMap.test.jsx` — כולל MEH-3509 (המסך המלא מכסה את החלון הנראה).
 * `frontend/__tests__/CategoryPinGroupColours.test.jsx` · `frontend/__tests__/useMapFilters.legendGroups.test.js` — צבע לקבוצה, אייקון לקטגוריה, מקרא של 6 קבוצות (MEH-3076).
-* `frontend/__tests__/CookedFoodCategoryReady.test.js` · `tests/test_meh3738_cooked_food_slug.py` — הקטגוריה «בישול לפי הזמנה» (נוצרת מהאדמין): אייקון משלה, קבוצת המזווה במפה, שם ושורת דוגמה בשתי השפות, והשם המתועתק `byshvl-lpy-hzmnh` שהחזית מסתמכת עליו (MEH-3738).
+* `frontend/__tests__/CookedFoodCategoryReady.test.js` · `tests/test_meh3738_cooked_food_slug.py` — הקטגוריה «בישול לפי הזמנה» (נוצרת מהאדמין): אייקון משלה, קבוצת המזווה במפה, שם ושורת דוגמה בשתי השפות, והכתובת `cooked-to-order` (MEH-3738, אנגלית מ-MEH-3911).
+* `frontend/__tests__/ChipScrollRowEndEdgeScroll.test.jsx` · `frontend/e2e/flows/manual/map-01.spec.ts` (צ'יפ בקצה) — צ'יפ שנבחר כשהוא חתוך בקצה השורה (או מתחת לדהייה) נגלל לתחילת השורה ונשאר גלוי כולו; ה-snap של השורה כבר לא מחזיר אותו חצי מוסתר (MEH-3911).
+* `frontend/__tests__/CakesCategoryReady.test.js` · `tests/test_meh3911_english_category_slugs.py` — הקטגוריה «עוגות וקינוחים» (נוצרת מהאדמין): אייקון משלה, קבוצת המאפים במפה (הצ'יפ של הקבוצה נקרא «מאפים וקינוחים» מ-27/11, כדי שמי שמחפשת קינוחים תמצא אותם; `map_category_chips.bread` ב-`frontend/messages/he.json`), שם ושורת דוגמה בשתי השפות. כתובות הקטגוריות באנגלית: האדמין מקליד כתובת באנגלית ביצירה, והמיגרציה `b3d5f7a9c1e2` מתקנת את `coffee` / `cooked-to-order` / `cakes-desserts` (MEH-3911).
 
 **מזהי רישום שזה מכסה.** `map_precision`, `multi_locations` (הצד הציבורי).

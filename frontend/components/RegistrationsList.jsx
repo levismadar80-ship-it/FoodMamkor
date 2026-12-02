@@ -18,7 +18,10 @@
  *           decides), or let her edit / remove a sign-up (post-launch).
  * Related:  backend/app/routers/registrations.py (list_*_registrations),
  *           app/[locale]/producer/dashboard/{events,experiences}/page.js
- * History:  MEH-2766 (creation); MEH-3447 (grouped by date).
+ *           MEH-4020: a by-arrangement workshop's «interested» rows sit apart
+ *           under «מחכים למועד (N)», with WhatsApp / call / email per row;
+ *           no such row → no such block.
+ * History:  MEH-2766 (creation); MEH-3447 (grouped by date); MEH-4020.
  */
 
 import { useState } from "react";
@@ -29,6 +32,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
+import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
 
 /**
  * @param {object} props
@@ -121,7 +125,8 @@ const placesTaken = (rows) => rows.filter((r) => r.status === "registered").redu
 function Rows({ rows, onMarked }) {
   const t = useTranslations("registration.list");
   const waiting = rows.filter((r) => r.status === "waitlisted");
-  const signups = rows.filter((r) => r.status !== "waitlisted");
+  const interested = rows.filter((r) => r.status === "interested");
+  const signups = rows.filter((r) => r.status !== "waitlisted" && r.status !== "interested");
   return (
     <>
       {signups.length > 0 ? (
@@ -139,13 +144,21 @@ function Rows({ rows, onMarked }) {
           <RowList rows={waiting} cancelledLabel={t("cancelled")} ordered />
         </div>
       )}
+      {/* MEH-4020: people who asked for a date, to call back and arrange. */}
+      {interested.length > 0 && (
+        <div className="mt-3" data-testid="registrations-interested">
+          <h4 className="font-medium text-text numeric">{t("interested", { count: interested.length })}</h4>
+          <RowList rows={interested} cancelledLabel={t("cancelled")} whatsapp />
+        </div>
+      )}
     </>
   );
 }
 
 /** One block of rows; `ordered` numbers them (the waitlist's queue order). */
-function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined }) {
+function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {
   const t = useTranslations("registration.list");
+  const tContact = useTranslations("contact"); // MEH-4020: one «וואטסאפ»
   const List = ordered ? "ol" : "ul";
   return (
     <List className={`divide-y divide-border ${ordered ? "list-decimal list-inside" : ""}`}>
@@ -168,6 +181,18 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined }
               )}
             </span>
             <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+              {whatsapp && normalizePhone(r.phone) && (
+                // eslint-disable-next-line design-system/no-html-anchor -- an outside wa.me link, like the tel: and mailto: rows beside it
+                <a
+                  href={getWhatsAppChatHref(normalizePhone(r.phone))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2"
+                  data-testid="registration-whatsapp"
+                >
+                  {tContact("whatsapp_label")}
+                </a>
+              )}
               {r.phone && (
                 <a href={telHref(r.phone) ?? undefined} dir="ltr" className="underline underline-offset-2 numeric">
                   {r.phone}

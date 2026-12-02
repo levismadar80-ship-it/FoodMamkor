@@ -394,8 +394,9 @@ class ProducerReview(Base):
 class SearchQuery(Base):
     """Search telemetry — one row per /producers?search=... query.
 
-    Written from producers.py:310 (after search). Nothing reads it in the app
-    since MEH-3257 removed /search/trending; kept for analysis.
+    Written from producer_listing._log_search (after a /producers?q= search).
+    MEH-3257 removed the public /search/trending; since MEH-4098 the admin
+    analytics page reads the zero-result rows (admin_dashboard.search_misses).
     """
 
     __tablename__ = "search_queries"

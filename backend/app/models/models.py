@@ -70,7 +70,7 @@ class Producer(Base):
     short_description = Column(Text, nullable=True)
     city = Column(String(100))
     address = Column(String(255), nullable=True)
-    # LEGACY(2026-11-30, MEH-1938) — `lat` / `lng` are the business-level mirror
+    # LEGACY(2026-12-31, MEH-4083) — `lat` / `lng` are the business-level mirror
     # of the primary `producer_locations` row. Since chunk 5a (02/09) no
     # CONSUMER SURFACE reads them (geo, submit gate, admin map, producerPoints,
     # JSON-LD all read the rows, with no fallback) and the owner PUT ignores
@@ -129,9 +129,8 @@ class Producer(Base):
     # what rotted. Re-derived MEH-2100.)
     #
     # MEH-2100: `draft` is where every newly created producer starts, from
-    # all THREE creation sites (routers/auth.py's upgrade and new-email
-    # branches, plus producer_queries.create_producer_with_relations behind
-    # POST /producers). It leaves via POST /producers/me/submit-for-review
+    # the owner creation sites (routers/auth.py's upgrade and new-email
+    # branches; a third, POST /producers, was deleted by MEH-4139). It leaves via POST /producers/me/submit-for-review
     # and no other path.
     #
     # MEH-2124: a sixth value, `pending_whatsapp`, was retained through the
@@ -279,10 +278,10 @@ class Producer(Base):
     # persisted (Google Maps Platform ToS §3.2.3(b) No Caching; place_id is
     # the explicit storable exception). NULL until an admin maps it; the quiet
     # public GoogleRatingLine renders only when set AND the live profile has
-    # ≥20 reviews. Written admin-only (excluded from _PRODUCER_WRITABLE_FIELDS
+    # ≥10 reviews. Written admin-only (excluded from _PRODUCER_WRITABLE_FIELDS
     # in producer_me.py). Migration: a9f2c7d41b6e.
     google_place_id = Column(String(300), nullable=True)
-    # LEGACY(2026-11-30, MEH-2137) — superseded by top_product_id below as of
+    # LEGACY(2026-12-31, MEH-4083) — superseded by top_product_id below as of
     # the switch step. Still WRITTEN (producer_me.py syncs it from the chosen
     # product) and still SERVED (ProducerListOut), so cards/map need no change;
     # it is not dead and must not be dropped here. The drop is its own ticket in
@@ -531,6 +530,14 @@ class Producer(Base):
     # CHECK constraint (has_physical_location OR offers_delivery) enforced in DB.
     has_physical_location = Column(Boolean, nullable=False, default=True)
     offers_delivery = Column(Boolean, nullable=False, default=False)
+    # MEH-2447: the owner's own answer «איסוף או ביקור בתיאום מראש». Read only
+    # AND has_physical_location (producer_queries.attach_badge_fields,
+    # producer_listing._on_site_condition): True = no walk-in, so the card says
+    # «בתיאום מראש» and never «קנייה במקום». No CHECK on purpose (migration
+    # b8ee10dc69a9): a partial update that turns the place off must not 500.
+    by_arrangement = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # Delivery scope — mutually exclusive: nationwide flag XOR city list.
     delivery_nationwide = Column(Boolean, nullable=False, default=False)
     delivery_cities: Column[list[str]] = Column(ARRAY(Text), nullable=False, default=[])
@@ -539,6 +546,15 @@ class Producer(Base):
     # delivery_excluded_requires_nationwide keeps it empty otherwise
     # (ShipperHQ include/exclude zone model).
     delivery_excluded_cities: Column[list[str]] = Column(
+        ARRAY(Text),
+        nullable=False,
+        default=[],
+        server_default=text("'{}'::text[]"),
+    )
+    # MEH-3977: names of other stores that sell this business's products
+    # («נמכר גם דרך: פארמרים, הענתיות»). Empty = none. Up to 10 (CHECK
+    # producer_partner_stores_cap); satisfies producer_location_mode alone.
+    partner_stores: Column[list[str]] = Column(
         ARRAY(Text),
         nullable=False,
         default=[],
@@ -894,9 +910,15 @@ class Producer(Base):
         # Pydantic `model_validator` guards the API layer; these protect the
         # direct-SQL paths (seeds, imports, psql). Migration f9a2c7d41b83 adds
         # them idempotently (IF NOT EXISTS) so it's a no-op where they exist.
+        # MEH-3977: widened — a business sold only through other stores
+        # (partner_stores) is reachable too. Migration b2d4f6a8c0e3.
         CheckConstraint(
-            "has_physical_location OR offers_delivery",
+            "has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0",
             name="producer_location_mode",
+        ),
+        CheckConstraint(
+            "cardinality(partner_stores) <= 10",
+            name="producer_partner_stores_cap",
         ),
         # MEH-2459: the only two kinds. Mirrors migration f1a2b3c4d5e6 so a
         # bootstrapped DB (`create_all`, CI) carries the same guard as staging.
@@ -1337,3 +1359,12 @@ import app.models.email_events  # noqa: E402,F401
 
 # MEH-3896: short preview / claim links (own module, same reason).
 import app.models.share_links  # noqa: E402,F401
+
+# MEH-3933: a buyer's weekly repeat of an order (own module, same reason).
+import app.models.product_order_repeats  # noqa: E402,F401
+
+# MEH-4000 follow-up: «לעדכן אותי» back-in-stock requests (own module, same reason).
+import app.models.product_restock  # noqa: E402,F401
+
+# MEH-4038: a business's private note on a customer (own module, same reason).
+import app.models.product_order_notes  # noqa: E402,F401

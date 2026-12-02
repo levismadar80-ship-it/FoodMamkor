@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { expectSeen } from "../_seen";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 
@@ -200,6 +201,19 @@ async function gotoWhyLocal(page: Page, path = "/about/why-local"): Promise<void
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › /about (MEH-841)", () => {
+  // MEH-4131: every chapter is a scroll reveal (FadeInSection). Present is not
+  // seen (MEH-4129: «אודות» shipped at opacity 0 with every spec green), so the
+  // first and the last reveal on the page must be in view, opaque and on top
+  // once scrolled to. The last one is the one a reveal that never fires hides.
+  test("the first and the last reveal block are seen once scrolled to", async ({ page }) => {
+    await gotoAbout(page);
+    const blocks = scope(page).locator(".reveal");
+    await expect(blocks.first()).toBeAttached(FIRST_PAINT);
+    expect(await blocks.count(), "/about has more than one reveal block").toBeGreaterThan(1);
+    await expectSeen(blocks.first(), "first /about reveal block");
+    await expectSeen(blocks.last(), "last /about reveal block");
+  });
+
   // MT:MEH-841:1 — /about comparison: between the pull-quote and Benefits, a two-column table
   //   «מהמקור / בסופר» (05/11, replaced the gold-dot spine): column heads are <th scope="col">,
   //   each of the 3 rows = a brand <th scope="row"> + a supermarket <td>; no spine, RTL.

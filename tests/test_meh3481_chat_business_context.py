@@ -121,6 +121,7 @@ def test_the_keys_are_the_whitelist(db):
         "about",
         "now_in_israel",
         "opening_hours",
+        "visits_by_arrangement",  # MEH-2447: her public «בתיאום מראש» answer
         "open_now",
         "next_opening",  # MEH-3504: derived from the public hours
         "special_hours",
@@ -180,6 +181,13 @@ def test_no_delivery_when_the_business_stopped_delivering(db):
     p = _business(db)
     p.offers_delivery = False
     assert ctx.facts(p, "משלוח לחיפה?")["delivers_to_asked_city"] is False
+
+
+def test_delivery_with_no_cities_is_no_answer_not_a_no(db):
+    # MEH-3972: «משלוחים» saved with no cities = «בתיאום מראש» on the page.
+    p = _business(db)
+    p.delivery_areas = []
+    assert ctx.facts(p, "משלוח לחיפה?")["delivers_to_asked_city"] is None
 
 
 def test_a_city_inside_a_word_or_two_cities_is_no_asked_city():

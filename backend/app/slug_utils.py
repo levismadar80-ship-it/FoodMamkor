@@ -44,6 +44,7 @@ RESERVED_SLUGS: frozenset[str] = frozenset(
         "producers",
         # MEH-2461: public organizer pages live at /organizers/{slug}.
         "organizers",
+        "stories",  # MEH-3994: /stories/{slug} (frontend lib/slug.js RESERVED)
         # MEH-2576: the frontend rewrites a deleted business's URL here.
         "business-gone",
         # MEH-3248: the confirmation page after an account deletion.

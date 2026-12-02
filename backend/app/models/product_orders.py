@@ -18,7 +18,8 @@ Related:  app/models/models.py (Product.price_unit / is_orderable / in_stock /
 History:  MEH-3218 (creation; stage 1 of MEH-3216); MEH-3262 (stage 2a:
           producer_order_windows, slot_minutes, lead_time_hours); MEH-3263
           (stage 2b: product_order_phone_codes, status token, delivery city,
-          idempotency key, the proposed-change columns)
+          idempotency key, the proposed-change columns); MEH-4038
+          (product_orders.owner_note)
 
 Lives in its own module, not in models.py, because models.py is on the
 file-size baseline and does not grow (code-execution.md §16).
@@ -42,7 +43,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import declared_attr, relationship
 
 from app.database import Base
 from app.utils.clock import utc_now
@@ -75,6 +76,7 @@ PRODUCT_ORDER_FULFILMENTS = ("pickup", "delivery")
 PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
 PRODUCT_ORDER_ACTORS = ("customer", "business", "admin", "system")
 PRODUCT_ORDER_MAX_QTY_PER_ITEM = 99
+LINE_NOTE_MAX = 140  # MEH-4073: «בלי כוסברה», one short line
 PRODUCT_ORDER_MAX_CUTOFF_HOURS = 168
 PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS = 24
 # MEH-3262: how long one pickup/delivery slot is, and how early an order must
@@ -85,6 +87,11 @@ PRODUCT_ORDER_MAX_LEAD_HOURS = 168
 PRODUCT_ORDER_DEFAULT_LEAD_HOURS = 24
 # Four windows a day, seven days: more than any real week needs, and the
 # bound that keeps the table from growing without limit (MEH-3022).
+# MEH-3932: the most days ahead a product can ask to be ordered
+# (products.lead_days, CHECK 1..30 since MEH-4012). The slot horizon grows
+# with the longest lead on the menu (services/product_order_slots.horizon_days),
+# so even 30 still leaves a week of days to choose from.
+PRODUCT_LEAD_DAYS_MAX = 30
 PRODUCT_ORDER_MAX_WINDOWS = 28
 # MEH-3263: an order someone is still waiting on. The partial unique index on
 # pickup codes (revision f7c1a5e9b3d2) covers the last two.
@@ -101,6 +108,10 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "buyer_cancelled",  # to the business
     "day_before",  # to the buyer: tomorrow's hand-over
     "review_request",  # to the buyer, by email: a day after the hand-over (MEH-3624)
+    "received",  # to the buyer, by email: her order went out (MEH-4066)
+    "closed_email",  # to the buyer, by email: the «closed» news (MEH-4066)
+    "ready_email",  # to the buyer, by email: the business marked it ready (MEH-4113)
+    "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
 )
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
@@ -261,7 +272,35 @@ class ProducerOrderWindow(Base):
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
-class ProductOrder(Base):
+class OrderBuyerColumns:
+    """MEH-3933: the columns an order and its weekly repeat share (who it is
+    for and how it is handed over), declared once. Mixed into ProductOrder
+    and ProductOrderRepeat; the DDL of both tables is unchanged."""
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+    @declared_attr
+    def producer_id(cls):  # type: ignore[no-untyped-def]  # noqa: N805
+        return Column(
+            UUID(as_uuid=True),
+            ForeignKey("producers.id", ondelete="CASCADE"),
+            nullable=False,
+        )
+
+    @declared_attr
+    def user_id(cls):  # type: ignore[no-untyped-def]  # noqa: N805
+        return Column(
+            UUID(as_uuid=True),
+            ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
+        )
+
+    customer_name = Column(String(120), nullable=False)
+    customer_phone = Column(String(20), nullable=False)
+    fulfilment = Column(String(10), nullable=False)
+
+
+class ProductOrder(OrderBuyerColumns, Base):
     """One buyer's order request to one business.
 
     Money is integers in agorot. `estimated_total_agorot` is what the buyer saw
@@ -326,20 +365,8 @@ class ProductOrder(Base):
         ),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    producer_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    user_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="SET NULL"),
-        nullable=True,
-    )
-    customer_name = Column(String(120), nullable=False)
-    customer_phone = Column(String(20), nullable=False)
-    fulfilment = Column(String(10), nullable=False)
+    # id, producer_id, user_id, customer_name, customer_phone, fulfilment:
+    # OrderBuyerColumns.
     delivery_address = Column(Text, nullable=True)
     slot_start = Column(DateTime, nullable=False)
     slot_end = Column(DateTime, nullable=False)
@@ -379,11 +406,29 @@ class ProductOrder(Base):
     proposed_slot_end = Column(DateTime, nullable=True)
     proposed_total_agorot = Column(Integer, nullable=True)
     proposal_note = Column(Text, nullable=True)
+    # MEH-4038: the business's private note on this order («אלרגיה לאגוזים»).
+    # DO NOT add it to a buyer view or a message — business_view only
+    # (services/product_order_views.py); tests/test_meh4038_owner_notes.py.
+    owner_note = Column(String(500), nullable=True)
+    # MEH-3933: the weekly repeat this order came from or started; NULL = a
+    # one-off. SET NULL: deleting a repeat keeps its orders.
+    repeat_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("product_order_repeats.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    # MEH-3962: when the business marked that the buyer paid it; NULL = not
+    # marked. The business's own record, not a payment: the money goes from
+    # the buyer to the business directly (`payment_status`, ADR-042 §5).
+    # Written only by services/product_order_paid.py.
+    paid_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     producer = relationship("Producer")
-    user = relationship("User", foreign_keys=[user_id])
+    user = relationship("User", foreign_keys="ProductOrder.user_id")
+    repeat = relationship("ProductOrderRepeat")  # MEH-3933
     items = relationship(
         "ProductOrderItem",
         back_populates="order",
@@ -459,6 +504,9 @@ class ProductOrderItem(Base):
         nullable=True,
     )
     variant_name = Column(String(40), nullable=True)
+    # MEH-4073: the buyer's note on this dish («בלי כוסברה»). Cleared with
+    # the order's own note when the buyer deletes her account.
+    note = Column(String(LINE_NOTE_MAX), nullable=True)
 
     order = relationship("ProductOrder", back_populates="items")
     product = relationship("Product")

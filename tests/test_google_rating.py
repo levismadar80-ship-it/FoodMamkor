@@ -2,14 +2,18 @@
 
 The endpoint is a read-only proxy to Google Places API (New). It must:
   - return 200 + {rating, user_rating_count, google_maps_uri} only when the
-    producer has a mapped place_id AND the live profile has ≥ MIN_REVIEWS (20);
-  - return 204 (empty) for: no place_id / count < 20 / any API error / no key;
+    producer has a mapped place_id AND the live profile has ≥ MIN_REVIEWS (10);
+  - return 204 (empty) for: no place_id / count < 10 / any API error / no key;
   - return 404 for an unknown producer id;
   - NEVER persist any Google value (ToS §3.2.3(b) No Caching).
 
 Google is never actually called: _fetch_place_details is monkeypatched so the
 suite is deterministic and offline (mirrors test_api.py's Anthropic mocks).
 """
+
+from datetime import date
+
+import pytest
 
 from conftest import auth_header, make_producer, make_user
 
@@ -26,7 +30,7 @@ def _map_place(db, producer, place_id=PLACE_ID):
 
 
 def test_eligible_returns_200_with_live_fields(client, db, monkeypatch):
-    """place_id mapped + count ≥ 20 → 200 with the three Google fields."""
+    """place_id mapped + count ≥ 10 → 200 with the three Google fields."""
     p = make_producer(db)
     _map_place(db, p)
     monkeypatch.setattr(
@@ -60,7 +64,7 @@ def test_no_place_id_returns_204_without_calling_google(client, db, monkeypatch)
 
 
 def test_below_min_reviews_returns_204(client, db, monkeypatch):
-    """Live profile with < 20 reviews → 204 (cannibalization gate)."""
+    """Live profile with < 10 reviews → 204 (cannibalization gate)."""
     p = make_producer(db)
     _map_place(db, p)
     monkeypatch.setattr(
@@ -68,7 +72,7 @@ def test_below_min_reviews_returns_204(client, db, monkeypatch):
         "_fetch_place_details",
         lambda place_id: {
             "rating": 5.0,
-            "user_rating_count": 19,  # one below the threshold
+            "user_rating_count": 9,  # one below the threshold (Sapir 29/11: 10)
             "google_maps_uri": "https://maps.google.com/?cid=1",
         },
     )
@@ -77,7 +81,7 @@ def test_below_min_reviews_returns_204(client, db, monkeypatch):
 
 
 def test_exactly_min_reviews_returns_200(client, db, monkeypatch):
-    """Boundary: exactly 20 reviews is eligible (>= MIN_REVIEWS)."""
+    """Boundary: exactly 10 reviews is eligible (>= MIN_REVIEWS)."""
     p = make_producer(db)
     _map_place(db, p)
     monkeypatch.setattr(
@@ -85,7 +89,7 @@ def test_exactly_min_reviews_returns_200(client, db, monkeypatch):
         "_fetch_place_details",
         lambda place_id: {
             "rating": 4.0,
-            "user_rating_count": google_rating.MIN_REVIEWS,
+            "user_rating_count": 10,
             "google_maps_uri": "https://maps.google.com/?cid=2",
         },
     )
@@ -154,7 +158,7 @@ _CANDIDATES = [
         "place_id": "ChIJbbb",
         "display_name": "מאפיית הכפר הקטן",
         "formatted_address": "ויצמן 3, כפר סבא",
-        "user_rating_count": 12,  # below MIN_REVIEWS — shown with a note, still pickable
+        "user_rating_count": 7,  # below MIN_REVIEWS — shown with a note, still pickable
     },
 ]
 
@@ -177,7 +181,7 @@ def test_candidates_admin_results_returns_200(client, db, monkeypatch):
     body = r.json()
     assert [c["place_id"] for c in body["candidates"]] == ["ChIJaaa", "ChIJbbb"]
     assert body["candidates"][0]["user_rating_count"] == 128
-    assert body["candidates"][1]["user_rating_count"] == 12  # kept, not filtered
+    assert body["candidates"][1]["user_rating_count"] == 7  # kept, not filtered
 
 
 def test_candidates_no_results_returns_204(client, db, monkeypatch):
@@ -321,3 +325,98 @@ def test_candidates_release_connection_before_google_call(client, db, monkeypatc
     assert readings == [(name, city, 0)], (
         f"{readings[0][2]} connection(s) checked out during the Google search"
     )
+
+
+# ---------------------------------------------------------------------------
+# MEH-4061 — daily cap on billed Place Details calls (stay in the free tier).
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def capped(monkeypatch):
+    """A key is set, the day is frozen, the counter starts at zero, and every
+    real Google call is recorded instead of made."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "google_places_api_key", "test-key", raising=False)
+    today = {"d": date(2026, 11, 30)}
+    monkeypatch.setattr(google_rating, "israel_today", lambda: today["d"])
+    google_rating._reset_daily_cap()
+    calls = []
+
+    def _fake(place_id):
+        calls.append(place_id)
+        return {
+            "rating": 4.6,
+            "user_rating_count": 110,
+            "google_maps_uri": "https://maps.google.com/?cid=1",
+        }
+
+    monkeypatch.setattr(google_rating, "_fetch_place_details", _fake)
+    yield today, calls
+    google_rating._reset_daily_cap()
+
+
+def test_cap_stops_google_calls_after_daily_limit(client, db, monkeypatch, capped):
+    """Call number CAP+1 on the same Israel day → 204 and Google is not called."""
+    _today, calls = capped
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 3)
+    p = make_producer(db)
+    _map_place(db, p)
+    statuses = [client.get(f"/producers/{p.id}/google-rating").status_code for _ in range(4)]
+    assert statuses == [200, 200, 200, 204]
+    assert len(calls) == 3
+
+
+def test_cap_resets_on_new_israel_day(client, db, monkeypatch, capped):
+    today, calls = capped
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 1)
+    p = make_producer(db)
+    _map_place(db, p)
+    assert client.get(f"/producers/{p.id}/google-rating").status_code == 200
+    assert client.get(f"/producers/{p.id}/google-rating").status_code == 204
+    today["d"] = date(2026, 12, 1)
+    assert client.get(f"/producers/{p.id}/google-rating").status_code == 200
+    assert len(calls) == 2
+
+
+def test_cap_does_not_count_unmapped_producer(client, db, monkeypatch, capped):
+    """No place_id → no Google call → the slot is not spent."""
+    _today, calls = capped
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 1)
+    unmapped = make_producer(db)
+    for _ in range(3):
+        assert client.get(f"/producers/{unmapped.id}/google-rating").status_code == 204
+    mapped = make_producer(db)
+    _map_place(db, mapped)
+    assert client.get(f"/producers/{mapped.id}/google-rating").status_code == 200
+    assert len(calls) == 1
+
+
+def test_cap_does_not_count_without_api_key(client, db, monkeypatch, capped):
+    """No server key → no billed call → the slot is not spent."""
+    from app.config import settings
+
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 1)
+    p = make_producer(db)
+    _map_place(db, p)
+    monkeypatch.setattr(settings, "google_places_api_key", "", raising=False)
+    for _ in range(3):
+        client.get(f"/producers/{p.id}/google-rating")
+    monkeypatch.setattr(settings, "google_places_api_key", "test-key", raising=False)
+    assert client.get(f"/producers/{p.id}/google-rating").status_code == 200
+
+
+def test_cap_logs_once_per_day(client, db, monkeypatch, capped, caplog):
+    monkeypatch.setattr(google_rating, "GOOGLE_DAILY_CALL_CAP", 1)
+    p = make_producer(db)
+    _map_place(db, p)
+    with caplog.at_level("WARNING", logger=google_rating.log.name):
+        for _ in range(4):
+            client.get(f"/producers/{p.id}/google-rating")
+    hits = [r for r in caplog.records if "daily cap" in r.getMessage()]
+    assert len(hits) == 1
+
+
+def test_default_cap_stays_inside_free_tier():
+    """31 days × the cap must stay under Google's 1,000 free Enterprise calls."""
+    assert google_rating.GOOGLE_DAILY_CALL_CAP * 31 < 1000

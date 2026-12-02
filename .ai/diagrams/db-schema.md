@@ -1,5 +1,10 @@
 # מהמקור — DB schema
 
+> **Columns, types and constraints: read [docs/DB_SCHEMA.md](../../docs/DB_SCHEMA.md)** —
+> generated from the models and held by `tests/test_db_schema_doc.py` (MEH-3929).
+> This diagram is kept by hand, is known to lag (e.g. `rescue_orders.paid_at`),
+> and is for the relationship picture only. Where the two differ, DB_SCHEMA.md is right.
+
 > Mermaid ER diagram for the main tables + relationships. **Source of
 > truth is `backend/app/models/` (`models.py` for users, businesses and
 > categories; one sibling file per area since MEH-3269)** — if this drifts, update
@@ -177,6 +182,8 @@ erDiagram
         boolean in_stock "MEH-3218: default true"
         boolean contains_alcohol "MEH-3218: default false"
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
+        smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
+        smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
     }
 
     producer_order_settings {
@@ -249,7 +256,43 @@ erDiagram
         timestamp proposed_slot_end
         int proposed_total_agorot
         text proposal_note
+        uuid repeat_id FK "MEH-3933: nullable, SET NULL; the weekly repeat it came from"
+        string owner_note "MEH-4038: nullable, the business's private note; never in a buyer view"
         timestamp created_at
+        timestamp updated_at
+    }
+
+    product_restock_requests {
+        uuid id PK
+        uuid user_id FK "CASCADE"
+        uuid product_id FK "CASCADE; UNIQUE (user_id, product_id)"
+        timestamp created_at "deleted when its one email goes out"
+    }
+
+    product_order_repeats {
+        uuid id PK
+        uuid producer_id FK "CASCADE"
+        uuid user_id FK "nullable, SET NULL"
+        string customer_name
+        string customer_phone
+        string fulfilment "pickup|delivery"
+        string delivery_city "nullable"
+        text delivery_address "nullable"
+        text note "nullable"
+        jsonb items "[{product_id, variant_id, qty}]"
+        timestamp last_slot_start "the latest week made or skipped"
+        smallint skipped_in_row "3 → stopped"
+        string state "active|stopped"
+        string stopped_by "customer|business|system, nullable"
+        timestamp stopped_at
+        timestamp created_at
+    }
+
+    producer_customer_notes {
+        uuid id PK
+        uuid producer_id FK "CASCADE"
+        string phone "= product_orders.customer_phone; UNIQUE with producer_id"
+        string note "MEH-4038: the business's private note on a customer"
         timestamp updated_at
     }
 
@@ -266,7 +309,7 @@ erDiagram
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
-        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request"
+        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready"
         string channel "whatsapp email"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved to the end of Shabbat/chag for an observant business"
@@ -326,6 +369,7 @@ erDiagram
         boolean contains_alcohol
         uuid variant_id FK "nullable, SET NULL (MEH-3617)"
         string variant_name "copied at order time (MEH-3617)"
+        string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
     }
 
     product_variants {
@@ -335,6 +379,7 @@ erDiagram
         int price_agorot "nullable = the product's price"
         boolean in_stock "default true"
         int position "order on the page"
+        smallint daily_limit "daily stock 27/11: units per pickup day, NULL = no limit, CHECK 1..999"
     }
 
     product_order_events {
@@ -515,7 +560,7 @@ erDiagram
         int capacity
         string city
         string status "pending|approved|rejected"
-        string registration_method "MEH-2763 site_form|whatsapp|phone|external_url"
+        string registration_method "MEH-2763 site_form|whatsapp|phone|external_url, MEH-4080 +none (events only)"
     }
 
     registrations {
@@ -526,7 +571,8 @@ erDiagram
         string phone
         string email
         string cancel_token UK "cancel link credential"
-        string status "registered|cancelled|waitlisted"
+        string status "registered|cancelled|waitlisted|interested (MEH-4019)"
+        timestamp interest_notified_at "MEH-4019 the one date-opened email"
         timestamp created_at
         timestamp cancelled_at
         timestamp reminder_sent_at "MEH-3312 day-before reminder, one-way"
@@ -579,6 +625,7 @@ erDiagram
         int min_participants "nullable; minimum to run (MEH-2665)"
         jsonb sessions "MEH-3440 recurring dates [{date,time,participants_count}]; NULL = one pool"
         jsonb course_meetings "MEH-3898 course meetings [{date,time}], one sign-up; NULL = not a course"
+        boolean by_arrangement "MEH-4019 «בתיאום מראש»: no fixed date, event_date a placeholder"
         string status "pending|changes_requested|approved|rejected"
         boolean is_active "MEH-1419: reversible host cancel; public list filters true"
         text moderation_notes "Claude Haiku pre-check output"
@@ -630,6 +677,10 @@ erDiagram
 > `passive_deletes=True`, so deleting a producer cascades children at the DB
 > layer instead of the ORM nullifying a NOT-NULL column.
 
+> **MEH-2447 `producers.by_arrangement` (migration `b8ee10dc69a9`):** bool, NOT
+> NULL, default false — the owner's «בתיאום מראש» answer. No CHECK: readers AND it
+> with `has_physical_location`.
+
 > **MEH-272 producer CHECK constraints (migration `f9a2c7d41b83` + ORM
 > `__table_args__`):** `producers` carries two CHECK constraints — a producer
 > must be reachable (`producer_location_mode`: `has_physical_location OR
@@ -651,6 +702,12 @@ erDiagram
 > table (`EXPECTED_TABLES` unchanged). Public on `ProducerListOut`; the
 > `?delivery_city=` consumer filter now returns nationwide producers minus
 > their exclusions.
+
+> **MEH-3977 partner stores (migration `b2d4f6a8c0e3`):** `producers.partner_stores`
+> (`TEXT[] NOT NULL DEFAULT '{}'`, CHECK `producer_partner_stores_cap` ≤ 10) names
+> other stores that sell the business's products. `producer_location_mode` is
+> widened to `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`,
+> so a business sold only through other stores is storable. New column, no new table.
 
 ## 4. Analytics + marketing
 
@@ -781,6 +838,11 @@ erDiagram
     users |o--o{ product_orders : "buyer, when logged in"
     product_orders ||--o{ product_order_items : "lines, name+price copied"
     product_orders ||--o{ product_order_events : "status log"
+    product_order_repeats |o--o{ product_orders : "weekly orders made from it (MEH-3933)"
+    producers ||--o{ product_order_repeats : "CASCADE"
+    products ||--o{ product_restock_requests : "«לעדכן אותי», CASCADE (MEH-4000 follow-up)"
+    users ||--o{ product_restock_requests : "CASCADE"
+    producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
@@ -815,6 +877,7 @@ erDiagram
         uuid handed_by FK "SET NULL — keep the record, lose the account"
         timestamp cancelled_at
         timestamp paid_at "MEH-3897 nullable — the business marked the prepay received"
+        string prepay_timing "MEH-3897 nullable advance|deposit|counter (CHECK) — the payment terms when reserved"
         timestamp created_at
     }
 
@@ -877,6 +940,14 @@ erDiagram
 > after that stamp block joining new group buys. A count separate from rescue
 > bags on purpose. Adds no table → `EXPECTED_TABLES` unchanged. Migration
 > `f3a7c91e2b64`.
+
+> **MEH-3897 — payment terms kept on the reservation (27/11/2026):**
+> `rescue_orders.prepay_timing` and `group_buy_commits.prepay_timing`
+> (varchar(10) NULLable, CHECK advance|deposit|counter). Written when the
+> reservation or join is made, from the business's `payment_info`; the refund
+> notes read it together with today's link, so a link removed later still
+> leaves a note. NULL = a row from before the column (today's settings only).
+> Adds no table → `EXPECTED_TABLES` unchanged. Migration `c5e7a9b1d3f4`.
 
 > **MEH-3179 — `billable_events` (14/11/2026):** the ledger ADR-042's monthly
 > billing will count from: one row per booking a business got through the site,

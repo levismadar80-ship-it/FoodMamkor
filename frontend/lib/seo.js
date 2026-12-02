@@ -350,6 +350,12 @@ function buildOfferCatalog(producer, locale = "he") {
     // each named «{product} · {variant}» at its own price. The cap counts
     // offers, so it is taken after the variants are spread.
     .flatMap((p) => (variantsOf(p).length ? variantsOf(p).map((v) => variantOffer(p, v)) : [productOffer(p)]))
+    // MEH-3973: an Offer with no price is an incomplete Offer to a parser
+    // («מחיר בפנייה» products). List the Product itself instead — schema.org
+    // allows a Product in an OfferCatalog — so no price is ever implied.
+    // An Offer that says something besides a price (a variant's OutOfStock)
+    // stays an Offer.
+    .map((offer) => (offer.priceSpecification || offer.availability ? offer : offer.itemOffered))
     .slice(0, OFFER_CATALOG_MAX);
 
   if (itemListElement.length === 0) return null;
@@ -441,7 +447,44 @@ function applyEventCapacity(ev, item) {
   if (cap.availability && ev.offers) ev.offers.availability = cap.availability;
 }
 
-export function buildJsonLd(producer, locale = "he") {
+/**
+ * MEH-3953: the business's own events and experiences, as `event` references
+ * on its FoodEstablishment node. Each item already has its own page with a
+ * full Event node under the same `@id` (buildEventJsonLd / buildExperienceJsonLd),
+ * so this only says «this business runs these» and points at them: id, name,
+ * url, and the date when the listing has one. Cancelled items are left out.
+ * Returns [] when there is nothing to link — the caller then emits no `event`.
+ *
+ * @param {{ events?: any[], experiences?: any[] } | null | undefined} activities
+ * @returns {object[]}
+ */
+export function producerEventRefs(activities) {
+  if (!activities) return [];
+  const pick = (items, base) =>
+    (Array.isArray(items) ? items : [])
+      // MEH-3953: same condition as the event / workshop page (date + city),
+      // so every @id here resolves to an Event node, never a dangling one.
+      .filter((it) => it && it.id && it.title && it.is_active !== false)
+      .filter((it) => typeof it.event_date === "string" && ISO_DATE.test(it.event_date))
+      .filter((it) => typeof it.city === "string" && it.city.trim())
+      .map((it) => {
+        const url = `${SITE_URL}/${base}/${it.id}`;
+        return {
+          "@type": "Event",
+          "@id": `${url}#event`,
+          name: it.title,
+          url,
+          startDate: it.event_date.slice(0, 10),
+          location: {
+            "@type": "Place",
+            address: { "@type": "PostalAddress", addressLocality: it.city.trim(), addressCountry: "IL" },
+          },
+        };
+      });
+  return [...pick(activities.events, "events"), ...pick(activities.experiences, "experiences")];
+}
+
+export function buildJsonLd(producer, locale = "he", activities = null) {
   if (!producer) return null;
 
   const isDeliveryOnly = producer.has_physical_location === false && producer.offers_delivery;
@@ -474,7 +517,7 @@ export function buildJsonLd(producer, locale = "he") {
     business.areaServed = "Israel";
   } else {
     // MEH-904: derive areaServed from the delivery_areas relation (the only
-    // path the public POST /producers writer populates — the flat
+    // path the registration writer populates — the flat
     // delivery_cities column is empty for any registration-created producer).
     // REUSES: frontend/components/MapProducerCard.jsx (MEH-902 reads pattern).
     const deliveryCities = [...new Set(
@@ -565,7 +608,10 @@ export function buildJsonLd(producer, locale = "he") {
   // for exactly the businesses whose hours now live on their primary location,
   // which is a silent SEO regression: no error, no failing test, and the
   // structured data simply loses a field.
-  const openingHoursSpec = parseOpeningHoursSpec(resolveStoreHours(producer));
+  // MEH-2447: «בתיאום מראש» — no opening hours to Google, or it shows «פתוח
+  // עכשיו» for a place that takes visitors only by arrangement.
+  const byArrangement = !!producer.by_arrangement && producer.has_physical_location !== false;
+  const openingHoursSpec = byArrangement ? null : parseOpeningHoursSpec(resolveStoreHours(producer));
   if (openingHoursSpec) business.openingHoursSpecification = openingHoursSpec;
 
   // MEH-452 Gap 2: servesCuisine from the producer's categories. Omitted
@@ -582,6 +628,12 @@ export function buildJsonLd(producer, locale = "he") {
   // field above stays byte-identical.
   const offerCatalog = buildOfferCatalog(producer, locale);
   if (offerCatalog) business.hasOfferCatalog = offerCatalog;
+
+  // MEH-3953: the events and experiences this business runs. schema.org
+  // `event` is a property of Organization and Place, both of which
+  // FoodEstablishment is, so this is additive like hasOfferCatalog above.
+  const eventRefs = producerEventRefs(activities);
+  if (eventRefs.length) business.event = eventRefs;
 
   // BreadcrumbList -------------------------------------------------------
   // Structure per MEH-172: ישראל → קטגוריה → עיר → שם העסק.
@@ -649,7 +701,7 @@ export function buildJsonLd(producer, locale = "he") {
  * producers each have their own FoodEstablishment node (see buildJsonLd).
  *
  * `description` is SITE_DESCRIPTION (lib/constants.js) — the same sentence
- * public/llms.txt and every meta description carry, so every surface that
+ * /llms.txt (lib/llms-txt.js) and every meta description carry, so every surface that
  * describes the site says one thing (MEH-3424 / ADR-043). CANONICAL_SENTENCE,
  * which held this field from MEH-2192 until then, is the `slogan`.
  */
@@ -949,7 +1001,9 @@ function experienceEnd(date, time, durationMinutes) {
  */
 export function buildExperienceJsonLd(experience, locale = "he") {
   if (!experience?.id || !experience.title) return null;
+  // MEH-4020: a by-arrangement workshop's date is a placeholder — no Event.
   const date =
+    !experience.by_arrangement &&
     typeof experience.event_date === "string" && ISO_DATE.test(experience.event_date)
       ? experience.event_date.slice(0, 10)
       : null;

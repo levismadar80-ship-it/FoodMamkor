@@ -13,6 +13,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
+import PlaceWhenField from "@/components/PlaceWhenField";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -28,6 +29,8 @@ import DeliveryBulkDay from "./DeliveryBulkDay";
 import DeliveryZonesEditor, { zonesFromProfile, zonesForSave, zoneOfCity } from "./DeliveryZonesEditor";
 import DeliveryDefaultTerms from "./DeliveryDefaultTerms";
 import Checkbox from "@/components/ui/Checkbox";
+import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
+import DeliveryFill from "./DeliveryFill"; // MEH-4057
 
 // MEH-1577: mirrors backend/app/schemas/schemas.py MAX_DELIVERY_MONEY. Not
 // importable across the Python/JS boundary, so kept in sync by hand — the
@@ -66,11 +69,15 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const tMap = useTranslations("map.producer_card");
   const initial = {
     hasPhysical: profile?.has_physical_location ?? true,
+    // MEH-2447: the owner's «בתיאום מראש» answer.
+    byArrangement: profile?.by_arrangement ?? false,
     offersDelivery: profile?.offers_delivery ?? false,
     nationwide: profile?.delivery_nationwide ?? false,
     cities: profile?.delivery_areas?.map((d) => d.city).filter(Boolean) ?? [],
     // MEH-1255: nationwide exclusion list ("לכל הארץ חוץ מ:").
     excluded: profile?.delivery_excluded_cities ?? [],
+    // MEH-3977: «נמכר דרך חנויות אחרות».
+    partnerStores: profile?.partner_stores ?? [],
     // MEH-1577: structured delivery cost. Held as STRINGS in form state (an
     // <input> value must be), with "" meaning "not stated" → null on save.
     // `?? ""` and not `|| ""`: a stored 0 is a real value ("משלוח חינם") and
@@ -131,12 +138,14 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
 
   const dirty =
     form.hasPhysical !== baseline.hasPhysical ||
+    form.byArrangement !== baseline.byArrangement ||
     form.offersDelivery !== baseline.offersDelivery ||
     form.nationwide !== baseline.nationwide ||
     form.cities.length !== baseline.cities.length ||
     form.cities.some((c, i) => c !== baseline.cities[i]) ||
     form.excluded.length !== baseline.excluded.length ||
     form.excluded.some((c, i) => c !== baseline.excluded[i]) ||
+    form.partnerStores.join("\n") !== baseline.partnerStores.join("\n") ||
     // MEH-1577: String() both sides — baseline holds numbers after a save,
     // form holds input strings, and 35 !== "35" would keep the card
     // permanently dirty (blocking the unsaved-changes guard from ever clearing).
@@ -161,7 +170,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     return () => reportDirty("delivery", false);
   }, [dirty, reportDirty]);
 
-  const neitherType = !form.hasPhysical && !form.offersDelivery;
+  // MEH-3977: other stores alone are a way to reach customers.
+  const neitherType = !form.hasPhysical && !form.offersDelivery && form.partnerStores.length === 0;
   const zoneOf = zoneOfCity(form.zones);
   // MEH-2561: the tag her /map card shows, from the SAME function the card
   // uses. Delivery reads the live form (mirrors producer_queries.py:185 —
@@ -174,14 +184,18 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       offersPickup: (profile?.locations ?? []).some(
         (loc) => loc?.kind === "pickup" || loc?.kind === "market_stand",
       ),
-      storeWithHours: form.hasPhysical && !!resolveStoreHours(profile),
+      storeWithHours: form.hasPhysical && !form.byArrangement && !!resolveStoreHours(profile),
+      byArrangement: form.hasPhysical && form.byArrangement,
+      partnerStores: form.partnerStores.length > 0, // MEH-3977
     },
     tMap,
   );
-  const mapArranged = mapTags.length === 1 && mapTags[0].key === "arranged";
-  const citiesMissing =
-    form.offersDelivery && !form.nationwide && form.cities.length === 0;
-  const blocked = neitherType || citiesMissing;
+  // The hint explains how to earn a green tag — not shown to an owner who
+  // chose «בתיאום מראש» herself.
+  const mapArranged = mapTags.length === 1 && mapTags[0].key === "arranged" && !form.byArrangement;
+  // MEH-3972: delivery with no cities saves — the page then reads
+  // «משלוחים בתיאום מראש» (DeliveryBlock `arranged`), not an error.
+  const blocked = neitherType;
 
   const handleSave = async () => {
     setSaving(true);
@@ -200,10 +214,12 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     const toNullableInt = (v) => (v === "" || v == null ? null : Number(v));
     const normalized = {
       hasPhysical: form.hasPhysical,
+      byArrangement: form.hasPhysical && form.byArrangement,
       offersDelivery: form.offersDelivery,
       nationwide: form.offersDelivery ? form.nationwide : false,
       cities,
       excluded,
+      partnerStores: form.partnerStores,
       // Cost is meaningless for a pickup-only business — cleared alongside
       // nationwide/cities above, same normalisation rule.
       fee: form.offersDelivery ? toNullableInt(form.fee) : null,
@@ -242,10 +258,12 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     try {
       await api.put(saveUrl, {
         has_physical_location: normalized.hasPhysical,
+        by_arrangement: normalized.byArrangement,
         offers_delivery: normalized.offersDelivery,
         delivery_nationwide: normalized.nationwide,
         delivery_areas: rows,
         delivery_excluded_cities: normalized.excluded,
+        partner_stores: normalized.partnerStores,
         delivery_fee: normalized.fee,
         free_delivery_above: normalized.freeAbove,
         delivery_min_order: normalized.minOrder,
@@ -256,10 +274,12 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       // Patch the parent profile so LocationCard gating + re-seeds stay in sync.
       onSave({
         has_physical_location: normalized.hasPhysical,
+        by_arrangement: normalized.byArrangement,
         offers_delivery: normalized.offersDelivery,
         delivery_nationwide: normalized.nationwide,
         delivery_areas: rows,
         delivery_excluded_cities: normalized.excluded,
+        partner_stores: normalized.partnerStores,
         delivery_fee: normalized.fee,
         free_delivery_above: normalized.freeAbove,
         delivery_min_order: normalized.minOrder,
@@ -325,6 +345,13 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       {/* MEH-1540: scope helper — this card is delivery destinations only,
           the business address itself lives in LocationCard. */}
       <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
+      {/* MEH-4057: the terms from a sentence. Owner only — the fill route
+          reads the signed-in owner's business, not the one an admin edits. */}
+      {saveUrl === "/producers/me" && (
+        <div className="mb-4">
+          <DeliveryFill form={form} set={set} />
+        </div>
+      )}
 
       {/* MEH-2561: preview of the fulfillment tag on her /map card. The tag is
           inferred, never chosen — this line is the only place she sees it. */}
@@ -352,13 +379,18 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       </div>
 
       <div className="space-y-3">
-        <Checkbox
-          className="flex items-center gap-2 text-sm"
-          checked={form.hasPhysical}
-          onChange={(e) => set({ hasPhysical: e.target.checked })}
-        >
-          {t("has_physical_location")}
-        </Checkbox>
+        {/* MEH-2447: fixed hours or by arrangement. MEH-4006: asked the
+            Google Business way, as on /join — the place box, then «מתי
+            אפשר להגיע?» only when it is ticked. */}
+        <PlaceWhenField
+          testIdPrefix="delivery-place"
+          boxClassName="flex items-center gap-2 text-sm"
+          hasPlace={form.hasPhysical}
+          arranged={form.hasPhysical && form.byArrangement}
+          labels={{ place: t("place_onsite"), when: t("place_when"), onsite: t("when_onsite"), arranged: t("day_arranged") }}
+          onPlace={(on) => set(on ? { hasPhysical: true, byArrangement: false } : { hasPhysical: false, byArrangement: false })}
+          onWhen={(v) => set({ hasPhysical: true, byArrangement: v === "arranged" })}
+        />
         <Checkbox
           className="flex items-center gap-2 text-sm"
           checked={form.offersDelivery}
@@ -366,9 +398,6 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         >
           {t("offers_delivery")}
         </Checkbox>
-        {neitherType && (
-          <p className="text-xs text-danger-600">{t("type_validation")}</p>
-        )}
         {form.offersDelivery && (
           <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
             <Checkbox
@@ -480,8 +509,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   showRegionChips
                 />
                 {form.cities.length === 0 && (
-                  <p className="text-xs text-danger-600 mt-1">
-                    {t("delivery_cities_required")}
+                  <p className="text-xs text-fg-muted mt-1">
+                    {t("delivery_cities_optional_hint")}
                   </p>
                 )}
                 {/* MEH-1644: optional per-city dispatch day — select-from-
@@ -624,15 +653,27 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   onChange={(excluded) => set({ excluded })}
                   showRegionChips
                 />
-                <DeliveryZonesEditor
-                  zones={form.zones}
-                  cities={[]}
-                  nationwide
-                  onChange={(zones) => set({ zones })}
-                />
               </div>
             )}
+            {/* MEH-4056: its own block, not inside «חוץ מ» — an owner read
+                the zones as more cities she does not deliver to. */}
+            {form.nationwide && (
+              <DeliveryZonesEditor
+                zones={form.zones}
+                cities={[]}
+                nationwide
+                onChange={(zones) => set({ zones })}
+              />
+            )}
           </div>
+        )}
+        {/* MEH-3977: after delivery's own options, so they stay under it. */}
+        <PartnerStoresField
+          value={form.partnerStores}
+          onChange={(partnerStores) => set({ partnerStores })}
+        />
+        {neitherType && (
+          <p className="text-xs text-danger-600">{t("type_validation")}</p>
         )}
       </div>
 

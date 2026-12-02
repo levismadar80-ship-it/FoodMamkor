@@ -13,7 +13,7 @@
 * `frontend/lib/sitemap-static.js` — הדפים הסטטיים ב-sitemap, ובהם `/producers`.
 * `frontend/lib/seo.js` — ה-structured data.
 * `frontend/lib/og-site-image.js` — ‏`siteOgImageUrl(locale)`: תמונת השיתוף של האתר (JPEG קל, אנגלית ב-/en). דף שכותב `openGraph` משלו מאבד את התמונה של ה-layout, ולכן נותן אותה בעצמו, מכאן (MEH-3590).
-* `frontend/lib/guide-metadata.js` — ‏`buildGuideMetadata`: ה-metadata של שלושת המדריכים לבתי עסק, במקום שלושה עותקים (MEH-3590).
+* `frontend/lib/guide-metadata.js` — ‏`buildGuideMetadata`: ה-metadata של שלושת המדריכים לבתי עסק, במקום שלושה עותקים (MEH-3590). גם דף הסיפור `frontend/app/[locale]/stories/[slug]/page.js` משתמש בו (MEH-3994), ו-`storySitemapPages` מוסיף ל-sitemap כל סיפור מפורסם.
 * `frontend/lib/legal-page-metadata.js` — ‏`buildLegalPageMetadata`: ה-metadata של דפי הפרטיות, התנאים והצהרת הנגישות, במקום שלושה עותקים (MEH-3623).
 * `frontend/components/StoryCardCanvas.jsx` · `frontend/components/ReviewCardCanvas.jsx` — כרטיסי שיתוף.
 * `frontend/components/producer/FeedPostCanvas.jsx` · `frontend/components/producer/feed-post-draw.js` · `frontend/lib/share-post.js` — פוסט 4:5 מוכן לשיתוף, לפי רגע (השבוע · מוצר חדש · חג), עם קישור מתויג `?from=share` (MEH-3330).
@@ -26,6 +26,8 @@
 **טסטים**
 * `frontend/__tests__/OgUrlPerLocale.test.js`
 * `frontend/__tests__/GoogleSeoRulesMeh3638.test.js` · `frontend/__tests__/sitemap.test.js` (`MEH-3638`) — noindex ל-/en, כתובת וטלפון ‎+972 ב-JSON-LD, קידוד ה-sitemap.
+* `frontend/app/llms.txt/route.js` · `frontend/lib/llms-txt.js` · `frontend/lib/llms-txt.json` · `frontend/__tests__/LlmsTxtBusinesses.test.js` (`MEH-3953`) — ‏`/llms.txt` נבנה מהקטלוג החי: העמודים הראשיים ושורה לכל בית עסק מאושר (שם, תיאור קצר, עיר, קישור). ההליכה על הקטלוג משותפת עם ה-sitemap ב-`frontend/lib/all-producers.js`.
+* `frontend/__tests__/ProducerEventRefsJsonLd.test.js` (`MEH-3953`) — דף בית העסק מצביע ב-JSON-LD על האירועים והחוויות שלו (`event`), באותו `@id` שדף האירוע עצמו פולט.
 * `frontend/__tests__/OgSiteImage.test.js` · `scripts/checks/og-site-image-guard.sh` — כל openGraph עם תמונה, ואין PNG כבד (MEH-3590).
 * `frontend/e2e/flows/39-en-locale-direction.spec.ts` · `frontend/e2e/flows/41-not-found-chrome.spec.ts`
 * `frontend/e2e/flows/manual/link-crawl.spec.ts`

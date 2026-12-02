@@ -1010,6 +1010,18 @@ class ProductUpdate(BaseModel):
         return self
 
 
+class AdminProductPriceIn(BaseModel):
+    """MEH-3942: the admin sets or clears a product's price on any business.
+    Both bounds are required keys; null clears (the page then shows «מחיר
+    משתנה לפי עונה», MEH-2924)."""
+
+    price_min: Decimal | None = Field(..., ge=Decimal("1"), le=Decimal("10000"))
+    price_max: Decimal | None = Field(..., ge=Decimal("1"), le=Decimal("10000"))
+    # Omitted = unchanged (exclude_unset); an explicit null is a 422, as on
+    # the owner's ProductUpdate — the column is NOT NULL.
+    price_unit: PriceUnit = "unit"
+
+
 class ProductOut(BaseModel):
     id: UUID
     name: str
@@ -1036,6 +1048,8 @@ class ProductOut(BaseModel):
     no_allergens: bool = False  # MEH-3445
     # MEH-3618: Sunday = 1 … Saturday = 64; NULL = every day.
     available_weekdays: int | None = None
+    # MEH-3932: days ahead it must be ordered; NULL = no product rule.
+    lead_days: int | None = None
     position: int | None = None  # MEH-3055: owner order, NULL = never ordered
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.

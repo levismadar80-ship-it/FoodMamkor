@@ -22,10 +22,17 @@
  *           says it cannot send
  *           MEH-3763 the seller line when no business number is set yet
  *           (owner's preview only)
+ *           MEH-4002 a photo, unit price and − n + per line (OrderSheetLines);
+ *           «×» at the top; the send row sticks to the bottom
+ *           MEH-4008 the seller's details behind «פרטי המוכר» (SellerDetails)
+ *           MEH-4004 the business name in the heading; products / delivery /
+ *           total; the order-by line; what happens after sending; why the
+ *           send button is grey (OrderSheetSummary)
  */
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import SellerDetails from "@/components/public/SellerDetails";
 
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -34,7 +41,13 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
-import { NoteField, SlotChoice, WayChoice } from "@/components/public/OrderSheetChoices";
+import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
+import { NoteField, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
+import { SlotChoice } from "@/components/public/OrderSheetSlots";
+import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
+import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
+import IconButton from "@/components/ui/IconButton";
+import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -51,10 +64,11 @@ import {
   sendOrder,
   slotsFor,
 } from "@/lib/order-sheet";
-import { pickedLine } from "@/lib/order-cart";
 import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
+import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
+import { clearSavedCart } from "@/lib/order-cart-saved";
 
 const QUOTE_DELAY_MS = 400;
 
@@ -62,8 +76,9 @@ const QUOTE_DELAY_MS = 400;
 // her name, phone and address. Kept here, per business, for this page visit
 // only: memory, never storage, because it is personal data. The code, the
 // slot and the age box are not kept: each belongs to one attempt.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "city", "address", "name", "phone", "note"]);
-/** @type {Map<string, Record<string, string>>} */
+// MEH-4073: the dish notes are kept with the order note.
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "city", "address", "name", "phone", "note", "lineNotes"]);
+/** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
 /** Tests only: start every case from an empty sheet. */
@@ -108,7 +123,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       phone: me?.phone_verified ? (me.phone ?? "") : "",
       code: "",
       note: "",
+      lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
       age: false,
+      repeat: false,
     };
     const kept = drafts.get(producer.id);
     // A kept fulfilment the menu no longer offers falls back to the first.
@@ -119,6 +136,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     drafts.set(producer.id, keptPart(form));
   }, [producer.id, form]);
   const [key] = useState(newOrderKey);
+  const [noteAsk, setNoteAsk] = useState(0); // MEH-4010: «צריכים שעה אחרת?» opens the note
   // MEH-3680 review: the server refused the codeless send (her phone changed
   // elsewhere, or the hourly bound) — from here on she proves it with a code.
   const [codeAsked, setCodeAsked] = useState(false);
@@ -146,7 +164,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
 
   // MEH-3618: only days on which every picked product is made.
   const fulfilment = ways.includes(form.fulfilment) ? form.fulfilment : (ways[0] ?? form.fulfilment); // MEH-3618: a way the cart lost
-  const { slots, limiting } = cartSlots(slotsFor(menu, fulfilment, hasAlcohol), picks, byId);
+  const { slots: madeSlots, limiting } = cartSlots(slotsFor(menu, fulfilment, hasAlcohol), picks, byId);
+  // Daily stock: only days with room for every line; else the line to name.
+  const { slots, short } = stockSlots(madeSlots, menu, picks);
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
   const slot = slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 ? slots[0].start : "";
@@ -166,9 +186,10 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     setError(null);
     try {
       const href = await sendOrder(
-        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, ageDeclared: form.age, key }),
+        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key }),
       );
       drafts.delete(producer.id);
+      clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
@@ -180,19 +201,45 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   };
 
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
+  // MEH-4010: none of the times suits her. The note opens with an opener; the
+  // order still needs a slot (letting it go without one is MEH-4012).
+  const askOtherTime = () => {
+    const opener = t("other_time_note");
+    // MEH-4010: the opener goes first, and the note stays within the server's cap.
+    if (!form.note.startsWith(opener)) set({ note: `${opener}${form.note}`.slice(0, NOTE_MAX) });
+    setNoteAsk((n) => n + 1);
+  };
   return (
     <Dialog onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
-      <h2 id="order-sheet-title" className="text-xl font-bold text-text mb-4">{t("title")}</h2>
-      <Lines picks={picks} byId={byId} />
+      {/* MEH-4002: a close at the top, so she need not scroll the whole form to
+          leave. A flex row, not an absolute «×»: the heading never runs under it. */}
+      <div className="flex items-start justify-between gap-3 mb-3">
+        {/* MEH-4004: whose order this is, as Wolt names the restaurant on top of the cart. */}
+        <h2 id="order-sheet-title" className="text-xl font-bold text-text pt-1.5">{producer?.name ? t("title_at", { name: producer.name }) : t("title")}</h2>
+        <IconButton label={t("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-testid="order-sheet-x" data-autofocus="">
+          <X size={20} aria-hidden="true" />
+        </IconButton>
+      </div>
+      <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
         {limiting ? (
           <OrderSheetDayConflict product={limiting} onRemove={() => removeFromCart(limiting.id, { picks, onChange, onClose })} />
+        ) : short ? (
+          <div className="space-y-2">
+            <InlineMessage tone="info">
+              <span data-testid="order-sheet-stock-short">{stockShortText(short, byId, t)}</span>
+            </InlineMessage>
+            <Button type="button" variant="outlined" size="sm" onClick={() => removeShort(short, { picks, onChange, onClose })} data-testid="order-sheet-stock-remove">
+              {t("day_conflict_remove", { name: shortName(short, byId) })}
+            </Button>
+          </div>
         ) : slots.length === 0 ? (
           <InlineMessage tone="info">{t("no_slots")}</InlineMessage>
         ) : (
-          <SlotChoice key={fulfilment} slots={slots} value={slot} onChange={(start) => set({ slot: start })} />
+          <SlotChoice key={fulfilment} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} />
         )}
+        <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         {delivery && (
           <>
             <Input label={t("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="order-sheet-city" />
@@ -201,7 +248,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         )}
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
-        <NoteField value={form.note} onChange={(note) => set({ note })} />
+        <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
+        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => set({ repeat })} />
         {hasAlcohol && (
           <Checkbox
             className="flex items-start gap-2 text-sm text-text"
@@ -214,20 +262,26 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </Checkbox>
         )}
       </div>
-      <Totals quote={quote} delivery={delivery} t={t} />
+      <OrderTotals quote={quote} delivery={delivery} />
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} />
       {quoteError && <InlineMessage tone="error" className="mt-3">{quoteError}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
-      <div className="mt-5 flex gap-3">
-        <Button type="submit" disabled={preview || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
-          {busy && <ButtonSpinner />}
-          {preview ? t("preview_send") : sendLabel(quote, t)}
-        </Button>
-        <Button type="button" variant="outlined" onClick={onClose} data-autofocus="">{t("close")}</Button>
+      {/* MEH-4002: the send row sticks to the bottom of the sheet's scroll, so
+          «שליחת הבקשה · סכום» shows without scrolling past the form. The
+          negative margins reach the panel's p-6 edges, and -bottom-6 pins it
+          to the panel's edge, not 24px above it (sticky measures from the
+          padding edge, so at bottom-0 the form showed through underneath). */}
+      <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle" data-testid="order-sheet-footer">
+        {!preview && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t("after_send")}</p>}
+        <div className="flex gap-3">
+          <Button type="submit" disabled={preview || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
+            {busy && <ButtonSpinner />}
+            {preview ? t("preview_send") : sendLabel(quote, t)}
+          </Button>
+          <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
+        </div>
+        <SendHint explained={preview || busy || Boolean(limiting || short || quoteError) || slots.length === 0} slot={slot} quote={quote} needsCity={needsCity} />
       </div>
-      {needsCity && slots.length > 0 && (
-        <p className="mt-2 text-sm text-fg-muted" data-testid="order-sheet-needs-city">{t("needs_city")}</p>
-      )}
     </Dialog>
   );
 }
@@ -254,40 +308,10 @@ function useQuote(body, setAnswer, setError, onStale) {
   }, [body, setAnswer, setError, onStale]);
 }
 
-/** @param {Map<string, any>} byId @param {string} key */
-function lineName(byId, key) {
-  const line = pickedLine(byId, key);
-  const product = line?.product ?? byId.get(splitKey(key).productId);
-  return line?.variant ? `${product?.name} · ${line.variant.name}` : product?.name;
-}
-
-function Lines({ picks, byId }) {
-  return (
-    <ul className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
-      {Object.entries(picks).map(([key, qty]) => (
-        <li key={key} className="flex justify-between gap-3 py-1.5">
-          {/* MEH-3617: «{product} · {variant}» */}
-          <span className="text-text">{lineName(byId, key)}</span>
-          <span className="text-fg-muted shrink-0">× {qty}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** «שליחת הבקשה · 56 ₪» once the server priced what is on the form (MEH-3658). */
 function sendLabel(quote, t) {
   if (!quote) return t("send");
   return t(quote.has_estimate ? "send_total_estimate" : "send_total", { total: shekelsText(quote.total_agorot) });
-}
-
-function Totals({ quote, delivery, t }) {
-  if (!quote || !delivery) return null;
-  return (
-    <p className="mt-4 text-sm text-fg-muted" role="status" data-testid="order-sheet-totals">
-      {t("delivery_fee", { fee: shekelsText(quote.delivery_fee_agorot) })}
-    </p>
-  );
 }
 
 function Disclosures({ producer, menu, deadline, locale, t }) {
@@ -302,13 +326,10 @@ function Disclosures({ producer, menu, deadline, locale, t }) {
     <div className="mt-4 space-y-1 text-xs text-fg-muted" data-testid="order-sheet-disclosures">
       {terms && <p data-testid="order-sheet-terms">{terms}</p>}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
-          The city only: the street address stays private (MEH-829). */}
-      <p data-testid="order-sheet-seller">
-        {/* MEH-3763: an empty number reaches only the owner's preview (a buyer's menu always has one). */}
-        {menu.business_id_number
-          ? t("seller_line", { name: producer?.name ?? "", number: menu.business_id_number, city: producer?.city?.trim() || "none" })
-          : t("seller_line_no_number", { name: producer?.name ?? "", city: producer?.city?.trim() || "none" })}
-      </p>
+          The city only: the street address stays private (MEH-829). MEH-4008: behind
+          «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches
+          only the owner's preview (a buyer's menu always has one). */}
+      <SellerDetails name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} />
     </div>
   );
 }

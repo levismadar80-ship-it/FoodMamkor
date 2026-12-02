@@ -47,7 +47,7 @@ import { humanTime } from "@/lib/time-format";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import useImageLoads from "@/lib/use-image-loads";
 
 // MEH-1678: bidi-safe amount interpolation, mirroring the pattern
@@ -280,10 +280,15 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager" }} props */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
-  const cardFee = resolveDeliveryFee(producer.delivery_fee, producer.delivery_areas);
+  // MEH-3968: a nationwide business's rows are zones on other terms; the
+  // page's top line leaves them out (MEH-3511), so the card does too.
+  const cardFee = resolveDeliveryFee(
+    producer.delivery_fee,
+    producer.delivery_nationwide ? [] : producer.delivery_areas,
+  );
   // MEH-2676: a free-delivery offer with a threshold moves into the delivery
   // row instead of a chip. MEH-2744: that row then shows only the threshold.
   // MEH-3861: the same Israel day OfferBadge reads, so card and chip agree.
@@ -311,7 +316,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // tooltips' collision boundary (as before MEH-3321): the overlay prefers
   // ABOVE it, which is open photo space.
   const badgeStripRef = useRef(null);
-  const earnedBadges = badgeCount(producer);
+  // MEH-3987: a dated badge (kashrut) is judged by the shared "now", never by
+  // the clock read in render.
+  const now = useNow();
+  const earnedBadges = badgeCount(producer, now);
   const shownBadges = useBadgesThatFit(badgeLineRef, earnedBadges);
   const hiddenBadges = earnedBadges - shownBadges;
   // MEH-3321/3508: neither strip renders empty — the body's pill row would
@@ -468,6 +476,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 // docs rule it out when several images could be the LCP.
                 {...(imagePriority ? { loading: "eager" } : {})}
                 {...(imagePriority === "high" ? { fetchPriority: "high" } : {})}
+                // MEH-3983: a grid the reader is coming BACK to passes "sync".
+                // next/image decodes async by default, so a remounted card
+                // painted its empty tile first and the cached photo a frame
+                // later: every photo on screen blinked on Back (iOS Safari).
+                {...(imageDecoding ? { decoding: imageDecoding } : {})}
                 onError={() => setImgError(true)}
               />
             ) : (
@@ -686,7 +699,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   visible cap, the MEH-1714 heading and the MEH-1593 overlay
                   behaviour are all unaffected. */}
               <span className="flex flex-col gap-2" role="list">
-                {allBadges(producer)
+                {allBadges(producer, now)
                   .slice(shownBadges)
                   .map(withBadgeCopy)
                   .map((b) => {

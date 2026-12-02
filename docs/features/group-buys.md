@@ -4,7 +4,7 @@
 
 > המונח הנעול הוא **«קבוצת רכישה»**. ‏«קנייה קבוצתית», «רכישה קבוצתית» ו«קבוצת רכש» אסורים ונתפסים על ידי `scripts/checks/brand-lexicon-guard.sh` (‏`docs/BRAND.md` §7).
 
-**תשלום מראש (MEH-3895).** בית עסק שבחר ב«איך משלמים לעסק?» את «מראש» או «מקדמה» והדביק קישור תשלום משלו: מי שהצטרפה רואה בדף הקבוצה כפתור «לתשלום» רק אחרי שהקבוצה הגיעה למינימום (ממומנת), כמו ב-Kickstarter וב-Groupon, ולכן «לא משלמים עכשיו» בטופס ההצטרפות נשאר נכון (`groupBuyAwaitsPayment` ב-`frontend/lib/payment-info.js`, הכפתור `frontend/components/ui/PrepayButton.jsx`). בכרטיס של מי שהצטרפה הכפתור תופס את מקום השורה «לא משלמים עכשיו», מתחת לקוד האיסוף, ומבקש לכתוב את הקוד בהערה לתשלום (`frontend/components/group-buy/GroupBuyMemberPanel.jsx`). הקישור נקרא מ-`payment_info` של בית העסק. עדיין אין מייל «להחזיר» כשקבוצה מבוטלת או כשמישהי עוזבת; זה רק בסלים.
+**תשלום מראש (MEH-3895).** בית עסק שבחר ב«איך משלמים לעסק?» את «מראש» או «מקדמה» והדביק קישור תשלום משלו: מי שהצטרפה רואה בדף הקבוצה כפתור «לתשלום» רק אחרי שהקבוצה הגיעה למינימום (ממומנת), כמו ב-Kickstarter וב-Groupon, ולכן «לא משלמים עכשיו» בטופס ההצטרפות נשאר נכון (`groupBuyAwaitsPayment` ב-`frontend/lib/payment-info.js`, הכפתור `frontend/components/ui/PrepayButton.jsx`). בכרטיס של מי שהצטרפה הכפתור תופס את מקום השורה «לא משלמים עכשיו», מתחת לקוד האיסוף, ומבקש לכתוב את הקוד בהערה לתשלום (`frontend/components/group-buy/GroupBuyMemberPanel.jsx`). הקישור נקרא מ-`payment_info` של בית העסק, ואופן התשלום ברגע ההצטרפות נשמר על ההצטרפות (`group_buy_commits.prepay_timing`, ‏MEH-3897), כך שמייל ההחזר נשלח גם אם בית העסק מחק את הקישור אחר כך (וגם כשיש קישור היום, כי הכפתור מוצג לפי הקישור העדכני). מייל «להחזיר» לבעלים (MEH-3897, `backend/app/services/prepay_refunds.py`): כשמישהי עוזבת קבוצה שהייתה ממומנת, וכשקבוצה כזו מבוטלת (בית העסק, האדמין, ירידת בית העסק מהאתר, או הסגירה היומית של קבוצה שהייתה ממומנת וירדה מתחת למינימום). קבוצה שלא הגיעה אף פעם למינימום לא שולחת כלום, כי הכפתור לא הוצג בה. (הביטול בירידה מהאתר: `backend/app/services/group_buy_delist.py`.) שומר: `tests/test_meh3897_prepay_emails.py`.
 
 **Routes**
 * `frontend/app/[locale]/group-buys/` — הרשימה הציבורית.
@@ -35,6 +35,7 @@
 * `tests/test_meh2943_group_buy_commit_scoping.py` · `tests/test_meh3128_group_buy_counts.py` · `tests/test_group_buys_cancel_on_delist.py`
 * `tests/test_meh3591_missing_emails.py` — מייל אישור ההצטרפות (רק כשההצטרפות לא הביאה ליעד), ומייל «הסיסמה שונתה».
 * `frontend/e2e/flows/manual/dashboard-offer-groupbuy.spec.ts`
+* `frontend/e2e/live-group-buy.ts` · `frontend/__tests__/E2eLiveGroupBuy.test.js` — ה-E2E דואג שתהיה קבוצת רכישה פתוחה: כש-`/group-buys` ריק, `global-setup` פותח את קבוצת הדמו כבעלת העסק, עם מועד אחרון בעוד 14 יום. קבוצת הדמו שנזרעה פגה אחרי 14 יום ואף אחד לא זרע אותה מחדש (MEH-4065).
 * `frontend/__tests__/GroupBuysServerFirstList.test.jsx` — ה-HTML מהשרת מכיל את הכרטיסים, הגעה בלי סינון לא שולחת בקשה, ועיר שמוקלדת אחר כך כן (MEH-2233).
 * `frontend/__tests__/GroupBuysSavedCity.test.jsx` — העיר השמורה (`frontend/lib/use-user-city.js`) מוצעת כאפשרות היחידה כשנוגעים בשדה העיר הריק, ולא ממולאת אחרי הטעינה (MEH-3857, במקום המילוי של MEH-3736). הקלדה מסננת ולא משנה את העיר השמורה. `frontend/e2e/flows/49-saved-city-no-flip.spec.ts` טוען את הדף עם עיר שמורה ובודק שהשדה והצ'יפים לא משתנים אחרי הטעינה.
 * `frontend/__tests__/GroupBuyAfterGoal.test.jsx` — מה רואים כשהקבוצה מגיעה ליעד: «הקבוצה הגיעה ליעד» ומספר המצטרפות לבד (לא «2 מתוך 2», שנקרא כמו «מלאה»), «נשארו N מקומות» כשיש תקרה, באנר «עוד אפשר להצטרף» למי שלא הצטרפה, ו«איך זה עובד» שנשאר כל עוד אפשר להצטרף (MEH-3588).
@@ -44,5 +45,6 @@
 * `frontend/__tests__/GroupBuyNotAParty.test.jsx` — כרטיס ההצטרפות נושא את ההבהרה «לא צד לעסקה» (`frontend/components/DirectoryDisclaimer.jsx`), כי שם מתחייבים להזמנה.
 * `tests/test_meh3735_group_buy_no_show.py` — קוד האיסוף, רשימת הקודים בלי שמות, IDOR, סימון רק אחרי האיסוף ופעם אחת, מיילים, חסימה אחרי שתיים, שחרור באדמין (MEH-3735).
 * `frontend/__tests__/HubFaq.test.jsx` — «שאלות נפוצות» בתחתית הרשימה (`frontend/components/HubFaq.jsx`): שורה סגורה לכל שאלה, ואותן שאלות ב-JSON-LD של FAQPage (MEH-3737).
+* `frontend/__tests__/HubFaqLink.test.jsx` — קישור ל«שאלות נפוצות» מעל הרשימה ובדף הקבוצה (`frontend/components/HubFaqLink.jsx`), כי הרשימה בלי עמודים ומי שלא גוללת עד הסוף לא מגיעה לשאלות (MEH-3949).
 
 **מזהי רישום שזה מכסה.** `group_buys`.

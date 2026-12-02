@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank } from "@phosphor-icons/react";
@@ -23,6 +24,7 @@ import HubAlertHint from "@/components/HubAlertHint";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import { useNow } from "@/lib/use-israel-today";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 
 // MEH-3013: the hero photo is the hub's shared one (components/HubShell.jsx);
@@ -37,6 +39,7 @@ function GroupBuyCard({ gb }) {
   const t = useTranslations("group_buys.card");
   const td = useTranslations("group_buys.detail");
   const locale = useLocale();
+  const now = useNow(); // MEH-3987: never the clock in a component body
   // MEH-3597: no pickup time on a delivery-only group.
   const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
@@ -44,7 +47,7 @@ function GroupBuyCard({ gb }) {
   const pct = groupBuyProgressPct(gb.commits_count, gb.min_participants);
   // MEH-3219 B13: naive UTC, parsed as UTC.
   const deadline = parseNaiveUtc(gb.deadline) ?? new Date(NaN);
-  const daysLeft = Math.max(0, Math.ceil((deadline.getTime() - Date.now()) / 86400000));
+  const daysLeft = Math.max(0, Math.ceil((deadline.getTime() - now.getTime()) / 86400000));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const remaining = Math.max(0, gb.min_participants - gb.commits_count);
   const imgSrc = gb.producer_image_url
@@ -310,8 +313,16 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             holds — copy approved by Sapir 30/10. MEH-3289: a funded group
             takes joiners until it is full or the deadline passes, and the
             funded line says so. */}
-        <p className="text-sm text-fg-muted mb-6" aria-live="polite" data-testid="group-buys-status-hint">
+        <p className="text-sm text-fg-muted" aria-live="polite" data-testid="group-buys-status-hint">
           {t(`status_hint_${statusFilter}`)}
+        </p>
+        {/* MEH-3949: the questions sit under the list; with many groups
+            nobody scrolls that far, so the way there is up here — outside
+            the live region, so a chip change does not read it again. A
+            sibling, not a wrapper: the hint stays right after the chip row
+            (e2e/flows/49-saved-city-no-flip.spec.ts reads it that way). */}
+        <p className="text-sm mt-1 mb-6">
+          <HubFaqLink hub="groupBuys" variant="list" />
         </p>
 
         {loading ? (
@@ -322,7 +333,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           </div>
         ) : error ? (
           // MEH-863 F12: distinct error state with retry (not the empty state).
-          <div className="text-center py-20">
+          <div className="text-center py-20" data-testid="group-buys-error">
             <p className="text-fg-muted mb-4">{tErr("error.generic")}</p>
             <Button
               onClick={() => load()}

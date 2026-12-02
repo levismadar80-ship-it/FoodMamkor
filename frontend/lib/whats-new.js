@@ -38,6 +38,84 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.29 (01/12): 1.5.28 again plus the «אודות» fix (MEH-4129, ג׳) and an
+  // E2E test (MEH-4064); the pending list is empty, so items: 0.
+  { version: "1.5.29", key: "v1_5_29", date: "2026-12-01", items: 0 },
+  // 1.5.28 (01/12): every PR since 1.5.27 declares Launch tier ג׳ (order
+  // page, buyer messages, guides, Back keeps the page, search) and the
+  // pending list is empty, so items: 0, like 1.5.26.
+  { version: "1.5.28", key: "v1_5_28", date: "2026-12-01", items: 0 },
+  // 1.5.27 (01/12): three lines for businesses. i0 the per-dish note on an
+  // order line (#5588, MEH-4073); i1 «בלי הרשמה» events (#5590, MEH-4080);
+  // i2 weekly-repeat events (#5591, MEH-4082). The pending list was empty.
+  // Copy chosen by the release thread under Sapir's approval of 01/12 09:08Z
+  // («מאשרת את הניסוח שתבחר»). Quoted labels are the live values of
+  // producer.detail.order_sheet.line_note, registration.form.none and
+  // events.form.repeat.label.
+  { version: "1.5.27", key: "v1_5_27", date: "2026-12-01", items: 3 },
+  // 1.5.26 (30/11): the 30/11c train (#5572: the «הוספה למהמקור» extension
+  // import, filling the delivery card from a sentence, the Google-rating daily
+  // cap, server-side nav links, the holiday shelf) plus test fixes. Released
+  // for the extension import receiver (MEH-4049). Pending list is empty, so
+  // items: 0, like 1.5.23.
+  { version: "1.5.26", key: "v1_5_26", date: "2026-11-30", items: 0 },
+  // 1.5.25 (30/11): five lines for businesses from the merge train #5556.
+  // i0, i1 moved from docs/release/whats-new-pending.md (#5532 «בתיאום מראש»,
+  // #5462 «שולם»); i2 the order card (#5523 history, #5540 internal notes,
+  // #5535 ready replies); i3 «מה הלקוחות מקבלים» (#5530); i4 dashboard search
+  // (#5538) and insights comparison (#5536). Pending list emptied. Copy under
+  // Sapir's standing approval (29/11 19:10Z, «מאשרת כל מה שתחליט») and her go
+  // for this version (30/11 09:43Z). Quoted labels are the live values of
+  // experiences.new.when_by_arrangement and dashboard.producer.orders.{paid.paid,
+  // history.title, owner_note.order_title, quick_replies.title,
+  // customer_messages.title}, dashboard.producer.search.label.
+  { version: "1.5.25", key: "v1_5_25", date: "2026-11-30", items: 5 },
+  // 1.5.24 (30/11): four lines for businesses from the tier ב׳ PRs of 29-30/11:
+  // the shorter product form (#5507), order settings in view vs «הגדרות
+  // מתקדמות» (#5524), «להזמנה» + the «הזמנה במהמקור» filter (#5504, #5503,
+  // #5522), rescue free-cancel at 3, 6 or 12 hours (#5513). Pending list empty.
+  // Copy checked by the release thread and a fresh reviewer under Sapir's
+  // standing approval for this release (29/11 19:10Z, «מאשרת כל מה שתחליט»).
+  { version: "1.5.24", key: "v1_5_24", date: "2026-11-30", items: 4 },
+  // 1.5.23 (28/11): the «אמיתי» copy pass after the /about release (#5491),
+  // plus delivery-unset (#5468), product without a price (#5473) and «נמכר
+  // דרך חנויות אחרות» (#5475). docs/release/whats-new-pending.md is empty, so
+  // items: 0; those changes speak in their own screens. Sapir's go for this
+  // version: 28/11 09:07Z («תתקן ואז תעלה גרסה אחרי»).
+  { version: "1.5.23", key: "v1_5_23", date: "2026-11-28", items: 0 },
+  // 1.5.22 (28/11): the night train of 27-28/11 (orders, delivery, banners,
+  // staging fixes). Nothing in docs/release/whats-new-pending.md, so items: 0;
+  // business-facing copy changes ride in their own screens. Sapir's go for
+  // this version: 27/11 23:13Z («חייבת לעלות גרסה עד הבוקר»).
+  { version: "1.5.22", key: "v1_5_22", date: "2026-11-28", items: 0 },
+  // 1.5.21 (27/11): three lines for businesses, moved from
+  // docs/release/whats-new-pending.md: «מה יש השבוע» (#5423), how far ahead
+  // each product must be ordered (#5424, MEH-3932), repeat weekly orders
+  // (#5427, MEH-3933). The pending line for daily stock shipped in 1.5.18
+  // already. Copy checked by the release thread under Sapir's standing
+  // approval (26/11 23:15) and her go for this version (27/11 16:38Z).
+  { version: "1.5.21", key: "v1_5_21", date: "2026-11-27", items: 3 },
+  // 1.5.20 (27/11): hotfix to main, #5436 cherry-picked (MEH-3942) — admin
+  // route to set or clear a product's price on any business. Admin-only, so
+  // nothing new for businesses: items: 0. Sapir chose the hotfix 27/11 14:16Z.
+  { version: "1.5.20", key: "v1_5_20", date: "2026-11-27", items: 0 },
+  // 1.5.19 (27/11): hotfix to main, #5429 — /map list failed when a category
+  // has no emoji. Nothing new for businesses, so items: 0 (docs/release/
+  // whats-new.md: a hotfix adds a patch entry with items: 0).
+  { version: "1.5.19", key: "v1_5_19", date: "2026-11-27", items: 0 },
+  // 1.5.18 (27/11): one line for businesses, moved from
+  // docs/release/whats-new-pending.md: daily stock per product with «נשארו N»
+  // and «מה להכין» (#5420, MEH-3930). The rest of 1.5.18 is layout fixes,
+  // emails, admin and tests. Copy checked by the release thread under Sapir's
+  // standing approval of new UI copy (20/11) and her go for 1.5.18 (27/11).
+  { version: "1.5.18", key: "v1_5_18", date: "2026-11-27", items: 1 },
+  // 1.5.17 (27/11): four lines for businesses. Two moved here from
+  // docs/release/whats-new-pending.md (experiences course #5383, owner
+  // assistant #5387); «בתיאום מראש» as the owner's own answer (#5412,
+  // MEH-2447); the business's own prepay link and «סמן כשולם» on surprise
+  // bags and group buys (#5379, #5385). Copy checked by the release thread
+  // under Sapir's standing approval of 26/11 23:15 («מאשרת מה שתחליט»).
+  { version: "1.5.17", key: "v1_5_17", date: "2026-11-27", items: 4 },
   // 1.5.16 (26/11): pasting a list of delivery cities (#5353) improves an
   // existing field; the admin events panel (#5356) is for the team, not for
   // businesses; the rest is tests and docs. Nothing new for businesses, so

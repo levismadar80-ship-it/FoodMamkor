@@ -8,7 +8,7 @@ Does NOT: validate the draft as a write — the owner's approved fields go
           /producers/me/recipes) with its validation and moderation.
 Related:  app/services/form_filler.py · app/routers/form_fill.py ·
           app/schemas/page_fill.py (same text limits)
-History:  MEH-3740 (creation) · MEH-3752 (a list of windows)
+History:  MEH-3740 (creation) · MEH-3752 (a list of windows) · MEH-4057 (zones)
 """
 
 from pydantic import BaseModel
@@ -27,4 +27,9 @@ class FormFillOut(BaseModel):
     form: str
     # MEH-3752: order_setup's `windows` is a list of {weekday, start_time,
     # end_time, fulfilment}.
-    draft: dict[str, str | int | list[str] | list[dict[str, str | int]] | None]
+    # MEH-4057: delivery's `zones` is a list of {cities: [..], delivery_fee,
+    # free_delivery_above, delivery_min_order}, a term null when not stated.
+    draft: dict[
+        str,
+        str | int | list[str] | list[dict[str, str | int | list[str] | None]] | None,
+    ]

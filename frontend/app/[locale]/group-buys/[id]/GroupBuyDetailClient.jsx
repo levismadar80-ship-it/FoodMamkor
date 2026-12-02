@@ -30,6 +30,7 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
+import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import InlineMessage from "@/components/ui/InlineMessage";
 import { parseNaiveUtc } from "@/lib/dates";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
@@ -46,7 +47,9 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import { useNow } from "@/lib/use-israel-today";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
+import { addressLine } from "@/lib/address-line"; // MEH-3959
 
 // MEH-975: schema bounds for GroupBuyCommitRequest.quantity
 // (backend/app/schemas/schemas.py:1602 — int, ge=1, le=100). Clamp the
@@ -85,6 +88,7 @@ function takeDraftQuantity(gbId) {
 }
 
 export default function GroupBuyDetailClient({ id }) {
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("group_buys.detail");
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
   const tError = useTranslations("error");
@@ -298,7 +302,7 @@ export default function GroupBuyDetailClient({ id }) {
   // MEH-3610: the time moved under the title (as the bag's); the branch, when
   // the business chose one, leads the rows and is the one pin on the map.
   const place = deliveryOnly ? null : gb.pickup_location;
-  const placeText = place && [place.label, [place.address, place.city].filter(Boolean).join(", ")].filter(Boolean).join(" — ");
+  const placeText = place && [place.label, addressLine(place.address, place.city)].filter(Boolean).join(" — ");
   if (placeText) whereRows.unshift({ key: "place", Icon: Storefront, label: t("pickup_place_label"), text: placeText, testId: "group-buy-pickup-place" });
   const placePin = place && typeof place.lat === "number" && typeof place.lng === "number";
   const whereMap = placePin
@@ -321,7 +325,7 @@ export default function GroupBuyDetailClient({ id }) {
   const cancelled = gb.status === "cancelled";
   const open = gb.status === "open";
   // MEH-3219 B13: deadline is naive UTC — parsed as UTC, not device-local.
-  const expired = parseNaiveUtc(gb.deadline) < new Date();
+  const expired = parseNaiveUtc(gb.deadline) < now;
   // MEH-3289: a funded group still takes joiners until it is full or the
   // deadline passes (group_buys.py commit route); leaving stays open the same way.
   const joinable = (open || funded) && !expired;
@@ -658,6 +662,9 @@ export default function GroupBuyDetailClient({ id }) {
                   <p className="text-base text-text">{t(funded ? "cancel_body_funded" : "cancel_body_open", { date: cancelUntil || "" })}</p>
                 </section>
               )}
+
+              {/* MEH-3949: the rest of the questions live on the hub page. */}
+              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-4" />
             </div>
 
             {/* MEH-2472: the business, as a tappable row (MEH-2538 OwnerRow);

@@ -8,6 +8,7 @@ import security from "eslint-plugin-security";
 import reactHooks from "eslint-plugin-react-hooks";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import designSystem from "./eslint-rules/design-system.mjs";
+import reactRuntime from "./eslint-rules/react-runtime.mjs";
 
 export default [
   {
@@ -234,6 +235,17 @@ export default [
         .filter((r) => r.startsWith("no-html-"))
         .map((r) => [`design-system/${r}`, "off"]),
     ),
+  },
+
+  // ── MEH-4133: React 18 (vitest) vs React 19 (the site) ──────────────────
+  // `ref=` on a repo component that never calls forwardRef: dropped in the
+  // tests, a plain prop on the site (the «אודות» opacity-0 incident,
+  // MEH-4129). "warn" here; the `react-runtime/` total is gated by
+  // scripts/checks/eslint-ratchet.mjs and may only go down.
+  {
+    files: ["**/*.{js,jsx}"],
+    plugins: { "react-runtime": reactRuntime },
+    rules: { "react-runtime/ref-needs-forward-ref": "warn" },
   },
 
   // ── MEH-1618: i18n literal gate ──────────────────────────────────────

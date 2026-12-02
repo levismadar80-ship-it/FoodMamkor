@@ -102,6 +102,7 @@ const RAW_ALLOWED = {
   "components/DeliveryChecker.jsx": {
     CheckCircle: 1, // «כן, מגיעים» answer state
     XCircle: 1, // «לא מגיעים» answer state
+    Crosshair: 1, // «המיקום שלי» button (MEH-4017)
   },
   "app/[locale]/producer/[id]/components/ProducerSections.jsx": {
     CaretLeft: 2, // row chevrons on tappable product / recipe rows

@@ -1,6 +1,8 @@
 from typing import Any
 from uuid import UUID
 
+from datetime import date
+
 import httpx  # noqa: F401 — tests patch producers_module.httpx.stream (MEH-3559)
 import structlog
 from fastapi import (
@@ -18,7 +20,6 @@ from sqlalchemy.orm import Session
 from app.auth import (
     get_current_user_lenient,
     get_current_user_optional,
-    require_verified_email,
 )
 from app.database import get_db
 from app.models import (
@@ -36,7 +37,6 @@ from app.schemas.schemas import (
     DeliveryWaitlistOut,
     DeliveryWaitlistHostConfirmIn,
     DeliveryWaitlistUnsubscribeIn,
-    ProducerCreate,
     ProducerDetailOut,
     ProducerListOut,
     ProducerRandomOut,
@@ -53,14 +53,12 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
-from app.services.farmer_declaration import farmer_declaration_stamp  # MEH-3137
-from app.services.license_validation import ensure_license_for_categories
+from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     build_producers_query,
     is_business_row,
 )
 from app.services.producer_queries import (
-    create_producer_with_relations,
     get_producer_or_404,
 )
 from app.services.kashrut_cert_proxy import (  # MEH-3559
@@ -181,6 +179,12 @@ def list_producers(
     # Absent → the listing is untouched, so no business is ever hidden by a
     # filter nobody asked for.
     open_for_orders_now: bool | None = None,
+    # MEH-4000: «הזמנה במהמקור» — the business takes orders on the site (the
+    # business page's «הוספה»). Not the WhatsApp order window above.
+    site_orders: bool | None = None,
+    # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
+    # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
+    order_date: date | None = None,
     # Producer city filter (producer's own city, not delivery area).
     city: str | None = None,
     # MEH-2790: OR over several cities — ?cities=a&cities=b. A region is 7 to
@@ -254,6 +258,7 @@ def list_producers(
     validate_listing_filters(
         cities=cities, delivery_day=delivery_day, delivery_days=delivery_days
     )
+    validate_order_date(order_date)  # MEH-4074
     results, total_count = build_producers_query(
         db,
         lat=lat,
@@ -275,6 +280,8 @@ def list_producers(
         verified=verified,
         kosher=kosher,
         open_for_orders_now=open_for_orders_now,  # MEH-1881
+        site_orders=site_orders,  # MEH-4000
+        order_date=order_date,  # MEH-4074
         city=city,
         cities=cities,  # MEH-2790
         near_city=near_city,  # MEH-2602
@@ -625,39 +632,10 @@ def unsubscribe_delivery_waitlist(
     return unsubscribe(db, data.token)  # MEH-3537
 
 
-@router.post("/producers", response_model=ProducerDetailOut, status_code=201)
-@limiter.limit("10/hour")  # MEH-3022
-def create_producer(
-    request: Request,  # required by slowapi (MEH-3022)
-    data: ProducerCreate,
-    user: User = Depends(require_verified_email),
-    db: Session = Depends(get_db),
-) -> ProducerDetailOut | Producer:
-    """Create a DRAFT producer row.
-
-    SECURITY: this endpoint was historically public, which meant anyone
-    could create pending producers with no audit trail. It's now
-    authenticated — any logged-in user can create, but anonymous callers
-    get 401. The public "become a producer" signup flow lives at
-    POST /auth/register/producer (see routers/auth.py) and is unaffected.
-
-    MEH-2100: the row lands in `draft`, so "any logged-in user can create"
-    no longer means "any logged-in user can put a row in front of the
-    admin". Reaching the review queue now requires
-    POST /producers/me/submit-for-review, which is owner-scoped and gated
-    on a complete profile. Deepens the audit-trail fix above rather than
-    replacing it.
-    """
-    # MEH-530: 422s when a license-required category is selected without
-    # a `producer_license_number`. Format check is intentionally absent
-    # (frontend warning only — manual-approval flow stays open).
-    ensure_license_for_categories(db, data.category_ids, data.producer_license_number)
-    # MEH-3137: same grower gate as registration, after the license 422 —
-    # but NOT recorded. This row is an ownerless draft (no owner_id), so
-    # whoever calls this route is not the business owner; the stamp stays
-    # NULL and the claim / owner invite asks the real owner.
-    farmer_declaration_stamp(db, data.category_ids, data.farmer_declaration_accepted)
-    return create_producer_with_relations(db, data)
+# DO NOT re-add POST /producers — MEH-4139. It made an ownerless draft for any
+# signed-in caller and nothing called it (0 production requests in 7 days,
+# 02/12). A business is born at /auth/register/producer (an owner) or
+# /admin/producers (a draft for a claim).
 
 
 @router.get("/categories", response_model=list[CategoryOut])

@@ -595,7 +595,8 @@ function EditPageInner() {
     kashrut: (profile.kashrut_badges || []).length > 0,
     delivery:
       profile.has_physical_location !== false ||
-      Boolean(profile.offers_delivery),
+      Boolean(profile.offers_delivery) ||
+      (profile.partner_stores || []).length > 0, // MEH-3977
     // MEH-1544: opt-in field — "filled" means at least one day accepts orders.
     orderWindow: Object.keys(profile.order_window || {}).length > 0,
     // MEH-2264: "filled" = at least one override still ahead. Clock-derived,
@@ -1066,8 +1067,13 @@ function EditPageInner() {
           title={t("delivery.heading")}
           summary={
             [
-              profile.has_physical_location !== false ? tAcc("delivery_mode_store") : null,
+              // MEH-2447: her own «בתיאום מראש» answer, not «חנות פיזית».
+              profile.has_physical_location !== false
+                ? tAcc(profile.by_arrangement ? "delivery_mode_arranged" : "delivery_mode_store")
+                : null,
               profile.offers_delivery ? tAcc("delivery_mode_delivery") : null,
+              // MEH-3977: «נמכר דרך חנויות אחרות».
+              (profile.partner_stores || []).length > 0 ? tAcc("delivery_mode_partner_stores") : null,
             ]
               .filter(Boolean)
               .join(" · ") || tAcc("delivery_none")
@@ -1136,6 +1142,7 @@ function EditPageInner() {
         >
           <ContactChannelsCard
             profile={profile}
+            productsCount={productsCount}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={reportDirty}
             onMethodChange={setLiveContactMethod}

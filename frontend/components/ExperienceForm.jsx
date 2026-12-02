@@ -39,6 +39,7 @@ import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
+import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
@@ -46,6 +47,7 @@ import { EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
 import Button from "@/components/ui/Button";
 import ExperienceSessionsField, { isHalfSession, courseMeetingsPayload, COURSE_MIN } from "@/components/ExperienceSessionsField";
 import Checkbox from "@/components/ui/Checkbox";
+import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -76,6 +78,8 @@ const EMPTY = {
   requirements: "",
   is_recurring: false,
   recurring_schedule: "",
+  // MEH-4020: «בתיאום מראש» — no date; is_recurring rides along (the API sets it).
+  by_arrangement: false,
   // MEH-3447: a recurring workshop's dates, each with its own places.
   sessions: [],
   // MEH-3898: a course — several meetings, ONE sign-up. Its first meeting
@@ -90,11 +94,14 @@ const EMPTY = {
 /** MEH-3898: a course sends its meetings and dates itself by the first one
  * (the server does the same); anything else sends its own date. */
 function whenPayload(form) {
+  // MEH-4020: no date at all; the API stores its own placeholder and ignores
+  // a date sent with it.
+  if (form.by_arrangement) return { by_arrangement: true, event_date: null, event_time: null, course_meetings: [] };
   if (!form.is_course) {
-    return { event_date: form.event_date, event_time: form.event_time || null, course_meetings: [] };
+    return { by_arrangement: false, event_date: form.event_date, event_time: form.event_time || null, course_meetings: [] };
   }
   const meetings = courseMeetingsPayload(form.course_meetings);
-  return { event_date: meetings[0].date, event_time: meetings[0].time, course_meetings: meetings };
+  return { by_arrangement: false, event_date: meetings[0].date, event_time: meetings[0].time, course_meetings: meetings };
 }
 
 /** MEH-3447: the dates as the server takes them — filled rows only. */
@@ -112,8 +119,10 @@ function seed(initial) {
     description: initial.description ?? "",
     image_url: initial.image_url ?? "",
     category: initial.category ?? "",
-    event_date: initial.event_date ?? "",
-    event_time: initial.event_time ? String(initial.event_time).slice(0, 5) : "",
+    // MEH-4020: a by-arrangement row's date is the API's placeholder — never
+    // offer it as the date when the owner switches to «תאריך אחד».
+    event_date: initial.by_arrangement ? "" : initial.event_date ?? "",
+    event_time: initial.by_arrangement ? "" : initial.event_time ? String(initial.event_time).slice(0, 5) : "",
     duration_minutes: str(initial.duration_minutes),
     // MEH-2013: a legacy row with a NULL location_type seeds unselected and
     // has to be chosen before save, rather than being silently recorded as
@@ -129,6 +138,7 @@ function seed(initial) {
     requirements: initial.requirements ?? "",
     is_recurring: Boolean(initial.is_recurring),
     recurring_schedule: initial.recurring_schedule ?? "",
+    by_arrangement: Boolean(initial.by_arrangement),
     sessions: Array.isArray(initial.sessions) ? initial.sessions : [],
     is_course: Array.isArray(initial.course_meetings) && initial.course_meetings.length > 0,
     course_meetings: Array.isArray(initial.course_meetings) ? initial.course_meetings : [],
@@ -150,13 +160,14 @@ const EXPERIENCE_FIELD_ORDER = [
   "image_url",
   "event_date",
   "course_meetings",
+  // MEH-4020: the dates moved up, under «מתי זה קורה?».
+  "sessions",
   "duration_minutes",
   "location_type",
   "city",
   "price_per_person",
   "max_participants",
   "min_participants",
-  "sessions",
   "registration_url",
   "owner_consent", // MEH-3876: admin only
 ];
@@ -220,7 +231,7 @@ function validateExperienceForm(f, t, tReg) {
     if (rows.some(isHalfSession) || courseMeetingsPayload(rows).length < COURSE_MIN) {
       errors.course_meetings = t("course_error");
     }
-  } else if (!f.event_date) errors.event_date = t("error_date_required");
+  } else if (!f.by_arrangement && !f.event_date) errors.event_date = t("error_date_required");
   // MEH-3447: a date row with only its date or only its time would be dropped
   // on save; the field shows «בחרו מועד.» on it instead.
   if (f.is_recurring && (f.sessions ?? []).some(isHalfSession)) errors.sessions = "incomplete";
@@ -452,7 +463,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       recurring_schedule: form.is_recurring ? form.recurring_schedule || null : null,
       // MEH-3447: only a recurring workshop has dates; a half-filled row is
       // not sent. The server drops past dates and refuses bad ones (422).
-      ...(form.is_recurring ? { sessions: sessionsPayload(form.sessions) } : {}),
+      // MEH-4020: a new by-arrangement workshop has no dates (the API drops them).
+      ...(form.is_recurring && !(form.by_arrangement && !isEdit) ? { sessions: sessionsPayload(form.sessions) } : {}),
       registration_method: form.registration_method,
       registration_url:
         form.registration_method === "external_url" ? form.registration_url.trim() || null : null,
@@ -521,10 +533,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       {/* Live moderation feedback */}
       {checking && <p className="text-xs text-fg-muted">{t("checking_content")}</p>}
       {verdict?.status === "FLAGGED" && (
-        <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 rounded-md p-3 text-sm">
+        <div className="bg-warning-50 border border-warning-300 text-warning-800 rounded-md p-3 text-sm">
           <Warning size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason}
           {verdict.suggestion && (
-            <p className="text-xs text-yellow-700 mt-1">
+            <p className="text-xs text-warning-700 mt-1">
               <Lightbulb size={14} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.suggestion}
             </p>
           )}
@@ -653,7 +665,17 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         )}
       </div>
 
-      {!form.is_course && (
+      {/* MEH-4020: «מתי זה קורה?» replaces the «החוויה חוזרת» checkbox. */}
+      <ExperienceWhenField
+        mode={whenMode(form)}
+        onMode={(m) => {
+          setForm((f) => ({ ...f, ...fieldsForMode(m) }));
+          setFieldErrors((errs) => ({ ...errs, event_date: undefined, course_meetings: undefined, sessions: undefined }));
+        }}
+        usualDays={form.recurring_schedule}
+        onUsualDays={(v) => setField("recurring_schedule")({ target: { value: v } })}
+      />
+      {!form.is_course && !form.by_arrangement && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
             id="experience-date"
@@ -664,13 +686,13 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             required
             error={fieldErrors.event_date}
           />
-          <Input label={t("field_time")} type="time" value={form.event_time} onChange={setField("event_time")} />
+          <TimeOfDaySelect label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
         </div>
       )}
       {/* MEH-3898: a course swaps the one date for its list of meetings, in
           the same place. A course is never recurring: ticking one unticks
           the other (the server refuses both). */}
-      <div>
+      {!form.is_recurring && !form.by_arrangement && <div>
         <Checkbox
           className="flex items-center gap-2"
           checked={form.is_course}
@@ -694,7 +716,32 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             }}
           />
         )}
-      </div>
+      </div>}
+      {/* MEH-3447: «כמה מועדים» — the schedule line and the dates. MEH-4020:
+          a saved by-arrangement workshop opens a date here (that is what
+          emails the visitors who asked); a new one has none yet. */}
+      {(whenMode(form) === "many" || (form.by_arrangement && isEdit)) && (
+        <div>
+          {!form.by_arrangement && (
+            <Input
+              type="text"
+              aria-label={t("is_recurring")}
+              value={form.recurring_schedule}
+              onChange={setField("recurring_schedule")}
+              placeholder={t("recurring_placeholder")}
+              className="text-sm"
+            />
+          )}
+          <ExperienceSessionsField
+            sessions={form.sessions}
+            invalid={Boolean(fieldErrors.sessions)}
+            onChange={(sessions) => {
+              setForm((f) => ({ ...f, sessions }));
+              setFieldErrors((errs) => (errs.sessions ? { ...errs, sessions: undefined } : errs));
+            }}
+          />
+        </div>
+      )}
 
       <Input
         id="experience-duration"
@@ -846,38 +893,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           className="w-full border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
         />
       </Field>
-
-      <div>
-        <Checkbox
-          className="flex items-center gap-2"
-          checked={form.is_recurring}
-          onChange={(e) => {
-            const on = e.target.checked;
-            setForm((f) => ({ ...f, is_recurring: on, ...(on ? { is_course: false } : {}) }));
-          }}
-        >
-          <span className="text-sm">{t("is_recurring")}</span>
-        </Checkbox>
-        {form.is_recurring && (
-          <div className="mt-2">
-            <Input
-              type="text"
-              value={form.recurring_schedule}
-              onChange={setField("recurring_schedule")}
-              placeholder={t("recurring_placeholder")}
-              className="text-sm"
-            />
-            <ExperienceSessionsField
-              sessions={form.sessions}
-              invalid={Boolean(fieldErrors.sessions)}
-              onChange={(sessions) => {
-                setForm((f) => ({ ...f, sessions }));
-                setFieldErrors((errs) => (errs.sessions ? { ...errs, sessions: undefined } : errs));
-              }}
-            />
-          </div>
-        )}
-      </div>
 
       <RegistrationMethodField
         value={form.registration_method}

@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within, act } from "@testing-librar
 import ReviewsSection from "@/components/ReviewsSection";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 // MEH-1426: mocked so the form-open re-ping is observable without a real beacon.
-import { pingWhatsAppBeacon, trackContactClick } from "@/lib/contact-tracking";
+import { pingWhatsAppBeacon, trackContactClick, resendContactClick } from "@/lib/contact-tracking";
 
 // MEH-1039: business-owner reply UI. These tests cover CHUNK C (display +
 // owner affordance). The PUT endpoint lands in CHUNK B (reviews.py, blocked
@@ -58,6 +58,7 @@ vi.mock("@/lib/contact-tracking", () => ({
   pingWhatsAppBeacon: vi.fn(),
   markWhatsAppClickedLocal: vi.fn(),
   trackContactClick: vi.fn(),
+  resendContactClick: vi.fn(),
   CONTACTED_EVENT: "mehamakor:contacted",
   // MEH-2999: the real lookup — both flags live in jsdom's localStorage.
   contactedMethodLocal: (id) =>
@@ -227,7 +228,17 @@ describe("ReviewsSection — zero reviews, reader view: no empty state, only the
     await waitFor(() => expect(apiMock.get).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId("reviews-write-hint")).toBeNull();
-    expect(screen.queryByTestId("reviews-star-1")).toBeNull();
+    // MEH-3871: the card's height is held by an invisible, inert, hidden copy
+    // so the sections under it do not jump when auth answers. Nothing in it
+    // can be seen, focused or read; no star exists outside it.
+    const held = screen.getByTestId("reviews-write-hint-placeholder");
+    expect(held).toHaveClass("invisible");
+    expect(held).toHaveAttribute("aria-hidden", "true");
+    expect(held).toHaveAttribute("inert");
+    // The held copy is the guest login card (its stars), and no star is outside it.
+    const stars = screen.queryAllByTestId("reviews-star-1");
+    expect(stars.length).toBeGreaterThan(0);
+    expect(stars.every((el) => held.contains(el))).toBe(true);
   });
 
   it("empty + owner: the coaching state still renders (owner-only), with no reader hint", async () => {
@@ -321,13 +332,17 @@ describe("ReviewsSection — WA re-ping on form open (MEH-1426)", () => {
   // not happen.
   it("logged-in + contacted by phone → the form unlocks; opening it re-sends the phone click once", async () => {
     trackContactClick.mockClear();
+    resendContactClick.mockClear();
     authState.user = { id: "u-9", producer_id: null };
     localStorage.setItem(`contacted_${PID}`, "phone");
     mockReviews([]);
     render(<ReviewsSection producerId={PID} />);
     fireEvent.click(await screen.findByTestId("reviews-star-5"));
-    expect(trackContactClick).toHaveBeenCalledTimes(1);
-    expect(trackContactClick).toHaveBeenCalledWith(PID, "phone");
+    // MEH-4094: a re-send, not a new contact — the server row only, so no
+    // contact_clicked event and no new contact time for the home card.
+    expect(resendContactClick).toHaveBeenCalledTimes(1);
+    expect(resendContactClick).toHaveBeenCalledWith(PID, "phone");
+    expect(trackContactClick).not.toHaveBeenCalled();
     expect(pingWhatsAppBeacon).not.toHaveBeenCalled();
     expect(screen.queryByTestId("reviews-write-hint")).toBeNull();
   });
@@ -687,6 +702,19 @@ describe("ReviewsSection — loading state (MEH-2606)", () => {
     render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={0} />);
     // Zero reviews: no loading rows that would shrink to the one quiet line.
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  // MEH-3871: the «הצג עוד» row is held while the list loads only when more
+  // reviews are coming than the list opens with — so its arrival moves nothing.
+  it("show-more slot while loading: held for 4+ reviews, absent for 3 or fewer", async () => {
+    apiMock.get.mockReturnValue(new Promise(() => {})); // never resolves
+    const { unmount } = render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={4} />);
+    await screen.findByRole("status");
+    expect(screen.getByTestId("reviews-show-more-slot")).toHaveAttribute("aria-hidden", "true");
+    unmount();
+    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={3} />);
+    await screen.findByRole("status");
+    expect(screen.queryByTestId("reviews-show-more-slot")).toBeNull();
   });
 });
 

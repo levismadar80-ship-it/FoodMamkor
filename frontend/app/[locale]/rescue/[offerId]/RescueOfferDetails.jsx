@@ -2,18 +2,23 @@
 "use client";
 
 import dynamic from "next/dynamic";
+// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
+import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations } from "next-intl";
 import { Bread, Info, MapPin } from "@phosphor-icons/react";
 
 import SectionHeading from "@/components/ui/SectionHeading";
+import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { addressNavLinks } from "@/lib/nav-links";
 import { israelTime } from "@/lib/rescue";
+import { addressLine } from "@/lib/address-line";
+import { useNow } from "@/lib/use-israel-today";
 
 // REUSES: app/[locale]/events/[id]/EventDetailClient.jsx:45 — ssr:false,
 // leaflet touches window at module eval.
-const MiniMap = dynamic(() => import("@/components/MiniMap"), { ssr: false });
+const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
 
 const HOW_STEPS = ["how_1", "how_2", "how_3"];
 
@@ -33,10 +38,11 @@ const HOW_STEPS = ["how_1", "how_2", "how_3"];
  */
 export default function RescueOfferDetails({ offer }) {
   const t = useTranslations("rescue");
+  const now = useNow(); // MEH-3987: never the clock in a component body
   const p = offer.producer;
   const cancelUntil = israelTime(offer.cancel_until);
-  const cutoffPassed = new Date(offer.cancel_until) <= new Date();
-  const address = [p.location_address, p.location_city].filter(Boolean).join(", ");
+  const cutoffPassed = new Date(offer.cancel_until) <= now;
+  const address = addressLine(p.location_address, p.location_city);
   const hasCoords = offer.lat !== null && offer.lat !== undefined && offer.lng !== null && offer.lng !== undefined;
   const nav = hasCoords ? null : addressNavLinks(p.location_address, p.location_city);
   const items = (offer.typical_items || []).filter(Boolean);
@@ -112,6 +118,9 @@ export default function RescueOfferDetails({ offer }) {
         </p>
         <p className="text-sm text-fg-muted mt-1">{t("offer_page.no_show")}</p>
       </section>
+
+      {/* MEH-3949: the rest of the questions live on the hub page. */}
+      <HubFaqLink hub="rescue" variant="detail" className="px-5 py-4" />
     </div>
   );
 }

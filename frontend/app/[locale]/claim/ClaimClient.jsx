@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
@@ -18,6 +18,7 @@ import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
 
@@ -82,6 +83,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
   const [validation, setValidation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
+  // MEH-4106: the claim needs a verified email; a 403 shows the resend notice.
+  const [unverifiedHits, setUnverifiedHits] = useState(0);
   // Sign-in errors are the guest view's only; the form never shows them.
   const [authError, setAuthError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -180,7 +183,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
       await refreshUser();
       router.push("/producer/dashboard");
     } catch (error) {
-      setSubmitError(detailToMessage(error?.response?.data?.detail) || t("submit_error"));
+      if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
+      else setSubmitError(detailToMessage(error?.response?.data?.detail) || t("submit_error"));
     } finally {
       setSubmitting(false);
     }
@@ -238,16 +242,26 @@ export default function ClaimClient({ tokenFromPath = null }) {
     );
   }
 
+  // One predicate for both the claimed view and the signed-in form below.
+  const hasBusiness = Boolean(user && (user.producer_id || user.is_producer));
+
   if (view === VIEW.CLAIMED) {
     const contact = { href: "/contact?topic=business", label: t("claimed.contact") };
+    // MEH-4103: the body tells the owner to find the page in the dashboard, so
+    // a signed-in owner gets that door first. Usually she is reopening her own
+    // link (1/12, «טעם של בית»); for anyone else it opens their own business.
+    const dashboard = { href: "/producer/dashboard", label: t("has_business.dashboard") };
+    let primary = { href: "/login", label: t("claimed.login") };
+    if (hasBusiness) primary = dashboard;
+    else if (user) primary = contact;
     return (
       <StatusPage
         testid="claim-claimed"
         icon={Storefront}
         title={t("claimed.title")}
         body={t("claimed.body")}
-        primary={user ? contact : { href: "/login", label: t("claimed.login") }}
-        secondary={user ? null : contact}
+        primary={primary}
+        secondary={user && !hasBusiness ? null : contact}
       />
     );
   }
@@ -265,7 +279,6 @@ export default function ClaimClient({ tokenFromPath = null }) {
   }
 
   const isAdmin = user?.role === "admin";
-  const hasBusiness = Boolean(user && (user.producer_id || user.is_producer));
 
   return (
     <Shell testid="claim-ready">
@@ -342,6 +355,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
             onFarmer={setFarmerConfirmed}
           />
 
+          {unverifiedHits > 0 && !validation && (
+            <UnverifiedEmailNotice key={unverifiedHits} focusOnMount text={t("verify_gate")} />
+          )}
           {(validation || submitError) && (
             <InlineMessage data-testid="claim-error">
               {validation || submitError}

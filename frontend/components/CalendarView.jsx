@@ -7,6 +7,7 @@ import { useTranslations, useLocale } from "next-intl";
 // MEH-785: locale-aware dates via the shared helper — replaces 3 hardcoded
 // toLocaleDateString("he-IL") sites that escaped the MEH-753/MEH-777 sweeps.
 import { formatEventDate } from "@/lib/format-date";
+import { useNow } from "@/lib/use-israel-today";
 
 // A busy day shows at most this many dots; the count is in the aria-label.
 const MAX_DOTS = 3;
@@ -63,7 +64,7 @@ const LONG_DATE = { weekday: "long", day: "numeric", month: "long" };
 export default function CalendarView({ items, renderItem, kind = "events" }) {
   const t = useTranslations("events.calendar");
   const locale = useLocale();
-  const today = useMemo(() => new Date(), []);
+  const today = useNow(); // MEH-3987: never the clock in a component body
   const todayKey = dateKey(today);
   const [currentMonth, setCurrentMonth] = useState(
     new Date(today.getFullYear(), today.getMonth(), 1),
@@ -74,7 +75,8 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
   const itemsByDate = useMemo(() => {
     const map = new Map();
     for (const it of items) {
-      if (!it.event_date) continue;
+      // MEH-4020: a by-arrangement workshop's date is a placeholder.
+      if (!it.event_date || it.by_arrangement) continue;
       const d = new Date(it.event_date);
       if (Number.isNaN(d.getTime())) continue;
       const key = dateKey(d);

@@ -4,7 +4,7 @@
 import { useState } from "react";
 import LocationModal from "@/components/LocationModal";
 import LocationBanner from "@/components/LocationBanner";
-import HolidayBanner from "@/components/HolidayBanner";
+import HomeHolidayShelf from "./HomeHolidayShelf";
 import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDeliveryStrip";
 import BackToTop from "@/components/BackToTop";
 import HomeWhatsOn from "@/components/HomeWhatsOn";
@@ -14,10 +14,12 @@ import {
   HomeFavoritesStrip,
   HomeCTA,
 } from "@/app/[locale]/home/HomeStaticBlocks";
+import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalNow from "@/app/[locale]/home/HomeSeasonalNow";
+import HomeHolidayStory from "@/app/[locale]/home/HomeHolidayStory";
 import { useTranslations } from "next-intl";
 import { useHomePage } from "@/lib/use-home-page";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
@@ -60,6 +62,11 @@ export default function HomeClient({
   // MEH-3860: the nationwide Friday-delivery list, fetched by the server shell
   // so the strip's first paint is its real cards (or nothing, when empty).
   initialFriday = null,
+  // MEH-4063: /stats and the chip gate's counts, read by the server shell so
+  // the trust band's numbers and the gated chips are in the first HTML.
+  initialStats = null,
+  initialChipGate = null,
+  initialWhatsOn = null,
 }) {
   const t = useTranslations();
   const {
@@ -83,16 +90,17 @@ export default function HomeClient({
     handleRemoveChip, handleToggleChip, handleClearChips,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleLoadMore,
-  } = useHomePage({ initialProducers, initialCategories });
+  } = useHomePage({ initialProducers, initialCategories, initialStats });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();
 
-  // MEH-879: banner single-slot — at most ONE of {FridayStrip, HolidayBanner,
-  // LocationBanner} renders. Precedence Friday > Holiday > Location. Each
-  // banner keeps its own internal show-condition and reports it up; a lower-
-  // precedence banner is `suppressed` (renders null) when a higher one shows.
+  // MEH-879: banner single-slot — at most ONE of {FridayStrip,
+  // LocationBanner} renders. Precedence Friday > Location. Each banner keeps
+  // its own internal show-condition and reports it up; the lower-precedence
+  // one is `suppressed` (renders null) when the higher one shows. MEH-3993:
+  // the holiday banner left the slot — it is the holiday shelf in the content
+  // flow now, so it no longer pushes the location banner out.
   const [fridayVisible, setFridayVisible] = useState(false);
-  const [holidayVisible, setHolidayVisible] = useState(false);
 
   return (
     <div>
@@ -231,7 +239,7 @@ export default function HomeClient({
         <LocationBanner
           hasCity={!!userCity}
           onOpenModal={() => setLocationModalOpen(true)}
-          suppressed={(fridayMode && fridayVisible) || holidayVisible}
+          suppressed={fridayMode && fridayVisible}
         />
       </div>
 
@@ -241,17 +249,6 @@ export default function HomeClient({
         onClose={() => setLocationModalOpen(false)}
         onSelectCity={handleCitySelected}
       />
-
-      {/* MEH-55: holiday banner — visible 7 days before and during a holiday.
-          MEH-879: 2nd banner precedence — reports visibility (so Location
-          yields) and is suppressed when the Friday strip is showing. */}
-      {/* MEH-2635: `empty:hidden` — see the location banner slot above. */}
-      <div className="mt-4 empty:hidden">
-        <HolidayBanner
-          suppressed={fridayMode && fridayVisible}
-          onVisibilityChange={setHolidayVisible}
-        />
-      </div>
 
       {/* MEH-1080: cards are real links to /producers?category=<id> —
           no click handler, no selection state on the homepage anymore. */}
@@ -277,6 +274,7 @@ export default function HomeClient({
         onLoadMore={handleLoadMore}
         onSurprise={handleSurprise}
         hasProducers={statsProducersCount > 0}
+        initialChipGate={initialChipGate}
         geoActive={geoActive}
         cityActive={cityActive}
         daysActive={daysActive}
@@ -317,6 +315,16 @@ export default function HomeClient({
           ========================= */}
       <HomeFeaturedProducer featured={featuredProducer} />
 
+      {/* MEH-3994: while a holiday is up and a published story is tied to it,
+          one story card (lib/stories.js). No story → renders nothing.
+          Above the shelf: the story first, then its businesses. */}
+      <HomeHolidayStory />
+
+      {/* MEH-3993: the holiday shelf — around a holiday, 3–5 businesses for
+          the holiday's search, with the other editorial rows. Self-hides below
+          3 businesses, like «עכשיו בעונה» right after it. */}
+      <HomeHolidayShelf />
+
       {/* MEH-1287 chunk B: the editorial seasonal strip sits with the other
           editorial content — after the single "meet a producer" pick and before
           the explanatory blocks — rather than above the producer grid, which is
@@ -331,15 +339,18 @@ export default function HomeClient({
           WHAT'S ON AT THE BUSINESSES (MEH-2859) — one strip over all four
           date-bound types (events, experiences, group buys, surprise baskets),
           in the slot the events-only preview held. Self-hides when none of the
-          four has anything, and asks nothing of any of them until the strip
-          nears the viewport.
+          four has anything. MEH-4110: its rows come with the page; the
+          browser's own read and the pictures wait until the strip nears the
+          viewport.
           ========================= */}
-      <HomeWhatsOn />
+      <HomeWhatsOn initialSeed={initialWhatsOn} />
 
       {/* MEH-912: recently-viewed demoted from between the category grid and the
           producer grid to a "resume browsing" band just above the closing CTA,
           so a re-engagement module no longer interrupts the categories→producers
           browse path. Self-hides when empty (condition unchanged). */}
+      {/* MEH-4092: «איך היה אצל X?» for a contact 2–14 days ago. */}
+      <HomeReviewNudge />
       <HomeRecentlyViewed items={recentlyViewed} />
 
       <HomeCTA />

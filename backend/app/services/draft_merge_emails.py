@@ -75,6 +75,7 @@ def notify_admin_draft_twin(
 IDENTITY_MOMENTS = {
     "signup": "נרשם עכשיו",
     "submit": "נשלח עכשיו לבדיקה",
+    "edit": "עדכן עכשיו פרטי קשר",
 }
 
 

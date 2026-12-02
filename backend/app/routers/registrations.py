@@ -68,7 +68,9 @@ from app.sentry import capture_background_exception  # MEH-3535
 from app.services import registration_waitlist as waitlist  # MEH-3314
 from app.services.registrations import registered_counts
 from app.services import experience_sessions as sessions_svc  # MEH-3441
+from app.services import experience_interest as interest  # MEH-4019
 from app.utils.clock import israel_now, israel_today, utc_now
+from app.services.address_line import address_line  # MEH-3959
 
 _log = logging.getLogger(__name__)
 router = APIRouter(tags=["registrations"])
@@ -344,7 +346,7 @@ def register_for_event(
         billing_ledger.record_event_registration(db, reg, event)
 
     producer = db.get(Producer, event.producer_id)
-    place = ", ".join(p for p in (event.location, event.city) if p)  # type: ignore[misc]
+    place = address_line(event.location, event.city)  # type: ignore[arg-type]
     item_url = f"{settings.frontend_url}/events/{event.id}"
     # MEH-3535: the emails are queued in the sign-up's own transaction and
     # sent by the outbox dispatcher — committed together or not at all.
@@ -409,6 +411,9 @@ def register_for_experience(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     ex = _experience_for_signup(db, experience_id)
+    # MEH-4019: «בתיאום מראש» with no date yet — an interest, not a place.
+    if interest.takes_interest(ex):
+        return interest.sign_up(db, ex, data)
     # MEH-3441: a workshop with dates books one date; its places are its own.
     chosen = sessions_svc.require_choice(ex, data.session_date, data.session_time)
     on: dict[str, Any] = {}
@@ -443,7 +448,7 @@ def register_for_experience(
     # A home address is private (MEH-1417) — the city only. A public venue's
     # address is already on the page.
     if ex.location_type == "public" and ex.address:
-        place = ", ".join(p for p in (ex.address, ex.city) if p)  # type: ignore[misc]
+        place = address_line(ex.address, ex.city)  # type: ignore[arg-type]
     # MEH-3535: queued in the sign-up's transaction, as in register_for_event.
     _queue_mail(
         db,
@@ -658,7 +663,8 @@ def cancel_registration(
     item = _item(reg)
     was_active = reg.status == "registered"
     # MEH-3314: a waitlisted visitor leaves the list with the same link.
-    if was_active or reg.status == "waitlisted":
+    # MEH-4019: an interested one too («הסרה» in the date-opened email).
+    if was_active or reg.status in ("waitlisted", "interested"):
         reg.status = "cancelled"  # type: ignore[assignment]
         reg.cancelled_at = utc_now()  # type: ignore[assignment]
     if was_active:

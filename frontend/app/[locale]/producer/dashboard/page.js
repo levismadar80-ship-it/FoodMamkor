@@ -23,6 +23,7 @@ import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
 import { loadSettings } from "@/lib/product-orders";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
+import CommunityRow from "@/components/producer/CommunityRow";
 import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
 import SupportContactSheet from "@/components/SupportContactSheet";
 import { useOwnerWelcome } from "@/hooks/useWhatsNew";
@@ -344,7 +345,10 @@ export default function ProducerDashboardPage() {
   // arrival does not push it down in view.
   if (!data || !(firstPaintReady || paintedOnce)) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 min-h-screen text-center text-fg-muted">
+      // MEH-4112: data-route-loader hides the «התנתקות» row and the footer while
+      // this shows: min-h-screen kept them out of view at scroll 0 only, and a
+      // reload restores the scroll before the overview arrives.
+      <div className="max-w-5xl mx-auto px-4 py-16 min-h-screen text-center text-fg-muted" data-route-loader="">
         {t("loading_data")}
       </div>
     );
@@ -548,15 +552,15 @@ export default function ProducerDashboardPage() {
         // Hebrew-text locator is the anti-pattern docs/E2E-LOCATORS.md names.
         // Opportunistic conversion, per that file's migration policy.
         <div
-          className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6 text-sm"
+          className="bg-warning-50 border border-warning-200 rounded-lg p-4 mb-6 text-sm"
           role="status"
           data-testid="status-pending-banner"
         >
-          <p className="font-semibold text-yellow-800 mb-1">{t("status.pending.title")}</p>
+          <p className="font-semibold text-warning-800 mb-1">{t("status.pending.title")}</p>
           {/* MEH-1347: informational only — the completeness card below owns
               the single "להשלמת העמוד" CTA (audit found two clashing CTAs
               with opposite arrows on one screen). */}
-          <p className="text-yellow-700">
+          <p className="text-warning-700">
             {t("status.pending.body")}
           </p>
           {/* MEH-3073: where she stands, not only that she waits. An ordered
@@ -878,6 +882,8 @@ export default function ProducerDashboardPage() {
           business that got stuck had no way in (Shopify «Help», Wolt support
           chat, Google «Support» are always one tap away). Last on the page, so
           on a phone it sits right above the layout's «יציאה מהחשבון». */}
+      {/* Sapir 27/11 (placement א׳): the business community invite, above «מה חדש». */}
+      {!isOrganizer && (profile || profileError) && <CommunityRow inviteUrl={data?.community_invite_url} />}
       {!isOrganizer && (profile || profileError) && <WhatsNewRow />}
       {/* MEH-3767: one quiet line, not a card — it is a way out, not a task. */}
       <div

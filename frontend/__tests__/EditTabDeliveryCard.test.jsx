@@ -50,7 +50,29 @@ beforeEach(() => {
 });
 
 describe("Edit-tab DeliveryCard (isolation)", () => {
-  it("enabling delivery requires cities-or-nationwide, then saves the location mode", async () => {
+  it("MEH-3972: delivery with no cities saves (the page reads «בתיאום מראש»)", async () => {
+    renderCard(DeliveryCard, {
+      profile: {
+        has_physical_location: true,
+        offers_delivery: false,
+        delivery_nationwide: false,
+        delivery_areas: [],
+      },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: D.offers_delivery }));
+    expect(screen.getByText(D.delivery_cities_optional_hint)).toBeInTheDocument();
+    const saveBtn = screen.getByRole("button", { name: D.save_cta });
+    expect(saveBtn).not.toBeDisabled();
+    fireEvent.click(saveBtn);
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith(
+        "/producers/me",
+        expect.objectContaining({ offers_delivery: true, delivery_nationwide: false, delivery_areas: [] }),
+      ),
+    );
+  });
+
+  it("enabling delivery then nationwide saves the location mode", async () => {
     const { onSave } = renderCard(DeliveryCard, {
       profile: {
         has_physical_location: true,
@@ -62,10 +84,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     // Seeded, not dirty → save disabled.
     expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
 
-    // Enable delivery → dirty, but no cities yet → blocked + hint.
     fireEvent.click(screen.getByRole("checkbox", { name: D.offers_delivery }));
-    expect(screen.getByText(D.delivery_cities_required)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
 
     // Mark nationwide → cities cleared, unblocked.
     fireEvent.click(screen.getByRole("checkbox", { name: D.delivery_nationwide }));
@@ -77,10 +96,12 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
       // MEH-1644: the card saves structured delivery_areas rows now.
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         has_physical_location: true,
+        by_arrangement: false,
         offers_delivery: true,
         delivery_nationwide: true,
         delivery_areas: [],
         delivery_excluded_cities: [],
+        partner_stores: [], // MEH-3977
         // MEH-1577: the card always sends both cost fields; null = not stated.
         delivery_fee: null,
         free_delivery_above: null,
@@ -112,7 +133,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     // Seeded + not dirty → save disabled. Make a real change (add a physical
     // location) so the seeded exclusion list round-trips through the payload.
     expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox", { name: D.has_physical_location }));
+    fireEvent.click(screen.getByRole("checkbox", { name: D.place_onsite }));
     const saveBtn = screen.getByRole("button", { name: D.save_cta });
     expect(saveBtn).not.toBeDisabled();
 
@@ -121,10 +142,12 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
       // MEH-1644: the card saves structured delivery_areas rows now.
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         has_physical_location: true,
+        by_arrangement: false,
         offers_delivery: true,
         delivery_nationwide: true,
         delivery_areas: [],
         delivery_excluded_cities: ["אילת"],
+        partner_stores: [], // MEH-3977
         delivery_fee: null,
         free_delivery_above: null,
         delivery_min_order: null,
@@ -211,6 +234,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         has_physical_location: true,
+        by_arrangement: false,
         offers_delivery: true,
         delivery_nationwide: false,
         delivery_areas: [
@@ -223,6 +247,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
           { city: "עכו", delivery_day: "שלישי", delivery_days: ["שלישי"], min_order: null, delivery_fee: null },
         ],
         delivery_excluded_cities: [],
+        partner_stores: [], // MEH-3977
         // MEH-1577: every save now carries the cost pair; null = not stated.
         delivery_fee: null,
         free_delivery_above: null,
@@ -302,11 +327,49 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
   });
 
+  it("MEH-4006: «מתי» opens under the place box; «בתיאום מראש» saves by_arrangement", async () => {
+    renderCard(DeliveryCard, {
+      profile: { has_physical_location: true, offers_delivery: false, delivery_areas: [] },
+    });
+    const place = screen.getByRole("checkbox", { name: D.place_onsite });
+    expect(place).toBeChecked();
+    expect(screen.getByRole("radio", { name: D.when_onsite })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: D.day_arranged }));
+    expect(screen.getByRole("radio", { name: D.day_arranged })).toHaveAttribute("aria-checked", "true");
+    expect(place).toBeChecked();
+    // Her own answer — the "how to earn a green tag" hint is not for her.
+    expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith(
+        "/producers/me",
+        expect.objectContaining({ has_physical_location: true, by_arrangement: true }),
+      ),
+    );
+  });
+
+  it("MEH-4006: a saved «by arrangement» loads picked; unticking the place closes «מתי»", () => {
+    renderCard(DeliveryCard, {
+      profile: { has_physical_location: true, by_arrangement: true, offers_delivery: true, delivery_nationwide: true, delivery_areas: [] },
+    });
+    expect(screen.getByRole("radio", { name: D.day_arranged })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("checkbox", { name: D.place_onsite }));
+    expect(screen.queryByRole("radiogroup", { name: D.place_when })).toBeNull();
+  });
+
+  it("MEH-4006: no place → no «מתי»", () => {
+    renderCard(DeliveryCard, {
+      profile: { has_physical_location: false, offers_delivery: true, delivery_nationwide: true, delivery_areas: [] },
+    });
+    expect(screen.getByRole("checkbox", { name: D.place_onsite })).not.toBeChecked();
+    expect(screen.queryByRole("radiogroup", { name: D.place_when })).toBeNull();
+  });
+
   it("clearing both physical + delivery blocks save with the type-validation hint", () => {
     renderCard(DeliveryCard, {
       profile: { has_physical_location: true, offers_delivery: false },
     });
-    fireEvent.click(screen.getByRole("checkbox", { name: D.has_physical_location }));
+    fireEvent.click(screen.getByRole("checkbox", { name: D.place_onsite }));
     expect(screen.getByText(D.type_validation)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
   });
@@ -405,6 +468,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         has_physical_location: true,
+        by_arrangement: false,
         offers_delivery: true,
         delivery_nationwide: false,
         // min_order rides every row (cards.jsx:1745) — registration captures it
@@ -416,6 +480,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
           { city: "נהריה", delivery_day: null, delivery_days: [], min_order: null, delivery_fee: 20 },
         ],
         delivery_excluded_cities: [],
+        partner_stores: [], // MEH-3977
         delivery_fee: 40,
         free_delivery_above: 250,
         delivery_min_order: null,

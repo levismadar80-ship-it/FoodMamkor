@@ -27,6 +27,7 @@ from app.limits import (
     cap_list,
 )
 from app.schemas.password import PasswordField
+from app.services.share_links import looks_like_share_code  # MEH-3975
 from app.services.sanitization import sanitize_text
 from app.schemas.catalog import DeliveryAreaCreate
 from app.schemas.schemas import (
@@ -71,11 +72,27 @@ class UserRegister(BaseModel):
     # mandatory and folded the 18+ self-declaration into the same checkbox
     # (RegisterClient.jsx:76, `required`). See _terms_must_be_accepted above.
     terms_accepted: bool
+    # MEH-3975: the short owner-claim code (/c/<code>) when she signs up from
+    # the claim page. It rides on the verification link only, so the link
+    # brings her back to the claim from any browser; it is never stored and
+    # grants nothing by itself (the claim still checks it server-side).
+    claim_code: str | None = Field(default=None, max_length=12)
 
     @field_validator("terms_accepted")
     @classmethod
     def _terms_accepted_required(cls, v: bool) -> bool:
         return _terms_must_be_accepted(v)
+
+    @field_validator("claim_code")
+    @classmethod
+    def _claim_code_shape(cls, v: str | None) -> str | None:
+        # services/share_links.py owns the shape; checked here so nothing
+        # else can be spliced into the emailed URL.
+        if v is None or v == "":
+            return None
+        if not looks_like_share_code(v):
+            raise ValueError("claim_code must be a 12-character share code")
+        return v
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -240,6 +257,8 @@ class ProducerRegister(BaseModel):
     # omits these fields is unaffected.
     has_physical_location: bool = True
     offers_delivery: bool = False
+    # MEH-2447: the third answer to «איך הלקוחות מקבלים את ההזמנה?».
+    by_arrangement: bool = False
     delivery_nationwide: bool = False
     delivery_cities: list[str] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
@@ -287,7 +306,7 @@ class ProducerRegister(BaseModel):
     # strip above. Stacked AFTER the sanitize validators (bleach first, then the
     # floor), mirroring HomeProductCreate's _sanitize_title → _validate_title_letters.
     # Two different floors, by field semantics:
-    #   short_description → ≥3 letters (same as ProducerCreate.name / titles).
+    #   short_description → ≥3 letters (same as ProducerAdminCreate.name / titles).
     #   address           → ≥1 letter-or-digit only. The ≥3-letter floor
     #     over-rejects valid Israeli addresses ("123", P.O. box "ת.ד. 123" → "תד",
     #     2 letters); an address need only not be punctuation-only.
@@ -424,6 +443,7 @@ class ProducerRegister(BaseModel):
         if self.kind == "organizer":
             self.has_physical_location = True
             self.offers_delivery = False
+            self.by_arrangement = False
             self.delivery_nationwide = False
             self.delivery_cities = []
             self.delivery_areas = []
@@ -437,7 +457,9 @@ class ProducerRegister(BaseModel):
             self.lng = None
             return self
         if not self.has_physical_location and not self.offers_delivery:
-            raise ValueError("חייב לפחות אחד: חנות פיזית או משלוחים")
+            raise ValueError("חייב לפחות אחד: מקום שהלקוחות מגיעים אליו, או משלוחים")
+        if self.by_arrangement and not self.has_physical_location:
+            raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
         if self.delivery_nationwide and len(self.delivery_cities) > 0:
             raise ValueError("לא ניתן לבחור גם משלוחים לכל הארץ וגם ערים ספציפיות")
         if self.delivery_nationwide and not self.offers_delivery:

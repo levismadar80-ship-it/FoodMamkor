@@ -22,7 +22,7 @@ the badge / favorites attachment all preserved.
 from typing import Any
 
 import structlog
-from sqlalchemy import and_, case, cast, ColumnElement, func, or_
+from sqlalchemy import and_, case, cast, ColumnElement, false, func, or_, select
 from sqlalchemy import String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONPATH
 from sqlalchemy.orm import joinedload, Query, selectinload, Session
@@ -36,7 +36,9 @@ from app.models import (
     Product,
     SearchQuery,
 )
+from app.config import settings
 from app.data.cities import canonical_city, city_variants
+from app.models.product_orders import ProducerOrderSettings
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import ON_VACATION
 from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
@@ -50,7 +52,7 @@ from app.services.producer_queries import (
 )
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
-from app.utils.hebrew_search import layout_alternative, token_patterns, tokenize
+from app.utils.hebrew_search import layout_alternative, token_patterns
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = structlog.get_logger(__name__)
@@ -605,6 +607,53 @@ def _pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
     return Producer.locations.any(and_(*conds))
 
 
+def site_orders_condition() -> ColumnElement[bool]:
+    """MEH-4000 — the business takes orders on the site («הזמנה במהמקור»).
+
+    SQL twin of product_order_menu.takes_orders, the answer the business page
+    uses to offer «הוספה»: a live business (is_business: approved, kind
+    'producer', not a test row) whose order settings are switched on and carry
+    a business number, and with at least one product the order menu lists
+    (follow-up 29/11). With the site flag off (PRODUCT_ORDERS_ENABLED, its
+    default) no business takes orders, so the filter matches none.
+
+    Python twin: product_order_menu.attach_takes_site_orders_list, held
+    together by tests/test_meh4000_site_orders_filter.py.
+    """
+    if not getattr(settings, "product_orders_enabled", False):
+        return false()
+    # Imported here: product_order_menu → indexnow → this module at import time.
+    from app.services.product_order_menu import menu_product_clause  # noqa: PLC0415
+
+    takes = (
+        select(ProducerOrderSettings.producer_id)
+        .where(
+            ProducerOrderSettings.producer_id == Producer.id,
+            ProducerOrderSettings.enabled.is_(True),
+            ProducerOrderSettings.business_id_number.isnot(None),
+            ProducerOrderSettings.business_id_number != "",
+            # Follow-up 29/11: and one product the order menu lists, with the
+            # licence of this same settings row (menu_product_clause).
+            select(Product.id)
+            .where(
+                Product.producer_id == ProducerOrderSettings.producer_id,
+                menu_product_clause(ProducerOrderSettings.alcohol_licensed),
+            )
+            .exists(),
+        )
+        .exists()
+    )
+    return and_(is_business(), takes)
+
+
+def order_date_condition(db: Session, filters: dict[str, Any]) -> ColumnElement[bool]:
+    """MEH-4074 «למתי?» — imported here: order_date_filter reads this module."""
+    from app.services.order_date_filter import order_date_ids  # noqa: PLC0415
+
+    ids = order_date_ids(db, filters)
+    return Producer.id.in_(ids) if ids else false()
+
+
 def _on_site_condition() -> ColumnElement[bool]:
     """MEH-2598 — "buy on site": a physical store with opening hours stated.
 
@@ -626,6 +675,8 @@ def _on_site_condition() -> ColumnElement[bool]:
 
     return and_(
         Producer.has_physical_location.is_(True),
+        # MEH-2447: the owner said «בתיאום מראש» — no walk-in, even with hours.
+        Producer.by_arrangement.is_(False),
         or_(
             Producer.locations.any(
                 and_(
@@ -1230,8 +1281,12 @@ def _apply_search_filter(
 
     clean = search_q.strip()
 
-    for token in tokenize(clean):
-        token_filter = _token_search_filter(db, token)
+    # MEH-4095: city / delivery / filler words are read as what they mean
+    # (services/natural_search.py); plain words keep the per-token match.
+    from app.services.natural_search import search_condition
+
+    token_filter = search_condition(db, clean)
+    if token_filter is not None:
         # Both queries, always — a filter on q that misses count_q reopens the
         # Postgres 500 / count-mismatch trap in _build_base_queries' docstring.
         q = q.filter(token_filter)
@@ -1305,6 +1360,7 @@ def _finalize_results(
         attach_rescue_saving(results, db)
         attach_rescue_today(results, db)  # MEH-3824
         attach_offer_flags(results, db)  # MEH-3824 map switches
+        _attach_site_orders(results, db)  # MEH-4000
         return results
 
     rows = q.offset(offset).limit(limit).all()
@@ -1314,7 +1370,16 @@ def _finalize_results(
     attach_rescue_saving(rows, db)
     attach_rescue_today(rows, db)  # MEH-3824
     attach_offer_flags(rows, db)  # MEH-3824 map switches
+    _attach_site_orders(rows, db)  # MEH-4000
     return rows
+
+
+def _attach_site_orders(producers: list[Any], db: Session) -> None:
+    """MEH-4000: `takes_site_orders` on each card of the page. Imported here,
+    not at the top: product_order_menu -> indexnow -> this module."""
+    from app.services.product_order_menu import attach_takes_site_orders_list
+
+    attach_takes_site_orders_list(producers, db)
 
 
 def _distance_sort_origin(
@@ -1381,6 +1446,16 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             near_city=(filters.get("near_city") or "").strip() or None,
         )
         q, count_q = _apply_scalar_filters(q, count_q, **filters)
+        # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.
+        if filters.get("site_orders"):
+            site_cond = site_orders_condition()
+            q = q.filter(site_cond)
+            count_q = count_q.filter(site_cond)
+        # MEH-4074: «למתי?» — an open order slot that date, for the fulfilment
+        # the rest of the request asked for (services/order_date_filter.py).
+        if filters.get("order_date"):
+            date_cond = order_date_condition(db, filters)
+            q, count_q = q.filter(date_cond), count_q.filter(date_cond)
         # MEH-3824: the map's offer switches — a business with ANY asked kind
         # (OR within the group, AND with every other filter).
         offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])
@@ -1402,6 +1477,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     # MEH-3415 — nothing for the query as typed: re-read it on the other
     # keyboard layout ("sca" -> "דבש") and try once, with every other filter
     # unchanged. Only on a miss, so a real word with results is never rewritten.
+    # MEH-4095: dropping words is NOT done here — this list has no place to
+    # say «showing results for …», and a silent swap would misreport the page.
+    # Only the hero dropdown relaxes (routers/search.py), with its note.
     if total_count == 0 and search_q:
         alternative = layout_alternative(search_q.strip())
         if alternative:

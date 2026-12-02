@@ -11,7 +11,7 @@
  *           phone is in the CSV. Does NOT render while the read fails: a
  *           missing list is not shown as «no customers».
  * Related:  backend/app/services/product_order_customers.py (who counts)
- * History:  MEH-3561 (creation)
+ * History:  MEH-3561 (creation); MEH-4038 (a private note per customer)
  */
 
 import { useEffect, useState } from "react";
@@ -23,6 +23,9 @@ import ShowMore from "@/components/ui/ShowMore";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { REPEAT_FROM, customersCsv, downloadCsv, loadCustomers } from "@/lib/order-customers";
+import { isolate } from "@/lib/bidi";  // MEH-3978
+import { saveCustomerNote } from "@/lib/owner-notes";  // MEH-4038
+import OwnerNoteField from "./OwnerNoteField";
 
 export const FIRST_ROWS = 10;
 
@@ -43,6 +46,12 @@ export default function OrderCustomersCard() {
   }, []);
 
   if (customers === null) return null;
+  /** MEH-4038: save one customer's note and keep the list in step. */
+  const saveNote = async (/** @type {string} */ phone, /** @type {string} */ text) => {
+    const saved = await saveCustomerNote(phone, text);
+    setCustomers((rows) => (rows ?? []).map((c) => (c.phone === phone ? { ...c, note: saved.note } : c)));
+    return saved.note;
+  };
   const date = (/** @type {string} */ iso) => formatDate(iso, locale);
   const shown = all ? customers : customers.slice(0, FIRST_ROWS);
   const download = () =>
@@ -78,13 +87,16 @@ export default function OrderCustomersCard() {
         <>
           <ul id="orders-customers-list" className="divide-y divide-border">
             {shown.map((c) => (
-              <li key={c.phone} className="py-2 text-sm text-text flex flex-wrap items-center gap-2" data-testid="orders-customers-row">
-                <span>{t("row", { name: c.name, count: c.order_count, date: date(c.last_order_at) })}</span>
-                {c.order_count >= REPEAT_FROM && (
-                  <span className="rounded-full bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
-                    {t("repeat")}
-                  </span>
-                )}
+              <li key={c.phone} className="py-2 text-sm text-text space-y-1" data-testid="orders-customers-row">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>{t("row", { name: isolate(c.name), count: c.order_count, date: date(c.last_order_at) })}</span>
+                  {c.order_count >= REPEAT_FROM && (
+                    <span className="rounded-full bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
+                      {t("repeat")}
+                    </span>
+                  )}
+                </div>
+                <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text) => saveNote(c.phone, text)} />
               </li>
             ))}
           </ul>

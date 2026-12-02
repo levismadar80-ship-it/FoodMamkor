@@ -93,7 +93,10 @@ export const ProducerListSchema = z.object({
   categories: z.array(z.object({
     id: z.union([z.string(), z.number()]).optional(),
     name: z.string().nullable().optional(),
-    emoji: z.string().optional(),
+    // MEH-3198 hotfix (27/11): nullable like the backend's CategoryOut
+    // (`emoji: str | None`). An admin-created category with no emoji
+    // («עוגות וקינוחים», id 1523) failed the whole /map list in production.
+    emoji: z.string().nullish(),
     // MEH-1456 chunk A: seeded-row ownership flag, read-only on every
     // surface. Declared so the nested-parity guard does not strip it;
     // chunk 2b's admin UI gates rename/delete on it.
@@ -298,10 +301,15 @@ export const ProducerListSchema = z.object({
   delivers: z.boolean().nullable().optional(),               // → delivery badge + card fulfillment tag
   offers_pickup: z.boolean().nullable().optional(),          // → card fulfillment tag (PR-3)
   sells_on_site: z.boolean().nullable().optional(),          // → card «קנייה במקום» tag (MEH-2598)
+  by_arrangement: z.boolean().nullable().optional(),         // → card «בתיאום מראש» tag (MEH-2447)
   // MEH-3824: gate the map's offer switches (one business with one ⇒ the switch shows).
   has_open_group_buy: z.boolean().nullable().optional(),
   has_upcoming_event: z.boolean().nullable().optional(),
   has_listed_experience: z.boolean().nullable().optional(),
+  // MEH-3216 stage 5b: whether the page offers «הוספה» (the route folds in
+  // the site flag and the business's switch). MEH-4000: the list carries it
+  // too, to gate the «הזמנה במהמקור» chip. Optional: older payloads lack it.
+  takes_site_orders: z.boolean().optional(),
   products_count: z.number().nullable().optional(),          // → products
   // MEH-1719: the SEVENTH recurrence, and the first one that is not about
   // badges at all. MEH-1704 declared what `badges.js::earnsBadge` reads and
@@ -342,7 +350,12 @@ export const ProducerListSchema = z.object({
   // «אושר ע״י בית העסק» tag that reads it ships.
   availability_confirmed_at: z.string().nullable().optional(),
   has_physical_location: z.boolean().nullable().optional(),  // → "משלוחים בלבד" pill, ProducerCard.jsx:356
+  // MEH-3968: the card reads it to leave a nationwide business's zones out of
+  // its fee, as DeliveryBlock's top line does (MEH-3511). Undeclared, it was
+  // stripped and a free zone read as «משלוח חינם» for the whole country.
+  delivery_nationwide: z.boolean().nullable().optional(),
   offers_delivery: z.boolean().nullable().optional(),        // → "משלוחים בלבד" pill, ProducerCard.jsx:356
+  partner_stores: z.array(z.string()).nullable().optional(), // → MEH-3977 «נמכר בחנויות» tag, MapProducerCard.jsx
   // NOT read by ProducerCard today, so the card-derived guard below cannot
   // reach it — declared on the backend contract instead (ProducerListOut,
   // schemas.py:1725). MEH-1711's card kashrut label resolves from this array
@@ -449,9 +462,6 @@ export const ProducerListSchema = z.object({
 // change what the parse sites receive, which this structural PR deliberately
 // does not do.
 export const ProducerDetailSchema = ProducerListSchema.extend({
-  // MEH-3216 stage 5b: whether the page offers «הוספה» (the route folds in
-  // the site flag and the business's switch). Optional: older payloads lack it.
-  takes_site_orders: z.boolean().optional(),
   // MEH-2952 chunk 3: true only for a seeded test business — the page then
   // carries robots noindex and no JSON-LD. Declared because z.object strips.
   noindex: z.boolean().optional(),
@@ -519,6 +529,41 @@ export const ProducerSchema = ProducerDetailSchema;
 // the parse. On failure the feed falls back to its existing error state
 // (empty list + toast) rather than crashing the map — see useProducersFeed.
 export const ProducersResponseSchema = z.array(ProducerSchema);
+
+// MEH-3198 (27/11 prod incident): the RUNTIME feed schema. One business whose
+// row fails ProducerSchema (a category with emoji null emptied /map and the
+// home grid in production) is dropped and reported; the rest still render.
+// /favorites already parses per row (FavoritesClient.jsx). Still a failure:
+// a payload that is not an array, or a non-empty array where NO row parses
+// (that is a contract break, not one bad record, and must show the error
+// state rather than "no businesses"). ProducersResponseSchema above stays
+// strict: e2e fixtures and tests validate against it, and a tolerant schema
+// there would silently drop a broken fixture row.
+export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) => {
+  /** @type {z.infer<typeof ProducerSchema>[]} */
+  const kept = [];
+  /** @type {{ id: unknown, issues: unknown }[]} */
+  const dropped = [];
+  for (const row of rows) {
+    const parsed = ProducerSchema.safeParse(row);
+    if (parsed.success) {
+      kept.push(parsed.data);
+    } else {
+      const id = row && typeof row === "object" ? /** @type {any} */ (row).id : undefined;
+      dropped.push({ id, issues: parsed.error.issues });
+    }
+  }
+  // One line per payload, not per row, so a persistent bad record does not
+  // flood the console on every filter change.
+  if (dropped.length > 0) {
+    console.error(`[producers feed] dropped ${dropped.length} of ${rows.length} businesses that failed the schema:`, dropped);
+  }
+  if (rows.length > 0 && kept.length === 0) {
+    ctx.addIssue({ code: "custom", message: "no row of the producers payload matches ProducerSchema" });
+    return z.NEVER;
+  }
+  return kept;
+});
 
 // MEH-1885: minimal SSR-metadata schemas for the three non-producer detail
 // routes. These exist ONLY so the four server-side `getX()` helpers can tell

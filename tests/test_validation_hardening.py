@@ -51,7 +51,7 @@ def test_register_producer_rejects_short_password(client):
 # ---------- MEH-870: punctuation-only floor on register/producer tagline + address ----------
 # The PUBLIC registration path now rejects punctuation-only short_description
 # (tagline) and address. Two floors by field semantics: short_description needs
-# ≥3 letters (like ProducerCreate.name); address needs only ≥1 letter-or-digit
+# ≥3 letters (like ProducerAdminCreate.name); address needs only ≥1 letter-or-digit
 # so valid Israeli forms ("ת.ד. 123", "רח' הרצל 5") aren't over-rejected.
 # Optional fields: a punctuation-only value is 422; absent stays valid.
 
@@ -116,7 +116,7 @@ def test_register_producer_accepts_po_box_address(client):
 
 # ---------- MEH-1623: producer_name floor + sanitize on the PUBLIC path ----------
 # ProducerRegister.producer_name carried NO validator at all while its
-# admin-side twin (ProducerCreate.name) has had _min_letters_validator since
+# admin-side twin (ProducerAdminCreate.name) has had _min_letters_validator since
 # MEH-555 — so the public registration path accepted "???", whitespace, and raw
 # HTML as a business name. Stacked bleach→floor, mirroring short_description.
 

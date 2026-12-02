@@ -7,7 +7,7 @@ dependencies = [
     "uvicorn[standard]==0.54.0",
     # Held at 2.0: SQLAlchemy 2.1 resolves postgresql:// to psycopg v3, and this
     # backend ships psycopg2 only (Dependabot #3956 broke conftest import).
-    "sqlalchemy==2.0.55",
+    "sqlalchemy==2.0.58",
     "psycopg2-binary==2.9.13",
     "alembic==1.20.1",
     "joserfc==1.8.0",
@@ -17,17 +17,17 @@ dependencies = [
     "pydantic[email]==2.14.4",
     "pydantic-settings==2.16.3",
     "cloudinary==1.47.0",
-    "google-auth==2.62.2",
+    "google-auth==2.63.1",
     "PyJWT[crypto]==2.15.1",
     "requests==2.34.2",
-    "httpx==0.28.1",
-    "anthropic==2.11.0",
+    "httpx==0.29.0",
+    "anthropic==2.14.0",
     "slowapi==0.1.10",
     "pywebpush==2.5.0",
-    "resend==2.55.0",
+    "resend==2.56.2",
     "structlog==26.1.0",
     "asgi-correlation-id==5.0.1",
-    "sentry-sdk[fastapi]==2.75.0",
+    "sentry-sdk[fastapi]==2.76.0",
     "apscheduler~=3.11",
     "webauthn==3.0.1",
 ]
@@ -43,7 +43,7 @@ dev = [
     "pytest-rerunfailures>=16.7",
     "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
-    "ruff>=0.15.20",
+    "ruff>=0.15.20,<0.16",  # held: 0.17 enables new default rules (1,601 findings); upgrade is its own card
     "schemathesis>=4.33.4",
 ]
 
@@ -168,9 +168,23 @@ plugins = ["pydantic.mypy"]
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
     "app/api_errors.py",  # MEH-1943
+    "app/services/credential_probes.py",  # MEH-4132
+    "app/services/product_order_buyer_scope.py",  # MEH-4070
+    "app/services/natural_search.py",  # MEH-4095
+    "app/data/regions.py",  # MEH-4095
+    "app/models/product_restock.py",  # MEH-4000 follow-up
+    "app/services/product_restock.py",
+    "app/services/order_date_filter.py",  # MEH-4074
+    "app/routers/product_restock.py",
+    "app/schemas/product_restock.py",
+    "app/services/own_page_link.py",  # MEH-3999
+    "app/schemas/partner_stores.py",
+    "app/services/dietary_scope_conflict.py",  # MEH-3982
     "app/schemas/payment_link.py",
     "app/services/rescue_payment.py",
+    "app/services/address_line.py",  # MEH-3959
     "app/services/producer_images.py",  # MEH-3894
+    "app/services/kashrut_grant.py",  # MEH-3081
     "app/utils/money.py",
     "app/services/email_layout.py",
     "app/site_pages.py",
@@ -215,6 +229,7 @@ files = [
     "app/routers/admin_kashrut.py",
     "app/routers/admin_outreach.py",
     "app/routers/admin_recipes.py",
+    "app/routers/admin_review_link.py",
     "app/routers/admin_test_business.py",
     "app/routers/admin_whatsapp.py",
     "app/routers/alerts.py",
@@ -259,6 +274,7 @@ files = [
     "app/models/producer_staff.py",
     "app/schemas/producer_staff.py",
     "app/services/order_access.py",
+    "app/services/signup_race.py",
     "app/services/staff_membership.py",
     "app/services/staff_emails.py",
     "app/routers/producer_recipes.py",
@@ -349,6 +365,7 @@ files = [
     "app/services/experience_moderation.py",
     "app/services/course_meetings.py",
     "app/services/experience_sessions.py",
+    "app/services/experience_interest.py",  # MEH-4019
     "app/services/experience_notifications.py",
     "app/services/farmer_declaration.py",
     "app/services/gallery_cap.py",
@@ -385,6 +402,7 @@ files = [
     "app/routers/auth_google_code.py",  # MEH-3690
     "app/services/owner_invite_google.py",
     "app/services/onboarding_followup.py",
+    "app/services/onboarding_day30_numbers.py",
     "app/services/ops_alert.py",
     "app/services/owner_attention.py",
     "app/services/owner_detach.py",
@@ -400,6 +418,9 @@ files = [
     "app/services/business_name_key.py",  # MEH-3865
     "app/services/draft_twins.py",  # MEH-3865
     "app/services/business_identity.py",  # MEH-3884
+    "app/services/identity_nightly_scan.py",  # MEH-4089
+    "app/services/access_request.py",  # MEH-4096
+    "app/routers/producer_access_request.py",  # MEH-4096
     "app/services/draft_merge_emails.py",  # MEH-3865
     "app/routers/admin_draft_merge.py",  # MEH-3865
     "app/services/draft_merge_policy.py",  # MEH-3865
@@ -426,10 +447,22 @@ files = [
     "app/services/product_order_state.py",
     "app/services/product_order_sweeper.py",
     "app/services/product_order_views.py",
+    "app/services/product_order_month.py",
     "app/services/review_invite.py",
     "app/services/product_order_customers.py",
+    "app/services/product_order_history.py",
+    "app/services/product_order_customer_messages.py",  # MEH-4034
     "app/services/product_variants.py",
     "app/services/product_weekdays.py",
+    "app/services/product_daily_stock.py",
+    "app/services/product_lead_days.py",
+    "app/models/product_order_repeats.py",
+    "app/services/product_order_repeat.py",
+    "app/services/product_order_repeat_job.py",
+    "app/models/product_order_notes.py",
+    "app/routers/product_order_notes.py",
+    "app/schemas/product_order_notes.py",
+    "app/services/product_order_paid.py",  # MEH-3962
     "app/services/push.py",
     "app/services/registration_emails.py",
     "app/services/registration_waitlist.py",
@@ -437,6 +470,8 @@ files = [
     "app/services/report_notifications.py",
     "app/services/rescue_digest.py",
     "app/services/registration_reminders.py",
+    "app/services/prepay_copy.py",
+    "app/services/prepay_refunds.py",
     "app/services/rescue_business_emails.py",
     "app/services/rescue_emails.py",
     "app/services/rescue_reminders.py",
@@ -483,11 +518,14 @@ files = [
     "app/schemas/form_fill.py",
     "app/services/producer_owner_update.py",  # MEH-3841
     "app/services/admin_producer_writes.py",  # MEH-3843
+    "app/services/admin_create_duplicates.py",  # MEH-3883
     "app/services/admin_user_writes.py",  # MEH-3537
     "app/services/admin_category_writes.py",  # MEH-3537
     "app/services/rescue_notify.py",  # MEH-3537
     "app/services/rescue_routine_writes.py",  # MEH-3537
     "app/services/delivery_waitlist_requests.py",  # MEH-3537
+    "app/routers/admin_order_on_behalf.py",  # MEH-4022
+    "app/schemas/admin_on_behalf.py",  # MEH-4022
 ]
 explicit_package_bases = true
 # Stubs not yet available for these FastAPI-stack libs:

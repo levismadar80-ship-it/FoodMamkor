@@ -13,6 +13,7 @@ from app.config import settings
 from app.sentry import capture_background_exception
 from app.services.job_heartbeat import (
     ADMIN_PENDING_REMINDER_CRON,
+    IDENTITY_SCAN_CRON,
     ANALYTICS_ROLLUP_CRON,
     BILLING_START_SIGNAL_CRON,
     FOLLOWUP_CRON,
@@ -371,6 +372,26 @@ def _run_followup_job() -> None:
             db.rollback()
             capture_background_exception(exc, task="signup_fill_digest")
             log.error("[SIGNUP-FILL] digest crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+@heartbeat("identity-scan-nightly", cron_monitor_config(IDENTITY_SCAN_CRON))
+def _run_identity_scan_job() -> None:
+    """MEH-4089: compare every business with every other one and email the
+    admin the pairs not reported before. Fresh session per run; any exception
+    is swallowed so the scheduler thread never dies."""
+    from app.database import SessionLocal
+    from app.services.identity_nightly_scan import run_nightly_scan
+
+    db = SessionLocal()
+    try:
+        emailed = run_nightly_scan(db)
+        log.info("[IDENTITY-SCAN] nightly run complete new_pairs=%s", emailed)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="identity_scan")
+        log.error("[IDENTITY-SCAN] nightly run crashed", exc_info=True)
     finally:
         db.close()
 
@@ -925,6 +946,17 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=3 * 3600,
     )
+    # MEH-4089: the nightly duplicate-business scan. Same grace as above: a
+    # deploy over the fire time runs it late rather than skipping the night.
+    followup_scheduler.add_job(
+        _run_identity_scan_job,
+        CronTrigger.from_crontab(IDENTITY_SCAN_CRON, timezone="UTC"),
+        id="meh_4089_identity_scan_nightly",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3 * 3600,
+    )
     # MEH-3312: evening-before reminder, 17:00 Israel (the zone travels with
     # the schedule, so DST moves the UTC fire time). coalesce + a 3h grace: a
     # deploy over 17:00 sends it a little late rather than skipping the day.
@@ -1104,6 +1136,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import staging_reset_job
 
     staging_reset_job.register(followup_scheduler)
+    # MEH-3933: weekly-repeat orders, behind the same ordering flag.
+    from app.services import product_order_repeat_job
+
+    product_order_repeat_job.register_order_repeats(followup_scheduler)
     # MEH-3296: on-site orders, flag-gated (PRODUCT_ORDERS_ENABLED), and
     # MEH-3535: the email queue — both here unless the worker service owns them.
     _register_outbox_jobs(followup_scheduler)

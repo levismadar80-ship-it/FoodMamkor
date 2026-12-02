@@ -27,6 +27,7 @@ from app.routers import product_orders as product_orders_module
 from app.routers import rescue as rescue_module
 from app.routers.group_buys import _public_group_buys
 from app.schemas.my_orders_any import MyOrdersAnyOut
+from app.services.product_order_buyer_scope import listed_clause
 from app.services.product_order_views import BUYER_VIEW_AFTER_CLOSE
 from app.utils.clock import utc_now
 
@@ -37,12 +38,11 @@ def _has_product_order(db: Session, user: User) -> bool:
     # Read through the module so a test's patch of the flag applies here too.
     if not product_orders_module.product_orders_enabled():
         return False
-    # Same window as list_own_orders: an order closed longer ago is not listed.
+    # The same set list_own_orders shows (listed_clause).
     shown_since = utc_now() - BUYER_VIEW_AFTER_CLOSE
-    query = db.query(ProductOrder.id).filter(
-        ProductOrder.user_id == user.id,
-        ProductOrder.closed_at.is_(None) | (ProductOrder.closed_at >= shown_since),
-    )
+    # MEH-4070: + guest orders on her verified phone; MEH-4122: her own
+    # account's orders without the window.
+    query = db.query(ProductOrder.id).filter(listed_clause(user, shown_since))
     return bool(db.query(query.exists()).scalar())
 
 
