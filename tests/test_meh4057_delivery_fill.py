@@ -140,9 +140,15 @@ def test_a_city_the_text_does_not_write_is_dropped_from_a_zone():
 
 
 def test_a_city_only_in_the_cities_table_is_kept_when_the_route_passes_it():
-    # The static list has no «פרדס חנה-כרכור»; without the table it is lost.
-    assert _draft(_answer(), choices={})["zones"][0]["cities"] == ["זכרון יעקב"]
-    assert _draft(_answer())["zones"][0]["cities"] == ["פרדס חנה-כרכור", "זכרון יעקב"]
+    # The static list has no «עין שמר»; without the table it is lost.
+    # MEH-4158: «פרדס חנה-כרכור» joined the static list, so it no longer
+    # tells the two paths apart.
+    zone = {**ZONE, "cities": ["עין שמר", "זכרון יעקב"]}
+    text = "מעין שמר עד זכרון יעקב משלוח חינם מעל 250."
+    table = {form_filler.KNOWN_CITIES: [(city_key("עין שמר"), "עין שמר")]}
+    data = _answer(zones=[zone])
+    assert _draft(data, text, {})["zones"][0]["cities"] == ["זכרון יעקב"]
+    assert _draft(data, text, table)["zones"][0]["cities"] == ["עין שמר", "זכרון יעקב"]
 
 
 def test_the_cities_table_never_reaches_the_prompt():
