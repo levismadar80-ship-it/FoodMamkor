@@ -26,6 +26,7 @@ import path from "node:path";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import {
+  CORE_NAMESPACES,
   ROUTE_SCOPED_NAMESPACES,
   SERVER_ONLY_NAMESPACES,
   rootClientMessages,
@@ -95,11 +96,15 @@ describe("root client messages (MEH-2233)", () => {
     expect(Object.keys(routeScopedMessages(he)).filter((ns) => root.includes(ns))).toEqual([]);
   });
 
-  it("the root set drops exactly the omitted namespaces and keeps the rest", () => {
-    const kept = Object.keys(rootClientMessages(he));
+  // MEH-4088: the root set is CORE_NAMESPACES and nothing else; each route
+  // adds its own (RouteMessagesScope.test.jsx holds those).
+  it("the root set is exactly the core namespaces, and drops every omitted one", () => {
     const omitted = [...ROUTE_SCOPED_NAMESPACES, ...SERVER_ONLY_NAMESPACES];
-    expect(kept.filter((ns) => omitted.includes(ns))).toEqual([]);
-    expect(kept.length).toBe(Object.keys(he).length - omitted.length);
+    for (const catalog of [he, en]) {
+      const kept = Object.keys(rootClientMessages(catalog));
+      expect(kept.filter((ns) => omitted.includes(ns))).toEqual([]);
+      expect([...kept].sort()).toEqual([...CORE_NAMESPACES].sort());
+    }
   });
 
   it("no client file reads a server-only namespace", () => {
