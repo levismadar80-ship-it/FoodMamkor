@@ -28,6 +28,7 @@ The rule, the one posted to Sapir 20/11 for «המשלוח הבא»:
     offered only when the owner chose it as a day.
 """
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
@@ -40,6 +41,7 @@ from app.utils.clock import ISRAEL_TZ
 # Enough for a weekly day to appear three times past a two-week vacation.
 HORIZON_DAYS = 35
 UPCOMING_COUNT = 3
+logger = logging.getLogger(__name__)
 _ORDER_DAY_KEYS = (
     "sunday",
     "monday",
@@ -89,9 +91,11 @@ def _ranges(entry: Any) -> list[tuple[time, time]]:
 def window_cutoff(order_window: dict[str, Any] | None) -> Cutoff | None:
     """The business window's cutoff when exactly one day is open: its last
     close (getSingleOrderCutoff, MEH-1646 / MEH-1869). Two open days → None."""
+    if not isinstance(order_window, dict):  # a legacy JSONB list or string
+        return None
     found = None
     for index, key in enumerate(_ORDER_DAY_KEYS):
-        ranges = _ranges((order_window or {}).get(key))
+        ranges = _ranges(order_window.get(key))
         if not ranges:
             continue
         if found:
@@ -146,7 +150,19 @@ def upcoming(
 
 def attach_upcoming(result: Any, producer: Any, now: datetime) -> None:
     """Fill `upcoming` on the pickup points and delivery areas of a business
-    page payload. A row's own cutoff wins over the business window's."""
+    page payload. A row's own cutoff wins over the business window's.
+
+    Fail-open: a surprise here leaves `upcoming` unset (the browser computes
+    the date as before) instead of failing the whole business page."""
+    try:
+        _attach(result, producer, now)
+    except Exception:  # noqa: BLE001 — never 500 the page over a date line
+        logger.exception(
+            "attach_upcoming failed for producer %s", getattr(producer, "id", None)
+        )
+
+
+def _attach(result: Any, producer: Any, now: datetime) -> None:
     # Late import: product_order_menu imports the ORM models.
     from app.services.product_order_menu import closed_days
 

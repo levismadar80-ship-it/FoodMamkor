@@ -124,6 +124,42 @@ def test_window_cutoff_drops_a_range_that_closes_before_it_opens() -> None:
     assert window_cutoff(None) is None
 
 
+def test_window_cutoff_ignores_a_legacy_list_or_string() -> None:
+    assert window_cutoff([{"open": "08:00", "close": "12:00"}]) is None  # type: ignore[arg-type]
+    assert window_cutoff("monday 08-12") is None  # type: ignore[arg-type]
+
+
+def test_attach_upcoming_fails_open(monkeypatch) -> None:
+    """A surprise leaves `upcoming` unset; the business page still renders."""
+    from types import SimpleNamespace
+
+    from app.services import next_handover
+
+    def boom(*_args: object) -> None:
+        raise RuntimeError("broken row")
+
+    monkeypatch.setattr(next_handover, "upcoming", boom)
+    loc = SimpleNamespace(
+        kind="pickup",
+        pickup_days=["שני"],
+        order_cutoff_day=None,
+        order_cutoff_time=None,
+        upcoming=None,
+    )
+    result = SimpleNamespace(locations=[loc], delivery_areas=[])
+    producer = SimpleNamespace(
+        id=1,
+        order_window=None,
+        special_hours=None,
+        availability_state=None,
+        vacation_until=None,
+    )
+    next_handover.attach_upcoming(
+        result, producer, datetime.fromisoformat("2026-11-24T07:00:00+00:00")
+    )
+    assert loc.upcoming is None
+
+
 def test_business_page_carries_the_dates_without_the_closed_one(
     client, db, monkeypatch
 ):
