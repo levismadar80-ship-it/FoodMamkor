@@ -55,6 +55,8 @@ export const CORE_NAMESPACES = ["a11y", "account", "auth", "chat", "contact_cta"
  * route lists only what its parent folders do not already provide.
  * __tests__/RouteMessagesScope.test.jsx fails when a route's files read a
  * namespace that neither CORE nor its folders provide, and says which.
+ * Long lists go one entry per line: tests/test_one_line_lists_guard.py fails
+ * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
   "(whats-on)": ["category_names", "common", "events", "experiences", "favorites", "filter_axes", "map", "map_category_chips", "search"],
