@@ -26,6 +26,8 @@ export default function useExtensionImport(ready, wantPhotos = true) {
   const [imported, setImported] = useState(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
   // undefined = no photos coming · null = waiting for the extension · [] = none.
   const [photos, setPhotos] = useState(/** @type {string[] | null | undefined} */ (undefined));
+  // MEH-3611: the profile picture the extension brought, offered as the logo.
+  const [logo, setLogo] = useState("");
   // A ref, not only state: the fragment is gone after the first read, and
   // React may run this effect twice (Strict Mode).
   const importRef = useRef(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
@@ -38,9 +40,12 @@ export default function useExtensionImport(ready, wantPhotos = true) {
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     if (!found.photos_key || !wantPhotos) return;
     setPhotos(null);
-    return askForPhotos(window, found.photos_key, setPhotos);
+    return askForPhotos(window, found.photos_key, (got, profile) => {
+      setPhotos(got);
+      setLogo(profile);
+    });
   }, [ready, wantPhotos]);
-  return { imported, photos };
+  return { imported, photos, logo };
 }
 
 /** MEH-4049: the extension's source → the admin message key that names it. */

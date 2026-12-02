@@ -237,6 +237,13 @@
       if (photos.length >= MAX_PHOTOS) break;
     }
 
+    // MEH-3611: the profile picture, offered as the logo. The header's own
+    // image (larger) first, else og:image, which is the same picture.
+    const avatar =
+      (header?.querySelector('img[alt*="profile picture" i], img[alt*="תמונת הפרופיל"]') || header?.querySelector("img"))?.getAttribute("src") || "";
+    const ogImage = doc.querySelector('meta[property="og:image"]')?.getAttribute("content") || "";
+    const logo_src = [avatar, ogImage].find((s) => /^https:\/\//.test(s)) || "";
+
     return {
       v: PAYLOAD_VERSION,
       source: "instagram",
@@ -256,6 +263,7 @@
       category_slugs: categoryHints(name, external_category, description),
       photos,
       photo_srcs,
+      logo_src,
     };
   }
 
@@ -400,7 +408,7 @@
     staging: "https://staging.mehamakor.co.il",
   };
 
-  // photo_srcs stays in the extension: the CDN links carry access tokens, and
+  // photo_srcs and logo_src stay in the extension: the CDN links carry access tokens, and
   // the photos themselves reach the admin page through admin-bridge.js under
   // photos_key.
   // MEH-4141: a draft id (from a draft's edit page, remembered by
@@ -410,7 +418,7 @@
   const DRAFT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   function draftUrl(target, payload, draftId) {
     const base = TARGETS[target] || TARGETS.production;
-    const { photo_srcs, ...rest } = payload;
+    const { photo_srcs, logo_src, ...rest } = payload;
     // No /he: Hebrew has no locale prefix on the site, and /he/… redirects.
     // The redirect target is what admin-bridge.js must match (MEH-4087).
     const path = typeof draftId === "string" && DRAFT_ID_RE.test(draftId) ? `producers/${draftId}/edit` : "producers/new";

@@ -157,10 +157,10 @@
     const tab = window.open("about:blank", "_blank");
     if (tab) tab.opener = null;
     const target = await getTarget();
-    if (payload.photo_srcs?.length) {
+    if (payload.photo_srcs?.length || payload.logo_src) {
       if (btn) btn.textContent = "אוסף תמונות…";
       try {
-        const key = await chrome.runtime.sendMessage({ type: "stash-photos", srcs: payload.photo_srcs });
+        const key = await chrome.runtime.sendMessage({ type: "stash-photos", srcs: payload.photo_srcs || [], logo: payload.logo_src || "" });
         if (key) payload.photos_key = key;
       } catch {
         /* the form opens without photos */

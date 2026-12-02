@@ -267,6 +267,7 @@ def admin_create_producer_row(
         description=data.description,
         short_description=data.short_description,
         owner_bio=data.owner_bio,  # MEH-3338
+        logo_url=data.logo_url,  # MEH-3611
         secondary_phone=data.secondary_phone,  # MEH-3339
         secondary_phone_label=data.secondary_phone_label,
         city=data.city,

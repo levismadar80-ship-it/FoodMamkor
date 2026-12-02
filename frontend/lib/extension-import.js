@@ -208,7 +208,8 @@ export function cleanPhotos(list) {
  * repeats until it answers or ASK_FOR_MS passes. Returns a cancel function.
  * @param {Window} win
  * @param {string} key
- * @param {(photos: string[]) => void} onPhotos  called once, maybe with []
+ * @param {(photos: string[], logo: string) => void} onPhotos  called once,
+ *   maybe with [] and "". `logo` is the profile picture (MEH-3611).
  */
 export function askForPhotos(win, key, onPhotos) {
   let done = false;
@@ -219,12 +220,12 @@ export function askForPhotos(win, key, onPhotos) {
     if (e.data?.type === "mehamakor-ext:ready") return ask();
     if (e.data?.type !== "mehamakor-ext:photos" || e.data.key !== key) return;
     stop();
-    onPhotos(cleanPhotos(e.data.photos));
+    onPhotos(cleanPhotos(e.data.photos), cleanPhotos([e.data.logo])[0] || "");
   };
   const timer = win.setInterval(ask, ASK_EVERY_MS);
   const giveUp = win.setTimeout(() => {
     stop();
-    onPhotos([]);
+    onPhotos([], "");
   }, ASK_FOR_MS);
   function stop() {
     done = true;
