@@ -322,7 +322,7 @@ ruleset belong to the aggregators, the practical consequences invert:
 
 | Check is… | How to skip on docs-only PRs | Why it's safe |
 |---|---|---|
-| **A leg of an aggregator** (every job in `ci-gate`/`deploy-gate` `needs:`) | Plain `needs: changes` + `if: <paths>` on the job. **No twin.** | The aggregator's `ok()` maps `skipped` → pass, so the required context still reports `success`. But check which helper guards it first: a leg enforced by `check_ran` treats `skipped` as **failure** — that is the PR #2794 stranded-red class, and it is why `Env drift` must not gain a `draft`/paths skip. |
+| **A leg of an aggregator** (every job in `ci-gate`/`deploy-gate` `needs:`) | Plain `needs: changes` + `if: <paths>` on the job. **No twin.** | The aggregator's `ok()` maps `skipped` → pass, so the required context still reports `success`. But check which helper guards it first: a leg enforced by `check_ran` treats `skipped` as **failure** — that is the PR #2794 stranded-red class, and it is why `Env drift` must not gain a paths skip. It does skip on a draft payload (`draft == false`), and MEH-4178 relies on that: an executed `Env drift` is how `CI gate` tells a run with the PR ready from a draft-time run. |
 | **Not required and not a leg** (e.g. `Adversarial review (calibration)`, `skills-audit.yml`, `E2E gate`) | **Trigger-level `paths-ignore`** on the `pull_request:` trigger. | The workflow doesn't trigger → no check is expected. Worked example: **#812 (F3)** — `paths-ignore` on `claude-review.yml`. Safe here precisely because none of these is a context; do NOT apply `paths-ignore` to `pr-checks.yml` or `deploy.yml`, whose aggregators ARE the contexts. |
 
 > **✅ Enforcement is live — measured, and this caveat is now closed.** The rulesets

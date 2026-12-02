@@ -54,7 +54,7 @@ This page links to those and does not repeat their numbers.
 | Outbox worker (or the web scheduler, until it takes over) | Postgres + Resend + WhatsApp | the queued emails (`email_outbox`) and the order messages (`product_order_notifications`), MEH-3535 | a Resend error is retried 4 more times over ~30 minutes and ends that batch; a dispatcher without the Resend key leaves the rows untouched (the worker refuses to start without it); a worker that is down leaves rows pending, sent when it is back (dropped as `stale` after 2 days) |
 | Backend | Resend | every email, including the monthly page-freshness email (`services/page_freshness.py`) and its Sunday admin digest (`services/page_freshness_digest.py`, sent to Sentry as `ops_alert` instead when Sentry is active, MEH-3705), off until `PAGE_FRESHNESS_ENABLED`) | verification and reset emails stop |
 | Backend | WhatsApp Cloud API | codes, alerts, digests | message not delivered, logged |
-| Backend | Cloudinary | upload signature, deletes | upload fails with a message |
+| Backend | Cloudinary | upload signature, deletes; daily usage read (MEH-4189) | upload fails with a message; no usage alert that day |
 | Backend | Google OAuth token endpoint | swaps the one-time code from our own Google button for an ID token (`POST /auth/google/code`, MEH-3690); needs `GOOGLE_CLIENT_SECRET` | Google sign-in fails with a message (502, or 503 without the secret); email and Apple sign-in are unaffected |
 | Backend | Google Places | a business's Google rating | the rating line disappears |
 | Backend | Google Places | the owner's «הפרופיל שלכם בגוגל» tool (MEH-3641): search, link check, live comparison; only the place_id is stored; 10/hour per route | the tool says «לא זמין» (503); nothing else depends on it |
@@ -199,7 +199,10 @@ inventory.
 6. **Sentry's monthly error quota.** Past it, new errors are dropped silently,
    which is when they are needed.
 7. **Cloudinary credits.** Past the plan's allowance the account is disabled
-   and every image returns 401.
+   and every image returns 401. A daily job (09:00 Israel, production only)
+   reads the Admin API usage report and emails the admin at 75% of the
+   credits (MEH-4189, `backend/app/services/cloudinary_usage_alert.py`).
+   Measured 02/12/2026: Free plan, 62.9% of 25, about 1.3–1.5 credits a day.
    **Google Places, the rating on a business page.** Each view is one billed
    call. A daily cap of 25 (MEH-4061, `routers/google_rating.py`) keeps it in
    the free tier: past it the rating does not show until the next Israel day.
