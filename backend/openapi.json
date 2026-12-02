@@ -42613,6 +42613,78 @@
         ]
       }
     },
+    "/reports/{kind}/{item_id}": {
+      "post": {
+        "description": "MEH-4182: report one public item. Only an item a stranger can see is\nreportable — a hidden one answers the page's own 404, so the route does\nnot reveal that a hidden id exists. The business is derived here, never\ntaken from the body.",
+        "operationId": "report_item_reports__kind___item_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "recipe",
+                "experience",
+                "event",
+                "group_buy"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Item",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/rescue/offers": {
       "get": {
         "description": "Today's and tomorrow's bags that still have stock (MEH-3702). Public.\n\nSold-out and cancelled offers are omitted rather than greyed out: the list\nis \"what you can still get tonight\", and chunk 4 has no empty-stock state.",

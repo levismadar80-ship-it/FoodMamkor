@@ -10811,6 +10811,16 @@ export const ReportReviewReportsReviewPostResponse = /*#__PURE__*/ zod.void()
 
 
 /**
+ * MEH-4182: report one public item. Only an item a stranger can see is
+ * reportable — a hidden one answers the page's own 404, so the route does
+ * not reveal that a hidden id exists. The business is derived here, never
+ * taken from the body.
+ * @summary Report Item
+ */
+export const ReportItemReportsKindItemIdPostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
  * Today's and tomorrow's bags that still have stock (MEH-3702). Public.
  *
  * Sold-out and cancelled offers are omitted rather than greyed out: the list
