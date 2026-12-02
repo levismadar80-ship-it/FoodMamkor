@@ -209,6 +209,8 @@ erDiagram
         time start_time "Israel clock"
         time end_time
         string fulfilment "pickup|delivery"
+        uuid location_id FK "nullable, CASCADE; pickup point (MEH-4157)"
+        string zone_name "nullable; delivery zone (MEH-4157)"
         timestamp created_at
     }
 
@@ -234,6 +236,8 @@ erDiagram
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"
+        uuid pickup_location_id FK "nullable, SET NULL; pickup point (MEH-4157)"
+        string delivery_zone_name "nullable; delivery zone (MEH-4157)"
         string delivery_address "nullable"
         timestamp slot_start
         timestamp slot_end

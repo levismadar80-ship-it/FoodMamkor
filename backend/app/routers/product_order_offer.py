@@ -33,7 +33,8 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_producer
 from app.database import get_db
-from app.models.catalog import ProductVariant
+from app.api_errors import api_error_detail
+from app.models.catalog import ProducerLocation, ProductVariant
 from app.models.models import Producer, Product, User
 from app.models.product_orders import (
     WEIGHED_PRICE_UNITS,
@@ -59,6 +60,7 @@ from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_variants  # MEH-3617
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
+from app.services.delivery_zones import zone_names  # MEH-4157
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_menu import (
     menu_product_clause,
@@ -126,12 +128,47 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
     with the admin's on-behalf route (MEH-4022), so both write it one way."""
     # Two saves at once would each delete and then insert, leaving both weeks
     # (up to 56 rows, past the cap). The row lock makes the second one wait.
-    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().one()
+    producer = (
+        db.query(Producer).filter(Producer.id == producer_id).with_for_update().one()
+    )
+    _check_places(db, producer, body)
     db.query(ProducerOrderWindow).filter(
         ProducerOrderWindow.producer_id == producer_id
     ).delete(synchronize_session=False)
     for window in body.windows:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
+
+
+def _check_places(db: Session, producer: Producer, body: OrderWindowsIn) -> None:
+    """MEH-4157: a window names only this business's own pickup points and
+    delivery zones (IDOR: a point id of another business is refused, with the
+    same words as an unknown id, so nothing tells whether it exists)."""
+    wanted_points = {w.location_id for w in body.windows if w.location_id}
+    if wanted_points:
+        own = {
+            row.id
+            for row in db.query(ProducerLocation.id).filter(
+                ProducerLocation.producer_id == producer.id,
+                ProducerLocation.kind == "pickup",
+                ProducerLocation.id.in_(wanted_points),
+            )
+        }
+        if wanted_points - own:
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail(
+                    "order_window_unknown_point",
+                    "נקודת האיסוף לא נמצאה אצל בית העסק",
+                ),
+            )
+    wanted_zones = {w.zone_name for w in body.windows if w.zone_name}
+    if wanted_zones - zone_names(producer):
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "order_window_unknown_zone", "אזור המשלוח לא נמצא אצל בית העסק"
+            ),
+        )
 
 
 def _week(db: Session, producer_id: Any) -> dict[str, Any]:

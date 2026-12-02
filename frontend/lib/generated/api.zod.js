@@ -3327,8 +3327,10 @@ export const GetOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfGetResponse 
   "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "end_time": /*#__PURE__*/ zod.iso.time({}),
   "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
+  "location_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "start_time": /*#__PURE__*/ zod.iso.time({}),
-  "weekday": /*#__PURE__*/ zod.int()
+  "weekday": /*#__PURE__*/ zod.int(),
+  "zone_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }))
 }).check(/*#__PURE__*/ zod.describe('What the admin panel shows: the switch, whether a business number is\nsaved, the week, and how many products are priced / unpriced / open.'))
 
@@ -3347,8 +3349,10 @@ export const PutOrdersOnBehalfAdminProducersProducerIdOrdersOnBehalfPutResponse 
   "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "end_time": /*#__PURE__*/ zod.iso.time({}),
   "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
+  "location_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "start_time": /*#__PURE__*/ zod.iso.time({}),
-  "weekday": /*#__PURE__*/ zod.int()
+  "weekday": /*#__PURE__*/ zod.int(),
+  "zone_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }))
 }).check(/*#__PURE__*/ zod.describe('What the admin panel shows: the switch, whether a business number is\nsaved, the week, and how many products are priced / unpriced / open.'))
 
@@ -8036,8 +8040,10 @@ export const GetMyOrderWindowsProducersMeOrderWindowsGetResponse = /*#__PURE__*/
   "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "end_time": /*#__PURE__*/ zod.iso.time({}),
   "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
+  "location_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "start_time": /*#__PURE__*/ zod.iso.time({}),
-  "weekday": /*#__PURE__*/ zod.int()
+  "weekday": /*#__PURE__*/ zod.int(),
+  "zone_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }))
 })
 
@@ -8054,8 +8060,10 @@ export const PutMyOrderWindowsProducersMeOrderWindowsPutResponse = /*#__PURE__*/
   "windows": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "end_time": /*#__PURE__*/ zod.iso.time({}),
   "fulfilment": /*#__PURE__*/ zod.enum(['pickup', 'delivery']),
+  "location_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "start_time": /*#__PURE__*/ zod.iso.time({}),
-  "weekday": /*#__PURE__*/ zod.int()
+  "weekday": /*#__PURE__*/ zod.int(),
+  "zone_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }))
 })
 
