@@ -4,7 +4,7 @@ MEH-2923 enforced and recorded it at POST /auth/register/producer only. Two
 more owner-side writers can put a business into «ירקות» / «פירות»:
 
   * PUT /producers/me — an existing business switches categories;
-  * POST /producers  — the draft-creation route.
+  (POST /producers, the draft-creation route, was deleted by MEH-4139.)
 
 (The claim and owner-invite paths are covered in their own test files.)
 

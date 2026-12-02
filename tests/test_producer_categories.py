@@ -63,7 +63,7 @@ class TestCategoryCap:
         """MEH-2925: 5 → 201 (the cap boundary is inclusive)."""
         cats = [make_category(db, name=f"קטגוריה-{i}", emoji="🥬") for i in range(5)]
         resp = _admin_create(client, db, [c.id for c in cats])
-        assert resp.status_code in (200, 201), resp.text
+        assert resp.status_code == 201, resp.text
         assert len(resp.json()["categories"]) == 5
 
 
@@ -78,7 +78,7 @@ class TestCategoryOrder:
         # Send B, A, C — deliberately NOT ascending id order.
         order = [b.id, a.id, c.id]
         resp = _admin_create(client, db, order)
-        assert resp.status_code in (200, 201), resp.text
+        assert resp.status_code == 201, resp.text
         returned = [cat["id"] for cat in resp.json()["categories"]]
         assert returned == order, "categories[0] must be the first selected (primary)"
 

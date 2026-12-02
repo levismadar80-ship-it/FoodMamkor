@@ -297,7 +297,7 @@ async def register_producer(
             # which is also where the 3-business-day SLA starts.
             #
             # This is the UPGRADE branch, and it is the one every OAuth signup
-            # lands on, so it is one of THREE creation sites that had to move
+            # lands on, so it is one of the creation sites that had to move
             # together — the others are the new-email branch below and
             # producer_queries.create_producer_with_relations (POST /producers,
             # deleted by MEH-4139; admin create in admin.py starts approved/draft).

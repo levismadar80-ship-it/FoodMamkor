@@ -98,7 +98,7 @@ ACCEPT_CASES = [
     (ProducerOAuthSignupRequest, "name", "טל", "טל"),
     (ProfileUpdate, "name", "בר", "בר"),
     (ProducerAdminCreate, "name", "<b>מאפיית שקד</b>", "מאפיית שקד"),
-    (ProducerUpdate, "name", "מאפיית שקד", "מאפיית שקד"),
+    (ProducerUpdate, "name", "<b>מאפיית שקד</b>", "מאפיית שקד"),
     (OutreachLeadCreate, "phone", "0501234567", "0501234567"),
     (OutreachLeadUpdate, "phone", "  0501234567  ", "0501234567"),
     (ProfileUpdate, "phone", "050-123-4567", "0501234567"),
