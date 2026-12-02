@@ -745,6 +745,8 @@ reports.resolved_at	ugc	a user's report about a business
 reports.resolved_by	ugc	a user's report about a business
 reports.review_id	ugc	a user's report about one review of a business (MEH-4182)
 reports.status	ugc	a user's report about a business
+reports.target_kind	not-personal	what a report is about: the business or one kind of item (MEH-4182)
+reports.target_title	ugc	title of the reported item, kept after the item is deleted (MEH-4182)
 rescue_no_show_tombstones.created_at	orders	hashed email and no-show dates, kept 30 days (retention section)
 rescue_no_show_tombstones.email_hash	orders	hashed email and no-show dates, kept 30 days (retention section)
 rescue_no_show_tombstones.id	orders	hashed email and no-show dates, kept 30 days (retention section)

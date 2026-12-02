@@ -250,46 +250,53 @@ class AlertLog(Base):
     sent_at = Column(DateTime, default=utc_now, nullable=False)
 
 
-# MEH-4182: the kinds of item a report can name (column, table). Must match
-# TARGETS in alembic revision e5b7c3d9a1f4; `alembic check` fails on drift.
+# MEH-4182: the kinds of item a report can name (kind, column, table). Must
+# match TARGETS in alembic revision e5b7c3d9a1f4. `alembic check` does NOT
+# compare CHECK constraints or partial-index predicates (measured 02/12,
+# alembic 1.20); tests/test_meh4182_report_targets.py compares them.
 REPORT_TARGETS = (
-    ("recipe_id", "producer_recipes"),
-    ("experience_id", "experiences"),
-    ("review_id", "producer_reviews"),
-    ("event_id", "events"),
-    ("group_buy_id", "group_buys"),
+    ("recipe", "recipe_id", "producer_recipes"),
+    ("experience", "experience_id", "experiences"),
+    ("review", "review_id", "producer_reviews"),
+    ("event", "event_id", "events"),
+    ("group_buy", "group_buy_id", "group_buys"),
 )
+REPORT_KINDS = ("business",) + tuple(k for k, _, _ in REPORT_TARGETS)
 
 
 class Report(Base):
     __tablename__ = "reports"
     # MEH-773: one report per (reporter, producer) closes the check-then-act
-    # race. MEH-4182 (revision e5b7c3d9a1f4): a report can name one item of
-    # the business, so the one-per-reporter rule is kept per kind of report,
-    # by partial unique indexes. REPORT_TARGETS is the one list of kinds.
+    # race. MEH-4182 (revision e5b7c3d9a1f4): a report names what it is about
+    # (target_kind), so the one-per-reporter rule is kept per kind of report,
+    # by partial unique indexes.
     __table_args__ = (
         CheckConstraint(
-            f"num_nonnulls({', '.join(c for c, _ in REPORT_TARGETS)}) <= 1",
-            name="ck_report_one_target",
+            "target_kind IN (" + ", ".join(f"'{k}'" for k in REPORT_KINDS) + ")",
+            name="ck_report_target_kind",
+        ),
+        CheckConstraint(
+            " AND ".join(
+                f"({c} IS NULL OR target_kind = '{k}')" for k, c, _ in REPORT_TARGETS
+            ),
+            name="ck_report_target_column",
         ),
         Index(
             "uq_report_business",
             "reporter_id",
             "producer_id",
             unique=True,
-            postgresql_where=text(
-                " AND ".join(f"{c} IS NULL" for c, _ in REPORT_TARGETS)
-            ),
+            postgresql_where=text("target_kind = 'business'"),
         ),
         *(
             Index(
-                f"uq_report_{c.removesuffix('_id')}",
+                f"uq_report_{k}",
                 c,
                 "reporter_id",
                 unique=True,
                 postgresql_where=text(f"{c} IS NOT NULL"),
             )
-            for c, _ in REPORT_TARGETS
+            for k, c, _ in REPORT_TARGETS
         ),
     )
 
@@ -302,31 +309,40 @@ class Report(Base):
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    # MEH-4182: the reported item, when the report is about one item and not
-    # the whole business. At most one is set (ck_report_one_target).
+    # MEH-4182: what the report is about. 'business' = the whole business;
+    # any other kind names one item in its column below. SET NULL (not
+    # CASCADE): an owner who deletes the item must not delete the reports on
+    # it, so the row stays with its kind and target_title.
+    target_kind = Column(
+        String(16),
+        nullable=False,
+        default="business",
+        server_default=text("'business'"),
+    )
+    target_title = Column(String(200), nullable=True)
     recipe_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("producer_recipes.id", ondelete="CASCADE"),
+        ForeignKey("producer_recipes.id", ondelete="SET NULL"),
         nullable=True,
     )
     experience_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("experiences.id", ondelete="CASCADE"),
+        ForeignKey("experiences.id", ondelete="SET NULL"),
         nullable=True,
     )
     review_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("producer_reviews.id", ondelete="CASCADE"),
+        ForeignKey("producer_reviews.id", ondelete="SET NULL"),
         nullable=True,
     )
     event_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("events.id", ondelete="CASCADE"),
+        ForeignKey("events.id", ondelete="SET NULL"),
         nullable=True,
     )
     group_buy_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("group_buys.id", ondelete="CASCADE"),
+        ForeignKey("group_buys.id", ondelete="SET NULL"),
         nullable=True,
     )
     reason = Column(Text)

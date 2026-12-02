@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 875 columns.
+73 tables, 882 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -79,7 +79,7 @@
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
 | `registrations` | 17 | events, experiences |
-| `reports` | 8 | producers, users |
+| `reports` | 15 | events, experiences, group_buys, producer_recipes, producer_reviews, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
 | `rescue_offers` | 15 | producer_locations |
 | `rescue_orders` | 12 | rescue_offers, users |
@@ -1588,15 +1588,32 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | ugc |
 | `reporter_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | ugc |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | ugc |
+| `target_kind` | `VARCHAR(16)` | NOT NULL | server: `'business'`<br>app: `'business'` |  | not-personal |
+| `target_title` | `VARCHAR(200)` | yes |  |  | ugc |
+| `recipe_id` | `UUID` | yes |  | FK → `producer_recipes.id` ON DELETE SET NULL | ugc |
+| `experience_id` | `UUID` | yes |  | FK → `experiences.id` ON DELETE SET NULL | ugc |
+| `review_id` | `UUID` | yes |  | FK → `producer_reviews.id` ON DELETE SET NULL | ugc |
+| `event_id` | `UUID` | yes |  | FK → `events.id` ON DELETE SET NULL | ugc |
+| `group_buy_id` | `UUID` | yes |  | FK → `group_buys.id` ON DELETE SET NULL | ugc |
 | `reason` | `TEXT` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 | `status` | `VARCHAR` | NOT NULL | server: `'open'`<br>app: `'open'` |  | ugc |
 | `resolved_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
 | `resolved_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | ugc |
 
-**UNIQUE**
+**CHECK**
 
-- `uq_report_reporter_producer`: (reporter_id, producer_id)
+- `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (review_id IS NULL OR target_kind = 'review') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
+- `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'review', 'event', 'group_buy')`
+
+**Indexes**
+
+- `uq_report_business` UNIQUE (reporter_id, producer_id) WHERE `target_kind = 'business'`
+- `uq_report_event` UNIQUE (event_id, reporter_id) WHERE `event_id IS NOT NULL`
+- `uq_report_experience` UNIQUE (experience_id, reporter_id) WHERE `experience_id IS NOT NULL`
+- `uq_report_group_buy` UNIQUE (group_buy_id, reporter_id) WHERE `group_buy_id IS NOT NULL`
+- `uq_report_recipe` UNIQUE (recipe_id, reporter_id) WHERE `recipe_id IS NOT NULL`
+- `uq_report_review` UNIQUE (review_id, reporter_id) WHERE `review_id IS NOT NULL`
 
 ### `rescue_no_show_tombstones`
 
