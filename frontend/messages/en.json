@@ -8294,15 +8294,15 @@
     },
     "cert_organic": {
       "label": "Certified organic",
-      "tooltip": "The business showed a valid organic certificate from a certification body, and it was checked by hand."
+      "tooltip": "The business has a valid organic certificate from a certification body."
     },
     "cert_olive_oil_lab": {
-      "label": "Tested olive oil",
-      "tooltip": "The business showed a lab test of this season's olive oil, and it was checked by hand."
+      "label": "Olive oil lab test",
+      "tooltip": "The business has a lab test of this season's olive oil."
     },
     "cert_olive_oil_board": {
-      "label": "Tested olive oil",
-      "tooltip": "The business showed an Olive Board approval of its olive oil, and it was checked by hand."
+      "label": "Olive Board approval",
+      "tooltip": "The business has an Olive Board approval of its olive oil."
     },
     "in_season_oil": {
       "label": "In season",

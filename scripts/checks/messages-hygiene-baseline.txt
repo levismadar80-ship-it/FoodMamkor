@@ -321,7 +321,6 @@ duplicate	2	שליחת הודעה בוואטסאפ
 duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר
 duplicate	2	שם העסק
-duplicate	2	שמן זית נבדק
 duplicate	2	שמרו הגדרות
 duplicate	2	שמרו שינויים
 duplicate	2	שעות
