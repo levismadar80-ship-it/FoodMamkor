@@ -49,7 +49,8 @@ class TestExperienceSubmission:
         )
         assert resp.status_code == 201, resp.text
         body = resp.json()
-        assert body["status"] == "pending"
+        # MEH-4150: a real APPROVED verdict publishes the experience at once.
+        assert body["status"] == "approved"
         assert body["moderation_status"] == "APPROVED"
         assert body["title"] == _payload()["title"]
         assert body["host"]["id"] == str(user.id)
@@ -76,7 +77,8 @@ class TestExperienceSubmission:
         assert db.query(Experience).count() == 0
 
     def test_persisted_as_pending(self, client, db, monkeypatch):
-        _mock_moderation(monkeypatch, status="APPROVED")
+        # MEH-4150: only a verdict short of a real APPROVED stays pending.
+        _mock_moderation(monkeypatch, status="FLAGGED")
         user = make_user(db, role="producer")
         resp = client.post(
             "/experiences", json=_payload(), headers=auth_header(user)
@@ -800,7 +802,8 @@ class TestAdminExperienceFlows:
 
     def test_full_status_cycle(self, client, db, monkeypatch):
         """pending → changes_requested → (host edits) → pending → approved"""
-        _mock_moderation(monkeypatch, status="APPROVED")
+        # MEH-4150: FLAGGED, so the re-edit goes back to the admin queue.
+        _mock_moderation(monkeypatch, status="FLAGGED")
         host = make_user(db, email="host@t.com")
         admin = make_user(db, role="admin")
         ex = _make_experience(db, host, status="pending")

@@ -1272,6 +1272,7 @@
       "cancel": "Cancel",
       "toast_updated": "Recipe updated",
       "toast_created": "Recipe sent for approval",
+      "toast_published": "Recipe published on your business page",
       "errors": {
         "upload_image_failed": "Image upload failed",
         "rejected_default": "Content does not meet our criteria"
@@ -3639,6 +3640,7 @@
       "status_changes_requested": "Changes are required before we can publish",
       "status_rejected": "This experience was not approved for publication",
       "just_submitted": "Experience submitted for review! You'll get an email when it's published",
+      "just_published": "Experience published and live on the site now",
       "team_notes": "Team notes:",
       "reason": "Reason:",
       "requirements_title": "What to bring",
@@ -3724,6 +3726,7 @@
       "cannot_publish": "Cannot publish",
       "submit_cta": "Submit for review",
       "toast_submitted": "Experience submitted for review",
+      "toast_published": "Experience published on the site",
       "error_title_short": "Title is too short",
       "error_description_short": "Description must be at least 20 characters",
       "error_date_required": "A date is required",

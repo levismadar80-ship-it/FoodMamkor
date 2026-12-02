@@ -89,6 +89,15 @@ describe("MEH-3199 — workshop page SSR", () => {
     expect(document.body.textContent).toContain(T.just_submitted);
   });
 
+  it("MEH-4150: just submitted and already approved → the «פורסמה» banner, not «נשלחה לאישור»", async () => {
+    SEARCH.value = new URLSearchParams("pending=1");
+    api.get.mockResolvedValue({ data: { ...EX, status: "approved" } });
+    render(wrap(<ExperienceNotFound />));
+    await waitFor(() => expect(document.body.textContent).toContain(T.just_published));
+    expect(T.just_published).toBe("החוויה פורסמה ומופיעה עכשיו באתר");
+    expect(document.body.textContent).not.toContain(T.just_submitted);
+  });
+
   it("page.js hands its server fetch to the client, keyed by id", () => {
     const src = readFileSync(join(process.cwd(), "app/[locale]/experiences/[id]/page.js"), "utf8");
     expect(src).toMatch(/<ExperienceDetailClient\s+key=\{experience\?\.id \?\? params\.id\}\s+initialExperience=\{experience\}\s*\/>/);

@@ -2052,7 +2052,7 @@ GET    /group-buys/counts               public  — {"open": N, "funded": N, "fu
 GET    /experiences/mine               auth    — owner's submissions, any status (incl. is_active=False)
 GET    /experiences/{id}               mixed   — approved=public; non-approved=owner+admin
                                          MEH-2476: `host` = {id, name, producer_id, producer_slug, producer_name, producer_phone} — the producer_* four only when the host's business is public (approved, kind=producer), else null. Same on every experience response.
-POST   /experiences                    auth    — require_verified_producer (MEH-2246: producer role first → 403 "Producer access required", then email-verified → 403 {code: email_unverified}; was require_verified_email). 10/hour. REJECTED → 400. APPROVED/FLAGGED → pending. event_date before today (Israel) → 422 «התאריך כבר עבר. יש לבחור תאריך מהיום והלאה» (MEH-3224).
+POST   /experiences                    auth    — require_verified_producer (MEH-2246: producer role first → 403 "Producer access required", then email-verified → 403 {code: email_unverified}; was require_verified_email). 10/hour. REJECTED → 400. APPROVED (a real verdict) → approved at once, no admin or host email (MEH-4150). FLAGGED / fail-open APPROVED → pending. event_date before today (Israel) → 422 «התאריך כבר עבר. יש לבחור תאריך מהיום והלאה» (MEH-3224).
 PUT    /experiences/{id}               auth    — owner only (cross-owner → 404). A CONTENT edit resets to status=pending + re-runs Claude; a pure is_active toggle (cancel/reactivate, MEH-1419) does NOT re-moderate. Moving event_date before today → 422; an unchanged past date still saves (MEH-3224). MEH-3441: `sessions` [{date, time, participants_count}] on a recurring workshop — a new date in the past → 422 «בחרו תאריך עתידי.», a date twice → 422 «המועד הזה כבר ברשימה.», more than 12 upcoming → 422 «אפשר להוסיף עד 12 מועדים קדימה.»; stored dates that have passed drop off; each tally is clamped to the cap. Saving dates does not re-moderate. A removed upcoming date cancels its sign-ups and waitlist, one cancel email each. MEH-3898: `course_meetings` [{date, time}] makes it a course (one sign-up for all meetings, on POST and PUT): 2..20 meetings, a new one in the past → 422 «בחרו תאריך עתידי.», one twice → 422 «המפגש הזה כבר ברשימה.», fewer than 2 → 422 «בקורס יש לפחות 2 מפגשים.», more than 20 → 422 «אפשר להוסיף עד 20 מפגשים לקורס.», with is_recurring → 422 «קורס לא יכול להיות גם חוויה חוזרת.»; the server sets event_date/event_time to the first meeting (an event_date sent with an unchanged course is ignored), so sign-ups close when it starts; [] makes it a one-off again, null leaves it unchanged. A meeting that has started must stay in the list, unmoved → 422 «מפגש שכבר התקיים נשאר ברשימה ואי אפשר להזיז אותו.» (dropping it would move the date and reopen sign-ups); for the same reason a running course cannot become a one-off. A UTC offset on a time is dropped (wall clock). People signed up are mailed: a moved first meeting by the usual «moved» email (after_item_edit), any other change by «המפגשים של … השתנו» with the new list (booking_cancellations.notify_course_changed); one email per edit. The meetings are content (re-moderation). Reads return `course_meetings` ([] = not a course). Reads return `sessions` (upcoming: date, time, participants_count, spots_left, registered — MEH-3447: the people a removal of that date would cancel, signed up or waiting, by party size; owner / admin reads only, null for everyone else — the owner's form asks before removing such a date and locks it against an in-place move) and `spots_left: null` when there are dates.
 DELETE /experiences/{id}               auth    — owner or admin (stranger → 404)
 ```
@@ -2072,7 +2072,7 @@ Claude Haiku via experience_moderation.validate_experience()
   └ APPROVED/FLAGGED  → persist status='pending', moderation_status=…
                          → email admin (best-effort)
 
-admin → /admin/experiences/{id}/approve           → status='approved', email host
+admin → /admin/experiences/{id}/approve           → status='approved', email host (a real AI APPROVED on submit, or on an edit of an approved one, skips this step: MEH-4150)
 admin → /admin/experiences/{id}/request-changes   → status='changes_requested', admin_feedback, email host
 admin → /admin/experiences/{id}/reject            → status='rejected', rejection_reason, email host
 
@@ -2269,7 +2269,7 @@ GET    /admin/whatsapp/blocked    admin — MEH-3402 follow-up: messages the
 
 ```
 GET  /admin/experiences?status=…                       admin
-POST /admin/experiences/{id}/approve                   admin — emails host "approved"
+POST /admin/experiences/{id}/approve                   admin — emails host "approved" (an auto-publish does not, MEH-4150)
 POST /admin/experiences/{id}/request-changes           admin — feedback required
 POST /admin/experiences/{id}/reject                    admin — feedback optional
 ```
@@ -2278,10 +2278,10 @@ POST /admin/experiences/{id}/reject                    admin — feedback option
 
 ```
 # Producer self (require_producer; create = require_verified_producer)
-POST   /producers/me/recipes                producer  — require_verified_producer (MEH-1164 F5: verified email; unverified → 403) — 10/hr — Claude pre-check, REJECTED→400
+POST   /producers/me/recipes                producer  — require_verified_producer (MEH-1164 F5: verified email; unverified → 403) — 10/hr — Claude pre-check, REJECTED→400; a real APPROVED publishes at once (MEH-4150), FLAGGED / fail-open → pending
 GET    /producers/me/recipes                producer  — list all statuses
 GET    /producers/me/recipes/{id}           producer  — 404 if not own
-PATCH  /producers/me/recipes/{id}           producer  — 10/hr — content change re-moderates
+PATCH  /producers/me/recipes/{id}           producer  — 10/hr — content change re-moderates; a real APPROVED keeps an approved recipe published, anything else (and any edit of one the admin sent back or rejected) → pending (MEH-4150)
 DELETE /producers/me/recipes/{id}           producer  — owner only
 
 # Public (no auth — slug + published+approved filter)
@@ -2321,7 +2321,7 @@ POST   /admin/producers/{producer_id}/product-drafts/approve  admin — {product
 DELETE /admin/producers/{producer_id}/product-drafts/{product_id}  admin — a draft only (a published product → 404)
 GET    /admin/recipes?moderation_status=…   admin     — filter or all
 GET    /admin/recipes/pending               admin     — queue (oldest first)
-POST   /admin/recipes/{id}/approve          admin     — sets published=true
+POST   /admin/recipes/{id}/approve          admin     — sets published=true, emails the owner (the auto-publish of MEH-4150 shares the path, without the email)
 POST   /admin/recipes/{id}/request-changes  admin     — feedback required → needs_revision
 POST   /admin/recipes/{id}/reject           admin     — feedback optional → rejected
 ```
