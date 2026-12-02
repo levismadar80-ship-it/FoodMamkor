@@ -171,9 +171,14 @@ def test_link_stays_dead_after_the_owner_is_detached(client, db):
         headers=auth_header(admin),
     )
     assert r.status_code == 200, r.text
-    assert client.post(PREVIEW, json={"token": code}).status_code == 409
+    # MEH-4106: the detach now expires the page's /c/ codes, so the link is
+    # refused as dead (404) before the live-page rule (409) is reached. The
+    # page has no owner, so «כבר שויך» would no longer be true either.
+    assert client.post(PREVIEW, json={"token": code}).status_code == 404
     _, r = _claim(client, db, code, "owner3945i@example.com")
-    assert r.status_code == 409
+    assert r.status_code == 404
+    db.expire_all()
+    assert db.query(User.id).filter(User.producer_id == p.id).first() is None
 
 
 def test_link_stays_dead_after_hide_then_live_again(client, db):

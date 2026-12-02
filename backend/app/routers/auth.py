@@ -51,6 +51,7 @@ from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
 from app.schemas.producer_staff import StaffOfOut  # MEH-3526
 from app.services.order_access import staff_of  # MEH-3526
 from app.services.signup_race import commit_new_signup  # MEH-4104
+from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
     verify_email_session,
@@ -890,6 +891,10 @@ def verify_email(
     user.email_verified = True  # type: ignore[assignment]
     user.email_verify_token = None  # type: ignore[assignment]
     user.email_verify_expires = None  # type: ignore[assignment]
+    if user.producer_id:
+        # MEH-4138: an owner who signed up unverified proves the address now;
+        # staff invites sent to it end here (end_staff_membership's docstring).
+        end_staff_membership(db, None, str(user.email))
     db.commit()
     logger.info("[VERIFY-EMAIL] verified user_id=%s", user.id)
     return verify_email_session(

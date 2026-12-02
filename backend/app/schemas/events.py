@@ -122,7 +122,7 @@ class EventCreate(BaseModel):
     # so the server is the only boundary. Same http(s) allowlist as
     # website/facebook/external_order_form — NOT _image_url_validator, whose
     # extra netloc-extension rule is image-specific.
-    # REUSES: schemas.py:1122 — ProducerCreate._validate_contact_urls.
+    # REUSES: schemas/producer.py — ProducerAdminCreate._validate_contact_urls.
     @field_validator("registration_url")
     @classmethod
     def _validate_registration_url(cls, v: str | None) -> str | None:

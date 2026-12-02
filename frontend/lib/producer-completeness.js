@@ -72,7 +72,7 @@ export function producerCompleteness(p) {
 
   // MEH-213: delivery-only — require either nationwide flag or at least one city.
   // MEH-904: cities are derived from the delivery_areas relation (the only
-  // path the public POST /producers writer populates — the flat
+  // path the registration writer populates — the flat
   // delivery_cities column is empty for any registration-created producer).
   const deliveryCities = [...new Set(
     (p.delivery_areas || []).map((da) => da.city).filter(Boolean),

@@ -1,6 +1,7 @@
 """MEH-556 — Extend MEH-555 letter validation to 3 sibling fields.
 
-Schema-layer tests for ProducerCreate.name,
+Schema-layer tests for ProducerAdminCreate.name (MEH-4139: the public
+ProducerCreate was deleted with POST /producers),
 ExperienceCreate.title — all must reject strings with fewer than
 3 Hebrew/Latin letter characters.
 
@@ -11,24 +12,21 @@ from datetime import date
 
 from pydantic import ValidationError
 
-from app.schemas.schemas import ExperienceCreate, ProducerCreate
+from app.schemas.schemas import ExperienceCreate, ProducerAdminCreate
 
 
-# ---------- ProducerCreate.name ----------
+# ---------- ProducerAdminCreate.name ----------
 
 
 def test_producer_name_junk_rejected():
     """'???' has 0 letter chars → ValidationError."""
-    # MEH-1153: pass a non-empty category_ids so the raise isolates the NAME
-    # validator (category_ids is now required too).
     with pytest.raises(ValidationError):
-        ProducerCreate(name="???", category_ids=[1])
+        ProducerAdminCreate(name="???")
 
 
 def test_producer_name_valid_accepted():
     """'מאפיית רחל' has many letter chars → valid."""
-    # MEH-1153: category_ids is now required (≥1) on ProducerCreate.
-    obj = ProducerCreate(name="מאפיית רחל", category_ids=[1])
+    obj = ProducerAdminCreate(name="מאפיית רחל")
     assert obj.name == "מאפיית רחל"
 
 

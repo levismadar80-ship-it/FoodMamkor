@@ -48,7 +48,7 @@ export default function AiTextSuggest({
 }) {
   const [phase, setPhase] = useState(/** @type {"idle"|"loading"|"preview"|"failed"|"limit"|"no_name"} */ ("idle"));
   const [text, setText] = useState("");
-  // By id, not a ref: ui/Button and ui/Textarea do not forward refs (React 18).
+  // By id, not a ref: ui/Button and ui/Textarea did not forward refs before React 19 (MEH-1522).
   const previewId = `${idPrefix}-suggested`;
   const ctaId = `${idPrefix}-suggest-cta`;
   const hintId = `${idPrefix}-suggest-hint`;

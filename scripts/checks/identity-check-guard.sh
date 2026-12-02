@@ -37,7 +37,6 @@ cd "$REPO_ROOT" || exit 1
 # builder file → the file that runs the identity check for it
 REGISTRY="
 backend/app/routers/auth_register_producer.py backend/app/routers/auth_register_producer.py
-backend/app/services/producer_queries.py backend/app/routers/producers.py
 backend/app/services/admin_producer_writes.py backend/app/services/admin_create_duplicates.py
 "
 CHECK_RE='queue_identity_alerts|identity_matches'

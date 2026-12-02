@@ -72,12 +72,23 @@ const OFF = {
   has_push: false,
 };
 
-/** Route GETs: the favorites list (cache) and this producer's alert prefs. */
+/**
+ * Route GETs: the favorites list (cache) and this producer's alert prefs.
+ * MEH-1522: the alerts row is server state — a successful PUT changes what
+ * the next GET returns, as alerts.py does. Under React 19 the prefs read that
+ * the save's favorites flip triggers can start after the PUT has answered; a
+ * fake server that still answers OFF then is one no real server can be.
+ */
 function serve({ favorites = [], alerts = OFF } = {}) {
+  let stored = alerts;
   api.get.mockImplementation((url) => {
     if (url === "/users/me/favorites") return Promise.resolve({ data: favorites });
-    if (url === ALERTS_URL) return Promise.resolve({ data: alerts });
+    if (url === ALERTS_URL) return Promise.resolve({ data: stored });
     return Promise.reject(new Error(`unexpected GET ${url}`));
+  });
+  api.put.mockImplementation((url, body) => {
+    if (url === ALERTS_URL) stored = { ...stored, ...body, enabled: true };
+    return Promise.resolve({ data: {} });
   });
 }
 

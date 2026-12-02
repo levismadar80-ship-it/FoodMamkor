@@ -4,6 +4,16 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-02 — עסק כפול: ארבעת הפתחים מסקר ההרשמה נסגרו (PR #5619, #5648, #5649, #5650)
+
+**שורה אחת:** ארבעתם ב-staging. שלבים 1–4 בתוכנית לעסק כפול (#5363, #5587, #5597, #5611) כבר התמזגו לפני כן. נשאר שלב 5, כלי המיזוג, והוא מחכה להחלטות של ספיר.
+
+**מה צריך לדעת לפני עבודה:**
+- **עסק נוצר רק בשתי דרכים:** הרשמה של בעלים (`/auth/register/producer`) או טופס האדמין (`/admin/producers`). ‏`POST /producers` נמחק ועונה 405, והעוגן `DO NOT re-add POST /producers` ב-`backend/app/routers/producers.py` מסביר למה. דרך חדשה ליצור `Producer(` חייבת להריץ את `business_identity`, ו-`scripts/checks/identity-check-guard.sh` בודק את זה.
+- **הזמנות פתוחות לצוות נמחקות** כשהכתובת שלהן הופכת לכתובת של בעלים, וזה קורה רק אחרי שהכתובת אומתה (`end_staff_membership` ב-`services/staff_membership.py`). הרשמה לא מאומתת לא מוחקת, כי כל אחד יכול להירשם עם כתובת של מישהו אחר.
+- **קבלת עמוד דרך `/c/` דורשת מייל מאומת,** וקישור חדש מבטל את הקודם (#5619).
+- **מירוץ בהרשמה דרך Google** (שני חשבונות נוצרים במקביל) רשום בכרטיס האב ומחכה להחלטה. פריטי Alembic מחכים לאישור של ספיר.
+- **שני flakes ידועים ב-E2E** עם כרטיסים: `home-02.spec.ts:607` (כרטיס 4123) ו-`61-reveal-fails-visible.spec.ts:126` (כרטיס 4140).
 ## 2026-11-30 — «לעדכן אותי» על מוצר שאזל (PR #5528), ו«להזמנה» רק עם מוצר בתפריט (PR #5522)
 
 **שורה אחת:** שניהם ב-staging. לקוחה מחוברת ומאומתת יכולה לבקש מייל על מוצר שאזל, והמייל יוצא כשבעלת העסק מחזירה את המוצר למלאי.

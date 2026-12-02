@@ -5,7 +5,8 @@ Purpose:  Prove that EVERY path which creates a producer from a signup payload
           is_primary=True — and that a payload with no coordinates creates
           none. The `Producer.city/lat/lng` columns keep being written
           unchanged; this is Expand, not replacement.
-Touches:  POST /auth/register/producer (both branches) and POST /producers.
+Touches:  POST /auth/register/producer (both branches). (POST /producers, the
+          third writer, was deleted in MEH-4139.)
 Does NOT: exercise the backfill for existing producers (chunk 2), the removal
           of the haversine COALESCE (chunk 5), or any schema change — this
           ticket adds no migration.
@@ -166,43 +167,6 @@ class TestNoCoordinatesNoRow:
 
         db.refresh(consumer)
         assert _locations_of(db, consumer.producer_id) == []
-
-
-class TestPostProducersEndpoint:
-    """POST /producers — the third writer, via create_producer_with_relations.
-
-    Not the public signup flow (its docstring at producers.py:449-452 says so
-    explicitly), but it builds a producer from the same shape of payload, and
-    leaving it out would open the very gap this ticket closes.
-    """
-
-    def test_creates_one_primary_branch_location(self, client, db):
-        user = make_user(db, email="poster@example.com", role="consumer")
-        user.email_verified = True
-        db.commit()
-        cat = make_category(db, name="קטגוריה-post-producers")
-
-        resp = client.post(
-            "/producers",
-            json={
-                "name": "עסק דרך POST",
-                "category_ids": [cat.id],
-                "city": GEOCODED["city"],
-                "lat": GEOCODED["lat"],
-                "lng": GEOCODED["lng"],
-            },
-            headers=auth_header(user),
-        )
-        assert resp.status_code == 201, resp.json()
-
-        producer_id = resp.json()["id"]
-        rows = _locations_of(db, producer_id)
-        assert len(rows) == 1
-        assert rows[0].kind == "branch"
-        assert rows[0].is_primary is True
-        # ProducerCreate carries no `address` field (schemas.py:1324-1338), so
-        # this is the one caller with nothing to put there.
-        assert rows[0].address is None
 
 
 class TestSameCityLabelInvariant:

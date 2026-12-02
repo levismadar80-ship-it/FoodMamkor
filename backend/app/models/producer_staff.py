@@ -38,8 +38,9 @@ class ProducerStaff(Base):
     """One invite to handle a business's orders.
 
     pending → active (the invited person accepted) → revoked (the owner
-    removed them, or they left). pending → revoked (the owner withdrew the
-    invite). An expired pending row is not moved; it simply stops counting
+    removed them, they left, or the account became a business owner). A
+    pending row the owner withdraws is deleted, and so is one whose address
+    becomes a business owner's (MEH-4138). An expired pending row is not moved; it simply stops counting
     and stops matching. `token_hash` is the sha256 of the link's secret and
     is cleared the moment the link is used or withdrawn.
     """

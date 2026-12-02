@@ -19,12 +19,11 @@ from app.models import (
     DeliveryArea,
     Favorite,
     Producer,
-    ProducerCategory,
     ProducerLocation,
     RescueOffer,
     RescueOrder,
 )
-from app.schemas.schemas import DeliveryAreaCreate, ProducerCreate
+from app.schemas.schemas import DeliveryAreaCreate
 from app.services.city_centroid import city_centroid
 from app.utils.clock import utc_now
 
@@ -678,60 +677,3 @@ def upsert_primary_branch_location(
     existing.lng = producer.lng
     _demote_other_primaries(db, producer.id, keep_id=existing.id)
     return existing
-
-
-def create_producer_with_relations(db: Session, data: ProducerCreate) -> Producer:
-    """Create a DRAFT producer row plus its category and delivery-area
-    join rows in a single transaction. Returns the refreshed instance.
-
-    Mirrors the pre-refactor body of the POST /producers endpoint:
-    category_ids and delivery_areas are persisted as ProducerCategory /
-    DeliveryArea rows, then the producer is committed and refreshed.
-
-    MEH-2100: status is `draft`, not `pending`. This is the THIRD producer
-    creation site — the two in routers/auth.py are the self-registration
-    ones — and it is the least obvious, which is exactly why it matters:
-    `POST /producers` (routers/producers.py) is authenticated by
-    `require_verified_email`, so ANY logged-in user can reach it. Left on
-    `pending` it would have been an open route straight into the admin
-    review queue, bypassing the submit gate that the whole draft state
-    machine exists to enforce. The row now has to go through
-    `POST /producers/me/submit-for-review` like every other business.
-    """
-    producer = Producer(
-        name=data.name,
-        description=data.description,
-        city=data.city,
-        lat=data.lat,
-        lng=data.lng,
-        phone=data.phone,
-        instagram=data.instagram,
-        website=data.website,
-        # MEH-296 3d: public-create parity for the new channels.
-        facebook=data.facebook,
-        external_order_form=data.external_order_form,
-        # MEH-530: persisted as-is — None when not supplied. Conditional
-        # required-vs-optional is gated by the router-level helper before
-        # this function is called.
-        producer_license_number=data.producer_license_number,
-        # MEH-2100: draft, not pending — see the docstring above.
-        status="draft",
-    )
-    db.add(producer)
-    db.flush()
-
-    # MEH-1297: payload order = stored order (position 0 = primary).
-    for pos, cid in enumerate(data.category_ids):
-        db.add(ProducerCategory(producer_id=producer.id, category_id=cid, position=pos))
-
-    # MEH-1921: areas + the offers_delivery declaration, written together.
-    persist_registration_delivery_areas(db, producer, data.delivery_areas)
-
-    # MEH-1939: the dual-write. `ProducerCreate` carries no `address` field
-    # (schemas.py:1324-1338), so `producer.address` is None here — the row gets
-    # city + coordinates only, and `ProducerLocation.address` is nullable.
-    create_primary_branch_location(db, producer)
-
-    db.commit()
-    db.refresh(producer)
-    return producer

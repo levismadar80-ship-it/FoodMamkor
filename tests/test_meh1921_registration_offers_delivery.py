@@ -37,9 +37,9 @@ They split by whether the payload can state the flag itself — but the split ha
 to be made per CALLER, not per call site, which is where the first version of
 this change went wrong (see below).
 
-CREATE-from-payload, flag DERIVED — five sites, all fixed, all covered here:
-`auth.py` upgrade + new-email branches, `create_producer_with_relations` (behind
-`POST /producers`), `producer_import.import_rows` (admin CSV), and
+CREATE-from-payload, flag DERIVED — four sites (a fifth, behind
+`POST /producers`, was deleted in MEH-4139), all fixed, all covered here:
+`auth.py` upgrade + new-email branches, `producer_import.import_rows` (admin CSV), and
 `admin_create_producer` (`POST /admin/producers`). The last two are the sharpest:
 their rows are born `status="approved"` and are live with no approval step, and
 the importer's sheet column K writes the legacy `has_delivery` column that no
@@ -144,33 +144,6 @@ def test_upgrade_registration_with_areas_is_discoverable(client, db):
     listing = client.get("/producers", params=HAS_DELIVERY)
     assert listing.status_code == 200, listing.text
     assert "משק השדרוג" in _names(listing)
-
-
-def test_authenticated_create_producer_with_areas_is_discoverable(client, db):
-    """POST /producers — `create_producer_with_relations` (producer_queries.py:353).
-
-    Found by the DoD's sibling scan, not named in the ticket: the same
-    `for da in data.delivery_areas` loop, the same missing assignment. The
-    endpoint is authenticated but open to any logged-in user
-    (`producers.py:446-463`), so it is a live write path, not dead code.
-    """
-    user = make_user(db, email="creator@test.com", role="consumer")
-    payload = valid_producer_register_payload()
-    body = {
-        "name": "משק היצירה",
-        "city": "תל אביב",
-        "category_ids": payload["category_ids"],
-        "delivery_areas": AREAS,
-    }
-
-    resp = client.post("/producers", json=body, headers=auth_header(user))
-    assert resp.status_code == 201, resp.text
-
-    _approve(db, "משק היצירה")
-
-    listing = client.get("/producers", params=HAS_DELIVERY)
-    assert listing.status_code == 200, listing.text
-    assert "משק היצירה" in _names(listing)
 
 
 def test_admin_create_with_delivery_cities_is_discoverable(client, db):
