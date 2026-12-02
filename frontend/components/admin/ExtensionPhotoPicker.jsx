@@ -12,7 +12,7 @@
  *           product (that is the edit page, after the business exists).
  * Related:  components/admin/ProducerForm.jsx (`galleryExtra`),
  *           components/admin/useGalleryUpload.js.
- * History:  MEH-4049 (creation).
+ * History:  MEH-4049 (creation); MEH-4141 (a draft's edit page, `hint`).
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -25,10 +25,12 @@ const MAX_PICK = 3;
 
 /**
  * @param {{ photos: string[] | null, source: string,
- *   upload: (files: File[]) => Promise<void>, busy: boolean }} props
+ *   upload: (files: File[]) => Promise<void>, busy: boolean, hint?: string }} props
  *   photos — null while the extension has not answered; [] for none.
+ *   hint — MEH-4141: the edit page's own line under the title (its photos
+ *   join the ones already in the gallery); the new form's by default.
  */
-export default function ExtensionPhotoPicker({ photos, source, upload, busy }) {
+export default function ExtensionPhotoPicker({ photos, source, upload, busy, hint }) {
   const t = useTranslations("admin.producers.new.import");
   const [picked, setPicked] = useState(/** @type {number[]} */ ([]));
   const [added, setAdded] = useState(/** @type {number[]} */ ([]));
@@ -60,7 +62,7 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy }) {
   return (
     <div className="mt-4 rounded-md border border-border p-4" data-testid="extension-photo-picker">
       <p className="text-sm font-medium">{t("photos_title", { source })}</p>
-      <p className="text-xs text-muted mt-1">{t("photos_hint")}</p>
+      <p className="text-xs text-muted mt-1">{hint ?? t("photos_hint")}</p>
       <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-3">
         {photos.map((src, i) => (
           <Checkbox

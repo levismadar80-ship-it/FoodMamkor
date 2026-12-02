@@ -2,7 +2,8 @@
 /**
  * Module:   extension-import
  * Purpose:  Reads the «הוסף למהמקור» Chrome extension's #import=… fragment on
- *           /admin/producers/new and turns it into ProducerForm values.
+ *           /admin/producers/new (and, MEH-4141, a draft's edit page) and
+ *           turns it into ProducerForm values.
  * Touches:  nothing on the server. The page clears the fragment after reading;
  *           askForPhotos talks to the extension through window.postMessage.
  * Does NOT: read any page (extensions/add-to-mehamakor/reader.js does); save
@@ -10,7 +11,8 @@
  *           its duplicate check are unchanged).
  * Related:  extensions/add-to-mehamakor/reader.js (encodePayload — the same
  *           v1 contract); components/admin/ProducerForm.jsx (`prefill` prop).
- * History:  MEH-4049 (creation).
+ * History:  MEH-4049 (creation); MEH-4141 (an existing draft: toDraftFill,
+ *           announceDraft).
  *
  * The fragment is untrusted input: anyone can send an admin a link with one.
  * So every key is allow-listed, every value is a capped string, links must be
@@ -128,6 +130,57 @@ export function toFormPrefill(imp, { categories, notes }) {
   if (imp.photos.length) lines.push(`${notes.photos}:`, ...imp.photos);
   out.admin_notes = lines.join("\n");
   return out;
+}
+
+// ---------- an existing draft (MEH-4141) ----------
+
+/** @param {unknown} v */
+const isEmpty = (v) => v == null || (typeof v === "string" ? v.trim() === "" : Array.isArray(v) && v.length === 0);
+
+/**
+ * The record → values for a draft that already exists: only the fields that
+ * are empty on the draft, categories only when it has none, and the import
+ * lines added under its notes (the old notes stay). A stored value is never
+ * replaced — the admin may have corrected it.
+ * @param {ImportedBusiness} imp
+ * @param {Record<string, any>} producer  ProducerAdminOut
+ * @param {Parameters<typeof toFormPrefill>[1]} ctx
+ * @returns {Record<string, any>}
+ */
+export function toDraftFill(imp, producer, ctx) {
+  const all = toFormPrefill(imp, ctx);
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const [k, v] of Object.entries(all)) {
+    if (k === "admin_notes" || k === "category_ids") continue;
+    if (isEmpty(producer[k])) out[k] = v;
+  }
+  if (all.category_ids && isEmpty(producer.categories)) out.category_ids = all.category_ids;
+  const old = typeof producer.admin_notes === "string" ? producer.admin_notes.trimEnd() : "";
+  out.admin_notes = old ? `${old}\n\n${all.admin_notes}` : all.admin_notes;
+  return out;
+}
+
+/**
+ * Tells the extension (admin-bridge.js) which draft this edit page shows, so
+ * its button can offer «הוספה לטיוטה». The bridge may load after the page, so
+ * the message is sent again when it says it is ready. Returns a cancel.
+ * @param {Window} win
+ * @param {{ id: string, name?: string | null, instagram?: string | null }} draft
+ */
+export function announceDraft(win, draft) {
+  const send = () =>
+    win.postMessage(
+      { type: "mehamakor-ext:draft-open", id: String(draft.id), name: draft.name || "", instagram: draft.instagram || "" },
+      win.location.origin,
+    );
+  /** @param {MessageEvent} e */
+  const onMessage = (e) => {
+    if (e.source === win && e.origin === win.location.origin && e.data?.type === "mehamakor-ext:ready") send();
+  };
+  win.addEventListener("message", onMessage);
+  send();
+  return () => win.removeEventListener("message", onMessage);
 }
 
 // ---------- photos (MEH-4049, second step) ----------

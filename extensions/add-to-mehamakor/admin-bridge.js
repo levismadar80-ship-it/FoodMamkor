@@ -1,5 +1,5 @@
 // הוסף למהמקור — hands the stashed photos to the admin «בית עסק חדש» page
-// (MEH-4049). The page (frontend/lib/extension-import.js, askForPhotos) posts
+// (MEH-4049) and to a draft's edit page (MEH-4141). The page (frontend/lib/extension-import.js, askForPhotos) posts
 // {type: "mehamakor-ext:want-photos", key} to its own window; this answers
 // once with {type: "mehamakor-ext:photos", key, photos, logo} (logo: the
 // profile picture, MEH-3611). The photos are
@@ -23,6 +23,14 @@
     answers.get(d.key).then(({ photos = [], logo = "" }) => {
       window.postMessage({ type: "mehamakor-ext:photos", key: d.key, photos, logo }, location.origin);
     });
+  });
+  // MEH-4141: a draft's edit page says which draft it is, so the button on
+  // Instagram can offer «add to this draft». The worker keeps the last few.
+  window.addEventListener("message", (e) => {
+    if (e.source !== window || e.origin !== location.origin) return;
+    const d = e.data;
+    if (!d || d.type !== "mehamakor-ext:draft-open" || typeof d.id !== "string") return;
+    chrome.runtime.sendMessage({ type: "remember-draft", id: d.id, name: d.name, instagram: d.instagram });
   });
   // Tells the page the bridge is here, so it can ask (the page may have
   // asked before this script loaded).

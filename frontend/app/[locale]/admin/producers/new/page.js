@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -10,45 +10,16 @@ import { useApi } from "@/lib/use-api";
 import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ExtensionPhotoPicker from "@/components/admin/ExtensionPhotoPicker";
-import { askForPhotos, readImportHash, toFormPrefill } from "@/lib/extension-import";
-
-/** MEH-4049: the extension's source → the message key that names it. */
-const SOURCE_KEY = {
-  instagram: "producers.form.fields.instagram",
-  google_maps: "producers.new.import.source_google_maps",
-};
+import { toFormPrefill } from "@/lib/extension-import";
+import useExtensionImport, { SOURCE_KEY, importNotes } from "@/components/admin/useExtensionImport";
 
 export default function NewProducerPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const t = useTranslations("admin");
   // MEH-4049: details from the «הוסף למהמקור» Chrome extension ride in the
-  // #fragment (never sent to the server). Read once, then cleared from the
-  // address bar so a reload or a copied link does not carry them.
-  const [imported, setImported] = useState(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
-  // undefined = no photos coming · null = waiting for the extension · [] = none.
-  const [photos, setPhotos] = useState(/** @type {string[] | null | undefined} */ (undefined));
-  // MEH-3611: the profile picture the extension brought, put in as the logo.
-  const [logo, setLogo] = useState("");
-  // A ref, not only state: the fragment is gone after the first read, and
-  // React may run this effect twice (Strict Mode).
-  const importRef = useRef(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
-  useEffect(() => {
-    // Only once she is known to be an admin: a lapsed session goes to /login,
-    // and a fragment cleared before that would lose the import.
-    if (loading || user?.role !== "admin") return;
-    importRef.current ??= readImportHash(window.location.hash);
-    const found = importRef.current;
-    if (!found) return;
-    setImported(found);
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    if (!found.photos_key) return;
-    setPhotos(null);
-    return askForPhotos(window, found.photos_key, (got, profile) => {
-      setPhotos(got);
-      setLogo(profile);
-    });
-  }, [loading, user?.role]);
+  // #fragment (never sent to the server); read once, then cleared.
+  const { imported, photos, logo } = useExtensionImport(!loading && user?.role === "admin");
 
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) router.push("/login");
@@ -60,17 +31,7 @@ export default function NewProducerPage() {
   const prefill = useMemo(() => {
     if (!imported) return null;
     const list = Array.isArray(categories.data) ? categories.data : [];
-    return toFormPrefill(imported, {
-      categories: list,
-      notes: {
-        header: t("producers.new.import.notes_header", { source: t(SOURCE_KEY[imported.source]) }),
-        source: t("producers.new.import.notes_source"),
-        address: t("producers.new.import.notes_address"),
-        externalCategory: t("producers.new.import.notes_category"),
-        hours: t("producers.new.import.notes_hours"),
-        photos: t("producers.new.import.notes_photos"),
-      },
-    });
+    return toFormPrefill(imported, { categories: list, notes: importNotes(t, imported.source, "notes_header") });
   }, [imported, categories.data, t]);
   if (loading || !user || categories.isLoading) return null;
 

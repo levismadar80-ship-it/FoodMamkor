@@ -2,7 +2,8 @@
 //
 // Shows «הוסף למהמקור» on an Instagram profile or a Google Maps place, and on
 // click reads THAT page (reader.js) and opens the admin «בית עסק חדש» form in a
-// new tab with the details in the URL #fragment. The page's latest photos are
+// new tab with the details in the URL #fragment — or, chosen from a small menu,
+// the edit page of a draft opened lately (MEH-4141). The page's latest photos are
 // fetched by background.js and wait there for the form (admin-bridge.js).
 // Only on a click, only this page: nothing crawls, nothing goes to a server.
 (function () {
@@ -66,7 +67,86 @@
     else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   }
 
+  const getTarget = () =>
+    new Promise((done) => {
+      try {
+        chrome.storage.sync.get({ target: "production" }, (v) => done(v.target));
+      } catch {
+        done("production");
+      }
+    });
+  const listDrafts = () => chrome.runtime.sendMessage({ type: "list-drafts" }).catch(() => []);
+
+  // MEH-4141: with drafts opened lately on the chosen site, the click opens a
+  // small menu: a new draft, or one of those drafts (the one whose Instagram
+  // is this profile first). Without any, the click goes straight to a new one.
+  const MENU_ID = "mehamakor-add-menu";
+  function closeMenu() {
+    document.getElementById(MENU_ID)?.remove();
+  }
+  function menuItem(label, onPick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    Object.assign(b.style, {
+      display: "block",
+      inlineSize: "100%",
+      textAlign: "start",
+      background: "none",
+      border: "none",
+      padding: "10px 14px",
+      font: "500 14px system-ui, sans-serif",
+      color: "#1f2a24",
+      cursor: "pointer",
+    });
+    b.addEventListener("click", () => {
+      closeMenu();
+      onPick();
+    });
+    return b;
+  }
+  function openMenu(choices) {
+    closeMenu();
+    const menu = document.createElement("div");
+    menu.id = MENU_ID;
+    menu.setAttribute("dir", "rtl");
+    menu.setAttribute("role", "menu");
+    Object.assign(menu.style, {
+      position: "fixed",
+      insetBlockEnd: "68px",
+      insetInlineStart: "20px",
+      zIndex: "2147483647",
+      background: "#fff",
+      borderRadius: "12px",
+      boxShadow: "0 4px 16px rgba(0,0,0,.25)",
+      minInlineSize: "220px",
+      maxInlineSize: "320px",
+      overflow: "hidden",
+    });
+    menu.appendChild(menuItem("טיוטה חדשה", () => send(null)));
+    for (const d of choices) menu.appendChild(menuItem(`הוספה לטיוטה: ${d.name || "ללא שם"}`, () => send(d.id)));
+    document.body.appendChild(menu);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
+  });
+  document.addEventListener("click", (e) => {
+    const t = /** @type {Element} */ (e.target);
+    if (!t?.closest?.(`#${MENU_ID}, #${ID}`)) closeMenu();
+  });
+
   async function onClick() {
+    if (document.getElementById(MENU_ID)) return closeMenu();
+    const target = await getTarget();
+    const origin = R.TARGETS[target] || R.TARGETS.production;
+    const handle = R.pageKind(location.href) === "instagram" ? R.instagramHandle(location.href) : "";
+    const choices = R.draftChoices(await listDrafts(), origin, handle);
+    if (choices.length) return openMenu(choices);
+    return send(null);
+  }
+
+  async function send(draftId) {
+    const btn = document.getElementById(ID);
     // The links dialog first (≤1.5 s, while this tab is still in front and its
     // timers run), then the new tab: a popup blocker allows window.open for
     // 5 s after a click (Chrome's transient user activation).
@@ -76,24 +156,18 @@
     if (!payload) return;
     const tab = window.open("about:blank", "_blank");
     if (tab) tab.opener = null;
-    const target = await new Promise((done) => {
-      try {
-        chrome.storage.sync.get({ target: "production" }, (v) => done(v.target));
-      } catch {
-        done("production");
-      }
-    });
+    const target = await getTarget();
     if (payload.photo_srcs?.length || payload.logo_src) {
-      this.textContent = "אוסף תמונות…";
+      if (btn) btn.textContent = "אוסף תמונות…";
       try {
         const key = await chrome.runtime.sendMessage({ type: "stash-photos", srcs: payload.photo_srcs || [], logo: payload.logo_src || "" });
         if (key) payload.photos_key = key;
       } catch {
         /* the form opens without photos */
       }
-      this.textContent = "הוסף למהמקור";
+      if (btn) btn.textContent = "הוסף למהמקור";
     }
-    const url = R.draftUrl(target, payload);
+    const url = R.draftUrl(target, payload, draftId);
     if (tab) tab.location.href = url;
     else window.open(url, "_blank");
   }
