@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_producer
 from app.database import get_db
-from app.models.catalog import ProductVariant
+from app.models.catalog import ProducerLocation, ProductVariant
 from app.models.models import Producer, Product, User
 from app.models.product_orders import (
     WEIGHED_PRICE_UNITS,
@@ -127,11 +127,44 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
     # Two saves at once would each delete and then insert, leaving both weeks
     # (up to 56 rows, past the cap). The row lock makes the second one wait.
     db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().one()
+    _check_places(db, producer_id, body)
     db.query(ProducerOrderWindow).filter(
         ProducerOrderWindow.producer_id == producer_id
     ).delete(synchronize_session=False)
     for window in body.windows:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
+
+
+UNKNOWN_POINT_DETAIL = "נקודת האיסוף לא נמצאה אצל בית העסק"
+UNKNOWN_ZONE_DETAIL = "אזור המשלוח לא נמצא אצל בית העסק"
+
+
+def _check_places(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
+    """MEH-4157: a window names only this business's own pickup points and
+    delivery zones (IDOR: a point id of another business is refused)."""
+    wanted_points = {w.location_id for w in body.windows if w.location_id}
+    if wanted_points:
+        own = {
+            row.id
+            for row in db.query(ProducerLocation.id).filter(
+                ProducerLocation.producer_id == producer_id,
+                ProducerLocation.kind == "pickup",
+                ProducerLocation.id.in_(wanted_points),
+            )
+        }
+        if wanted_points - own:
+            raise HTTPException(status_code=422, detail=UNKNOWN_POINT_DETAIL)
+    wanted_zones = {w.zone_name for w in body.windows if w.zone_name}
+    if wanted_zones:
+        producer = db.query(Producer).filter(Producer.id == producer_id).one()
+        stored: Any = producer.delivery_zones or []
+        zones = {
+            str(z.get("name", "")).strip()
+            for z in (stored if isinstance(stored, list) else [])
+            if isinstance(z, dict)
+        }
+        if wanted_zones - zones:
+            raise HTTPException(status_code=422, detail=UNKNOWN_ZONE_DETAIL)
 
 
 def _week(db: Session, producer_id: Any) -> dict[str, Any]:
