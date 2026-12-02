@@ -37,7 +37,6 @@ from app.models.models import Event
 from app.schemas.schemas import (
     EventCreate,
     EventUpdate,
-    ProducerCreate,
     ProducerUpdate,
 )
 from conftest import auth_header, make_producer, make_user
@@ -201,11 +200,3 @@ class TestExistingCallersUnaffected:
     @pytest.mark.parametrize("field", ["website", "facebook", "external_order_form"])
     def test_producer_update_still_accepts_https(self, field):
         assert getattr(ProducerUpdate(**{field: GOOD_URL}), field) == GOOD_URL
-
-    def test_producer_create_still_guarded(self):
-        with pytest.raises(ValidationError):
-            ProducerCreate(
-                name="חוות הבדיקה",
-                city="תל אביב",
-                website="javascript:alert(1)",
-            )

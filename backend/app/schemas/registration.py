@@ -306,7 +306,7 @@ class ProducerRegister(BaseModel):
     # strip above. Stacked AFTER the sanitize validators (bleach first, then the
     # floor), mirroring HomeProductCreate's _sanitize_title → _validate_title_letters.
     # Two different floors, by field semantics:
-    #   short_description → ≥3 letters (same as ProducerCreate.name / titles).
+    #   short_description → ≥3 letters (same as ProducerAdminCreate.name / titles).
     #   address           → ≥1 letter-or-digit only. The ≥3-letter floor
     #     over-rejects valid Israeli addresses ("123", P.O. box "ת.ד. 123" → "תד",
     #     2 letters); an address need only not be punctuation-only.

@@ -21,17 +21,13 @@ whole is what makes each case discriminate.
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime, timezone
 
 import pytest
 
 from app.models.models import (
-    Category,
     DeliveryArea,
     Producer,
-    ProducerCategory,
-    Product,
     User,
 )
 from app.services.submission_gate import (
@@ -245,41 +241,10 @@ def test_register_upgrade_path_creates_draft(client, db):
     assert producer.status == "draft"
 
 
-def test_post_producers_creates_draft(client, db):
-    """The THIRD creation site, and the one that matters most for security.
-
-    POST /producers is authenticated by require_verified_email — ANY logged-in
-    user reaches it. Left on `pending` it would have been an open route into
-    the admin review queue, straight past the submit gate.
-    """
-    user = make_user(db, email="anyuser@example.com", email_verified=True)
-    category = Category(name=f"קטגוריה {uuid.uuid4().hex[:6]}", emoji="🥬")
-    db.add(category)
-    db.commit()
-
-    resp = client.post(
-        "/producers",
-        json={
-            "name": "עסק דרך POST",
-            "description": "בדיקה",
-            "city": "חיפה",
-            "lat": 32.79,
-            "lng": 34.98,
-            "phone": "0501234567",
-            "category_ids": [category.id],
-        },
-        headers=auth_header(user),
-    )
-    assert resp.status_code == 201, resp.text
-    producer = db.query(Producer).filter(Producer.name == "עסק דרך POST").first()
-    assert producer is not None
-    assert producer.status == "draft"
-
-
 def test_no_creation_site_writes_a_queue_status():
     """Removal-style absence assertion (the ticket's own verification step).
 
-    Reads the SOURCE of the three creation sites and requires that none of them
+    Reads the SOURCE of the self-registration creation sites and requires that none of them
     still constructs a Producer with a queue status. A behavioural test cannot
     express "and there is no fourth line doing it elsewhere in this file".
     """
@@ -289,7 +254,7 @@ def test_no_creation_site_writes_a_queue_status():
     sites = [
         # MEH-3293: the registration creation sites moved out of auth.py.
         root / "backend" / "app" / "routers" / "auth_register_producer.py",
-        root / "backend" / "app" / "services" / "producer_queries.py",
+        # MEH-4139: producer_queries.py's site went with POST /producers.
     ]
     for path in sites:
         source = path.read_text(encoding="utf-8")
