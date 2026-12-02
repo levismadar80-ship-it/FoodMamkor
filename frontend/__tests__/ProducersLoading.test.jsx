@@ -20,6 +20,8 @@ import he from "../messages/he.json";
 import { rootClientMessages } from "@/lib/client-messages";
 
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 

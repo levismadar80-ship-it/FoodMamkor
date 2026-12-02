@@ -29,6 +29,8 @@ vi.mock("next-intl", async () => {
   return { useTranslations: make, useLocale: () => "he", useFormatter: () => ({ dateTime: () => "" }) };
 });
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ children, href, prefetch, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

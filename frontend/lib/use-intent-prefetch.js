@@ -13,7 +13,9 @@
  *           Link (MEH-2850: viewport prefetch of every chrome link cost ~137 KB
  *           after load); this only fetches for someone about to tap.
  * Related:  components/Footer.jsx (first user, MEH-3059), components/BottomNav.jsx,
- *           components/Header.jsx.
+ *           components/Header.jsx, components/Breadcrumb.jsx and the map link in
+ *           components/ProducersClient.jsx (MEH-4088: their viewport prefetch put
+ *           ~250 KB of other pages' RSC and JS into every /producers load).
  * History:  MEH-3059 (inline in Footer); MEH-3628 (one helper for the whole
  *           chrome — Sapir's choice 21/11: prefetch on touch, not in full).
  */

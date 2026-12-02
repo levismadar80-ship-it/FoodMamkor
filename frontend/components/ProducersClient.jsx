@@ -56,6 +56,7 @@ import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -101,6 +102,7 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
+  const intent = useIntentPrefetch();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const tRoot = useTranslations(); // MEH-3076: category_names.<slug>
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
@@ -919,6 +921,7 @@ export default function ProducersClient({
   const activeCategoryKeys = new Set(
     categoryRow.filter((g) => g.ids.some((id) => categoryFilter.includes(id))).map((g) => g.key),
   );
+  const mapHref = `/map${producersToMapQuery({ chips, categoryKeys: [...activeCategoryKeys], city: cityFilter || "" })}`;
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
@@ -968,8 +971,12 @@ export default function ProducersClient({
             t("title.all")
           )}
         </h1>
+        {/* MEH-4088: prefetching /map on sight cost ~110 KB of the map's RSC and JS
+            on every /producers load (measured 02/12); load it on intent instead. */}
         <Link
-          href={`/map${producersToMapQuery({ chips, categoryKeys: [...activeCategoryKeys], city: cityFilter || "" })}`}
+          prefetch={false}
+          {...intent(mapHref)}
+          href={mapHref}
           data-testid="producers-map-link"
           className="shrink-0 text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
