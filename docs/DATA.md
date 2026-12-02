@@ -1157,7 +1157,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 
 > **MEH-3022 — per-business caps.** Creates answer **409** with a Hebrew
 > `detail` once a business holds the maximum: products 100 (MEH-2312: drafts count), recipes 50,
-> locations 20, upcoming events 30, upcoming/recurring experiences 30, open or
+> locations 60, upcoming events 30, upcoming/recurring experiences 30, open or
 > funded group buys 30. `PUT /producers/me` refuses more than 20 `images` or
 > 300 delivery cities/areas with a Hebrew 422. All numbers live in
 > `backend/app/limits.py`. The same ticket added rate limits to 17 write
