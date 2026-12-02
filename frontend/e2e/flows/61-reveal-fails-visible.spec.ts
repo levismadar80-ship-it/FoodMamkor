@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { REVEAL_GATE_TIMEOUT_MS } from "../../lib/reveal-gate-inline";
+import { layoutSettled } from "./_layout-settled";
 
 /**
  * MEH-4135 — the FadeInSection reveal fails visible.
@@ -134,17 +135,26 @@ test.describe("MEH-4135 FadeInSection fails visible", () => {
         ),
       )
       .toBe(true);
-    const last = page.locator(".reveal.reveal-fade").last();
-    expect(
-      await last.evaluate(
-        (el) => el.getBoundingClientRect().top > window.innerHeight,
+    // MEH-4140: measure after the page stops moving, and pick a block that is
+    // below the fold AND still hidden then. Reading the last block's position
+    // right after hydration flaked once a block was in view at that moment.
+    const blocks = page.locator(".reveal.reveal-fade");
+    await layoutSettled(blocks.last());
+    const idx = await blocks.evaluateAll((els) =>
+      els.findIndex(
+        (el) =>
+          el.getBoundingClientRect().top > window.innerHeight &&
+          getComputedStyle(el).opacity === "0",
       ),
-      "control: the last block starts below the fold",
-    ).toBe(true);
-    expect(await last.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
-    await last.scrollIntoViewIfNeeded();
+    );
+    expect(
+      idx,
+      "control: a block below the fold is still hidden",
+    ).toBeGreaterThanOrEqual(0);
+    const target = blocks.nth(idx);
+    await target.scrollIntoViewIfNeeded();
     await expect
-      .poll(() => last.evaluate((el) => getComputedStyle(el).opacity))
+      .poll(() => target.evaluate((el) => getComputedStyle(el).opacity))
       .toBe("1");
     // The gate stayed: the app hydrated, so the reveal is still in charge.
     expect(

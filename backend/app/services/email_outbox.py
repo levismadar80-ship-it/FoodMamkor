@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 
 from app.models.email_outbox import EmailOutbox
 from app.services import email as email_service
+from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -83,6 +84,16 @@ def enqueue_email(  # noqa: PLR0913 — the same fields send_email takes, + kind
         return
     if not to:
         log.info("[EMAIL-OUTBOX] not queued: no address (kind=%s)", kind)
+        return
+    # MEH-4146: a scheduled job outside production queues nothing, or the
+    # outbox tick (which may deliver) would send it on its behalf.
+    job = scheduled_send_blocked()
+    if job:
+        log.info(
+            "[EMAIL-OUTBOX] not queued outside production: scheduled job %s (kind=%s)",
+            job,
+            kind,
+        )
         return
     db.add(
         EmailOutbox(
