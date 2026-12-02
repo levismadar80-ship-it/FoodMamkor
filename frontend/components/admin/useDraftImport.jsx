@@ -38,7 +38,7 @@ export default function useDraftImport({ producer, ready, categories, t, formKey
     return announceDraft(window, { id: String(id), name, instagram });
   }, [ready, isDraft, id, name, instagram]);
 
-  const { imported, photos } = useExtensionImport(ready && !!producer, isDraft);
+  const { imported, photos, logo } = useExtensionImport(ready && !!producer, isDraft);
   // The form reports when it took the values (onApplied); a form with
   // another key — a remount — gets nothing after that.
   const [appliedKey, setAppliedKey] = useState(/** @type {unknown} */ (undefined));
@@ -50,7 +50,10 @@ export default function useDraftImport({ producer, ready, categories, t, formKey
   const prefill = appliedKey === undefined || appliedKey === formKey ? values : null;
   const onApplied = () => setAppliedKey((k) => (k === undefined ? formKey : k));
 
-  if (!imported || !producer || (isDraft && !prefill)) return { notice: null, prefill: null, galleryExtra: null, onApplied };
+  // MEH-3611: the profile picture, offered as the logo; AdminLogoField takes
+  // it only while the draft has none.
+  const logoCandidate = isDraft && logo ? logo : null;
+  if (!imported || !producer || (isDraft && !prefill)) return { notice: null, prefill: null, galleryExtra: null, onApplied, logoCandidate };
   const source = t(SOURCE_KEY[imported.source]);
   const notice = (
     <InlineMessage tone="info" variant="box" className="mb-6 rounded-md p-4" data-testid="extension-draft-banner">
@@ -64,5 +67,5 @@ export default function useDraftImport({ producer, ready, categories, t, formKey
           <ExtensionPhotoPicker photos={photos} source={source} upload={upload} busy={busy} hint={t("producers.edit.import.photos_hint")} />
         )
       : null;
-  return { notice, prefill, galleryExtra, onApplied };
+  return { notice, prefill, galleryExtra, onApplied, logoCandidate };
 }

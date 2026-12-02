@@ -202,10 +202,11 @@ def admin_list_business_experiences(
     status_code=201,
 )
 @limiter.limit("60/hour")
-def admin_create_business_experience(
+def admin_create_business_experience(  # noqa: PLR0913 — all args are FastAPI-injected
     request: Request,  # required by slowapi
     producer_id: UUID,
     data: AdminExperienceCreate,
+    background_tasks: BackgroundTasks,  # MEH-4150
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -214,7 +215,11 @@ def admin_create_business_experience(
     if host is None:
         raise HTTPException(status_code=409, detail=_NO_OWNER_FOR_EXPERIENCE)
     out = submit_experience_for(
-        db, host, ExperienceCreate.model_validate(without_consent(data)), actor=admin
+        db,
+        host,
+        ExperienceCreate.model_validate(without_consent(data)),
+        actor=admin,
+        background_tasks=background_tasks,
     )
     _record_consent(admin)
     return out

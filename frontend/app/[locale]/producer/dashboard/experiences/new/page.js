@@ -48,7 +48,10 @@ export default function NewExperiencePage() {
   // ?pending=1 detail redirect stays valid. No producerStatus branch here —
   // that one belongs to events, where a pending business's event 404s.
   const handleSuccess = (data) => {
-    showToast.success(t("toast_submitted"), { icon: <Seed size={12} /> });
+    // MEH-4150: an experience the AI approved is published at once; the
+    // detail page reads its status and shows the matching banner.
+    const toast = data?.status === "approved" ? t("toast_published") : t("toast_submitted");
+    showToast.success(toast, { icon: <Seed size={12} /> });
     router.push(`/experiences/${data.id}?pending=1`);
   };
 

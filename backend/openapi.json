@@ -3679,6 +3679,20 @@
             ],
             "title": "Order Cutoff Time"
           },
+          "upcoming": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/UpcomingHandover"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upcoming"
+          },
           "zone_name": {
             "anyOf": [
               {
@@ -10245,6 +10259,18 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "start_time": {
             "format": "time",
             "title": "Start Time",
@@ -10255,6 +10281,18 @@
             "minimum": 0.0,
             "title": "Weekday",
             "type": "integer"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
           }
         },
         "required": [
@@ -10281,6 +10319,18 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "start_time": {
             "format": "time",
             "title": "Start Time",
@@ -10289,6 +10339,17 @@
           "weekday": {
             "title": "Weekday",
             "type": "integer"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
           }
         },
         "required": [
@@ -12159,6 +12220,18 @@
             ],
             "title": "Lng"
           },
+          "logo_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
           "name": {
             "maxLength": 200,
             "title": "Name",
@@ -12399,6 +12472,14 @@
               "$ref": "#/components/schemas/CategoryOut"
             },
             "title": "Categories",
+            "type": "array"
+          },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
             "type": "array"
           },
           "changes_requested_at": {
@@ -12834,6 +12915,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "in_season_until": {
             "anyOf": [
@@ -14636,6 +14728,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "city": {
             "anyOf": [
               {
@@ -14958,6 +15058,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "instagram": {
             "anyOf": [
@@ -15613,6 +15724,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "city": {
             "anyOf": [
               {
@@ -15849,6 +15968,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "is_recommended": {
             "default": false,
@@ -16520,6 +16650,20 @@
             "default": "exact",
             "title": "Precision",
             "type": "string"
+          },
+          "upcoming": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/UpcomingHandover"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upcoming"
           }
         },
         "required": [
@@ -17434,6 +17578,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "changes_requested_at": {
             "anyOf": [
               {
@@ -17788,6 +17940,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "instagram": {
             "anyOf": [
@@ -25408,6 +25571,25 @@
           "access_token"
         ],
         "title": "Token",
+        "type": "object"
+      },
+      "UpcomingHandover": {
+        "description": "MEH-4166: one coming pickup or delivery date of a row and the UTC\ninstant it stops taking orders (services/next_handover.py). Filled on the\nbusiness page payload only; the browser shows the first one still open.",
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "open_until": {
+            "title": "Open Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "open_until"
+        ],
+        "title": "UpcomingHandover",
         "type": "object"
       },
       "UserAdminOut": {
@@ -39794,7 +39976,7 @@
         ]
       },
       "post": {
-        "description": "Submit a new recipe. Mirrors experiences.py:201-272:\n1. Hand off to Claude Haiku via validate_producer_recipe\n2. REJECTED → HTTP 400 (blocked, nothing persisted)\n3. APPROVED / FLAGGED → persist as moderation_status='pending',\n   admin reviews next\n4. The Claude verdict is stored in moderation_notes so admins\n   see Claude's signal in the queue",
+        "description": "Submit a new recipe. Mirrors experiences.py:201-272:\n1. Hand off to Claude Haiku via validate_producer_recipe\n2. REJECTED → HTTP 400 (blocked, nothing persisted)\n3. APPROVED by the model → published at once (MEH-4150, Sapir 02/12).\n   FLAGGED, or an APPROVED the AI never gave (fail-open) → persist as\n   moderation_status='pending', admin reviews next\n4. The Claude verdict is stored in moderation_notes so admins\n   see Claude's signal in the queue",
         "operationId": "create_my_recipe_producers_me_recipes_post",
         "requestBody": {
           "content": {

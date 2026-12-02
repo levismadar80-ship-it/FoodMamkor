@@ -43,7 +43,7 @@ describe("askForPhotos", () => {
     answer({ type: "mehamakor-ext:photos", key: "k1", photos: [JPEG, "javascript:x"] });
     answer({ type: "mehamakor-ext:photos", key: "k1", photos: [JPEG, JPEG] });
     expect(got).toHaveBeenCalledTimes(1);
-    expect(got).toHaveBeenCalledWith([JPEG]);
+    expect(got).toHaveBeenCalledWith([JPEG], "");
     spy.mockRestore();
   });
 
@@ -55,7 +55,23 @@ describe("askForPhotos", () => {
     window.dispatchEvent(new MessageEvent("message", { data: { type: "mehamakor-ext:photos", key: "k2", photos: [JPEG] }, source: window, origin: "https://evil.example" }));
     expect(got).not.toHaveBeenCalled();
     vi.advanceTimersByTime(16_000);
-    expect(got).toHaveBeenCalledWith([]);
+    expect(got).toHaveBeenCalledWith([], "");
+    spy.mockRestore();
+  });
+});
+
+describe("askForPhotos — the profile picture (MEH-3611)", () => {
+  it("hands over a JPEG logo, and drops one that is not a JPEG data URL", () => {
+    const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
+    const answer = (data) => window.dispatchEvent(new MessageEvent("message", { data, source: window, origin: window.location.origin }));
+    const good = vi.fn();
+    askForPhotos(window, "k3", good);
+    answer({ type: "mehamakor-ext:photos", key: "k3", photos: [], logo: JPEG });
+    expect(good).toHaveBeenCalledWith([], JPEG);
+    const bad = vi.fn();
+    askForPhotos(window, "k4", bad);
+    answer({ type: "mehamakor-ext:photos", key: "k4", photos: [JPEG], logo: "https://evil/x.jpg" });
+    expect(bad).toHaveBeenCalledWith([JPEG], "");
     spy.mockRestore();
   });
 });

@@ -160,7 +160,7 @@ describe("FilterSheet (MEH-1075)", () => {
         ["pickup_points", "עסקים עם נקודת איסוף עצמי או דוכן בשוק"],
         ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         ["kosher", "המוצרים תחת השגחת כשרות."],
-        ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי שנבדק ידנית."],
+        ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי."],
       ];
       for (const [key, text] of DISCLOSURES) {
         // Closed by default — this is the height saving, and it is the half of

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
 import AdminPhotoGrid from "@/components/admin/AdminPhotoGrid";
+import AdminLogoField from "@/components/admin/AdminLogoField";
 import AdminOwnerStoryFields from "@/components/admin/AdminOwnerStoryFields";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -183,7 +184,7 @@ const EMPTY = {
   short_description: "",
   // MEH-3338: «מאחורי העסק» — the owner's line and photo.
   owner_bio: "",
-  owner_photo_url: null,
+  owner_photo_url: null, logo_url: null, // MEH-3611: the logo
   // MEH-3339: optional second number + label (text line; CTAs stay on phone).
   secondary_phone: "",
   secondary_phone_label: "",
@@ -280,7 +281,7 @@ function changedOnly(payload, form, seed) {
   // while this form is open; an unrelated admin save must not put the
   // page-open values back. Same rule as reservist_owned.
   if (same(form.owner_bio?.trim(), seed.owner_bio?.trim?.() ?? seed.owner_bio)) delete out.owner_bio;
-  if (same(form.owner_photo_url, seed.owner_photo_url)) delete out.owner_photo_url;
+  for (const k of ["owner_photo_url", "logo_url"]) if (same(form[k], seed[k])) delete out[k]; // MEH-3611: logo too
   // MEH-3339: each travels only when the admin changed it — the server judges
   // the pair on the stored state, so an unchanged number need not be resent
   // (resending it would revert a number the owner changed meanwhile).
@@ -330,7 +331,7 @@ function Field({ label, children, full = false }) {
  *   reportDirty?: (key: string, dirty: boolean) => void,
  *   prefill?: Record<string, any> | null,
  *   galleryExtra?: ((upload: (files: File[]) => Promise<void>, busy: boolean) => any) | null,
- *   onPrefillApplied?: (() => void) | null }} props
+ *   onPrefillApplied?: (() => void) | null, logoCandidate?: string | null }} props
  *   unsavedSections — MEH-3915: titles of the edit page's sections that have
  *   their own save and hold unsaved edits; while any does, the save waits.
  *   reportDirty — handed to the locations editor below, which is one of them.
@@ -339,7 +340,7 @@ function Field({ label, children, full = false }) {
  *   galleryExtra — MEH-4049: drawn under the gallery picker with its uploader
  *   (the extension's photo picker on the new page and a draft's edit page).
  */
-export default function ProducerForm({ initial = null, producerId = null, unsavedSections = [], reportDirty = undefined, prefill = null, galleryExtra = null, onPrefillApplied = null }) {
+export default function ProducerForm({ initial = null, producerId = null, unsavedSections = [], reportDirty = undefined, prefill = null, galleryExtra = null, onPrefillApplied = null, logoCandidate = null }) {
   // MEH-3861: the first date a picker allows, the same in both renders.
   const today = useIsraelToday();
   // MEH-3333: the page-open values of the fields another editor can change
@@ -350,7 +351,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     lat: "",
     lng: "",
     owner_bio: "",
-    owner_photo_url: "",
+    owner_photo_url: "", logo_url: "", // MEH-3611
     secondary_phone: "",
     secondary_phone_label: "",
   });
@@ -417,7 +418,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         lng: primaryLocation?.lng ?? "",
         // MEH-3338: the owner edits these in her dashboard too.
         owner_bio: initial.owner_bio ?? "",
-        owner_photo_url: initial.owner_photo_url ?? "",
+        owner_photo_url: initial.owner_photo_url ?? "", logo_url: initial.logo_url ?? "", // MEH-3611
         // MEH-3339: owner-editable in her contact card too.
         secondary_phone: initial.secondary_phone ?? "",
         secondary_phone_label: initial.secondary_phone_label ?? "",
@@ -463,7 +464,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         owner_bio: initial.owner_bio ?? "",
         secondary_phone: initial.secondary_phone ?? "",
         secondary_phone_label: initial.secondary_phone_label ?? "",
-        owner_photo_url: initial.owner_photo_url ?? null,
+        owner_photo_url: initial.owner_photo_url ?? null, logo_url: initial.logo_url ?? null, // MEH-3611
         top_product_name: initial.top_product_name ?? "",
         price_range: initial.price_range ?? "",
         // MEH-1541: null → "" so the number input stays controlled + empty.
@@ -611,7 +612,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       // emptied number and refuses a label with no number (a visible error,
       // not a silently dropped label).
       secondary_phone_label: form.secondary_phone_label?.trim() || null,
-      owner_photo_url: form.owner_photo_url || null,
+      owner_photo_url: form.owner_photo_url || null, logo_url: form.logo_url || null, // MEH-3611
       top_product_name: form.top_product_name?.trim() || null,
       price_range: form.price_range,
       // MEH-1541: "" clears the year; else send the integer (server validates 1800..now).
@@ -1347,6 +1348,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       </Section>
 
       <Section title={t("producers.form.sections.images")}>
+        <AdminLogoField url={form.logo_url} onChange={(v) => update("logo_url", v)} candidate={logoCandidate} />
         <input
           type="file"
           accept="image/*"

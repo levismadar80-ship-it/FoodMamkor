@@ -288,7 +288,9 @@ test.describe("my experiences", () => {
 
     await page.getByLabel(/^כותרת החוויה/).fill("סדנת מחמצת ביתית — סבב חורף");
     await page.getByRole("button", { name: "שמירה" }).click();
-    await expect(page.getByText("החוויה נשלחה לאישור")).toBeVisible();
+    // MEH-4150: the stub answers the PUT with the row still `approved`, as the
+    // server does when the AI really approves an edit — so the «פורסמה» toast.
+    await expect(page.getByText("החוויה פורסמה ומופיעה באתר")).toBeVisible();
     await expect(page).toHaveURL(/\/producer\/dashboard\/experiences$/);
     await expect(row(page, "סדנת מחמצת ביתית — סבב חורף")).toBeVisible();
     const put = writes.find((w) => w.method === "PUT");

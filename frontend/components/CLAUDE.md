@@ -71,6 +71,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Styled text link · pill · h1–h4 · card shell | `ui/Link.jsx`, `ui/Badge.jsx`, `ui/Heading.jsx`, `ui/Card.jsx` | `CardRadiusGuard` (radius only) |
 | Loading bar / box · spinner in a button · a detail page's frame while it loads (`SkeletonProducerPage`, `SkeletonEventDetail`, `SkeletonDetail`) | `Skeleton.jsx` (`SkeletonBlock`), `ButtonSpinner.jsx` | `LoadingGuard` |
 | Copy a link | `lib/clipboard.js` | `ClipboardGuard` |
+| «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers («מה יש השבוע», «הימים הקרובים») | `ShareMessageActions.jsx` | — |
 | Masthead of an entity page | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
 | A page's contact channels (primary button + named circles; a business that takes site orders leads with «להזמנה» and its contact as a round icon, MEH-4001) — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it — MEH-3460) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |
@@ -125,7 +126,11 @@ when the line is missing.
 ## Conventions specific to this dir
 - **Imports**: `useAuth` from `@/lib/auth-context`, `api` from `@/lib/api`.
   Translations via `useTranslations` / `useLocale` from `next-intl` — the
-  only i18n mechanism (see Gotchas).
+  only i18n mechanism (see Gotchas). A page gets only the namespaces it reads
+  (MEH-4088): `CORE_NAMESPACES` plus its folder's `ROUTE_NAMESPACES` entry in
+  `lib/client-messages.js`. A new route folder needs a one-line `layout.js`
+  (`export default routeMessagesLayout("<folder>")`) and an entry there;
+  `__tests__/RouteMessagesScope.test.jsx` names what is missing.
 - **Icons**: `@phosphor-icons/react` exclusively — never Heroicons or
   lucide.
 - **RTL**: never use `left-*` / `right-*` / `ml-*` / `mr-*` /

@@ -209,6 +209,8 @@ erDiagram
         time start_time "Israel clock"
         time end_time
         string fulfilment "pickup|delivery"
+        uuid location_id FK "nullable, CASCADE; pickup point (MEH-4157)"
+        string zone_name "nullable; delivery zone (MEH-4157)"
         timestamp created_at
     }
 
@@ -234,6 +236,8 @@ erDiagram
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"
+        uuid pickup_location_id FK "nullable, SET NULL; pickup point (MEH-4157)"
+        string delivery_zone_name "nullable; delivery zone (MEH-4157)"
         string delivery_address "nullable"
         timestamp slot_start
         timestamp slot_end
@@ -673,6 +677,10 @@ erDiagram
 > `uq_referral_one_per_referee` were dropped in MEH-2393, and `producer_followers`
 > in MEH-2392 — migration `e5b2d8f4a913`.)
 > `users.producer_id` is `ON DELETE SET NULL`. `phone_otp_tokens` and
+> **MEH-4159 `kashrut_badge_requests.expires_on` (migration `d8a3f6c2b1e4`):** DATE
+> NULL — the printed expiry of an approved certificate badge (organic, olive
+> oil). Kashrut rows leave it NULL and keep `producers.kashrut_expires_at`.
+
 > `kashrut_badge_requests` carry `ON DELETE CASCADE` producer FKs with ORM
 > `passive_deletes=True`, so deleting a producer cascades children at the DB
 > layer instead of the ORM nullifying a NOT-NULL column.

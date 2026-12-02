@@ -20,15 +20,16 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.auth import require_admin
 from app.database import get_db
-from app.models import Experience, Producer, User
+from app.models import Experience, User
 from app.routers.experiences import _serialize_detail
-from app.services import indexnow  # MEH-2852
-from app.services import experience_interest as interest_svc  # MEH-4019
+from app.services.content_publish import (  # MEH-4150
+    ping_experience_if_public,
+    publish_experience,
+)
 from app.services.registrations import registered_counts
 from app.schemas.schemas import ExperienceDetailOut, ExperienceModerationAction
 from app.services.experience_notifications import (
     host_test_cause,
-    notify_host_approved,
     notify_host_changes_requested,
     notify_host_rejected,
 )
@@ -36,15 +37,7 @@ from app.services.experience_notifications import (
 router = APIRouter(prefix="/admin/experiences", tags=["admin-experiences"])
 
 
-def _host_business(ex: Experience) -> Producer | None:
-    """MEH-2852: the business behind the host — public only when approved
-    (experiences._publicly_visible_query)."""
-    return ex.host.producer if ex.host else None
-
-
-def _ping_if_public(background_tasks: BackgroundTasks, ex: Experience) -> None:
-    if indexnow.is_public_business(_host_business(ex)):
-        indexnow.schedule(background_tasks, indexnow.experience_urls(ex.id))
+_ping_if_public = ping_experience_if_public  # MEH-4150: moved to the service
 
 
 # ---------- List ----------
@@ -88,23 +81,8 @@ def approve_experience(
     if not ex:
         raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
 
-    ex.status = "approved"  # type: ignore[assignment]
-    ex.admin_feedback = None  # type: ignore[assignment]
-    ex.rejection_reason = None  # type: ignore[assignment]
-    # MEH-4019: a date opened while it waited for approval reaches the
-    # interested visitors now that the page is up (once each).
-    interest_svc.notify_date_opened(db, ex)
-    db.commit()
-    db.refresh(ex)
-    _ping_if_public(background_tasks, ex)  # MEH-2852: the page appeared
-
-    if ex.host and ex.host.email:
-        notify_host_approved(
-            ex.host.email,
-            ex.title,  # type: ignore[arg-type]
-            str(ex.id),
-            test_cause=host_test_cause(ex.host),  # MEH-2952
-        )
+    # MEH-4150: shared with the auto-publish of an AI-approved experience.
+    publish_experience(db, ex, background_tasks, notify_host=True)
 
     return _serialize_detail(ex)
 

@@ -18,6 +18,7 @@
     "avg_rating",
     "by_arrangement",
     "categories",
+    "cert_badges",
     "city",
     "contact_email",
     "days_since_created",
@@ -51,6 +52,7 @@
     "has_vegetarian_products",
     "id",
     "images",
+    "in_season",
     "is_recommended",
     "kashrut_badges",
     "kashrut_certs",
@@ -104,6 +106,7 @@
     "avg_rating",
     "by_arrangement",
     "categories",
+    "cert_badges",
     "city",
     "contact_email",
     "contact_name",
@@ -145,6 +148,7 @@
     "has_vegetarian_products",
     "id",
     "images",
+    "in_season",
     "instagram",
     "is_recommended",
     "kashrut_badges",
@@ -235,6 +239,7 @@
       "min_order",
       "order_cutoff_day",
       "order_cutoff_time",
+      "upcoming",
       "zone_name"
     ],
     "ProducerDetailOut.kashrut_certs": [
@@ -253,7 +258,8 @@
       "phone",
       "pickup_days",
       "pickup_note",
-      "precision"
+      "precision",
+      "upcoming"
     ],
     "ProducerDetailOut.product_groups": [
       "id",
@@ -326,6 +332,7 @@
       "min_order",
       "order_cutoff_day",
       "order_cutoff_time",
+      "upcoming",
       "zone_name"
     ],
     "ProducerListOut.kashrut_certs": [
@@ -344,7 +351,8 @@
       "phone",
       "pickup_days",
       "pickup_note",
-      "precision"
+      "precision",
+      "upcoming"
     ],
     "ProducerListOut.rescue_today": [
       "location_id",

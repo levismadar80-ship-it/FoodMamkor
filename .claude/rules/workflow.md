@@ -582,7 +582,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     **Deciding whether staging is red is the hard half, and the obvious test
     is wrong.** "The latest staging run passed" is not it: a run that SKIPPED
     Playwright reports `E2E gate: success`, so the newest green can mean
-    nothing ran. Read back through the staging runs to the last one whose
+    nothing ran. Read back through the staging runs (push, schedule and
+    dispatch only; release-PR runs are excluded, MEH-4175) to the last one whose
     `Playwright E2E` jobs actually EXECUTED, and use that conclusion. A gap of
     skips does not clear an earlier failure — it leaves the question open, and
     an open question is not a green.
@@ -672,6 +673,19 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     in-view hook was half written for MEH-3987 before the search showed the
     installed framer-motion has a documented `useInView`, and that motion
     14.9 has an undocumented switch for the same case.
+46. **A PR opens as a draft with its whole body and every label, and is
+    marked ready once (Sapir 02/12, MEH-4173).** Every label, unlabel and body
+    edit on a ready PR starts its own `PR Checks` run, and `run-e2e` added after
+    the first push cancels the E2E run already going. Measured 02/12: 2.2
+    `PR Checks` runs per commit, 52 of 100 E2E runs cancelled, 87 runs queued
+    behind the account's cap on concurrent GitHub-hosted jobs. So: open as a
+    draft; write the full body (every evidence line the guards read) and add
+    every label, `run-e2e` included; then mark it ready, which starts one full
+    run. After that, edit the body or labels only when a guard asks for it, and
+    batch the edits. Since MEH-4173 a label or body event reuses the code run
+    of the same commit when staging has not moved since it (testing.md
+    «Required status checks»): about 7 light jobs instead of 24. After staging
+    moves, a late edit still re-runs everything.
 
 ---
 

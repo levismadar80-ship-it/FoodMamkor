@@ -73,8 +73,8 @@ export function producerPoints(producer, { includeSecondary = true } = {}) {
  * MEH-3054 (option ה׳, Sapir 13/11): the points /map DRAWS for a business.
  *
  * One pin per business by default, so ten businesses with five pickup points
- * each read as ten pins, not sixty (a business may hold up to 20 locations,
- * backend/app/limits.py:32, with no separate pickup cap):
+ * each read as ten pins, not sixty (a business may hold up to 60 locations,
+ * backend/app/limits.py MAX_LOCATIONS, with no separate pickup cap):
  *
  * - `expanded` false (default): every usable NON-secondary row (a branch is a
  *   real store, and a business with two stores shows both). When the business

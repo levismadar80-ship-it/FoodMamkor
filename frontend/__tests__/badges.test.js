@@ -30,9 +30,16 @@ describe("BADGE_PRIORITY", () => {
       // deliberately. (MEH-2047 withdrew its low_carb sibling from this run.)
       "no_added_sugar",
       "kosher",
+      // MEH-4159: document-backed product facts sit with kashrut.
+      "cert_organic",
+      "cert_olive_oil_lab",
+      "cert_olive_oil_board",
       "delivery",
       // MEH-2716: earned this month, after the product facts.
       "rescue_saving",
+      // MEH-4159: a calendar fact, after what the business did.
+      "in_season_oil",
+      "in_season_honey",
       // MEH-2693: last — never displaces a badge a card already shows.
       "reservist_owned",
     ]);
@@ -54,8 +61,8 @@ describe("BADGE_PRIORITY", () => {
     // MEH-1508 chunk 3ב-2: 11 → 13 (vegan_all + vegetarian_all), both together.
     // MEH-2693: 13 → 14 (reservist_owned), both together.
     // MEH-2716: 14 → 15 (rescue_saving), both together.
-    expect(BADGE_PRIORITY).toHaveLength(15);
-    expect(Object.keys(BADGE_CONFIG)).toHaveLength(15);
+    expect(BADGE_PRIORITY).toHaveLength(20);
+    expect(Object.keys(BADGE_CONFIG)).toHaveLength(20);
     // MEH-2047: absence in BOTH structures, the same pair-check the products
     // removal above uses — a count alone would pass if something else were
     // added in the same commit that removed this.
@@ -410,7 +417,7 @@ describe("allBadges", () => {
   it("each returned badge carries label + tooltip", () => {
     const [badge] = allBadges({ verification_tier: "verified" }).map(heBadgeCopy);
     expect(badge.label).toBe("מאומת");
-    expect(badge.tooltip).toMatch(/נבדק/);
+    expect(badge.tooltip).toMatch(/מסמך רישוי/);
   });
 });
 
@@ -596,5 +603,22 @@ describe("rescue_saving badge «מצילים מזון» (MEH-2716)", () => {
     const p = { grass_fed: true, has_gluten_free_products: true, rescued_recently: true };
     expect(topBadges(p, 2).map((b) => b.key)).toEqual(["grass_fed", "gluten_free"]);
     expect(allBadges(p).map((b) => b.key)).toContain("rescue_saving");
+  });
+});
+
+// MEH-4159: certificate badges come from the server's live list only, and
+// «בעונה» from the category slug the server says is in season.
+describe("certificate and season badges (MEH-4159)", () => {
+  const keys = (p) => allBadges(p).map((b) => b.key);
+  it("a live certificate code earns its badge; an absent one does not", () => {
+    expect(keys({ cert_badges: ["organic-certified"] })).toContain("cert_organic");
+    expect(keys({ cert_badges: [] })).not.toContain("cert_organic");
+    expect(keys({})).not.toContain("cert_olive_oil_lab");
+    expect(keys({ cert_badges: ["olive-oil-board"] })).toEqual(["cert_olive_oil_board"]);
+  });
+  it("in_season follows the slug", () => {
+    expect(keys({ in_season: "oil" })).toEqual(["in_season_oil"]);
+    expect(keys({ in_season: "honey" })).toEqual(["in_season_honey"]);
+    expect(keys({ in_season: null })).toEqual([]);
   });
 });
