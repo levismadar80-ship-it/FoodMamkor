@@ -812,8 +812,12 @@ def _register_weekly_owner_summary(scheduler: Any, now: datetime | None = None) 
     return True
 
 
+# MEH-4146: delivers order messages queued by requests (and the expiry notes
+# this tick writes); outside production they keep the MEH-3402 redirect.
 @heartbeat(
-    "product-orders-tick", interval_monitor_config(PRODUCT_ORDERS_INTERVAL_MINUTES)
+    "product-orders-tick",
+    interval_monitor_config(PRODUCT_ORDERS_INTERVAL_MINUTES),
+    delivers_queued_mail=True,
 )
 def _run_product_order_jobs() -> None:
     """MEH-3296: one 2-minute tick for on-site orders — expire the requests
@@ -841,7 +845,13 @@ def _run_product_order_jobs() -> None:
             db.close()
 
 
-@heartbeat("email-outbox-tick", interval_monitor_config(EMAIL_OUTBOX_INTERVAL_MINUTES))
+# MEH-4146: delivers what requests queued; scheduled jobs queue nothing
+# outside production (email_outbox.enqueue_email).
+@heartbeat(
+    "email-outbox-tick",
+    interval_monitor_config(EMAIL_OUTBOX_INTERVAL_MINUTES),
+    delivers_queued_mail=True,
+)
 def _run_email_outbox_job() -> None:
     """MEH-3535: send the queued emails that are due (services/email_outbox).
 

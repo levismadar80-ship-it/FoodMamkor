@@ -40,6 +40,7 @@ from app.services.email_layout import text_to_html
 from app.services.outbound_guard import (
     REDIRECT_BODY_PREFIX,
     route_email,
+    scheduled_send_blocked,
 )
 from app.services.resend_client import configure_resend
 
@@ -203,6 +204,21 @@ def _branded_html(to: str, subject: str, body: str) -> str | None:
         return None
 
 
+def _skipped_in_scheduled_job(to: str, subject: str) -> bool:
+    """MEH-4146: outside production a scheduled job sends nothing, staff
+    addresses included. Checked before _deliver: a cron digest on staging is
+    never an error to report, whatever the recipient or key."""
+    job = scheduled_send_blocked()
+    if job:
+        logger.info(
+            "[EMAIL] NOT SENT outside production: scheduled job %s (to=%s, subject=%r)",
+            job,
+            _mask(to),
+            subject[:80],
+        )
+    return job is not None
+
+
 def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     to: str,
     subject: str,
@@ -244,6 +260,9 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     MEH-3402 is a SEPARATE, environment-level layer: outside production a
     recipient that is not a staff address is redirected to ADMIN_EMAIL
     (services/outbound_guard.py), whatever `test_cause` says.
+
+    MEH-4146: outside production, a send made inside a scheduled job
+    (outbound_guard.scheduled_job) is dropped, staff addresses included.
     """
     if test_cause:
         logger.info(
@@ -251,6 +270,8 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
             _mask(to),
             subject[:80],
         )
+        return
+    if _skipped_in_scheduled_job(to, subject):
         return
 
     _deliver(to, subject, body, html, reply_to, headers, kind)
@@ -276,6 +297,8 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
             subject[:80],
         )
         return "skipped_test"
+    if _skipped_in_scheduled_job(to, subject):
+        return "skipped"
     return _deliver(to, subject, body, html, reply_to, kind=kind)
 
 
