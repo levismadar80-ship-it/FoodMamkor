@@ -158,6 +158,15 @@ def test_the_menu_gives_each_point_its_own_slot_and_lists_the_points(client, db,
     assert {p["label"] for p in menu["pickup_points"]} == {"צפון", "דרום"}
 
 
+def test_the_menu_keeps_an_approximate_points_street_off(client, db, flag_on):
+    shop, north, south = _two_point_shop(db)
+    south.location_precision = "approximate"
+    db.commit()
+    points = {p["id"]: p for p in _menu(client, shop)["pickup_points"]}
+    assert points[str(south.id)]["address"] is None
+    assert points[str(north.id)]["address"] == "הרצל 1"
+
+
 def test_a_menu_without_point_windows_lists_no_points(client, db, flag_on):
     shop = Shop(db)
     menu = _menu(client, shop)
@@ -231,6 +240,45 @@ def test_an_order_keeps_its_point_text_after_the_point_is_removed(client, db, fl
     assert order.place_label == "דרום, הגפן 2, חדרה"
     listed = client.get("/producers/me/product-orders", headers=shop.headers).json()
     assert [o["place_label"] for o in listed["orders"]] == ["דרום, הגפן 2, חדרה"]
+
+
+def _propose(client, shop, order_id, start):
+    return client.post(
+        f"/producers/me/product-orders/{order_id}/propose-change",
+        json={"slot_start": start, "note": "מועד אחר"},
+        headers=shop.headers,
+    )
+
+
+def test_a_new_hour_is_proposed_at_the_orders_own_point(client, db, flag_on, sent):
+    shop, north, south = _two_point_shop(db)
+    for weekday in range(7):  # an evening hour that only the north point opens
+        db.add(
+            ProducerOrderWindow(
+                producer_id=shop.producer.id,
+                weekday=weekday,
+                start_time=time(21),
+                end_time=time(22),
+                fulfilment="pickup",
+                location_id=north.id,
+            )
+        )
+    db.commit()
+    menu = _menu(client, shop)
+    slot = _second_hour_at(menu, south)
+    order_id = _send(
+        client, shop, sent, slot["start"], pickup_location_id=str(south.id)
+    ).json()["id"]
+    south_hours = {s["start"] for s in _pickup_slots(menu) if s["location_id"] == str(south.id)}
+    north_only = next(
+        s for s in _pickup_slots(menu)
+        if s["location_id"] == str(north.id) and s["start"] not in south_hours
+    )
+    # Refused: the buyer would be sent to the south point at an hour it is closed.
+    refused = _propose(client, shop, order_id, north_only["start"])
+    assert refused.status_code == 409, refused.text
+    south_later = [s for s in _pickup_slots(menu) if s["location_id"] == str(south.id)][3]
+    assert _propose(client, shop, order_id, south_later["start"]).status_code == 200
 
 
 # --- the weekly repeat -------------------------------------------------------------

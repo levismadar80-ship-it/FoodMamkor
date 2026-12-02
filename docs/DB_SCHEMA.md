@@ -1395,7 +1395,7 @@
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
 | `delivery_address` | `TEXT` | yes |  |  | orders |
-| `place_label` | `VARCHAR(255)` | yes |  |  | — missing — |
+| `place_label` | `VARCHAR(255)` | yes |  |  | orders |
 | `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |

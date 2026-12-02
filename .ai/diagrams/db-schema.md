@@ -238,6 +238,7 @@ erDiagram
         string fulfilment "pickup|delivery"
         uuid pickup_location_id FK "nullable, SET NULL; pickup point (MEH-4157)"
         string delivery_zone_name "nullable; delivery zone (MEH-4157)"
+        string place_label "nullable; point or zone text kept on the order (MEH-4180)"
         string delivery_address "nullable"
         timestamp slot_start
         timestamp slot_end

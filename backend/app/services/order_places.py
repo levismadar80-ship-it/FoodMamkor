@@ -18,6 +18,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models.catalog import ProducerLocation
+from app.services.group_buy_pickup_place import location_out
 from app.services.product_order_slots import Slot
 
 # product_orders.place_label is String(255).
@@ -37,7 +38,9 @@ def point_text(point: ProducerLocation) -> str:
     return ", ".join(parts)[:PLACE_LABEL_MAX]
 
 
-def menu_points(db: Session, producer_id: Any, slots: list[Slot]) -> list[dict[str, Any]]:
+def menu_points(
+    db: Session, producer_id: Any, slots: list[Slot]
+) -> list[dict[str, Any]]:
     """The business's pickup points that the offered slots use, for the order
     form's chooser. Ordered by label so the list reads the same every time."""
     wanted = {slot.location_id for slot in slots if slot.location_id is not None}
@@ -52,10 +55,9 @@ def menu_points(db: Session, producer_id: Any, slots: list[Slot]) -> list[dict[s
         .all()
     )
     rows.sort(key=lambda p: (point_text(p), str(p.id)))
-    return [
-        {"id": p.id, "label": p.label, "city": p.city, "address": p.address}
-        for p in rows
-    ]
+    # location_out keeps an `approximate` point's street off the public menu.
+    keys = ("id", "label", "city", "address")
+    return [{k: out[k] for k in keys} for out in map(location_out, rows) if out]
 
 
 def choose_slot(
@@ -83,12 +85,26 @@ def choose_slot(
     return same_time[0], len(places) == 1
 
 
+def same_place(slot: Slot, order: Any) -> bool:
+    """Whether a slot is at the order's own place. An order with no place
+    stored (before MEH-4180, or two places at one hour) fits any slot."""
+    location_id = getattr(order, "pickup_location_id", None)
+    zone_name = getattr(order, "delivery_zone_name", None)
+    if location_id is None and zone_name is None:
+        return True
+    return slot.location_id == location_id and slot.zone_name == zone_name
+
+
 def order_place(
     db: Session, producer_id: Any, slot: Slot, known: bool
 ) -> dict[str, Any]:
     """The place columns written on a new order."""
     if not known:
-        return {"pickup_location_id": None, "delivery_zone_name": None, "place_label": None}
+        return {
+            "pickup_location_id": None,
+            "delivery_zone_name": None,
+            "place_label": None,
+        }
     label = None
     if slot.location_id is not None:
         point = (
