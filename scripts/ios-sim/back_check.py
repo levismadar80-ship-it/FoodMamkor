@@ -13,7 +13,8 @@ Does NOT: boot the simulator (the workflow does), swipe Back (it uses
 Related:  scripts/ios-sim/flash_detect.py, docs/ci/ios-safari-check.patch.md,
           frontend/e2e/flows/58-back-keeps-the-list.spec.ts (the same path,
           DOM only).
-History:  MEH-4167 (creation).
+History:  MEH-4167 (creation). 02/12: open_session warms Safari up and
+          retries (first run: the session timed out finding Safari).
 """
 import argparse
 import json
@@ -37,6 +38,32 @@ AFTER_BACK_S = 2.5   # how long after Back a flash counts
 BEFORE_BACK_S = 0.5  # clock slack between this script and the video (unmeasured until the first run)
 ROUNDS = [("/producers", "producers-grid"), ("/producers", "producers-grid"),
           ("/producers", "producers-grid"), ("/", "home-producers-grid")]
+
+
+SESSION_TRIES = 3    # the first session after a cold boot often cannot find Safari
+
+
+def open_session(udid, opts, tries=SESSION_TRIES, run=subprocess.run, make=None):
+    """Start the WebDriver session, launching Safari first and retrying.
+
+    First run (02/12, run 46954206698): "The session timed out while
+    connecting to a Safari instance" on a freshly booted simulator. Other
+    projects on GitHub's macOS runners report the same first-session miss and
+    work around it by launching Safari first and retrying, so this does both.
+    """
+    make = make or (lambda: webdriver.Safari(options=opts))
+    last = None
+    for attempt in range(1, tries + 1):
+        run(["xcrun", "simctl", "launch", udid, "com.apple.mobilesafari"], check=False)
+        time.sleep(5)
+        try:
+            return make()
+        except Exception as exc:
+            last = exc
+            print(f"back_check: session attempt {attempt}/{tries} failed — {exc}", file=sys.stderr)
+            run(["xcrun", "simctl", "terminate", udid, "com.apple.mobilesafari"], check=False)
+            time.sleep(5)
+    raise last
 
 
 def start_recording(udid, path, log_path):
@@ -107,7 +134,7 @@ def main():
     opts.set_capability("safari:deviceUDID", args.udid)
     backs, proc, driver = [], None, None
     try:
-        driver = webdriver.Safari(options=opts)
+        driver = open_session(args.udid, opts)
         proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
         for i, (path, grid) in enumerate(ROUNDS):
             backs.append({"path": path, "t": round(one_round(driver, args.base, path, grid, 900 + 300 * i, t0), 2)})
