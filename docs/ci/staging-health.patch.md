@@ -34,7 +34,9 @@ passed`, run 44328181747. Self-test: 15/15, and 2 cases go red when the
 ## Steps (Sapir, or the Chrome thread with her typed OK)
 
 1. Create the label `fixes-staging-red`.
-2. Commit `.github/workflows/staging-health.yml`:
+2. Commit `.github/workflows/staging-health.yml` (superseded on 02/12/2026:
+   the trigger is now `pull_request`, see
+   [meh-4175-staging-health-pull-request.patch.md](./meh-4175-staging-health-pull-request.patch.md)):
 
 ```yaml
 name: Staging health
@@ -91,7 +93,9 @@ jobs:
 ## Limits
 
 - The job checks out `ref: staging` and runs the script from there, so a
-  PR cannot change the gate that judges it. Since 02/12/2026 the trigger is
+  PR cannot change the script that judges it. Since the move to
+  `pull_request` the workflow file itself comes from the PR, so the gate is
+  not tamper-proof against an author with write access. Since 02/12/2026 the trigger is
   `pull_request`, not `pull_request_target` as in the block above: GitHub
   blocks `pull_request_target` by default in public repos
   ([meh-4175-staging-health-pull-request.patch.md](./meh-4175-staging-health-pull-request.patch.md)). Do not add a step that checks out the PR head.

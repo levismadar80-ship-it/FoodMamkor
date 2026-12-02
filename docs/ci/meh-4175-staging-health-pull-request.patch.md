@@ -22,8 +22,16 @@ triggers»). The cost: a Dependabot or fork PR gets a read-only token under
 `post-all` after the next staging E2E run, which already posts on every open
 PR into staging.
 
-A PR still based on an older staging runs its own copy of the workflow under
-`pull_request`, so it keeps failing at startup until it merges staging.
+A `pull_request` run takes the workflow from the PR's merge ref. A PR whose
+merge ref still carries the old file starts no run at all (that file has only
+the blocked trigger), so it gets its status from the next push or `post-all`.
+A Dependabot PR waits for `post-all`, which in private CI mode can be the
+nightly run; labeling or reopening it as the owner runs the job at once.
+
+Trade-off: the workflow file now comes from the PR, so a same-repo author
+could edit it to post a green. Such an author already has write access and
+could post the commit status directly, so nothing new is exposed. A fork
+PR is skipped and has a read-only token.
 
 ## What changes
 
