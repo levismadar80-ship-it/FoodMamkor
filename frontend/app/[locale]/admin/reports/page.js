@@ -11,8 +11,18 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 
+// MEH-4182: report target kind → the existing he.json key that names it.
+const KIND_LABEL_KEYS = {
+  recipe: "recipes.card.eyebrow",
+  experience: "home.whats_on.type.experience",
+  event: "home.whats_on.type.event",
+  group_buy: "home.whats_on.type.group_buy",
+};
+
 export default function AdminReportsPage() {
   const t = useTranslations("admin");
+  // MEH-4182: the kind nouns already exist on the public pages; reuse them.
+  const tRoot = useTranslations();
   const locale = useLocale();
   const { run, isBusy } = useAdminAction();
   const [reports, setReports] = useState([]);
@@ -143,7 +153,7 @@ export default function AdminReportsPage() {
                             once the item was deleted (the title stays). */}
                         {rep.target_kind && rep.target_kind !== "business" && (
                           <p className="font-medium mb-1" data-testid="report-item">
-                            {t(`reports.item_kind.${rep.target_kind}`)}:{" "}
+                            {tRoot(KIND_LABEL_KEYS[rep.target_kind])}:{" "}
                             {rep.target_path ? (
                               <Link href={rep.target_path}>{rep.target_title}</Link>
                             ) : (

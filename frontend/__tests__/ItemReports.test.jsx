@@ -25,8 +25,8 @@ vi.mock("next-intl", () => {
     "report.submit": "שלחו דיווח",
     "report.cancel": "ביטול",
     "report.success_title": "תודה על הדיווח",
-    "admin.reports.item_kind.recipe": "מתכון",
-    "admin.reports.item_kind.event": "אירוע",
+    "recipes.card.eyebrow": "מתכון",
+    "home.whats_on.type.event": "אירוע",
     "admin.reports.item_deleted": "הפריט נמחק",
   };
   return {

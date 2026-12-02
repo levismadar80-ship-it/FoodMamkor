@@ -495,6 +495,11 @@
       "server": "השרת לא זמין כרגע. נסו שוב בעוד רגע."
     },
     "api": {
+      "report_duplicate_recipe": "כבר דיווחת על המתכון הזה",
+      "report_duplicate_experience": "כבר דיווחת על החוויה הזו",
+      "report_duplicate_event": "כבר דיווחת על האירוע הזה",
+      "report_duplicate_group_buy": "כבר דיווחת על קבוצת הרכישה הזו",
+      "report_item_not_found": "הפריט לא נמצא",
       "badge_request_pending": "בקשה לתג הזה כבר ממתינה לאישור",
       "distance_sort_needs_location": "כדי למיין לפי מרחק צריך לשתף את המיקום",
       "email_change_needs_password": "לחשבון הזה אין עדיין סיסמה. כדי לשנות את המייל, קודם הגדירו סיסמה דרך «שכחתי סיסמה» בדף ההתחברות.",
@@ -2875,12 +2880,6 @@
         "restore": "שחזרי"
       },
       "page_hidden": "הדף כבר מוסתר",
-      "item_kind": {
-        "recipe": "מתכון",
-        "experience": "חוויה",
-        "event": "אירוע",
-        "group_buy": "קבוצת רכישה"
-      },
       "item_deleted": "הפריט נמחק"
     },
     "reviews": {

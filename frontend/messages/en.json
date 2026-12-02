@@ -495,6 +495,11 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "report_duplicate_recipe": "You already reported this recipe",
+      "report_duplicate_experience": "You already reported this experience",
+      "report_duplicate_event": "You already reported this event",
+      "report_duplicate_group_buy": "You already reported this group buy",
+      "report_item_not_found": "Item not found",
       "badge_request_pending": "A request for this badge is already waiting for approval",
       "distance_sort_needs_location": "To sort by distance, share your location",
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
@@ -2875,12 +2880,6 @@
         "restore": "Restore"
       },
       "page_hidden": "The page is already hidden",
-      "item_kind": {
-        "recipe": "Recipe",
-        "experience": "Experience",
-        "event": "Event",
-        "group_buy": "Group buy"
-      },
       "item_deleted": "The item was deleted"
     },
     "reviews": {

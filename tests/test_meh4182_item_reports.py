@@ -149,7 +149,7 @@ class TestEachKind:
         _post(client, user, kind, item.id)
         resp, notify = _post(client, user, kind, item.id)
         assert resp.status_code == 409
-        assert resp.json()["detail"].startswith("כבר דיווחת על ")
+        assert resp.json()["detail"]["message"].startswith("כבר דיווחת על ")
         notify.assert_not_called()
         assert db.query(Report).count() == 1
 

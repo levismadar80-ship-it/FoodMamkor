@@ -35,7 +35,8 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
     e.preventDefault();
     if (!reason.trim()) return;
     try {
-      await api.post(kind ? `/reports/${kind}/${itemId}` : `/producers/${producerId}/report`, { reason });
+      if (kind) await api.post(`/reports/${kind}/${itemId}`, { reason });
+      else await api.post(`/producers/${producerId}/report`, { reason });
       setSubmitted(true);
     } catch (err) {
       // MEH-959: detailToMessage collapses a 422 array detail to one string

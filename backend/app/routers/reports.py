@@ -22,6 +22,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.database import get_db
 from app.models import Event, Experience, Producer, ProducerRecipe, Report, User
@@ -138,15 +139,20 @@ _ITEM_KINDS: dict[str, tuple[Callable[[Session], Any], Any, str]] = {
     "group_buy": (_public_group_buys, GroupBuy, "קבוצת רכישה"),
 }
 
-# Hebrew in `detail=` is required (routers/CLAUDE.md). Approved 02/12 (Sapir:
-# «מאשרת הכל»); «קבוצת רכישה» is the locked term (docs/features/group-buys.md).
+# MEH-1943 coded errors; the same words live in he.json error.api.<code>.
+# Approved 02/12 (Sapir: «מאשרת הכל»); «קבוצת רכישה» is the locked term
+# (docs/features/group-buys.md).
 _DUPLICATE = {
-    "recipe": "כבר דיווחת על המתכון הזה",
-    "experience": "כבר דיווחת על החוויה הזו",
-    "event": "כבר דיווחת על האירוע הזה",
-    "group_buy": "כבר דיווחת על קבוצת הרכישה הזו",
+    "recipe": api_error_detail("report_duplicate_recipe", "כבר דיווחת על המתכון הזה"),
+    "experience": api_error_detail(
+        "report_duplicate_experience", "כבר דיווחת על החוויה הזו"
+    ),
+    "event": api_error_detail("report_duplicate_event", "כבר דיווחת על האירוע הזה"),
+    "group_buy": api_error_detail(
+        "report_duplicate_group_buy", "כבר דיווחת על קבוצת הרכישה הזו"
+    ),
 }
-_NOT_FOUND = "הפריט לא נמצא"
+_NOT_FOUND = api_error_detail("report_item_not_found", "הפריט לא נמצא")
 
 
 def _item_owner(kind: str, item: Any) -> Producer | None:
