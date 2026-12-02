@@ -289,7 +289,7 @@ def preview_staff_invite(
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     name = db.query(Producer.name).filter(Producer.id == row.producer_id).scalar()
     return StaffInvitePreviewOut(
-        business_name=name or "", invited_email=mask_email(row.invited_email) or ""
+        business_name=name or "", invited_email=mask_email(str(row.invited_email)) or ""
     )
 
 
@@ -308,7 +308,7 @@ def accept_staff_invite(
     if row is None:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     if row.invited_email.lower() != (user.email or "").strip().lower():
-        masked = mask_email(row.invited_email) or ""
+        masked = mask_email(str(row.invited_email)) or ""
         raise HTTPException(status_code=403, detail=_WRONG_ADDRESS.format(email=masked))
     # Lock the account so one person cannot accept two invites at once.
     locked = (

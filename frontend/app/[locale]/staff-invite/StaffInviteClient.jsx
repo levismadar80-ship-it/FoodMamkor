@@ -23,6 +23,7 @@ import { LinkBreak, UsersThree } from "@phosphor-icons/react";
 import { getPathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
+import { isolate } from "@/lib/bidi";
 import { acceptStaffInvite, previewStaffInvite } from "@/lib/staff";
 import { clearStaffInviteToken, readStaffInviteToken, stashStaffInviteToken } from "@/lib/claim-token";
 import StatusPage from "@/components/StatusPage";
@@ -34,7 +35,6 @@ const ORDERS = "/producer/dashboard/orders";
 const noSubscription = () => () => {};
 const NOT_FOUND = 404;
 // Keeps the address left-to-right inside the Hebrew sentence.
-const isolate = (/** @type {string} */ text) => `\u2066${text}\u2069`;
 
 /**
  * MEH-4137: whose team and which (masked) address, before the text renders, so
