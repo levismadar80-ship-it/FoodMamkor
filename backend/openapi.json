@@ -12159,6 +12159,18 @@
             ],
             "title": "Lng"
           },
+          "logo_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
           "name": {
             "maxLength": 200,
             "title": "Name",

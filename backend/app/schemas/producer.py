@@ -87,6 +87,9 @@ class ProducerAdminCreate(BaseModel):
     description: str | None = None
     short_description: str | None = None
     owner_bio: str | None = None  # MEH-3338
+    # MEH-3611: the logo, set by the admin form (or the «הוסף למהמקור»
+    # extension's profile picture) on a page built for its owner.
+    logo_url: str | None = Field(default=None, max_length=500)
     # MEH-3339 (review): the admin form shows these on create too.
     secondary_phone: str | None = None
     secondary_phone_label: str | None = Field(default=None, max_length=30)
@@ -233,6 +236,12 @@ class ProducerAdminCreate(BaseModel):
     @classmethod
     def _validate_images(cls, v: list[str]) -> list[str] | list[str] | None:
         return _image_url_list_validator(v)
+
+    # MEH-3611: same image-URL guard as ProducerUpdate.logo_url.
+    @field_validator("logo_url")
+    @classmethod
+    def _validate_logo_url(cls, v: str | None) -> str | None:
+        return _image_url_validator(v)
 
     @model_validator(mode="after")
     def _validate_location_mode(self) -> Self:

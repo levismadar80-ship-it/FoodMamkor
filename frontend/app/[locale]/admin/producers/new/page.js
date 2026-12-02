@@ -28,6 +28,8 @@ export default function NewProducerPage() {
   const [imported, setImported] = useState(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
   // undefined = no photos coming · null = waiting for the extension · [] = none.
   const [photos, setPhotos] = useState(/** @type {string[] | null | undefined} */ (undefined));
+  // MEH-3611: the profile picture the extension brought, put in as the logo.
+  const [logo, setLogo] = useState("");
   // A ref, not only state: the fragment is gone after the first read, and
   // React may run this effect twice (Strict Mode).
   const importRef = useRef(/** @type {import("@/lib/extension-import").ImportedBusiness | null} */ (null));
@@ -42,7 +44,10 @@ export default function NewProducerPage() {
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     if (!found.photos_key) return;
     setPhotos(null);
-    return askForPhotos(window, found.photos_key, setPhotos);
+    return askForPhotos(window, found.photos_key, (got, profile) => {
+      setPhotos(got);
+      setLogo(profile);
+    });
   }, [loading, user?.role]);
 
   useEffect(() => {
@@ -85,6 +90,7 @@ export default function NewProducerPage() {
       )}
       <ProducerForm
         prefill={prefill}
+        logoCandidate={logo || null}
         galleryExtra={
           imported && photos !== undefined
             ? (upload, busy) => (

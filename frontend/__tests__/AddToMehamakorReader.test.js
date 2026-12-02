@@ -164,6 +164,27 @@ describe("Instagram profile reader", () => {
   });
 });
 
+describe("Instagram profile picture → logo (MEH-3611)", () => {
+  const PIC = "https://scontent.cdninstagram.com/v/pic.jpg?stp=1";
+  const OG = "https://scontent.cdninstagram.com/v/og.jpg?stp=1";
+  it("the header's profile picture, else og:image, else nothing", () => {
+    const withAvatar = `<main><header><img alt="dvash_harama's profile picture" src="${PIC}"></header></main>`;
+    expect(R.readInstagram(page(withAvatar, `<meta property="og:image" content="${OG}">`), IG_URL).logo_src).toBe(PIC);
+    expect(R.readInstagram(page("<main><header></header></main>", `<meta property="og:image" content="${OG}">`), IG_URL).logo_src).toBe(OG);
+    expect(R.readInstagram(page("<main><header></header></main>"), IG_URL).logo_src).toBe("");
+  });
+
+  it("the picture link never enters the #fragment (it carries CDN tokens)", () => {
+    const payload = R.readInstagram(page(`<main><header><img alt="x's profile picture" src="${PIC}"></header></main>`), IG_URL);
+    const url = R.draftUrl("production", payload);
+    const b64 = url.split("#import=")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const raw = new TextDecoder().decode(Uint8Array.from(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)), (c) => c.charCodeAt(0)));
+    expect(raw).toContain("dvash_harama");
+    expect(raw).not.toContain("logo_src");
+    expect(raw).not.toContain("cdninstagram");
+  });
+});
+
 describe("Google Maps place reader", () => {
   it("reads name, address → settlement, phone, website, hours and category", () => {
     const p = R.readGoogleMaps(page(MAPS_BODY), MAPS_URL);

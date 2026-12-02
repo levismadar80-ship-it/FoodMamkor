@@ -1,7 +1,8 @@
 // הוסף למהמקור — hands the stashed photos to the admin «בית עסק חדש» page
 // (MEH-4049). The page (frontend/lib/extension-import.js, askForPhotos) posts
 // {type: "mehamakor-ext:want-photos", key} to its own window; this answers
-// once with {type: "mehamakor-ext:photos", key, photos}. The photos are
+// once with {type: "mehamakor-ext:photos", key, photos, logo} (logo: the
+// profile picture, MEH-3611). The photos are
 // deleted from the extension as they are handed over.
 (function () {
   "use strict";
@@ -16,11 +17,11 @@
     if (!answers.has(d.key)) {
       answers.set(
         d.key,
-        new Promise((done) => chrome.runtime.sendMessage({ type: "take-photos", key: d.key }, (p) => done(p || []))),
+        new Promise((done) => chrome.runtime.sendMessage({ type: "take-photos", key: d.key }, (p) => done(p || {}))),
       );
     }
-    answers.get(d.key).then((photos) => {
-      window.postMessage({ type: "mehamakor-ext:photos", key: d.key, photos }, location.origin);
+    answers.get(d.key).then(({ photos = [], logo = "" }) => {
+      window.postMessage({ type: "mehamakor-ext:photos", key: d.key, photos, logo }, location.origin);
     });
   });
   // Tells the page the bridge is here, so it can ask (the page may have
