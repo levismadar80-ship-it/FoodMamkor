@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-02 — חיפוש בגוגל מוצא עסקים בלי חנות (PR #5662)
+
+**שורה אחת:** ‏«חפשי בגוגל» באדמין וכלי «הפרופיל שלכם בגוגל» לא מצאו עסקים ביתיים, כי חיפוש הטקסט של גוגל מדלג על עסק בלי כתובת חנות אם הבקשה לא כוללת `includePureServiceAreaBusinesses: true`. מעכשיו כל בקשת חיפוש נבנית ב-`text_search_request()` ב-`backend/app/services/google_profile.py`, והשומר הוא `tests/test_meh4149_text_search_service_area.py`.
+
+**מה צריך לדעת לפני עבודה:** חיפוש חדש בגוגל עובר דרך `text_search_request()`, והטסט נכשל על קובץ אחר שפונה ל-`places:searchText`. ההשלמה האוטומטית של כתובות ב-`frontend/lib/places.js` מחפשת כתובות ולא עסקים, ולכן לא צריכה את האפשרות.
+
+**הצעד הבא:** אחרי הפריסה, לחפש «מגבנא» באדמין ולוודא שהעסק נמצא.
+
 ## 2026-12-02 — עסק כפול: ארבעת הפתחים מסקר ההרשמה נסגרו (PR #5619, #5648, #5649, #5650)
 
 **שורה אחת:** ארבעתם ב-staging. שלבים 1–4 בתוכנית לעסק כפול (#5363, #5587, #5597, #5611) כבר התמזגו לפני כן. נשאר שלב 5, כלי המיזוג, והוא מחכה להחלטות של ספיר.

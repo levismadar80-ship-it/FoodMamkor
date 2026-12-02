@@ -19,6 +19,10 @@ const ALLOW = new Set(
     "components/PrimaryContactButton.jsx", // the big button (ContactCard's top)
     "app/[locale]/producer/[id]/components/StickyContactBar.jsx", // phone sticky bar
     "components/public/OrderBar.jsx", // takes the sticky bar's place once a product is picked
+    // MEH-4147: the product sheet's own CTA. It held a private copy of the
+    // variant map, which this test could not see and which drifted; it now
+    // reads the shared map, and so is listed here.
+    "components/public/ProductSheet.jsx",
   ].map((p) => path.join(...p.split("/"))),
 );
 // Reading the variant map, or the contact_cta labels (as a namespace or a key).

@@ -503,7 +503,6 @@ duplicate	6	תאריך
 duplicate	7	אירועים
 duplicate	7	בתיאום מראש
 duplicate	7	הועתק
-duplicate	7	וואטסאפ
 duplicate	7	מאומת
 duplicate	7	סיסמה
 duplicate	7	שם מלא
@@ -516,6 +515,7 @@ duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	8	קטגוריות
+duplicate	9	וואטסאפ
 duplicate	9	חוויות
 duplicate	9	סגור
 duplicate	9	פייסבוק
