@@ -10,6 +10,7 @@
 
 import { normalizePhone, getWhatsAppHref } from "@/lib/utils";
 import { instagramUrl } from "@/lib/social-links";
+import { isMehamakorLink } from "@/lib/own-page-link";
 
 // MEH-2753: keys only. The labels that used to sit here had no reader; the
 // words a person sees are `contact_cta.<key>` in messages/{he,en}.json.
@@ -28,6 +29,49 @@ export const CONTACT_METHODS = [
 function declaredMethod(producer) {
   const m = producer?.primary_contact_method;
   return CONTACT_METHODS.some((c) => c.key === m) ? m : "whatsapp";
+}
+
+/**
+ * MEH-4147 (Sapir 02/12, ארץ גשור): the host of a stored URL field, lower-case,
+ * without `www.` — "Shop.Site.co.il/order" → "shop.site.co.il". "" → null.
+ * @param {string | null | undefined} raw
+ * @returns {string | null}
+ */
+export function urlHost(raw) {
+  const v = (raw || "").trim().toLowerCase();
+  if (!v) return null;
+  return v.replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0] || null;
+}
+
+/**
+ * MEH-4147: the order form lives on the business's own website (same host).
+ * Then «אתר» and «טופס הזמנות» are one place: the page shows it once, and an
+ * order-form button wears the website's globe, which is what its label
+ * («להזמנה באתר של העסק») already says.
+ * @param {any} producer
+ */
+export function orderFormOnWebsite(producer) {
+  const form = urlHost(producer?.external_order_form);
+  return Boolean(form) && form === urlHost(producer?.website);
+}
+
+const SITE_PAIR = new Set(["website", "external_order"]);
+
+/**
+ * MEH-4147: a secondary channel that opens the same site as the main button
+ * (website ↔ an order form on that website) — drawing it again showed «אתר»
+ * twice. Callers drop it from the channel row.
+ * @param {string} channelKey
+ * @param {any} producer
+ */
+export function duplicatesPrimary(channelKey, producer) {
+  const primary = getPrimaryMethod(producer);
+  return (
+    channelKey !== primary &&
+    SITE_PAIR.has(channelKey) &&
+    SITE_PAIR.has(primary) &&
+    orderFormOnWebsite(producer)
+  );
 }
 
 /** Coerce a bare / protocol-less URL field into a safe https href; "" → null.
@@ -76,8 +120,12 @@ export function contactHref(method, producer, waMessage = "") {
     }
     case "phone":
       return telHref(producer.phone);
+    // MEH-4147: a website or order form that points back at Mehamakor is a
+    // loop (the button reopens the same page). MEH-3999 refuses a NEW one on
+    // save; a row stored before it (or by an admin) is dropped here, so no
+    // surface can render it.
     case "website":
-      return httpUrl(producer.website);
+      return isMehamakorLink(producer.website) ? null : httpUrl(producer.website);
     case "email": {
       const email = (producer.contact_email || "").trim();
       if (!email) return null;
@@ -91,7 +139,7 @@ export function contactHref(method, producer, waMessage = "") {
     case "facebook":
       return httpUrl(producer.facebook);
     case "external_order":
-      return httpUrl(producer.external_order_form);
+      return isMehamakorLink(producer.external_order_form) ? null : httpUrl(producer.external_order_form);
     case "whatsapp_group":
       return httpUrl(producer.whatsapp_group);
     default:
@@ -148,7 +196,14 @@ export function getPrimaryContactHref(producer, waMessage = "") {
  * instagram / facebook / external_order lines.
  */
 export function getPrimaryContactLabel(producer, t) {
-  return t(`contact_cta.${getPrimaryMethod(producer)}`);
+  const method = getPrimaryMethod(producer);
+  // MEH-4147 (Sapir 02/12): an order form that is NOT on the business's own
+  // website (mypips, Google Forms…) is «להזמנה בטופס העסק»; «באתר של העסק»
+  // stays for a form on the website.
+  if (method === "external_order" && !orderFormOnWebsite(producer)) {
+    return t("contact_cta.external_order_form");
+  }
+  return t(`contact_cta.${method}`);
 }
 
 /**

@@ -344,14 +344,18 @@ describe("MEH-2461 organizer page", () => {
     );
   });
 
-  it("MEH-2475: phone as the preferred channel → a call button, no WhatsApp link built from it", async () => {
+  // MEH-4147 (Sapir 02/12): moving the main button off WhatsApp no longer
+  // removes WhatsApp — a mobile number keeps it as a circle beside the others.
+  it("MEH-2475 · MEH-4147: phone as the preferred channel → a call button, WhatsApp as a circle", async () => {
     respond(200, { ...ORG, primary_contact_method: "phone" });
     await renderPage();
     const call = screen.getByTestId("primary-contact-button");
     expect(call.getAttribute("href")).toBe("tel:0521234567");
     expect(call.getAttribute("target")).toBeNull();
     expect(screen.queryByTestId("contact-channel-phone")).not.toBeInTheDocument();
-    expect(document.querySelector('a[href^="https://wa.me/"]')).toBeNull();
+    expect(screen.getByTestId("contact-channel-whatsapp").getAttribute("href")).toMatch(
+      /^https:\/\/wa\.me\/972521234567/,
+    );
   });
 
   it("MEH-2988: a website primary keeps the business button's referral rules", async () => {
