@@ -254,7 +254,7 @@ def test_two_business_wide_delivery_windows_that_overlap_are_still_refused(
     assert WINDOWS_OVERLAP_DETAIL in res.text
 
 
-def test_two_points_at_one_hour_offer_that_slot_once():
+def test_two_windows_without_a_place_at_one_hour_offer_that_slot_once():
     rules = SlotRules(slot_minutes=60, lead_time_hours=0, shabbat_observant=False)
     one_hour = {"weekday": 1, "start_time": time(16), "end_time": time(17)}
     north = SimpleNamespace(fulfilment="pickup", **one_hour)

@@ -659,6 +659,7 @@ product_orders.final_total_agorot	orders	an order from a business
 product_orders.fulfilment	orders	an order from a business
 product_orders.pickup_location_id	orders	which pickup point an order is for
 product_orders.delivery_zone_name	orders	which delivery zone an order is for
+product_orders.place_label	orders	the pickup point or zone text kept on an order (MEH-4180); the street only for an exact point
 product_orders.handed_at	orders	an order from a business
 product_orders.id	orders	an order from a business
 product_orders.idempotency_key	orders	an order from a business

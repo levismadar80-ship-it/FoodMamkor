@@ -1,7 +1,7 @@
 """meh4182_content_reports
 
 Revision ID: e5b7c3d9a1f4
-Revises: d8a3f6c2b1e4
+Revises: 5b7e9a1c3d2f
 Create Date: 2026-12-02 21:30:00.000000+00:00
 
 MEH-4182: a visitor can report one item, not only the whole business: a
@@ -74,7 +74,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "e5b7c3d9a1f4"
-down_revision: Union[str, None] = "d8a3f6c2b1e4"
+down_revision: Union[str, None] = "5b7e9a1c3d2f"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
