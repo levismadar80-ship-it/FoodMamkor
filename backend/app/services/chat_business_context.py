@@ -494,7 +494,9 @@ def facts(
         "how_to_order": {
             # MEH-3584: the channel the page's contact button really uses.
             "contact_by": extras.contact_channel(producer),
-            "has_order_form": extras.has_channel(producer, "external_order"),  # MEH-4147
+            "has_order_form": extras.has_channel(
+                producer, "external_order"
+            ),  # MEH-4147
             "orders_on_the_site": takes_site_orders,
         },
         "payment": (producer.payment_info or {}).get("methods") or None,
