@@ -3,7 +3,7 @@
 # Module:   outreach-wording-guard
 # Purpose:  Keep wording that confused businesses out of the messages the
 #           outreach skills send: conditional or scam-like money words, and
-#           «בחינם» without «וכך יישאר».
+#           «בחינם» without «וכך יישאר», and promises to delete a page.
 # Touches:  nothing — reads .agents/skills/mehamakor-*/ and
 #           .agents/skills/hebrew-human-comments/.
 # Does NOT: check the site's copy (frontend/messages/*.json — the pricing
@@ -19,6 +19,8 @@
 #   In a message line of those skills — a markdown quote line («> ...») or a
 #   table row («| ...»), which is where wordings and bank answers live:
 #   - «בתקופת ההשקה», «לא צריך לעשות כלום», «לא מחייב», «פרסומת» → finding
+#   - a promise to delete: «מחקתי», «מחקנו», «אמחק» → finding (drafts are
+#     never deleted, Sapir 02/12; the reply says the page stays hidden)
 #   - «בחינם» on a quote line without «וכך יישאר» → finding
 #   Prose lines (the rules that NAME these words) are not message lines.
 #
@@ -34,7 +36,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BANNED='בתקופת ההשקה|לא צריך לעשות כלום|לא מחייב|פרסומת'
+BANNED='בתקופת ההשקה|לא צריך לעשות כלום|לא מחייב|פרסומת|מחקתי|מחקנו|אמחק|אמחוק|נמחוק'
 
 scan() {
   local found=0 f n line
@@ -74,20 +76,22 @@ if [ "${1:-}" = "--self-test" ]; then
   cat > "$tmp/bad.md" <<'FIX'
 > אפשר לקבל הזמנות. בתקופת ההשקה זה בחינם.
 > זה בחינם ולא צריך לעשות כלום: {קישור}
+> הבנתי, תודה שענית. מחקתי את העמוד ולא אפנה שוב.
 | «כמה עולה?» | «העמוד בחינם. לא מחייב.» |
 FIX
   cat > "$tmp/good.md" <<'FIX'
 **לא יוצא:** «בתקופת ההשקה», «לא צריך לעשות כלום», «פרסומת».
 > העמוד בחינם וכך יישאר, והלקוחות פונים אליכם ישירות.
+> הבנתי, תודה שענית. העמוד נשאר מוסתר ולא יעלה לאתר, ולא אפנה שוב.
 | «אם מדובר בפרסומת?» guard-ok: the business's own question | נוסח 7 |
 FIX
   bad="$(scan "$tmp/bad.md" | tail -1)"
   good="$(scan "$tmp/good.md" | tail -1)"
-  # bad: line1 banned + bare free; line2 banned + bare free; line3 banned = 5
-  if [ "$bad" = "findings=5" ] && [ "$good" = "findings=0" ]; then
+  # bad: line1 banned + bare free; line2 banned + bare free; line3 delete promise; line4 banned = 6
+  if [ "$bad" = "findings=6" ] && [ "$good" = "findings=0" ]; then
     echo "self-test OK (bad=$bad good=$good)"; exit 0
   fi
-  echo "self-test FAILED (bad=$bad, want 5; good=$good, want 0)"; exit 1
+  echo "self-test FAILED (bad=$bad, want 6; good=$good, want 0)"; exit 1
 fi
 
 if [ "$#" -gt 0 ]; then files=("$@"); else mapfile -t files < <(default_files); fi
