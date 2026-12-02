@@ -1,0 +1,188 @@
+/**
+ * MEH-4088 — every route gets the message namespaces its files read.
+ *
+ * The root provider ships CORE_NAMESPACES only; each route folder's layout
+ * adds ROUTE_NAMESPACES[<folder>] (lib/client-messages.js). A client
+ * component that reads a namespace nobody provides renders the raw key, and
+ * no other test notices. This walks the source and fails when:
+ *   - the root layout, error, not-found or loading (and what they import) read
+ *     a namespace outside CORE;
+ *   - a route folder's page / layout / loading / error / not-found / template
+ *     (and what they import) read a namespace that neither CORE nor that
+ *     folder and its parents provide;
+ *   - a ROUTE_NAMESPACES entry has no layout that provides it, or names a
+ *     namespace that is missing from a catalog or already in CORE.
+ * Source text on purpose: what a component reads is decided by its code, and
+ * nothing at runtime lists it. A read is a literal "<ns>." anywhere in a file
+ * (a key, or a key prefix in a registry), or useTranslations("<ns>").
+ * ClientMessagesScope.test.jsx fails on a non-literal useTranslations(...).
+ * /admin and /producer/dashboard get the whole client catalog
+ * (routeScopedMessages) and are not walked here.
+ * DISCRIMINATION: drop "gallery" from ROUTE_NAMESPACES["producer/[id]"], or
+ * delete app/[locale]/map/layout.js — each turns this red and names the gap.
+ */
+import { describe, it, expect } from "vitest";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import path from "node:path";
+import he from "../messages/he.json";
+import en from "../messages/en.json";
+import {
+  CORE_NAMESPACES,
+  ROUTE_NAMESPACES,
+  ROUTE_SCOPED_NAMESPACES,
+  SERVER_ONLY_NAMESPACES,
+} from "@/lib/client-messages";
+
+const ROOT = path.resolve(__dirname, "..");
+const LOCALE = path.join(ROOT, "app/[locale]");
+const BOUNDARY = /^(page|layout|loading|error|not-found|template)\.(js|jsx)$/;
+const FULL_CATALOG = /^(admin|producer\/dashboard)(\/|$)/;
+const NOT_CLIENT = new Set([...ROUTE_SCOPED_NAMESPACES, ...SERVER_ONLY_NAMESPACES]);
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else if (/\.(js|jsx|ts|tsx|mjs)$/.test(name)) out.push(full);
+  }
+  return out;
+}
+
+const files = ["app", "components", "lib", "hooks"].flatMap((d) => walk(path.join(ROOT, d)));
+const src = new Map(files.map((f) => [f, readFileSync(f, "utf8")]));
+const NAMESPACES = Object.keys(he);
+const readRe = new Map(
+  NAMESPACES.map((ns) => [ns, new RegExp(`(["'\`]${ns}\\.|useTranslations\\(\\s*["'\`]${ns}["'\`.])`)]),
+);
+
+function resolveImport(from, spec) {
+  let base;
+  if (spec.startsWith("@/")) base = path.join(ROOT, spec.slice(2));
+  else if (spec.startsWith(".")) base = path.resolve(path.dirname(from), spec);
+  else return null;
+  const exts = [".js", ".jsx", ".ts", ".tsx", ".mjs"];
+  for (const cand of [base, ...exts.map((e) => base + e), path.join(base, "index.js"), path.join(base, "index.jsx")]) {
+    if (src.has(cand)) return cand;
+  }
+  return null;
+}
+
+const imports = new Map(
+  [...src].map(([f, s]) => [
+    f,
+    [...s.matchAll(/(?:from\s+|import\(\s*)["']([^"']+)["']/g)].map((m) => resolveImport(f, m[1])).filter(Boolean),
+  ]),
+);
+
+const perFile = new Map();
+/** Client namespaces one file reads (memoised: the walk visits files many times). */
+function fileReads(f) {
+  if (!perFile.has(f)) {
+    const text = src.get(f);
+    perFile.set(f, NAMESPACES.filter((ns) => !NOT_CLIENT.has(ns) && readRe.get(ns).test(text)));
+  }
+  return perFile.get(f);
+}
+
+/** Client namespaces read by these files and everything they import. */
+function reads(entry) {
+  const seen = new Set();
+  const stack = [...entry];
+  while (stack.length) {
+    const f = stack.pop();
+    if (seen.has(f)) continue;
+    seen.add(f);
+    stack.push(...(imports.get(f) ?? []));
+  }
+  const found = new Set();
+  for (const f of seen) for (const ns of fileReads(f)) found.add(ns);
+  return found;
+}
+
+const key = (dir) => path.relative(LOCALE, dir).split(path.sep).join("/");
+const boundaryFiles = (dir) =>
+  readdirSync(dir)
+    .filter((n) => BOUNDARY.test(n))
+    .map((n) => path.join(dir, n));
+
+/** The route key this folder's layout provides, or null. */
+function providedKey(dir) {
+  const layout = ["layout.js", "layout.jsx"].map((n) => path.join(dir, n)).find((f) => src.has(f));
+  if (!layout) return null;
+  const m = src.get(layout).match(/routeMessages(?:Layout)?\(\s*"([^"]+)"\s*\)/);
+  return m ? m[1] : null;
+}
+
+const routeDirs = [
+  ...new Set(files.filter((f) => f.startsWith(LOCALE + path.sep) && BOUNDARY.test(path.basename(f))).map(path.dirname)),
+].filter((d) => d !== LOCALE && !FULL_CATALOG.test(key(d)));
+
+function providedFor(dir) {
+  const have = new Set(CORE_NAMESPACES);
+  for (let d = dir; d.startsWith(LOCALE + path.sep); d = path.dirname(d)) {
+    const k = providedKey(d);
+    if (k) for (const ns of ROUTE_NAMESPACES[k] ?? []) have.add(ns);
+  }
+  return have;
+}
+
+describe("route message namespaces (MEH-4088)", () => {
+  it("control: the walk sees what the business page reads", () => {
+    const need = reads(boundaryFiles(path.join(LOCALE, "producer/[id]")));
+    expect(need.has("whatsapp")).toBe(true);
+    expect(need.has("gallery")).toBe(true);
+    expect(routeDirs.length).toBeGreaterThan(40);
+  });
+
+  it("the root layout and its error / not-found / loading read only core namespaces", () => {
+    const rootFiles = ["layout.js", "error.js", "not-found.js", "loading.js"]
+      .map((n) => path.join(LOCALE, n))
+      .filter((f) => src.has(f));
+    const missing = [...reads(rootFiles)].filter((ns) => !CORE_NAMESPACES.includes(ns));
+    expect(missing, "add these to CORE_NAMESPACES in lib/client-messages.js").toEqual([]);
+  });
+
+  it("the home page gets what it reads", () => {
+    const home = path.join(LOCALE, "page.js");
+    expect(src.get(home)).toMatch(/routeMessages\("\/"\)/);
+    const have = new Set([...CORE_NAMESPACES, ...ROUTE_NAMESPACES["/"]]);
+    const missing = [...reads([home])].filter((ns) => !have.has(ns));
+    expect(missing, 'add these to ROUTE_NAMESPACES["/"]').toEqual([]);
+  });
+
+  it("every route folder gets what its files read", () => {
+    const gaps = [];
+    for (const dir of routeDirs) {
+      const have = providedFor(dir);
+      const missing = [...reads(boundaryFiles(dir))].filter((ns) => !have.has(ns));
+      if (missing.length) {
+        const own = providedKey(dir);
+        gaps.push(`${key(dir)}: ${missing.join(", ")}${own ? "" : " (the folder has no routeMessagesLayout)"}`);
+      }
+    }
+    expect(gaps, "add them to ROUTE_NAMESPACES for that folder in lib/client-messages.js").toEqual([]);
+  });
+
+  it("every ROUTE_NAMESPACES entry is provided by its own folder, and names real, non-core namespaces", () => {
+    for (const [route, list] of Object.entries(ROUTE_NAMESPACES)) {
+      if (route !== "/") {
+        expect(existsSync(path.join(LOCALE, route)), route).toBe(true);
+        expect(providedKey(path.join(LOCALE, route)), route).toBe(route);
+      }
+      for (const ns of list) {
+        expect(he, `${route}: ${ns}`).toHaveProperty(ns);
+        expect(en, `${route}: ${ns}`).toHaveProperty(ns);
+        expect(CORE_NAMESPACES, `${route}: ${ns} is already core`).not.toContain(ns);
+        expect(NOT_CLIENT.has(ns), `${route}: ${ns} is not a client namespace`).toBe(false);
+      }
+    }
+  });
+
+  it("core names real client namespaces", () => {
+    for (const ns of CORE_NAMESPACES) {
+      expect(he, ns).toHaveProperty(ns);
+      expect(en, ns).toHaveProperty(ns);
+      expect(NOT_CLIENT.has(ns), ns).toBe(false);
+    }
+  });
+});

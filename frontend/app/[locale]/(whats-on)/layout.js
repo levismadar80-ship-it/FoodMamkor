@@ -2,6 +2,8 @@
 import EventsClient from "../events/EventsClient";
 import { serverFetch } from "@/lib/server-fetch";
 import { API_URL } from "@/lib/env";
+import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
+import { routeMessages } from "@/lib/client-messages";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -29,11 +31,13 @@ export default async function WhatsOnLayout({ children }) {
   // (staging 20/11, slow 4G + CPU x4). The layout does not know the tab, so it
   // reads both; each is cached for 60s (ISR), like the home page's feed.
   const [events, experiences] = await Promise.all([firstList("/events"), firstList("/experiences")]);
+  // MEH-4088: the hub's own message namespaces (lib/client-messages.js),
+  // around EventsClient too, which the layout renders outside the pages.
   return (
-    <>
+    <RouteMessagesProvider pick={routeMessages("(whats-on)")}>
       <EventsClient initialRows={{ events, experiences }} />
       {children}
-    </>
+    </RouteMessagesProvider>
   );
 }
 
