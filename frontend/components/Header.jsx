@@ -395,8 +395,8 @@ export default function Header() {
         // = isHomepage && scrollY < 60). Past the hero the same bleed-through
         // happened on `/` — hero stats and the CTA button showed under the
         // iOS status bar beside the pill — so the cream band applies there too.
-        // MEH-4161: `transform-gpu` puts the sticky band on its own compositing
-        // layer. On iPhone Safari, Back to /producers (the kept page shown again
+        // MEH-4161: `transform-gpu` forces a 3D-transform layer for the sticky
+        // band (not yet verified on an iPhone). On iPhone Safari, Back to /producers (the kept page shown again
         // + scroll restored) left the band unpainted for 2–5 frames while the
         // pill stayed drawn, so cards showed above and below it (screen
         // recording 02/12; Chromium paints it every frame). Suspected, not
