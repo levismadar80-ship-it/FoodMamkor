@@ -109,12 +109,12 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
             disabled={busy}
             data-testid="admin-logo-input"
           />
-          <span className="cursor-pointer rounded-full border border-border px-4 py-2 text-sm">
+          <span className="cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm">
             {busy ? t("uploading") : url ? t("replace_cta") : t("cta")}
           </span>
         </label>
         {url && !busy && (
-          <Button variant="text" size="sm" type="button" onClick={() => onChange(null)} data-testid="admin-logo-remove">
+          <Button variant="text" size="sm" type="button" className="whitespace-nowrap" onClick={() => onChange(null)} data-testid="admin-logo-remove">
             {t("remove_cta")}
           </Button>
         )}
