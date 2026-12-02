@@ -90,9 +90,11 @@ jobs:
 
 ## Limits
 
-- `pull_request_target` with `ref: staging` runs the script from staging, so a
-  PR cannot change the gate that judges it, and never runs PR code with a
-  write token. Do not add a step that checks out the PR head.
+- The job checks out `ref: staging` and runs the script from there, so a
+  PR cannot change the gate that judges it. Since 02/12/2026 the trigger is
+  `pull_request`, not `pull_request_target` as in the block above: GitHub
+  blocks `pull_request_target` by default in public repos
+  ([meh-4175-staging-health-pull-request.patch.md](./meh-4175-staging-health-pull-request.patch.md)). Do not add a step that checks out the PR head.
 - An API failure posts `failure` («could not read staging runs»), so an older
   green never stays on a PR.
 - A staging run with a cancelled Playwright shard says nothing: half a suite
