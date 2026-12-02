@@ -20,6 +20,7 @@ vi.mock("next-intl/server", () => ({
 }));
 
 import TermsPage from "@/app/[locale]/terms/page";
+import { CONTACT_EMAIL } from "@/lib/env.client";
 
 describe("terms page — §7 intellectual property", () => {
   it.each(["he", "en"])("%s renders 7.1–7.6 and a mailto link in 7.6", async (locale) => {
@@ -30,7 +31,8 @@ describe("terms page — §7 intellectual property", () => {
     }
     const p6 = screen.getByText((_, el) => el?.tagName === "P" && el.textContent.startsWith("7.6."));
     const link = within(p6).getByRole("link");
-    expect(link.getAttribute("href")).toMatch(/^mailto:.+@/);
+    expect(link.getAttribute("href")).toBe(`mailto:${CONTACT_EMAIL}`);
+    expect(screen.getByText(MESSAGES[locale].terms.date_label)).toBeTruthy();
   });
 
   it("the old one-sentence body is gone", () => {
