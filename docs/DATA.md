@@ -2594,7 +2594,8 @@ POST /chat                       public — one-shot Claude Haiku Q&A about the 
                                  and how_to_order.contact_by is the channel the page's contact
                                  button resolves to (chat_business_extras.contact_channel, the
                                  port of lib/contact-method.js getResolvedMethod) — a name, never
-                                 the number or link.
+                                 the number or link. MEH-4147: a website / order form whose host
+                                 is Mehamakor is not a channel, and has_order_form is false for it.
 POST /chat/owner                 👤 owner (require_producer) — MEH-3902, the dashboard
                                  assistant (routers/chat_owner.py). Body {messages, section,
                                  locale}: section = the dashboard path she is on, kept only
