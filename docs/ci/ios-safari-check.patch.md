@@ -62,6 +62,12 @@ length limit removed: 1 red).
   switch since iOS 14; not tried here (no macOS in the sandbox).
 - The runner image's simulator runtimes and the picker's choice.
 
+**First run, 02/12 (run 46954206698): failed before recording.** The session
+timed out «finding or launching a compatible remote Safari» on the freshly
+booted simulator. `open_session` in `scripts/ios-sim/back_check.py` now
+launches Safari in the simulator first and retries 3 times (no workflow
+change); the next run is the check of that fix.
+
 The first `workflow_dispatch` run after the paste is the check: its video is
 read before the card closes.
 
