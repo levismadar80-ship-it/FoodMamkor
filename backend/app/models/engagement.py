@@ -250,15 +250,26 @@ class AlertLog(Base):
     sent_at = Column(DateTime, default=utc_now, nullable=False)
 
 
+# MEH-4182: the kinds of item a report can name (column, table). Must match
+# TARGETS in alembic revision e5b7c3d9a1f4; `alembic check` fails on drift.
+REPORT_TARGETS = (
+    ("recipe_id", "producer_recipes"),
+    ("experience_id", "experiences"),
+    ("review_id", "producer_reviews"),
+    ("event_id", "events"),
+    ("group_buy_id", "group_buys"),
+)
+
+
 class Report(Base):
     __tablename__ = "reports"
     # MEH-773: one report per (reporter, producer) closes the check-then-act
-    # race. MEH-4182 (revision e5b7c3d9a1f4): a report can name one recipe or
-    # one experience of the business, so the one-per-reporter rule is kept
-    # per kind of report, by three partial unique indexes.
+    # race. MEH-4182 (revision e5b7c3d9a1f4): a report can name one item of
+    # the business, so the one-per-reporter rule is kept per kind of report,
+    # by partial unique indexes. REPORT_TARGETS is the one list of kinds.
     __table_args__ = (
         CheckConstraint(
-            "recipe_id IS NULL OR experience_id IS NULL",
+            f"num_nonnulls({', '.join(c for c, _ in REPORT_TARGETS)}) <= 1",
             name="ck_report_one_target",
         ),
         Index(
@@ -266,21 +277,19 @@ class Report(Base):
             "reporter_id",
             "producer_id",
             unique=True,
-            postgresql_where=text("recipe_id IS NULL AND experience_id IS NULL"),
+            postgresql_where=text(
+                " AND ".join(f"{c} IS NULL" for c, _ in REPORT_TARGETS)
+            ),
         ),
-        Index(
-            "uq_report_recipe",
-            "recipe_id",
-            "reporter_id",
-            unique=True,
-            postgresql_where=text("recipe_id IS NOT NULL"),
-        ),
-        Index(
-            "uq_report_experience",
-            "experience_id",
-            "reporter_id",
-            unique=True,
-            postgresql_where=text("experience_id IS NOT NULL"),
+        *(
+            Index(
+                f"uq_report_{c.removesuffix('_id')}",
+                c,
+                "reporter_id",
+                unique=True,
+                postgresql_where=text(f"{c} IS NOT NULL"),
+            )
+            for c, _ in REPORT_TARGETS
         ),
     )
 
@@ -293,8 +302,8 @@ class Report(Base):
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
     )
-    # MEH-4182: the reported item, when the report is about one recipe or
-    # one experience and not the whole business. At most one is set.
+    # MEH-4182: the reported item, when the report is about one item and not
+    # the whole business. At most one is set (ck_report_one_target).
     recipe_id = Column(
         UUID(as_uuid=True),
         ForeignKey("producer_recipes.id", ondelete="CASCADE"),
@@ -303,6 +312,21 @@ class Report(Base):
     experience_id = Column(
         UUID(as_uuid=True),
         ForeignKey("experiences.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    review_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producer_reviews.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    event_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("events.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    group_buy_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("group_buys.id", ondelete="CASCADE"),
         nullable=True,
     )
     reason = Column(Text)
