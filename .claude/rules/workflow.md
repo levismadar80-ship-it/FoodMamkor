@@ -681,9 +681,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     draft; write the full body (every evidence line the guards read) and add
     every label, `run-e2e` included; then mark it ready, which starts one full
     run. After that, edit the body or labels only when a guard asks for it, and
-    batch the edits. Since MEH-4173 a label or body event skips the heavy legs
-    and reads them from the code run of the same commit (testing.md «Required
-    status checks»), so a late edit costs about 7 light jobs, not 24.
+    batch the edits. Since MEH-4173 a label or body event reuses the code run
+    of the same commit when staging has not moved since it (testing.md
+    «Required status checks»): about 7 light jobs instead of 24. After staging
+    moves, a late edit still re-runs everything.
 
 ---
 
