@@ -81,6 +81,9 @@ const GATED = [
   // components/ui/, and the jsx-a11y recommended set. Born at today's counts.
   "design-system/",
   "jsx-a11y/",
+  // MEH-4133: ref= on a component that does not forwardRef (React 18 tests vs
+  // React 19 site, MEH-4129).
+  "react-runtime/",
 ];
 
 export function isGated(ruleId) {
