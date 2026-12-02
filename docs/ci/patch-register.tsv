@@ -93,3 +93,4 @@ meh-4038-expected-tables-73	applied	.github/workflows/pr-checks.yml	EXPECTED_TAB
 render-smoke-rollback	applied	.github/workflows/post-deploy-checks.yml	id: render_setup	2026-12-01	committed 01/12 via the web editor (Claude in Chrome) in two commits, 589e3a6c8 and 3c56f43e1 (after the rule-5a review), sha256 matched the prepared file both times; needs secret VERCEL_TOKEN
 meh-4132-credential-probes	pending	.github/workflows/uptime.yml	WHATSAPP_URL: https://mehamakor.co.il/api/health/whatsapp	2026-12-01	apply after MEH-4132 reaches production
 meh-4173-meta-event-ci	applied	.github/workflows/pr-checks.yml	EVENT_ACTION: ${{ github.event.action }}	2026-12-02	-
+meh-4178-stale-draft-gate	pending	.github/workflows/pr-checks.yml	name: Stale draft run	2026-12-02	-
