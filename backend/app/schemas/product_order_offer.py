@@ -27,6 +27,9 @@ WINDOW_ENDS_BEFORE_START_DETAIL = "שעת הסיום צריכה להיות אח�
 WINDOWS_OVERLAP_DETAIL = "יש שני חלונות זמן חופפים באותו יום"
 # MEH-4157
 WINDOW_PLACE_KIND_DETAIL = "נקודת איסוף מתאימה רק לחלון איסוף, ואזור רק לחלון משלוח"
+
+# Equal to schemas.catalog.ZONE_NAME_MAX (a circular import keeps it apart;
+# tests/test_meh4157_order_places.py compares them).
 ZONE_NAME_MAX = 40
 
 Fulfilment = Literal["pickup", "delivery"]
@@ -48,10 +51,13 @@ class OrderWindowIn(BaseModel):
     location_id: UUID | None = None
     zone_name: str | None = Field(default=None, max_length=ZONE_NAME_MAX)
 
-    @field_validator("zone_name")
+    @field_validator("zone_name", mode="before")
     @classmethod
-    def _blank_zone_is_none(cls, value: str | None) -> str | None:
-        return (value or "").strip() or None
+    def _blank_zone_is_none(cls, value: Any) -> Any:
+        # Strip before max_length counts, so a padded 40-char name fits.
+        if value is None or isinstance(value, str):
+            return (value or "").strip() or None
+        return value
 
     @field_validator("start_time", "end_time")
     @classmethod
@@ -90,7 +96,14 @@ class OrderWindowsIn(BaseModel):
         # Two overlapping windows of the same kind would offer the same slot
         # twice; pickup and delivery may share an hour.
         ordered = sorted(
-            self.windows, key=lambda w: (*map(str, w.lane()), w.start_time)
+            self.windows,
+            key=lambda w: (
+                w.weekday,
+                w.fulfilment,
+                str(w.location_id or ""),
+                w.zone_name or "",
+                w.start_time,
+            ),
         )
         for earlier, later in zip(ordered, ordered[1:]):
             same_lane = earlier.lane() == later.lane()

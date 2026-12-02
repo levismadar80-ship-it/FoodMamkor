@@ -7,15 +7,24 @@ point on a delivery window is refused with a Hebrew 422.
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, time
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.models.catalog import ProducerLocation
-from app.models.product_orders import ProducerOrderWindow, ProductOrder
+from app.models.product_order_repeats import ProductOrderRepeat
+from app.models.product_orders import (
+    ProducerOrderSettings,
+    ProducerOrderWindow,
+    ProductOrder,
+)
 from app.routers import product_orders as orders_module
+from app.schemas import catalog as catalog_schemas
+from app.schemas import product_order_offer as offer_schemas
 from app.routers.product_order_offer import UNKNOWN_POINT_DETAIL, UNKNOWN_ZONE_DETAIL
+from app.services.product_order_slots import SlotRules, compute_slots
 from app.schemas.product_order_offer import (
     WINDOW_PLACE_KIND_DETAIL,
     WINDOWS_OVERLAP_DETAIL,
@@ -47,6 +56,24 @@ def _point(db, producer, label="גבעת עדה", kind="pickup"):
     db.add(row)
     db.commit()
     return row
+
+
+def _order_fields(model, producer, fulfilment):
+    fields = {
+        "producer_id": producer.id,
+        "customer_name": "דנה",
+        "customer_phone": "0501234567",
+        "fulfilment": fulfilment,
+    }
+    if model is ProductOrder:
+        fields.update(
+            slot_start=datetime(2026, 12, 8, 14),
+            slot_end=datetime(2026, 12, 8, 15),
+            estimated_total_agorot=1000,
+        )
+    else:
+        fields.update(items=[], last_slot_start=datetime(2026, 12, 8, 14))
+    return fields
 
 
 def _window(day=1, start="16:00", end="18:00", fulfilment="pickup", **place):
@@ -161,16 +188,130 @@ def test_the_database_refuses_a_point_on_a_delivery_order(db):
     point = _point(db, producer)
     db.add(
         ProductOrder(
-            producer_id=producer.id,
-            customer_name="דנה",
-            customer_phone="0501234567",
-            fulfilment="delivery",
-            slot_start=datetime(2026, 12, 8, 14),
-            slot_end=datetime(2026, 12, 8, 15),
-            estimated_total_agorot=1000,
+            **_order_fields(ProductOrder, producer, "delivery"),
             pickup_location_id=point.id,
         )
     )
     with pytest.raises(IntegrityError, match="product_orders_place_check"):
         db.flush()
     db.rollback()
+
+
+def test_the_admin_on_behalf_route_refuses_another_business_point(client, db, flag_on):
+    _, producer = _owner(db)
+    db.add(
+        ProducerOrderSettings(producer_id=producer.id, business_id_number="512345678")
+    )
+    _, other = _owner(db)
+    theirs = _point(db, other)
+    admin = make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:8]}@example.com")
+    res = client.put(
+        f"/admin/producers/{producer.id}/orders-on-behalf",
+        json={
+            "enabled": True,
+            "owner_consent": True,
+            "week": {"windows": [_window(location_id=str(theirs.id))]},
+        },
+        headers=auth_header(admin),
+    )
+    assert res.status_code == 422
+    assert res.json()["detail"] == UNKNOWN_POINT_DETAIL
+    assert db.query(ProducerOrderWindow).count() == 0
+
+
+def test_an_id_that_is_no_point_at_all_is_a_422_not_a_500(client, db, flag_on):
+    user, _ = _owner(db)
+    res = _put(client, user, _window(location_id=str(uuid.uuid4())))
+    assert res.status_code == 422
+    assert res.json()["detail"] == UNKNOWN_POINT_DETAIL
+
+
+def test_a_padded_zone_name_of_the_full_length_is_stripped_first(client, db, flag_on):
+    name = "א" * 40
+    user, _ = _owner(db, delivery_zones=[{"name": name, "delivery_days": ["שלישי"]}])
+    res = _put(client, user, _window(fulfilment="delivery", zone_name=f"  {name}  "))
+    assert res.status_code == 200, res.text
+    assert res.json()["windows"][0]["zone_name"] == name
+
+
+def test_two_business_wide_delivery_windows_that_overlap_are_still_refused(
+    client, db, flag_on
+):
+    # Sorting on str(None) once put a zone literally named "None" in the same
+    # lane as no zone, and an interleaved zone window hid the overlap.
+    user, _ = _owner(db, delivery_zones=[{"name": "None", "delivery_days": ["שני"]}])
+    res = _put(
+        client,
+        user,
+        _window(fulfilment="delivery"),
+        _window(fulfilment="delivery", start="16:30", end="17:00", zone_name="None"),
+        _window(fulfilment="delivery", start="17:00", end="19:00"),
+    )
+    assert res.status_code == 422
+    assert WINDOWS_OVERLAP_DETAIL in res.text
+
+
+def test_two_points_at_one_hour_offer_that_slot_once():
+    rules = SlotRules(slot_minutes=60, lead_time_hours=0, shabbat_observant=False)
+    one_hour = {"weekday": 1, "start_time": time(16), "end_time": time(17)}
+    north = SimpleNamespace(fulfilment="pickup", **one_hour)
+    south = SimpleNamespace(fulfilment="pickup", **one_hour)
+    now = datetime(2026, 11, 15, 8, 0)
+    slots = compute_slots([north, south], rules, now, horizon=7)
+    assert len(slots) == 1
+
+
+@pytest.mark.parametrize(
+    ("table", "fulfilment", "place"),
+    [
+        ("product_orders", "pickup", {"delivery_zone_name": "השרון"}),
+        ("product_order_repeats", "delivery", {"pickup_location_id": "point"}),
+    ],
+    ids=["zone on a pickup order", "point on a delivery repeat"],
+)
+def test_the_database_refuses_a_crossed_place(db, table, fulfilment, place):
+    _, producer = _owner(db)
+    point = _point(db, producer)
+    values = {k: (point.id if v == "point" else v) for k, v in place.items()}
+    model = ProductOrder if table == "product_orders" else ProductOrderRepeat
+    db.add(model(**_order_fields(model, producer, fulfilment), **values))
+    with pytest.raises(IntegrityError, match=f"{table}_place_check"):
+        db.flush()
+    db.rollback()
+
+
+def test_the_database_refuses_a_point_on_a_delivery_window(db):
+    _, producer = _owner(db)
+    point = _point(db, producer)
+    db.add(
+        ProducerOrderWindow(
+            producer_id=producer.id,
+            weekday=1,
+            start_time=time(16),
+            end_time=time(18),
+            fulfilment="delivery",
+            location_id=point.id,
+        )
+    )
+    with pytest.raises(IntegrityError, match="producer_order_windows_place_check"):
+        db.flush()
+    db.rollback()
+
+
+def test_an_order_outlives_its_point(db):
+    _, producer = _owner(db)
+    point = _point(db, producer)
+    order = ProductOrder(
+        **_order_fields(ProductOrder, producer, "pickup"),
+        pickup_location_id=point.id,
+    )
+    db.add(order)
+    db.commit()
+    db.delete(point)
+    db.commit()
+    db.refresh(order)
+    assert order.pickup_location_id is None
+
+
+def test_the_zone_name_cap_matches_the_zone_editor():
+    assert offer_schemas.ZONE_NAME_MAX == catalog_schemas.ZONE_NAME_MAX

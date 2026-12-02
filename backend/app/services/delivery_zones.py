@@ -40,6 +40,18 @@ def city_key(city: Any) -> str:
     return canonical_city(text) or text
 
 
+def zone_names(producer: Producer) -> set[str]:
+    """The names of the business's delivery zones, as stored (MEH-4157)."""
+    stored: Any = producer.delivery_zones or []
+    if not isinstance(stored, list):
+        return set()
+    return {
+        str(z["name"]).strip()
+        for z in stored
+        if isinstance(z, dict) and isinstance(z.get("name"), str) and z["name"].strip()
+    }
+
+
 def _areas(db: Session, producer: Producer) -> list[DeliveryArea]:
     return db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).all()
 
