@@ -49,6 +49,22 @@ PRODUCT_TEXT_FIELDS = (
     "gluten_detail",
     "nuts_detail",
 )
+# MEH-4184: an event's and a group buy's public text. Both went live with no
+# AI check at all; the same check as a product now runs on them.
+EVENT_TEXT_FIELDS = ("title", "description", "location")
+GROUP_BUY_TEXT_FIELDS = (
+    "title",
+    "description",
+    "product_name",
+    "fulfillment_note",
+    "pickup_note",
+    "delivery_note",
+)
+# kind → (fields, Sentry surface, admin-line label key)
+ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
+    "event": (EVENT_TEXT_FIELDS, "event_content", "events"),
+    "group_buy": (GROUP_BUY_TEXT_FIELDS, "group_buy_content", "group_buys"),
+}
 
 # Order here is the order in the admin message.
 CONTENT_FIELD_LABELS: dict[str, str] = {
@@ -57,6 +73,8 @@ CONTENT_FIELD_LABELS: dict[str, str] = {
     "owner_bio": "מאחורי העסק",
     "images": "תמונות",
     "products": "מוצרים",
+    "events": "אירועים",
+    "group_buys": "קבוצות רכישה",
 }
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
@@ -72,6 +90,12 @@ _FIELD_NAMES = {
     "storage_info": "אחסון ותוקף",
     "gluten_detail": "איזה דגן",
     "nuts_detail": "איזה אגוז",
+    "title": "כותרת",
+    "location": "מיקום",
+    "product_name": "שם המוצר",
+    "fulfillment_note": "איסוף ומשלוח",
+    "pickup_note": "הערת איסוף",
+    "delivery_note": "הערת משלוח",
 }
 _SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — פלטפורמה לאוכל בריא ומקומי בישראל.
 בעלת בית עסק מאושר שינתה טקסט שמופיע בעמוד הציבורי של העסק. בדוק את הטקסט ותחזיר JSON בלבד.
@@ -81,7 +105,7 @@ _SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — פלטפו
 החזר JSON בלבד (ללא ```json):
 {{"status": "APPROVED" | "FLAGGED" | "REJECTED", "reason": "..."}}
 
-APPROVED אם: תיאור של העסק, המוצרים, הסיפור האישי של בעלת העסק או דרכי ההזמנה. מותר: פרטי הקשר של העסק עצמו, מבצעים שלו, אזכור ספקים, נקודות מכירה ושיתופי פעולה, אלכוהול (יקב, מבשלה), התאמה תזונתית (ללא גלוטן, מתאים לצליאק, טבעוני, דל סוכר). שם מוצר קצר הוא תקין
+APPROVED אם: תיאור של העסק, המוצרים, אירוע, סדנה או קבוצת רכישה של העסק, הסיפור האישי של בעלת העסק או דרכי ההזמנה. מותר: פרטי הקשר של העסק עצמו, מבצעים שלו, אזכור ספקים, נקודות מכירה ושיתופי פעולה, אלכוהול (יקב, מבשלה), התאמה תזונתית (ללא גלוטן, מתאים לצליאק, טבעוני, דל סוכר). שם מוצר קצר הוא תקין
 FLAGGED אם: טענות בריאות מוגזמות, תוכן שלא קשור לעסק, טקסט לא ברור
 REJECTED אם: לשון גסה או מבזה, גזענות, תוכן מיני, טענה שמוצר מרפא או מונע מחלה, פעילות לא חוקית, פרסומת לעסק שאינו קשור לעסק הזה או הפניית לקוחות למתחרה"""
 
@@ -253,6 +277,26 @@ def check_product(
     texts = changed_texts(product, payload, PRODUCT_TEXT_FIELDS)
     if check_or_reject(texts, "product_content") == "FLAGGED":
         fire_content_edit(background_tasks, producer, ["products"], True, test_cause)
+
+
+def check_item(  # noqa: PLR0913 — the five of check_product + the kind
+    background_tasks: BackgroundTasks,
+    producer: Any,
+    item: object | None,
+    payload: dict[str, Any],
+    kind: str,
+    test_cause: bool,
+) -> None:
+    """MEH-4184: the owner's event create/edit and group-buy create, same
+    contract as `check_product`: REJECTED → 422 before anything is written,
+    FLAGGED → one admin line, a pending business is skipped. The admin's own
+    on-behalf routes do not call this — she wrote the text herself."""
+    if producer is None or producer.status != "approved":
+        return
+    fields, surface, label = ITEM_CHECKS[kind]
+    texts = changed_texts(item, payload, fields)
+    if check_or_reject(texts, surface) == "FLAGGED":
+        fire_content_edit(background_tasks, producer, [label], True, test_cause)
 
 
 def notify_admin_content_edit(

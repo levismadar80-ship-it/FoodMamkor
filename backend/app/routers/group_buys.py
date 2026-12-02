@@ -20,6 +20,7 @@ from app.auth import (
 from app.database import get_db
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.rate_limit import limiter
+from app.services import approved_edit_moderation  # MEH-4184
 from app.services import billing_ledger  # MEH-3179
 from app.services import capabilities  # MEH-3180
 from app.schemas.schemas import (
@@ -599,6 +600,15 @@ def create_group_buy(
         )
     if data.deadline <= utc_now():
         raise HTTPException(status_code=400, detail="המועד האחרון חייב להיות בעתיד")
+    # MEH-4184: the AI text check, same as a product (422 on REJECTED).
+    approved_edit_moderation.check_item(
+        background_tasks,
+        producer,
+        None,
+        data.model_dump(),
+        "group_buy",
+        bool(producer.is_test or getattr(current_user, "is_test", False)),
+    )
 
     gb = GroupBuy(
         producer_id=producer.id,
