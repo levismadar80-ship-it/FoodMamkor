@@ -26,6 +26,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import Experience, Producer, ProducerRecipe, User
 from app.services import experience_interest as interest_svc
 from app.services import indexnow
@@ -89,6 +90,28 @@ def _fire_new_recipe_alert(
     )
 
 
+def _auto_digest_line(
+    db: Session, noun: str, title: object, business: Producer | None, path: str
+) -> None:
+    """MEH-4188: one line in tomorrow's admin digest for an item the AI
+    published on its own (MEH-4150), with the admin screen that can take it
+    down. Inside the caller's transaction. Test businesses are left out."""
+    from app.services import admin_digest
+    from app.services.auth_notifications import _sanitize_wa_param
+
+    if business is None or business.is_test:
+        return
+    site = settings.frontend_url.rstrip("/")
+    # Copy approved by Sapir, 02/12/2026. The sanitizer drops line breaks, so
+    # an owner's title cannot forge a second line or a link in the email.
+    admin_digest.defer_in(
+        db,
+        admin_digest.AUTO,
+        f"{noun}: {_sanitize_wa_param(str(title or ''))} של "
+        f"{_sanitize_wa_param(str(business.name or ''))}. להסתרה: {site}{path}",
+    )
+
+
 def publish_recipe(
     db: Session,
     recipe: ProducerRecipe,
@@ -110,10 +133,12 @@ def publish_recipe(
     recipe.moderation_status = "approved"  # type: ignore[assignment]
     recipe.moderation_notes = None  # type: ignore[assignment]
     recipe.published = True  # type: ignore[assignment]
+    producer = db.query(Producer).filter(Producer.id == recipe.producer_id).first()
+    if not notify_owner:  # MEH-4188: the auto path (admin approval notifies)
+        _auto_digest_line(db, "מתכון", recipe.title, producer, "/admin/recipes")
     db.commit()
     db.refresh(recipe)
 
-    producer = db.query(Producer).filter(Producer.id == recipe.producer_id).first()
     if not was_published:
         _fire_new_recipe_alert(background_tasks, db, producer, recipe)
 
@@ -163,6 +188,9 @@ def publish_experience(
     # MEH-4019: a date opened while it waited for approval reaches the
     # interested visitors now that the page is up (once each).
     interest_svc.notify_date_opened(db, ex)
+    if not notify_host:  # MEH-4188: the auto path (admin approval notifies)
+        business = ex.host.producer if ex.host else None
+        _auto_digest_line(db, "חוויה", ex.title, business, "/admin/experiences")
     db.commit()
     db.refresh(ex)
     ping_experience_if_public(background_tasks, ex)  # MEH-2852: the page appeared
