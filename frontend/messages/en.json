@@ -9172,7 +9172,9 @@
   "staff_invite": {
     "title": "Join a business's team",
     "intro": "A business on Mehamakor is asking you to help handle its orders. Once you join, you will see its orders tab, and only that.",
+    "sent_to": "The invite from “{business}” was sent to {email}.",
     "guest": "To join, sign in with the account of the email address that got the link.",
+    "guest_to": "To join, sign in or create an account with that address.",
     "register": "Create an account",
     "accept": "Join the team",
     "invalid_title": "This link is not valid",

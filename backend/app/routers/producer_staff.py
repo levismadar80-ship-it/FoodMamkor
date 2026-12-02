@@ -14,7 +14,8 @@ Related:  services/order_access.py · services/staff_emails.py ·
           `_hash_token` (the same sha256-of-a-random-secret shape) and
           routers/producer_owner_invite_existing.py (signed-in accept, the
           conditional UPDATE whose row count is the lock).
-History:  MEH-3526 (creation).
+History:  MEH-3526 (creation); MEH-4137 (invite preview, the 403 names the
+          masked address).
 """
 
 import secrets
@@ -47,11 +48,13 @@ from app.routers.product_orders import NO_BUSINESS_DETAIL
 from app.schemas.producer_staff import (
     StaffAcceptIn,
     StaffInviteIn,
+    StaffInvitePreviewOut,
     StaffListOut,
     StaffMemberOut,
     StaffOfOut,
 )
 from app.services.account_guards import is_super_admin
+from app.services.business_identity import mask_email
 from app.services.order_access import _business_has_owner, active_staff_row
 from app.services.staff_emails import send_staff_invite_email
 
@@ -68,9 +71,10 @@ _OWN_ADDRESS = "זו הכתובת של החשבון שלכם. אפשר להזמ�
 _ALREADY_STAFF = "הכתובת הזאת כבר בצוות של בית העסק."
 _NOT_FOUND = "לא מצאנו את העובד הזה בצוות."
 _LINK_INVALID = "הקישור לא תקף. אפשר לבקש מבית העסק לשלוח הזמנה חדשה."
+# MEH-4137: names the masked address, so she knows which account to use.
 _WRONG_ADDRESS = (
-    "ההזמנה נשלחה לכתובת מייל אחרת. אפשר להתחבר עם החשבון של הכתובת "
-    "שקיבלה את המייל ולפתוח שוב את הקישור."
+    "ההזמנה נשלחה לכתובת {email}. אפשר להתחבר עם החשבון של הכתובת הזאת "
+    "ולפתוח שוב את הקישור."
 )
 _ADMIN_ACCOUNT = "חשבון ניהול לא יכול להצטרף לצוות של בית עסק."
 _HAS_BUSINESS = "לחשבון הזה יש בית עסק משלו, ולכן אי אפשר לצרף אותו כעובד."
@@ -269,6 +273,26 @@ def _live_staff_invite(db: Session, token: str, now: datetime) -> ProducerStaff 
     )
 
 
+@invite_router.post("/preview", response_model=StaffInvitePreviewOut)
+@limiter.limit("30/hour")
+def preview_staff_invite(
+    request: Request,
+    body: StaffAcceptIn,
+    db: Session = Depends(get_db),
+) -> StaffInvitePreviewOut:
+    """MEH-4137: whose team and which (masked) address, for the invite page.
+    No sign-in: a guest needs it to know which account to create. Reads only.
+    POST, so the token never sits in a URL or an access log. The full address
+    is never sent: a forwarded link would hand it to whoever holds it."""
+    row = _live_staff_invite(db, body.token, _staff_now())
+    if row is None:
+        raise HTTPException(status_code=404, detail=_LINK_INVALID)
+    name = db.query(Producer.name).filter(Producer.id == row.producer_id).scalar()
+    return StaffInvitePreviewOut(
+        business_name=name or "", invited_email=mask_email(row.invited_email) or ""
+    )
+
+
 @invite_router.post("/accept", response_model=StaffOfOut)
 @limiter.limit("10/hour")
 def accept_staff_invite(
@@ -284,7 +308,8 @@ def accept_staff_invite(
     if row is None:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     if row.invited_email.lower() != (user.email or "").strip().lower():
-        raise HTTPException(status_code=403, detail=_WRONG_ADDRESS)
+        masked = mask_email(row.invited_email) or ""
+        raise HTTPException(status_code=403, detail=_WRONG_ADDRESS.format(email=masked))
     # Lock the account so one person cannot accept two invites at once.
     locked = (
         db.query(User)
