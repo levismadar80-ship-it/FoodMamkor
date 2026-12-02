@@ -15,6 +15,9 @@ Related:  frontend/lib/next-delivery.js (the same rule, MEH-3485 / MEH-3512),
           frontend/lib/order-window-status.js getSingleOrderCutoff (ported
           below), services/product_order_menu.py closed_days,
           services/hebrew_calendar.py festival_days,
+          services/chat_business_extras.py single_order_cutoff +
+          next_delivery (an older copy of the rule; it does not skip
+          festivals yet),
           tests/test_next_handover.py + tests/fixtures/next_handover_cases.json
           (read by vitest too).
 History:  MEH-4166 (creation; delivery days and pickup points, stage 2a).
