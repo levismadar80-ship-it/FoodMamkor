@@ -252,11 +252,35 @@ class AlertLog(Base):
 
 class Report(Base):
     __tablename__ = "reports"
-    # MEH-773: one report per (reporter, producer) — closes the
-    # check-then-act race (matches migration 382128b23383).
+    # MEH-773: one report per (reporter, producer) closes the check-then-act
+    # race. MEH-4182 (revision e5b7c3d9a1f4): a report can name one recipe or
+    # one experience of the business, so the one-per-reporter rule is kept
+    # per kind of report, by three partial unique indexes.
     __table_args__ = (
-        UniqueConstraint(
-            "reporter_id", "producer_id", name="uq_report_reporter_producer"
+        CheckConstraint(
+            "recipe_id IS NULL OR experience_id IS NULL",
+            name="ck_report_one_target",
+        ),
+        Index(
+            "uq_report_business",
+            "reporter_id",
+            "producer_id",
+            unique=True,
+            postgresql_where=text("recipe_id IS NULL AND experience_id IS NULL"),
+        ),
+        Index(
+            "uq_report_recipe",
+            "recipe_id",
+            "reporter_id",
+            unique=True,
+            postgresql_where=text("recipe_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_report_experience",
+            "experience_id",
+            "reporter_id",
+            unique=True,
+            postgresql_where=text("experience_id IS NOT NULL"),
         ),
     )
 
@@ -268,6 +292,18 @@ class Report(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+    )
+    # MEH-4182: the reported item, when the report is about one recipe or
+    # one experience and not the whole business. At most one is set.
+    recipe_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producer_recipes.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    experience_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("experiences.id", ondelete="CASCADE"),
+        nullable=True,
     )
     reason = Column(Text)
     created_at = Column(DateTime, default=utc_now)

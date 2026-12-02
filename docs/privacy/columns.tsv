@@ -733,9 +733,11 @@ registrations.session_time	registrations	a sign-up for an event or workshop
 registrations.status	registrations	a sign-up for an event or workshop
 registrations.waitlist_offered_at	registrations	a sign-up for an event or workshop
 reports.created_at	ugc	a user's report about a business
+reports.experience_id	ugc	a user's report about one experience of a business (MEH-4182)
 reports.id	ugc	a user's report about a business
 reports.producer_id	ugc	a user's report about a business
 reports.reason	ugc	a user's report about a business
+reports.recipe_id	ugc	a user's report about one recipe of a business (MEH-4182)
 reports.reporter_id	ugc	a user's report about a business
 reports.resolved_at	ugc	a user's report about a business
 reports.resolved_by	ugc	a user's report about a business
