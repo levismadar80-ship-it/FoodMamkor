@@ -44,6 +44,7 @@ def rescue_today_query(db: Session) -> Query[Any] | None:
     from app.services.producer_queries import _rescue_pilot_on
     from app.services.rescue_reads import (
         RESERVE_CLOSES_BEFORE_END,
+        pilot_town_clause,
         public_business_clauses,
     )
     from app.utils.clock import israel_today
@@ -58,7 +59,7 @@ def rescue_today_query(db: Session) -> Query[Any] | None:
         .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
         .join(Producer, ProducerLocation.producer_id == Producer.id)
         .filter(
-            ProducerLocation.city.in_(pilot),
+            pilot_town_clause(ProducerLocation.city, pilot),  # MEH-4160
             RescueOffer.date == israel_today(),
             RescueOffer.status == "active",
             RescueOffer.qty_left > 0,

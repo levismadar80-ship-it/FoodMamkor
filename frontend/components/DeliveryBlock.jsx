@@ -16,7 +16,7 @@ import PickupSchedule from "@/components/PickupSchedule"; // MEH-3512
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import NationwideZones from "@/components/NationwideZones"; // MEH-3511
 import AreaTermsRow, { LIST_CARD } from "@/components/AreaTermsRow"; // MEH-3511
-import { cutoffOfRow, daysOfRow, sharedCutoff } from "@/lib/next-delivery";
+import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
 import HoursText from "@/components/HoursText";
@@ -238,7 +238,7 @@ function AreaList({ rows, feeOf, days, producer, allRows = rows, keyOf }) {
           fee={feeOf(bucket[0])}
           next={
             !shared && cutoffOfRow(bucket[0]) ? (
-              <NextDeliveryLine days={days} producer={producer} cutoff={cutoffOfRow(bucket[0])} textClass="text-xs text-fg-muted" />
+              <NextDeliveryLine days={days} producer={producer} cutoff={cutoffOfRow(bucket[0])} upcoming={upcomingOfRows(bucket)} textClass="text-xs text-fg-muted" />
             ) : null
           }
         />
@@ -257,7 +257,7 @@ function AreaList({ rows, feeOf, days, producer, allRows = rows, keyOf }) {
 function groupNext(rows, days, producer, className = "-mt-1 mb-1.5", textClass = undefined) {
   const shared = sharedCutoff(rows);
   if (!shared && rows.every((da) => cutoffOfRow(da))) return null;
-  return <NextDeliveryLine days={days} producer={producer} cutoff={shared} className={className} textClass={textClass} />;
+  return <NextDeliveryLine days={days} producer={producer} cutoff={shared} upcoming={upcomingOfRows(rows)} className={className} textClass={textClass} />;
 }
 
 // MEH-1435: when every area carries a city name ONLY (no min_order, no

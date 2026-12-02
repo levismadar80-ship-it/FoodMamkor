@@ -126,7 +126,11 @@ when the line is missing.
 ## Conventions specific to this dir
 - **Imports**: `useAuth` from `@/lib/auth-context`, `api` from `@/lib/api`.
   Translations via `useTranslations` / `useLocale` from `next-intl` — the
-  only i18n mechanism (see Gotchas).
+  only i18n mechanism (see Gotchas). A page gets only the namespaces it reads
+  (MEH-4088): `CORE_NAMESPACES` plus its folder's `ROUTE_NAMESPACES` entry in
+  `lib/client-messages.js`. A new route folder needs a one-line `layout.js`
+  (`export default routeMessagesLayout("<folder>")`) and an entry there;
+  `__tests__/RouteMessagesScope.test.jsx` names what is missing.
 - **Icons**: `@phosphor-icons/react` exclusively — never Heroicons or
   lucide.
 - **RTL**: never use `left-*` / `right-*` / `ml-*` / `mr-*` /

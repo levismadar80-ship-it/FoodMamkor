@@ -1,0 +1,42 @@
+// MEH-4170 — terms of use §7 «קניין רוחני» renders all six paragraphs
+// (7.1–7.6) in both locales, and 7.6 carries the contact address as a mailto
+// link. Renders the real page with the real messages.
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { createTranslator } from "next-intl";
+import he from "@/messages/he.json";
+import en from "@/messages/en.json";
+
+const MESSAGES = { he, en };
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href }) => <a href={href}>{children}</a>,
+}));
+
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getTranslations: async ({ locale, namespace }) =>
+    createTranslator({ locale, messages: MESSAGES[locale], namespace }),
+}));
+
+import TermsPage from "@/app/[locale]/terms/page";
+import { CONTACT_EMAIL } from "@/lib/env.client";
+
+describe("terms page — §7 intellectual property", () => {
+  it.each(["he", "en"])("%s renders 7.1–7.6 and a mailto link in 7.6", async (locale) => {
+    render(await TermsPage({ params: Promise.resolve({ locale }) }));
+    const ip = MESSAGES[locale].terms.sections.ip;
+    for (const key of ["p1", "p2", "p3", "p4", "p5"]) {
+      expect(screen.getByText(ip[key])).toBeTruthy();
+    }
+    const p6 = screen.getByText((_, el) => el?.tagName === "P" && el.textContent.startsWith("7.6."));
+    const link = within(p6).getByRole("link");
+    expect(link.getAttribute("href")).toBe(`mailto:${CONTACT_EMAIL}`);
+    expect(screen.getByText(MESSAGES[locale].terms.date_label)).toBeTruthy();
+  });
+
+  it("the old one-sentence body is gone", () => {
+    expect(he.terms.sections.ip.body).toBeUndefined();
+    expect(en.terms.sections.ip.body).toBeUndefined();
+  });
+});

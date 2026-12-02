@@ -27,6 +27,8 @@ from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
 from app.services.producer_listing import is_business, is_business_row
+from app.services.next_handover import attach_upcoming  # MEH-4166
+from app.utils.clock import israel_now
 from app.services.product_order_menu import attach_takes_site_orders
 from app.services.producer_queries import (
     attach_badge_fields,
@@ -128,6 +130,7 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
     result = ProducerDetailOut.model_validate(producer)
     result.report_count = report_count
     attach_takes_site_orders(db, result, producer)  # MEH-3216 stage 5b
+    attach_upcoming(result, producer, israel_now())  # MEH-4166
     # MEH-1672: badge codes only — the proxy owns the bytes and the URL.
     result.kashrut_certs = [
         KashrutCertRef(badge_code=c.badge_code)
