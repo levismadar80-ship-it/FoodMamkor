@@ -30,6 +30,7 @@ from typing import TypeVar
 from uuid import UUID
 
 from app.config import settings
+from app.services import admin_digest
 from app.services.email import send_email
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import (
@@ -252,21 +253,11 @@ def notify_admin_new_recipe(
     # \r/\t, space runs, and the 550-char cap.
     safe_title = _sanitize_wa_param(recipe_title)
     safe_name = _sanitize_wa_param(producer_name)
-    message = (
-        f"מתכון חדש ממתין לאישור: {safe_title}\n"
-        f"בית עסק: {safe_name}\n"
-        f"לאישור: {settings.frontend_url}/admin/recipes"
-    )
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
 
+    # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
     try:
-        if settings.admin_email:
-            send_email(
-                settings.admin_email,
-                f"מהמקור - מתכון חדש ממתין לאישור: {safe_title}",
-                message,
-                test_cause=test_cause,
-            )
+        admin_digest.defer(admin_digest.APPROVE, f"מתכון חדש: {safe_title}")
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
             "[NOTIFY] Admin recipe-pending email FAILED for "
@@ -316,31 +307,16 @@ def notify_admin_draft_claimed(
     follow up while the owner is still on the page — until now the first
     signal was the submit, days later or never.
 
-    REUSES: notify_admin_claim_link_requested above — same admin email,
-    fire-and-forget. Copy approved by Sapir (MEH-3410).
+    MEH-4148 (Sapir 02/12): no longer emailed — logged only.
     """
     if test_cause:
         _skip_test_cause("notify_admin_draft_claimed", None)
         return
-    # Every field here is typed by someone outside Mehamakor — flatten each so
-    # a crafted value cannot add a line (e.g. a fake link) to the message.
+    # MEH-4148 (Sapir 02/12): for her information only — no email; the
+    # claimed page shows its owner in /admin/producers.
+    del owner_name, owner_email, city
     safe_name = _sanitize_wa_param(producer_name) or "ללא שם"
-    safe_owner = _sanitize_wa_param(owner_name) if owner_name else ""
-    safe_email = _sanitize_wa_param(owner_email) if owner_email else ""
-    safe_city = (_sanitize_wa_param(city) if city else "") or "לא צוין"
-    subject = f"מהמקור - הטיוטה של {safe_name} נקלטה"
-    message = (
-        f"הטיוטה של {safe_name} נקלטה."
-        f"\nמי קלט: {safe_owner} ({safe_email})"
-        f"\nעיר: {safe_city}"
-        f"\nלאדמין: {settings.frontend_url}/admin/producers"
-    )
-    # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
-    try:
-        if settings.admin_email:
-            send_email(settings.admin_email, subject, message, test_cause=test_cause)
-    except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
-        logger.error(f"[NOTIFY] Draft-claimed email FAILED for '{safe_name}': {e}")
+    logger.info("[NOTIFY] draft claimed: %s (no email, MEH-4148)", safe_name)
 
 
 def notify_admin_producer_resubmit(
@@ -575,21 +551,11 @@ def notify_admin_new_category_request(
     # \r/\t, space runs, and the 550-char cap.
     safe_requested = _sanitize_wa_param(requested_name)
     safe_business = _sanitize_wa_param(producer_name) if producer_name else "אנונימי"
-    message = (
-        f"בקשת קטגוריה חדשה: {safe_requested}\n"
-        f"בית עסק: {safe_business}\n"
-        f"לאישור: {settings.frontend_url}/admin/category-requests"
-    )
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
 
+    # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
     try:
-        if settings.admin_email:
-            send_email(
-                settings.admin_email,
-                f"מהמקור - בקשת קטגוריה חדשה: {safe_requested}",
-                message,
-                test_cause=test_cause,
-            )
+        admin_digest.defer(admin_digest.APPROVE, f"בקשת קטגוריה: {safe_requested}")
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
             "[NOTIFY] Admin category-request email FAILED for "
@@ -629,23 +595,15 @@ def notify_admin_new_business_suggestion(
     # \r/\t, space runs, and the 550-char cap.
     safe_business = _sanitize_wa_param(business_name)
     safe_city = _sanitize_wa_param(city) if city else "לא צוין"
-    safe_suggester = _sanitize_wa_param(suggester_name) if suggester_name else "אנונימי"
-    headline = "המלצה נוספת על בית עסק" if is_additional else "המלצת קהילה חדשה"
-    message = (
-        f"{headline}: {safe_business}\n"
-        f"עיר: {safe_city}\n"
-        f"ממליצים: {safe_suggester}\n"
-        f"לטיפול: {settings.frontend_url}/admin/outreach?source=community"
-    )
+    # MEH-4148: one digest line whether first or additional; the count of
+    # suggesters is in /admin/outreach. `suggester_name` / `is_additional`
+    # stay in the signature for the callers.
+    del suggester_name, is_additional
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
 
+    # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
     try:
-        if settings.admin_email:
-            send_email(
-                settings.admin_email,
-                f"מהמקור - {headline}: {safe_business}",
-                message,
-            )
+        admin_digest.defer(admin_digest.APPROVE, f"המלצת קהילה: {safe_business}")
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
             "[NOTIFY] Admin business-suggestion email FAILED for "
@@ -740,18 +698,16 @@ def notify_admin_owner_invite_accepted(
         )
     else:
         headline = f"{safe_name} אישרה את הדף וקיבלה גישה"
-    subject = f"מהמקור - {safe_name} אישרה את ההזמנה"
-    message = (
-        f"{headline}\n"
-        f"בעלת העסק: {safe_email}\n"
-        f"לצפייה: {settings.frontend_url}/admin/producers"
-    )
-    # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
-
+    # MEH-4148 (Sapir 02/12): for her information only, unless the page was
+    # held (MEH-3268) — then she has something to fix, and it is a line in
+    # the morning digest. Never an email of its own.
+    del owner_email, safe_email
+    if not missing:
+        logger.info("[NOTIFY] owner invite accepted: %s (no email)", safe_name)
+        return
     try:
-        if settings.admin_email:
-            send_email(settings.admin_email, subject, message, test_cause=test_cause)
+        admin_digest.defer(admin_digest.CHECK, headline)
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
-            f"[NOTIFY] Owner-invite-accepted email FAILED for '{safe_name}': {e}"
+            f"[NOTIFY] Owner-invite-accepted digest line FAILED for '{safe_name}': {e}"
         )

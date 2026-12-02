@@ -28,6 +28,7 @@ from typing import Any
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
+from app.services.own_page_link import is_mehamakor_link  # MEH-4147
 from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
 
 # frontend/lib/delivery-days.js DELIVERY_DAYS (Sunday = 0).
@@ -315,7 +316,16 @@ def _has(producer: Any, channel: str) -> bool:
         return bool(_MOBILE.fullmatch(local))
     if channel == "instagram":
         return bool(value.lstrip("@"))
+    # MEH-4147: a link back to Mehamakor is a loop, and the page drops it
+    # (contactHref → isMehamakorLink); so does the chat.
+    if channel in ("website", "external_order"):
+        return bool(value) and not is_mehamakor_link(value)
     return bool(value)
+
+
+def has_channel(producer: Any, channel: str) -> bool:
+    """Whether the page shows this channel at all (MEH-4147)."""
+    return _has(producer, channel)
 
 
 def contact_channel(producer: Any) -> str | None:

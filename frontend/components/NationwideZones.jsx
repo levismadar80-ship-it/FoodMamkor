@@ -18,7 +18,7 @@
 import { useTranslations } from "next-intl";
 import AreaTermsRow, { LIST_CARD } from "@/components/AreaTermsRow";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
-import { daysOfRow, sharedCutoff } from "@/lib/next-delivery";
+import { daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 
 /** @typedef {{ city: string, zone_name?: string | null, delivery_fee?: number | null,
  *   min_order?: number | null, delivery_days_min?: number | null, delivery_days_max?: number | null,
@@ -70,6 +70,7 @@ function ZoneCard({ rows, producer }) {
               days={daysOfRow(first)}
               producer={producer}
               cutoff={sharedCutoff(rows)}
+              upcoming={upcomingOfRows(rows)}
               className="mt-0.5"
               textClass="text-xs text-fg-muted"
             />

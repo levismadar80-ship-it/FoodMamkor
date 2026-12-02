@@ -37,6 +37,13 @@ const OrderWindowRange = z.object({
   close: z.string().nullable().optional(),
 });
 
+// MEH-4166: a pickup point's or delivery area's coming dates
+// (backend/app/services/next_handover.py), each with the moment it closes.
+const UpcomingDatesSchema = z.array(z.object({
+  date: z.string(),
+  open_until: z.string(),
+})).nullable().optional();
+
 export const ProducerListSchema = z.object({
   id: z.union([z.string(), z.number()]),
   name: z.string(),
@@ -145,6 +152,10 @@ export const ProducerListSchema = z.object({
     delivery_days_max: z.number().nullable().optional(),
     order_cutoff_day: z.string().nullable().optional(),
     order_cutoff_time: z.string().nullable().optional(),
+    // MEH-4166: the coming dates from the server — undeclared, the parse
+    // strips them (the MEH-2142 shape again) and the page falls back to its
+    // own date, which knows no festivals.
+    upcoming: UpcomingDatesSchema,
   })).optional().default([]),
   // MEH-1412 (MEH-1388 chunk 3): physical presence points from chunk 2's
   // serializer (backend ProducerLocationOut) — {kind, label, city, lat, lng,
@@ -208,6 +219,8 @@ export const ProducerListSchema = z.object({
     order_cutoff_time: z.string().nullable().optional(),
     // MEH-3593: «הוראות איסוף» — declared so the parse does not strip it.
     pickup_note: z.string().nullable().optional(),
+    // MEH-4166: see delivery_areas[].upcoming above.
+    upcoming: UpcomingDatesSchema,
   })).optional().default([]),
   // MEH-1823: the single active offer, or null. Declared for the same reason
   // as locations/delivery_areas above — an undeclared key is STRIPPED by
@@ -253,6 +266,8 @@ export const ProducerListSchema = z.object({
   grass_fed: z.boolean().nullable().optional(),              // → grass_fed
   reservist_owned: z.boolean().nullable().optional(),        // → reservist_owned («עסק של מילואימניקים»)
   rescued_recently: z.boolean().nullable().optional(),       // → rescue_saving («מצילים מזון», MEH-2716)
+  cert_badges: z.array(z.string()).nullable().optional(),    // → cert_* (MEH-4159, live certificate codes)
+  in_season: z.string().nullable().optional(),               // → in_season_* (MEH-4159, category slug)
   // MEH-3824: today's next bag (a row in its card on the map).
   // `.catch(null)`: a malformed bag costs the badge, never the business — the
   // feed parses all-or-nothing, like the badge inputs above.

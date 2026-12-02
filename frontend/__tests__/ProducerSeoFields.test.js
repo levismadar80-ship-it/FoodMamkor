@@ -58,6 +58,10 @@ describe("buildJsonLd — sameAs and foundingDate", () => {
     expect(business({ ...base, facebook: "javascript:alert(1)" }).sameAs).toBeUndefined();
   });
 
+  it("a website that is the business's own Mehamakor page is not a sameAs (MEH-4147)", () => {
+    expect(business({ ...base, website: "https://mehamakor.co.il/he/ariel-power" }).sameAs).toBeUndefined();
+  });
+
   it("no links → no sameAs key", () => {
     expect(business(base).sameAs).toBeUndefined();
   });

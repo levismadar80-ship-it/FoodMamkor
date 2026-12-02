@@ -17,9 +17,11 @@ import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
-import { rootClientMessages } from "@/lib/client-messages";
+import { clientMessagesFor } from "@/lib/client-messages";
 
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 
@@ -33,7 +35,7 @@ describe("MEH-3059: /producers has its own loading boundary", () => {
   it("renders the page's real H1, the breadcrumb and the card-grid skeleton — never the brand loader", async () => {
     const { default: ProducersLoading } = await import(/* @vite-ignore */ FILE);
     render(
-      <NextIntlClientProvider locale="he" messages={rootClientMessages(he)}>
+      <NextIntlClientProvider locale="he" messages={clientMessagesFor("producers", he)}>
         <ProducersLoading />
       </NextIntlClientProvider>,
     );
@@ -67,7 +69,7 @@ describe("MEH-3059: nested /producers/** segments keep the site-wide loader", ()
       expect(fs.existsSync(file), `${seg} would inherit the index skeleton and flash its H1`).toBe(true);
       const { default: SegmentLoading } = await import(/* @vite-ignore */ file);
       render(
-        <NextIntlClientProvider locale="he" messages={rootClientMessages(he)}>
+        <NextIntlClientProvider locale="he" messages={clientMessagesFor(`producers/${seg}`, he)}>
           <SegmentLoading />
         </NextIntlClientProvider>,
       );

@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-21 server jobs · 9 GitHub Actions schedules.
+21 server jobs · 10 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -44,7 +44,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_2756_rescue_codes_digest` | `_run_rescue_digest_job` | כל 5 minutes | `settings.rescue_bags_enabled and _digest_enabled()` (app.config.settings, app.services.rescue_digest.digest_enabled) | rescue-codes-digest | backend/app/startup.py · register_scheduler_jobs | MEH-2756: 5-min tick that sends each due rescue offer's pickup codes to the business at pickup_start. |
 | `meh_3079_weekly_owner_summary` | `_run_weekly_owner_summary_job` | cron `0 8 * * sun` (Asia/Jerusalem) | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) | weekly-owner-summary | backend/app/startup.py · _register_weekly_owner_summary | The scheduled Sunday run (MEH-3079); the catch-up calls _send_weekly_owner_summary directly with the missed fire time. |
 | `meh_3079_weekly_owner_summary_catchup` | `_send_weekly_owner_summary` | פעם אחת, אחרי עליית השרת | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) and `catchup_due(now)` (app.services.weekly_owner_summary.catchup_due) | — | backend/app/startup.py · _register_weekly_owner_summary | MEH-3079: Sunday-morning weekly summary email to business owners. |
-| `meh_3147_admin_pending_reminder_daily` | `_run_admin_pending_reminder_job` | cron `0 5 * * *` (UTC) | תמיד | admin-pending-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3147: morning email to the admin listing businesses waiting for approval 2+ business days. |
+| `meh_3147_admin_pending_reminder_daily` | `_run_admin_pending_reminder_job` | cron `0 8 * * *` (Asia/Jerusalem) | תמיד | admin-pending-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-4148: the admin's morning digest at 08:00 Israel — everything deferred since the last one, plus businesses waiting 2+ business days. |
 | `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants. |
 | `meh_3296_product_orders` | `_run_product_order_jobs` | כל 2 minutes | `product_orders_enabled()` (app.routers.product_orders.product_orders_enabled) | product-orders-tick | backend/app/startup.py · _register_product_order_job | MEH-3296: one 2-minute tick for on-site orders — expire the requests nobody answered, then send the messages that are due. |
 | `meh_3312_registration_reminder_daily` | `_run_registration_reminder_job` | cron `0 17 * * *` (Asia/Jerusalem) | תמיד | registration-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3312: the evening-before reminder to on-site registrants. |
@@ -69,6 +69,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `dependency-audit.yml` | Dependency Audit | `0 3 * * 1` | — |
 | `e2e.yml` | E2E Tests | `30 1 * * *` | nightly Chromium suite on staging (both modes); WebKit too when public |
 | `e2e.yml` | E2E Tests | `30 2 * * 0` | PRIVATE MODE only: WebKit shadow run, weekly (Sunday) |
+| `ios-safari-check.yml` | iOS Safari check (simulator) | `40 3 * * 1` | Monday 03:40 UTC |
 | `placeholder-search-cron.yml` | Placeholder search rot | `0 5 * * 0` | — |
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
 | `pr-reconcile.yml` | PR reconcile (Linear) | `0 6 * * 0` | Sunday 06:00 UTC |

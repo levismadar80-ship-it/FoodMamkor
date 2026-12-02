@@ -15,10 +15,12 @@ import { render } from "@testing-library/react";
 
 const init = vi.fn();
 const addIntegration = vi.fn();
+// MEH-4088: a spy, so the masks are asserted and one load can be made to fail.
+const replayIntegration = vi.fn((options) => ({ name: "Replay", options }));
 vi.mock("@sentry/nextjs", () => ({
   init: (...args) => init(...args),
   addIntegration: (...args) => addIntegration(...args),
-  replayIntegration: () => ({ name: "Replay" }),
+  replayIntegration: (...args) => replayIntegration(...args),
   captureRouterTransitionStart: () => {},
 }));
 
@@ -83,12 +85,18 @@ describe("Sentry configs redact the claim token", () => {
 // answer — init carries none, and it is added only once allowed.
 // DISCRIMINATION: restore the old `integrations: onClaimLink ? [] : [replay]`
 // and the "no consent" rows fail (a replay at init without consent).
+// MEH-4088: the replay integration is loaded with a dynamic import, so it is
+// added a few microtasks after the decision. Let them run before counting —
+// including a count of 0, which would otherwise pass before anything ran.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
 describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () => {
   const env = { ...process.env };
   beforeEach(() => {
     vi.resetModules();
     init.mockClear();
     addIntegration.mockClear();
+    replayIntegration.mockClear();
     localStorage.clear();
     process.env.NEXT_PUBLIC_SENTRY_DSN = "https://k@o.ingest.sentry.io/1";
   });
@@ -111,6 +119,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     window.history.replaceState({}, "", path);
     if (consent) localStorage.setItem("cookieConsent", consent);
     await import("../instrumentation-client.js");
+    await settle();
     expect(init.mock.calls[0][0].integrations).toHaveLength(0);
     expect(addIntegration).toHaveBeenCalledTimes(count);
   });
@@ -121,8 +130,47 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     expect(addIntegration).not.toHaveBeenCalled();
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
+    await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
     setCookieConsent("all");
+    await settle();
+    expect(addIntegration).toHaveBeenCalledTimes(1);
+  });
+
+  it("two consent events while the recorder is still loading add it once", async () => {
+    window.history.replaceState({}, "", "/producers");
+    await import("../instrumentation-client.js");
+    const { setCookieConsent } = await import("../lib/cookie-consent.js");
+    setCookieConsent("all");
+    setCookieConsent("all");
+    await settle();
+    expect(addIntegration).toHaveBeenCalledTimes(1);
+  });
+
+  it("the replay keeps every mask on (text, inputs, media)", async () => {
+    window.history.replaceState({}, "", "/producers");
+    localStorage.setItem("cookieConsent", "all");
+    await import("../instrumentation-client.js");
+    await settle();
+    expect(addIntegration.mock.calls[0][0].options).toEqual({
+      maskAllText: true,
+      maskAllInputs: true,
+      blockAllMedia: true,
+    });
+  });
+
+  it("a recorder that fails to load adds nothing, and the next consent event retries", async () => {
+    replayIntegration.mockImplementationOnce(() => {
+      throw new Error("chunk load failed");
+    });
+    window.history.replaceState({}, "", "/producers");
+    localStorage.setItem("cookieConsent", "all");
+    await import("../instrumentation-client.js");
+    await settle();
+    expect(addIntegration).not.toHaveBeenCalled();
+    const { setCookieConsent } = await import("../lib/cookie-consent.js");
+    setCookieConsent("all");
+    await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
   });
 
@@ -131,6 +179,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     await import("../instrumentation-client.js");
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
+    await settle();
     expect(addIntegration).not.toHaveBeenCalled();
   });
 });

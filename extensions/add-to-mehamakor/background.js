@@ -46,7 +46,7 @@ async function dropExpired() {
   if (old.length) await chrome.storage.local.remove(old);
 }
 
-async function stash(srcs) {
+async function stash(srcs, logoSrc) {
   await dropExpired();
   const photos = [];
   for (const src of srcs.slice(0, MAX_PHOTOS)) {
@@ -56,10 +56,19 @@ async function stash(srcs) {
       // A photo that does not load is skipped; the post link is still in the note.
     }
   }
-  if (!photos.length) return "";
+  // MEH-3611: the profile picture, offered to the form as the logo.
+  let logo = "";
+  if (logoSrc) {
+    try {
+      logo = await toJpegDataUrl(logoSrc);
+    } catch {
+      // No logo; the admin uploads one herself.
+    }
+  }
+  if (!photos.length && !logo) return "";
   const key = crypto.randomUUID().replace(/-/g, "");
   try {
-    await chrome.storage.local.set({ ["photos:" + key]: { at: Date.now(), photos } });
+    await chrome.storage.local.set({ ["photos:" + key]: { at: Date.now(), photos, logo } });
   } catch {
     return "";
   }
@@ -68,7 +77,8 @@ async function stash(srcs) {
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type !== "stash-photos" || !Array.isArray(msg.srcs)) return false;
-  stash(msg.srcs.filter((s) => typeof s === "string" && isPhotoUrl(s))).then(reply, () => reply(""));
+  const logo = typeof msg.logo === "string" && isPhotoUrl(msg.logo) ? msg.logo : "";
+  stash(msg.srcs.filter((s) => typeof s === "string" && isPhotoUrl(s)), logo).then(reply, () => reply(""));
   return true; // reply is async
 });
 
@@ -77,7 +87,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const k = "photos:" + msg.key;
   chrome.storage.local.get(k).then(async (got) => {
     await chrome.storage.local.remove(k);
-    reply(got[k]?.photos || []);
+    reply({ photos: got[k]?.photos || [], logo: got[k]?.logo || "" });
   }, () => reply([]));
   return true;
 });

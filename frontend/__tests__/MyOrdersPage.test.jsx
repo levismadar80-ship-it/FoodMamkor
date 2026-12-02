@@ -8,7 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
-import { rootClientMessages } from "@/lib/client-messages";
+import { clientMessagesFor } from "@/lib/client-messages";
 import MyOrdersClient from "@/app/[locale]/my-orders/MyOrdersClient";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -57,9 +57,9 @@ function serve(lists = {}) {
 }
 
 const copy = he.my_orders;
-// MEH-4066: the messages the page really gets (the root client set, without
-// /admin and /producer/dashboard), so a key from another namespace goes red.
-const clientHe = rootClientMessages(he);
+// MEH-4066: the messages the page really gets (MEH-4088: the root set plus the
+// route's own), so a key from another namespace goes red.
+const clientHe = clientMessagesFor("my-orders", he);
 const mount = () => render(
   <NextIntlClientProvider locale="he" messages={clientHe} onError={() => {}}>
     <MyOrdersClient />

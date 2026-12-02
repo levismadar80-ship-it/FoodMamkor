@@ -15,7 +15,7 @@ import ProductsSection from "@/components/ProductsSection";
 import { openMoreDetails } from "./helpers/product-more";
 import ProductPrice from "@/components/ProductPrice";
 import { PRICE_UNITS } from "@/lib/product-price";
-import { rootClientMessages } from "@/lib/client-messages";
+import { clientMessagesFor } from "@/lib/client-messages";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -82,17 +82,19 @@ describe("public price", () => {
     expect(screen.queryByTestId("product-price-unit")).toBeNull();
   });
 
-  it("the label reaches a public page: the root provider ships it (review 19/11)", () => {
-    // The business page, product sheet and recipe page sit under the ROOT
-    // provider, which leaves route-scoped namespaces out. Rendering with the
-    // full catalog would hide a label read from one of those.
-    render(
-      <NextIntlClientProvider locale="he" messages={rootClientMessages(he)} onError={() => {}}>
-        <p data-testid="price"><ProductPrice product={{ price_min: 80, price_unit: "bottle" }} /></p>
-      </NextIntlClientProvider>,
-    );
-    expect(screen.getByTestId("product-price-unit").textContent.trim()).toBe("לבקבוק");
-  });
+  // MEH-4088: each public page gets the root set plus its route's own
+  // namespaces, so this renders with exactly what those pages receive.
+  // Rendering with the full catalog would hide a label read from elsewhere.
+  for (const route of ["producer/[id]", "[slug]", "[slug]/recipes/[recipe_id]"]) {
+    it(`the label reaches a public page: ${route} ships it (review 19/11)`, () => {
+      render(
+        <NextIntlClientProvider locale="he" messages={clientMessagesFor(route, he)} onError={() => {}}>
+          <p data-testid="price"><ProductPrice product={{ price_min: 80, price_unit: "bottle" }} /></p>
+        </NextIntlClientProvider>,
+      );
+      expect(screen.getByTestId("product-price-unit").textContent.trim()).toBe("לבקבוק");
+    });
+  }
 
   it("no numeric price renders nothing", () => {
     renderPrice({ price_min: null, price_unit: "bottle" });

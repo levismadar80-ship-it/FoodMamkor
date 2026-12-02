@@ -12,16 +12,17 @@ import {
   Phone,
   Receipt,
   UsersThree,
+  WhatsappLogo,
 } from "@phosphor-icons/react";
 
-import PrimaryContactButton from "@/components/PrimaryContactButton";
+import PrimaryContactButton, { waGreeting } from "@/components/PrimaryContactButton";
 import Button from "@/components/ui/Button";
 import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
-import { contactHref, getPrimaryMethod } from "@/lib/contact-method";
+import { contactHref, duplicatesPrimary, getPrimaryMethod } from "@/lib/contact-method";
 import { instagramHandle } from "@/lib/social-links";
 import { withReferralParams } from "@/lib/utils";
 import { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
-import { trackContactClick } from "@/lib/contact-tracking";
+import { trackContactClick, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { showToast } from "@/lib/toast";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 
@@ -104,6 +105,18 @@ function armMailtoFallback(email, t) {
 // channel without one (facebook / order form / updates: their value is a long
 // URL that says nothing) keeps its `single.*` label.
 const CHANNELS = [
+  // MEH-4147 (Sapir 02/12): the business's own WhatsApp chat (wa.me from its
+  // phone). Before this, WhatsApp lived ONLY in the big button, so moving the
+  // button to the website / phone / email made WhatsApp vanish from the page
+  // (מגבנא). It is a row channel like any other: dropped by the primary-method
+  // filter below when WhatsApp IS the button, so it never doubles it
+  // (MEH-1466 / MEH-1049). Same greeting as the button (waGreeting).
+  {
+    key: "whatsapp",
+    Icon: WhatsappLogo,
+    href: (p, t) => contactHref("whatsapp", p, t ? waGreeting(t, p) : ""),
+    display: (p) => p.phone?.trim() || null,
+  },
   {
     key: "phone",
     Icon: Phone,
@@ -208,7 +221,11 @@ export default function ContactCard({ producer, isVacation }) {
 
   // whatsapp primary has no matching row icon (its CTA is phone-derived), so
   // the phone tel: icon — a distinct "call" action — is intentionally kept.
-  const available = CHANNELS.filter((c) => c.key !== primaryMethod && c.href(producer));
+  // MEH-4147: nor a circle that opens the same site as the button (website ↔
+  // an order form on that website) — «אתר» showed twice on ארץ גשור.
+  const available = CHANNELS.filter(
+    (c) => c.key !== primaryMethod && !duplicatesPrimary(c.key, producer) && c.href(producer, t),
+  );
 
   // MEH-1583: once the number is on screen the phone LEAVES the channel map
   // entirely and the number takes its own full-width row as the last child of
@@ -262,7 +279,10 @@ export default function ContactCard({ producer, isVacation }) {
     // MEH-2626: every channel is tracked now — the `track: false` opt-out
     // existed only for the old untracked whatsapp_group circle.
     // Fires exactly once per click (fallback must not double-track).
-    trackContactClick(producer.id, key);
+    // MEH-4147: the WhatsApp circle goes where the WhatsApp button goes — its
+    // own beacon (contact-click 422s "whatsapp"); trackPrimaryCtaClick routes it.
+    if (key === "whatsapp") trackPrimaryCtaClick(producer.id, key);
+    else trackContactClick(producer.id, key);
     // MEH-1221: email-only silent-mailto fallback.
     if (key === "email") {
       armMailtoFallback(producer.contact_email?.trim(), t);
@@ -300,7 +320,7 @@ export default function ContactCard({ producer, isVacation }) {
             </Button>
           </div>
         ) : (
-          <PrimaryContactButton producer={producer} />
+          <PrimaryContactButton producer={producer} askHandover />
         )}
 
         {/* MEH-1652: the closed-window context line that used to sit here is
@@ -351,7 +371,7 @@ export default function ContactCard({ producer, isVacation }) {
                 return (
                   <a
                     key={key}
-                    {...linkTarget(href(producer))}
+                    {...linkTarget(href(producer, t))}
                     {...linkAttrs(key)}
                     data-testid="contact-single-row"
                     // MEH-2775: a bare value ("0501234567") says nothing to a
@@ -385,7 +405,7 @@ export default function ContactCard({ producer, isVacation }) {
               return (
                 <a
                   key={key}
-                  {...linkTarget(href(producer))}
+                  {...linkTarget(href(producer, t))}
                   {...linkAttrs(key)}
                   // MEH-1583: stable locator for the VRT reveal shot — the
                   // circle's only other handle is its Hebrew aria-label, and

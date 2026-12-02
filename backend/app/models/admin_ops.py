@@ -24,6 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import backref, relationship
+from sqlalchemy.types import Date
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -174,6 +175,10 @@ class KashrutBadgeRequest(Base):
     )
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
+    # MEH-4159: the expiry printed on an approved certificate badge (organic,
+    # olive oil). Kashrut rows leave it NULL and keep the business's one
+    # producers.kashrut_expires_at. Paired migration: d8a3f6c2b1e4.
+    expires_on = Column(Date, nullable=True)
 
     # MEH-773 (Chunk B): passive_deletes defers to DB ON DELETE CASCADE —
     # closes the latent NotNullViolation on producer delete (kashrut_requests

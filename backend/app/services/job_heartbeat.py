@@ -56,7 +56,9 @@ ANALYTICS_ROLLUP_CRON = "30 1 * * *"  # MEH-2283
 RETENTION_PURGE_CRON = "30 2 * * *"  # MEH-2303
 # 08:00/09:00 Israel: an expired group is told in the morning, not at night.
 GROUP_BUY_EXPIRY_CRON = "0 6 * * *"  # MEH-3287
-ADMIN_PENDING_REMINDER_CRON = "0 5 * * *"  # 07:00/08:00 Israel (MEH-3147)
+# MEH-4148: now the admin's morning digest, 08:00 Israel (Sapir 02/12).
+ADMIN_PENDING_REMINDER_CRON = "0 8 * * *"
+ADMIN_PENDING_REMINDER_TZ = "Asia/Jerusalem"
 # MEH-4089: the nightly duplicate-business scan, 03:15 UTC (05:15/06:15
 # Israel), so the admin finds it before the 05:00 pending reminder.
 IDENTITY_SCAN_CRON = "15 3 * * *"

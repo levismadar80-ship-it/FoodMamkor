@@ -19,6 +19,7 @@
 **טסטים**
 * `tests/test_google_rating.py` — שורת הדירוג הציבורית, כולל התקרה היומית (MEH-4061): 204 אחרי התקרה, איפוס ביום חדש, ובלי ספירה כשאין place_id או מפתח.
 * `tests/test_meh3641_owner_google_profile.py` — **השומר**: חיבור רק בהתאמה, 409 על פרופיל של מישהו אחר, ניתוק בלי קריאה לגוגל, «לא זמין» בלי מפתח, שום דבר מגוגל לא נשמר, ומגבלת הקצב.
+* `tests/test_meh4149_text_search_service_area.py` — כל חיפוש בגוגל (של האדמין ושל הבעלים) כולל עסקים בלי כתובת חנות (`includePureServiceAreaBusinesses`), ובקשת החיפוש נבנית רק ב-`text_search_request()` ב-`backend/app/services/google_profile.py` (MEH-4149).
 * `frontend/__tests__/GoogleProfileTool.test.jsx` — כל המצבים במסך: לא מחובר, 0 / 1 / כמה תוצאות, מחובר, בדיקה שלא רצה / הצליחה / נכשלה, «לא זמין».
 
 **מזהי רישום שזה מכסה.** `google_profile`.

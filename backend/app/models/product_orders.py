@@ -256,7 +256,15 @@ class ProducerOrderWindow(Base):
             _check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
             name="producer_order_windows_fulfilment_check",
         ),
+        # MEH-4157: a pickup window may name a point, a delivery window a
+        # zone; never both, never crossed.
+        CheckConstraint(
+            "(location_id IS NULL OR fulfilment = 'pickup') AND "
+            "(zone_name IS NULL OR fulfilment = 'delivery')",
+            name="producer_order_windows_place_check",
+        ),
         Index("ix_producer_order_windows_producer_id", "producer_id"),
+        Index("ix_producer_order_windows_location_id", "location_id"),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -269,6 +277,15 @@ class ProducerOrderWindow(Base):
     start_time = Column(Time, nullable=False)
     end_time = Column(Time, nullable=False)
     fulfilment = Column(String(10), nullable=False)
+    # MEH-4157: the pickup point or delivery zone this window serves; NULL =
+    # the business as a whole (every window before MEH-4157). A removed point
+    # takes its windows with it.
+    location_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producer_locations.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    zone_name = Column(String(40), nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
@@ -299,6 +316,18 @@ class OrderBuyerColumns:
     customer_phone = Column(String(20), nullable=False)
     fulfilment = Column(String(10), nullable=False)
 
+    # MEH-4157: the pickup point or delivery zone the order is for. The
+    # order outlives the point: a removed point leaves the order, without its id.
+    @declared_attr
+    def pickup_location_id(cls):  # type: ignore[no-untyped-def]  # noqa: N805
+        return Column(
+            UUID(as_uuid=True),
+            ForeignKey("producer_locations.id", ondelete="SET NULL"),
+            nullable=True,
+        )
+
+    delivery_zone_name = Column(String(40), nullable=True)
+
 
 class ProductOrder(OrderBuyerColumns, Base):
     """One buyer's order request to one business.
@@ -322,6 +351,12 @@ class ProductOrder(OrderBuyerColumns, Base):
             _check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
             name="product_orders_fulfilment_check",
         ),
+        CheckConstraint(
+            "(pickup_location_id IS NULL OR fulfilment = 'pickup') AND "
+            "(delivery_zone_name IS NULL OR fulfilment = 'delivery')",
+            name="product_orders_place_check",
+        ),
+        Index("ix_product_orders_pickup_location_id", "pickup_location_id"),
         CheckConstraint(
             _check_in("payment_status", PRODUCT_ORDER_PAYMENT_STATUSES),
             name="product_orders_payment_status_check",

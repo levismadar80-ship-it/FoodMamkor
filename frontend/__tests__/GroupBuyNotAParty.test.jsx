@@ -11,6 +11,8 @@ const mockPush = vi.fn();
 vi.mock("@/lib/constants", async (orig) => ({ ...(await orig()), BRAND_NAME: "מהמקור" }));
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
       {children}

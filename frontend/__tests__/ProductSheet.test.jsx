@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 /**
  * MEH-1901 — ProductSheet.
@@ -394,6 +394,43 @@ describe("ProductSheet — CTA follows primary_contact_method (MEH-1916)", () =>
     expect(screen.queryByTestId("product-sheet-cta")).not.toBeInTheDocument();
     expect(screen.queryByTestId("product-sheet-wa-cta")).not.toBeInTheDocument();
     expect(screen.queryByTestId("product-sheet-wa-secondary")).not.toBeInTheDocument();
+  });
+});
+
+// MEH-4147: the sheet reads the ONE CTA map (ContactCtaVariants), not a copy.
+// The copy kept the receipt on an order form that lives on the business's own
+// website («להזמנה באתר של העסק» with a receipt), and a filled button for
+// instagram / facebook / external_order after MEH-2813 outlined them elsewhere.
+describe("ProductSheet — CTA icon and surface come from the shared map (MEH-4147)", () => {
+  const orderOnSite = {
+    id: 9,
+    name: "משק 61",
+    phone: "0501234567",
+    primary_contact_method: "external_order",
+    website: "https://meshek61.com",
+    external_order_form: "https://meshek61.com/shop/",
+  };
+
+  it("an order form on the business website wears the globe, not the receipt", () => {
+    renderSheet(baseProduct, orderOnSite);
+    const cta = screen.getByTestId("product-sheet-cta");
+    expect(cta).toHaveAttribute("data-method", "external_order");
+    expect(within(cta).getByTestId("icon-globe")).toBeInTheDocument();
+    expect(within(cta).queryByTestId("icon-receipt")).not.toBeInTheDocument();
+  });
+
+  it("an order form on another host keeps the receipt", () => {
+    renderSheet(baseProduct, { ...orderOnSite, external_order_form: "https://mypips.app/x" });
+    const cta = screen.getByTestId("product-sheet-cta");
+    expect(within(cta).getByTestId("icon-receipt")).toBeInTheDocument();
+  });
+
+  it("instagram primary is the outlined button, as in the contact card", () => {
+    renderSheet(baseProduct, { ...orderOnSite, primary_contact_method: "instagram", instagram: "meshek61" });
+    const cta = screen.getByTestId("product-sheet-cta");
+    expect(cta).toHaveAttribute("data-method", "instagram");
+    expect(cta.className).toContain("bg-surface");
+    expect(cta.className).not.toContain("bg-primary text-white");
   });
 });
 

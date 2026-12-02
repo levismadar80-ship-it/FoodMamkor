@@ -23,6 +23,8 @@ const AREA_FIELDS = [
   "delivery_days_max",
   "order_cutoff_day",
   "order_cutoff_time",
+  // MEH-4166
+  "upcoming",
 ];
 
 describe("groupDeliveryAreas", () => {
@@ -80,6 +82,7 @@ describe("groupDeliveryAreas", () => {
       delivery_days_max: 3,
       order_cutoff_day: "רביעי",
       order_cutoff_time: "15:00",
+      upcoming: [{ date: "2026-12-04", open_until: "2026-12-02T13:00:00Z" }],
     };
     // The fixture must itself cover the checklist, or the assertion below is
     // measuring a subset and would pass while a real column goes missing.

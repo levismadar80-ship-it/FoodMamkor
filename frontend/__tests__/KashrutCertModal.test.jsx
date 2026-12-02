@@ -32,7 +32,9 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { StarOfDavid: Stub, X: Stub };
+  // MEH-4159: the certificate icon keeps its data-testid so the test can find it.
+  const Certificate = ({ "data-testid": testId }) => <span data-testid={testId} />;
+  return { Certificate, StarOfDavid: Stub, X: Stub };
 });
 
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
@@ -62,6 +64,13 @@ describe("KashrutBadgeStrip certificate viewer — chips variant (MEH-1672)", ()
     const trigger = screen.getByTestId("kashrut-cert-trigger-badatz");
     expect(trigger.tagName).toBe("BUTTON");
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+  });
+
+  it("only a badge WITH a cert carries the certificate icon (tap signifier, MEH-4159)", () => {
+    setup();
+    const icon = screen.getByTestId("kashrut-cert-icon-badatz");
+    expect(screen.getByTestId("kashrut-cert-trigger-badatz").contains(icon)).toBe(true);
+    expect(screen.queryByTestId("kashrut-cert-icon-rabanut")).toBeNull();
   });
 
   it("a badge WITHOUT a cert renders exactly as before — no button, no data-testid", () => {
@@ -194,41 +203,24 @@ describe("CertModal dialog contract (MEH-2039)", () => {
     const focusables = panel.querySelectorAll(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     );
-    // This modal's panel holds exactly one focusable (the close button), so
-    // first === last === that button and the trap's correct behaviour is to
-    // hold focus ON it in both directions.
-    expect(focusables.length).toBe(1);
-    const only = focusables[0];
+    // MEH-4159: the panel holds two focusables, the close button and the
+    // link to /about/badges, so the trap must wrap last -> first and back.
+    expect(focusables.length).toBe(2);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
 
-    // WHY NOT `expect(document.activeElement).toBe(only)`: with a single
-    // focusable that assertion is TRUE IN BOTH WORLDS and therefore not a
-    // check at all. jsdom never moves focus on a synthetic Tab, so focus stays
-    // on `only` whether the trap ran or not — the LocationModal analogue only
-    // discriminates because it has 2+ focusables and can assert last -> first.
-    //
-    // What DOES discriminate here is the side effect the handler alone can
-    // produce: it calls preventDefault(), and fireEvent returns false when a
-    // listener did. A neutered trap returns true. Plus a spy on .focus(),
-    // which nothing else in the render calls at this point.
-    const focusSpy = vi.spyOn(only, "focus");
-    only.focus();
-    focusSpy.mockClear();
-
+    last.focus();
     const forwardNotPrevented = fireEvent.keyDown(document, { key: "Tab" });
     expect(forwardNotPrevented).toBe(false);
-    expect(focusSpy).toHaveBeenCalled();
-    expect(document.activeElement).toBe(only);
+    expect(document.activeElement).toBe(first);
 
-    focusSpy.mockClear();
+    first.focus();
     const backNotPrevented = fireEvent.keyDown(document, {
       key: "Tab",
       shiftKey: true,
     });
     expect(backNotPrevented).toBe(false);
-    expect(focusSpy).toHaveBeenCalled();
-    expect(document.activeElement).toBe(only);
-
-    focusSpy.mockRestore();
+    expect(document.activeElement).toBe(last);
   });
 
   it("locks body scroll while open and restores it on close", () => {

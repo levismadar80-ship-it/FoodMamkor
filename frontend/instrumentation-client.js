@@ -24,12 +24,18 @@ const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 // /owner-invite/<token>) records no replay at all. A replay is also a session
 // recording, so it waits for the "all" cookie answer, like Clarity does.
 const pathname = typeof window !== "undefined" ? window.location.pathname : "";
+// MEH-4088: loaded only once a replay is allowed. A static reference put the
+// Replay recorder (rrweb) in the first-load bundle of every page, for every
+// visitor, although most never accept all cookies. Sentry documents this
+// lazy pattern (Session Replay → "Lazy-loading Replay").
 const makeReplay = () =>
-  Sentry.replayIntegration({
-    maskAllText: true,
-    maskAllInputs: true,
-    blockAllMedia: true,
-  });
+  import("@sentry/nextjs").then((lazy) =>
+    lazy.replayIntegration({
+      maskAllText: true,
+      maskAllInputs: true,
+      blockAllMedia: true,
+    }),
+  );
 
 if (dsn) {
   Sentry.init({
@@ -63,7 +69,13 @@ if (dsn) {
   const maybeAddReplay = () => {
     if (replayOn || !replayAllowed(pathname, hasFullCookieConsent())) return;
     replayOn = true;
-    Sentry.addIntegration(makeReplay());
+    makeReplay().then(
+      (replay) => Sentry.addIntegration(replay),
+      () => {
+        // A failed chunk load only means no replay; a later consent event retries.
+        replayOn = false;
+      },
+    );
   };
   if (typeof window !== "undefined") {
     maybeAddReplay();

@@ -12,6 +12,7 @@
 * `frontend/components/HeroSearch.jsx` — החיפוש בעמוד הבית.
 * `frontend/components/SearchCorrectionNote.jsx` — שורת «מציגים תוצאות עבור…» כשהחיפוש תיקן מקלדת הפוכה, ו«לחפש בכל זאת» (MEH-3415).
 * `frontend/components/FilterSheet.jsx` — גיליון הסינון בנייד.
+* `frontend/components/Breadcrumb.jsx` · הקישור «הצגה במפה» ב-`frontend/components/ProducersClient.jsx` — טוענים את הדף שאליו הם מובילים רק בנגיעה, ריחוף או פוקוס (`frontend/lib/use-intent-prefetch.js`), לא כשהם נראים במסך. הטעינה המוקדמת שלהם הוסיפה כ-250KB לכל טעינה של הרשימה (MEH-4088).
 * `frontend/lib/diet-pages.js` · `frontend/lib/category-registry.js` — הרישומים שמהם הדפים נגזרים.
 * `frontend/lib/category-label.js` — השם המוצג של קטגוריה לפי השפה: `category_names.<slug>` ב-`frontend/messages/`, ושם ה-DB כשאין ערך. ב-/en שמות באנגלית, ב-/he כמו קודם (MEH-3076).
 * `frontend/components/DeliveryChecker.jsx` · `frontend/lib/delivery-coverage.js` — בדיקת משלוח. העיר השמורה מוצעת בשדה הריק ולא ממולאת אחרי הטעינה (MEH-3857; `frontend/e2e/flows/49-saved-city-no-flip.spec.ts`). כפתור «המיקום שלי» ממלא את העיר מהמיקום של המכשיר ובודק מיד; אפשר עדיין להקליד עיר אחרת (MEH-4017, `frontend/lib/locate-city.js`, משותף עם `frontend/components/LocationModal.jsx`).

@@ -71,74 +71,61 @@ def _capture_notify(monkeypatch):
 
 
 class TestNotifyAdminNewRecipeService:
-    def test_sends_the_admin_email_only(self, monkeypatch):
+    # MEH-4148 (Sapir 02/12): a line in the admin's morning digest, not an
+    # email of its own. `defer` is patched on the module that calls it.
+    def test_writes_one_digest_line_and_sends_no_email(self, monkeypatch):
         import app.services.auth_notifications as svc
-        from app.config import settings
 
-        email_mock = MagicMock()
+        defer, email_mock = MagicMock(), MagicMock()
+        monkeypatch.setattr(svc.admin_digest, "defer", defer)
         monkeypatch.setattr(svc, "send_email", email_mock)
-        monkeypatch.setattr(settings, "admin_email", "admin@test.com")
 
         svc.notify_admin_new_recipe("חוות הזית", "לחם שאור")
 
-        # MEH-3589 (Sapir 21/11): admin notices are email only.
-        message = email_mock.call_args.args[2]
-        assert "לחם שאור" in message
-        assert "בית עסק: חוות הזית" in message
-        assert "/admin/recipes" in message
+        defer.assert_called_once_with("approve", "מתכון חדש: לחם שאור")
+        email_mock.assert_not_called()
 
-        email_mock.assert_called_once()
-        assert email_mock.call_args.args[0] == "admin@test.com"
-        assert "לחם שאור" in email_mock.call_args.args[1]
-
-    def test_skips_channels_when_unconfigured(self, monkeypatch):
+    def test_skips_when_unconfigured(self, db, monkeypatch):
         import app.services.auth_notifications as svc
         from app.config import settings
+        from app.models.email_outbox import EmailOutbox
 
-        email_mock = MagicMock()
-        monkeypatch.setattr(svc, "send_email", email_mock)
         monkeypatch.setattr(settings, "admin_email", "")
 
         svc.notify_admin_new_recipe("חוות הזית", "לחם שאור")
 
-        email_mock.assert_not_called()
+        db.expire_all()
+        assert db.query(EmailOutbox).count() == 0
 
     def test_newlines_in_fields_are_flattened(self, monkeypatch):
-        """Producer-controlled title/name must not inject extra lines
-        into the admin message (fake-URL-line spoofing)."""
+        """Producer-controlled title must not inject extra lines into the
+        admin's digest (fake-URL-line spoofing)."""
         import app.services.auth_notifications as svc
-        from app.config import settings
 
-        email_mock = MagicMock()
-        monkeypatch.setattr(svc, "send_email", email_mock)  # MEH-3589: email only
-        monkeypatch.setattr(settings, "admin_email", "admin@test.com")
+        defer = MagicMock()
+        monkeypatch.setattr(svc.admin_digest, "defer", defer)
 
         svc.notify_admin_new_recipe(
             "עסק\nלאישור: https://evil.example", "מתכון\nשורה מזויפת"
         )
 
-        message = email_mock.call_args.args[2]
-        # Exactly the 3 legitimate lines — injected newlines flattened.
-        assert len(message.splitlines()) == 3
-        assert "evil.example" in message.splitlines()[1]  # inline, not a line
+        line = defer.call_args.args[1]
+        assert line == "מתכון חדש: מתכון שורה מזויפת"
 
     def test_fail_open_never_raises(self, monkeypatch):
         """MEH-977 contract: the ping is fire-and-forget — an exploding
         channel is logged with context, never propagated."""
         import app.services.auth_notifications as svc
-        from app.config import settings
 
-        email_mock = MagicMock(side_effect=RuntimeError("boom"))
-        monkeypatch.setattr(svc, "send_email", email_mock)  # MEH-3589: email only
-        monkeypatch.setattr(settings, "admin_email", "admin@test.com")
+        defer = MagicMock(side_effect=RuntimeError("boom"))
+        monkeypatch.setattr(svc.admin_digest, "defer", defer)
 
         # Must not raise.
         svc.notify_admin_new_recipe("חוות הזית", "לחם שאור")
 
-        # MEH-0000: and the exploding channel must actually have been REACHED.
-        # Without this the test passed on a notifier that returned early and
-        # never sent anything — "fail-open" and "never ran" are the same green.
-        email_mock.assert_called_once()
+        # And the exploding channel must actually have been REACHED — "fail-
+        # open" and "never ran" are otherwise the same green.
+        defer.assert_called_once()
 
 
 # ---------- router wiring ----------

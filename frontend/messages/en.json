@@ -500,6 +500,8 @@
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
       "order_no_show_too_early": "You can mark «Didn't show» only after the order time has passed",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
+      "order_window_unknown_point": "This pickup point isn't one of the business's points",
+      "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
       "orders_on_behalf_needs_business_id": "This business has no saved business ID number yet, so orders can't be turned on. The owner adds it on the dashboard, in the «Orders» tab.",
       "product_price_max_below_min": "«Price to» must be equal to or higher than «Price from»",
       "product_price_max_needs_min": "«Price to» needs «Price from» too",
@@ -816,8 +818,8 @@
       "offer_catalog_name": "Products"
     },
     "draft_preview": {
-      "title": "Page preview",
-      "description": "The page we prepared for you on Mehamakor"
+      "title": "A sample page on Mehamakor",
+      "description": "Free. It does not go live without your approval."
     },
     "owner_invite": {
       "title": "Set a password for your business page",
@@ -857,10 +859,10 @@
       "aria_verified": "Verified business. {tooltip}",
       "aria_verified_plain": "Verified business",
       "verified_popover_title": "Verified business",
-      "verified_popover_body_license": "Manually approved after checking a valid license.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_exemption": "Manually approved after checking license-exemption documents.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_cosmetics": "Manually approved after checking cosmetics-sector documents.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_generic": "Manually approved.{hasDate, select, yes { Checked on {date}.} other {}}",
+      "verified_popover_body_license": "The business showed a valid license.{hasDate, select, yes { We checked it on {date}.} other {}}",
+      "verified_popover_body_exemption": "The business showed a license exemption.{hasDate, select, yes { We checked it on {date}.} other {}}",
+      "verified_popover_body_cosmetics": "The business showed cosmetics-sector documents.{hasDate, select, yes { We checked them on {date}.} other {}}",
+      "verified_popover_body_generic": "{hasDate, select, yes {We checked the business on {date}.} other {We checked the business.}}",
       "verified_popover_link": "How do we verify?"
     },
     "detail": {
@@ -1001,6 +1003,7 @@
       "contact_card": {
         "status_open": "Open for orders",
         "aria": {
+          "whatsapp": "WhatsApp",
           "phone": "Call",
           "instagram": "Instagram",
           "website": "Website",
@@ -1011,6 +1014,7 @@
           "whatsapp_group_chat": "WhatsApp group"
         },
         "single": {
+          "whatsapp": "WhatsApp",
           "phone": "Call us",
           "instagram": "Instagram",
           "website": "Visit the website",
@@ -3901,7 +3905,7 @@
       "verification": {
         "heading": "How we verify",
         "body_1": "Every business on Mehamakor is approved by hand: we talk with the owner, she signs a declaration that the details are true, and only then does the business go live. No automatic sign-ups, no shortcuts.",
-        "body_2": "And if the business has a licensing document or exemption approval, we check the document ourselves at the time it joins: when you see the ✓ Verified seal, you know a real person actually saw it — and that the date beside it is the date of the check, not a promise about what came after."
+        "body_2": "If the business has a licensing document or exemption approval, we check it when the business joins. The date next to ✓ Verified is the date of the check."
       },
       "editors_pick": {
         "heading": "Editors' Pick",
@@ -4713,8 +4717,8 @@
   },
   "join": {
     "eyebrow": "For local businesses",
-    "h1": "Your business. A page of its own.",
-    "subhead": "A page with your photos and story, and local customers contact you directly, on the channel you choose.",
+    "h1": "People nearby are looking for food like yours. Here they will find you.",
+    "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor, they are the ones people find: a page with your photos and story, and customers contact you directly, on the channel you choose. Free.",
     "cta": "Join",
     "trust_hint": "Free to join",
     "how": {
@@ -4746,7 +4750,7 @@
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
       "q_updates": "Is this one more place I need to keep updated?",
-      "a_google": "Google is good for being found in search, and it's worth keeping. Here you get a page of your own in an article style, a contact button on the channel you chose (on WhatsApp, with a ready-made message too), and reviews only from people who contacted you. You can also put the link to your Mehamakor page on your Google profile. Keep your Instagram as usual and link to it from your page; here the customer also sees prices, delivery areas and hours without asking.",
+      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food and find small businesses in particular, and every page is built so Google finds it too. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. There is no stock to keep up to date on the site, so when something runs out, customers just ask you. You only update when something permanent changes.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
@@ -5067,7 +5071,7 @@
     "meta_title": "Terms of Use",
     "meta_description": "Terms of use for Mehamakor — local food businesses from across Israel, in one place.",
     "heading": "Terms of Use",
-    "date_label": "Last updated: November 2026",
+    "date_label": "Last updated: December 2026",
     "sections": {
       "operator": {
         "title": "Site operator details",
@@ -5115,7 +5119,12 @@
       },
       "ip": {
         "title": "7. Intellectual property",
-        "body": "All content on the platform, including the brand name, logo, and design, is the property of Mehamakor. Content uploaded by users remains theirs, but the user grants Mehamakor a non-exclusive license to display and distribute it for operating the service."
+        "p1": "7.1. The site belongs to the site operator, including: the name «Mehamakor», the logo, the design, the interface, the code, and the texts, photos and illustrations the site operator prepared. The site's directory of businesses also belongs to the site operator: the selection of businesses and the sorting, arrangement and grouping of the information about them. All of these are protected by copyright, trademark and other laws. This section does not apply to content uploaded by businesses and users, which is covered by section 7.4.",
+        "p2": "7.2. You may not copy, reproduce, distribute, publish, sell, translate or create derivative works from content on the site, in whole or in part, without the site operator's prior written consent. Sharing a link to a page on the site is allowed, as is fair use as defined by law.",
+        "p3": "7.3. You may not collect information from the site automatically or systematically, including by robots, crawlers or scraping tools. You may not use information from the site to build a competing database, index or service, or to train artificial intelligence systems. Search engines may crawl the site according to the instructions in its robots.txt file.",
+        "p4": "7.4. Content that a business or user uploads to the site, such as texts, photos, videos and reviews, remains theirs. By uploading content, or by approving a page the site operator prepared for them, they grant the site operator a non-exclusive, royalty-free license, for as long as the content appears on the site, to display, store, resize and publish it on the site, in newsletters and on Mehamakor's social media channels, to promote the business and the site. A business may ask at any time for its content to be removed from these channels.",
+        "p5": "7.5. Anyone who uploads content to the site declares that they hold the rights to it and that it does not infringe the rights of others.",
+        "p6": "7.6. Think content on the site infringes your rights? Write to <email>contact@mehamakor.co.il</email> with the content and the right concerned. We will review the request and remove the content if needed."
       },
       "changes": {
         "title": "8. Changes to these terms",
@@ -6818,10 +6827,6 @@
         "share": {
           "title": "Share what's on this week",
           "intro": "A ready message with what can be ordered this week, the open days and the order link. Send it to customers, a group or your WhatsApp status.",
-          "send": "Send on WhatsApp",
-          "copy": "Copy the message",
-          "copied": "Message copied. Paste it into any chat.",
-          "copy_failed": "Couldn't copy. Select the text above and copy it.",
           "empty": "Nothing in stock or no open days this week, so there is nothing to share yet.",
           "load_error": "Couldn't load this week's menu.",
           "message": {
@@ -6962,6 +6967,28 @@
           "license": "license kashrut certificate",
           "business-name": "name rename"
         }
+      },
+      "days_share": {
+        "title": "Share the coming days",
+        "intro": "A ready message with your next pickup and delivery days and a link to your page. Send it to customers, a group or your WhatsApp status, and change anything you like before sending.",
+        "empty": "There are no upcoming pickup or delivery days yet, so there is nothing to share. You can set days when editing your page, in the «Delivery and pickup» card.",
+        "message": {
+          "title": "Coming up at {name}:",
+          "pickup": "{date}: pickup at {place}",
+          "pickup_plain": "{date}: pickup",
+          "delivery_zone": "{date}: delivery to the {place} area",
+          "delivery_city": "{date}: delivery to {place}",
+          "delivery": "{date}: delivery",
+          "until": "(order by {day} at {time})",
+          "reply": "To order, send us a message here on WhatsApp.",
+          "link": "Details: {url}"
+        }
+      },
+      "share_message": {
+        "send": "Send on WhatsApp",
+        "copy": "Copy the message",
+        "copied": "Message copied. Paste it into any chat.",
+        "copy_failed": "Couldn't copy. Select the text above and copy it."
       }
     },
     "page_preview": {
@@ -7581,7 +7608,7 @@
     "groups": {
       "admin-verified": {
         "heading": "Checked by us",
-        "intro": "The business showed us a document and we checked it by hand. <link>How we check</link>"
+        "intro": "The business showed us a document. <link>How we check</link>"
       },
       "editorial": {
         "heading": "Editors' pick",
@@ -7773,6 +7800,13 @@
   },
   "draft_preview": {
     "banner": "This is a preview of the page we prepared for you on Mehamakor. It is not on the site yet, and only people with this link can see it.",
+    "about": {
+      "title": "What is Mehamakor?",
+      "body": "A new site that helps people find food from small local businesses, by area. On Google, small businesses get buried under the big ones; here, they are the ones people find. Your page is free, and customers contact you directly.",
+      "built": "We built the page from what you have already published. You can correct it, or ask us to delete it, at any point.",
+      "approve": "To put it on the site, reply to the message you received and tell us you approve.",
+      "who": "Who we are"
+    },
     "invalid": {
       "title": "This link is no longer active",
       "body": "It may have expired, or the page may already be live. Write to us and we will send a new link.",
@@ -8210,7 +8244,7 @@
   "badges": {
     "verified": {
       "label": "Verified",
-      "tooltip": "The business showed a licence or an official exemption document that was checked by hand."
+      "tooltip": "The business showed a licence or an official exemption document."
     },
     "recommended": {
       "label": "Editors' pick",
@@ -8267,6 +8301,26 @@
     "rescue_saving": {
       "label": "Saving food",
       "tooltip": "In the last month the business handed over rescue bags, so food wasn't thrown away."
+    },
+    "cert_organic": {
+      "label": "Certified organic",
+      "tooltip": "The business has a valid organic certificate from a certification body."
+    },
+    "cert_olive_oil_lab": {
+      "label": "Olive oil lab test",
+      "tooltip": "The business has a lab test of this season's olive oil."
+    },
+    "cert_olive_oil_board": {
+      "label": "Olive Board approval",
+      "tooltip": "The business has an Olive Board approval of its olive oil."
+    },
+    "in_season_oil": {
+      "label": "In season",
+      "tooltip": "It is olive oil season now. Ask the business what it has right now."
+    },
+    "in_season_honey": {
+      "label": "In season",
+      "tooltip": "It is honey season now. Ask the business what it has right now."
     }
   },
   "contact_cta": {
@@ -8277,6 +8331,7 @@
     "instagram": "Message on Instagram",
     "facebook": "Message on Facebook",
     "external_order": "Order on the business's site",
+    "external_order_form": "Order on the business's form",
     "wa_greeting": "Hi! I found you on Mehamakor — {name}"
   },
   "registration": {
@@ -8660,9 +8715,9 @@
         "tip": "Pick the days and hours once and the bag goes up on its own. On a day with nothing left, skip it."
       },
       "verified_badge": {
-        "label": "A \"verified\" badge after a manual licence check",
+        "label": "A \"verified\" badge after we check the licence",
         "tile_title": "Verified badge",
-        "tile_line": "After a manual licence check"
+        "tile_line": "After we check the licence"
       },
       "kashrut_verified": {
         "label": "\"Kashrut verified\" after a certificate has been checked",
@@ -9294,5 +9349,25 @@
     "error": "We couldn't save that. Please try again.",
     "owner_waiting": "{count, plural, one {1 update request} other {# update requests}}",
     "owner_waiting_note": "When it's back in stock, we'll email them."
+  },
+  "handover_choice": {
+    "title_both": "Pickup or delivery?",
+    "title_pickup": "Where would you like to pick up?",
+    "title_delivery": "Where should we deliver?",
+    "sub": "WhatsApp will open with a ready message. You can change it before sending.",
+    "pickup": "Pickup: {place}",
+    "delivery_city": "Delivery to {place}",
+    "delivery_zone": "Delivery: {place}",
+    "skip": "Write a message without choosing",
+    "wa_pickup_dated": "I'd like to order for pickup on {date}, {place}. What can I order?",
+    "wa_pickup": "I'd like to order for pickup, {place}. What can I order?",
+    "wa_delivery_city_dated": "I'd like to order a delivery to {place} on {date}. What can I order?",
+    "wa_delivery_city": "I'd like to order a delivery to {place}. What can I order?",
+    "wa_delivery_zone_dated": "I'd like to order a delivery on {date} ({place} area). What can I order?",
+    "wa_delivery_zone": "I'd like to order a delivery ({place} area). What can I order?",
+    "wa_delivery_dated": "I'd like to order a delivery on {date}. What can I order?",
+    "wa_delivery": "I'd like to order a delivery. What can I order?",
+    "wa_pickup_plain_dated": "I'd like to order for pickup on {date}. What can I order?",
+    "wa_pickup_plain": "I'd like to order for pickup. What can I order?"
   }
 }

@@ -10,6 +10,7 @@ vi.mock("@/lib/utils", async (importOriginal) => ({
 
 import {
   CONTACT_METHODS,
+  contactHref,
   getPrimaryMethod,
   getPrimaryContactHref,
   getPrimaryContactLabel,
@@ -147,8 +148,22 @@ describe("getPrimaryContactLabel", () => {
     expect(getPrimaryContactLabel({ primary_contact_method: "website" }, tHe)).toBe(
       "להזמנה באתר של העסק",
     );
-    expect(getPrimaryContactLabel({ primary_contact_method: "external_order" }, tHe)).toBe(
-      "להזמנה באתר של העסק",
+    // MEH-4147 (Sapir 02/12): «באתר של העסק» only when the form is on the
+    // business's website; a form elsewhere is «בטופס העסק».
+    expect(
+      getPrimaryContactLabel(
+        { primary_contact_method: "external_order", website: "https://a.co.il", external_order_form: "https://a.co.il/shop" },
+        tHe,
+      ),
+    ).toBe("להזמנה באתר של העסק");
+    expect(
+      getPrimaryContactLabel(
+        { primary_contact_method: "external_order", website: "https://a.co.il", external_order_form: "https://mypips.app/a" },
+        tHe,
+      ),
+    ).toBe("להזמנה בטופס העסק");
+    expect(getPrimaryContactLabel({ primary_contact_method: "external_order", external_order_form: "forms.gle/x" }, tHe)).toBe(
+      "להזמנה בטופס העסק",
     );
     expect(getPrimaryContactLabel({ primary_contact_method: "email" }, tHe)).toBe(
       "שליחת מייל",
@@ -181,5 +196,69 @@ describe("isPrimaryExternal", () => {
     expect(isPrimaryExternal({ primary_contact_method: "whatsapp" })).toBe(false);
     expect(isPrimaryExternal({ primary_contact_method: "phone" })).toBe(false);
     expect(isPrimaryExternal({ primary_contact_method: "email" })).toBe(false);
+  });
+});
+
+// MEH-4147 (Sapir 02/12, ארץ גשור): an order form on the business's own website
+// is the same place as «אתר» — one entry on the page, and the button's globe.
+import { duplicatesPrimary, orderFormOnWebsite, urlHost } from "@/lib/contact-method";
+import { getCtaVariant } from "@/components/ContactCtaVariants";
+
+describe("MEH-4147 order form on the business website", () => {
+  const geshur = {
+    primary_contact_method: "external_order",
+    website: "www.Eretz-Geshur.co.il",
+    external_order_form: "https://eretz-geshur.co.il/shop/order",
+  };
+
+  it("urlHost drops scheme, www and path, lower-cases", () => {
+    expect(urlHost("https://www.Site.co.il/a?b")).toBe("site.co.il");
+    expect(urlHost("")).toBeNull();
+  });
+
+  it("same host → the website circle duplicates the order-form button", () => {
+    expect(orderFormOnWebsite(geshur)).toBe(true);
+    expect(duplicatesPrimary("website", geshur)).toBe(true);
+    expect(duplicatesPrimary("instagram", geshur)).toBe(false);
+  });
+
+  it("website button + order form on that site → the form circle duplicates it", () => {
+    expect(duplicatesPrimary("external_order", { ...geshur, primary_contact_method: "website" })).toBe(true);
+  });
+
+  it("an order form on another host (forms.gle) is its own place", () => {
+    const other = { ...geshur, external_order_form: "forms.gle/abc" };
+    expect(orderFormOnWebsite(other)).toBe(false);
+    expect(duplicatesPrimary("website", other)).toBe(false);
+  });
+
+  it("the order-form button wears the globe only when the form is on the website", () => {
+    expect(getCtaVariant("external_order", geshur).Icon).toBe(getCtaVariant("website").Icon);
+    const other = { ...geshur, external_order_form: "forms.gle/abc" };
+    expect(getCtaVariant("external_order", other).Icon).toBe(getCtaVariant("external_order").Icon);
+    expect(getCtaVariant("external_order").Icon).not.toBe(getCtaVariant("website").Icon);
+  });
+});
+
+// MEH-4147: a website / order form pointing back at Mehamakor is a loop. MEH-3999
+// refuses a new one on save; a stored one (Ariel Power on prod, 02/12) is
+// dropped at the one href owner, so no surface can render it.
+describe("MEH-4147 a link back to Mehamakor is never a contact channel", () => {
+  const own = {
+    phone: "0501234567",
+    primary_contact_method: "website",
+    website: "https://mehamakor.co.il/he/ariel-power",
+    external_order_form: "staging.mehamakor.online/he/x",
+  };
+  it("website and order form on a Mehamakor host → no href", () => {
+    expect(contactHref("website", own)).toBeNull();
+    expect(contactHref("external_order", own)).toBeNull();
+  });
+  it("a website-primary business whose website is its Mehamakor page falls back", () => {
+    expect(getPrimaryMethod(own)).toBe("whatsapp");
+  });
+  it("an outside site is kept", () => {
+    expect(contactHref("website", { website: "magbena.co.il" })).toBe("https://magbena.co.il");
+    expect(contactHref("external_order", { external_order_form: "https://mypips.app/x" })).toBe("https://mypips.app/x");
   });
 });

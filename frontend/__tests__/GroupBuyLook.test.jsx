@@ -13,6 +13,8 @@ import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailC
 import { groupBuyDiscountPct } from "@/lib/group-buy-progress";
 
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
       {children}

@@ -67,6 +67,12 @@
 #     - privacy.sections.data.items.ugc.label «על ידך» — privacy-policy text,
 #       left for a legal-text pass rather than a copy batch.
 #     - dev/components/page.jsx — the internal component gallery.
+#
+#   02/12/2026 (MEH-4148): admin_digest.py «ממתינים לאישור שלך» is the section
+#   title of the admin's own morning email, addressed to Sapir by name, and
+#   approved by her word for word that day (same reason as admin.* above).
+#     NOTE: the line below is that one occurrence.
+backend/app/services/admin_digest.py	singular-address	 שלך
 backend/app/services/admin_user_writes.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך

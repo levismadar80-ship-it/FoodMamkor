@@ -161,7 +161,7 @@ describe("OrderWeekShareCard", () => {
     const preview = await screen.findByTestId("week-share-text");
     fireEvent.click(screen.getByTestId("week-share-copy"));
     await waitFor(() => expect(copyOrThrow).toHaveBeenCalledWith(preview.textContent));
-    expect(await screen.findByText(he.dashboard.producer.orders.share.copied)).toBeTruthy();
+    expect(await screen.findByText(he.dashboard.producer.share_message.copied)).toBeTruthy();
   });
 
   it("a failed copy says so", async () => {
@@ -170,8 +170,8 @@ describe("OrderWeekShareCard", () => {
     renderCard();
     await screen.findByTestId("week-share-text");
     fireEvent.click(screen.getByTestId("week-share-copy"));
-    expect(await screen.findByText(he.dashboard.producer.orders.share.copy_failed)).toBeTruthy();
-    expect(screen.queryByText(he.dashboard.producer.orders.share.copied)).toBeNull();
+    expect(await screen.findByText(he.dashboard.producer.share_message.copy_failed)).toBeTruthy();
+    expect(screen.queryByText(he.dashboard.producer.share_message.copied)).toBeNull();
   });
 
   it("nothing to share this week: says why, and offers no button", async () => {
