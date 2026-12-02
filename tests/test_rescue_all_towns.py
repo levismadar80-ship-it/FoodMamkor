@@ -74,3 +74,16 @@ def test_chat_says_every_town_and_never_prints_the_star(monkeypatch):
     prompt = chat._base_system_prompt()
     assert "הם פועלים בכל הארץ." in prompt
     assert "*." not in prompt and ": *" not in prompt
+
+
+def test_star_lists_the_owners_pickup_point_as_open(
+    client, db, shop, monkeypatch, rescue_on  # noqa: F811
+):
+    shop["location"].city = "אילת"
+    db.commit()
+    url = "/producers/me/rescue/pilot-locations"
+    _cities(monkeypatch, ("חיפה",))  # control
+    assert client.get(url, headers=auth_header(shop["owner"])).json()["location_ids"] == []
+    _cities(monkeypatch, ("*",))
+    ids = client.get(url, headers=auth_header(shop["owner"])).json()["location_ids"]
+    assert ids == [str(shop["location"].id)]
