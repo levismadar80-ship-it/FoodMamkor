@@ -6817,10 +6817,6 @@
         "share": {
           "title": "Share what's on this week",
           "intro": "A ready message with what can be ordered this week, the open days and the order link. Send it to customers, a group or your WhatsApp status.",
-          "send": "Send on WhatsApp",
-          "copy": "Copy the message",
-          "copied": "Message copied. Paste it into any chat.",
-          "copy_failed": "Couldn't copy. Select the text above and copy it.",
           "empty": "Nothing in stock or no open days this week, so there is nothing to share yet.",
           "load_error": "Couldn't load this week's menu.",
           "message": {
@@ -6961,6 +6957,28 @@
           "license": "license kashrut certificate",
           "business-name": "name rename"
         }
+      },
+      "days_share": {
+        "title": "Share the coming days",
+        "intro": "A ready message with your next pickup and delivery days and a link to your page. Send it to customers, a group or your WhatsApp status, and change anything you like before sending.",
+        "empty": "There are no upcoming pickup or delivery days yet, so there is nothing to share. You can set days when editing your page, in the «Delivery and pickup» card.",
+        "message": {
+          "title": "Coming up at {name}:",
+          "pickup": "{date}: pickup at {place}",
+          "pickup_plain": "{date}: pickup",
+          "delivery_zone": "{date}: delivery to the {place} area",
+          "delivery_city": "{date}: delivery to {place}",
+          "delivery": "{date}: delivery",
+          "until": "(order by {day} at {time})",
+          "reply": "To order, send us a message here on WhatsApp.",
+          "link": "Details: {url}"
+        }
+      },
+      "share_message": {
+        "send": "Send on WhatsApp",
+        "copy": "Copy the message",
+        "copied": "Message copied. Paste it into any chat.",
+        "copy_failed": "Couldn't copy. Select the text above and copy it."
       }
     },
     "page_preview": {
@@ -9301,5 +9319,25 @@
     "error": "We couldn't save that. Please try again.",
     "owner_waiting": "{count, plural, one {1 update request} other {# update requests}}",
     "owner_waiting_note": "When it's back in stock, we'll email them."
+  },
+  "handover_choice": {
+    "title_both": "Pickup or delivery?",
+    "title_pickup": "Where would you like to pick up?",
+    "title_delivery": "Where should we deliver?",
+    "sub": "WhatsApp will open with a ready message. You can change it before sending.",
+    "pickup": "Pickup: {place}",
+    "delivery_city": "Delivery to {place}",
+    "delivery_zone": "Delivery: {place}",
+    "skip": "Write a message without choosing",
+    "wa_pickup_dated": "I'd like to order for pickup on {date}, {place}. What can I order?",
+    "wa_pickup": "I'd like to order for pickup, {place}. What can I order?",
+    "wa_delivery_city_dated": "I'd like to order a delivery to {place} on {date}. What can I order?",
+    "wa_delivery_city": "I'd like to order a delivery to {place}. What can I order?",
+    "wa_delivery_zone_dated": "I'd like to order a delivery on {date} ({place} area). What can I order?",
+    "wa_delivery_zone": "I'd like to order a delivery ({place} area). What can I order?",
+    "wa_delivery_dated": "I'd like to order a delivery on {date}. What can I order?",
+    "wa_delivery": "I'd like to order a delivery. What can I order?",
+    "wa_pickup_plain_dated": "I'd like to order for pickup on {date}. What can I order?",
+    "wa_pickup_plain": "I'd like to order for pickup. What can I order?"
   }
 }
