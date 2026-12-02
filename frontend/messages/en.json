@@ -6677,7 +6677,10 @@
           "add": "Add hours",
           "saved": "Hours saved",
           "no_delivery_price": "You have delivery hours, but you haven't set where you deliver and for how much yet. Until then, customers see pickup only.",
-          "no_delivery_price_link": "Set up delivery"
+          "no_delivery_price_link": "Set up delivery",
+          "points_title": "Hours by pickup point",
+          "points_lead": "The hours above apply to every pickup point. A point open at other hours? Tick it and give it its own hours.",
+          "point_own_hours": "Other hours for this point"
         },
         "tabs": {
           "aria": "Order lists",

@@ -214,7 +214,7 @@ export async function saveSettings(body) {
 export async function loadWindows() {
   const { data } = await api.get("/producers/me/order-windows");
   const week = GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data);
-  return { windows: week.windows, deliveryPriced: week.delivery_priced };
+  return { windows: week.windows, deliveryPriced: week.delivery_priced, pickupPoints: week.pickup_points ?? [] };
 }
 
 /** @param {any[]} windows the whole week */

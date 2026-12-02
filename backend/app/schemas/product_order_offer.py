@@ -123,12 +123,22 @@ class OrderWindowOut(BaseModel):
     zone_name: str | None = None
 
 
+class OrderWindowPointOut(BaseModel):
+    id: UUID
+    label: str | None = None
+    city: str | None = None
+
+
 class OrderWindowsOut(BaseModel):
     windows: list[OrderWindowOut]
     # MEH-3970: False when no city can be priced for a delivery (no fee for
     # the business, none on any city, or delivery switched off). Her
     # delivery windows are then not offered to buyers; the tab says why.
     delivery_priced: bool = True
+    # MEH-4187: the business's pickup points, so the owner screen can offer
+    # «שעות אחרות לנקודה הזו» (only with 2+) and drop a window whose point
+    # is gone.
+    pickup_points: list[OrderWindowPointOut] = []
 
 
 class ProductOrderingIn(BaseModel):
