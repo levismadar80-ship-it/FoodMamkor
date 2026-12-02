@@ -3,7 +3,7 @@
 
 import { cloneElement } from "react";
 import { useTranslations } from "next-intl";
-import { CaretLeft, SealCheck } from "@phosphor-icons/react";
+import { CaretLeft, Info, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { allBadges, topBadges, badgeExplainerHref } from "@/lib/badges";
 import { useNow } from "@/lib/use-israel-today";
@@ -267,6 +267,9 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
       >
         <SealCheck size={iconOnly ? 16 : 14} aria-hidden="true" />
         {!iconOnly && t("verified_label")}
+        {/* MEH-4171: ⓘ tells a phone visitor the chip opens an explanation
+            (no hover on touch). Business page only — cards stay clean. */}
+        {!iconOnly && <Info size={12} aria-hidden="true" data-testid="badge-info-icon-verified" />}
       </span>
     </button>
   );
@@ -417,6 +420,8 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
                   aria-hidden — the label stays the accessible name. */}
               {icon && <span aria-hidden="true" className="inline-flex shrink-0">{icon}</span>}
               <span className="min-w-0 [overflow-wrap:anywhere]">{badge.label}</span>
+              {/* MEH-4171: same ⓘ signifier as the «מאומת» chip, page only. */}
+              {!compact && <Info size={12} aria-hidden="true" className="shrink-0" data-testid={`badge-info-icon-${badge.key}`} />}
             </span>
           </button>
         }
