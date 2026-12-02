@@ -351,7 +351,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     lat: "",
     lng: "",
     owner_bio: "",
-    owner_photo_url: "",
+    owner_photo_url: "", logo_url: "", // MEH-3611
     secondary_phone: "",
     secondary_phone_label: "",
   });
