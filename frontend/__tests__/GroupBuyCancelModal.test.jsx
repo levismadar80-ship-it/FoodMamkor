@@ -27,8 +27,12 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => {
   const user = { id: 1, name: "דנה", role: "user", phone: "0500000000" };
   return { useAuth: () => ({ user, loading: false }) };
+})();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
 });
 
 vi.mock("next-intl", () => ({

@@ -86,7 +86,7 @@ TARGETS = (
     ("event", "event_id", "events"),
     ("group_buy", "group_buy_id", "group_buys"),
 )
-KINDS = ("business",) + tuple(kind for kind, _, _ in TARGETS)
+REPORT_KINDS = ("business",) + tuple(kind for kind, _, _ in TARGETS)
 
 
 def upgrade() -> None:
@@ -112,7 +112,7 @@ def upgrade() -> None:
     op.create_check_constraint(
         "ck_report_target_kind",
         "reports",
-        "target_kind IN (" + ", ".join(f"'{k}'" for k in KINDS) + ")",
+        "target_kind IN (" + ", ".join(f"'{k}'" for k in REPORT_KINDS) + ")",
     )
     op.create_check_constraint(
         "ck_report_target_column",

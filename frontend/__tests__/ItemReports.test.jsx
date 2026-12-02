@@ -6,7 +6,10 @@ import ReportButton from "@/components/ReportButton";
 import AdminReportsPage from "@/app/[locale]/admin/reports/page";
 
 const auth = vi.hoisted(() => ({ user: { id: "u1" } }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: auth.user }) }));
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: auth.user }),
+  useOptionalAuth: () => ({ user: auth.user }),
+}));
 
 const apiMock = vi.hoisted(() => ({
   groups: [],

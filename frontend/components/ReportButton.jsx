@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations } from "next-intl";
-import { useAuth } from "@/lib/auth-context";
+import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
@@ -22,7 +22,7 @@ import Button from "@/components/ui/Button";
  */
 export default function ReportButton({ producerId, quiet = false, kind, itemId, className = "" }) {
   const t = useTranslations("report");
-  const { user } = useAuth();
+  const user = useOptionalAuth()?.user;
   const [showModal, setShowModal] = useState(false);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);

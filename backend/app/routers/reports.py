@@ -152,7 +152,7 @@ _DUPLICATE = {
         "report_duplicate_group_buy", "כבר דיווחת על קבוצת הרכישה הזו"
     ),
 }
-_NOT_FOUND = api_error_detail("report_item_not_found", "הפריט לא נמצא")
+_NOT_FOUND = api_error_detail("report_item_not_found", "לא מצאנו את הפריט הזה")
 
 
 def _item_owner(kind: str, item: Any) -> Producer | None:
