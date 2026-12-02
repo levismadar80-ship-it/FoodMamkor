@@ -3,6 +3,7 @@
 
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
 /**
  * RTL-friendly breadcrumb trail.
@@ -16,6 +17,7 @@ import { useTranslations } from "next-intl";
  */
 export default function Breadcrumb({ items = [], className = "" }) {
   const t = useTranslations("common.breadcrumb");
+  const intent = useIntentPrefetch();
   if (!items.length) return null;
 
   return (
@@ -33,7 +35,12 @@ export default function Breadcrumb({ items = [], className = "" }) {
           return (
             <li key={`${item.label}-${i}`} className="flex items-center">
               {item.href && !isLast ? (
+                // MEH-4088: chrome, so no prefetch on sight. Prefetching «בית» from
+                // /producers pulled the home page's RSC and JS (~137 KB, measured
+                // 02/12) into every load; the house pattern loads it on intent.
                 <Link
+                  prefetch={false}
+                  {...intent(item.href)}
                   href={item.href}
                   className="tap-area inline-flex min-h-[24px] min-w-[24px] items-center justify-center hover:text-primary transition"
                 >
