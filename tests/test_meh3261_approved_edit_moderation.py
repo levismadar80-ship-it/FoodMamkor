@@ -177,16 +177,6 @@ def test_product_rejected_is_422_and_unchanged(client, db):
     assert listed[0]["description"] is None
 
 
-def test_message_copy():
-    assert (
-        mod.content_edit_message("משק", ["description", "images"], True)
-        == "עסק מאושר עדכן תוכן: משק — תיאור · תמונות — טקסט סומן ע״י AI"
-    )
-    assert mod.content_edit_message("משק", ["products"], False) == (
-        "עסק מאושר עדכן תוכן: משק — מוצרים"
-    )
-
-
 @pytest.mark.parametrize("raw", ["not json", '{"status": "WAT"}'])
 def test_moderate_fails_open_on_bad_output(monkeypatch, raw):
     class _Block:
@@ -313,26 +303,27 @@ def test_lowercase_status_is_parsed_and_call_is_bounded(monkeypatch):
 
 def test_test_cause_skips_every_send(monkeypatch):
     monkeypatch.setattr(mod.settings, "admin_email", "a@example.com")
-    # MEH-3589: email only. create=True — a re-added send_text import in the
-    # module would be this name, so the assertion below can go red.
+    # MEH-4148: a digest line, no email; create=True — a re-added send_email
+    # or send_text import in the module would be this name.
     with (
-        patch.object(mod, "send_email") as mail,
+        patch("app.services.admin_digest.defer") as digest,
+        patch.object(mod, "send_email", create=True) as mail,
         patch.object(mod, "send_text", create=True) as wa,
     ):
         mod.notify_admin_content_edit("משק", ["description"], True, test_cause=True)
+    digest.assert_not_called()
     mail.assert_not_called()
     wa.assert_not_called()
 
 
 @pytest.mark.parametrize(
-    ("flagged", "subject"),
+    ("flagged", "line"),
     [
-        (False, "מהמקור - משק עדכן תוכן"),
-        (True, "מהמקור - משק עדכן תוכן (סומן ע״י AI)"),
+        (False, "משק עדכן תוכן"),
+        (True, "משק עדכן תוכן (סומן ע״י AI)"),
     ],
 )
-def test_email_subject(monkeypatch, flagged, subject):
-    monkeypatch.setattr(mod.settings, "admin_email", "a@example.com")
-    with patch.object(mod, "send_email") as mail:
+def test_digest_line(monkeypatch, flagged, line):
+    with patch("app.services.admin_digest.defer") as digest:
         mod.notify_admin_content_edit("משק", ["description"], flagged)
-    assert mail.call_args.args[1] == subject
+    digest.assert_called_once_with("approve", line)
