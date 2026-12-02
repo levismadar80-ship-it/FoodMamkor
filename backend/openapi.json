@@ -2335,6 +2335,17 @@
             ],
             "title": "Paid At"
           },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -2669,6 +2680,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
           },
           "producer_id": {
             "format": "uuid",
@@ -9413,6 +9435,18 @@
             ],
             "title": "Delivery City"
           },
+          "delivery_zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Zone Name"
+          },
           "fulfilment": {
             "enum": [
               "pickup",
@@ -9452,6 +9486,18 @@
             "minLength": 9,
             "title": "Phone",
             "type": "string"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
           },
           "producer_id": {
             "format": "uuid",
@@ -9601,6 +9647,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
           },
           "producer_id": {
             "format": "uuid",
@@ -9922,6 +9979,14 @@
             ],
             "title": "Min Order Agorot"
           },
+          "pickup_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderMenuPointOut"
+            },
+            "title": "Pickup Points",
+            "type": "array"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -9960,6 +10025,54 @@
           "slots"
         ],
         "title": "OrderMenuOut",
+        "type": "object"
+      },
+      "OrderMenuPointOut": {
+        "description": "A pickup point some offered slot belongs to (MEH-4180).",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OrderMenuPointOut",
         "type": "object"
       },
       "OrderMenuProductOut": {
@@ -10080,10 +10193,33 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "start": {
             "format": "date-time",
             "title": "Start",
             "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
           }
         },
         "required": [
