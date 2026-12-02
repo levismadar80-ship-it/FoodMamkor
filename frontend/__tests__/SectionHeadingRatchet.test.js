@@ -34,7 +34,6 @@ const SIZE = /^(?:[a-z0-9-]+:)*!?(?:text-(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headlin
 
 // file → hand-sized <h2> still allowed (none of them a section heading; 13/11).
 const ALLOWED = {
-  "app/[locale]/about/for-businesses/guides/page.js": 1, // guide card title
   "app/[locale]/about/for-businesses/page.js": 1, // category card title
   "app/[locale]/group-buys/GroupBuysClient.jsx": 1, // group-buy card title
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": 1, // cancel dialog title

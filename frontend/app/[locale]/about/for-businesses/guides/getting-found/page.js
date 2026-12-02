@@ -53,6 +53,7 @@ export default async function GettingFoundGuidePage({ params }) {
       subtitle={t("subtitle")}
       readMinutes={READ_MINUTES}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      slug="getting-found"
     />
   );
 }
