@@ -5847,6 +5847,13 @@ export const AiHealthHealthAiGetResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
+ * Does Resend still accept the API key? Sends no email.
+ * @summary Email Health
+ */
+export const EmailHealthHealthEmailGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
  * @summary Liveness
  */
 export const LivenessHealthLivenessGetResponse = /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown())
@@ -5879,6 +5886,13 @@ export const ReadinessHealthReadinessGetResponse = /*#__PURE__*/ zod.unknown()
  * @summary Readiness
  */
 export const ReadinessHealthReadinessHeadResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * Does Meta still accept the WhatsApp access token? Sends no message.
+ * @summary Whatsapp Health
+ */
+export const WhatsappHealthHealthWhatsappGetResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**

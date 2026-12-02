@@ -2719,6 +2719,24 @@ GET /health/ai                   public, 10/min — is the Anthropic client buil
                                    503 {"status":"error","stage":"init"|"call","code":<exception name>}
                                  A 503 also lands in Sentry (fingerprint ai-health/<stage>/<code>).
 
+GET /health/whatsapp             public, 10/min — does Meta still accept the WhatsApp token? (MEH-4132)
+                                 ONE read of our phone-number object (Graph GET /{phone_number_id}
+                                 ?fields=id). Sends no message. Cached 10 min per process.
+                                   200 {"status":"ok"}
+                                   200 {"status":"disabled"}   not configured, outside production
+                                   503 {"status":"error","http":<code|null>,"code":"missing_config"
+                                        (production only)|"token_invalid" (Graph 190)|"graph_<n>"|
+                                        <exception name>}
+                                 Never the token. A 503 also lands in Sentry (fingerprint
+                                 credential-health/whatsapp/<code>) and in the uptime workflow.
+
+GET /health/email                public, 10/min — does Resend still accept the API key? (MEH-4132)
+                                 ONE read (GET api.resend.com/domains). Sends no email. Cached
+                                 10 min. A sending-only key's 401 `restricted_api_key` counts as ok
+                                 (the key authenticated). Same body shape as /health/whatsapp;
+                                 codes: missing_config (production only) | token_invalid (401/403) |
+                                 http_<status> | <exception name>.
+
 GET/HEAD /health                 public — backwards-compat alias, the path Railway currently
                                  polls (railway.json). ALWAYS 200; it never reports failure
                                  via status code, only via the db_init field.
