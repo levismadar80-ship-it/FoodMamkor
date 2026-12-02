@@ -119,7 +119,8 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
     setApplied(draft);
     const drafted = draftWindows(draft);
     if (drafted) {
-      setRows(drafted);
+      // MEH-4187: a draft is the shared week; a point's own hours stay.
+      setRows((old) => [...drafted, ...old.filter((row) => row.location_id)].slice(0, MAX_WINDOWS));
       setPrefilled([]); // the rows are the draft's now, not the hours'
       setState({});
     }
@@ -146,7 +147,11 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       const seed = shared.length ? shared : [NEW_ROW];
       return [...old, ...seed.map((row) => ({ ...row, fulfilment: "pickup", location_id: id, zone_name: null }))];
     });
-  const showPoints = (pickupPoints?.length ?? 0) >= 2;
+  // 2+ points, or one point that still holds own hours (her other point became
+  // a branch), so hours buyers see are never hidden from her.
+  const showPoints = (pickupPoints?.length ?? 0) >= 2 || rows.some((row) => row.location_id);
+  // Ticking copies every shared pickup row (or one new row) into the point.
+  const seedSize = Math.max(1, rows.filter((row) => !row.location_id && row.fulfilment === "pickup").length);
   const save = async () => {
     setState({ busy: true });
     try {
@@ -191,7 +196,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
             return (
               <div key={id} className="space-y-2" data-testid="order-windows-point">
                 <p className="font-medium text-text">{name}</p>
-                <Checkbox checked={own} onChange={(e) => toggleOwn(id, e.target.checked)} disabled={!own && rows.length >= MAX_WINDOWS}>
+                <Checkbox checked={own} onChange={(e) => toggleOwn(id, e.target.checked)} disabled={!own && rows.length + seedSize > MAX_WINDOWS}>
                   {t("point_own_hours")}
                 </Checkbox>
                 {own && (

@@ -3,7 +3,8 @@ Module:   services/order_places.py
 Purpose:  The place of an order slot (MEH-4180): which pickup point or
           delivery zone a slot and an order belong to, the points the order
           menu lists, and the text kept on the order so a deleted point
-          still reads.
+          still reads. MEH-4187: pickup_points and expand_to_points, one
+          week for every point unless a point has hours of its own.
 Touches:  producer_locations (read), product_orders.place_label (via caller).
 Related:  services/product_order_slots.py (Slot.location_id / zone_name),
           routers/product_order_offer.py _check_places (MEH-4172 writes).

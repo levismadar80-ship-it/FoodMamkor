@@ -85,6 +85,41 @@ describe("OrderWindowsCard: hours per pickup point (MEH-4187)", () => {
   });
 });
 
+describe("OrderWindowsCard: review cases (MEH-4187)", () => {
+  /** @param {any[]} windows @param {any[]} points @param {any} [draft] */
+  const el = (windows, points, draft) => (
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <OrderWindowsCard windows={windows} orderWindow={null} deliveryPriced pickupPoints={points} draft={draft} />
+    </NextIntlClientProvider>
+  );
+
+  it("1 point that still holds own hours (her other point became a branch): the section stays, checked", () => {
+    render(el([pickup, { ...pickup, weekday: 2, location_id: "p-north" }], [north]));
+    expect(section()).not.toBeNull();
+    expect(within(pointBox(0)).getByRole("checkbox")).toBeChecked();
+    expect(within(pointBox(0)).getAllByTestId("order-window-row")).toHaveLength(1);
+  });
+
+  it("a drafted week replaces the shared rows and keeps a point's own hours", () => {
+    const own = { ...pickup, weekday: 2, location_id: "p-south" };
+    const { rerender } = render(el([pickup, own], [north, south]));
+    rerender(el([pickup, own], [north, south], { windows: [{ ...pickup, weekday: 4 }, { ...pickup, weekday: 5 }] }));
+    expect(within(pointBox(1)).getAllByTestId("order-window-row")).toHaveLength(1);
+    expect(screen.getAllByTestId("order-window-row")).toHaveLength(3);
+  });
+
+  it("ticking is disabled when the copy would pass 28 rows", () => {
+    // 8 shared rows: two points copy them to 24; a third copy would make 32.
+    const week = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ ...pickup, weekday }));
+    week.push({ ...pickup, start_time: "13:00", end_time: "15:00" });
+    const points = ["a", "b", "c"].map((id) => ({ id, label: id, city: null }));
+    render(el(week, points));
+    for (const i of [0, 1]) fireEvent.click(within(pointBox(i)).getByRole("checkbox"));
+    expect(screen.getAllByTestId("order-window-row")).toHaveLength(24);
+    expect(within(pointBox(2)).getByRole("checkbox")).toBeDisabled();
+  });
+});
+
 describe("orders on behalf keep a point's own hours (MEH-4187)", async () => {
   const { pickupRange, weekWithPickup } = await import("@/lib/orders-on-behalf");
   const own = { ...pickup, weekday: 5, start_time: "16:00", end_time: "18:00", location_id: "p-north" };

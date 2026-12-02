@@ -100,3 +100,23 @@ def test_the_owner_week_lists_her_pickup_points(client, db, flag_on):
     db.commit()
     week = client.get("/producers/me/order-windows", headers=shop.headers).json()
     assert {p["id"] for p in week["pickup_points"]} == {str(p.id) for p in points}
+
+
+
+def test_the_date_filter_reads_the_week_as_the_menu_does(client, db, flag_on):
+    """order_date_filter (the listing's «open on this date») gets the same
+    expanded week as the menu: shared hours at each point, none at a branch."""
+    from app.services import order_date_filter
+
+    shop, (a, b) = _shop(db, points=2)
+    _week(db, shop, location_id=b.id, start=18, end=20)
+    db.commit()
+
+    def week():
+        rows = order_date_filter._windows_by_producer(db, [shop.producer.id])
+        return {(w.location_id, w.start_time.hour) for w in rows[shop.producer.id] if w.fulfilment == "pickup"}
+
+    assert week() == {(a.id, 8), (b.id, 18)}
+    b.kind = "branch"
+    db.commit()
+    assert week() == {(a.id, 8)}
