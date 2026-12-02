@@ -8,11 +8,11 @@
  *           order cutoff and the page link, for a business that takes orders
  *           on WhatsApp (a business with site orders has «מה יש השבוע»).
  * Touches:  nothing on the server: the business from GET /producers/me.
- * Does NOT: send anything itself (ShareActions opens WhatsApp or copies), or
+ * Does NOT: send anything itself (ShareMessageActions opens WhatsApp or copies), or
  *           compute a date (lib/handover-options.js).
  * Related:  lib/handover-week-share.js (the text),
  *           components/dashboard/orders/OrderWeekShareCard.jsx (the site-order
- *           twin, whose ShareActions this reuses).
+ *           twin), components/ShareMessageActions.jsx (the two buttons).
  * History:  delivery days and pickup points, stage 1 (02/12/2026).
  */
 
@@ -20,22 +20,19 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
 import Heading from "@/components/ui/Heading";
-import { ShareActions } from "@/components/dashboard/orders/OrderWeekShareCard";
-import { useNextDateText } from "@/components/NextDeliveryLine";
+import ShareMessageActions from "@/components/ShareMessageActions";
+import { useNextDateText, useWeekdayName } from "@/components/NextDeliveryLine";
 import { handoverOptions } from "@/lib/handover-options";
 import { useNow } from "@/lib/use-israel-today";
 import { handoverWeekText } from "@/lib/handover-week-share";
-import { getSingleOrderCutoff } from "@/lib/order-window-status";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
-
-const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /** @param {{ business: any }} props — GET /producers/me */
 export default function HandoverWeekShareCard({ business }) {
   const t = useTranslations("dashboard.producer.days_share");
   const tMsg = useTranslations("dashboard.producer.days_share.message");
-  const tWeekdays = useTranslations("opening_hours.weekdays");
+  const dayName = useWeekdayName();
   const dateText = useNextDateText();
   // "Now" from useNow: the render time on the server and while hydrating.
   const now = useNow();
@@ -49,8 +46,7 @@ export default function HandoverWeekShareCard({ business }) {
     url: `${SITE_URL}${path}`,
     t: tMsg,
     dateText,
-    dayName: (i) => tWeekdays(WEEKDAY_KEYS[i]),
-    fallbackCutoff: getSingleOrderCutoff(business.order_window),
+    dayName,
   });
   return (
     <section
@@ -68,7 +64,7 @@ export default function HandoverWeekShareCard({ business }) {
           >
             {text}
           </p>
-          <ShareActions text={text} />
+          <ShareMessageActions text={text} testIdPrefix="days-share" />
         </>
       ) : (
         <p className="text-sm text-fg-muted" data-testid="days-share-empty">{t("empty")}</p>

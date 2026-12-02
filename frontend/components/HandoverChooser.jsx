@@ -28,6 +28,7 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Package, Truck, X } from "@phosphor-icons/react";
 import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import { handoverOptions } from "@/lib/handover-options";
@@ -36,6 +37,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { getPrimaryContactHref, isWhatsAppPrimary } from "@/lib/contact-method";
 import { useNextDateText } from "@/components/NextDeliveryLine";
 import { waGreeting } from "@/lib/wa-greeting";
+import { isolate } from "@/lib/bidi"; // MEH-3978
 
 /** @typedef {import("@/lib/handover-options").HandoverOption} HandoverOption */
 
@@ -47,8 +49,8 @@ import { waGreeting } from "@/lib/wa-greeting";
  */
 function handoverLine(t, option, date) {
   const when = date ? "_dated" : "";
-  const values = { place: option.place || "", date: date || "" };
-  if (option.kind === "pickup") return t(`wa_pickup${when}`, values);
+  const values = { place: isolate(option.place), date: date || "" };
+  if (option.kind === "pickup") return t(option.place ? `wa_pickup${when}` : `wa_pickup_plain${when}`, values);
   if (option.placeKind === "zone") return t(`wa_delivery_zone${when}`, values);
   if (option.placeKind === "city") return t(`wa_delivery_city${when}`, values);
   return t(`wa_delivery${when}`, values);
@@ -70,14 +72,15 @@ function titleKey(options) {
  * while hydrating, the clock after), so the first browser frame matches the
  * server's. Only for a business whose button opens WhatsApp.
  * @param {any} producer
+ * @param {boolean} enabled
  * @returns {HandoverOption[]}
  */
-function useHandoverOptions(producer) {
+function useHandoverOptions(producer, enabled) {
   const { city } = useUserCity();
   const now = useNow();
   return useMemo(
-    () => (isWhatsAppPrimary(producer) ? handoverOptions(producer, { city, now }) : []),
-    [producer, city, now],
+    () => (enabled && isWhatsAppPrimary(producer) ? handoverOptions(producer, { city, now }) : []),
+    [producer, city, now, enabled],
   );
 }
 
@@ -98,11 +101,11 @@ function hrefWith(producer, greeting, line) {
  * @param {any} producer
  * @returns {{ href: string | null, needsChoice: boolean, open: () => void, dialog: any }}
  */
-export function useHandoverChoice(producer) {
+export function useHandoverChoice(producer, enabled = true) {
   const tRoot = useTranslations();
   const t = useTranslations("handover_choice");
   const dateText = useNextDateText();
-  const options = useHandoverOptions(producer);
+  const options = useHandoverOptions(producer, enabled);
   const [open, setOpen] = useState(false);
   const greeting = waGreeting(tRoot, producer);
   /** @param {HandoverOption} o */
@@ -140,7 +143,7 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
   return (
     <Dialog onClose={onClose} labelledBy={titleId} size="sm" testId="handover-dialog">
       <div className="flex items-start justify-between gap-3 mb-1">
-        <h2 id={titleId} className="text-lg font-bold text-text">{t(titleKey(options))}</h2>
+        <Heading level={2} variant="sans" id={titleId} className="!text-lg">{t(titleKey(options))}</Heading>
         <IconButton label={t("close")} onClick={onClose} className="text-fg-muted">
           <X size={20} aria-hidden="true" />
         </IconButton>
@@ -169,7 +172,7 @@ function OptionRow({ option, date, onPick }) {
   const place = { place: option.place || "" };
   const name =
     option.kind === "pickup"
-      ? t("pickup", place)
+      ? t(option.place ? "pickup" : "pickup_plain", place)
       : option.placeKind === "zone"
         ? t("delivery_zone", place)
         : option.placeKind === "city"

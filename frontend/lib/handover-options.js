@@ -16,12 +16,18 @@
 
 import { nextDeliveryDate, daysOfRow, cutoffOfRow, sharedCutoff } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
+import { getSingleOrderCutoff } from "@/lib/order-window-status";
+import { canonicalCity } from "@/data/cities";
 
 /**
  * @typedef {{ date: string, dayIndex: number } | null} NextDate
  * @typedef {{ kind: "pickup" | "delivery", key: string, place: string | null,
  *   placeKind: "point" | "zone" | "city" | null,
- *   next: NextDate, cutoff: { dayIndex: number, close: string } | null }} HandoverOption
+ *   next: NextDate, cutoff: { dayIndex: number, close: string } | null,
+ *   orderBy: { dayIndex: number, close: string } | null }} HandoverOption
+ * `cutoff` is the row's own (it feeds the date); `orderBy` is the one to
+ * print: the row's own, else the business window's single cutoff when the
+ * rows state none, else null (rows that disagree print nothing).
  */
 
 /** @param {any} loc */
@@ -46,22 +52,35 @@ function pickupOptions(producer, ctx) {
         place: pointName(loc),
         placeKind: /** @type {const} */ ("point"),
         cutoff,
+        orderBy: cutoff || getSingleOrderCutoff(producer?.order_window),
         next: nextDeliveryDate({ days, orderWindow: producer?.order_window, cutoff, onVacation: ctx.onVacation, now: ctx.now }),
       };
     });
 }
 
 /**
+ * The date and cutoffs of a group of rows, by the same rule as the page's
+ * zone card (components/NationwideZones.jsx ZoneCard): the first row's days,
+ * the cutoff the rows share.
  * @param {any} producer
  * @param {any[]} rows
  * @param {{ now: Date, onVacation: boolean }} ctx
  */
 function nextForRows(producer, rows, ctx) {
-  const days = [...new Set(rows.flatMap(daysOfRow))];
   const cutoff = sharedCutoff(rows);
-  const next = nextDeliveryDate({ days, orderWindow: producer?.order_window, cutoff, onVacation: ctx.onVacation, now: ctx.now });
-  return { next, cutoff };
+  const next = nextDeliveryDate({ days: daysOfRow(rows[0]), orderWindow: producer?.order_window, cutoff, onVacation: ctx.onVacation, now: ctx.now });
+  const stated = rows.some((r) => cutoffOfRow(r));
+  return { next, cutoff, orderBy: cutoff || (stated ? null : getSingleOrderCutoff(producer?.order_window)) };
 }
+
+/** Rows that all deliver on the same days. @param {any[]} rows */
+function sameDays(rows) {
+  const key = (/** @type {any} */ r) => [...daysOfRow(r)].sort().join(",");
+  return rows.length > 0 && rows.every((r) => key(r) === key(rows[0]));
+}
+
+/** @param {string | null | undefined} s */
+const cityKey = (s) => canonicalCity(s || "").toLowerCase();
 
 /**
  * Zones → one option each. Areas outside every zone (a nationwide business
@@ -92,11 +111,15 @@ function deliveryOptions(producer, ctx) {
   const loose = areas.filter((a) => !a.zone_name);
   const outsideZones = loose.length > 0 || zones.size === 0 || producer?.delivery_nationwide;
   if (!outsideZones) return out;
-  const mine = ctx.city ? loose.filter((a) => a.city === ctx.city) : [];
+  // Same city match as DeliveryChecker (canonical name, aliases folded).
+  const mine = ctx.city ? loose.filter((a) => cityKey(a.city) === cityKey(ctx.city)) : [];
   if (mine.length > 0) {
-    out.push({ kind: "delivery", key: `delivery:city:${ctx.city}`, place: ctx.city, placeKind: "city", ...nextForRows(producer, mine, ctx) });
+    out.push({ kind: "delivery", key: `delivery:city:${ctx.city}`, place: mine[0].city, placeKind: "city", ...nextForRows(producer, mine, ctx) });
+  } else if (sameDays(loose)) {
+    // Every city outside the zones on the same days: that date is true for all.
+    out.push({ kind: "delivery", key: "delivery", place: null, placeKind: null, ...nextForRows(producer, loose, ctx) });
   } else {
-    out.push({ kind: "delivery", key: "delivery", place: null, placeKind: null, next: null, cutoff: null });
+    out.push({ kind: "delivery", key: "delivery", place: null, placeKind: null, next: null, cutoff: null, orderBy: null });
   }
   return out;
 }

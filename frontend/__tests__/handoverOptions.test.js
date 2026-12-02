@@ -114,3 +114,43 @@ describe("handoverOptions — vacation", () => {
     expect(out[0].next).toBeNull();
   });
 });
+
+describe("handoverOptions — same date as the page (MEH-4157 review)", () => {
+  const area = (city, days, over = {}) => ({ city, delivery_days: days, ...over });
+
+  it("a zone whose rows differ in days takes the first row's days, like the zone card", () => {
+    const p = { delivery_areas: [area("נתניה", ["ראשון"], { zone_name: "השרון" }), area("חדרה", ["חמישי"], { zone_name: "השרון" })] };
+    const [o] = handoverOptions(p, { now: NOW });
+    expect(o.next).toEqual({ date: "2026-11-29", dayIndex: 0 });
+  });
+
+  it("the buyer's city matches an alias of the row's city", () => {
+    const p = { delivery_areas: [area("בנימינה", ["חמישי"])] };
+    const [o] = handoverOptions(p, { now: NOW, city: "בנימינה-גבעת עדה" });
+    expect(o).toMatchObject({ placeKind: "city", place: "בנימינה" });
+    expect(o.next).toEqual({ date: "2026-11-26", dayIndex: 4 });
+  });
+
+  it("cities outside zones on the same days: the generic option has that date", () => {
+    const p = { delivery_areas: [area("נתניה", ["חמישי"]), area("חדרה", ["חמישי"])] };
+    const [o] = handoverOptions(p, { now: NOW });
+    expect(o).toMatchObject({ key: "delivery", place: null });
+    expect(o.next).toEqual({ date: "2026-11-26", dayIndex: 4 });
+  });
+
+  it("cities outside zones on different days: no date", () => {
+    const p = { delivery_areas: [area("נתניה", ["חמישי"]), area("חדרה", ["ראשון"])] };
+    expect(handoverOptions(p, { now: NOW })[0].next).toBeNull();
+  });
+
+  it("orderBy: the zone's own cutoff, none when its rows disagree", () => {
+    const cut = (day, time) => ({ order_cutoff_day: day, order_cutoff_time: time });
+    const same = { delivery_areas: [area("נתניה", ["חמישי"], { zone_name: "א", ...cut("שלישי", "20:00") })] };
+    expect(handoverOptions(same, { now: NOW })[0].orderBy).toEqual({ dayIndex: 2, close: "20:00" });
+    const mixed = {
+      order_window: { tue: [{ open: "08:00", close: "12:00" }] },
+      delivery_areas: [area("נתניה", ["חמישי"], { zone_name: "א", ...cut("שלישי", "20:00") }), area("חדרה", ["חמישי"], { zone_name: "א" })],
+    };
+    expect(handoverOptions(mixed, { now: NOW })[0].orderBy).toBeNull();
+  });
+});

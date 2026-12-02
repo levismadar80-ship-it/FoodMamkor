@@ -888,6 +888,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `SearchCorrectionNote.jsx` | Tell the person that the hero search re-read their query on the other keyboard layout ("sca" -> «דבש»), and let them search for exactly what they typed … |
 | `SectionAnchorNav.jsx` | — אין כותרת — |
 | `ShareButton.jsx` | — אין כותרת — |
+| `ShareMessageActions.jsx` | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message the business sends to her customers, with «הועתק» / an error line. |
 | `ShareSiteActions.jsx` | — אין כותרת — |
 | `Skeleton.jsx` | — אין כותרת — |
 | `SmoothScrollProvider.jsx` | — אין כותרת — |

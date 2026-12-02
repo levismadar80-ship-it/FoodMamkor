@@ -36,14 +36,18 @@ export { waGreeting };
  *   onClick?: (e: import("react").MouseEvent) => void,
  *   waMessage?: string,
  *   track?: boolean,
+ *   askHandover?: boolean,
  * }} props
  * `waMessage`: the WhatsApp prefill instead of the referral greeting — the
  * order page's «יש בעיה בהזמנה» names the order (MEH-4118). Other channels
  * have no prefill and ignore it.
  * `track={false}`: the click is not a contact lead (a buyer writing about her
  * order, MEH-4118), so it is not counted as one.
+ * `askHandover`: the business page's own button (ContactCard) names the pickup
+ * point or zone, or asks which one first. Off everywhere else (the order page,
+ * a recipe), where a buyer is not starting an order (MEH-4157).
  */
-export default function PrimaryContactButton({ producer, onClick, waMessage, track = true }) {
+export default function PrimaryContactButton({ producer, onClick, waMessage, track = true, askHandover = false }) {
   const t = useTranslations();
   // MEH-3999: in the owner's preview the button is a look, not a link (the
   // MEH-2916 ruling for the circles): no href, no click counted.
@@ -52,8 +56,8 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
   // Delivery days and pickup points: with no message of its own, a WhatsApp
   // button names the business's only pickup point / zone, or asks which one
   // first when there are two or more (components/HandoverChooser.jsx).
-  const handover = useHandoverChoice(producer);
   const ownMessage = waMessage !== undefined;
+  const handover = useHandoverChoice(producer, askHandover && !ownMessage);
   // MEH-2753: label + WhatsApp prefill come from messages (contact_cta.*).
   const rawHref = ownMessage ? getPrimaryContactHref(producer, waMessage) : handover.href;
   if (!rawHref) return null;

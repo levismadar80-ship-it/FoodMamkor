@@ -33,18 +33,16 @@ function placeLine(t, o, date) {
  * @param {{ options: HandoverOption[], name: string, url: string,
  *   t: (key: string, values?: Record<string, string>) => string,
  *   dateText: (next: { date: string, dayIndex: number }) => string,
- *   dayName: (dayIndex: number) => string,
- *   fallbackCutoff?: { dayIndex: number, close: string } | null }} args
- *   `fallbackCutoff`: the business order window's single cutoff, for a point
- *   or zone that states none of its own.
+ *   dayName: (dayIndex: number) => string }} args — each option's «עד מתי»
+ *   is its `orderBy` (lib/handover-options.js).
  * @returns {string | null} null when no option has a date
  */
-export function handoverWeekText({ options, name, url, t, dateText, dayName, fallbackCutoff = null }) {
+export function handoverWeekText({ options, name, url, t, dateText, dayName }) {
   const lines = options
     .filter((o) => o.next)
     .map((o) => {
       const line = placeLine(t, o, dateText(/** @type {any} */ (o.next)));
-      const cut = o.cutoff || fallbackCutoff;
+      const cut = o.orderBy;
       return cut ? `${line} ${t("until", { day: dayName(cut.dayIndex), time: cut.close })}` : line;
     });
   if (lines.length === 0) return null;

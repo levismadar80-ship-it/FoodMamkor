@@ -11,12 +11,32 @@
  *           «מזמינים עד» — and `pickup`, which says «האיסוף הבא»).
  */
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { nextDeliveryDate } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+/**
+ * next-intl's locale, so the server and the browser print the same date
+ * (MEH-4157: `document` is not there on the server). Many unit tests mock
+ * next-intl without a provider, where useLocale throws: they fall back to the
+ * page's own <html lang>, as this file did before.
+ */
+function usePageLocale() {
+  try {
+    return useLocale();
+  } catch {
+    return (typeof document !== "undefined" && document.documentElement.lang) || "he";
+  }
+}
+
+/** «יום שלישי» for a day index, Sunday = 0. */
+export function useWeekdayName() {
+  const tWeekdays = useTranslations("opening_hours.weekdays");
+  return (/** @type {number} */ dayIndex) => tWeekdays(WEEKDAY_KEYS[dayIndex]);
+}
 
 /**
  * «יום שלישי 24.11» for a next date. Shared with the handover choice before
@@ -25,15 +45,13 @@ const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
  * @returns {(next: { date: string, dayIndex: number }) => string}
  */
 export function useNextDateText() {
-  const tWeekdays = useTranslations("opening_hours.weekdays");
-  return (next) => {
-    // The page's own <html lang> (app/[locale]/layout.js) — so this works
-    // under every test's next-intl mock, which rarely has useLocale.
-    const locale = document.documentElement.lang || "he";
+  const dayName = useWeekdayName();
+  const locale = usePageLocale();
+  return (/** @type {{ date: string, dayIndex: number }} */ next) => {
     // «24.11» in Hebrew; English spells the month («November 24»), since en-US
     // «11/24» reads the other way round to most of the world.
     const style = locale === "en" ? "dayMonth" : "dayMonthShort";
-    return `${tWeekdays(WEEKDAY_KEYS[next.dayIndex])} ${formatDate(next.date, locale, style)}`;
+    return `${dayName(next.dayIndex)} ${formatDate(next.date, locale, style)}`;
   };
 }
 
