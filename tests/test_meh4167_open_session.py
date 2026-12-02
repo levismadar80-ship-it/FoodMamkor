@@ -76,3 +76,29 @@ def test_safari_is_launched_in_the_given_simulator_before_the_first_attempt(bc):
 def test_zero_tries_is_refused(bc):
     with pytest.raises(ValueError):
         bc.open_session("UDID", None, tries=0, run=lambda c, check: None, make=lambda: "driver")
+
+
+class _Page:
+    def __init__(self, info=None, exc=None):
+        self.info, self.exc = info, exc
+
+    def execute_script(self, script):
+        if self.exc:
+            raise self.exc
+        return self.info
+
+
+def test_a_failure_prints_where_the_page_was(bc, capsys):
+    bc.describe_page(_Page({"url": "https://mehamakor.co.il/he/producers", "cards": 0}))
+    err = capsys.readouterr().err
+    assert '"url": "https://mehamakor.co.il/he/producers"' in err and '"cards": 0' in err
+
+
+def test_an_unreadable_page_is_said_so(bc, capsys):
+    bc.describe_page(_Page(exc=RuntimeError("no session")))
+    assert "could not read the page — no session" in capsys.readouterr().err
+
+
+def test_no_driver_prints_nothing(bc, capsys):
+    bc.describe_page(None)
+    assert capsys.readouterr().err == ""

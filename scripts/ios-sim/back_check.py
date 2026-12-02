@@ -13,7 +13,8 @@ Does NOT: boot the simulator (the workflow does), swipe Back (it uses
 Related:  scripts/ios-sim/flash_detect.py, docs/ci/ios-safari-check.patch.md,
           frontend/e2e/flows/58-back-keeps-the-list.spec.ts (the same path,
           DOM only).
-History:  MEH-4167 (creation). 02/12: open_session warms Safari up and
+History:  MEH-4167 (creation). 02/12 run 2: STEP + describe_page name the
+          failing step in the log. 02/12: open_session warms Safari up and
           retries (first run: the session timed out finding Safari).
 """
 import argparse
@@ -102,8 +103,12 @@ def stop_recording(proc):
         proc.wait(timeout=10)
 
 
+STEP = {"name": "session"}  # the step a failure happened in, for the log (the artifact is not readable from every place)
+
+
 def one_round(driver, base, path, grid, scroll_y, t0):
     wait = WebDriverWait(driver, 30)
+    STEP["name"] = f"{path}: load the list"
     driver.get(base + path)
     cards = f'[data-testid="{grid}"] [data-testid="producer-card"] a'
     wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, cards)))
@@ -114,15 +119,33 @@ def one_round(driver, base, path, grid, scroll_y, t0):
     if len(links) < 3:
         raise RuntimeError(f"{path}: {len(links)} visible cards, need 3")
     start_url = driver.current_url
+    STEP["name"] = f"{path}: open the 3rd card"
     links[2].click()
     wait.until(lambda d: d.current_url != start_url)
+    STEP["name"] = f"{path}: business page h1"
     wait.until(EC.visibility_of_element_located((By.TAG_NAME, "h1")))
     time.sleep(2)
     t_back = time.monotonic() - t0
+    STEP["name"] = f"{path}: Back to the list"
     driver.back()
     wait.until(lambda d: d.current_url == start_url)
     time.sleep(AFTER_BACK_S + 0.5)
     return t_back
+
+
+def describe_page(driver):
+    """Print where the browser was when a step failed (MEH-4167 run 2 died on an empty TimeoutException)."""
+    if not driver:
+        return
+    try:
+        info = driver.execute_script(
+            "return {url: location.href, title: document.title, ready: document.readyState,"
+            " grids: document.querySelectorAll('[data-testid$=producers-grid]').length,"
+            " cards: document.querySelectorAll('[data-testid=producer-card]').length,"
+            " h1: document.querySelectorAll('h1').length}")
+        print(f"back_check: page at failure — {json.dumps(info, ensure_ascii=False)}", file=sys.stderr)
+    except Exception as exc:
+        print(f"back_check: could not read the page — {exc}", file=sys.stderr)
 
 
 def main():
@@ -145,7 +168,8 @@ def main():
         for i, (path, grid) in enumerate(ROUNDS):
             backs.append({"path": path, "t": round(one_round(driver, args.base, path, grid, 900 + 300 * i, t0), 2)})
     except Exception as exc:  # any step that failed means the run proved nothing
-        print(f"back_check: the run stopped early — {exc}", file=sys.stderr)
+        print(f"back_check: the run stopped early at step «{STEP['name']}» — {type(exc).__name__}: {exc}", file=sys.stderr)
+        describe_page(driver)
         try:
             if driver:
                 driver.save_screenshot(os.path.join(args.out, "stopped.png"))
