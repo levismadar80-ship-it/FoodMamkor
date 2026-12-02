@@ -25,12 +25,15 @@ History:  MEH-3865 (the key functions, in draft_twins). MEH-3884 (creation:
           MEH-4077 (POST /producers and owner contact edits alert too).
           MEH-4139 (POST /producers deleted; signup, submit and edit remain).
           MEH-4096 (signup_match: one answer for the warning and the button).
+          MEH-3883 02/12 (the nightly scan paired mypips businesses and a shared
+          Facebook group: platform paths, groups, links shared by 3+).
 """
 
 from __future__ import annotations
 
 import logging
 import re
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -85,10 +88,18 @@ _SHARED_HOSTS = frozenset(
         "wolt.com",
     }
 )
+# An ordering or link platform where the business is the FIRST PATH SEGMENT
+# (`mypips.app/sandraperot`): the host alone is every business on it. 02/12: the
+# nightly scan paired four different mypips businesses as «אותו אתר».
+_PATH_TENANT_HOSTS = frozenset({"mypips.app"})
+# MEH-3883 (02/12): a website or Facebook key that this many businesses share is
+# a platform or a community nobody listed, not one business: it is not matched.
+# Two is still a pair (Farmerim's two pages); a phone or email still pairs them.
+SHARED_LINK_MIN = 3
 # A first path segment that is not an account: a post, a reel, a share link.
 _INSTAGRAM_RESERVED = frozenset({"p", "reel", "reels", "tv", "explore", "stories", "s"})
 # Facebook paths whose account is in the NEXT segment (or, for profile.php, in ?id=).
-_FACEBOOK_NESTED = frozenset({"pages", "groups", "people", "pg"})
+_FACEBOOK_NESTED = frozenset({"pages", "people", "pg"})
 _FACEBOOK_RESERVED = frozenset(
     {
         "share",
@@ -99,6 +110,17 @@ _FACEBOOK_RESERVED = frozenset(
         "photo",
         "story.php",
         "permalink.php",
+        # MEH-3883: a group is a community many businesses link, not a page.
+        "groups",
+        "hashtag",
+        "reel",
+        "stories",
+        "media",
+        "photo.php",
+        "l.php",
+        "login",
+        "home.php",
+        "search",
     }
 )
 # A dummy number typed to get past a required field («050-0000000»): at most
@@ -126,14 +148,20 @@ def website_key(value: str | None) -> str | None:
     """The host without `www.`: `https://www.Erez.co.il/shop` → `erez.co.il`.
 
     A link to a shared host (an Instagram, Facebook or Linktree page) is not a
-    website of its own and never matches on the host alone.
+    website of its own and never matches on the host alone. On an ordering
+    platform the business is the path: `mypips.app/sandraperot` (MEH-3883).
     """
     v = (value or "").strip().lower()
     v = _SCHEME.sub("", v)
-    host = v.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0].split(":", 1)[0]
-    host = host.removeprefix("www.")
+    v = v.split("?", 1)[0].split("#", 1)[0]
+    host, _, path = v.partition("/")
+    host = host.split(":", 1)[0].removeprefix("www.")
     if "." not in host or host in _SHARED_HOSTS:
         return None
+    if host in _PATH_TENANT_HOSTS:
+        # MEH-3883: the business is the path; the platform's home page is none.
+        tenant = path.strip("/").split("/", 1)[0]
+        return f"{host}/{tenant}" if tenant else None
     return host
 
 
@@ -141,7 +169,8 @@ def facebook_key(value: str | None) -> str | None:
     """`https://www.facebook.com/ErezBakery/` → `erezbakery`.
 
     `profile.php?id=1` → `id:1`; `pages/Name/123` → `name`. A share or post
-    link names no account and never matches.
+    link names no account, and a group is a community, not the business's
+    page (MEH-3883): neither ever matches.
     """
     v = (value or "").strip().lower()
     v = _SCHEME.sub("", v)
@@ -323,7 +352,25 @@ def _existing(db: Session) -> dict[UUID, tuple[Any, Identity, str | None]]:
         entry = out.get(pid)
         if entry is not None and (k := email_key(email)) is not None:
             entry[1].emails.add(k)
+    _drop_shared_links(out)
     return out
+
+
+def _drop_shared_links(out: dict[UUID, tuple[Any, Identity, str | None]]) -> None:
+    """MEH-3883: a website or Facebook key SHARED_LINK_MIN businesses share is
+    a platform or a community no list named; it identifies none of them.
+    Counted per test world, as businesses are matched (MEH-2952)."""
+    counts: Counter[tuple[str, bool, str]] = Counter()
+    for r, ident, _ in out.values():
+        for kind, key in (("w", ident.website), ("f", ident.facebook)):
+            if key is not None:
+                counts[(kind, bool(r.is_test), key)] += 1
+    for r, ident, _ in out.values():
+        world = bool(r.is_test)
+        if counts[("w", world, ident.website or "")] >= SHARED_LINK_MIN:
+            ident.website = None
+        if counts[("f", world, ident.facebook or "")] >= SHARED_LINK_MIN:
+            ident.facebook = None
 
 
 def identity_matches(
