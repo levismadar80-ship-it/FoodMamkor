@@ -21,12 +21,23 @@ from datetime import date, timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
+import pytest
+
+from app.config import settings
+from app.models.email_outbox import EmailOutbox
 from app.models.models import Event, GroupBuy
+from app.services import admin_digest
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
 
 MODERATE = "app.services.approved_edit_moderation.moderate"
 NOTIFY = "app.services.approved_edit_moderation.notify_admin_content_edit"
+
+
+@pytest.fixture(autouse=True)
+def _admin(monkeypatch):
+    # The digest is written only when there is an admin to send it to.
+    monkeypatch.setattr(settings, "admin_email", "admin@example.com")
 
 
 def _owner(db, status="approved"):
@@ -66,6 +77,16 @@ def _group_buy(**overrides):
     return payload
 
 
+def _digest_lines(db) -> list[str]:
+    db.expire_all()
+    return [
+        str(r.body)
+        for r in db.query(EmailOutbox).filter(
+            EmailOutbox.kind == admin_digest.DIGEST_KIND
+        )
+    ]
+
+
 def _post_event(client, user, **overrides):
     return client.post("/events", json=_event(**overrides), headers=auth_header(user))
 
@@ -80,6 +101,7 @@ class TestEventCreate:
             {
                 "title": "יום פתוח במאפייה",
                 "description": "בואו לראות איך אופים לחם שאור",
+                "city": "תל אביב",
             },
             "event_content",
         )
@@ -135,6 +157,42 @@ class TestEventCreate:
             )
         assert resp.status_code == 201, resp.text
         ai.assert_not_called()
+
+    def test_a_rejected_weekly_repeat_saves_no_event(self, client, db):
+        _, user = _owner(db)
+        with patch(MODERATE, return_value="REJECTED"), patch(NOTIFY):
+            resp = _post_event(
+                client, user, repeat_weekly_until=date(2099, 1, 29).isoformat()
+            )
+        assert resp.status_code == 422, resp.text
+        assert db.query(Event).count() == 0
+
+    def test_a_test_business_adds_no_digest_line(self, client, db):
+        producer, user = _owner(db)
+        producer.is_test = True
+        db.commit()
+        with patch(MODERATE, return_value="FLAGGED"):
+            resp = _post_event(client, user)
+        assert resp.status_code == 201, resp.text
+        assert _digest_lines(db) == []
+
+    def test_a_test_owner_adds_no_digest_line(self, client, db):
+        _, user = _owner(db)
+        user.is_test = True
+        db.commit()
+        with patch(MODERATE, return_value="FLAGGED"):
+            resp = _post_event(client, user)
+        assert resp.status_code == 201, resp.text
+        assert _digest_lines(db) == []
+
+    def test_a_real_business_flagged_adds_a_digest_line(self, client, db):
+        # Control for the two tests above: the same save on a real business
+        # does write the line, so their empty result is the test flag's doing.
+        _, user = _owner(db)
+        with patch(MODERATE, return_value="FLAGGED"):
+            resp = _post_event(client, user)
+        assert resp.status_code == 201, resp.text
+        assert _digest_lines(db) == ["משק האירועים עדכן תוכן (סומן ע״י AI)"]
 
 
 class TestEventUpdate:
@@ -200,6 +258,8 @@ class TestGroupBuyCreate:
                 "title": "רכש שמן זית",
                 "description": "שמן כתית מעולה",
                 "product_name": "שמן זית",
+                "unit": "ליטר",
+                "city": "חיפה",
                 "fulfillment_note": "איסוף מהמשק ביום שישי",
                 "pickup_note": "ליד השער",
                 "delivery_note": "משלוח עד הבית",
@@ -223,3 +283,19 @@ class TestGroupBuyCreate:
         assert resp.status_code == 422, resp.text
         assert db.query(GroupBuy).count() == 0
         ping.assert_not_called()
+
+    def test_a_test_business_adds_no_digest_line(self, client, db):
+        producer, user = _owner(db)
+        producer.is_test = True
+        db.commit()
+        with patch(MODERATE, return_value="FLAGGED"):
+            resp = self._post(client, user)
+        assert resp.status_code == 201, resp.text
+        assert _digest_lines(db) == []
+
+    def test_a_real_business_flagged_adds_a_digest_line(self, client, db):
+        _, user = _owner(db)
+        with patch(MODERATE, return_value="FLAGGED"):
+            resp = self._post(client, user)
+        assert resp.status_code == 201, resp.text
+        assert _digest_lines(db) == ["משק האירועים עדכן תוכן (סומן ע״י AI)"]

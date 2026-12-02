@@ -1173,6 +1173,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > group buys + commit, favorites, alert prefs, review reply/delete, and the
 > product/recipe/location DELETEs).
 
+> **MEH-4184 (2026-12-02) — AI text check on events and group buys:** no migration. For an APPROVED business, owner `POST /events` / `PUT /events/{id}` (title, description, location, city) and `POST /group-buys` (title, description, product_name, unit, city, fulfillment / pickup / delivery notes) run the MEH-3261 check on changed text before anything is written: REJECTED → 422 «הטקסט אינו עומד בהנחיות הקהילה שלנו. אפשר לנסח מחדש ולשמור שוב.», FLAGGED → saved + a morning-digest line, fail-open → saved. Admin on-behalf routes are not checked.
+
 > **MEH-1164 F5 (Chunk 2A) — verified-email gate on content creates.** The
 > producer create endpoints `POST /events`, `POST /producers/me/recipes`, and
 > `POST /group-buys` depend on `require_verified_producer` (`app/auth.py`) =

@@ -50,12 +50,15 @@ PRODUCT_TEXT_FIELDS = (
     "nuts_detail",
 )
 # MEH-4184: an event's and a group buy's public text. Both went live with no
-# AI check at all; the same check as a product now runs on them.
-EVENT_TEXT_FIELDS = ("title", "description", "location")
+# AI check at all; the same check as a product now runs on them. Every free
+# text the public page prints; an event's category is one of four fixed values.
+EVENT_TEXT_FIELDS = ("title", "description", "location", "city")
 GROUP_BUY_TEXT_FIELDS = (
     "title",
     "description",
     "product_name",
+    "unit",
+    "city",
     "fulfillment_note",
     "pickup_note",
     "delivery_note",
@@ -92,6 +95,8 @@ _FIELD_NAMES = {
     "nuts_detail": "איזה אגוז",
     "title": "כותרת",
     "location": "מיקום",
+    "city": "עיר",
+    "unit": "יחידה",
     "product_name": "שם המוצר",
     "fulfillment_note": "איסוף ומשלוח",
     "pickup_note": "הערת איסוף",
