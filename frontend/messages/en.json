@@ -263,7 +263,8 @@
         "prefill_notice": "We pre-filled your business details — you can update any field before continuing.",
         "upgrade_banner": {
           "connected_with": "You're signed in as {email}",
-          "attached_to_account": "The business will be attached to this account"
+          "attached_to_account": "The business will be attached to this account",
+          "leaves_staff": "This account handles orders for “{business}”. Registering a business removes it from that team."
         },
         "draft": {
           "prompt": "We saved a draft from a previous session — want to continue?",

@@ -385,7 +385,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/signup_fill_digest.py` | Once a week (Sunday, Israel clock) check what share of the businesses that signed up in the last 7 days have a referral source («מאיפה שמעתם») and a location, … |
 | `services/signup_race.py` | Commit a brand-new signup, and tell the caller when a parallel signup with the same email committed first, so both signup routes answer with the same … |
 | `services/staff_emails.py` | The email a business sends to invite someone to handle its orders. |
-| `services/staff_membership.py` | End a person's active order-staff membership when the same account becomes a business owner, so the old business's team list and its 5 seats stop counting … |
+| `services/staff_membership.py` | When an account becomes a business owner, end its active order-staff membership and the pending staff invites sent to its address, so no team list or 5-seat … |
 | `services/staging_reset_job.py` | Once a week, put the STAGING database back to the seed recipe by running 'scripts/reset_staging.py --confirm', so E2E users and hand-made test rows stop … |
 | `services/submission_confirmation.py` | Confirm in writing, to the business owner, that a profile reached the review queue — fixing the submission timestamp and the "עד 3 ימי עסקים" promise the SLA … |
 | `services/submission_gate.py` | The single answer to "may this business be sent to the admin review queue, and if not, what is it missing?". … |

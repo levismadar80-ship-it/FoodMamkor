@@ -119,6 +119,7 @@ from app.services.invite_gate import (  # MEH-3246
 )
 from app.services import indexnow  # MEH-2852
 from app.services.email import send_email
+from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.auth_notifications import notify_admin_owner_invite_accepted
 from app.services.auth_emails import (
@@ -999,6 +1000,10 @@ async def accept_owner_invite(
     p_urls = indexnow.producer_urls(producer)
 
     db.add(user)
+    # MEH-4138: the code proved the address; staff invites sent to it end
+    # (the account is new, so it has no active membership). Same transaction:
+    # the rollback below restores them with the claim.
+    end_staff_membership(db, None, invited_email)
     try:
         db.commit()
     except IntegrityError:

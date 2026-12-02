@@ -367,7 +367,11 @@ async def register_producer(
         user.role = "producer"  # type: ignore[assignment]
         user.is_producer = True  # type: ignore[assignment]
         # MEH-3526: an owner is no longer someone else's order staff.
-        end_staff_membership(db, user.id)
+        # MEH-4138: pending invites to the address end too, but only for a
+        # proven address; an unverified one ends them at verify_email.
+        end_staff_membership(
+            db, user.id, str(user.email) if user.email_verified else None
+        )
         # MEH-1995: the upgrade path collects ToS consent exactly like the two
         # account-creation paths — the checkbox renders in the STORY step with
         # no isUpgrade condition and hard-gates submit
