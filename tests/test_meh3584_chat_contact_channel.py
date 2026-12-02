@@ -132,3 +132,13 @@ def test_a_mehamakor_order_form_is_not_an_order_form():
     """MEH-4147: has_order_form follows the same host rule as the page."""
     assert extras.has_channel(_p(external_order_form="https://mehamakor.co.il/he/x"), "external_order") is False
     assert extras.has_channel(_p(external_order_form="https://mypips.app/x"), "external_order") is True
+
+
+def test_the_facts_drop_a_mehamakor_order_form(db):
+    """MEH-4147 reviewer: assert through facts(), not only the helper."""
+    p = _business(db, external_order_form="https://mehamakor.co.il/he/x")
+    db.commit()
+    assert ctx.facts(p, "איך מזמינים?")["how_to_order"]["has_order_form"] is False
+    p.external_order_form = "https://mypips.app/x"
+    db.commit()
+    assert ctx.facts(p, "איך מזמינים?")["how_to_order"]["has_order_form"] is True
