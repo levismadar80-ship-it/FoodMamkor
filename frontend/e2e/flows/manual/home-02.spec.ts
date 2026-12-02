@@ -612,7 +612,8 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     const gapAt = (l: Locator) => l.evaluate((el) => parseFloat(getComputedStyle(el as HTMLElement).columnGap));
     // MEH-4163: the computed gap is read after the resize has re-laid the
     // grid out (a poll), not on the next tick — a read right after
-    // setViewportSize returned the old 12px once on a loaded runner.
+    // setViewportSize returned the old 12px once on a loaded runner
+    // (staging run 46889447063, shard 2/4).
     await page.setViewportSize({ width: 390, height: 900 });
     await expect.poll(() => gapAt(grid), { message: "mobile gap is 12px (gap-3)" }).toBe(12);
     await page.setViewportSize({ width: 1440, height: 900 });
