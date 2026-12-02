@@ -459,7 +459,7 @@ def claim_producer(
     user.role = "producer"  # type: ignore[assignment]
     user.is_producer = True  # type: ignore[assignment]
     # MEH-3526: an owner is no longer someone else's order staff.
-    end_staff_membership(db, user.id, user.email)
+    end_staff_membership(db, user.id, str(user.email))
     user.terms_accepted_at = now  # type: ignore[assignment]
     user.terms_version = TERMS_VERSION  # type: ignore[assignment]
     live = bool(producer.status == "approved")
