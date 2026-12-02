@@ -493,9 +493,9 @@ reports (
   resolved_at timestamp NULL,               -- (MEH-1266)
   resolved_by uuid FK users NULL,           -- ON DELETE SET NULL (MEH-1266)
   target_kind varchar(16) NOT NULL default 'business',
-                                     -- business|recipe|experience|review|event|group_buy (MEH-4182)
-  target_title text NULL,            -- item title when reported (NULL for a review); kept after the item is deleted
-  recipe_id / experience_id / review_id / event_id / group_buy_id uuid NULL
+                                     -- business|recipe|experience|event|group_buy (MEH-4182; a review has its own email-only report, MEH-3260)
+  target_title text NULL,            -- item title when reported; kept after the item is deleted
+  recipe_id / experience_id / event_id / group_buy_id uuid NULL
                                      -- FK to the item, ON DELETE SET NULL; only the column of target_kind
   -- one per reporter per kind (MEH-4182, rev e5b7c3d9a1f4, replaces uq_report_reporter_producer):
   --   uq_report_business (reporter_id, producer_id) WHERE target_kind = 'business'

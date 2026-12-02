@@ -59,7 +59,7 @@ The schema has to go back **before** the old image can boot. That means data los
 5. Verify as in 2a. Also: `version.alembic_head` equals the recorded head.
 6. **Rolling back past `e0436e1e20e3` (MEH-3624) without step 3:** first run `UPDATE product_order_notifications SET outcome = 'skipped', last_error = 'rollback' WHERE kind = 'review_request' AND outcome = 'pending'`. The older dispatcher has no branch for that kind and would send each buyer the «ההזמנה נסגרה» WhatsApp instead. The downgrade in step 3 deletes those rows itself. That value is read once at boot (`startup.py`), so only trust it on the rolled-back container. Right after step 3, trust `alembic current`.
 
-7. **Downgrading past `e5b7c3d9a1f4` (MEH-4182) deletes every report on a recipe, experience, review, event or group buy** (`target_kind <> 'business'`): the old one-report-per-business constraint cannot come back while they exist. Before step 3, export them if they are still open: `SELECT * FROM reports WHERE target_kind <> 'business' AND status = 'open'`.
+7. **Downgrading past `e5b7c3d9a1f4` (MEH-4182) deletes every report on a recipe, experience, event or group buy** (`target_kind <> 'business'`): the old one-report-per-business constraint cannot come back while they exist. Before step 3, export them if they are still open: `SELECT * FROM reports WHERE target_kind <> 'business' AND status = 'open'`.
 
 **This order is fragile.** Sapir decides the lasting fix (it touches the Dockerfile, HIGH-RISK). The options are on MEH-2892:
 

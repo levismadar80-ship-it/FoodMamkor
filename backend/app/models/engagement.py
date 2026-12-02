@@ -257,7 +257,6 @@ class AlertLog(Base):
 REPORT_TARGETS = (
     ("recipe", "recipe_id", "producer_recipes"),
     ("experience", "experience_id", "experiences"),
-    ("review", "review_id", "producer_reviews"),
     ("event", "event_id", "events"),
     ("group_buy", "group_buy_id", "group_buys"),
 )
@@ -321,8 +320,8 @@ class Report(Base):
         default="business",
         server_default=text("'business'"),
     )
-    # Title of the item when reported (Text: recipe titles are Text). NULL for
-    # a review: review text must not outlive the author's account deletion.
+    # Title of the item when reported (Text: recipe titles are Text), so the
+    # admin still sees what was reported after the item is deleted.
     target_title = Column(Text, nullable=True)
     recipe_id = Column(
         UUID(as_uuid=True),
@@ -332,11 +331,6 @@ class Report(Base):
     experience_id = Column(
         UUID(as_uuid=True),
         ForeignKey("experiences.id", ondelete="SET NULL"),
-        nullable=True,
-    )
-    review_id = Column(
-        UUID(as_uuid=True),
-        ForeignKey("producer_reviews.id", ondelete="SET NULL"),
         nullable=True,
     )
     event_id = Column(

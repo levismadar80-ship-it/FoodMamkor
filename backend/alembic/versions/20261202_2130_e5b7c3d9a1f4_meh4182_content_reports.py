@@ -5,25 +5,26 @@ Revises: d8a3f6c2b1e4
 Create Date: 2026-12-02 21:30:00.000000+00:00
 
 MEH-4182: a visitor can report one item, not only the whole business: a
-recipe, an experience, a review (the review and the business's reply to it),
-an event or a group buy. Those are the surfaces that reach the site without
-an admin's approval (Sapir 02/12/2026). A content report is still a row of
+recipe, an experience, an event or a group buy. Those are the surfaces that
+reach the site without an admin's approval (Sapir 02/12/2026). A review is
+not here: it already has its own report, emailed to the admin with no row
+(MEH-3260, routers/report_info.py), and a second mechanism for the same job
+is the smell workflow.md names. A content report is still a row of
 `reports`: it keeps its `producer_id` (the business that owns the item), so
 the admin list, the auto-flag and the owner's counters keep working, and it
 says what was reported.
 
 What changes:
 - `target_kind` (NOT NULL, default 'business'): business / recipe /
-  experience / review / event / group_buy. Existing rows become 'business'.
+  experience / event / group_buy. Existing rows become 'business'.
 - One nullable FK column per kind of item, ON DELETE SET NULL:
     recipe_id     -> producer_recipes.id
     experience_id -> experiences.id
-    review_id     -> producer_reviews.id
     event_id      -> events.id
     group_buy_id  -> group_buys.id
 - `target_title`: the item's title when it was reported, so the admin still
   sees what was reported after the item is gone.
-- CHECK `ck_report_target_kind`: the kind is one of the six.
+- CHECK `ck_report_target_kind`: the kind is one of the five.
 - CHECK `ck_report_target_column`: an item column is set only on a report of
   that kind, and a business report has none (num_nonnulls(...) <= 1 follows).
 - `uq_report_reporter_producer` (reporter, producer) is replaced by partial
@@ -34,7 +35,7 @@ What changes:
 
 Why SET NULL and a kind column, not CASCADE (Fable review, 02/12): the
 person reported can delete the item (an owner deletes a recipe, event or
-experience; an author deletes an unhidden review). CASCADE would delete the
+experience). CASCADE would delete the
 open reports with it and the admin would never see them. With SET NULL the
 row stays as "recipe report, item deleted", with its title, and it keeps
 counting until the admin closes it. Keying the business index on the kind
@@ -54,7 +55,7 @@ the old constraint enforced. The old code keeps inserting rows without the
 new columns during the deploy overlap: they get 'business' from the server
 default, and its IntegrityError backstop still fires on the business index.
 
-Locks: ACCESS EXCLUSIVE on `reports`, SHARE ROW EXCLUSIVE on the five item
+Locks: ACCESS EXCLUSIVE on `reports`, SHARE ROW EXCLUSIVE on the four item
 tables, for milliseconds (`reports` is small). `lock_timeout` 5s makes the
 boot fail (the old version keeps serving) instead of queueing writes behind
 a long transaction.
@@ -82,7 +83,6 @@ depends_on: Union[str, Sequence[str], None] = None
 TARGETS = (
     ("recipe", "recipe_id", "producer_recipes"),
     ("experience", "experience_id", "experiences"),
-    ("review", "review_id", "producer_reviews"),
     ("event", "event_id", "events"),
     ("group_buy", "group_buy_id", "group_buys"),
 )

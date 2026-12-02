@@ -654,9 +654,9 @@ erDiagram
         string status "open|resolved|dismissed (MEH-1266)"
         timestamp resolved_at "MEH-1266"
         uuid resolved_by FK "users, ON DELETE SET NULL (MEH-1266)"
-        string target_kind "MEH-4182: business | recipe | experience | review | event | group_buy"
+        string target_kind "MEH-4182: business | recipe | experience | event | group_buy"
         string target_title "MEH-4182: item title at report time"
-        uuid recipe_id FK "MEH-4182: one of five item FKs, ON DELETE SET NULL"
+        uuid recipe_id FK "MEH-4182: one of four item FKs, ON DELETE SET NULL"
         timestamp created_at
     }
 

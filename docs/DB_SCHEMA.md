@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 882 columns.
+73 tables, 881 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -79,7 +79,7 @@
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
 | `registrations` | 17 | events, experiences |
-| `reports` | 15 | events, experiences, group_buys, producer_recipes, producer_reviews, producers, users |
+| `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
 | `rescue_offers` | 15 | producer_locations |
 | `rescue_orders` | 12 | rescue_offers, users |
@@ -1592,7 +1592,6 @@
 | `target_title` | `TEXT` | yes |  |  | ugc |
 | `recipe_id` | `UUID` | yes |  | FK → `producer_recipes.id` ON DELETE SET NULL | ugc |
 | `experience_id` | `UUID` | yes |  | FK → `experiences.id` ON DELETE SET NULL | ugc |
-| `review_id` | `UUID` | yes |  | FK → `producer_reviews.id` ON DELETE SET NULL | ugc |
 | `event_id` | `UUID` | yes |  | FK → `events.id` ON DELETE SET NULL | ugc |
 | `group_buy_id` | `UUID` | yes |  | FK → `group_buys.id` ON DELETE SET NULL | ugc |
 | `reason` | `TEXT` | yes |  |  | ugc |
@@ -1603,8 +1602,8 @@
 
 **CHECK**
 
-- `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (review_id IS NULL OR target_kind = 'review') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
-- `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'review', 'event', 'group_buy')`
+- `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
+- `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'event', 'group_buy')`
 
 **Indexes**
 
@@ -1613,7 +1612,6 @@
 - `uq_report_experience` UNIQUE (experience_id, reporter_id) WHERE `experience_id IS NOT NULL`
 - `uq_report_group_buy` UNIQUE (group_buy_id, reporter_id) WHERE `group_buy_id IS NOT NULL`
 - `uq_report_recipe` UNIQUE (recipe_id, reporter_id) WHERE `recipe_id IS NOT NULL`
-- `uq_report_review` UNIQUE (review_id, reporter_id) WHERE `review_id IS NOT NULL`
 
 ### `rescue_no_show_tombstones`
 

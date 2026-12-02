@@ -22,7 +22,9 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from app.models.models import ProducerRecipe, ProducerReview, Report
+from datetime import date
+
+from app.models.models import Event, ProducerRecipe, Report
 from conftest import make_producer, make_user
 from test_alembic_roundtrip import _alembic, scratch_db  # noqa: F401 — fixture
 
@@ -131,15 +133,20 @@ class TestDeletingTheItemKeepsTheReport:
             "open",
         )
 
-    def test_a_deleted_review_keeps_its_report_and_frees_no_business_slot(self, db):
+    def test_a_deleted_event_keeps_its_report_and_frees_no_business_slot(self, db):
         user, producer = make_user(db, email="d2@example.com"), make_producer(db)
-        author = make_user(db, email="d2a@example.com")
-        review = ProducerReview(producer_id=producer.id, user_id=author.id, stars=1)
-        db.add(review)
+        event = Event(
+            producer_id=producer.id,
+            title="יום פתוח",
+            event_date=date(2099, 1, 1),
+            city="תל אביב",
+            category="שוק",
+        )
+        db.add(event)
         db.commit()
         _report(db, user, producer)
-        _report(db, user, producer, target_kind="review", review_id=review.id)
-        db.delete(review)
+        _report(db, user, producer, target_kind="event", event_id=event.id)
+        db.delete(event)
         db.commit()  # an orphaned item report must not collide with the business one
         assert db.query(Report).filter_by(reporter_id=user.id).count() == 2
 
