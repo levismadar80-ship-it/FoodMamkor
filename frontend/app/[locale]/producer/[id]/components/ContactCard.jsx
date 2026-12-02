@@ -320,7 +320,7 @@ export default function ContactCard({ producer, isVacation }) {
             </Button>
           </div>
         ) : (
-          <PrimaryContactButton producer={producer} />
+          <PrimaryContactButton producer={producer} askHandover />
         )}
 
         {/* MEH-1652: the closed-window context line that used to sit here is

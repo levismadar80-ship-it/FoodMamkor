@@ -517,6 +517,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `guide-blocks.js` | MEH-3623: the three business guides each carried the same buildBlocks(): turn a page's block outline into the translated blocks GuideArticle renders. … |
 | `guide-dashboard-links.js` | Where each business guide points into the dashboard (a screenshot of the place + a link to it), and which 2–3 guides close it under «מדריכים נוספים». |
 | `guide-metadata.js` | MEH-3590: one generateMetadata for the three business guides — they were three copies, and the share image had to be added to each by hand. |
+| `handover-options.js` | The ways a buyer can get her order from a business — each pickup point and each delivery zone — with the next date of each, for «איך תרצו לקבל את ההזמנה?» … |
+| `handover-week-share.js` | The text of «הימים הקרובים»: the next pickup and delivery date of each point and zone, with its order cutoff, for a business that takes orders on WhatsApp to … |
 | `hebrew-holidays.js` | Computes the Israeli dates of the food holidays from the Hebrew calendar, for any year, so nobody has to type next year's table (MEH-3017). … |
 | `highlight-match.js` | highlightMatch(text, query) — MEH-99 Enhancement 3. |
 | `holiday-shelf-rows.js` | The businesses on the homepage holiday shelf (MEH-4051): first the holiday's own category (chanuka → שמנים), then, to fill up to the shelf's max, businesses … |
@@ -694,6 +696,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `user-location.js` | User location — localStorage cache + cross-component sync hook. |
 | `utils.js` | Frontend utility helpers — keep small, pure, and side-effect-free. More specialized utilities live in their own files (see 'validators.js' for form … |
 | `validators.js` | Shared validators for form inputs across the site. Used in /register, /register/producer, and anywhere phone/password need client-side validation. |
+| `wa-greeting.js` | The first line of every WhatsApp message a buyer opens from a business page («היי! הגעתי דרך מהמקור — {name}»), MEH-4147. |
 | `watch-favorited.js` | MEH-3465: one business's saved state, now and on every change. FavoriteButton, ProducerUpdatesButton, ProducerHeader and ProducerCard each carried this … |
 | `webauthn.js` | The browser half of an admin passkey (MEH-3305): turn the server's JSON options into what 'navigator.credentials' takes, and the credential it returns back … |
 | `weekly-menu-share.js` | «מה יש השבוע»: the ready WhatsApp message a business sends to her customers, a group or her status. … |
@@ -795,6 +798,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `GuideArticle.jsx` | Shared shell for MEH-539 onboarding guide pages under /about/for-businesses/guides/{slug}. … |
 | `GuideCard.jsx` | One business guide as a card: read time, title, preview, «לקריאה». The guides index lists them; a guide's «מדריכים נוספים» shows 2–3. |
 | `GuideDashboardLink.jsx` | Inside a business guide: a screenshot of the dashboard place the text is talking about, and a link that opens that exact place. |
+| `HandoverChooser.jsx` | «איסוף או משלוח?» — for a business whose contact button opens WhatsApp and that has two or more pickup points or delivery zones, the buyer picks one before … |
 | `Header.jsx` | — אין כותרת — |
 | `HeroSearch.jsx` | — אין כותרת — |
 | `HistoryBackLink.jsx` | MEH-2857 — «→ חזרה» on an item page (group buy, event, experience, recipe) that returns to the exact page the visitor came from, with its scroll and filters … |
@@ -885,6 +889,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `SearchCorrectionNote.jsx` | Tell the person that the hero search re-read their query on the other keyboard layout ("sca" -> «דבש»), and let them search for exactly what they typed … |
 | `SectionAnchorNav.jsx` | — אין כותרת — |
 | `ShareButton.jsx` | — אין כותרת — |
+| `ShareMessageActions.jsx` | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message the business sends to her customers, with «הועתק» / an error line. |
 | `ShareSiteActions.jsx` | — אין כותרת — |
 | `Skeleton.jsx` | — אין כותרת — |
 | `SmoothScrollProvider.jsx` | — אין כותרת — |
@@ -1014,6 +1019,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `producer/DraftSubmitBanner.jsx` | — אין כותרת — |
 | `producer/FeedPostCanvas.jsx` | MEH-3330 — the «פוסט מוכן לשיתוף» card in the owner's share kit. She picks a moment (this week · a new product · an upcoming holiday), sees the 4:5 post built … |
 | `producer/FirstMomentCard.jsx` | A once-only «רגע ראשון» card at the top of the dashboard home — first review, first WhatsApp click, 100 views, first follower (MEH-3200 part 2; … |
+| `producer/HandoverWeekShareCard.jsx` | «לשתף את הימים הקרובים» on the share screen: a ready message with the next pickup and delivery date of each point and zone, the order cutoff and the page … |
 | `producer/LinkEverywhere.jsx` | MEH-3331 — «קישור אחד לכל מקום»: four places a business puts its page link once (Instagram bio, Facebook page button, Google profile, WhatsApp Business … |
 | `producer/MonthValueLine.jsx` | One line on the dashboard home: what the business got through the site this month, as bookings and their value (MEH-3194 point 1 — the value is shown before … |
 | `producer/NewToolPill.jsx` | The «חדש» pill on a «כלים» tile (or an «עריכה» hub tile, MEH-3723) whose tool arrived in a release of the last 14 days (MEH-3200 part 2, copy approved 14/11). … |
