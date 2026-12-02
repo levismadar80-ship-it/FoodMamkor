@@ -178,6 +178,21 @@ describe("route message namespaces (MEH-4088)", () => {
     }
   });
 
+  // Review 02/12: getMessages() without a locale in a nested layout reads
+  // headers(), and the route loses its prerendered HTML (/about, /map went to
+  // 0 bytes). The static-routes guard cannot see that (the route stays
+  // PARTIALLY_STATIC in the manifest), so every new mount passes the locale.
+  it("every route-level provider passes the locale (or the route loses its static HTML)", () => {
+    const factory = src.get(path.join(ROOT, "components/i18n/RouteMessagesProvider.jsx"));
+    expect(factory).toMatch(/getMessages\(locale \? \{ locale \} : undefined\)/);
+    expect(factory).toMatch(/<RouteMessagesProvider pick=\{pick\} locale=\{locale\}>/);
+    const bare = [...src]
+      .filter(([f]) => f.startsWith(LOCALE + path.sep) && !FULL_CATALOG.test(key(path.dirname(f))))
+      .filter(([, s]) => /<RouteMessagesProvider pick=\{routeMessages\(/.test(s) && !/<RouteMessagesProvider pick=\{routeMessages\([^}]*\)\} locale=/.test(s))
+      .map(([f]) => key(f));
+    expect(bare).toEqual([]);
+  });
+
   it("core names real client namespaces", () => {
     for (const ns of CORE_NAMESPACES) {
       expect(he, ns).toHaveProperty(ns);

@@ -133,7 +133,7 @@ export default async function HomePage({ params }) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildHomeJsonLd(locale)) }}
       />
       {/* MEH-4088: the home page's own message namespaces (lib/client-messages.js). */}
-      <RouteMessagesProvider pick={routeMessages("/")}>
+      <RouteMessagesProvider pick={routeMessages("/")} locale={locale}>
         <HomeClient
           initialProducers={producers}
           initialCategories={categories}

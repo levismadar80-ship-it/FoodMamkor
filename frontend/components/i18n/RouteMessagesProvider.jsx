@@ -9,8 +9,11 @@ import MergeMessagesProvider from "./MergeMessagesProvider";
  * the root set is already on the page — and the client merges the two.
  * `pick` narrows the extra set (the sign-up form needs one admin subtree).
  */
-export default async function RouteMessagesProvider({ pick = routeScopedMessages, children }) {
-  const messages = await getMessages();
+export default async function RouteMessagesProvider({ pick = routeScopedMessages, locale, children }) {
+  // MEH-4088: pass the locale. Without it a nested layout makes next-intl read
+  // headers(), which turns a prerendered route into a per-request one (review
+  // 02/12: /about and /map lost their static HTML).
+  const messages = await getMessages(locale ? { locale } : undefined);
   return <MergeMessagesProvider messages={pick(messages)}>{children}</MergeMessagesProvider>;
 }
 
@@ -22,8 +25,13 @@ export default async function RouteMessagesProvider({ pick = routeScopedMessages
  */
 export function routeMessagesLayout(route) {
   const pick = routeMessages(route);
-  /** @param {{ children: import("react").ReactNode }} props */
-  return function RouteMessagesLayout({ children }) {
-    return <RouteMessagesProvider pick={pick}>{children}</RouteMessagesProvider>;
+  /** @param {{ children: import("react").ReactNode, params: Promise<{ locale: string }> }} props */
+  return async function RouteMessagesLayout({ children, params }) {
+    const { locale } = await params;
+    return (
+      <RouteMessagesProvider pick={pick} locale={locale}>
+        {children}
+      </RouteMessagesProvider>
+    );
   };
 }
