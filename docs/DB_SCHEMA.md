@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 874 columns.
+73 tables, 875 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -74,7 +74,7 @@
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 35 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 36 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
@@ -1395,6 +1395,7 @@
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
 | `delivery_address` | `TEXT` | yes |  |  | orders |
+| `place_label` | `VARCHAR(255)` | yes |  |  | — missing — |
 | `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
