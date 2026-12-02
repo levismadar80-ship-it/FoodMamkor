@@ -399,6 +399,9 @@ describe("after a confirmed action focus lands on the card (MEH-2491)", () => {
     fireEvent.click(screen.getByTestId("group-buy-action-confirm"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.contains(trigger)).toBe(false);
-    expect(document.activeElement).toBe(screen.getAllByTestId("manage-group-buy-card")[1]);
+    // MEH-4142: focus moves in an effect after the dialog unmounts; wait for it.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getAllByTestId("manage-group-buy-card")[1]),
+    );
   });
 });
