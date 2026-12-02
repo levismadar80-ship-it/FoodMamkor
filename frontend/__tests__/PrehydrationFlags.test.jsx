@@ -153,7 +153,11 @@ describe("/login", () => {
     expect(out).toContain("data-auth-pending");
     expect(out).toContain("data-auth-pending-note");
     expect(out).toContain("data-prehydration");
-    expect(out).toMatch(/<form[^>]*method="post"[^>]*data-no-native-submit/);
+    // MEH-1522: one <form> tag carrying both, in any order (React 19 writes
+    // `method` after the other attributes).
+    const formTag = out.match(/<form[^>]*>/)?.[0] ?? "";
+    expect(formTag).toContain('method="post"');
+    expect(formTag).toContain("data-no-native-submit");
   });
 
   it("after mount the login page takes taps (no pre-mount marker)", () => {
