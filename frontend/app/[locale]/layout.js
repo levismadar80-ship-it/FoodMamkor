@@ -21,7 +21,9 @@ import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
+import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
+import RevealReady from "@/components/RevealReady";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
 import { israelToday } from "@/lib/israel-date";
@@ -273,6 +275,9 @@ export default async function LocaleLayout({ children, params }) {
             byte. Must run before any chunk, so it is inline and first in
             <head>; PrehydrationInputReplay (end of <body>) replays it. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_CAPTURE_SCRIPT }} />
+        {/* MEH-4135: FadeInSection blocks are hidden for their reveal only
+            once this has set data-reveal; no JS = every block visible. */}
+        <script dangerouslySetInnerHTML={{ __html: REVEAL_GATE_SCRIPT }} />
         {/* MEH-3861: when the server rendered this HTML. A component that
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it
@@ -349,6 +354,8 @@ export default async function LocaleLayout({ children, params }) {
                 <InstallPrompt />
                 {/* iOS drift pin: iOS 26 Safari fixed-bottom drift compensation (publishes --vv-shift for .vv-pin layers). */}
                 <IosViewportPin />
+                {/* MEH-4135: the app hydrated, so the head gate keeps data-reveal. */}
+                <RevealReady />
                 {/* MEH-2602: last on purpose — sibling effects run in tree order, so every field above has hydrated when this one runs. Replays text typed before hydration. */}
                 <PrehydrationInputReplay />
                 </MotionConfig>

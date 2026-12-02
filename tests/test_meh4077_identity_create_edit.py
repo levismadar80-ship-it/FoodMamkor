@@ -4,7 +4,8 @@ MEH-3884 put one identity check behind signup and submit-for-review, and
 MEH-3921 behind the admin «new business» form. Two ways remained for a business
 to look like another one without the admin hearing of it:
 
-* POST /producers — any signed-in user with a verified email creates a draft;
+* POST /producers — any signed-in user with a verified email created a draft
+  (the route was deleted in MEH-4139, so its tests went with it);
 * PUT /producers/me — an owner types a new phone / website / Instagram … that
   belongs to another business (Farmerim, 26/11, was a phone).
 
@@ -14,7 +15,7 @@ Both now queue the same single admin email. Neither blocks the caller.
 import pytest
 
 from app.services.business_identity import PHONE, WEBSITE
-from conftest import auth_header, make_category, make_producer, make_user
+from conftest import auth_header, make_producer, make_user
 
 FARMERIM_PHONE = "0525551234"
 
@@ -47,49 +48,6 @@ def _owner(db, *, phone="0509990000", name="משק אחר"):
     user.is_producer = True
     db.commit()
     return user, biz
-
-
-# --- POST /producers ------------------------------------------------------------
-
-
-def _create(client, db, phone):
-    user = make_user(db, email="creator@example.com")
-    cat = make_category(db)
-    body = {
-        "name": "פרמרים",
-        "city": "תל אביב",
-        "phone": phone,
-        "category_ids": [cat.id],
-    }
-    return client.post("/producers", json=body, headers=auth_header(user))
-
-
-def test_create_with_an_existing_phone_still_creates_and_alerts(
-    client, db, admin_alerts
-):
-    _existing(db)
-    r = _create(client, db, "052-555-1234")
-    assert r.status_code == 201, r.text
-    assert admin_alerts == [("פרמרים", "Farmerim", [PHONE], "create")]
-
-
-def test_create_with_a_new_phone_sends_nothing(client, db, admin_alerts):
-    _existing(db)
-    r = _create(client, db, "0541234567")
-    assert r.status_code == 201, r.text
-    assert admin_alerts == []
-
-
-def test_a_failed_lookup_never_fails_the_create(client, db, admin_alerts, monkeypatch):
-    _existing(db)
-
-    def boom(*_a, **_k):
-        raise RuntimeError("db down")
-
-    monkeypatch.setattr("app.services.business_identity.matches_for_producer", boom)
-    r = _create(client, db, FARMERIM_PHONE)
-    assert r.status_code == 201, r.text
-    assert admin_alerts == []
 
 
 # --- PUT /producers/me ------------------------------------------------------------

@@ -158,8 +158,8 @@ describe("auth bootstrap during hydration (MEH-3828)", () => {
 // MEH-3718 — the bootstrap waits while a streamed boundary is queued for its
 // reveal. In the browser (React 19, in Next) a context update that reaches a
 // boundary marked `$~` is not deferred, even in a transition: React renders it
-// again beside the hidden server copy. This repo's vitest runs React 18, which
-// has no `$~` state, so the hydration itself is held by the E2E guard
+// again beside the hidden server copy. This file does not stream (renderToString
+// writes no `$~` boundary), so the hydration itself is held by the E2E guard
 // e2e/flows/52-streamed-page-hydrates.spec.ts; here: the state waits.
 describe("auth bootstrap while a streamed boundary waits for its reveal (MEH-3718)", () => {
   it("signed out: «checking» while a boundary is queued, «ready» on the poll after the reveal", async () => {

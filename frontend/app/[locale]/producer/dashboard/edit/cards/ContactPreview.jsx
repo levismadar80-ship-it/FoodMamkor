@@ -15,7 +15,9 @@
  *           lib/preview-mode.js.
  * History:  MEH-3999 (creation; Ariel Power could not tell what each field did) ·
  *           MEH-3999 follow-up (a switch that shows the page with site orders,
- *           MEH-4001's «להזמנה», and a link to turn them on; Sapir 29/11).
+ *           MEH-4001's «להזמנה», and a link to turn them on; Sapir 29/11) ·
+ *           MEH-1522 (`inert: ""` was dropped by the React 19 the site ships,
+ *           so the preview was clickable; now INERT_PRESENT, lib/inert-attr.js).
  */
 
 import { useEffect, useState } from "react";
@@ -25,8 +27,8 @@ import Switch from "@/components/ui/Switch";
 import { loadSettings } from "@/lib/product-orders";
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import { INERT_PRESENT } from "@/lib/inert-attr";
 
-const INERT = /** @type {Record<string, string>} */ ({ inert: "" });
 const ORDERS_HREF = "/producer/dashboard/orders";
 
 /**
@@ -113,9 +115,9 @@ export default function ContactPreview({ producer, productsCount = null }) {
         </p>
         <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-fg-muted">{t("preview_live")}</span>
       </div>
-      {/* MEH-3999: inert — a look, not a working button. React 18 drops a
-          boolean `inert`, so the empty-string form is spread in. */}
-      <div {...INERT}>
+      {/* MEH-3999: inert — a look, not a working button. MEH-1522: the value
+          comes from lib/inert-attr.js, the one that React 19 renders. */}
+      <div inert={INERT_PRESENT}>
         <PreviewModeProvider>
           <ContactCard producer={shown} />
         </PreviewModeProvider>

@@ -850,6 +850,12 @@ function RegisterProducerPageBody({ routeKind }) {
             <span>
               <span className="block">{t("auth.register.producer.upgrade_banner.connected_with", { email: user.email })}</span>
               <span className="block">{t("auth.register.producer.upgrade_banner.attached_to_account")}</span>
+              {/* MEH-4138: registering ends a staff membership; say so before submit. */}
+              {user.staff_of?.name && (
+                <span className="block mt-1 font-medium" data-testid="register-upgrade-leaves-staff">
+                  {t("auth.register.producer.upgrade_banner.leaves_staff", { business: user.staff_of.name })}
+                </span>
+              )}
             </span>
           </div>
         )}

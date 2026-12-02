@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 /**
  * MEH-1693 — the producer page's ONE AlertPrefsPanel mount, after the bell retired.
@@ -251,6 +251,9 @@ describe("ProducerHeader — floating AlertPrefsPanel (MEH-2770)", () => {
     const onCloseAlerts = vi.fn();
     renderHeader({ alertsOpen: true, onCloseAlerts });
     await screen.findByTestId("alert-prefs-panel");
+    // MEH-1522: under React 19 a slow runner can find the panel before its
+    // listener effect has run; flush passive effects before firing events.
+    await act(async () => {});
     onCloseAlerts.mockClear();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onCloseAlerts).toHaveBeenCalledTimes(1);
@@ -260,6 +263,9 @@ describe("ProducerHeader — floating AlertPrefsPanel (MEH-2770)", () => {
     const onCloseAlerts = vi.fn();
     renderHeader({ alertsOpen: true, onCloseAlerts });
     const panel = await screen.findByTestId("alert-prefs-panel");
+    // MEH-1522: under React 19 a slow runner can find the panel before its
+    // listener effect has run; flush passive effects before firing events.
+    await act(async () => {});
     onCloseAlerts.mockClear();
 
     fireEvent.mouseDown(panel);
@@ -273,6 +279,9 @@ describe("ProducerHeader — floating AlertPrefsPanel (MEH-2770)", () => {
     const onCloseAlerts = vi.fn();
     renderHeader({ alertsOpen: false, onCloseAlerts });
     await screen.findByTestId("fav-quiet");
+    // MEH-1522: under React 19 a slow runner can find the panel before its
+    // listener effect has run; flush passive effects before firing events.
+    await act(async () => {});
     onCloseAlerts.mockClear();
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.mouseDown(document.body);

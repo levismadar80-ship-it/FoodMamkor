@@ -517,7 +517,7 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
     business.areaServed = "Israel";
   } else {
     // MEH-904: derive areaServed from the delivery_areas relation (the only
-    // path the public POST /producers writer populates — the flat
+    // path the registration writer populates — the flat
     // delivery_cities column is empty for any registration-created producer).
     // REUSES: frontend/components/MapProducerCard.jsx (MEH-902 reads pattern).
     const deliveryCities = [...new Set(

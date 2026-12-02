@@ -364,7 +364,7 @@ class CategoryRequestUpdate(BaseModel):
 
 
 class ProducerNameChangeRequestCreate(BaseModel):
-    # Same bounds as ProducerCreate.name, so a request can never encode a name
+    # Same bounds as ProducerAdminCreate.name, so a request can never encode a name
     # the producers table would reject on approval.
     requested_name: str = Field(..., min_length=2, max_length=100)
     reason: str | None = Field(None, max_length=500)

@@ -7,7 +7,8 @@
  *           up when it is hidden and run again when it is shown, with its
  *           state kept. A library that destroys its instance in an effect
  *           cleanup but keeps a handle to it in state comes back broken:
- *           react-leaflet 4 removes the Leaflet map on cleanup and keeps the
+ *           react-leaflet (4, and still 5 — MEH-1522 read `MapContainer.js`)
+ *           removes the Leaflet map on cleanup and keeps the
  *           removed map in context, so on Back its layers threw «Map container
  *           is being reused by another instance» and the page showed the error
  *           screen. Children of this component are unmounted while the page
@@ -17,7 +18,7 @@
  * Related:  components/HomepageMiniMap.jsx, components/MiniMap.jsx (the two
  *           react-leaflet maps), the Next guide «preserving UI state»
  *           (`useLayoutEffect` cleanup runs before the page is hidden).
- * History:  MEH-3987 (creation).
+ * History:  MEH-3987 (creation); MEH-1522 (react-leaflet 5 keeps the behaviour).
  */
 import { useLayoutEffect, useState } from "react";
 

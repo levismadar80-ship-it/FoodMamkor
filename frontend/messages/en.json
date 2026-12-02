@@ -263,7 +263,8 @@
         "prefill_notice": "We pre-filled your business details — you can update any field before continuing.",
         "upgrade_banner": {
           "connected_with": "You're signed in as {email}",
-          "attached_to_account": "The business will be attached to this account"
+          "attached_to_account": "The business will be attached to this account",
+          "leaves_staff": "This account handles orders for “{business}”. Registering a business removes it from that team."
         },
         "draft": {
           "prompt": "We saved a draft from a previous session — want to continue?",
@@ -2223,7 +2224,7 @@
       },
       "claim": {
         "title": "Invite link for the business owner",
-        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review. A new link does not revoke an earlier one; each link is valid until its own date.",
+        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review. A new link cancels the earlier one; only the latest link works.",
         "create": "Create link",
         "creating": "Creating link…",
         "url_label": "Link",
@@ -5156,6 +5157,39 @@
     }
   },
   "guides": {
+    "pricing_calculator": {
+      "title": "Price calculator",
+      "intro": "The numbers already filled in are the jam jar from the example. Type your own numbers instead and the price updates as you go.",
+      "fields": {
+        "ingredients": {
+          "label": "Ingredients for what you make in one go",
+          "helper": "For example a tray of cookies, a pot of jam or a crate of vegetables."
+        },
+        "minutes": {
+          "label": "Minutes of work on that amount"
+        },
+        "units": {
+          "label": "How many units for sale it makes",
+          "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
+        },
+        "packaging": {
+          "label": "Packaging and delivery per unit"
+        },
+        "hourlyRate": {
+          "label": "Hourly wage",
+          "helper": "What you would pay someone to do the work for you. Your own time costs money too."
+        },
+        "markupPct": {
+          "label": "Percent for fixed costs and profit",
+          "helper": "Electricity, gas, licence and equipment, plus profit for the business. 25% is only the example; change it."
+        }
+      },
+      "result_label": "Suggested price per unit",
+      "breakdown": "Cost per unit {cost}. Another {extra} covers fixed costs and profit.",
+      "round_hint": "Feel free to round to a convenient price.",
+      "invalid": "Numbers only, for example 12 or 2.5.",
+      "empty": "To see a price, fill in how many units for sale it makes."
+    },
     "index": {
       "meta_title": "Guides for businesses",
       "meta_description": "Short guides for businesses on Mehamakor: your story, product photos, customer messages, reviews, pricing, getting ready for the holidays, and how customers find you.",
@@ -7759,7 +7793,8 @@
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
     },
-    "submit_error": "We could not link the page. Try again in a moment."
+    "submit_error": "We could not link the page. Try again in a moment.",
+    "verify_gate": "Please verify your email address first to take over this page."
   },
   "organizers": {
     "page": {
@@ -8898,6 +8933,10 @@
   },
   "order_status": {
     "title": "Your order",
+    "progress": {
+      "label": "Order progress",
+      "sent": "Sent"
+    },
     "problem": {
       "toggle": "A problem with this order?",
       "business_first": "The quickest way to sort it out is directly with {business_name}.",
@@ -8928,6 +8967,10 @@
     "no_show": "The business marked that you didn't come to receive the order. If this is a mistake, you can contact the business.",
     "business_note": "What the business wrote: {note}",
     "cancel_confirm": "Cancel the order? The business will be notified.",
+    "change": "Change the order",
+    "change_confirm": "Change the order?",
+    "change_body": "This order will be cancelled, and {business_name}'s menu will open with the same items, where you can fix it and send it again. The business will be told it was cancelled.",
+    "change_go": "Cancel and fix",
     "too_late": "This order can no longer be cancelled on the site. You can contact the business.",
     "line": "{qty} × {name}",
     "line_note": "Note: {note}",
@@ -9131,7 +9174,9 @@
   "staff_invite": {
     "title": "Join a business's team",
     "intro": "A business on Mehamakor is asking you to help handle its orders. Once you join, you will see its orders tab, and only that.",
+    "sent_to": "The team invite from “{business}” was sent to {email}.",
     "guest": "To join, sign in with the account of the email address that got the link.",
+    "guest_to": "To join, sign in or create an account with that address.",
     "register": "Create an account",
     "accept": "Join the team",
     "invalid_title": "This link is not valid",

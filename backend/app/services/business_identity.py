@@ -16,13 +16,14 @@ Related:  services/draft_twins.py (imports the keys from here) ·
           routers/producer_identity_check.py (signup warning) ·
           routers/producer_access_request.py (request access, MEH-4096) ·
           routers/auth_register_producer.py + routers/producer_me_review.py
-          + routers/producers.py (POST /producers) +
+          +
           services/producer_owner_update.py (contact edits) (admin email) ·
           services/identity_nightly_scan.py (every pair, once a night).
 History:  MEH-3865 (the key functions, in draft_twins). MEH-3884 (creation:
           keys moved here; the check covers owned businesses too, after
           Farmerim's staff member opened a second business on 26/11).
           MEH-4077 (POST /producers and owner contact edits alert too).
+          MEH-4139 (POST /producers deleted; signup, submit and edit remain).
           MEH-4096 (signup_match: one answer for the warning and the button).
 """
 
@@ -470,8 +471,9 @@ def matches_for_producer(db: Session, producer_id: UUID) -> list[IdentityMatch]:
 
 @dataclass
 class AlertContext:
-    """When the admin email is sent: `moment` is "signup", "submit", "create"
-    (POST /producers) or "edit" (an owner changed a contact detail)."""
+    """When the admin email is sent: `moment` is "signup", "submit" or "edit"
+    (an owner changed a contact detail). "create" went with POST /producers
+    (MEH-4139)."""
 
     moment: str
     test_cause: bool = False

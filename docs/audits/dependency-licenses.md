@@ -21,7 +21,7 @@ uv export --no-dev --no-hashes    # the 80 names that ship (prod extras only)
 
 | package | licence | pulled in by | what it is / how it is used | why it is on this table |
 |---|---|---|---|---|
-| `react-leaflet@4.2.1` + `@react-leaflet/core@2.1.0` | **Hippocratic-2.1** | direct dep (`package.json:37`) — the `/map` and mini-map surfaces | shipped to every browser that renders a map | **Not OSI-approved.** An "ethical source" licence: MIT-style permissions plus a use restriction (no use that violates the UN Universal Declaration of Human Rights, etc.). For this project's use it imposes nothing operational, but it is a *conduct* clause in a shipped dependency — the lawyer should know it exists. Alternative if ever needed: plain `leaflet` (BSD-2) with a thin wrapper. |
+| `react-leaflet@5.0.0` + `@react-leaflet/core@3.0.0` | **Hippocratic-2.1** | direct dep (`package.json:37`) — the `/map` and mini-map surfaces | shipped to every browser that renders a map | **Not OSI-approved.** An "ethical source" licence: MIT-style permissions plus a use restriction (no use that violates the UN Universal Declaration of Human Rights, etc.). For this project's use it imposes nothing operational, but it is a *conduct* clause in a shipped dependency — the lawyer should know it exists. Alternative if ever needed: plain `leaflet` (BSD-2) with a thin wrapper. |
 | `@sentry/cli@2.58.6` + `@sentry/cli-linux-x64` | **FSL-1.1-MIT** (Functional Source License, converts to MIT 2 years after each release) | `@sentry/nextjs` → `@sentry/bundler-plugin-core` → `@sentry/cli` | **build-time only** — uploads source maps during `next build`; not in the browser bundle, not on the server at runtime | Source-available, *not* open source until the 2-year flip. FSL permits any use except building a competing product; using it as Sentry's own upload tool is squarely the intended use. Listed because it is the only non-open licence in the tree. |
 | `@img/sharp-libvips-linux-x64@1.3.2` (+ `linuxmusl-x64`) | **LGPL-3.0-or-later** | `next@16` → `sharp@0.35` (image optimizer) | prebuilt libvips binary, **dynamically linked** by `sharp` at runtime on the server (Next image optimizer + `scripts/compress-qa-screenshots.mjs`) | LGPL, dynamically linked and unmodified → the app is not a derivative work; the obligations (keep the LGPL notice, allow relinking) are met by shipping the package as-is. This is the standard sharp/libvips posture and the one every Next.js deployment shares. `@img/sharp-wasm32` (`Apache-2.0 AND LGPL-3.0-or-later AND MIT`) is the same libvips inside a wasm build, present but not the one loaded on linux-x64. |
 | `psycopg2-binary@2.9.12` | **LGPL** (with linking exception) | `foodmamkor-backend` direct | Postgres driver, runtime | LGPL with the project's own explicit linking exception; importing it from Python is not a derivative work. Standard posture for every psycopg2 user. |
@@ -164,7 +164,7 @@ Two names in `uv export --no-dev` are platform-conditional and absent from this 
 | `@posthog/browser-common@0.6.1` | MIT |
 | `@posthog/core@1.49.1` | MIT |
 | `@posthog/types@1.407.0` | MIT |
-| `@react-leaflet/core@2.1.0` | Hippocratic-2.1 |
+| `@react-leaflet/core@3.0.0` | Hippocratic-2.1 |
 | `@rollup/plugin-commonjs@28.0.1` | MIT |
 | `@rollup/pluginutils@5.3.0` | MIT |
 | `@rollup/rollup-linux-x64-gnu@4.62.2` | MIT |
@@ -346,9 +346,9 @@ Two names in `uv export --no-dev` are platform-conditional and absent from this 
 | `proxy-from-env@1.1.0` | MIT |
 | `proxy-from-env@2.1.0` | MIT |
 | `query-selector-shadow-dom@1.0.1` | MIT |
-| `react-dom@18.3.1` | MIT |
-| `react-leaflet@4.2.1` | Hippocratic-2.1 |
-| `react@18.3.1` | MIT |
+| `react-dom@19.3.1` | MIT |
+| `react-leaflet@5.0.0` | Hippocratic-2.1 |
+| `react@19.3.1` | MIT |
 | `require-from-string@2.0.2` | MIT |
 | `require-in-the-middle@8.0.1` | MIT |
 | `rollup@4.62.2` | MIT |

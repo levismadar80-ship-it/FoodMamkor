@@ -74,7 +74,7 @@ def _assert_contradiction_rejected(resp):
 
 
 def test_admin_create_rejects_contradiction(client, admin):
-    """admin.py:195 — create has no stored row, so ProducerCreate validates it."""
+    """admin.py:195 — create has no stored row, so ProducerAdminCreate validates it."""
     resp = client.post(
         "/admin/producers",
         json={

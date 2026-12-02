@@ -349,7 +349,7 @@ def _min_letters_validator(value: str | None, min_count: int = 3) -> str:
     # returns None when bleach reduces the input to empty (e.g. "<b></b>" or a
     # whitespace-only title). Treat None as empty so the letter check fails with
     # a clean ValueError (→422) instead of `None.strip()` → AttributeError
-    # (→500). Non-stacked callers (ProducerCreate.name, requested_name) always
+    # (→500). Non-stacked callers (SanitizedBusinessNameField, requested_name) always
     # receive a real str, so this is a no-op for them.
     stripped = (value or "").strip()
     if len(_LETTER_REGEX.sub("", stripped)) < min_count:
@@ -412,8 +412,9 @@ def _contact_method_validator(value: str | None) -> str | None:
 # contact_email / phone / whatsapp_group on EVERY Producer write path — a
 # malformed phone silently breaks the wa.me button, a malformed email is a dead
 # contact channel, a bad group link dead-ends the invite. Shared (not
-# copy-pasted) so all four write schemas — ProducerRegister, ProducerCreate,
-# ProducerAdminCreate, ProducerUpdate — enforce one definition. Empty /
+# copy-pasted) so the write schemas — ProducerRegister, ProducerAdminCreate,
+# ProducerUpdate (ProducerCreate went with POST /producers, MEH-4139) —
+# enforce one definition. Empty /
 # whitespace-only normalises to None on all three: the dashboard sends "" for a
 # cleared field and must not 422. Precedent: _url_scheme_validator (scheme
 # guard) + _validate_referral_source (strip → None).
@@ -701,7 +702,7 @@ def reject_emoji(value: str | None) -> str | None:
 
 
 def _sanitized_business_name(value: str) -> str:
-    """Bleach → ≥3-letter floor. Mirrors ProducerCreate._validate_name_letters
+    """Bleach → ≥3-letter floor. Mirrors the old ProducerCreate._validate_name_letters (deleted MEH-4139)
     stacked on ContactIn._sanitize_name, which is exactly what MEH-1623
     shipped for ProducerRegister.producer_name — that field's behaviour must
     stay byte-identical through this migration.
@@ -791,7 +792,8 @@ def _sanitized_description(value: str) -> str | None:
 
 # MEH-1626 chunk 2. Two more types, each earning its place under the
 # "≥2 fields need an identical rule" bar:
-#   description → ProducerCreate, ProductCreate, ProductUpdate (3)
+#   description → ProductCreate, ProductUpdate (ProducerCreate, the third,
+#                 was deleted by MEH-4139)
 #   url         → OutreachLeadCreate.website, OutreachLeadUpdate.website (2)
 # CategoryRequestUpdate.admin_notes is a single field, so it stays an inline
 # @field_validator rather than becoming a third type.
@@ -1052,7 +1054,6 @@ from app.schemas.producer import (  # noqa: E402
     AVAILABILITY_STATES as AVAILABILITY_STATES,
     ProducerAdminCreate as ProducerAdminCreate,
     ProducerAdminUpdate as ProducerAdminUpdate,
-    ProducerCreate as ProducerCreate,
     ProducerUpdate as ProducerUpdate,
     WRITABLE_AVAILABILITY_STATES as WRITABLE_AVAILABILITY_STATES,
     normalize_google_place_id as normalize_google_place_id,

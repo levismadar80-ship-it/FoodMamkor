@@ -2,9 +2,10 @@
  * MEH-2602: text typed into a server-rendered field before hydration reaches
  * React state. Real hydration (renderToString + hydrateRoot), not a mock: the
  * bug only exists in the gap between the two. Run against BOTH Reacts — the
- * App Router renders with Next's vendored React 19 canary, while the installed
- * react@18 is what the rest of the suite uses, and the two lose the text
- * differently (18 also wipes a textarea's DOM value during hydration).
+ * App Router renders with Next's vendored React 19 canary, and the installed
+ * react is what the rest of the suite uses. Until MEH-1522 that was react@18,
+ * which lost the text differently (it also wiped a textarea's DOM value during
+ * hydration); since MEH-1522 it is react@19 too, and both rows still run.
  * `next/dist/compiled/react*` are Next-internal paths, verified on next@16.3.3
  * (React 19.3 canary) — if an upgrade moves them, the import fails here, which
  * is a test-setup break, not a product regression.
@@ -23,7 +24,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const RUNTIMES = [
   { name: "React 19 (App Router)", React: React19, renderToString: render19, hydrateRoot: hydrate19 },
-  { name: "React 18 (installed)", React: React18, renderToString: render18, hydrateRoot: hydrate18 },
+  { name: "React (installed)", React: React18, renderToString: render18, hydrateRoot: hydrate18 },
 ];
 
 describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToString, hydrateRoot }) => {

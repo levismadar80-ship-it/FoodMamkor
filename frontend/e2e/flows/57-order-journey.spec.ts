@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { request, type Browser, type BrowserContext } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { expectSeen } from "./_seen";
 import { ensureFreshFixture, fixtureExists, fixturePath } from "../auth-fixture";
 import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
 
@@ -120,6 +121,7 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   await expect(page.getByTestId("order-qty")).toHaveCount(2, { timeout: 20_000 }); // both products are steppers again
   await expect(bar).toContainText("3 פריטים");
   await expect(bar).toContainText("80");
+  await expectSeen(bar, "order bar"); // MEH-4131
   await bar.click();
 
   const sheet = page.getByTestId("order-sheet");

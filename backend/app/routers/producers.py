@@ -20,7 +20,6 @@ from sqlalchemy.orm import Session
 from app.auth import (
     get_current_user_lenient,
     get_current_user_optional,
-    require_verified_email,
 )
 from app.database import get_db
 from app.models import (
@@ -38,7 +37,6 @@ from app.schemas.schemas import (
     DeliveryWaitlistOut,
     DeliveryWaitlistHostConfirmIn,
     DeliveryWaitlistUnsubscribeIn,
-    ProducerCreate,
     ProducerDetailOut,
     ProducerListOut,
     ProducerRandomOut,
@@ -55,19 +53,12 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
-from app.services.business_identity import (  # MEH-4077
-    AlertContext,
-    queue_identity_alerts,
-)
-from app.services.farmer_declaration import farmer_declaration_stamp  # MEH-3137
-from app.services.license_validation import ensure_license_for_categories
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     build_producers_query,
     is_business_row,
 )
 from app.services.producer_queries import (
-    create_producer_with_relations,
     get_producer_or_404,
 )
 from app.services.kashrut_cert_proxy import (  # MEH-3559
@@ -641,50 +632,10 @@ def unsubscribe_delivery_waitlist(
     return unsubscribe(db, data.token)  # MEH-3537
 
 
-@router.post("/producers", response_model=ProducerDetailOut, status_code=201)
-@limiter.limit("10/hour")  # MEH-3022
-def create_producer(
-    request: Request,  # required by slowapi (MEH-3022)
-    data: ProducerCreate,
-    background_tasks: BackgroundTasks,
-    user: User = Depends(require_verified_email),
-    db: Session = Depends(get_db),
-) -> ProducerDetailOut | Producer:
-    """Create a DRAFT producer row.
-
-    SECURITY: this endpoint was historically public, which meant anyone
-    could create pending producers with no audit trail. It's now
-    authenticated — any logged-in user can create, but anonymous callers
-    get 401. The public "become a producer" signup flow lives at
-    POST /auth/register/producer (see routers/auth.py) and is unaffected.
-
-    MEH-2100: the row lands in `draft`, so "any logged-in user can create"
-    no longer means "any logged-in user can put a row in front of the
-    admin". Reaching the review queue now requires
-    POST /producers/me/submit-for-review, which is owner-scoped and gated
-    on a complete profile. Deepens the audit-trail fix above rather than
-    replacing it.
-    """
-    # MEH-530: 422s when a license-required category is selected without
-    # a `producer_license_number`. Format check is intentionally absent
-    # (frontend warning only — manual-approval flow stays open).
-    ensure_license_for_categories(db, data.category_ids, data.producer_license_number)
-    # MEH-3137: same grower gate as registration, after the license 422 —
-    # but NOT recorded. This row is an ownerless draft (no owner_id), so
-    # whoever calls this route is not the business owner; the stamp stays
-    # NULL and the claim / owner invite asks the real owner.
-    farmer_declaration_stamp(db, data.category_ids, data.farmer_declaration_accepted)
-    producer = create_producer_with_relations(db, data)
-    # MEH-4077: the third way a business is born gets the same admin email as
-    # signup (MEH-3884) and the admin form (MEH-3921). Never blocks: the row is
-    # committed already, and a failed lookup only logs.
-    queue_identity_alerts(
-        db,
-        background_tasks,
-        producer.id,  # type: ignore[arg-type]
-        AlertContext("create", test_cause=bool(user.is_test or producer.is_test)),
-    )
-    return producer
+# DO NOT re-add POST /producers — MEH-4139. It made an ownerless draft for any
+# signed-in caller and nothing called it (0 production requests in 7 days,
+# 02/12). A business is born at /auth/register/producer (an owner) or
+# /admin/producers (a draft for a claim).
 
 
 @router.get("/categories", response_model=list[CategoryOut])
