@@ -294,10 +294,12 @@ def _public_urls(db: Session, recipe: ProducerRecipe) -> list[str]:
 _CONTENT_FIELDS = ("title", "description", "ingredients", "instructions")
 
 
-def _remoderate(recipe: ProducerRecipe) -> bool:
+def _remoderate(recipe: ProducerRecipe, *, was_approved: bool) -> bool:
     """A content edit: re-run the AI check on the new text. Raises 400 on
     REJECTED; otherwise the recipe leaves the site and waits (pending), and
-    the answer says whether the model approved it (MEH-4150: publish now)."""
+    the answer says whether to publish now (MEH-4150): the model really
+    approved it AND it was already up. One waiting for the admin, or sent
+    back by her, stays hers whatever the model says."""
     # Re-moderate and reset the publish flag. The admin queue gets a fresh
     # card; existing published state is dropped because the content the
     # admin previously saw is no longer current.
@@ -320,7 +322,7 @@ def _remoderate(recipe: ProducerRecipe) -> bool:
             },
         )
     recipe.moderation_notes = verdict.get("reason")  # type: ignore[assignment]
-    return auto_publishable(verdict)
+    return was_approved and auto_publishable(verdict)
 
 
 @router.patch(
@@ -376,7 +378,7 @@ def update_my_recipe(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slow
         setattr(recipe, field, value)
 
     if content_changed:
-        publish_now = _remoderate(recipe)
+        publish_now = _remoderate(recipe, was_approved=bool(prev_status == "approved"))
 
     db.commit()
     db.refresh(recipe)
@@ -412,6 +414,8 @@ def update_my_recipe(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slow
     # MEH-2852: queued after the admin email — background tasks run in
     # order, so the ping's 5s timeout never holds the email. The page
     # changed (metadata edit) or went away (content edit → unpublished).
+    # MEH-4150: an auto-published edit pings twice (here and in
+    # publish_recipe): the same URLs sent twice, harmless; kept for C901.
     indexnow.schedule(background_tasks, urls_before + _public_urls(db, recipe))
     return _serialize(recipe)
 

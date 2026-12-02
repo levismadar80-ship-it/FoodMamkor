@@ -22,6 +22,7 @@ from app.models.models import Experience, ProducerRecipe
 from app.services.moderation_common import approved, auto_publishable
 from conftest import auth_header, make_producer, make_user
 from _test_experiences__common import _make_experience, _payload as _ex_payload
+from test_meh3873_admin_business_content import _admin, _experience_payload, _owner_of
 
 # ---------- helpers ----------
 
@@ -197,6 +198,39 @@ class TestRecipeEdit:
         recipe_spies["admin"].assert_called_once()
 
 
+@pytest.mark.parametrize("admin_action", ["request-changes", "reject"])
+def test_an_edit_never_lifts_an_admin_decision(
+    client, db, monkeypatch, recipe_spies, admin_action
+):
+    """Security review finding: the owner must not be able to undo the
+    admin's «נדרשים שינויים» or rejection by editing until the model says
+    APPROVED. Only a recipe that was already up goes straight back up."""
+    _recipe_verdict(monkeypatch, FLAGGED)
+    _, owner = _owner(db)
+    admin = make_user(db, role="admin", email=f"adm-{admin_action}@example.com")
+    recipe_id = client.post(
+        "/producers/me/recipes", json=_recipe_payload(), headers=auth_header(owner)
+    ).json()["id"]
+    body = {"feedback": "נא לפרט כמויות"} if admin_action == "request-changes" else {
+        "reason": "התוכן לא מתאים לפלטפורמה"
+    }
+    resp = client.post(
+        f"/admin/recipes/{recipe_id}/{admin_action}", json=body, headers=auth_header(admin)
+    )
+    assert resp.status_code == 200, resp.text
+    _recipe_verdict(monkeypatch, REAL_APPROVED)
+    resp = client.patch(
+        f"/producers/me/recipes/{recipe_id}",
+        json={"instructions": "גרסה חדשה: ללוש 15 דקות ולאפות."},
+        headers=auth_header(owner),
+    )
+    assert resp.status_code == 200, resp.text
+    db.expire_all()
+    row = db.get(ProducerRecipe, recipe_id)
+    assert row.moderation_status == "pending"
+    assert row.published is False
+
+
 def test_admin_approve_still_emails_the_owner(client, db, monkeypatch, recipe_spies):
     _recipe_verdict(monkeypatch, FLAGGED)
     _, owner = _owner(db)
@@ -271,6 +305,76 @@ class TestExperienceEdit:
         assert resp.status_code == 200, resp.text
         db.refresh(ex)
         assert ex.status == "pending"
+
+
+@pytest.mark.parametrize("status", ["changes_requested", "rejected"])
+def test_an_experience_edit_never_lifts_an_admin_decision(
+    client, db, monkeypatch, experience_spies, status
+):
+    _experience_verdict(monkeypatch, REAL_APPROVED)
+    host = make_user(db, role="producer", email=f"h4150-{status}@example.com")
+    ex = _make_experience(db, host, status=status)
+    resp = client.put(
+        f"/experiences/{ex.id}",
+        json={"description": "תיאור חדש וארוך דיו שמכיל יותר מעשרים תווים."},
+        headers=auth_header(host),
+    )
+    assert resp.status_code == 200, resp.text
+    db.refresh(ex)
+    assert ex.status == "pending"
+
+
+def test_the_text_the_page_shows_reaches_the_model(client, db, monkeypatch):
+    """Security review finding: requirements, schedule and address are on
+    the page, so a verdict that publishes must have read them."""
+    seen = []
+    import app.routers.experiences as router_mod
+
+    monkeypatch.setattr(
+        router_mod, "validate_experience", lambda p: seen.append(p) or REAL_APPROVED
+    )
+    host = make_user(db, role="producer", email="h4150-text@example.com")
+    ex = _make_experience(db, host, status="approved")
+    resp = client.put(
+        f"/experiences/{ex.id}",
+        json={"requirements": "להביא סינר", "recurring_schedule": "כל שישי 9:00"},
+        headers=auth_header(host),
+    )
+    assert resp.status_code == 200, resp.text
+    assert seen[-1]["requirements"] == "להביא סינר"
+    assert seen[-1]["recurring_schedule"] == "כל שישי 9:00"
+    assert "address" in seen[-1]
+
+
+def test_build_prompt_carries_the_page_text():
+    from app.services.experience_moderation import _build_prompt
+
+    _, user = _build_prompt(
+        {
+            "title": "סדנה",
+            "requirements": "להביא סינר",
+            "recurring_schedule": "כל שישי",
+            "address": "רחוב הזית 3",
+        }
+    )
+    for text in ("להביא סינר", "כל שישי", "רחוב הזית 3"):
+        assert text in user
+
+
+def test_admin_created_experience_really_approved_is_published(
+    client, db, monkeypatch, experience_spies
+):
+    _experience_verdict(monkeypatch, REAL_APPROVED)
+    producer = make_producer(db, status="approved")
+    _owner_of(db, producer, email="host-4150@example.com")
+    resp = client.post(
+        f"/admin/producers/{producer.id}/experiences",
+        json=_experience_payload(),
+        headers=auth_header(_admin(db)),
+    )
+    assert resp.status_code == 201, resp.text
+    assert db.query(Experience).one().status == "approved"
+    experience_spies["host"].assert_not_called()
 
 
 def test_admin_approve_still_emails_the_host(client, db, experience_spies):

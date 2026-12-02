@@ -117,7 +117,7 @@ date. No moderation.
 **Workshop / experience:** `status` (pending · approved · rejected ·
 changes_requested), `moderation_status` (the model's verdict, shown to the
 admin), `is_active` (the host's own cancel). Since MEH-4150 a real APPROVED
-verdict on submit or on a content edit publishes it at once (pending →
+verdict on submit, or on a content edit of an approved workshop, publishes it at once (pending →
 approved by `services/content_publish.py` `publish_experience`, from
 `routers/experiences.py`); FLAGGED and the fail-open APPROVED
 (`moderation_common.auto_publishable`) leave it pending for the admin. A content
@@ -204,7 +204,7 @@ funded on purpose: the owner fulfils or cancels it.
 
 | Thing | States | Written by |
 |---|---|---|
-| Recipe | `published` × `moderation_status`; a real APPROVED on create or content edit goes straight to approved + published, FLAGGED / fail-open to pending (MEH-4150, `services/content_publish.py` `publish_recipe`, shared with the admin approve) | owner, admin (`routers/producer_recipes.py`, `routers/admin_recipes.py`) |
+| Recipe | `published` × `moderation_status`; a real APPROVED on create, or on a content edit of an approved recipe, goes straight to approved + published, FLAGGED / fail-open to pending (MEH-4150, `services/content_publish.py` `publish_recipe`, shared with the admin approve) | owner, admin (`routers/producer_recipes.py`, `routers/admin_recipes.py`) |
 | Review | visible · hidden, plus the business's rating aggregate; the owner reply carries its own AI verdict APPROVED · FLAGGED, cleared with the reply by `PUT /admin/reviews/{id}/clear-reply` (MEH-3259) | author, owner reply, admin (`routers/reviews.py`) |
 | WhatsApp message (`outbound_messages`) | accepted → sent → delivered / failed; a stuck `accepted` counts as undelivered; outside production a dropped send is born and stays `blocked_nonprod` (MEH-3402 follow-up, `services/whatsapp.py:_record_blocked`), never undelivered | webhook (`routers/whatsapp_webhook.py`, `services/whatsapp.py`) |
 | Newsletter | subscribed (row) · gone | form, signed unsubscribe link (`routers/marketing.py`) |

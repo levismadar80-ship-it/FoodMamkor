@@ -914,6 +914,10 @@ def update_experience_row(
     # experience back to `pending` and clears the admin-written feedback so
     # the admin queue shows a fresh card. Claude re-runs on the new content.
     if content_changed and ex.status in ("changes_requested", "rejected", "approved"):
+        # MEH-4150: only a page that was already up may go straight back up.
+        # An admin's «נדרשים שינויים» or rejection is hers to lift, whatever
+        # the model says about the new text.
+        was_approved = bool(ex.status == "approved")
         ex.status = "pending"  # type: ignore[assignment]
         ex.admin_feedback = None  # type: ignore[assignment]
         ex.rejection_reason = None  # type: ignore[assignment]
@@ -929,12 +933,17 @@ def update_experience_row(
                 ),
                 "max_participants": ex.max_participants,
                 "registration_url": ex.registration_url,
+                # MEH-4150: free text the page shows, now that a verdict
+                # can publish without the admin reading it.
+                "requirements": ex.requirements,
+                "recurring_schedule": ex.recurring_schedule,
+                "address": ex.address,
             }
         )
         ex.moderation_status = verdict["status"]
         ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
         ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
-        publish_now = auto_publishable(verdict)  # MEH-4150
+        publish_now = was_approved and auto_publishable(verdict)  # MEH-4150
 
     # MEH-4019: an open date on a public page emails the interested (once).
     interest_svc.notify_date_opened(db, ex)
@@ -949,11 +958,12 @@ def update_experience_row(
         .first(),
     )
     if publish_now:
-        # MEH-4150: the model approved the edit — straight back on the site.
+        # MEH-4150: the model approved the edit — straight back on the site
+        # (publish_experience pings IndexNow itself).
         publish_experience(db, ex, background_tasks, notify_host=False)
     # MEH-2852: the public page changed (cancel/reactivate, a tally) or went
     # away (content edit → pending). A never-public draft is not announced.
-    if was_public or _is_public(ex):
+    elif was_public or _is_public(ex):
         indexnow.schedule(background_tasks, indexnow.experience_urls(ex.id))
     return _serialize_detail(ex)
 

@@ -6,6 +6,8 @@
 
 ערוץ אחד הוא לא בהכרח באג: איפוס סיסמה הוא מייל בלבד בכוונה. הטבלה נועדה לכך שההחלטה תהיה גלויה.
 
+**מתכונים וחוויות (MEH-4150):** מה שה-AI אישר באמת מתפרסם מיד, ואז לא נשלחים `notify_admin_new_recipe` / `notify_admin_new_submission` למנהלת, ולא `notify_recipe_approved` / `notify_host_approved` לבעלת העסק (היא רואה את התוצאה על המסך). המיילים האלה נשלחים רק כשהפריט מחכה לאדמין (FLAGGED או fail-open) וכשהאדמין מאשרת ביד.
+
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
 103 send sites · 100 on a single channel.
