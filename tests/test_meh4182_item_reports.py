@@ -288,3 +288,37 @@ def test_the_admin_email_names_the_item(monkeypatch):
     rn.notify_admin_new_report("משק", "פוגעני", 2, item="מתכון «עוגה\nמזויפת»")
     body = sent[0][2]
     assert body.startswith("דיווח חדש על מתכון «עוגה מזויפת» של בית העסק משק.\n")
+
+
+def test_a_reported_item_that_is_hidden_later_answers_404_not_409(client, db):
+    # The visibility gate runs before the duplicate check, so a hidden item
+    # does not reveal that it exists (rule-5a review finding).
+    producer = _business(db)
+    recipe = _recipe(db, producer)
+    user = _visitor(db)
+    first, _ = _post(client, user, "recipe", recipe.id)
+    assert first.status_code == 201, first.text
+    producer.status = "suspended"
+    db.commit()
+    again, _ = _post(client, user, "recipe", recipe.id)
+    assert again.status_code == 404
+
+
+def test_the_admin_list_does_not_flag_one_visitor_with_many_items(client, db):
+    producer = _business(db)
+    user = _visitor(db)
+    for kind in ITEMS:
+        _post(client, user, kind, ITEMS[kind](db, producer).id)
+    admin = make_user(db, role="admin", email="a4182b@example.com")
+    (group,) = client.get("/admin/reports", headers=auth_header(admin)).json()
+    assert (group["report_count"], group["auto_flagged"]) == (4, False)
+
+
+def test_a_recipe_of_a_business_without_a_slug_has_no_link():
+    from app.routers.reports import item_path
+
+    class _P:
+        slug = None
+
+    assert item_path("recipe", "r1", _P()) is None
+    assert item_path("event", "e1", None) == "/events/e1"

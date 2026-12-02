@@ -680,7 +680,7 @@ export default function GroupBuyDetailClient({ id }) {
             )}
 
             {/* MEH-4182: last, small and grey, after the business row. */}
-            <div className="mt-6"><ReportButton kind="group_buy" itemId={gb.id} /></div>
+            <ReportButton kind="group_buy" itemId={gb.id} className="mt-6 block" />
           </div>
         </div>
       </div>

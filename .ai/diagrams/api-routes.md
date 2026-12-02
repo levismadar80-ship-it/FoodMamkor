@@ -104,6 +104,7 @@ graph TD
     GProducer --> Reports_post[POST /producers/{id}/report<br/>🔑 rate-limited<br/>MEH-3223: emails admin_email (open count)]
     GProducer --> ReportInfo[POST /reports/producer-info<br/>🌐 rate-limited 5/day<br/>MEH-1443 email-only, no persist<br/>404 for an organizer MEH-2465]
     GProducer --> ReportReview[POST /reports/review<br/>🌐 rate-limited 5/day<br/>MEH-3260 email-only, repeat collapsed]
+    GProducer --> ReportItem[POST /reports/{kind}/{item_id}<br/>🔑 5/hour · recipe, experience, event, group_buy<br/>MEH-4182: public items only (404) · one per visitor (409)<br/>flag by distinct reporters · emails admin_email]
 ```
 
 ## 3. Auth + account self-service

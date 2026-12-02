@@ -415,7 +415,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
             <BackLink href={`/${producer.slug}`} label={t("back_to_producer")} className="mt-8" />
 
             {/* MEH-4182: last, small and grey. Signed-in only. */}
-            <div className="mt-6"><ReportButton kind="recipe" itemId={recipe.id} /></div>
+            <ReportButton kind="recipe" itemId={recipe.id} className="mt-6 block" />
           </div>
         </div>
       </div>

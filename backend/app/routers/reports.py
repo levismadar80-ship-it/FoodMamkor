@@ -156,13 +156,15 @@ def _item_owner(kind: str, item: Any) -> Producer | None:
     return item.producer  # type: ignore[no-any-return]
 
 
-def item_path(kind: str, item_id: Any, producer: Producer | None) -> str:
+def item_path(kind: str, item_id: Any, producer: Producer | None) -> str | None:
     """The item's public page, for the admin list (frontend routes)."""
     if kind == "recipe":
-        owner = (producer.slug if producer else None) or (
-            producer.id if producer else ""
-        )
-        return f"/{owner}/recipes/{item_id}"
+        # The recipe page is slug-keyed; a slug-less business has no
+        # addressable recipe page, so no link (same rule as
+        # services/content_publish.py:_recipe_path).
+        if producer is None or not producer.slug:
+            return None
+        return f"/{producer.slug}/recipes/{item_id}"
     return {
         "experience": f"/experiences/{item_id}",
         "event": f"/events/{item_id}",
