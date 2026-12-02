@@ -2223,7 +2223,7 @@
       },
       "claim": {
         "title": "Invite link for the business owner",
-        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review. A new link does not revoke an earlier one; each link is valid until its own date.",
+        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review. A new link cancels the earlier one; only the latest link works.",
         "create": "Create link",
         "creating": "Creating link…",
         "url_label": "Link",
@@ -7791,7 +7791,8 @@
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
     },
-    "submit_error": "We could not link the page. Try again in a moment."
+    "submit_error": "We could not link the page. Try again in a moment.",
+    "verify_gate": "Please verify your email address first to take over this page."
   },
   "organizers": {
     "page": {

@@ -284,6 +284,26 @@ describe("submitting", () => {
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();
   });
 
+  // MEH-4106: the claim needs a verified email. The 403 shows the resend
+  // notice with the claim wording, keeps the token and stays on the form.
+  it("an unverified email gets the resend notice, not a dead-end error", async () => {
+    api.post.mockImplementation((url) =>
+      url === "/producer-claim/preview"
+        ? Promise.resolve({ data: PREVIEW })
+        : Promise.reject(httpError(403, { code: "email_unverified", message: "x" })),
+    );
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-form");
+    fireEvent.click(screen.getByTestId("claim-consent"));
+    fireEvent.click(screen.getByTestId("claim-submit"));
+    const notice = await screen.findByTestId("unverified-email-notice");
+    expect(notice).toHaveTextContent(C.verify_gate);
+    expect(notice).toHaveTextContent(he.auth.verify.resend);
+    expect(screen.queryByTestId("claim-error")).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBe(TOKEN);
+  });
+
   // refreshUser hands back the new owner (producer_id set) before the dashboard
   // loads. The page must not flash "this account already has a business".
   it("after a successful claim it never shows the has-business view", async () => {

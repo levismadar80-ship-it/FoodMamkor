@@ -38,6 +38,7 @@
 * `tests/test_producer_draft_preview.py` · `frontend/__tests__/DraftPreviewConsentPublish.test.jsx`
 * קישור התצוגה המקדימה (`frontend/app/[locale]/v/[token]/`) וקישור הבעלות (`frontend/app/[locale]/c/[token]/`) מקצה לקצה מול השרת האמיתי: קישור תקף, קוד שלא קיים, וקישור של טיוטה שנמחקה (MEH-4130): `frontend/e2e/flows/61-outreach-links.spec.ts`
 * קישור claim שנשלח לטיוטה ממשיך לעבוד אחרי «פרסום בהסכמה», והעמוד עובר לבעלת העסק בלי לרדת מהאתר (MEH-3945): `tests/test_meh3945_claim_after_consent_publish.py`
+* claim רק עם מייל מאומת, וקישור claim חדש או ניתוק בעלים מבטלים את הקישורים הקודמים של הטיוטה (MEH-4106): `tests/test_meh4106_claim_verified_and_revoked.py`
 * `frontend/__tests__/ClaimLinkPreviewMetadata.test.js`
 * `frontend/__tests__/OwnerInviteAcceptSignsIn.test.jsx` · `frontend/__tests__/OwnerInviteExistingAccount.test.jsx` · `frontend/__tests__/ClaimPage.test.jsx`
 * `tests/test_meh3409_admin_draft_missing.py` · `frontend/__tests__/AdminDraftMissing.test.jsx`
