@@ -31,6 +31,7 @@ import en from "../messages/en.json";
 import { parseHours, resolveStoreHours } from "./hours";
 import { primaryPoint } from "./producer-points.js";
 import { instagramUrl } from "./social-links";
+import { isMehamakorLink } from "./own-page-link"; // MEH-4147
 // MEH-3160: the Israel calendar date has one owner (israel-clock-guard).
 import { israelToday } from "./israel-date";
 import { PAYMENT_METHODS } from "./payment-info";
@@ -559,7 +560,9 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
 
   if (producer.phone) business.telephone = toE164Phone(producer.phone); // MEH-3638
 
-  if (producer.website) {
+  // MEH-4147: a «website» that is the business's own Mehamakor page is not
+  // another identity of the entity, so it is never emitted as sameAs.
+  if (producer.website && !isMehamakorLink(producer.website)) {
     // HOT-017 (MEH-782): the old `startsWith("http")` check let a typo that
     // merely starts with "http" (e.g. "httpfoo.co.il") through verbatim,
     // emitting a non-absolute URL into JSON-LD `sameAs`. Require a real

@@ -10,6 +10,7 @@ vi.mock("@/lib/utils", async (importOriginal) => ({
 
 import {
   CONTACT_METHODS,
+  contactHref,
   getPrimaryMethod,
   getPrimaryContactHref,
   getPrimaryContactLabel,
@@ -228,7 +229,6 @@ describe("MEH-4147 order form on the business website", () => {
 // MEH-4147: a website / order form pointing back at Mehamakor is a loop. MEH-3999
 // refuses a new one on save; a stored one (Ariel Power on prod, 02/12) is
 // dropped at the one href owner, so no surface can render it.
-import { contactHref } from "@/lib/contact-method";
 describe("MEH-4147 a link back to Mehamakor is never a contact channel", () => {
   const own = {
     phone: "0501234567",
