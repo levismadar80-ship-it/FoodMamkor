@@ -23,6 +23,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -103,12 +104,13 @@ def stop_recording(proc):
         proc.wait(timeout=10)
 
 
-STEP = {"name": "session"}  # the step a failure happened in, for the log (the artifact is not readable from every place)
+PAGE_READ_S = 15
+STEP = {"name": "open the session"}  # the step a failure happened in, for the log (the artifact is not readable from every place)
 
 
 def one_round(driver, base, path, grid, scroll_y, t0):
     wait = WebDriverWait(driver, 30)
-    STEP["name"] = f"{path}: load the list"
+    STEP["name"] = f"{path}: load the list"  # also covers the visible-cards count below
     driver.get(base + path)
     cards = f'[data-testid="{grid}"] [data-testid="producer-card"] a'
     wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, cards)))
@@ -137,15 +139,25 @@ def describe_page(driver):
     """Print where the browser was when a step failed (MEH-4167 run 2 died on an empty TimeoutException)."""
     if not driver:
         return
+    box = {}
+    reader = threading.Thread(target=_read_page, args=(driver, box), daemon=True)
+    reader.start()
+    reader.join(PAGE_READ_S)  # a wedged session would block for the client's ~120 s
+    if "info" in box:
+        print(f"back_check: page at failure — {json.dumps(box['info'], ensure_ascii=False, default=str)}", file=sys.stderr)
+    else:
+        print(f"back_check: could not read the page — {box.get('error', f'no answer in {PAGE_READ_S} s')}", file=sys.stderr)
+
+
+def _read_page(driver, box):
     try:
-        info = driver.execute_script(
+        box["info"] = driver.execute_script(
             "return {url: location.href, title: document.title, ready: document.readyState,"
             " grids: document.querySelectorAll('[data-testid$=producers-grid]').length,"
             " cards: document.querySelectorAll('[data-testid=producer-card]').length,"
             " h1: document.querySelectorAll('h1').length}")
-        print(f"back_check: page at failure — {json.dumps(info, ensure_ascii=False)}", file=sys.stderr)
     except Exception as exc:
-        print(f"back_check: could not read the page — {exc}", file=sys.stderr)
+        box["error"] = exc
 
 
 def main():
@@ -163,7 +175,9 @@ def main():
     opts.set_capability("safari:deviceUDID", args.udid)
     backs, proc, driver = [], None, None
     try:
+        STEP["name"] = "open the session"
         driver = open_session(args.udid, opts)
+        STEP["name"] = "start the recording"
         proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
         for i, (path, grid) in enumerate(ROUNDS):
             backs.append({"path": path, "t": round(one_round(driver, args.base, path, grid, 900 + 300 * i, t0), 2)})
