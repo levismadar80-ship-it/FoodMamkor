@@ -15,10 +15,12 @@ import { render } from "@testing-library/react";
 
 const init = vi.fn();
 const addIntegration = vi.fn();
+// MEH-4088: a spy, so the masks are asserted and one load can be made to fail.
+const replayIntegration = vi.fn((options) => ({ name: "Replay", options }));
 vi.mock("@sentry/nextjs", () => ({
   init: (...args) => init(...args),
   addIntegration: (...args) => addIntegration(...args),
-  replayIntegration: () => ({ name: "Replay" }),
+  replayIntegration: (...args) => replayIntegration(...args),
   captureRouterTransitionStart: () => {},
 }));
 
@@ -94,6 +96,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     vi.resetModules();
     init.mockClear();
     addIntegration.mockClear();
+    replayIntegration.mockClear();
     localStorage.clear();
     process.env.NEXT_PUBLIC_SENTRY_DSN = "https://k@o.ingest.sentry.io/1";
   });
@@ -129,6 +132,43 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     setCookieConsent("all");
     await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
+    setCookieConsent("all");
+    await settle();
+    expect(addIntegration).toHaveBeenCalledTimes(1);
+  });
+
+  it("two consent events while the recorder is still loading add it once", async () => {
+    window.history.replaceState({}, "", "/producers");
+    await import("../instrumentation-client.js");
+    const { setCookieConsent } = await import("../lib/cookie-consent.js");
+    setCookieConsent("all");
+    setCookieConsent("all");
+    await settle();
+    expect(addIntegration).toHaveBeenCalledTimes(1);
+  });
+
+  it("the replay keeps every mask on (text, inputs, media)", async () => {
+    window.history.replaceState({}, "", "/producers");
+    localStorage.setItem("cookieConsent", "all");
+    await import("../instrumentation-client.js");
+    await settle();
+    expect(addIntegration.mock.calls[0][0].options).toEqual({
+      maskAllText: true,
+      maskAllInputs: true,
+      blockAllMedia: true,
+    });
+  });
+
+  it("a recorder that fails to load adds nothing, and the next consent event retries", async () => {
+    replayIntegration.mockImplementationOnce(() => {
+      throw new Error("chunk load failed");
+    });
+    window.history.replaceState({}, "", "/producers");
+    localStorage.setItem("cookieConsent", "all");
+    await import("../instrumentation-client.js");
+    await settle();
+    expect(addIntegration).not.toHaveBeenCalled();
+    const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
     await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);

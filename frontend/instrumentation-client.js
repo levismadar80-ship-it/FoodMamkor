@@ -69,12 +69,13 @@ if (dsn) {
   const maybeAddReplay = () => {
     if (replayOn || !replayAllowed(pathname, hasFullCookieConsent())) return;
     replayOn = true;
-    makeReplay()
-      .then((replay) => Sentry.addIntegration(replay))
-      .catch(() => {
+    makeReplay().then(
+      (replay) => Sentry.addIntegration(replay),
+      () => {
         // A failed chunk load only means no replay; a later consent event retries.
         replayOn = false;
-      });
+      },
+    );
   };
   if (typeof window !== "undefined") {
     maybeAddReplay();
