@@ -421,6 +421,8 @@ producer_order_windows.id	business	a business's order hours
 producer_order_windows.producer_id	business	a business's order hours
 producer_order_windows.start_time	business	a business's order hours
 producer_order_windows.weekday	business	a business's order hours
+producer_order_windows.location_id	business	a business's pickup point for these hours
+producer_order_windows.zone_name	business	a business's delivery zone for these hours
 producer_page_views.city	cookies	a view of a business page
 producer_page_views.created_at	cookies	a view of a business page
 producer_page_views.id	cookies	a view of a business page
@@ -655,6 +657,8 @@ product_orders.estimated_total_agorot	orders	an order from a business
 product_orders.expires_at	orders	an order from a business
 product_orders.final_total_agorot	orders	an order from a business
 product_orders.fulfilment	orders	an order from a business
+product_orders.pickup_location_id	orders	which pickup point an order is for
+product_orders.delivery_zone_name	orders	which delivery zone an order is for
 product_orders.handed_at	orders	an order from a business
 product_orders.id	orders	an order from a business
 product_orders.idempotency_key	orders	an order from a business
@@ -853,6 +857,8 @@ product_order_repeats.customer_phone	orders	the buyer's phone, copied to each we
 product_order_repeats.delivery_address	orders	the buyer's delivery address, copied to each week's order
 product_order_repeats.delivery_city	orders	the buyer's delivery city, copied to each week's order
 product_order_repeats.fulfilment	orders	pickup or delivery for each week's order
+product_order_repeats.pickup_location_id	orders	which pickup point each week's order is for
+product_order_repeats.delivery_zone_name	orders	which delivery zone each week's order is for
 product_order_repeats.id	orders	the weekly repeat of a buyer's order
 product_order_repeats.items	orders	what the buyer orders every week
 product_order_repeats.last_slot_start	orders	the latest week the repeat made or skipped

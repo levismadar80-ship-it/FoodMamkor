@@ -53,6 +53,11 @@ class ProductOrderRepeat(OrderBuyerColumns, Base):
             name="product_order_repeats_fulfilment_check",
         ),
         CheckConstraint(
+            "(pickup_location_id IS NULL OR fulfilment = 'pickup') AND "
+            "(delivery_zone_name IS NULL OR fulfilment = 'delivery')",
+            name="product_order_repeats_place_check",
+        ),
+        CheckConstraint(
             "skipped_in_row >= 0", name="product_order_repeats_skipped_check"
         ),
         Index("ix_product_order_repeats_producer_state", "producer_id", "state"),

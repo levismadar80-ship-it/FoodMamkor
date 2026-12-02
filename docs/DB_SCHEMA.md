@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 869 columns.
+73 tables, 875 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -60,7 +60,7 @@
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
 | `producer_order_settings` | 13 | producers |
-| `producer_order_windows` | 7 | producers |
+| `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
 | `producer_recipe_products` | 2 | producer_recipes, products |
 | `producer_recipes` | 15 | producers |
@@ -73,8 +73,8 @@
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
-| `product_order_repeats` | 16 | producers, users |
-| `product_orders` | 33 | producers, product_order_repeats, users |
+| `product_order_repeats` | 18 | producer_locations, producers, users |
+| `product_orders` | 35 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
@@ -945,16 +945,20 @@
 | `start_time` | `TIME WITHOUT TIME ZONE` | NOT NULL |  |  | business |
 | `end_time` | `TIME WITHOUT TIME ZONE` | NOT NULL |  |  | business |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | business |
+| `location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE CASCADE | business |
+| `zone_name` | `VARCHAR(40)` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 
 **CHECK**
 
 - `producer_order_windows_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
+- `producer_order_windows_place_check`: `(location_id IS NULL OR fulfilment = 'pickup') AND (zone_name IS NULL OR fulfilment = 'delivery')`
 - `producer_order_windows_time_check`: `end_time > start_time`
 - `producer_order_windows_weekday_check`: `weekday >= 0 AND weekday <= 6`
 
 **Indexes**
 
+- `ix_producer_order_windows_location_id` (location_id)
 - `ix_producer_order_windows_producer_id` (producer_id)
 
 ### `producer_page_views`
@@ -1369,12 +1373,15 @@
 | `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
+| `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
 | `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
+| `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE SET NULL | orders |
 
 **CHECK**
 
 - `product_order_repeats_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
+- `product_order_repeats_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
 - `product_order_repeats_skipped_check`: `skipped_in_row >= 0`
 - `product_order_repeats_state_check`: `state IN ('active', 'stopped')`
 - `product_order_repeats_stopped_by_check`: `stopped_by IS NULL OR stopped_by IN ('customer', 'business', 'system')`
@@ -1419,8 +1426,10 @@
 | `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
+| `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
 | `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
+| `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE SET NULL | orders |
 
 **CHECK**
 
@@ -1428,6 +1437,7 @@
 - `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
+- `product_orders_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
 - `product_orders_slot_check`: `slot_end > slot_start`
 - `product_orders_status_check`: `status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`
 
@@ -1435,6 +1445,7 @@
 
 - `ix_product_orders_customer_phone` (customer_phone)
 - `ix_product_orders_expires_at` (expires_at)
+- `ix_product_orders_pickup_location_id` (pickup_location_id)
 - `ix_product_orders_producer_slot` (producer_id, slot_start)
 - `ix_product_orders_producer_status` (producer_id, status)
 - `ix_product_orders_repeat_id` (repeat_id)
