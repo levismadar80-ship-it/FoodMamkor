@@ -50,7 +50,11 @@ def open_session(udid, opts, tries=SESSION_TRIES, run=subprocess.run, make=None)
     connecting to a Safari instance" on a freshly booted simulator. Other
     projects on GitHub's macOS runners report the same first-session miss and
     work around it by launching Safari first and retrying, so this does both.
+    Unverified until the next run proves it (the search found reports, not a
+    documented cause).
     """
+    if tries < 1:
+        raise ValueError("tries must be at least 1")
     make = make or (lambda: webdriver.Safari(options=opts))
     last = None
     for attempt in range(1, tries + 1):
@@ -61,6 +65,8 @@ def open_session(udid, opts, tries=SESSION_TRIES, run=subprocess.run, make=None)
         except Exception as exc:
             last = exc
             print(f"back_check: session attempt {attempt}/{tries} failed — {exc}", file=sys.stderr)
+            # a failed session may leave its safaridriver service running
+            run(["pkill", "-x", "safaridriver"], check=False)
             run(["xcrun", "simctl", "terminate", udid, "com.apple.mobilesafari"], check=False)
             time.sleep(5)
     raise last

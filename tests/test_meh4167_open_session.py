@@ -49,9 +49,14 @@ def _maker(failures):
 def test_second_attempt_after_a_timeout_returns_the_session(bc):
     cmds = []
     make, calls = _maker(1)
-    assert bc.open_session("UDID", None, run=lambda c, check: cmds.append(c[2]), make=make) == "driver"
+    assert bc.open_session("UDID", None, run=lambda c, check: cmds.append(c), make=make) == "driver"
     assert calls["n"] == 2
-    assert cmds == ["launch", "terminate", "launch"]
+    assert cmds == [
+        ["xcrun", "simctl", "launch", "UDID", "com.apple.mobilesafari"],
+        ["pkill", "-x", "safaridriver"],
+        ["xcrun", "simctl", "terminate", "UDID", "com.apple.mobilesafari"],
+        ["xcrun", "simctl", "launch", "UDID", "com.apple.mobilesafari"],
+    ]
 
 
 def test_three_timeouts_raise_the_last_error(bc):
@@ -66,3 +71,8 @@ def test_safari_is_launched_in_the_given_simulator_before_the_first_attempt(bc):
     make, _ = _maker(0)
     bc.open_session("ABC-123", None, run=lambda c, check: cmds.append(c), make=make)
     assert cmds == [["xcrun", "simctl", "launch", "ABC-123", "com.apple.mobilesafari"]]
+
+
+def test_zero_tries_is_refused(bc):
+    with pytest.raises(ValueError):
+        bc.open_session("UDID", None, tries=0, run=lambda c, check: None, make=lambda: "driver")
