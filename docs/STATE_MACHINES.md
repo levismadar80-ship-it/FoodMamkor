@@ -116,8 +116,13 @@ date. No moderation.
 
 **Workshop / experience:** `status` (pending · approved · rejected ·
 changes_requested), `moderation_status` (the model's verdict, shown to the
-admin, never decisive), `is_active` (the host's own cancel). A content edit of
-an approved workshop sends it back to pending. Public = approved, active, host
+admin), `is_active` (the host's own cancel). Since MEH-4150 a real APPROVED
+verdict on submit or on a content edit publishes it at once (pending →
+approved by `services/content_publish.py` `publish_experience`, from
+`routers/experiences.py`); FLAGGED and the fail-open APPROVED
+(`moderation_common.auto_publishable`) leave it pending for the admin. A content
+edit the model does not really approve sends an approved workshop back to
+pending. Public = approved, active, host
 business live, and a future date (a recurring workshop stays open after its
 first date).
 
@@ -148,7 +153,7 @@ Places are people: capacity sums `party_size` (MEH-3315). `attendance`
 | registered → cancelled | the host removes an upcoming date of a recurring workshop (MEH-3441) | `services/booking_cancellations.py` `cancel_session_signups`, from `routers/experiences.py` `update_experience` | that date's registered and waitlisted rows only; one cancel email each |
 | registered → cancelled | the business leaves the live state | `services/booking_cancellations.py` `delist_business` | same |
 | → interested | anyone (no account), on a workshop «בתיאום מראש» with no upcoming date (MEH-4019) | `services/experience_interest.py` `sign_up`, from `register_for_experience` | item row locked; fewer than 50 interested; a repeat email is a silent success; owner email «מתעניין חדש», no ledger row |
-| interested (stamped, status unchanged) | the workshop is public with an upcoming date, after an owner/admin edit or admin approval | `experience_interest.notify_date_opened`, from `routers/experiences.py` `update_experience_row` and `routers/admin_experiences.py` `approve_experience` | approved, active, live business; only rows with `interest_notified_at` NULL; one email each, once ever |
+| interested (stamped, status unchanged) | the workshop is public with an upcoming date, after an owner/admin edit or admin approval | `experience_interest.notify_date_opened`, from `routers/experiences.py` `update_experience_row` and `services/content_publish.py` `publish_experience` (admin approve or auto-publish, MEH-4150) | approved, active, live business; only rows with `interest_notified_at` NULL; one email each, once ever |
 | interested → cancelled | the holder of the «הסרה» link | `routers/registrations.py` `cancel_registration` | no ledger, no owner email |
 | purged | scheduler | `services/retention_purge.py` | 30 days after the date; an `interested` row 180 days after it was left |
 
@@ -199,7 +204,7 @@ funded on purpose: the owner fulfils or cancels it.
 
 | Thing | States | Written by |
 |---|---|---|
-| Recipe | `published` × `moderation_status` | owner, admin (`routers/producer_recipes.py`, `routers/admin_recipes.py`) |
+| Recipe | `published` × `moderation_status`; a real APPROVED on create or content edit goes straight to approved + published, FLAGGED / fail-open to pending (MEH-4150, `services/content_publish.py` `publish_recipe`, shared with the admin approve) | owner, admin (`routers/producer_recipes.py`, `routers/admin_recipes.py`) |
 | Review | visible · hidden, plus the business's rating aggregate; the owner reply carries its own AI verdict APPROVED · FLAGGED, cleared with the reply by `PUT /admin/reviews/{id}/clear-reply` (MEH-3259) | author, owner reply, admin (`routers/reviews.py`) |
 | WhatsApp message (`outbound_messages`) | accepted → sent → delivered / failed; a stuck `accepted` counts as undelivered; outside production a dropped send is born and stays `blocked_nonprod` (MEH-3402 follow-up, `services/whatsapp.py:_record_blocked`), never undelivered | webhook (`routers/whatsapp_webhook.py`, `services/whatsapp.py`) |
 | Newsletter | subscribed (row) · gone | form, signed unsubscribe link (`routers/marketing.py`) |

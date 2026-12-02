@@ -9051,8 +9051,9 @@ export const ListMyRecipesProducersMeRecipesGetResponse = /*#__PURE__*/ zod.arra
  * Submit a new recipe. Mirrors experiences.py:201-272:
  * 1. Hand off to Claude Haiku via validate_producer_recipe
  * 2. REJECTED → HTTP 400 (blocked, nothing persisted)
- * 3. APPROVED / FLAGGED → persist as moderation_status='pending',
- *    admin reviews next
+ * 3. APPROVED by the model → published at once (MEH-4150, Sapir 02/12).
+ *    FLAGGED, or an APPROVED the AI never gave (fail-open) → persist as
+ *    moderation_status='pending', admin reviews next
  * 4. The Claude verdict is stored in moderation_notes so admins
  *    see Claude's signal in the queue
  * @summary Create My Recipe

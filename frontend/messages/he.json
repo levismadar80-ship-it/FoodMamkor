@@ -1253,6 +1253,7 @@
       "cancel": "ביטול",
       "toast_updated": "המתכון עודכן",
       "toast_created": "המתכון נשלח לאישור",
+      "toast_published": "המתכון פורסם ומופיע בעמוד העסק",
       "errors": {
         "upload_image_failed": "שגיאה בהעלאת תמונה",
         "rejected_default": "התוכן אינו עומד בקריטריונים שלנו"
@@ -3614,6 +3615,7 @@
       "status_changes_requested": "נדרשים שינויים לפני שנוכל לפרסם",
       "status_rejected": "החוויה לא אושרה לפרסום",
       "just_submitted": "החוויה נשלחה לאישור! תקבלו מייל כשהיא תתפרסם",
+      "just_published": "החוויה פורסמה ומופיעה עכשיו באתר",
       "team_notes": "הערות הצוות:",
       "reason": "סיבה:",
       "requirements_title": "מה להביא",
@@ -3699,6 +3701,7 @@
       "cannot_publish": "לא ניתן לפרסם",
       "submit_cta": "שלחו לאישור",
       "toast_submitted": "החוויה נשלחה לאישור",
+      "toast_published": "החוויה פורסמה ומופיעה באתר",
       "error_title_short": "הכותרת קצרה מדי",
       "error_description_short": "התיאור חייב להיות לפחות 20 תווים",
       "error_date_required": "חובה לבחור תאריך",

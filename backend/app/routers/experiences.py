@@ -61,6 +61,8 @@ from app.services.booking_cancellations import (  # MEH-3227
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.experience_moderation import validate_experience
+from app.services.content_publish import publish_experience  # MEH-4150
+from app.services.moderation_common import auto_publishable  # MEH-4150
 from app.services.experience_notifications import (
     host_test_cause,
     notify_admin_new_submission,
@@ -465,6 +467,7 @@ def get_experience(
 def submit_experience(
     request: Request,  # required by slowapi
     data: ExperienceCreate,
+    background_tasks: BackgroundTasks,  # MEH-4150: auto-publish pings IndexNow
     # MEH-2246: producer role + verified email, the same gate as POST /events
     # (events.py). Since MEH-1749 only an approved business's experience ever
     # reaches the public read paths, so a consumer submission could only ever
@@ -472,11 +475,18 @@ def submit_experience(
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> ExperienceDetailOut | dict[str, Any]:
-    return submit_experience_for(db, user, data, actor=user)
+    return submit_experience_for(
+        db, user, data, actor=user, background_tasks=background_tasks
+    )
 
 
 def submit_experience_for(
-    db: Session, host: User, data: ExperienceCreate, *, actor: User
+    db: Session,
+    host: User,
+    data: ExperienceCreate,
+    *,
+    actor: User,
+    background_tasks: BackgroundTasks,
 ) -> dict[str, Any]:
     """
     MEH-3873: the ONE create path — the owner's POST /experiences and the
@@ -490,7 +500,9 @@ def submit_experience_for(
     Submit a new experience. Flow:
       1. Normalize + hand off to Claude via validate_experience
       2. REJECTED → HTTP 400 (blocked, nothing persisted)
-      3. APPROVED / FLAGGED → persist as status=pending, admin will review
+      3. APPROVED by the model → published at once, no admin email
+         (MEH-4150, Sapir 02/12). FLAGGED, or an APPROVED the AI never gave
+         (fail-open) → persist as status=pending, admin will review
       4. moderation_status is stored so admins see Claude's signal
     """
     if _min_above_max(data.min_participants, data.max_participants):
@@ -594,6 +606,11 @@ def submit_experience_for(
         .filter(Experience.id == ex.id)
         .first()
     )
+
+    if auto_publishable(verdict):
+        # MEH-4150: on the site now; nothing for the admin to approve.
+        publish_experience(db, ex, background_tasks, notify_host=False)
+        return _serialize_detail(ex)
 
     # Best-effort admin email. Never blocks the submission — the service
     # fails open on missing RESEND_API_KEY / send errors.
@@ -891,6 +908,7 @@ def update_experience_row(
         field not in _NON_CONTENT_FIELDS and field not in scheduling
         for field in payload
     )
+    publish_now = False  # MEH-4150: the model approved the new content
 
     # Any content edit after a negative moderation verdict sends the
     # experience back to `pending` and clears the admin-written feedback so
@@ -916,6 +934,7 @@ def update_experience_row(
         ex.moderation_status = verdict["status"]
         ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
         ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
+        publish_now = auto_publishable(verdict)  # MEH-4150
 
     # MEH-4019: an open date on a public page emails the interested (once).
     interest_svc.notify_date_opened(db, ex)
@@ -929,6 +948,9 @@ def update_experience_row(
         .filter(Experience.id == ex.id)
         .first(),
     )
+    if publish_now:
+        # MEH-4150: the model approved the edit — straight back on the site.
+        publish_experience(db, ex, background_tasks, notify_host=False)
     # MEH-2852: the public page changed (cancel/reactivate, a tally) or went
     # away (content edit → pending). A never-public draft is not announced.
     if was_public or _is_public(ex):

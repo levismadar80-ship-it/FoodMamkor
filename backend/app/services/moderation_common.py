@@ -39,8 +39,19 @@ REFUSAL_REASON = "המודל סירב לבדוק את התוכן — נדרשת 
 
 
 def approved() -> dict[str, Any]:
-    """The fail-open verdict: a fresh dict each call, callers may mutate it."""
-    return {"status": "APPROVED", "reason": None, "suggestion": None}
+    """The fail-open verdict: a fresh dict each call, callers may mutate it.
+
+    MEH-4150: it carries `fail_open: True`, so a verdict nobody actually gave
+    lets the item through but never publishes it (`auto_publishable`)."""
+    return {"status": "APPROVED", "reason": None, "suggestion": None, "fail_open": True}
+
+
+def auto_publishable(verdict: dict[str, Any]) -> bool:
+    """MEH-4150 (Sapir 02/12): a recipe or experience goes on the site without
+    the admin only when the model really answered APPROVED. FLAGGED waits for
+    her; a fail-open APPROVED (no key, a timeout, a bad answer) waits too.
+    DO NOT drop the fail_open check — an AI outage would publish everything."""
+    return verdict.get("status") == "APPROVED" and not verdict.get("fail_open")
 
 
 def make_anthropic_client(tag: str) -> Any:

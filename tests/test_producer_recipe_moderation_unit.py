@@ -93,6 +93,7 @@ class TestValidateProducerRecipe:
             "status": "APPROVED",
             "reason": None,
             "suggestion": None,
+            "fail_open": True,  # MEH-4150: never auto-publishes
         }
 
     @pytest.mark.parametrize("verdict", ["APPROVED", "FLAGGED", "REJECTED"])

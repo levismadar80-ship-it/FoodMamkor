@@ -34,6 +34,8 @@ from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-3342
 from app.services.auth_notifications import notify_admin_new_recipe
 from app.services.producer_recipe_moderation import validate_producer_recipe
+from app.services.content_publish import publish_recipe  # MEH-4150
+from app.services.moderation_common import auto_publishable  # MEH-4150
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 
 router = APIRouter(tags=["producer-recipes"])
@@ -49,6 +51,17 @@ def _recipe_test_cause(db: Session, user: User) -> bool:
         return True
     return bool(
         db.query(Producer.is_test).filter(Producer.id == user.producer_id).scalar()
+    )
+
+
+def _load_with_products(db: Session, recipe_id: Any) -> ProducerRecipe:
+    """The recipe re-read with its products, as the create response needs."""
+    return cast(
+        ProducerRecipe,
+        db.query(ProducerRecipe)
+        .options(joinedload(ProducerRecipe.products))
+        .filter(ProducerRecipe.id == recipe_id)
+        .first(),
     )
 
 
@@ -140,8 +153,9 @@ def create_my_recipe(
     """Submit a new recipe. Mirrors experiences.py:201-272:
     1. Hand off to Claude Haiku via validate_producer_recipe
     2. REJECTED → HTTP 400 (blocked, nothing persisted)
-    3. APPROVED / FLAGGED → persist as moderation_status='pending',
-       admin reviews next
+    3. APPROVED by the model → published at once (MEH-4150, Sapir 02/12).
+       FLAGGED, or an APPROVED the AI never gave (fail-open) → persist as
+       moderation_status='pending', admin reviews next
     4. The Claude verdict is stored in moderation_notes so admins
        see Claude's signal in the queue
     """
@@ -190,6 +204,11 @@ def create_my_recipe(
     db.add(recipe)
     db.commit()
     db.refresh(recipe)
+
+    if auto_publishable(verdict):
+        # MEH-4150: nothing for the admin to approve, so no queue ping.
+        publish_recipe(db, recipe, background_tasks, notify_owner=False)
+        return _serialize(_load_with_products(db, recipe.id))
 
     # MEH-1000: ping admin that the queue grew. Capture primitives NOW —
     # expire_on_commit + session close would break lazy access inside the
@@ -275,6 +294,35 @@ def _public_urls(db: Session, recipe: ProducerRecipe) -> list[str]:
 _CONTENT_FIELDS = ("title", "description", "ingredients", "instructions")
 
 
+def _remoderate(recipe: ProducerRecipe) -> bool:
+    """A content edit: re-run the AI check on the new text. Raises 400 on
+    REJECTED; otherwise the recipe leaves the site and waits (pending), and
+    the answer says whether the model approved it (MEH-4150: publish now)."""
+    # Re-moderate and reset the publish flag. The admin queue gets a fresh
+    # card; existing published state is dropped because the content the
+    # admin previously saw is no longer current.
+    recipe.published = False  # type: ignore[assignment]
+    recipe.moderation_status = "pending"  # type: ignore[assignment]
+    verdict = validate_producer_recipe(
+        {
+            "title": recipe.title,
+            "description": recipe.description,
+            "ingredients": recipe.ingredients,
+            "instructions": recipe.instructions,
+        }
+    )
+    if verdict["status"] == "REJECTED":
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "recipe_rejected",
+                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+            },
+        )
+    recipe.moderation_notes = verdict.get("reason")  # type: ignore[assignment]
+    return auto_publishable(verdict)
+
+
 @router.patch(
     "/producers/me/recipes/{recipe_id}",
     response_model=ProducerRecipeOut,
@@ -311,6 +359,11 @@ def update_my_recipe(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slow
     # MEH-2852: read BEFORE the edit — a content edit unpublishes the recipe.
     urls_before = _public_urls(db, recipe)
     content_changed = False
+    publish_now = False  # MEH-4150: the model approved the new text
+    # MEH-4150: _remoderate unpublishes first, so publish_recipe cannot tell
+    # a re-publish from a first one; without this the favourites would get a
+    # second «מתכון חדש» for an edit.
+    was_public = bool(recipe.published)
 
     for field, value in payload.items():
         if field == "product_ids":
@@ -323,33 +376,18 @@ def update_my_recipe(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slow
         setattr(recipe, field, value)
 
     if content_changed:
-        # Re-moderate and reset the publish flag. The admin queue gets
-        # a fresh card; existing published state is dropped because the
-        # content the admin previously saw is no longer current.
-        recipe.published = False  # type: ignore[assignment]
-        recipe.moderation_status = "pending"  # type: ignore[assignment]
-        verdict = validate_producer_recipe(
-            {
-                "title": recipe.title,
-                "description": recipe.description,
-                "ingredients": recipe.ingredients,
-                "instructions": recipe.instructions,
-            }
-        )
-        if verdict["status"] == "REJECTED":
-            raise HTTPException(
-                status_code=400,
-                detail={
-                    "error": "recipe_rejected",
-                    "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
-                },
-            )
-        recipe.moderation_notes = verdict.get("reason")  # type: ignore[assignment]
+        publish_now = _remoderate(recipe)
 
     db.commit()
     db.refresh(recipe)
 
-    if content_changed and prev_status != "pending":
+    if publish_now:
+        # MEH-4150: the model approved the new text — back on the site, and
+        # nothing for the admin to approve, so no queue ping.
+        publish_recipe(
+            db, recipe, background_tasks, notify_owner=False, was_public=was_public
+        )
+    elif content_changed and prev_status != "pending":
         # MEH-1000: resubmit-after-needs_revision (or an edit to an already
         # approved/rejected recipe) puts a fresh card in the admin queue —
         # same fire-and-forget ping as create.
