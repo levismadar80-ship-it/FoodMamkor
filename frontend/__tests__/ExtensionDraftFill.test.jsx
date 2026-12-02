@@ -6,7 +6,7 @@
  * announce (announceDraft) and the edit page's hook (useDraftImport).
  */
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import he from "../messages/he.json";
 import { announceDraft, readImportHash, toDraftFill } from "@/lib/extension-import";
@@ -194,6 +194,51 @@ describe("useDraftImport on the edit page", () => {
     wrap({ id: ID_A, status: "draft", name: "מיכליש" });
     expect(screen.queryByTestId("extension-draft-banner")).toBeNull();
     expect(screen.getByTestId("prefill").textContent).toBe("null");
+    spy.mockRestore();
+  });
+});
+
+describe("useDraftImport — the profile picture as the logo (MEH-3611)", () => {
+  const KEY = "a".repeat(32);
+  const JPEG = "data:image/jpeg;base64,/9j/4AAQ";
+  function LogoProbe({ producer }) {
+    const t = useTranslations("admin");
+    const { logoCandidate } = useDraftImport({ producer, ready: true, categories, t });
+    return <pre data-testid="logo">{String(logoCandidate)}</pre>;
+  }
+  const show = (producer) =>
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <LogoProbe producer={producer} />
+      </NextIntlClientProvider>,
+    );
+  const answer = () =>
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "mehamakor-ext:photos", key: KEY, photos: [], logo: JPEG },
+          source: window,
+          origin: window.location.origin,
+        }),
+      );
+    });
+
+  it("a draft: the picture the extension brought is offered as the logo", () => {
+    const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
+    window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf({ ...IMPORT, photos_key: KEY })}`);
+    show({ id: ID_A, status: "draft", name: "מיכליש", phone: "" });
+    expect(screen.getByTestId("logo").textContent).toBe("null");
+    answer();
+    expect(screen.getByTestId("logo").textContent).toBe(JPEG);
+    spy.mockRestore();
+  });
+
+  it("not a draft: no logo is offered", () => {
+    const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
+    window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf({ ...IMPORT, photos_key: KEY })}`);
+    show({ id: ID_A, status: "approved", name: "חי", phone: "" });
+    answer();
+    expect(screen.getByTestId("logo").textContent).toBe("null");
     spy.mockRestore();
   });
 });

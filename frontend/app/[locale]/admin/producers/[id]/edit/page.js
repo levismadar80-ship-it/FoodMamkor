@@ -302,6 +302,7 @@ export default function EditProducerPage() {
         prefill={draftImport.prefill}
         galleryExtra={draftImport.galleryExtra}
         onPrefillApplied={draftImport.onApplied}
+        logoCandidate={draftImport.logoCandidate}
       />
       {/* MEH-3475: delivery day + minimum per city, order window, payment —
           the owner's own editors, saved through the admin PUT. */}

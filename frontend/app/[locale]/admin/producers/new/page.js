@@ -19,7 +19,7 @@ export default function NewProducerPage() {
   const t = useTranslations("admin");
   // MEH-4049: details from the «הוסף למהמקור» Chrome extension ride in the
   // #fragment (never sent to the server); read once, then cleared.
-  const { imported, photos } = useExtensionImport(!loading && user?.role === "admin");
+  const { imported, photos, logo } = useExtensionImport(!loading && user?.role === "admin");
 
   useEffect(() => {
     if (!loading && (!user || user.role !== "admin")) router.push("/login");
@@ -51,6 +51,7 @@ export default function NewProducerPage() {
       )}
       <ProducerForm
         prefill={prefill}
+        logoCandidate={logo || null}
         galleryExtra={
           imported && photos !== undefined
             ? (upload, busy) => (
