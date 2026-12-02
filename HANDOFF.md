@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-02 — כפתורי הקשר בדף העסק (PR #5661)
+
+**שורה אחת:** ‏וואטסאפ נשאר כעיגול כשהכפתור הראשי הוא ערוץ אחר. אתר וטופס הזמנה על אותו host מוצגים פעם אחת. טופס על host אחר נקרא «להזמנה בטופס העסק». חלון המוצר קורא מ-`getCtaVariant`. קישור למהמקור עצמו נזרק ב-`contactHref`.
+
+**מה צריך לדעת לפני עבודה:** ‏כל משטח שמצייר כפתור קשר קורא את `getCtaVariant` (`frontend/components/ContactCtaVariants.jsx`) ואת `getPrimaryContactLabel` / `contactHref` (`frontend/lib/contact-method.js`). אין להחזיק מפה פרטית של אייקונים. ‏`ContactCardOneOwnerGuard` מונה את מי שמותר לו לקרוא אותן.
+
+**הצעד הבא:** ‏לנקות את שדה האתר של Ariel Power בפרודקשן, שמפנה לעמוד שלה אצלנו (הקוד כבר מסתיר אותו). ולסנן את אותו קישור גם בהקשר של הצ'אט בצד השרת.
+
 ## 2026-12-02 — חיפוש בגוגל מוצא עסקים בלי חנות (PR #5662)
 
 **שורה אחת:** ‏«חפשי בגוגל» באדמין וכלי «הפרופיל שלכם בגוגל» לא מצאו עסקים ביתיים, כי חיפוש הטקסט של גוגל מדלג על עסק בלי כתובת חנות אם הבקשה לא כוללת `includePureServiceAreaBusinesses: true`. מעכשיו כל בקשת חיפוש נבנית ב-`text_search_request()` ב-`backend/app/services/google_profile.py`, והשומר הוא `tests/test_meh4149_text_search_service_area.py`.

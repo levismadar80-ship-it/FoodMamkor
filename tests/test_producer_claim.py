@@ -770,21 +770,15 @@ class TestDraftClaimedMessage:
         )
         return n, sent
 
-    def test_message_is_the_approved_copy_with_flattened_fields(self, monkeypatch):
+    def test_a_claimed_draft_emails_nobody(self, db, monkeypatch):
+        """MEH-4148 (Sapir 02/12): FYI only — the claim shows in /admin, so
+        no email and no line of the morning digest."""
+        from app.models.email_outbox import EmailOutbox
+
         n, sent = self._capture(monkeypatch)
         n.notify_admin_draft_claimed("מאפיית\nהבוקר", "רותם\nhttps://evil", "r@example.com", "חדרה")
-        email = [s for s in sent if s[0] == "email"]
-        wa = [s for s in sent if s[0] == "wa"]
-        assert len(email) == 1 and wa == []  # MEH-3589: email only
-        _, to, subject, body = email[0]
-        assert to == "admin@example.com"
-        assert subject == "מהמקור - הטיוטה של מאפיית הבוקר נקלטה"
-        lines = body.split("\n")
-        assert lines[0] == "הטיוטה של מאפיית הבוקר נקלטה."
-        assert lines[1] == "מי קלט: רותם https://evil (r@example.com)"
-        assert lines[2] == "עיר: חדרה"
-        assert lines[3].startswith("לאדמין: ") and lines[3].endswith("/admin/producers")
-        assert len(lines) == 4
+        assert sent == []
+        assert db.query(EmailOutbox).filter_by(kind="admin_digest").count() == 0
 
     def test_test_cause_sends_nothing(self, monkeypatch):
         n, sent = self._capture(monkeypatch)

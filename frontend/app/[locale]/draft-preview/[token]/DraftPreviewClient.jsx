@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { LinkBreak } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import Link from "@/components/ui/Link";
+import Heading from "@/components/ui/Heading";
 import PreviewBanner from "@/components/ui/PreviewBanner";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
@@ -76,9 +78,42 @@ export default function DraftPreviewClient({ token }) {
       <PreviewBanner data-testid="draft-preview-banner" className="mx-4 mt-4 mb-2">
         {t("banner")}
       </PreviewBanner>
+      <AboutMehamakor />
       <PreviewModeProvider>
         <ProducerDetail initialProducer={producer} />
       </PreviewModeProvider>
     </div>
+  );
+}
+
+/**
+ * MEH-4136 follow-up (02/12): the business opened this from a message by
+ * someone it does not know. Say what Mehamakor is, that the page was built
+ * from its own posts, and what to do next, before the page itself.
+ */
+function AboutMehamakor() {
+  const t = useTranslations("draft_preview.about");
+  const tJoin = useTranslations("join");
+  return (
+    <section
+      aria-labelledby="draft-preview-about-title"
+      data-testid="draft-preview-about"
+      className="mx-4 mb-2 rounded-md border border-border bg-surface px-4 py-3 text-sm text-text text-start"
+    >
+      <Heading level={2} size={4} variant="sans" id="draft-preview-about-title" className="font-semibold text-primary-dark mb-1">
+        {t("title")}
+      </Heading>
+      <p className="leading-relaxed">{t("body")}</p>
+      <p className="leading-relaxed mt-2">{t("built")}</p>
+      <p className="leading-relaxed mt-2 font-medium">{t("approve")}</p>
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        <Link href="/about">
+          {t("who")}
+        </Link>
+        <Link href="/join">
+          {tJoin("how.eyebrow")}
+        </Link>
+      </p>
+    </section>
   );
 }

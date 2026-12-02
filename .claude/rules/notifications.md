@@ -36,6 +36,15 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   `tests/test_meh3596_channel_policy.py`, with its reason. Adding an
   exemption means editing both that list and `ALLOWED_TEMPLATE` in
   `tests/test_meh3589_admin_whatsapp.py`; the first test fails if they differ.
+- **Admin email: urgent now, the rest in the morning digest (MEH-4148,
+  Sapir 02/12/2026).** Its own email only for what needs her action now: a
+  business waiting for approval (new, ready for review, resubmitted), a
+  report, the contact form, a sensitive edit, a claim-link request. Anything
+  else is one line in the 08:00 Israel digest: `admin_digest.defer(APPROVE |
+  CHECK, line)` in `backend/app/services/admin_digest.py`. Pure FYI (a draft
+  claimed, an invite accepted with the page live) is no email; it is in
+  `/admin`. A new admin notice defaults to the digest. Digest copy needs her
+  word-for-word approval (rule 22).
 - WhatsApp outside Meta's 24-hour window must be an approved template.
   Free-text `send_text` there is dropped (131047).
 
