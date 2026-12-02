@@ -13,6 +13,7 @@ import FadeInSection from "@/components/FadeInSection";
 // is gone — same component, one owner.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 
 // MEH-643: ease-quart curve [0.25,1,0.5,1] mirrored for Framer (= .ease-quart, MEH-136).
 /** @type {[number, number, number, number]} cubic-bezier control points */
@@ -57,6 +58,7 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
  */
 export function HomeCategoryGrid({ categoryCards }) {
   const t = useTranslations();
+  const intent = useIntentPrefetch();
   // MEH-2418: one trigger for the whole rail. MEH-3987: the cards take it as
   // `shown`; FadeInSection itself skips the reveal on a way back.
   const railRef = useRef(null);
@@ -177,7 +179,12 @@ export function HomeCategoryGrid({ categoryCards }) {
               className="shrink-0 w-36 snap-start md:w-auto"
             >
               {card.categoryId != null ? (
+                // MEH-4088: no prefetch on sight. Five tiles in view each pulled
+                // /producers' RSC into every home load (~30 KB, measured 02/12);
+                // the house pattern (MEH-2850) loads it on intent instead.
                 <Link
+                  prefetch={false}
+                  {...intent(`/producers?category=${card.categoryId}`)}
                   href={`/producers?category=${card.categoryId}`}
                   aria-label={t("home.categories.aria", { name: label })}
                   className={cardClassName}
