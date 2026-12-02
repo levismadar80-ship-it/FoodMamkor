@@ -406,6 +406,7 @@
   // MEH-4141: a draft id (from a draft's edit page, remembered by
   // background.js) sends the details to THAT draft's edit page instead of a
   // new form. Anything that is not a UUID falls back to the new form.
+  // Same pattern in background.js (the worker cannot load this file).
   const DRAFT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   function draftUrl(target, payload, draftId) {
     const base = TARGETS[target] || TARGETS.production;
@@ -421,7 +422,12 @@
   // the most recently opened. At most `max`.
   function draftChoices(drafts, origin, handle, max = 3) {
     const h = String(handle || "").toLowerCase();
-    const same = (d) => h && String(d.instagram || "").replace(/^@/, "").toLowerCase() === h;
+    // A stored value may be a handle («@x», «x») or a whole profile URL.
+    const handleOf = (v) => {
+      const s = String(v || "").trim();
+      return (/^https?:\/\//i.test(s) ? instagramHandle(s) : s.replace(/^@/, "").replace(/\/+$/, "")).toLowerCase();
+    };
+    const same = (d) => h && handleOf(d.instagram) === h;
     return (Array.isArray(drafts) ? drafts : [])
       .filter((d) => d && d.origin === origin && DRAFT_ID_RE.test(String(d.id)))
       .sort((a, b) => Number(same(b)) - Number(same(a)) || (b.at || 0) - (a.at || 0))

@@ -82,10 +82,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true;
 });
 
-// MEH-4141: the drafts the admin opened lately, so the button can offer «add
+// MEH-4141: the drafts the admin opened lately (the last 6 per site), so the button can offer «add
 // to this draft». A draft's edit page announces itself through
 // admin-bridge.js; only the id, name, Instagram handle and site are kept.
 const MAX_DRAFTS = 6;
+// The same pattern as DRAFT_ID_RE in reader.js (a worker cannot load that
+// content script); change one, change the other.
 const DRAFT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SITES = ["https://mehamakor.co.il", "https://staging.mehamakor.co.il"];
 
@@ -102,7 +104,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   };
   chrome.storage.local.get({ drafts: [] }).then(async ({ drafts }) => {
     const rest = (Array.isArray(drafts) ? drafts : []).filter((d) => !(d.id === entry.id && d.origin === origin));
-    await chrome.storage.local.set({ drafts: [entry, ...rest].slice(0, MAX_DRAFTS) });
+    // The last MAX_DRAFTS per site: staging drafts never push out live ones.
+    const here = [entry, ...rest.filter((d) => d.origin === origin)].slice(0, MAX_DRAFTS);
+    await chrome.storage.local.set({ drafts: [...here, ...rest.filter((d) => d.origin !== origin)] });
     reply(true);
   }, () => reply(false));
   return true;

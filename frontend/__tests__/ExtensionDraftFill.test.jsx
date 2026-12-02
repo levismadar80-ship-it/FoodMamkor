@@ -6,7 +6,7 @@
  * announce (announceDraft) and the edit page's hook (useDraftImport).
  */
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import he from "../messages/he.json";
 import { announceDraft, readImportHash, toDraftFill } from "@/lib/extension-import";
@@ -121,23 +121,24 @@ describe("announceDraft", () => {
 });
 
 describe("useDraftImport on the edit page", () => {
-  /** @param {{ producer: any }} props */
-  function Probe({ producer }) {
+  /** @param {{ producer: any, formKey?: number }} props */
+  function Probe({ producer, formKey = 0 }) {
     const t = useTranslations("admin");
-    const { notice, prefill } = useDraftImport({ producer, ready: true, categories, t });
+    const { notice, prefill, onApplied } = useDraftImport({ producer, ready: true, categories, t, formKey });
     return (
       <div>
         {notice}
         <pre data-testid="prefill">{JSON.stringify(prefill)}</pre>
+        <button type="button" data-testid="applied" onClick={onApplied} />
       </div>
     );
   }
-  const wrap = (producer) =>
-    render(
-      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <Probe producer={producer} />
-      </NextIntlClientProvider>,
-    );
+  const tree = (producer, formKey = 0) => (
+    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      <Probe producer={producer} formKey={formKey} />
+    </NextIntlClientProvider>
+  );
+  const wrap = (producer) => render(tree(producer));
   const E = he.admin.producers.edit.import;
 
   it("a draft: fills its empty fields, shows the banner, clears the fragment", () => {
@@ -160,6 +161,31 @@ describe("useDraftImport on the edit page", () => {
     expect(screen.getByTestId("prefill").textContent).toBe("null");
     // A live page does not announce itself as a draft.
     expect(spy).not.toHaveBeenCalledWith(expect.objectContaining({ type: "mehamakor-ext:draft-open" }), expect.anything());
+    spy.mockRestore();
+  });
+
+  it("the fragment waits for the draft to load, then is read once and cleared", () => {
+    const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
+    window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf(IMPORT)}`);
+    const { rerender } = render(tree(null));
+    expect(window.location.hash).not.toBe("");
+    expect(screen.queryByTestId("extension-draft-banner")).toBeNull();
+    rerender(tree({ id: ID_A, status: "draft", name: "מיכליש", phone: "" }));
+    expect(window.location.hash).toBe("");
+    expect(JSON.parse(screen.getByTestId("prefill").textContent || "null")).toMatchObject({ phone: "0521234567" });
+    spy.mockRestore();
+  });
+
+  it("a remounted form (a «ספרו לנו» save) gets nothing: the note is not appended twice", () => {
+    const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
+    window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf(IMPORT)}`);
+    const draft = { id: ID_A, status: "draft", name: "מיכליש", phone: "", admin_notes: "" };
+    const { rerender } = render(tree(draft, 0));
+    expect(screen.getByTestId("prefill").textContent).not.toBe("null");
+    fireEvent.click(screen.getByTestId("applied")); // the form took the values
+    rerender(tree({ ...draft, admin_notes: "saved elsewhere" }, 1));
+    expect(screen.getByTestId("prefill").textContent).toBe("null");
+    expect(screen.queryByTestId("extension-draft-banner")).toBeNull();
     spy.mockRestore();
   });
 

@@ -16,8 +16,9 @@ import { useEffect, useRef } from "react";
  * @param {any} producerId — set on the edit page: applied, but the draft tick is create-only
  * @param {(fn: (f: any) => any) => void} setForm
  * @param {(v: boolean) => void} setAsDraft
+ * @param {(() => void) | null} [onApplied]  MEH-4141: told once the values are on the form
  */
-export default function useExtensionPrefill(prefill, producerId, setForm, setAsDraft) {
+export default function useExtensionPrefill(prefill, producerId, setForm, setAsDraft, onApplied = null) {
   const appliedRef = useRef(false);
   useEffect(() => {
     if (!prefill || appliedRef.current) return;
@@ -25,5 +26,6 @@ export default function useExtensionPrefill(prefill, producerId, setForm, setAsD
     setForm((f) => ({ ...f, ...prefill }));
     // MEH-2325: a draft is born as a draft, never turned into one on edit.
     if (!producerId) setAsDraft(true);
-  }, [prefill, producerId, setForm, setAsDraft]);
+    onApplied?.();
+  }, [prefill, producerId, setForm, setAsDraft, onApplied]);
 }

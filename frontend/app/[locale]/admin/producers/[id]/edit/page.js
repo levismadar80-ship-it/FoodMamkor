@@ -124,7 +124,7 @@ export default function EditProducerPage() {
   const categories = useApi(user?.role === "admin" ? "/categories" : null);
   // MEH-4141: the «הוסף למהמקור» extension's details for THIS draft — only its
   // empty fields, plus its photos for the gallery; saved with «שמרו שינויים».
-  const draftImport = useDraftImport({ producer, ready: !loading && user?.role === "admin", categories: categories.data, t });
+  const draftImport = useDraftImport({ producer, ready: !loading && user?.role === "admin", categories: categories.data, t, formKey: fillKey });
   if (loading || !user || fetching || categories.isLoading) {
     return (
       <SkeletonForm fields={6} label={t("common.loading")} className="max-w-4xl mx-auto px-4 py-12" />
@@ -301,6 +301,7 @@ export default function EditProducerPage() {
         reportDirty={reportDirty}
         prefill={draftImport.prefill}
         galleryExtra={draftImport.galleryExtra}
+        onPrefillApplied={draftImport.onApplied}
       />
       {/* MEH-3475: delivery day + minimum per city, order window, payment —
           the owner's own editors, saved through the admin PUT. */}

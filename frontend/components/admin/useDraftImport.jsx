@@ -14,18 +14,21 @@
  *           shared with the new page); components/admin/ExtensionPhotoPicker.jsx.
  * History:  MEH-4141 (creation).
  */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ExtensionPhotoPicker from "@/components/admin/ExtensionPhotoPicker";
 import { announceDraft, toDraftFill } from "@/lib/extension-import";
 import useExtensionImport, { SOURCE_KEY, importNotes } from "@/components/admin/useExtensionImport";
 
 /**
- * @param {{ producer: Record<string, any> | null, ready: boolean,
+ * @param {{ producer: Record<string, any> | null, ready: boolean, formKey?: unknown,
  *   categories: unknown, t: (key: string, values?: Record<string, any>) => string }} args
  *   ready — the viewer is a known admin.
+ *   formKey — the edit form's React key. The values go to the form that was
+ *   open when they arrived, once: a remount (a «ספרו לנו» save) gets nothing,
+ *   so the note is not appended twice and a just-saved field is not put back.
  */
-export default function useDraftImport({ producer, ready, categories, t }) {
+export default function useDraftImport({ producer, ready, categories, t, formKey = 0 }) {
   const isDraft = producer?.status === "draft";
   const id = producer?.id;
   const name = producer?.name;
@@ -36,13 +39,18 @@ export default function useDraftImport({ producer, ready, categories, t }) {
   }, [ready, isDraft, id, name, instagram]);
 
   const { imported, photos } = useExtensionImport(ready && !!producer, isDraft);
-  const prefill = useMemo(() => {
+  // The form reports when it took the values (onApplied); a form with
+  // another key — a remount — gets nothing after that.
+  const [appliedKey, setAppliedKey] = useState(/** @type {unknown} */ (undefined));
+  const values = useMemo(() => {
     if (!imported || !producer || !isDraft) return null;
     const list = Array.isArray(categories) ? categories : [];
     return toDraftFill(imported, producer, { categories: list, notes: importNotes(t, imported.source, "notes_header_update") });
   }, [imported, producer, isDraft, categories, t]);
+  const prefill = appliedKey === undefined || appliedKey === formKey ? values : null;
+  const onApplied = () => setAppliedKey((k) => (k === undefined ? formKey : k));
 
-  if (!imported || !producer) return { notice: null, prefill: null, galleryExtra: null };
+  if (!imported || !producer || (isDraft && !prefill)) return { notice: null, prefill: null, galleryExtra: null, onApplied };
   const source = t(SOURCE_KEY[imported.source]);
   const notice = (
     <InlineMessage tone="info" variant="box" className="mb-6 rounded-md p-4" data-testid="extension-draft-banner">
@@ -56,5 +64,5 @@ export default function useDraftImport({ producer, ready, categories, t }) {
           <ExtensionPhotoPicker photos={photos} source={source} upload={upload} busy={busy} hint={t("producers.edit.import.photos_hint")} />
         )
       : null;
-  return { notice, prefill, galleryExtra };
+  return { notice, prefill, galleryExtra, onApplied };
 }
