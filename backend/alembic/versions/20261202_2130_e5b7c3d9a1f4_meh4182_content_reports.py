@@ -100,9 +100,7 @@ def upgrade() -> None:
             server_default=sa.text("'business'"),
         ),
     )
-    op.add_column(
-        "reports", sa.Column("target_title", sa.String(length=200), nullable=True)
-    )
+    op.add_column("reports", sa.Column("target_title", sa.Text(), nullable=True))
     for _, col, table in TARGETS:
         op.add_column(
             "reports",
@@ -140,6 +138,8 @@ def upgrade() -> None:
             unique=True,
             postgresql_where=sa.text(f"{col} IS NOT NULL"),
         )
+    # Do not let the 5s carry over to a later revision in the same run.
+    op.execute("SET LOCAL lock_timeout TO DEFAULT")
 
 
 def downgrade() -> None:

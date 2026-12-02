@@ -1589,7 +1589,7 @@
 | `reporter_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | ugc |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | ugc |
 | `target_kind` | `VARCHAR(16)` | NOT NULL | server: `'business'`<br>app: `'business'` |  | not-personal |
-| `target_title` | `VARCHAR(200)` | yes |  |  | ugc |
+| `target_title` | `TEXT` | yes |  |  | ugc |
 | `recipe_id` | `UUID` | yes |  | FK → `producer_recipes.id` ON DELETE SET NULL | ugc |
 | `experience_id` | `UUID` | yes |  | FK → `experiences.id` ON DELETE SET NULL | ugc |
 | `review_id` | `UUID` | yes |  | FK → `producer_reviews.id` ON DELETE SET NULL | ugc |

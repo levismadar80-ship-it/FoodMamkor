@@ -166,6 +166,11 @@ def _reports_schema(url: str) -> set[tuple[str, str]]:
                            pg_get_constraintdef(con.oid)
                     FROM pg_constraint con JOIN pg_class rel ON rel.oid = con.conrelid
                     WHERE rel.relname = 'reports'
+                    UNION ALL
+                    SELECT column_name, concat_ws(' ', data_type,
+                           character_maximum_length, is_nullable, column_default)
+                    FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'reports'
                     """
                 )
             ).all()
@@ -184,7 +189,9 @@ def test_migration_and_models_build_the_same_reports_table(db, scratch_db):  # n
     # Discriminating: the comparison covers the predicates and CHECKs that
     # `alembic check` cannot see.
     names = {name for name, _ in from_migration}
-    assert {"uq_report_business", "ck_report_target_column"} <= names, names
+    assert {"uq_report_business", "ck_report_target_column", "target_kind"} <= names, (
+        names
+    )
     assert from_migration == from_models, (
         f"only in migration: {sorted(from_migration - from_models)}\n"
         f"only in models: {sorted(from_models - from_migration)}"

@@ -312,14 +312,18 @@ class Report(Base):
     # MEH-4182: what the report is about. 'business' = the whole business;
     # any other kind names one item in its column below. SET NULL (not
     # CASCADE): an owner who deletes the item must not delete the reports on
-    # it, so the row stays with its kind and target_title.
+    # it, so the row stays with its kind and target_title. So an item kind
+    # with a NULL column is the orphan shape, and the DB accepts it: the
+    # report routes are the only writers and always set the column.
     target_kind = Column(
         String(16),
         nullable=False,
         default="business",
         server_default=text("'business'"),
     )
-    target_title = Column(String(200), nullable=True)
+    # Title of the item when reported (Text: recipe titles are Text). NULL for
+    # a review: review text must not outlive the author's account deletion.
+    target_title = Column(Text, nullable=True)
     recipe_id = Column(
         UUID(as_uuid=True),
         ForeignKey("producer_recipes.id", ondelete="SET NULL"),
