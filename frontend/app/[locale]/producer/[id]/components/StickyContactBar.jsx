@@ -1,7 +1,8 @@
 // @ts-check
 import { useTranslations } from "next-intl";
 
-import { getPrimaryContactHref, getPrimaryContactLabel, getPrimaryMethod, isPrimaryExternal } from "@/lib/contact-method";
+import { getPrimaryContactLabel, getPrimaryMethod, isPrimaryExternal } from "@/lib/contact-method";
+import { useHandoverChoice } from "@/components/HandoverChooser";
 import { withReferralParams } from "@/lib/utils";
 
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
@@ -48,11 +49,11 @@ export default function StickyContactBar({
   // carries referral UTM and drops `noreferrer` (keeps `noopener`). Website
   // method only; every other method's href + rel stay exactly as before.
   const isWebsite = getPrimaryMethod(producer) === "website";
-  // MEH-2753: WhatsApp prefill + label from messages (contact_cta.*).
-  const rawHref = getPrimaryContactHref(
-    producer,
-    t("contact_cta.wa_greeting", { name: producer?.name || "" }),
-  );
+  // MEH-2753: WhatsApp prefill + label from messages (contact_cta.*). The
+  // handover choice adds the pickup point / zone, as on the contact card's
+  // button (components/HandoverChooser.jsx).
+  const handover = useHandoverChoice(producer);
+  const rawHref = handover.href;
   const href = isWebsite ? withReferralParams(rawHref) : rawHref;
   // MEH-2836: no contact detail at all → no bar. A bar with only the rating
   // and no button was what «מעדניית בן שמן» showed before the resolver.
@@ -160,6 +161,10 @@ export default function StickyContactBar({
             }
             // MEH-2999: any primary channel — same handler as ContactCard.
             trackPrimaryCtaClick(producer.id, getPrimaryMethod(producer));
+            if (handover.needsChoice) {
+              e.preventDefault();
+              handover.open();
+            }
           }}
           // MEH-3027: the lift shadow only while shown. Parked at translateY(100%)
           // the pill's top sits on the viewport edge and a 30px blur would leave
@@ -173,6 +178,7 @@ export default function StickyContactBar({
           {isVacation ? t("producer.detail.sticky_bar.vacation_msg") : getPrimaryContactLabel(producer, t)}
         </a>
       )}
+      {handover.dialog}
     </div>
   );
 }

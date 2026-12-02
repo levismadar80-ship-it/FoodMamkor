@@ -18,44 +18,15 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Copy, WhatsappLogo } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ShareMessageActions from "@/components/ShareMessageActions";
 import { loadOwnerMenuPreview } from "@/lib/order-cart";
-import { copyOrThrow } from "@/lib/clipboard";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
-import { getWhatsAppHref } from "@/lib/utils";
 import { weekMenuText } from "@/lib/weekly-menu-share";
-
-/** @param {{ text: string }} props */
-function ShareActions({ text }) {
-  const t = useTranslations("dashboard.producer.orders.share");
-  const [note, setNote] = useState(/** @type {"copied" | "copy_failed" | null} */ (null));
-  const copy = () =>
-    copyOrThrow(text)
-      .then(() => setNote("copied"))
-      .catch(() => setNote("copy_failed"));
-  // A plain wa.me link with no number: WhatsApp asks her who to send it to.
-  const send = () => window.open(getWhatsAppHref("", text), "_blank", "noopener,noreferrer");
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={send} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid="week-share-whatsapp">
-          {t("send")}
-        </Button>
-        <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="week-share-copy">
-          {t("copy")}
-        </Button>
-      </div>
-      {note && (
-        <InlineMessage tone={note === "copied" ? "success" : "error"}>{t(note)}</InlineMessage>
-      )}
-    </div>
-  );
-}
 
 /**
  * @param {{ business: { name?: string | null, slug?: string | null, id?: string | null } | null, refresh?: number, now?: Date }} props
@@ -115,7 +86,7 @@ export default function OrderWeekShareCard({ business, refresh = 0, now }) {
           >
             {text}
           </p>
-          <ShareActions text={text} />
+          <ShareMessageActions text={text} testIdPrefix="week-share" />
         </>
       )}
     </section>
