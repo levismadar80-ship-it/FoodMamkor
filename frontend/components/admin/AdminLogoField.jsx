@@ -56,8 +56,12 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
     if (!candidate || url || usedCandidate.current === candidate) return;
     usedCandidate.current = candidate;
     Promise.resolve()
-      .then(() => send(photoFile(candidate, "logo.jpg")))
-      .catch(fail);
+      .then(() => {
+        setBusy(true); // «מעלה את הלוגו…» while it goes up
+        return send(photoFile(candidate, "logo.jpg"));
+      })
+      .catch(fail)
+      .finally(() => setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per candidate
   }, [candidate, url]);
 
