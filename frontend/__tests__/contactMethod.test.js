@@ -148,8 +148,22 @@ describe("getPrimaryContactLabel", () => {
     expect(getPrimaryContactLabel({ primary_contact_method: "website" }, tHe)).toBe(
       "להזמנה באתר של העסק",
     );
-    expect(getPrimaryContactLabel({ primary_contact_method: "external_order" }, tHe)).toBe(
-      "להזמנה באתר של העסק",
+    // MEH-4147 (Sapir 02/12): «באתר של העסק» only when the form is on the
+    // business's website; a form elsewhere is «בטופס העסק».
+    expect(
+      getPrimaryContactLabel(
+        { primary_contact_method: "external_order", website: "https://a.co.il", external_order_form: "https://a.co.il/shop" },
+        tHe,
+      ),
+    ).toBe("להזמנה באתר של העסק");
+    expect(
+      getPrimaryContactLabel(
+        { primary_contact_method: "external_order", website: "https://a.co.il", external_order_form: "https://mypips.app/a" },
+        tHe,
+      ),
+    ).toBe("להזמנה בטופס העסק");
+    expect(getPrimaryContactLabel({ primary_contact_method: "external_order", external_order_form: "forms.gle/x" }, tHe)).toBe(
+      "להזמנה בטופס העסק",
     );
     expect(getPrimaryContactLabel({ primary_contact_method: "email" }, tHe)).toBe(
       "שליחת מייל",

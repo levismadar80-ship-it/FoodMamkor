@@ -8272,6 +8272,7 @@
     "instagram": "שליחת הודעה באינסטגרם",
     "facebook": "שליחת הודעה בפייסבוק",
     "external_order": "להזמנה באתר של העסק",
+    "external_order_form": "להזמנה בטופס העסק",
     "wa_greeting": "היי! הגעתי דרך מהמקור — {name}"
   },
   "registration": {

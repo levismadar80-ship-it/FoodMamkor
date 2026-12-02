@@ -196,7 +196,14 @@ export function getPrimaryContactHref(producer, waMessage = "") {
  * instagram / facebook / external_order lines.
  */
 export function getPrimaryContactLabel(producer, t) {
-  return t(`contact_cta.${getPrimaryMethod(producer)}`);
+  const method = getPrimaryMethod(producer);
+  // MEH-4147 (Sapir 02/12): an order form that is NOT on the business's own
+  // website (mypips, Google Forms…) is «להזמנה בטופס העסק»; «באתר של העסק»
+  // stays for a form on the website.
+  if (method === "external_order" && !orderFormOnWebsite(producer)) {
+    return t("contact_cta.external_order_form");
+  }
+  return t(`contact_cta.${method}`);
 }
 
 /**

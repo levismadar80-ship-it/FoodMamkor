@@ -8276,6 +8276,7 @@
     "instagram": "Message on Instagram",
     "facebook": "Message on Facebook",
     "external_order": "Order on the business's site",
+    "external_order_form": "Order on the business's form",
     "wa_greeting": "Hi! I found you on Mehamakor — {name}"
   },
   "registration": {
