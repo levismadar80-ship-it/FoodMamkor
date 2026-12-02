@@ -119,9 +119,10 @@ class TestProducerCreate:
         )
         assert resp.status_code == 201, resp.text
         body = resp.json()
-        # Recipe lands as 'pending' awaiting admin even if Claude says APPROVED.
-        assert body["moderation_status"] == "pending"
-        assert body["published"] is False
+        # MEH-4150 (Sapir 02/12): the model approved it, so it is on the
+        # site at once (it waited for the admin until then).
+        assert body["moderation_status"] == "approved"
+        assert body["published"] is True
         assert body["producer_id"] == str(producer.id)
         assert body["product_ids"] == []
 
@@ -283,7 +284,9 @@ class TestProducerUpdate:
         db.commit()
         db.refresh(recipe)
 
-        _mock_moderation(monkeypatch, status="APPROVED")
+        # MEH-4150: FLAGGED — an APPROVED edit goes straight back on the site
+        # (tests/test_meh4150_auto_publish.py); this pins the reset itself.
+        _mock_moderation(monkeypatch, status="FLAGGED")
 
         resp = client.patch(
             f"/producers/me/recipes/{recipe.id}",

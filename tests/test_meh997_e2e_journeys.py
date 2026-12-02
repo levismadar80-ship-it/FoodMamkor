@@ -129,9 +129,10 @@ def _event_payload(**overrides) -> dict:
     return base
 
 
-def _mock_recipe_moderation(monkeypatch, status="APPROVED", reason=None):
+def _mock_recipe_moderation(monkeypatch, status="FLAGGED", reason=None):
     """REUSES: tests/test_producer_recipes.py:73-86 — patch service module
-    AND the router's imported alias."""
+    AND the router's imported alias. MEH-4150: defaults to FLAGGED — a real
+    APPROVED now publishes at once, and these journeys walk the admin queue."""
     result = {"status": status, "reason": reason, "suggestion": None}
 
     import app.routers.producer_recipes as router_mod
@@ -141,7 +142,7 @@ def _mock_recipe_moderation(monkeypatch, status="APPROVED", reason=None):
     monkeypatch.setattr(router_mod, "validate_producer_recipe", lambda _: result)
 
 
-def _mock_experience_moderation(monkeypatch, status="APPROVED"):
+def _mock_experience_moderation(monkeypatch, status="FLAGGED"):  # MEH-4150
     result = {"status": status, "reason": None, "suggestion": None}
 
     import app.routers.experiences as router_mod

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 875 columns.
+73 tables, 876 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -47,7 +47,7 @@
 | `home_product_whatsapp_clicks` | 7 | home_products, users |
 | `home_products` | 30 | users |
 | `inbound_messages` | 9 | — |
-| `kashrut_badge_requests` | 8 | producers, users |
+| `kashrut_badge_requests` | 9 | producers, users |
 | `newsletter_subscribers` | 3 | — |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 19 | — |
@@ -681,6 +681,7 @@
 | `reviewed_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | business |
 | `notes` | `TEXT` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `expires_on` | `DATE` | yes |  |  | business |
 
 **Indexes**
 

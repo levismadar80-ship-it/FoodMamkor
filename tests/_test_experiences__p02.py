@@ -177,8 +177,9 @@ class TestExperienceCancelToggle:
 
     def test_content_edit_still_re_moderates(self, client, db, monkeypatch):
         """Guard is scoped: a real content edit on an approved experience
-        still resets it to pending (existing behaviour preserved)."""
-        _mock_moderation(monkeypatch, status="APPROVED")
+        still resets it to pending (existing behaviour preserved). FLAGGED:
+        a real APPROVED re-publishes it at once (MEH-4150)."""
+        _mock_moderation(monkeypatch, status="FLAGGED")
         host = make_user(db)
         ex = _make_experience(db, host, status="approved")
 
@@ -235,7 +236,7 @@ class TestExperienceSignupCount:
         assert ex.status == "approved"
 
     def test_count_with_content_edit_re_moderates(self, client, db, monkeypatch):
-        _mock_moderation(monkeypatch, status="APPROVED")
+        _mock_moderation(monkeypatch, status="FLAGGED")  # MEH-4150
         host = _make_host(db)
         ex = _make_experience(db, host, status="approved", max_participants=8)
         resp = client.put(

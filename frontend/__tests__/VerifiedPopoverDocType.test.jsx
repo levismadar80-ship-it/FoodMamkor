@@ -56,13 +56,13 @@ function body() {
 describe("MEH-1843 — popover body follows verification_doc_type", () => {
   it("license → names the licence check, with the date", () => {
     renderHero({ verification_doc_type: "license", verified_at: "2026-06-05" });
-    expect(body()).toContain("אחרי בדיקת רישיון בתוקף");
+    expect(body()).toContain("בית העסק הציג רישיון בתוקף");
     expect(body()).toContain("5.6.2026");
   });
 
   it("exemption → names the exemption documents, NOT a licence", () => {
     renderHero({ verification_doc_type: "exemption", verified_at: "2026-06-05" });
-    expect(body()).toContain("מסמכי פטור מרישיון");
+    expect(body()).toContain("אישור פטור מרישיון");
     // The whole point of the ticket: an exemption business must not be
     // described as operating under a licence.
     expect(body()).not.toContain("רישיון בתוקף");
@@ -75,7 +75,7 @@ describe("MEH-1843 — popover body follows verification_doc_type", () => {
 
   it("null doc_type → defensive generic sentence, no licence claim", () => {
     renderHero({ verification_doc_type: null, verified_at: "2026-06-05" });
-    expect(body()).toContain("אישרנו את העסק באופן ידני");
+    expect(body()).toContain("בדקנו את העסק ב-");
     expect(body()).not.toContain("רישיון");
     expect(body()).toContain("5.6.2026");
   });
@@ -88,8 +88,8 @@ describe("MEH-1843 — the date clause is dropped, not emptied", () => {
   it("verified_at null → sentence ends cleanly with no date and no stub", () => {
     renderHero({ verification_doc_type: "license", verified_at: null });
     const text = body();
-    expect(text).toContain("אחרי בדיקת רישיון בתוקף.");
-    expect(text).not.toContain("נבדק ב");
+    expect(text).toContain("בית העסק הציג רישיון בתוקף.");
+    expect(text).not.toContain("בדקנו");
     expect(text).not.toMatch(/\{date\}|undefined|null/);
   });
 });

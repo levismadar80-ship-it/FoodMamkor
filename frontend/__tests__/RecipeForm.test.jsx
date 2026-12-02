@@ -185,6 +185,18 @@ describe("RecipeForm — payload normalisation on submit", () => {
     expect(toastMock.success.mock.calls[0][1]).toHaveProperty("icon");
   });
 
+  it("MEH-4150: create answered moderation_status=approved → the «פורסם» toast, not «נשלח לאישור»", async () => {
+    apiMock.post.mockResolvedValueOnce({ data: { id: "r-new", moderation_status: "approved" } });
+    await renderForm({ onSaved: vi.fn() });
+    type(titleInput(), "לחם מחמצת");
+    type(ingredientsInput(), "500 גרם קמח, 10 גרם מלח");
+    type(instructionsInput(), "ערבבי את הקמח עם המלח ואפי.");
+    fireEvent.submit(formEl());
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledTimes(1));
+    expect(toastMock.success.mock.calls[0][0]).toBe(F.toast_published);
+    expect(F.toast_published).toBe("המתכון פורסם ומופיע בעמוד העסק");
+  });
+
   it("a non-numeric time becomes null rather than NaN", async () => {
     await renderForm();
     fillRequired();

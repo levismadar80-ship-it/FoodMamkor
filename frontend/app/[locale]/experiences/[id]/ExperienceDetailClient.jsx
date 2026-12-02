@@ -278,6 +278,12 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               {t("just_submitted")}
             </div>
           )}
+          {/* MEH-4150: the AI approved it, so it went up at once. */}
+          {justSubmitted && ex.status === "approved" && (
+            <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+              {t("just_published")}
+            </div>
+          )}
 
           {banner && !justSubmitted && (
             <div className={`border rounded-md p-4 mb-4 ${banner.className}`}>

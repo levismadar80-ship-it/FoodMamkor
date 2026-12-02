@@ -46,9 +46,6 @@ from app.config import settings
 from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
-from app.services.kashrut_cert_proxy import (  # MEH-3559: moved from routers/producers.py
-    servable_kashrut_certs as _servable_kashrut_certs,
-)
 from app.schemas.registration import (
     DraftConsentPublishIn,
     DraftConsentPublishOut,
@@ -56,23 +53,26 @@ from app.schemas.registration import (
 )
 from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import indexnow
+from app.services.cert_badges import attach_page_badges
 from app.services.draft_preview import (
     DRAFT_PREVIEW_TTL_DAYS,
     decode_draft_preview_token,
 )
+from app.services.kashrut_cert_proxy import (  # MEH-3559: moved from routers/producers.py
+    servable_kashrut_certs as _servable_kashrut_certs,
+)
 from app.services.producer_approval import (
     ApprovalOverrides,
     _apply_approval_state,
-    assert_slug_decided,
     _assert_approvable,
     _persist_approval,
+    assert_slug_decided,
 )
-from app.services.share_links import link_producer_id, mint_share_code
 from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_count,
-    attach_rescue_saving,
 )
+from app.services.share_links import link_producer_id, mint_share_code
 
 logger = structlog.get_logger("producer_draft_preview")
 
@@ -195,7 +195,7 @@ def read_draft_preview(
     # same order, so the preview and the live page cannot drift apart.
     attach_badge_fields(producer)
     attach_favorites_count(producer, db)
-    attach_rescue_saving([producer], db)
+    attach_page_badges([producer], db)  # MEH-2716 · MEH-4159
     result = ProducerDetailOut.model_validate(producer)
     result.report_count = 0
     result.kashrut_certs = [

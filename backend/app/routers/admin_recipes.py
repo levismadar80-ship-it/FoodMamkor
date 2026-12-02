@@ -15,7 +15,8 @@ Does NOT: handle producer-self CRUD — see producer_recipes.py. Does
 Related:  app/routers/admin_experiences.py:1-148 (canonical analog);
           app/routers/producer_recipes.py (sibling);
           app/routers/alerts.py fire_alerts (fan-out + MEH-1338 cap).
-History:  MEH-589 (creation); MEH-1361 (new_recipe favorite alert).
+History:  MEH-589 (creation); MEH-1361 (new_recipe favorite alert);
+          MEH-4150 (approve moved to services/content_publish.publish_recipe).
 """
 
 from typing import Any
@@ -32,9 +33,10 @@ from app.schemas.schemas import (
     ProducerRecipeModerationAction,
     ProducerRecipeOut,
 )
-from app.services import indexnow  # MEH-2852
+from app.services.content_publish import owner_email as _owner_email
+from app.services.content_publish import ping_recipe as _ping_recipe
+from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.content_notifications import (
-    notify_recipe_approved,
     notify_recipe_changes_requested,
     notify_recipe_rejected,
 )
@@ -46,13 +48,6 @@ def _producer_is_test(db: Session, producer_id: UUID) -> bool:
     """MEH-2952: the business is a seeded test row — its mail is dropped."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     return bool(producer and producer.is_test)
-
-
-def _owner_email(db: Session, producer_id: UUID) -> str | None:
-    """MEH-2602: the account that owns the business — the same lookup the
-    producer-approval mail uses (admin.py, `User.producer_id`)."""
-    owner = db.query(User).filter(User.producer_id == producer_id).first()
-    return owner.email if owner and owner.email else None  # type: ignore[return-value]
 
 
 # ---------- List ----------
@@ -94,16 +89,6 @@ def admin_list_pending_recipes(
     return [_serialize(r) for r in rows]
 
 
-def _ping_recipe(
-    background_tasks: BackgroundTasks, db: Session, recipe: ProducerRecipe
-) -> None:
-    """MEH-2852: the recipe page appeared or went away. Public only under an
-    approved business with a slug (sitemap.js lists slugged producers only)."""
-    producer = db.query(Producer).filter(Producer.id == recipe.producer_id).first()
-    if indexnow.is_public_business(producer):
-        indexnow.schedule(background_tasks, indexnow.recipe_urls(producer, recipe.id))
-
-
 def _load_or_404(db: Session, recipe_id: UUID) -> ProducerRecipe:
     recipe = (
         db.query(ProducerRecipe)
@@ -141,67 +126,8 @@ def approve_recipe(
     (the MEH-1338 per-(user, producer, channel) 24h cap also dedupes).
     """
     recipe = _load_or_404(db, recipe_id)
-    was_published = bool(recipe.published)
-    recipe.moderation_status = "approved"  # type: ignore[assignment]
-    recipe.moderation_notes = None  # type: ignore[assignment]
-    recipe.published = True  # type: ignore[assignment]
-    db.commit()
-    db.refresh(recipe)
-
-    if not was_published:
-        # REUSES: producer_me.py delivery-area call site — lazy import +
-        # BackgroundTasks fan-out; fire_alerts is fail-open end to end.
-        from app.routers.alerts import AlertContent, fire_alerts
-
-        producer = db.query(Producer).filter(Producer.id == recipe.producer_id).first()
-        # The public recipe page is slug-keyed (/{slug}/recipes/{id}); a
-        # slug-less producer has no addressable recipe page, so fall back
-        # to the producer page rather than emit a dead link.
-        url = (
-            f"/{producer.slug}/recipes/{recipe.id}"
-            if producer and producer.slug
-            else f"/producer/{recipe.producer_id}"
-        )
-        # Copy approved by Sapir 20/07; "לך" dropped under MEH-3815 (BRAND §9,
-        # no singular address). The business name gives the notification its
-        # context, consistent with the 🚚 delivery template.
-        producer_name = producer.name if producer else ""
-        body = (
-            f"מתכון חדש מ{producer_name} מחכה באתר"
-            if producer_name
-            else "מתכון חדש מחכה באתר"
-        )
-        background_tasks.add_task(
-            fire_alerts,
-            db,
-            recipe.producer_id,  # type: ignore[arg-type]
-            "new_recipe",
-            AlertContent(
-                title=f"מתכון חדש: {recipe.title}",
-                body=body,
-                url=url,
-            ),
-        )
-
-    # MEH-2602: tell the owner. Every moderation outcome mails, as experiences do.
-    owner_email = _owner_email(db, recipe.producer_id)  # type: ignore[arg-type]
-    if owner_email:
-        producer = db.query(Producer).filter(Producer.id == recipe.producer_id).first()
-        path = (
-            f"/{producer.slug}/recipes/{recipe.id}"
-            if producer and producer.slug
-            else f"/producer/{recipe.producer_id}"
-        )
-        background_tasks.add_task(
-            notify_recipe_approved,
-            owner_email,
-            recipe.title,  # type: ignore[arg-type]
-            path,
-            test_cause=bool(producer and producer.is_test),  # MEH-2952
-        )
-    # MEH-2852: queued last — background tasks run in order, so a slow ping
-    # (5s timeout) never holds the owner's email or the alerts.
-    _ping_recipe(background_tasks, db, recipe)
+    # MEH-4150: shared with the auto-publish of an AI-approved recipe.
+    publish_recipe(db, recipe, background_tasks, notify_owner=True)
 
     recipe = _load_or_404(db, recipe.id)  # type: ignore[arg-type]
     return _serialize(recipe)

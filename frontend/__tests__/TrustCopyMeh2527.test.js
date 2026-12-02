@@ -33,10 +33,12 @@ describe("MEH-2527 trust copy", () => {
     // "מסמך רישוי או אישור פטור", which is what verification_doc_type actually
     // records (license | exemption | cosmetics). So the conditional opener is
     // pinned on its own, and the time scope is pinned beside it.
-    expect(body).toContain("ואם יש לעסק");
-    expect(body).toContain("במועד ההצטרפות");
+    // MEH-4159 shortened body_2 («ואם יש לעסק…במועד ההצטרפות» →
+    // «אם יש לעסק…כשהעסק מצטרף»); the conditional and the time scope stay.
+    expect(body).toContain("אם יש לעסק");
+    expect(body).toContain("כשהעסק מצטרף");
     expect(joined(en, "verification")).not.toContain("we check a valid business license and");
-    expect(joined(en, "verification")).toContain("at the time it joins");
+    expect(joined(en, "verification")).toContain("when the business joins");
   });
 
   // MEH-2636: a NEW false promise this file now pins the absence of, in the

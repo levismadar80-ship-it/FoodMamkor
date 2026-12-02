@@ -90,6 +90,15 @@ def _build_prompt(payload: dict[str, Any]) -> tuple[str, str]:
     # one, so a submission without it reads exactly as before.
     if payload.get("registration_url"):
         fields["קישור הרשמה"] = payload["registration_url"]
+    # MEH-4150: the rest of the text the page shows — a real APPROVED now
+    # publishes, so nothing visible may skip the model. Only when present.
+    for key, label in (
+        ("requirements", "מה צריך להביא / דרישות"),
+        ("recurring_schedule", "מועדים"),
+        ("address", "כתובת"),
+    ):
+        if payload.get(key):
+            fields[label] = payload[key]
 
     data_rule, user_content = wrap_submission("experience", fields)
     system = f"""אתה מודרטור תוכן לאתר מהמקור — פלטפורמה ישראלית לאוכל בריא,
@@ -155,6 +164,10 @@ def validate_experience(payload: dict[str, Any]) -> dict[str, Any]:
         "price_per_person": _safe_decimal(payload.get("price_per_person")),
         "max_participants": payload.get("max_participants"),
         "registration_url": payload.get("registration_url"),
+        # MEH-4150: shown on the page, and a real APPROVED now publishes.
+        "requirements": payload.get("requirements"),
+        "recurring_schedule": payload.get("recurring_schedule"),
+        "address": payload.get("address"),
     }
 
     client = _get_client()

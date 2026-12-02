@@ -161,8 +161,11 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         mode === "edit" && initial?.id
           ? await api.patch(`/producers/me/recipes/${initial.id}`, payload)
           : await api.post("/producers/me/recipes", payload);
+      // MEH-4150: a recipe the AI approved is published at once.
+      const createdToast =
+        res.data?.moderation_status === "approved" ? t("toast_published") : t("toast_created");
       showToast.success(
-        mode === "edit" ? t("toast_updated") : t("toast_created"),
+        mode === "edit" ? t("toast_updated") : createdToast,
         mode === "edit" ? undefined : { icon: <Leaf size={18} /> },
       );
       onSaved?.(res.data);

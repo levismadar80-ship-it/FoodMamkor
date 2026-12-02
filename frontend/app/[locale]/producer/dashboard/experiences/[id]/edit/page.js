@@ -49,8 +49,10 @@ export default function EditExperiencePage() {
 
   if (authLoading || !user) return null;
 
-  const handleSuccess = () => {
-    showToast.success(tNew("toast_submitted"), { icon: <Seed size={12} /> });
+  const handleSuccess = (data) => {
+    // MEH-4150: an edit the AI approved stays published.
+    const toast = data?.status === "approved" ? tNew("toast_published") : tNew("toast_submitted");
+    showToast.success(toast, { icon: <Seed size={12} /> });
     router.push(LIST_HREF);
   };
 

@@ -12610,6 +12610,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "changes_requested_at": {
             "anyOf": [
               {
@@ -13043,6 +13051,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "in_season_until": {
             "anyOf": [
@@ -14845,6 +14864,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "city": {
             "anyOf": [
               {
@@ -15167,6 +15194,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "instagram": {
             "anyOf": [
@@ -15822,6 +15860,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "city": {
             "anyOf": [
               {
@@ -16058,6 +16104,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "is_recommended": {
             "default": false,
@@ -17657,6 +17714,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "cert_badges": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cert Badges",
+            "type": "array"
+          },
           "changes_requested_at": {
             "anyOf": [
               {
@@ -18011,6 +18076,17 @@
             },
             "title": "Images",
             "type": "array"
+          },
+          "in_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season"
           },
           "instagram": {
             "anyOf": [
@@ -40036,7 +40112,7 @@
         ]
       },
       "post": {
-        "description": "Submit a new recipe. Mirrors experiences.py:201-272:\n1. Hand off to Claude Haiku via validate_producer_recipe\n2. REJECTED → HTTP 400 (blocked, nothing persisted)\n3. APPROVED / FLAGGED → persist as moderation_status='pending',\n   admin reviews next\n4. The Claude verdict is stored in moderation_notes so admins\n   see Claude's signal in the queue",
+        "description": "Submit a new recipe. Mirrors experiences.py:201-272:\n1. Hand off to Claude Haiku via validate_producer_recipe\n2. REJECTED → HTTP 400 (blocked, nothing persisted)\n3. APPROVED by the model → published at once (MEH-4150, Sapir 02/12).\n   FLAGGED, or an APPROVED the AI never gave (fail-open) → persist as\n   moderation_status='pending', admin reviews next\n4. The Claude verdict is stored in moderation_notes so admins\n   see Claude's signal in the queue",
         "operationId": "create_my_recipe_producers_me_recipes_post",
         "requestBody": {
           "content": {

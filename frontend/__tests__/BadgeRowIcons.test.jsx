@@ -34,8 +34,10 @@ describe("BadgeRow attribute icons (MEH-2584)", () => {
     const { container } = render(
       <BadgeRow producer={{ days_since_created: 3, is_recommended: true }} />,
     );
-    expect(pill(container, "new").querySelector("svg")).toBeNull();
-    expect(pill(container, "recommended").querySelector("svg")).toBeNull();
+    // MEH-4171: the trailing ⓘ (badge-info-icon-*) is not a glyph.
+    const glyph = 'svg:not([data-testid^="badge-info-icon"])';
+    expect(pill(container, "new").querySelector(glyph)).toBeNull();
+    expect(pill(container, "recommended").querySelector(glyph)).toBeNull();
   });
 
   it("delivery maps to the has_delivery chip glyph", () => {

@@ -298,9 +298,18 @@ class TestDateOpened:
         assert _put(client, host, ex, is_active=True).status_code == 200
         assert len(_mails(db, "interest_date_opened")) == 1
 
-    def test_a_page_back_in_moderation_mails_nobody_until_approved(self, client, db):
+    def test_a_page_back_in_moderation_mails_nobody_until_approved(
+        self, client, db, monkeypatch
+    ):
         # Review finding 1: no «להרשמה» link to a page that is down.
         host, ex = _workshop(db)
+        # MEH-4150: a real APPROVED re-publishes at once; FLAGGED keeps the
+        # page in moderation, which is the case this test is about.
+        import app.routers.experiences as exr
+
+        monkeypatch.setattr(
+            exr, "validate_experience", lambda payload: {"status": "FLAGGED"}
+        )
         assert _join(client, ex, "a@example.com").status_code == 201
         res = _put(client, host, ex, title="סדנת לחם חדשה", sessions=[_s(D1)])
         assert res.status_code == 200

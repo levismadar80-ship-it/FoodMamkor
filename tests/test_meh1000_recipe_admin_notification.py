@@ -48,7 +48,9 @@ def _producer_user(db):
     return producer, user
 
 
-def _mock_moderation(monkeypatch, status="APPROVED"):
+def _mock_moderation(monkeypatch, status="FLAGGED"):
+    # MEH-4150: a real APPROVED now auto-publishes and never reaches the
+    # admin queue, so the queue-notification tests run on FLAGGED (pending).
     result = {"status": status, "reason": None, "suggestion": None}
     import app.routers.producer_recipes as router_mod
     import app.services.producer_recipe_moderation as svc_mod

@@ -97,8 +97,11 @@ def _make_experience(db, host: User, **overrides) -> Experience:
     return ex
 
 
-def _mock_moderation(monkeypatch, status="APPROVED", reason=None, suggestion=None):
+def _mock_moderation(monkeypatch, status="FLAGGED", reason=None, suggestion=None):
     """Patch the moderation service to return a fixed verdict.
+
+    MEH-4150: defaults to FLAGGED, because a real APPROVED now publishes the
+    experience at once; these tests cover the pending / admin-review flow.
 
     Applied at both the service module and the router module to cover
     both `from … import validate_experience` and the local reference
