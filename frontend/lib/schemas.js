@@ -253,6 +253,8 @@ export const ProducerListSchema = z.object({
   grass_fed: z.boolean().nullable().optional(),              // → grass_fed
   reservist_owned: z.boolean().nullable().optional(),        // → reservist_owned («עסק של מילואימניקים»)
   rescued_recently: z.boolean().nullable().optional(),       // → rescue_saving («מצילים מזון», MEH-2716)
+  cert_badges: z.array(z.string()).nullable().optional(),    // → cert_* (MEH-4159, live certificate codes)
+  in_season: z.string().nullable().optional(),               // → in_season_* (MEH-4159, category slug)
   // MEH-3824: today's next bag (a row in its card on the map).
   // `.catch(null)`: a malformed bag costs the badge, never the business — the
   // feed parses all-or-nothing, like the badge inputs above.

@@ -25,13 +25,13 @@ from sqlalchemy.orm import Query, Session, selectinload
 from app.models import Producer, Report, User
 from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
+from app.services.cert_badges import attach_page_badges
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
 from app.services.producer_listing import is_business, is_business_row
 from app.services.product_order_menu import attach_takes_site_orders
 from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_count,
-    attach_rescue_saving,
 )
 
 
@@ -116,7 +116,7 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
     attach_badge_fields(producer)
     # MEH-106: social proof count.
     attach_favorites_count(producer, db)
-    attach_rescue_saving([producer], db)  # MEH-2716
+    attach_page_badges([producer], db)  # MEH-2716 · MEH-4159
 
     # Compute report_count from DB
     report_count = (

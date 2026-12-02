@@ -1,0 +1,112 @@
+"""
+Module:   cert_badges
+Purpose:  Which certificate badges (organic, olive oil) and which «בעונה»
+          badge a business shows today, set on a page of producers in one
+          query.
+Touches:  kashrut_badge_requests (read only).
+Does NOT: grant or approve a badge (backend/app/routers/admin_kashrut.py), or
+          decide kashrut badges, which keep producers.kashrut_badges and the
+          business's one expiry (kashrut_grant.py).
+Related:  backend/app/services/trust_tier.py (CERT_BADGE_CODES) ·
+          frontend/lib/badges.js (earnsBadge: cert_*, in_season).
+History:  MEH-4159 (creation).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import date
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.models import KashrutBadgeRequest
+from app.services.producer_queries import attach_rescue_saving
+from app.services.trust_tier import CERT_BADGE_CODES
+from app.utils.clock import israel_today
+
+# One badge per subject. A business holding both olive-oil documents shows the
+# lab test, the stronger statement about this season's oil.
+_SUBJECT_ORDER = ("organic-certified", "olive-oil-lab", "olive-oil-board")
+_SAME_SUBJECT = {"olive-oil-board": "olive-oil-lab"}
+
+# MEH-4159: the season of a category, by its stable slug (categories.slug), in
+# Israel months. Olive oil: the new harvest's oil, November to January. Honey:
+# the summer harvest and Rosh Hashana, August and September.
+SEASON_MONTHS: dict[str, frozenset[int]] = {
+    "oil": frozenset({11, 12, 1}),
+    "honey": frozenset({8, 9}),
+}
+
+
+def _shown_codes(codes: Iterable[str]) -> list[str]:
+    held = set(codes)
+    shown = []
+    for code in _SUBJECT_ORDER:
+        if code in held and _SAME_SUBJECT.get(code) not in held:
+            shown.append(code)
+    return shown
+
+
+def attach_cert_badges(producers: list[Any], db: Session) -> list[Any]:
+    """Set `cert_badges` (badge codes) on each producer. One query per page.
+
+    A badge shows only for an approved request whose printed expiry is today
+    or later, on an approved business row. A request with no expiry shows
+    nothing: the admin must enter the date printed on the document.
+    """
+    for p in producers:
+        p.cert_badges = []
+    eligible = [
+        p
+        for p in producers
+        if getattr(p, "status", None) == "approved"
+        and getattr(p, "kind", "producer") == "producer"
+    ]
+    if not eligible:
+        return producers
+    today = israel_today()
+    rows = (
+        db.query(KashrutBadgeRequest.producer_id, KashrutBadgeRequest.badge_code)
+        .filter(
+            KashrutBadgeRequest.producer_id.in_([p.id for p in eligible]),
+            KashrutBadgeRequest.status == "approved",
+            KashrutBadgeRequest.badge_code.in_(sorted(CERT_BADGE_CODES)),
+            KashrutBadgeRequest.expires_on.isnot(None),
+            KashrutBadgeRequest.expires_on >= today,
+        )
+        .all()
+    )
+    held: dict[Any, set[str]] = {}
+    for producer_id, code in rows:
+        held.setdefault(producer_id, set()).add(code)
+    for p in eligible:
+        p.cert_badges = _shown_codes(held.get(p.id, ()))
+    return producers
+
+
+def season_for(category_slugs: Iterable[str | None], today: date) -> str | None:
+    """The slug of the first of the business's categories in season today."""
+    for slug in category_slugs:
+        if slug and today.month in SEASON_MONTHS.get(slug, frozenset()):
+            return slug
+    return None
+
+
+def attach_in_season(producers: list[Any]) -> list[Any]:
+    """Set `in_season` to the category slug in season today, or None."""
+    today = israel_today()
+    for p in producers:
+        slugs = [
+            getattr(c, "slug", None) for c in (getattr(p, "categories", None) or [])
+        ]
+        p.in_season = season_for(sorted(s for s in slugs if s), today)
+    return producers
+
+
+def attach_page_badges(producers: list[Any], db: Session) -> list[Any]:
+    """The computed badges of a page of businesses: «מצילים מזון» (MEH-2716),
+    the certificate badges and «בעונה» (MEH-4159). One query each."""
+    attach_rescue_saving(producers, db)
+    attach_cert_badges(producers, db)
+    return attach_in_season(producers)

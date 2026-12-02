@@ -297,6 +297,41 @@ export const BADGE_CONFIG = {
   // surprise bag (handed over, or given away free) in the last 30 days, and
   // never while the rescue pilot is off. Approved by Sapir 06/11 as an
   // automatic badge rather than a self-declaration (research §4).
+  // MEH-4159: certificate badges. The admin checked a document and entered
+  // the expiry printed on it; the server sends only the live ones
+  // (producer.cert_badges, cert_badges.py), so an expired one never arrives.
+  cert_organic: {
+    key: "cert_organic",
+    scope: "business",
+    evidence: "admin-verified",
+    color: "primary",
+  },
+  cert_olive_oil_lab: {
+    key: "cert_olive_oil_lab",
+    scope: "business",
+    evidence: "admin-verified",
+    color: "primary",
+  },
+  cert_olive_oil_board: {
+    key: "cert_olive_oil_board",
+    scope: "business",
+    evidence: "admin-verified",
+    color: "primary",
+  },
+  // MEH-4159: «בעונה» — nobody declares it. The server sets producer.in_season
+  // to the category slug in season this Israel month (SEASON_MONTHS).
+  in_season_oil: {
+    key: "in_season_oil",
+    scope: "business",
+    evidence: "system",
+    color: "muted",
+  },
+  in_season_honey: {
+    key: "in_season_honey",
+    scope: "business",
+    evidence: "system",
+    color: "muted",
+  },
   rescue_saving: {
     key: "rescue_saving",
     scope: "business",
@@ -342,10 +377,17 @@ export const BADGE_PRIORITY = [
   // exactly this omission during MEH-1934.
   "no_added_sugar",
   "kosher",
+  // MEH-4159: document-backed product facts sit with kashrut.
+  "cert_organic",
+  "cert_olive_oil_lab",
+  "cert_olive_oil_board",
   "delivery",
   // MEH-2716: after the product facts, ahead of the identity claim — earned
   // by what the business did this month, never by what it says.
   "rescue_saving",
+  // MEH-4159: a calendar fact, after what the business did.
+  "in_season_oil",
+  "in_season_honey",
   // MEH-1846: products removed — see the BADGE_CONFIG note above.
   // MEH-2693: last on purpose — an identity claim, not a product fact; it
   // never displaces a badge a card already shows (ADR-027: no ranking either).
@@ -353,6 +395,11 @@ export const BADGE_PRIORITY = [
 ];
 
 const NEW_DAYS = 30;
+
+// MEH-4159: the server sends only live certificate codes.
+function hasCert(producer, code) {
+  return Array.isArray(producer.cert_badges) && producer.cert_badges.includes(code);
+}
 
 function earnsBadge(producer, key, now) {
   if (!producer) return false;
@@ -381,6 +428,16 @@ function earnsBadge(producer, key, now) {
       return producer.reservist_owned === true;
     case "rescue_saving":
       return producer.rescued_recently === true;
+    case "cert_organic":
+      return hasCert(producer, "organic-certified");
+    case "cert_olive_oil_lab":
+      return hasCert(producer, "olive-oil-lab");
+    case "cert_olive_oil_board":
+      return hasCert(producer, "olive-oil-board");
+    case "in_season_oil":
+      return producer.in_season === "oil";
+    case "in_season_honey":
+      return producer.in_season === "honey";
     case "gluten_free":
       // MEH-293/MEH-479: aggregated from products.is_gluten_free.
       return !!producer.has_gluten_free_products;

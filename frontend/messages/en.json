@@ -8273,6 +8273,26 @@
     "rescue_saving": {
       "label": "Saving food",
       "tooltip": "In the last month the business handed over rescue bags, so food wasn't thrown away."
+    },
+    "cert_organic": {
+      "label": "Certified organic",
+      "tooltip": "The business showed a valid organic certificate from a certification body, and it was checked by hand."
+    },
+    "cert_olive_oil_lab": {
+      "label": "Tested olive oil",
+      "tooltip": "The business showed a lab test of this season's olive oil, and it was checked by hand."
+    },
+    "cert_olive_oil_board": {
+      "label": "Tested olive oil",
+      "tooltip": "The business showed an Olive Board approval of its olive oil, and it was checked by hand."
+    },
+    "in_season_oil": {
+      "label": "In season",
+      "tooltip": "It is olive oil season now. Ask the business what it has right now."
+    },
+    "in_season_honey": {
+      "label": "In season",
+      "tooltip": "It is honey season now. Ask the business what it has right now."
     }
   },
   "contact_cta": {
