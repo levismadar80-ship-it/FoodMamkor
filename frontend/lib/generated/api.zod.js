@@ -11399,6 +11399,19 @@ export const AcceptStaffInviteStaffInvitesAcceptPostResponse = /*#__PURE__*/ zod
 
 
 /**
+ * MEH-4137: whose team and which (masked) address, for the invite page.
+ * No sign-in: a guest needs it to know which account to create. Reads only.
+ * POST, so the token never sits in a URL or an access log. The full address
+ * is never sent: a forwarded link would hand it to whoever holds it.
+ * @summary Preview Staff Invite
+ */
+export const PreviewStaffInviteStaffInvitesPreviewPostResponse = /*#__PURE__*/ zod.object({
+  "business_name": /*#__PURE__*/ zod.string(),
+  "invited_email": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What the invite page shows before anyone signs in (MEH-4137): whose\nteam, and which address the invite went to, masked.'))
+
+
+/**
  * @summary Get Stats
  */
 export const GetStatsStatsGetResponse = /*#__PURE__*/ zod.object({

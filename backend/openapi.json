@@ -25232,6 +25232,25 @@
         "title": "StaffInviteIn",
         "type": "object"
       },
+      "StaffInvitePreviewOut": {
+        "description": "What the invite page shows before anyone signs in (MEH-4137): whose\nteam, and which address the invite went to, masked.",
+        "properties": {
+          "business_name": {
+            "title": "Business Name",
+            "type": "string"
+          },
+          "invited_email": {
+            "title": "Invited Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_name",
+          "invited_email"
+        ],
+        "title": "StaffInvitePreviewOut",
+        "type": "object"
+      },
       "StaffListOut": {
         "properties": {
           "max_staff": {
@@ -43378,6 +43397,48 @@
           }
         ],
         "summary": "Accept Staff Invite",
+        "tags": [
+          "producer-staff"
+        ]
+      }
+    },
+    "/staff-invites/preview": {
+      "post": {
+        "description": "MEH-4137: whose team and which (masked) address, for the invite page.\nNo sign-in: a guest needs it to know which account to create. Reads only.\nPOST, so the token never sits in a URL or an access log. The full address\nis never sent: a forwarded link would hand it to whoever holds it.",
+        "operationId": "preview_staff_invite_staff_invites_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffAcceptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffInvitePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Staff Invite",
         "tags": [
           "producer-staff"
         ]

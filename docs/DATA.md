@@ -1629,12 +1629,16 @@ GET    /producers/me/staff                       owner — the list + max_staff
 POST   /producers/me/staff                       owner — 10/hour. {email}. Same answer whether the address has an account or not; 409 Hebrew at the cap,
                                                  for the owner's own address, or an address already on the team. An expired invite is minted again.
 DELETE /producers/me/staff/{id}                  owner — revokes (pending or active). 404 for another business's row.
+POST   /staff-invites/preview                    no sign-in — 30/hour. {token}. Reads only (MEH-4137): {business_name, invited_email} with the address
+                                                 masked (`mask_email`, o***@domain); 404 Hebrew for a used, withdrawn, expired or unknown link. The
+                                                 full address is never sent, so a forwarded link does not leak it.
 POST   /staff-invites/accept                     signed in, verified email equal to the invited one — 10/hour. {token}. One conditional UPDATE, rowcount
-                                                 checked; 409 for an owner, staff elsewhere, or a business with no owner. Answers {producer_id, name}.
+                                                 checked; 403 names the masked invited address (MEH-4137); 409 for an owner, staff elsewhere, or a
+                                                 business with no owner. Answers {producer_id, name}.
 DELETE /users/me/staff-membership                the staff member leaves.
 ```
 
-The invite page is `frontend/app/[locale]/staff-invite/`, on the `/claim` token flow: first load moves the token into the tab's sessionStorage and replaces the address with `/staff-invite`; `noindex`, `no-referrer`; Sentry, Speed Insights and Clarity scrub or skip `/staff-invite/<x>`.
+The invite page is `frontend/app/[locale]/staff-invite/`, on the `/claim` token flow. It reads the preview before its text renders and names the business and the masked address (MEH-4137); first load moves the token into the tab's sessionStorage and replaces the address with `/staff-invite`; `noindex`, `no-referrer`; Sentry, Speed Insights and Clarity scrub or skip `/staff-invite/<x>`.
 
 ### Producers (`app/routers/producers.py`, `producer_me.py` + `producer_me_analytics.py`, `producer_me_review.py`, `producer_me_locations.py`)
 
