@@ -136,12 +136,13 @@ def test_another_business_point_is_refused(client, db, flag_on):
     assert db.query(ProducerOrderWindow).count() == 0
 
 
-def test_a_branch_is_not_a_pickup_point(client, db, flag_on):
+def test_a_window_at_her_branch_is_dropped_not_refused(client, db, flag_on):
+    # MEH-4187: a point she turned into a branch must not block her next save.
     user, producer = _owner(db)
     branch = _point(db, producer, kind="branch")
-    res = _put(client, user, _window(location_id=str(branch.id)))
-    assert res.status_code == 422
-    assert res.json()["detail"]["code"] == UNKNOWN_POINT
+    res = _put(client, user, _window(location_id=str(branch.id)), _window(day=2))
+    assert res.status_code == 200, res.text
+    assert [w["location_id"] for w in res.json()["windows"]] == [None]
 
 
 def test_a_zone_window_names_one_of_her_zones(client, db, flag_on):
