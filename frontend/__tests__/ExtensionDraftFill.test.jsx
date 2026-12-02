@@ -153,10 +153,10 @@ describe("useDraftImport on the edit page", () => {
     spy.mockRestore();
   });
 
-  it("not a draft: nothing is filled, the notice says so", () => {
+  it("not a draft, with a logo: nothing is filled, the notice says so", () => {
     const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
     window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf(IMPORT)}`);
-    wrap({ id: ID_A, status: "approved", name: "חי", phone: "" });
+    wrap({ id: ID_A, status: "approved", name: "חי", phone: "", logo_url: "https://res.cloudinary.com/x/logo.jpg" });
     expect(screen.getByTestId("extension-draft-banner").textContent).toBe(E.not_draft);
     expect(screen.getByTestId("prefill").textContent).toBe("null");
     // A live page does not announce itself as a draft.
@@ -233,12 +233,42 @@ describe("useDraftImport — the profile picture as the logo (MEH-3611)", () => 
     spy.mockRestore();
   });
 
-  it("not a draft: no logo is offered", () => {
+  it("a live business that already has a logo: no logo is offered, and it is not announced", () => {
     const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
     window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf({ ...IMPORT, photos_key: KEY })}`);
-    show({ id: ID_A, status: "approved", name: "חי", phone: "" });
+    show({ id: ID_A, status: "approved", name: "חי", phone: "", logo_url: "https://res.cloudinary.com/x/logo.jpg" });
     answer();
     expect(screen.getByTestId("logo").textContent).toBe("null");
+    expect(spy).not.toHaveBeenCalledWith(expect.objectContaining({ type: "mehamakor-ext:draft-open" }), expect.anything());
+    spy.mockRestore();
+  });
+
+  // MEH-3611: a live business with no logo takes the profile picture, and only it.
+  it("a live business with no logo: announced as live, the picture is offered, nothing else is filled", () => {
+    const posted = [];
+    const spy = vi.spyOn(window, "postMessage").mockImplementation((data) => posted.push(data));
+    window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf({ ...IMPORT, photos_key: KEY })}`);
+    function Both({ producer }) {
+      const t = useTranslations("admin");
+      const { logoCandidate, prefill, notice } = useDraftImport({ producer, ready: true, categories, t });
+      return (
+        <div>
+          {notice}
+          <pre data-testid="logo">{String(logoCandidate)}</pre>
+          <pre data-testid="prefill">{JSON.stringify(prefill)}</pre>
+        </div>
+      );
+    }
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <Both producer={{ id: ID_A, status: "approved", name: "חי", phone: "", logo_url: null }} />
+      </NextIntlClientProvider>,
+    );
+    expect(posted).toContainEqual({ type: "mehamakor-ext:draft-open", id: ID_A, name: "חי", instagram: "", live: true });
+    answer();
+    expect(screen.getByTestId("logo").textContent).toBe(JPEG);
+    expect(screen.getByTestId("prefill").textContent).toBe("null");
+    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(he.admin.producers.edit.import.logo_only);
     spy.mockRestore();
   });
 });

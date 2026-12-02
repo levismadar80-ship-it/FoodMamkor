@@ -124,7 +124,8 @@
       overflow: "hidden",
     });
     menu.appendChild(menuItem("טיוטה חדשה", () => send(null)));
-    for (const d of choices) menu.appendChild(menuItem(`הוספה לטיוטה: ${d.name || "ללא שם"}`, () => send(d.id)));
+    // MEH-3611: a live business without a logo takes the profile picture only.
+    for (const d of choices) menu.appendChild(menuItem(`${d.live ? "הוספת לוגו" : "הוספה לטיוטה"}: ${d.name || "ללא שם"}`, () => send(d.id)));
     document.body.appendChild(menu);
   }
   document.addEventListener("keydown", (e) => {
