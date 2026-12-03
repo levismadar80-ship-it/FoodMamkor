@@ -16,11 +16,13 @@ from app.models.product_orders import ProductOrder
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh4207_zone_days import (
+    SHARON,
     _area,
     _delivers,
     _delivery_slots,
     _order,
     _shared_starts,
+    _zone_hours,
 )
 
 flag_on = route.flag_on
@@ -61,3 +63,32 @@ def test_a_delivery_to_a_city_in_no_zone_has_no_label(client, db, flag_on, sent)
     order = _stored(db, shop)
     assert order.place_label is None
     assert order.delivery_zone_name is None
+
+
+def test_a_pickup_order_takes_no_zone_label(client, db, flag_on, sent):
+    shop = Shop(db)
+    _delivers(db, shop)
+    _area(db, shop, "נתניה", zone=CARMEL)
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    start = next(s["start"] for s in menu["slots"][1:] if s["fulfilment"] == "pickup")
+
+    res = route.send(client, shop, sent, fulfilment="pickup", slot_start=start)
+    assert res.status_code in (200, 201), res.text
+    assert _stored(db, shop).place_label is None
+
+
+def test_a_zone_with_its_own_hours_keeps_its_slot_zone(client, db, flag_on, sent):
+    shop = Shop(db)
+    _delivers(db, shop)
+    _area(db, shop, "נתניה", delivery_days=[], zone=SHARON)
+    _zone_hours(db, shop, SHARON)
+    start = next(
+        s["start"]
+        for s in _delivery_slots(client, shop)[1:]
+        if s.get("zone_name") == SHARON
+    )
+
+    res = _order(client, shop, sent, start, "נתניה")
+    assert res.status_code in (200, 201), res.text
+    order = _stored(db, shop)
+    assert (order.place_label, order.delivery_zone_name) == (SHARON, SHARON)

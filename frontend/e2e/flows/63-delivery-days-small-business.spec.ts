@@ -28,9 +28,10 @@ test.describe("delivery days: the small business (MEH-4186)", () => {
   test("her buyers: no point question with no point or one", async ({ page }) => {
     for (const [slug, first] of [[NONE.slug, NONE_FIRST], [ONE.slug, ONE_POINT.first]]) {
       const sheet = await openSheet(page, slug);
+      // The menu has loaded (its times are on screen) before anything is called absent.
+      expect((await slotTexts(sheet)).join(" "), slug).toContain(first);
       await expect(sheet.getByTestId("order-sheet-place")).toHaveCount(0);
       await expect(sheet.getByTestId("order-sheet-city-first")).toHaveCount(0);
-      expect((await slotTexts(sheet)).join(" "), slug).toContain(first);
     }
   });
 
@@ -64,11 +65,12 @@ test.describe("delivery days: the small business (MEH-4186)", () => {
         const board = await owner.newPage();
         await board.goto("/producer/dashboard/orders");
         await expect(board.getByTestId("order-windows")).toBeAttached({ timeout: 20_000 });
-        await expect(board.getByTestId("order-windows-points"), business.slug).toHaveCount(0);
         await board.getByTestId("orders-tab-confirmed").click();
         const card = board.getByTestId("order-card").filter({ hasText: name });
         await expect(card).toHaveCount(1, { timeout: 20_000 });
+        // The board and its places have loaded (her order is on it) before anything is called absent.
         await expect(card.getByTestId("order-place"), business.slug).toHaveCount(0);
+        await expect(board.getByTestId("order-windows-points"), business.slug).toHaveCount(0);
 
         const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(slot.start));
         await board.goto(`/producer/dashboard/orders/day?d=${day}`);

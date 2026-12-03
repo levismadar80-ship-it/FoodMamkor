@@ -74,9 +74,10 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
 
   test("one point: no point question, its hours straight away", async ({ page }) => {
     const sheet = await openSheet(page, ONE.slug);
+    // The menu has loaded (its times are on screen) before anything is called absent.
+    expect((await slotTexts(sheet)).join(" ")).toContain(ONE_POINT.first);
     await expect(sheet.getByTestId("order-sheet-fulfilment")).toHaveCount(0); // pickup only
     await expect(sheet.getByTestId("order-sheet-place")).toHaveCount(0);
-    expect((await slotTexts(sheet)).join(" ")).toContain(ONE_POINT.first);
   });
 
   test("an order at a point keeps the point: confirmed, her page names it", async ({ page, browser }) => {

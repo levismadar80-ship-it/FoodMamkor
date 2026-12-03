@@ -28,7 +28,7 @@ import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { addressNavLinks } from "@/lib/nav-links";
 import { isOwed } from "@/lib/order-paid";
-import { localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { estimateKind, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";
 import { reminderText } from "@/lib/order-reminder";
@@ -99,6 +99,10 @@ export default function OrderDayRow({ order }) {
             <Badge variant="accent" size="sm">{tPaid("unpaid")}</Badge>
             {/* MEH-4186: whoever hands it over (the driver, a pickup host) knows how much to collect */}
             <span className="ms-2 font-medium text-text" data-testid="order-day-to-pay">{t("total", { total: shekelsText(toPayAgorot(order)) })}</span>
+            {/* A weighed order is not final until weighed: say so, as the order card does. */}
+            {order.has_estimate && (order.final_total_agorot ?? null) === null && (
+              <span className="ms-2" data-testid="order-day-estimate">{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</span>
+            )}
           </span>
         )}
       </p>

@@ -1,7 +1,7 @@
 """
 Module:   seed_delivery_days_demo
 Purpose:  Two businesses that take orders on delivery days, for the role
-          specs of MEH-4186 (frontend/e2e/flows/58-delivery-days-*.spec.ts):
+          specs of MEH-4186 (frontend/e2e/flows/60-63-delivery-days-*.spec.ts):
           «delivery-days-demo» with two pickup points, each with its own
           hours, and two delivery zones (one at the shared delivery hours, one
           with hours of its own); and
