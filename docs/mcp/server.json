@@ -5,10 +5,6 @@
   "description": "Find food from local businesses in Israel, near home, in one place. Hebrew, read-only.",
   "version": "1.1.0",
   "websiteUrl": "https://mehamakor.co.il",
-  "repository": {
-    "url": "https://github.com/levismadar80-ship-it/FoodMamkor",
-    "source": "github"
-  },
   "remotes": [
     {
       "type": "streamable-http",
