@@ -208,7 +208,7 @@ def send_failure_event(code: int) -> bool:
 # the new name wins, the old one still works, and the log names which one was
 # read (never the value). The contract step drops this map once the new names
 # have run clean. Kept inline: Dockerfile.cron copies this one file only.
-# REUSES: scripts/backup_production_db.py (same map in restore_from_backup.py)
+# Same map as in scripts/restore_from_backup.py; the contract step removes both.
 LEGACY_ENV_VARS = {
     "R2_BACKUP_ACCESS_KEY_ID": "R2_ACCESS_KEY_ID",
     "R2_BACKUP_SECRET_ACCESS_KEY": "R2_SECRET_ACCESS_KEY",
