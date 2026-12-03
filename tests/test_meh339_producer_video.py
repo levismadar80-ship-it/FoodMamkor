@@ -227,3 +227,13 @@ def test_consumer_cannot_set_a_video(client, db):
     u = make_user(db, role="consumer")
     r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
     assert r.status_code == 403
+
+
+def test_admin_dashboard_counts_pending_videos(client, db):
+    """The «סרטונים» queue shows in the admin sidebar only while this is > 0."""
+    _, u = _owner(db)
+    admin = make_user(db, role="admin")
+    stats = lambda: client.get("/admin/dashboard", headers=auth_header(admin)).json()["stats"]  # noqa: E731
+    before = stats()["pending_videos"]
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert stats()["pending_videos"] == before + 1

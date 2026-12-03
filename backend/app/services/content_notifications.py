@@ -144,7 +144,7 @@ def notify_video_rejected(
         f'לא יכולנו לאשר את הסרטון שנשלח עבור "{_one_line(producer_name)}".'
         f"{reason_line}\n"
         f"אפשר לשלוח קישור אחר מלוח הבקרה: "
-        f"{_link('/producer/dashboard/edit#video')}\n\n"
+        f"{_link('/producer/dashboard/edit#images')}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="video_rejected")

@@ -520,7 +520,8 @@
       "product_source_self": "This product already belongs to this business",
       "product_source_not_live": "The business you picked is not on the site",
       "video_link_unsupported": "This link doesn't look like a YouTube, Instagram or Facebook video. Paste a link to one video.",
-      "video_nothing_pending": "There is no video waiting for approval."
+      "video_nothing_pending": "There is no video waiting for approval.",
+      "video_business_not_found": "Business not found"
     }
   },
   "home": {
@@ -1906,7 +1907,8 @@
         "audit_log": "Audit log",
         "settings": "Settings",
         "help": "Help",
-        "name_change_requests": "Name changes"
+        "name_change_requests": "Name changes",
+        "videos": "Videos"
       },
       "nav_sections": {
         "approvals": "Approvals",
@@ -3443,6 +3445,13 @@
           "steps": [
             "You can cancel an open group or one that reached its goal, and mark a group that reached its goal as fulfilled. A cancelled or fulfilled group stays that way."
           ]
+        },
+        "videos": {
+          "q": "How do I approve a business's video?",
+          "steps": [
+            "Each row shows the new video beside the one on the page now. A YouTube video plays here; Instagram and Facebook open in a new tab.",
+            "«Approve» puts it on the page at once. «Reject» needs a reason, which is emailed to the owner. The previous video stays on the page."
+          ]
         }
       }
     },
@@ -3509,6 +3518,25 @@
       "shown_of": "Showing {shown} of {count}",
       "more_rows": "{count} more in this group. Narrow the search.",
       "empty": "No copy matches the search"
+    },
+    "videos": {
+      "title": "Videos to approve",
+      "subtitle": "{count} videos waiting",
+      "empty": "No videos waiting",
+      "new_label": "New video",
+      "live_label": "On the page now",
+      "no_live": "No video on the page",
+      "player_title": "{name}'s video",
+      "check_owner": "Is the video from the business's own account?",
+      "check_people": "Are children or customers in it? If so, they need to have agreed.",
+      "check_plays": "Does it play, and does it fit the page?",
+      "reason_label": "Reason for rejecting (sent to the owner)",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved_toast": "The video was approved and is on the page",
+      "rejected_toast": "The video was rejected",
+      "update_error": "The update failed",
+      "load_error": "Loading the videos failed"
     }
   },
   "events": {
@@ -4554,7 +4582,15 @@
     "prev_aria": "Previous image",
     "next_aria": "Next image",
     "thumb_aria": "Go to image {n}",
-    "view_all": "All photos ({n})"
+    "view_all": "All photos ({n})",
+    "video_chip": "Video",
+    "video_open_aria": "Watch {name}'s video",
+    "video_external_aria": "Watch {name}'s video on {provider} (opens in a new tab)",
+    "video_dialog_title": "{name}'s video",
+    "video_close": "Close",
+    "video_provider_youtube": "YouTube",
+    "video_provider_instagram": "Instagram",
+    "video_provider_facebook": "Facebook"
   },
   "whatsapp": {
     "button": {
@@ -7108,6 +7144,26 @@
         "copy": "Copy the message",
         "copied": "Message copied. Paste it into any chat.",
         "copy_failed": "Couldn't copy. Select the text above and copy it."
+      },
+      "video": {
+        "label": "Video",
+        "where": "Shown on the main photo of your business page",
+        "input_label": "Video link",
+        "replace_label": "Link to a different video",
+        "hint": "A link to one video on YouTube, Instagram or Facebook. A YouTube video plays inside the page; Instagram and Facebook open there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here. Up to 90 seconds works best.",
+        "submit": "Send for approval",
+        "remove": "Remove the video",
+        "live_label": "On your page now",
+        "pending_label": "Waiting for approval",
+        "pending_hint": "We'll check the video and email you when it's on your page.",
+        "pending_hint_with_live": "Until we approve the new one, the previous video stays on your page.",
+        "rejected": "Your last video wasn't approved: {reason}",
+        "broken": "The video is no longer available at its source (deleted or hidden), so it isn't shown on your page. You can send a new link.",
+        "rights": "Send only your own video that you're allowed to show. A video with children or customers in it needs their consent.",
+        "sent": "The link was sent for approval.",
+        "removed": "The video was removed from your page.",
+        "save_error": "Saving failed. Try again.",
+        "load_error": "We couldn't load your video details. Try refreshing."
       }
     },
     "page_preview": {
@@ -8909,6 +8965,9 @@
       },
       "google_profile": {
         "label": "Link your Google profile and check its details match"
+      },
+      "video": {
+        "label": "A video on your page: paste a link from YouTube, Instagram or Facebook"
       }
     },
     "total_line": "{count} tools, all of them free during the launch period. Tap a card to see all its tools.",

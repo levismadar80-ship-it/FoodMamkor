@@ -111,7 +111,10 @@ const securityHeaders = [
       // in lib/analytics.js — a NEXT_PUBLIC_POSTHOG_HOST override needs its
       // origin added here too (PosthogCsp.test.js checks the default).
       `connect-src 'self' https://accounts.google.com https://places.googleapis.com https://appleid.apple.com https://nominatim.openstreetmap.org https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://eu.i.posthog.com https://eu-assets.i.posthog.com${vercelLiveConnect}`,
-      `frame-src 'self' https://accounts.google.com https://appleid.apple.com${vercelLiveFrame}`,
+      // MEH-339: the business video plays from YouTube's privacy-enhanced
+      // host only, and only after a tap (components/VideoChip.jsx). No Meta
+      // host: Instagram / Facebook videos open in their own app.
+      `frame-src 'self' https://accounts.google.com https://appleid.apple.com https://www.youtube-nocookie.com${vercelLiveFrame}`,
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

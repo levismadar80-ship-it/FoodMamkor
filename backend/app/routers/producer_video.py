@@ -44,14 +44,6 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["producer-video"])
 
-# MEH-1943 shape: the words live in he.json under error.api.<code>.
-VIDEO_LINK_UNSUPPORTED = (
-    "הקישור לא נראה כמו סרטון מיוטיוב, מאינסטגרם או מפייסבוק. "
-    "צריך להדביק קישור לסרטון אחד."
-)
-VIDEO_NOTHING_PENDING = "אין סרטון שממתין לאישור."
-_NOT_FOUND = "בית עסק לא נמצא"
-
 
 def _video_out(provider: str | None, key: str | None) -> VideoOut | None:
     data = video_dict(provider, key)
@@ -76,7 +68,10 @@ def _parse_or_422(raw: str) -> ParsedVideo:
     if parsed is None:
         raise HTTPException(
             status_code=422,
-            detail=api_error_detail("video_link_unsupported", VIDEO_LINK_UNSUPPORTED),
+            detail=api_error_detail(
+                "video_link_unsupported",
+                "הקישור לא נראה כמו סרטון מיוטיוב, מאינסטגרם או מפייסבוק. צריך להדביק קישור לסרטון אחד.",
+            ),
         )
     return parsed
 
@@ -84,7 +79,10 @@ def _parse_or_422(raw: str) -> ParsedVideo:
 def _locked_producer(db: Session, producer_id: object) -> Producer:
     p = db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
     if p is None:
-        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+        )
     return p
 
 
@@ -123,7 +121,10 @@ def get_my_video(
 ) -> OwnerVideoOut:
     p = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if p is None:
-        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+        )
     return _owner_view(p)
 
 
@@ -228,7 +229,9 @@ def approve_video(
     if parsed is None:
         raise HTTPException(
             status_code=409,
-            detail=api_error_detail("video_nothing_pending", VIDEO_NOTHING_PENDING),
+            detail=api_error_detail(
+                "video_nothing_pending", "אין סרטון שממתין לאישור."
+            ),
         )
     _set_live(p, parsed)
     _clear_pending(p)
@@ -263,7 +266,9 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
     if not p.video_pending_id:
         raise HTTPException(
             status_code=409,
-            detail=api_error_detail("video_nothing_pending", VIDEO_NOTHING_PENDING),
+            detail=api_error_detail(
+                "video_nothing_pending", "אין סרטון שממתין לאישור."
+            ),
         )
     _clear_pending(p)
     p.video_rejection_reason = body.reason.strip()  # type: ignore[assignment]

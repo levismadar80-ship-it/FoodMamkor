@@ -267,6 +267,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           verifiedAt={producer.verified_at}
           shareUrl={shareUrl}
           onFavorited={openAlerts}
+          video={producer.video} // MEH-339
           updatesButton={
             <ProducerUpdatesButton
               variant="gallery"

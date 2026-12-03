@@ -45,6 +45,8 @@
 import * as zod from "zod/mini";
 import {
   AdminCreateDraftProductAdminProducersProducerIdProductsPostResponse,
+  GetMyVideoProducersMeVideoGetResponse,
+  ListPendingVideosAdminVideosPendingGetResponse,
   AdminCreateProducerAdminProducersPostResponse,
   ClaimProducerProducerClaimPostResponse,
   CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse,
@@ -243,3 +245,7 @@ export const AdminProductSourceSchema =
 /** Products that name a live business on the site: «אולי מבית» suggestions. */
 export const AdminProductSourceSuggestionsSchema =
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse;
+/** MEH-339: the owner's video card (every /producers/me/video answer has this shape). */
+export const OwnerVideoSchema = GetMyVideoProducersMeVideoGetResponse;
+/** MEH-339: the admin's video review queue. */
+export const PendingVideosSchema = ListPendingVideosAdminVideosPendingGetResponse;
