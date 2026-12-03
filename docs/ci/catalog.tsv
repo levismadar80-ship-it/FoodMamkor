@@ -1,0 +1,22 @@
+file	layer	checks	on_red	blocks_merge	state
+pr-checks.yml	שער מיזוג	כל הבדיקות של הקוד ב-PR: build, pytest, vitest, ruff, mypy, knip, tsc, guards של הריפו, pip-audit. מסוכמות ב-«CI gate».	ה-thread שפתח את ה-PR	כן (CI gate, ב-staging וב-main)	active
+deploy.yml	שער מיזוג	ב-PR: בדיקת חוזה ה-API ומוכנות הפריסה, מסוכמת ב-«Deploy gate». אחרי מיזוג: פריסה מחדש של ה-backend ב-Railway.	ה-thread שפתח את ה-PR; אחרי מיזוג, קפטן המיזוג	כן (Deploy gate, ב-staging וב-main)	active
+staging-health.yml	שער מיזוג	האם staging אדום לפי ריצת ה-E2E האחרונה שבאמת רצה (כלל 41). מפרסם status על כל PR.	קפטן המיזוג	כן (Staging health, ב-staging)	active
+e2e.yml	בדיקה ב-PR	כל בדיקות Playwright בדפדפן: ב-PR עם תווית run-e2e או שינוי בקוד, בכל push ל-staging, ובלילה (Chromium + WebKit).	ה-thread שפתח את ה-PR; ריצת לילה אדומה, ה-thread של בדיקות לא יציבות	לא ישירות: «E2E gate» לא ב-ruleset, נאכף ע״י כללים 39–41 וע״י Staging health	active
+dependency-audit.yml	בדיקה ב-PR	חולשות ידועות (CVE) בחבילות Python ו-npm, כשקבצי התלויות משתנים ופעם בשבוע.	ה-thread שפתח את ה-PR; ריצה שבועית, thread תחזוקה	לא (לא ב-ruleset)	active
+i18n-icu-parity.yml	בדיקה ב-PR	צורות רבים זהות בעברית ובאנגלית בקבצי התרגום.	ה-thread שפתח את ה-PR	לא (לא ב-ruleset)	active
+skills-audit.yml	בדיקה ב-PR	שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם.	ה-thread שפתח את ה-PR	לא (לא ב-ruleset)	active
+vrt-update.yml	בדיקה ב-PR	מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית.	ה-thread שביקש	לא	active
+claude-review.yml	בדיקה ב-PR	סקירת קוד אוטומטית של Claude על PR. כבויה מ-08/11 עד MEH-569; הסוקר הוא subagent טרי (כלל 5a).	—	לא	disabled_manually
+post-deploy-checks.yml	אחרי מיזוג	אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי.	קפטן המיזוג	לא (אחרי מיזוג)	active
+post-merge-lock-check.yml	אחרי מיזוג	uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging.	קפטן המיזוג	לא (אחרי מיזוג)	active
+changelog.yml	אחרי מיזוג	עדכון CHANGELOG אוטומטי. כבוי; CHANGELOG נכתב ב-PR docs נפרד (כלל 31).	—	לא	disabled_manually
+staging-smoke.yml	כלי ידני	הרשמת בית עסק מקצה לקצה מול staging. ידני בלבד.	מי שהריצה	לא	active
+uptime.yml	ניטור מתוזמן	האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue.	ה-thread התורן (issue עם תווית uptime)	לא	active
+backup-restore-verify.yml	ניטור מתוזמן	תרגיל שחזור גיבוי שבועי: dump, שחזור למסד ריק, אימות.	thread תחזוקה	לא	active
+placeholder-search-cron.yml	ניטור מתוזמן	חיפוש שבועי של טקסטים זמניים שנשכחו באתר.	thread תחזוקה	לא	active
+ios-safari-check.yml	ניטור מתוזמן	הבהוב בחזרה אחורה ב-Safari של iPhone (סימולטור). כבוי ב-GitHub.	—	לא	disabled_manually
+stale.yml	תחזוקה	מסמן PR שלא זז 7 ימים, וסוגר אחרי 7 נוספים.	—	לא	active
+pr-reconcile.yml	תחזוקה	השוואה שבועית בין PRs לכרטיסי Linear (dry-run).	thread תחזוקה	לא	active
+cls-measure.yml	כלי ידני	מדידת קפיצות פריסה (CLS) של דף אחד.	מי שהריצה	לא	active
+load-test.yml	כלי ידני	בדיקת עומס מול staging.	מי שהריצה	לא	active
