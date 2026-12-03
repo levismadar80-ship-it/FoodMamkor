@@ -30,7 +30,6 @@ from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
     ProducerOrderSettings,
     ProducerOrderWindow,
-    ProductOrder,
 )
 from app.services import indexnow, order_places
 from app.services import product_order_delivery as delivery
@@ -281,26 +280,10 @@ def _slot_load(
     start; the buyer accepting moves it to the time the business chose,
     even into a full slot — her choice, like her own proposal.
     """
-    rows = (
-        db.query(
-            ProductOrder.slot_start,
-            ProductOrder.fulfilment,
-            ProductOrder.pickup_location_id,
-            ProductOrder.delivery_zone_name,
-            func.count(ProductOrder.id),
-        )
-        .filter(
-            ProductOrder.producer_id == producer_id,
-            ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
-            ProductOrder.slot_start >= min(slot.start for slot in slots),
-            ProductOrder.slot_start <= max(slot.start for slot in slots),
-        )
-        .group_by(
-            ProductOrder.slot_start,
-            ProductOrder.fulfilment,
-            ProductOrder.pickup_location_id,
-            ProductOrder.delivery_zone_name,
-        )
-        .all()
+    return order_places.load_between(
+        db,
+        producer_id,
+        PRODUCT_ORDER_OPEN_STATUSES,
+        min(slot.start for slot in slots),
+        max(slot.start for slot in slots),
     )
-    return order_places.SlotLoad(rows)

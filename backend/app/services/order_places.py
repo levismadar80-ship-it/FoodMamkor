@@ -20,9 +20,11 @@ from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.catalog import ProducerLocation
+from app.models.product_orders import ProductOrder
 from app.services.group_buy_pickup_place import location_out
 from app.services.product_order_slots import Slot
 
@@ -210,3 +212,33 @@ class SlotLoad:
             self._at[(start, fulfilment, place)]
             + self._at[(start, fulfilment, NO_PLACE)]
         )
+
+
+def load_between(
+    db: Session, producer_id: Any, statuses: Any, first: datetime, last: datetime
+) -> SlotLoad:
+    """One business's orders in `statuses` with a start in [first, last], as
+    a SlotLoad (the menu counts open orders, auto-confirm confirmed ones)."""
+    rows = (
+        db.query(
+            ProductOrder.slot_start,
+            ProductOrder.fulfilment,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+            func.count(ProductOrder.id),
+        )
+        .filter(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.status.in_(statuses),
+            ProductOrder.slot_start >= first,
+            ProductOrder.slot_start <= last,
+        )
+        .group_by(
+            ProductOrder.slot_start,
+            ProductOrder.fulfilment,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+        )
+        .all()
+    )
+    return SlotLoad(rows)
