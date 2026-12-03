@@ -54,11 +54,15 @@ def _static_route_segments() -> set[str]:
 
 
 def build() -> dict[str, object]:
-    names = sorted(
-        n
-        for n in _frontend_reserved() | _static_route_segments()
-        if SLUG_SHAPED.match(n)
-    )
+    reserved, segments = _frontend_reserved(), _static_route_segments()
+    # slug.js RESERVED holds every route (ProducerRouteGate.test.jsx), so a parse
+    # that lost any of them means the file changed shape, not the site.
+    lost = sorted(s for s in segments if SLUG_SHAPED.match(s) and s not in reserved)
+    if lost:
+        raise SystemExit(
+            f"frontend/lib/slug.js RESERVED parse missed {lost} — the file changed shape"
+        )
+    names = sorted(n for n in reserved | segments if SLUG_SHAPED.match(n))
     if len(names) < 30:
         raise SystemExit(
             f"only {len(names)} names parsed — the frontend files changed shape"
