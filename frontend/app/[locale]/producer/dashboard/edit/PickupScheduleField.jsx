@@ -12,20 +12,23 @@
  *           LocationHoursField.
  * Related:  LocationsEditor.jsx (owner + admin, MEH-3333 — one component),
  *           components/PickupSchedule.jsx (the public lines).
- * History:  MEH-3512 (creation).
+ * History:  MEH-3512 (creation); MEH-4198 (`fromOrders`: a business that
+ *           takes site orders sets the days in its order hours, so the
+ *           point shows a pointer there instead of its own day picker).
  */
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import Checkbox from "@/components/ui/Checkbox";
 import OrderCutoffPicker from "./OrderCutoffPicker"; // MEH-3511: shared with zones
 
 /**
  * @param {{
- *   days: string[], cutoffDay: string, cutoffTime: string,
+ *   days: string[], cutoffDay: string, cutoffTime: string, fromOrders?: boolean,
  *   onChange: (patch: { pickup_days?: string[], order_cutoff_day?: string, order_cutoff_time?: string }) => void,
  * }} props
  */
-export default function PickupScheduleField({ days, cutoffDay, cutoffTime, onChange }) {
+export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromOrders = false, onChange }) {
   const t = useTranslations("settings.locations.form");
   /** @param {string} day */
   const toggle = (day) =>
@@ -34,24 +37,33 @@ export default function PickupScheduleField({ days, cutoffDay, cutoffTime, onCha
     });
   return (
     <div className="space-y-3 rounded-md border border-border bg-surface px-3 py-2" data-testid="pickup-schedule">
-      <fieldset>
-        <legend className="mb-1 text-xs font-medium text-fg-muted">{t("pickup_days_label")}</legend>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {DELIVERY_DAYS.map((day) => (
-            <li key={day}>
-              <Checkbox
-                className="inline-flex items-center gap-1.5 text-sm"
-                checked={days.includes(day)}
-                onChange={() => toggle(day)}
-                data-testid={`pickup-day-${day}`}
-              >
-                {day}
-              </Checkbox>
-            </li>
-          ))}
-        </ul>
-        <span className="mt-1 block text-2xs text-fg-muted">{t("pickup_days_hint")}</span>
-      </fieldset>
+      {fromOrders ? (
+        <p className="text-sm text-fg-muted" data-testid="pickup-days-from-orders">
+          {t("pickup_days_from_orders")}{" "}
+          <Link href="/producer/dashboard/orders#order-windows" className="font-medium text-primary underline">
+            {t("pickup_days_from_orders_link")}
+          </Link>
+        </p>
+      ) : (
+        <fieldset>
+          <legend className="mb-1 text-xs font-medium text-fg-muted">{t("pickup_days_label")}</legend>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {DELIVERY_DAYS.map((day) => (
+              <li key={day}>
+                <Checkbox
+                  className="inline-flex items-center gap-1.5 text-sm"
+                  checked={days.includes(day)}
+                  onChange={() => toggle(day)}
+                  data-testid={`pickup-day-${day}`}
+                >
+                  {day}
+                </Checkbox>
+              </li>
+            ))}
+          </ul>
+          <span className="mt-1 block text-2xs text-fg-muted">{t("pickup_days_hint")}</span>
+        </fieldset>
+      )}
       <OrderCutoffPicker
         day={cutoffDay}
         time={cutoffTime}

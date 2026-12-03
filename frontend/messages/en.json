@@ -7406,6 +7406,8 @@
         "hours_copy_all": "Same hours for all open days",
         "pickup_days_label": "Pickup days",
         "pickup_days_hint": "The days customers can pick up from this point. They appear next to the point on your page, with the next pickup date.",
+        "pickup_days_from_orders": "Pickup days come from the handover hours you set on the orders page, so customers see the same days on your page and in the order form.",
+        "pickup_days_from_orders_link": "Handover hours",
         "pickup_cutoff_label": "Orders close",
         "pickup_cutoff_hint": "Optional. For example Wednesday 15:00 for a Thursday pickup. Without a day and time, your business order hours apply.",
         "pickup_cutoff_half": "Pick both a day and a time.",

@@ -148,3 +148,54 @@ def test_main_names_the_step_and_the_error_type(bc, capsys, monkeypatch, tmp_pat
     err = capsys.readouterr().err
     assert "step «/producers: open the 3rd card» — TimeoutException" in err
     assert '"cards": 23' in err
+
+
+def test_the_card_is_clicked_from_the_page(bc, monkeypatch):
+    class Link:
+        def __init__(self, href):
+            self.href = href
+
+        def get_attribute(self, name):
+            return self.href
+
+        def is_displayed(self):
+            return True
+
+        def click(self):
+            raise AssertionError("WebDriver click does not navigate in the simulator (run 3)")
+
+    # two links per card (image, name), as ProducerCard renders them
+    links = [Link(f"/p{i // 2}") for i in range(6)]
+
+    class Driver:
+        def __init__(self):
+            self.current_url, self.scripts = "https://x/producers", []
+
+        def get(self, url):
+            pass
+
+        def find_elements(self, by, css):
+            return links
+
+        def execute_script(self, script, *args):
+            self.scripts.append((script, args))
+            if script == "arguments[0].click()":
+                self.current_url = "https://x/producers/p3"
+
+        def back(self):
+            self.current_url = "https://x/producers"
+
+    class Wait:
+        def __init__(self, driver, timeout):
+            self.driver = driver
+
+        def until(self, cond):
+            return cond(self.driver) if callable(cond) else True
+
+    monkeypatch.setattr(bc, "WebDriverWait", Wait)
+    monkeypatch.setattr(bc, "EC", types.SimpleNamespace(presence_of_element_located=lambda loc: None,
+                                                       visibility_of_element_located=lambda loc: None))
+    monkeypatch.setattr(bc, "By", types.SimpleNamespace(CSS_SELECTOR="css", TAG_NAME="tag"))
+    d = Driver()
+    bc.one_round(d, "https://x", "/producers", "producers-grid", 900, bc.time.monotonic())
+    assert ("arguments[0].click()", (links[4],)) in d.scripts  # the 3rd card, not the 2nd card's image
