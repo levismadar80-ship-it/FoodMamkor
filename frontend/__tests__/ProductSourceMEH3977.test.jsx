@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import he from "../messages/he.json";
 
 /**
- * MEH-3977 — «מתוצרת …»: a shop's product made by another business on the
+ * MEH-3977 — «מבית …»: a shop's product made by another business on the
  * site. The sheet links to that business; the admin picks it per product.
  * Keys resolve from the real he.json, so a missing key renders raw and fails.
  * Cells — sheet: (no source / source). Picker: (no source → search 0 hits /
@@ -68,16 +68,16 @@ const PRODUCT = "00000000-0000-4000-8000-000000000002";
 const SOURCE_ID = "00000000-0000-4000-8000-000000000003";
 const SOURCE = { name: "משק בורוכוב – אילן הלולן", slug: "ilanhalulan" };
 
-describe("ProductSheet — «מתוצרת» (MEH-3977)", () => {
+describe("ProductSheet — «מבית» (MEH-3977)", () => {
   it("no source: no line", () => {
     renderSheet({});
     expect(screen.queryByTestId("product-sheet-made-by")).toBeNull();
   });
 
-  it("a source: «מתוצרת» and a link to that business page", () => {
+  it("a source: «מבית» and a link to that business page", () => {
     renderSheet({ source_producer: SOURCE });
     const line = screen.getByTestId("product-sheet-made-by");
-    expect(line).toHaveTextContent("מתוצרת משק בורוכוב – אילן הלולן");
+    expect(line).toHaveTextContent("מבית משק בורוכוב – אילן הלולן");
     expect(screen.getByRole("link", { name: SOURCE.name })).toHaveAttribute("href", "/ilanhalulan");
   });
 });

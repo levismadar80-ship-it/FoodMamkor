@@ -362,7 +362,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_views.py` | Turn an order row into what its two readers may see: the buyer (opened with a token: phone masked, no street address, the pickup code only while it is usable) … |
 | `services/product_organize.py` | One implementation of product groups and product order for a business, shared by the owner's routes (/producers/me/...) and the admin's … |
 | `services/product_restock.py` | «לעדכן אותי» (MEH-4000 follow-up, Sapir 29/11): who may ask to hear when a product is back, how many wait for each product, and the one email each of them … |
-| `services/product_source.py` | «מתוצרת» — what a product's page may say about the business that makes it: that business's name and slug, only while it is a live business (approved, not an … |
+| `services/product_source.py` | «מבית» — what a product's page may say about the business that makes it: that business's name and slug, only while it is a live business (approved, not an … |
 | `services/product_variants.py` | The rules every surface shares about a product's sizes or flavours: which variants can be ordered, what one unit of each costs, and which variant an order … |
 | `services/product_weekdays.py` | Refuses an order whose slot falls, on the Israel clock, on a day one of its products is not made ('products.available_weekdays', the bitmask of … |
 | `services/push.py` | MEH-54: Web Push notification sender (VAPID-based). |
@@ -936,7 +936,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminProductImageButton.jsx` | Next to one product on the admin edit page: its current photo (if any) and «העלאת תמונה» / «החלפת תמונה». … |
 | `admin/AdminProductImagesPanel.jsx` | On the admin edit page of a page that is NOT a draft (live, pending, hidden), list its products with the photo button, so the admin can add the photos the … |
 | `admin/AdminProductImport.jsx` | The admin imports a business's catalog from its existing store as DRAFTS, reviews them, and approves (in the owner's place, Sapir 16.11) or deletes them. … |
-| `admin/AdminProductSourcePicker.jsx` | «מתוצרת בית עסק אחר באתר» on one product row of the admin edit page: the admin picks the business on the site that makes the product (Pri Teva's eggs → Ilan … |
+| `admin/AdminProductSourcePicker.jsx` | «מבית עסק אחר באתר» on one product row of the admin edit page: the admin picks the business on the site that makes the product (Pri Teva's eggs → Ilan … |
 | `admin/AdminRescueMetrics.jsx` | On /admin/analytics, the rescue-bag pilot's numbers for the last 30 days: bags offered and reserved, no-shows, repeat buyers. |
 | `admin/AdminReviewReply.jsx` | On /admin/reviews, show the business owner's reply under a review, its AI flag, and a «הסירי תגובה» action with a confirm. |
 | `admin/AdminRowMenu.jsx` | — אין כותרת — |

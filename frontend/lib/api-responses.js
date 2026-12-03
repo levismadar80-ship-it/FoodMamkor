@@ -233,8 +233,8 @@ export const StaffInvitePreviewSchema = PreviewStaffInviteStaffInvitesPreviewPos
 // MEH-4000 follow-up: the products of one business the buyer waits for.
 export const MyRestockRequestsSchema = GetMyRestockRequestsProducersProducerIdRestockRequestsMineGetResponse;
 
-// --- admin: «מתוצרת» (MEH-3977) ------------------------------------------------
-/** The site search, read by the admin's «מתוצרת» picker for its businesses. */
+// --- admin: «מבית» (MEH-3977) ------------------------------------------------
+/** The site search, read by the admin's «מבית» picker for its businesses. */
 export const SiteSearchSchema = SmartSearchSearchGetResponse;
 /** The product after the admin set or cleared its source. */
 export const AdminProductSourceSchema =

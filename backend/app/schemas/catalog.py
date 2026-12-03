@@ -1069,7 +1069,7 @@ class AdminProductPriceIn(BaseModel):
 
 
 class AdminProductSourceIn(BaseModel):
-    """MEH-3977: the admin sets («מתוצרת») or clears (null) the business on the
+    """MEH-3977: the admin sets («מבית») or clears (null) the business on the
     site that makes a product. A required key, so an empty body is a 422."""
 
     source_producer_id: UUID | None = Field(...)
@@ -1114,7 +1114,7 @@ class ProductOut(BaseModel):
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.
     variants: list[ProductVariantOut] = []
-    # MEH-3977: «מתוצרת» — null unless the source is a live business.
+    # MEH-3977: «מבית» — null unless the source is a live business.
     source_producer: ProductSourceOut | None = None
 
     model_config = {"from_attributes": True}

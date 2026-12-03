@@ -1312,7 +1312,7 @@
         "type": "object"
       },
       "AdminProductSourceIn": {
-        "description": "MEH-3977: the admin sets («מתוצרת») or clears (null) the business on the\nsite that makes a product. A required key, so an empty body is a 422.",
+        "description": "MEH-3977: the admin sets («מבית») or clears (null) the business on the\nsite that makes a product. A required key, so an empty body is a 422.",
         "properties": {
           "source_producer_id": {
             "anyOf": [

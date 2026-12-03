@@ -3,7 +3,7 @@
 
 /**
  * Module:   AdminProductSourcePicker
- * Purpose:  «מתוצרת בית עסק אחר באתר» on one product row of the admin edit
+ * Purpose:  «מבית עסק אחר באתר» on one product row of the admin edit
  *           page: the admin picks the business on the site that makes the
  *           product (Pri Teva's eggs → Ilan Halulan), or removes the link.
  *           The product sheet then links to that business.

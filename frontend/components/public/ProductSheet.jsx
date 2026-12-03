@@ -615,7 +615,7 @@ export default function ProductSheet({
               </p>
             )}
 
-            {/* MEH-3977: «מתוצרת …» — a shop's product made by another
+            {/* MEH-3977: «מבית …» — a shop's product made by another
                 business on the site links to that business (the API sends it
                 only while that business is live). */}
             {product.source_producer?.slug && (

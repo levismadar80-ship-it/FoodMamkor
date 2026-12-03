@@ -1,4 +1,4 @@
-"""MEH-3977 — «מתוצרת»: a shop's product names the business on the site that
+"""MEH-3977 — «מבית»: a shop's product names the business on the site that
 makes it, and the business page links there (Sapir 03/12/2026: Pri Teva's
 eggs come from Ilan Halulan).
 

@@ -162,7 +162,7 @@ class Product(Base):
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
     # DO NOT expose this in a public schema — it points at a third-party host.
     source_image_url = Column(Text, nullable=True)
-    # MEH-3977: «מתוצרת» — the business on the site that makes this product,
+    # MEH-3977: «מבית» — the business on the site that makes this product,
     # when a shop sells someone else's (Pri Teva's eggs come from Ilan
     # Halulan). Picked from businesses, never free text. NULL = the business
     # makes it itself, or nobody said. SET NULL: the source leaving the site
