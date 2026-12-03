@@ -89,8 +89,8 @@ def _serve(monkeypatch, body, fetched=None):
 def r2(monkeypatch):
     monkeypatch.setattr(settings, "cloudinary_cloud_name", CLOUD)
     monkeypatch.setattr(settings, "r2_account_id", "acct")
-    monkeypatch.setattr(settings, "r2_access_key_id", "key")
-    monkeypatch.setattr(settings, "r2_secret_access_key", "secret")
+    monkeypatch.setattr(settings, "r2_images_access_key_id", "key")
+    monkeypatch.setattr(settings, "r2_images_secret_access_key", "secret")
     monkeypatch.setattr(settings, "r2_bucket", "mehamakor-images")
 
 
@@ -296,7 +296,7 @@ def test_destroying_the_original_deletes_its_copies(monkeypatch):
 def sweep(monkeypatch):
     monkeypatch.setattr(image_mirror, "check_bucket_size", lambda size: None)
     reports = []
-    monkeypatch.setattr(image_mirror, "_report", reports.append)
+    monkeypatch.setattr(image_mirror, "_report_sweep", reports.append)
 
     def run(stored, s3):
         monkeypatch.setattr(image_mirror, "_stored_image_urls", lambda: stored)

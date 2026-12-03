@@ -87,8 +87,8 @@ def r2_configured() -> bool:
     return all(
         (
             settings.r2_account_id,
-            settings.r2_access_key_id,
-            settings.r2_secret_access_key,
+            settings.r2_images_access_key_id,
+            settings.r2_images_secret_access_key,
             settings.r2_bucket,
         )
     )
@@ -218,8 +218,8 @@ def _client() -> Any:
             _client_cache = boto3.client(
                 "s3",
                 endpoint_url=f"https://{settings.r2_account_id}.r2.cloudflarestorage.com",
-                aws_access_key_id=settings.r2_access_key_id,
-                aws_secret_access_key=settings.r2_secret_access_key,
+                aws_access_key_id=settings.r2_images_access_key_id,
+                aws_secret_access_key=settings.r2_images_secret_access_key,
                 region_name="auto",
                 config=Config(
                     connect_timeout=5,
@@ -248,7 +248,7 @@ def _is_done(client: Any, path: str) -> bool:
         raise
 
 
-def _copy(url: str, path: str, client: Any) -> bool:
+def _copy_one(url: str, path: str, client: Any) -> bool:
     """Download, render, upload, then the done marker. Raises on a transient
     failure (download, R2); True when variants were written, False when the
     source can never be rendered (marked done, so it is not retried)."""
@@ -287,7 +287,7 @@ def mirror_image(url: str, client: Any = None) -> bool:
     if path is None or not r2_configured():
         return False
     try:
-        return _copy(url, path, client or _client())
+        return _copy_one(url, path, client or _client())
     except Exception:
         log.exception("[R2-MIRROR] copy failed for %s", path)
         return False
@@ -374,7 +374,7 @@ def _stored_image_urls() -> list[str]:
             return urls
 
 
-def _report(message: str) -> None:
+def _report_sweep(message: str) -> None:
     from app.sentry import capture_background_exception
 
     log.error("[R2-MIRROR] %s", message)
@@ -392,7 +392,7 @@ def _copy_missing(client: Any, urls: Iterable[str]) -> tuple[int, int]:
         try:
             if _is_done(client, path):
                 continue
-            _copy(url, path, client)
+            _copy_one(url, path, client)
         except Exception:
             log.exception("[R2-MIRROR] copy failed for %s", path)
             failed += 1
@@ -438,12 +438,12 @@ def sweep_missing() -> tuple[int, int]:
         urls = _stored_image_urls()
         client = _client()
     except Exception as exc:
-        _report(f"listing failed: {type(exc).__name__}")
+        _report_sweep(f"listing failed: {type(exc).__name__}")
         return (0, 0)
     copied, failed = _copy_missing(client, urls)
     log.info("[R2-MIRROR] copied %d, failed %d", copied, failed)
     if failed:
-        _report(f"{failed} image copies failed tonight")
+        _report_sweep(f"{failed} image copies failed tonight")
     live = {p for p in map(mirror_path, urls) if p}
     try:
         keys = list_bucket(client)
@@ -453,7 +453,7 @@ def sweep_missing() -> tuple[int, int]:
         log.info("[R2-MIRROR] deleted %d orphan copies", len(stale))
         check_bucket_size(sum(v for k, v in keys.items() if k not in stale))
     except Exception as exc:
-        _report(f"bucket cleanup failed: {type(exc).__name__}")
+        _report_sweep(f"bucket cleanup failed: {type(exc).__name__}")
     return (copied, failed)
 
 

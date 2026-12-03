@@ -50,9 +50,11 @@ class Settings(BaseSettings):
     # MEH-4190: Cloudflare R2 holds a copy of every uploaded image in fixed
     # widths, served from img.mehamakor.co.il, so Cloudinary stops serving
     # (and billing) each view. Any one unset → the copy is skipped.
+    # DO NOT reuse R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY: those are the DB
+    # backup token (scripts/backup_production_db.py, bucket mehamakor-backups).
     r2_account_id: str = ""
-    r2_access_key_id: str = ""
-    r2_secret_access_key: str = ""
+    r2_images_access_key_id: str = ""
+    r2_images_secret_access_key: str = ""
     r2_bucket: str = ""
 
     # Google OAuth
