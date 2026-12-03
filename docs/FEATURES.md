@@ -348,7 +348,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 | ✅ | v1 | Newsletter signup (footer) — POST /newsletter, rate-limited 5/hour per IP + 3/hour per email; double opt-in via POST /newsletter/confirm from /newsletter/confirm (MEH-3300) | `backend/app/routers/marketing.py` |
 | ✅ | v1 | Contact form — standalone `/contact` page (migrated out of `/about`), POST /contact persists to `contact_messages` + sends SMTP email to CONTACT_EMAIL, fail-open if SMTP unconfigured, rate-limited 5/hour per IP, 12 pytest cases | `frontend/app/[locale]/contact/page.js`, `backend/app/routers/marketing.py::submit_contact`, `tests/test_api.py::TestContact` |
 | ✅ | v1 | WhatsApp share button on every producer page (viral loop) | `frontend/components/WhatsAppShareButton.jsx` |
-| ❌ | v1 | Social proof bar with `AnimatedCounter` — the component is no longer in the code (found by the MEH-4260 path check, 03/12/2026) | — |
+| ✅ | v1 | Social proof line on the homepage: the `/stats` counts as a quiet strip, shown only at 5+ (`showStatsCounter`); it replaced the animated `AnimatedCounter` bar | `frontend/app/[locale]/home/HomeClient.jsx` |
 | ✅ | v1 | Sitemap.xml (auto-generated, includes producer slugs) | `frontend/app/sitemap.js` |
 | ✅ | v1 | robots.txt | `frontend/public/robots.txt` |
 
