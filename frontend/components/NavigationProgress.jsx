@@ -22,7 +22,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { navigationSettled, pendingTarget, serverPendingTarget, subscribe } from "@/lib/nav-progress";
+import { navigationSettled, pendingTarget, serverPendingTarget, subscribeNavProgress } from "@/lib/nav-progress";
 
 // A navigation that never commits (a server error, a redirect elsewhere) must
 // not leave the bar on screen.
@@ -31,7 +31,7 @@ const GIVE_UP_MS = 10000;
 export default function NavigationProgress() {
   const t = useTranslations("a11y");
   const pathname = usePathname();
-  const target = useSyncExternalStore(subscribe, pendingTarget, serverPendingTarget);
+  const target = useSyncExternalStore(subscribeNavProgress, pendingTarget, serverPendingTarget);
   const active = target !== null && target !== pathname;
 
   // Arrived (or the router ended up elsewhere and the page changed anyway):

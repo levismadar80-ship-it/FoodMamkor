@@ -18,7 +18,7 @@ let target = null;
 /** @type {Set<() => void>} */
 const listeners = new Set();
 
-function emit() {
+function notifyListeners() {
   for (const fn of listeners) fn();
 }
 
@@ -32,18 +32,18 @@ export function navigationStarted(url, type) {
   const next = type === "traverse" || to === window.location.pathname ? null : to;
   if (next === target) return;
   target = next;
-  emit();
+  notifyListeners();
 }
 
 /** The pending destination arrived, was abandoned, or timed out. */
 export function navigationSettled() {
   if (target === null) return;
   target = null;
-  emit();
+  notifyListeners();
 }
 
 /** @param {() => void} fn */
-export function subscribe(fn) {
+export function subscribeNavProgress(fn) {
   listeners.add(fn);
   return () => {
     listeners.delete(fn);
