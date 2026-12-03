@@ -7,8 +7,9 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const push = vi.fn();
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }), Link: ({ children, href, ...rest }) => <a href={String(href)} {...rest}>{children}</a> }));
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(async () => ({ data: { events: [] } })), post: vi.fn(), put: vi.fn() } }));
+vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("@/lib/auth-context", () => {
   // The owner is signed in, with her own verified phone: none of it may
   // reach an order she adds for someone else. One object, as the real
@@ -23,6 +24,7 @@ import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded";
 import { peekAddedOrder, rememberAddedOrder } from "@/lib/added-order";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { CancelDialog, NoShowDialog } from "@/components/dashboard/orders/OrderDialogs";
+import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -168,5 +170,37 @@ describe("order dialogs on an added order", () => {
     open(NoShowDialog, "owner");
     expect(screen.getByText(a.no_show_lead_manual)).toBeInTheDocument();
     expect(screen.queryByText(a.no_show_lead)).toBeNull();
+  });
+});
+
+describe("the board after an add", () => {
+  const row = (id, status, source) => ({
+    id, producer_id: PRODUCER, status, source, fulfilment: "pickup",
+    slot_start: "2026-11-30T07:00:00Z", slot_end: "2026-11-30T08:00:00Z",
+    items: [{ name: "חלה", qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }],
+    estimated_total_agorot: 2800, final_total_agorot: 2800, delivery_fee_agorot: 0, delivery_city: null,
+    customer_name: "יוסי", customer_phone: "972501234567", delivery_address: null, note: null, proposal: null,
+    created_at: "2026-11-27T10:00:00Z", expires_at: null, age_declared: false, has_estimate: false, repeat: null, paid_at: null,
+  });
+  beforeEach(() => act(() => new Promise((r) => setTimeout(r, 5))));
+
+  it("opens the list that holds the order just added", () => {
+    const waiting = row("0c000000-0000-4000-8000-00000000000c", "pending", "site");
+    const { rerender } = render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrdersBoard orders={[waiting]} onChanged={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
+    act(() => rememberAddedOrder({ id: ORDER, token: TOKEN }));
+    rerender(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrdersBoard orders={[waiting, row(ORDER, "confirmed", "owner")]} onChanged={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("aria-selected", "true");
+    // She may move on: picking another list is not undone.
+    fireEvent.click(screen.getByTestId("orders-tab-waiting"));
+    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
   });
 });

@@ -17,19 +17,12 @@
  * History:  MEH-4200 (creation).
  */
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import InlineMessage from "@/components/ui/InlineMessage";
 import ShareMessageActions from "@/components/ShareMessageActions";
-import {
-  forgetAddedOrderSoon,
-  keepAddedOrder,
-  peekAddedOrder,
-  subscribeAddedOrder,
-} from "@/lib/added-order";
-
-const NONE_ON_SERVER = () => null;
+import { forgetAddedOrderSoon, keepAddedOrder, useAddedOrder } from "@/lib/added-order";
 
 /** @param {{ orders: any[] | null | undefined }} props */
 export default function ManualOrderAdded({ orders }) {
@@ -37,7 +30,7 @@ export default function ManualOrderAdded({ orders }) {
   const locale = useLocale();
   // An external store, not state read once: the tab may be a kept page shown
   // again, whose state was set before the add.
-  const added = useSyncExternalStore(subscribeAddedOrder, peekAddedOrder, NONE_ON_SERVER);
+  const added = useAddedOrder();
   useEffect(() => {
     if (!added) return undefined;
     keepAddedOrder();

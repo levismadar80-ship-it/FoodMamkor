@@ -12,6 +12,8 @@
  *           read the URL before the router had written it).
  */
 
+import { useSyncExternalStore } from "react";
+
 /** @typedef {{ id: string, token: string }} AddedOrder */
 
 /** @type {AddedOrder | null} */
@@ -21,18 +23,18 @@ const listeners = new Set();
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let pendingForget;
 
-function notify() {
+function tellListeners() {
   listeners.forEach((listener) => listener());
 }
 
 /** @param {AddedOrder} order */
 export function rememberAddedOrder(order) {
   added = { id: order.id, token: order.token };
-  notify();
+  tellListeners();
 }
 
 /** @param {() => void} listener */
-export function subscribeAddedOrder(listener) {
+function subscribeAddedOrder(listener) {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -41,6 +43,13 @@ export function subscribeAddedOrder(listener) {
 
 export function peekAddedOrder() {
   return added;
+}
+
+const NOTHING_ON_THE_SERVER = () => null;
+
+/** The order just added, or null (always null in the server render). */
+export function useAddedOrder() {
+  return useSyncExternalStore(subscribeAddedOrder, peekAddedOrder, NOTHING_ON_THE_SERVER);
 }
 
 /** The notice is on screen again (a re-run effect): keep the order. */
@@ -56,6 +65,6 @@ export function forgetAddedOrderSoon() {
   clearTimeout(pendingForget);
   pendingForget = setTimeout(() => {
     added = null;
-    notify();
+    tellListeners();
   }, 0);
 }
