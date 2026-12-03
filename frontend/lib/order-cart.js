@@ -21,12 +21,13 @@ import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/gener
 import { mostLeft } from "@/lib/daily-stock";
 import { splitKey, variantFor, variantsOf } from "@/lib/product-variants";
 import { isWeighedUnit } from "@/lib/product-orders";
+import SHARED from "@/lib/server-constants.json";
 
 // Mirrors PRODUCT_ORDER_MAX_QTY_PER_ITEM / PRODUCT_ORDER_MAX_LINES
 // (backend/app/models/product_orders.py). The server refuses past them; the
 // page stops the «+» there so the buyer never builds an order it would refuse.
-export const MAX_QTY_PER_ITEM = 99;
-export const MAX_LINES = 30;
+export const MAX_QTY_PER_ITEM = SHARED.order_max_qty_per_item;
+export const MAX_LINES = SHARED.order_max_lines;
 
 /** @typedef {import("zod").infer<typeof GetOrderMenuProducersProducerIdOrderMenuGetResponse>} OrderMenu */
 /** @typedef {OrderMenu["products"][number]} MenuProduct */

@@ -17,9 +17,10 @@
 import { useEffect, useRef, useState } from "react";
 import api from "@/lib/api";
 import { CitiesMatchSchema } from "@/lib/api-responses";
+import SHARED from "@/lib/server-constants.json";
 
 // Mirrors MAX_PASTED_CITIES in backend/app/schemas/cities_match.py.
-const MAX_PASTED = 300;
+const MAX_PASTED = SHARED.max_pasted_cities;
 const MAX_NAME = 100;
 
 /**

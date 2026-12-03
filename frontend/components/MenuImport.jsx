@@ -35,9 +35,10 @@ import {
   PublishMyMenuProducersMeMenuImportPublishPostResponse as MenuPublishOut,
   readMyMenuProducersMeMenuImportReadPostResponseRowsItemPriceUnitDefault as DEFAULT_UNIT,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
 const MAX_MENU_FILES = 5;
-const MAX_PRODUCTS = 100; // backend/app/limits.py MAX_PRODUCTS
+const MAX_PRODUCTS = SHARED.max_products;
 const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 

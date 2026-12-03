@@ -24,9 +24,10 @@ import Textarea from "@/components/ui/Textarea";
 import { showErrorToast } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { isolate } from "@/lib/bidi";
+import SHARED from "@/lib/server-constants.json";
 
 // The server's cap (backend/app/models/product_order_notes.py OWNER_NOTE_MAX).
-const OWNER_NOTE_MAX = 500;
+const OWNER_NOTE_MAX = SHARED.order_owner_note_max;
 
 /**
  * @typedef {{

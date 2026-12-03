@@ -40,7 +40,8 @@ import DeliveryFill from "./DeliveryFill"; // MEH-4057
 // MEH-1577: mirrors backend/app/schemas/schemas.py MAX_DELIVERY_MONEY. Not
 // importable across the Python/JS boundary, so kept in sync by hand — the
 // ceiling exists to catch a typo before the round-trip 422, not as security.
-const MAX_DELIVERY_MONEY = 1_000_000;
+const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
+import SHARED from "@/lib/server-constants.json";
 
 // ============================================================
 // MEH-1242 PR5: producer-facing location-mode + delivery editor. Mirrors the

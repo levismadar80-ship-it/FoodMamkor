@@ -11,15 +11,8 @@
  *           (DeliveryCard day select).
  * History:  MEH-1644 — structured delivery-day capture.
  */
+import SHARED from "@/lib/server-constants.json";
 
 // REUSES: backend/app/schemas/schemas.py DELIVERY_DAYS — same order (sun→sat),
 // same bare form (no "יום" prefix; composes with "יוצאים בימי {day}").
-export const DELIVERY_DAYS = [
-  "ראשון",
-  "שני",
-  "שלישי",
-  "רביעי",
-  "חמישי",
-  "שישי",
-  "שבת",
-];
+export const DELIVERY_DAYS = SHARED.delivery_days;

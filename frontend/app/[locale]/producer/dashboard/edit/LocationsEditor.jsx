@@ -70,6 +70,7 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
 // for the same component in the same confirmation role.
 const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+import SHARED from "@/lib/server-constants.json";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -88,7 +89,7 @@ const KINDS = ["branch", "pickup", "market_stand"];
 // value, and this name is only used to label the state locally.
 const SAME_CITY_CODE = "location_same_city_needs_label";
 // MEH-3593: same bound as PICKUP_NOTE_MAX in backend/app/schemas/catalog.py.
-const PICKUP_NOTE_MAX = 200;
+const PICKUP_NOTE_MAX = SHARED.pickup_note_max;
 
 const EMPTY_FORM = {
   kind: "branch",

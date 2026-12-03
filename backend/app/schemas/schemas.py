@@ -231,6 +231,7 @@ def _order_window_validator(v: Any) -> dict[str, Any] | None:
 # editor stays a form, not a scheduler. A year of holidays is ~20 dates; 60
 # leaves room without letting the column become an unbounded log.
 _MAX_SPECIAL_DATES = 60
+SPECIAL_NOTE_MAX_LENGTH = 200  # a special date's note (the dashboard reads it too)
 # MEH-1889 chunk B (ruling ג): how far back a special date may reach on WRITE.
 # 30 days lets an owner re-save a form that still carries last week's holiday
 # without a 422, while keeping the column from becoming an unbounded log.
@@ -273,7 +274,7 @@ def _validate_special_date(key: Any, entry: Any) -> dict[str, Any]:
     if note is not None:
         if not isinstance(note, str):
             raise ValueError(f"הערה לא תקינה לתאריך {key}")
-        cleaned = sanitize_text(note, max_length=200)
+        cleaned = sanitize_text(note, max_length=SPECIAL_NOTE_MAX_LENGTH)
         if cleaned:
             day["note"] = cleaned
     return day

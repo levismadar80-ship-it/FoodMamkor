@@ -33,6 +33,9 @@ from app.schemas.schemas import (
     clean_display_city,
 )
 
+# The servings a recipe may be written for (the recipe page scales to it).
+RECIPE_MAX_SERVINGS = 100
+
 
 # --- MEH-589 Producer recipes (chunk 2/4) ---
 # REUSES: schemas.py:840-1000 — ExperienceCreate / Update / Out trio
@@ -46,7 +49,7 @@ class ProducerRecipeBase(BaseModel):
     instructions: str = Field(..., min_length=10)
     prep_time_min: int | None = Field(None, ge=0, le=1440)
     cook_time_min: int | None = Field(None, ge=0, le=1440)
-    servings: int | None = Field(None, ge=1, le=100)
+    servings: int | None = Field(None, ge=1, le=RECIPE_MAX_SERVINGS)
     image_url: str | None = None
     # M2M to the producer's own products. The router enforces the
     # invariant that every product_id belongs to the calling producer
@@ -100,7 +103,7 @@ class ProducerRecipeUpdate(BaseModel):
     instructions: str | None = Field(None, min_length=10)
     prep_time_min: int | None = Field(None, ge=0, le=1440)
     cook_time_min: int | None = Field(None, ge=0, le=1440)
-    servings: int | None = Field(None, ge=1, le=100)
+    servings: int | None = Field(None, ge=1, le=RECIPE_MAX_SERVINGS)
     image_url: str | None = None
     product_ids: list[UUID] | None = Field(None, max_length=10)
 

@@ -19,6 +19,7 @@
 // index means the same weekday on both axes. The backend accepts any subset of
 // these seven; a day absent = orders closed that day.
 // REUSES: backend/app/schemas/schemas.py:22 (_ORDER_WINDOW_DAYS) — same order.
+import SHARED from "@/lib/server-constants.json";
 export const ORDER_WINDOW_DAYS = [
   "sunday",
   "monday",
@@ -42,7 +43,7 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
  * break, and Friday/מוצ"ש). Capped so the editor stays a form, not a
  * scheduler. Mirrors `_MAX_ORDER_RANGES_PER_DAY` in the backend validator.
  */
-export const MAX_ORDER_RANGES_PER_DAY = 3;
+export const MAX_ORDER_RANGES_PER_DAY = SHARED.max_order_ranges_per_day;
 
 /** A single editor range carrying the defaults. */
 export function emptyOrderRange() {

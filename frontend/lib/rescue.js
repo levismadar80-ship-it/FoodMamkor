@@ -23,6 +23,7 @@ import {
   ListMyReservationsRescueOrdersMineGetResponse,
   ListOffersRescueOffersGetResponse,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * Whether the pilot is on for this build.
@@ -42,7 +43,7 @@ const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
 
 /** Bags in one offer: RESCUE_MAX_QTY_PER_OFFER in backend/app/models/rescue.py. */
-export const RESCUE_MAX_QTY = 20;
+export const RESCUE_MAX_QTY = SHARED.rescue_max_qty_per_offer;
 
 // One calendar day in ms, for date arithmetic at noon UTC (the same Israel day).
 export const DAY_MS = 86_400_000;

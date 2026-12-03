@@ -17,8 +17,9 @@ import {
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
   MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
-const PAYABLE = new Set(["confirmed", "ready", "handed", "no_show"]);
+const PAYABLE = new Set(SHARED.order_payable_statuses);
 const PAGE = 50;
 const MAX_PAGES = 10;
 

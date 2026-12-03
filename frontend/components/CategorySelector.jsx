@@ -12,6 +12,7 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { categoryLabel } from "@/lib/category-label";
 import ShowMore from "@/components/ui/ShowMore";
 import Input from "@/components/ui/Input";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).
@@ -122,7 +123,7 @@ const HOME_CARE_SLUGS = ["care", "cosmetics", "candles"];
 // selected is the primary — it drives categories[0] on the card/map pin. The
 // selection ORDER is owned by the parent (form.category_ids append-on-select),
 // so selectedIds[0] is the primary here; this component only reflects it.
-const MAX_CATEGORIES = 5;
+const MAX_CATEGORIES = SHARED.max_producer_categories;
 
 
 export default function CategorySelector({ categories, selectedIds, onChange, onRequestCategory }) {
