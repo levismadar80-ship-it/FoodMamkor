@@ -84,7 +84,7 @@ export function AuthProvider({ children }) {
   // MEH-3828: every update here lands while the page may still be hydrating
   // (a dynamic chunk not yet loaded). An urgent context update that reaches a
   // Suspense boundary still waiting to hydrate makes React drop its server HTML
-  // and show the fallback — the route loader (app/[locale]/loading.js) — then
+  // and show the fallback — the route loader (app/[locale]/loading.js until MEH-2109; a nested client Suspense today) — then
   // mount the page again: a full-page flash and ≈ 1.0 CLS about 5 s in on a
   // slow phone. A transition lets hydration finish first (react.dev/errors/421).
   // The cost: consumers see `loading` until every boundary under the provider
