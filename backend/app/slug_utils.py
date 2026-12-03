@@ -345,6 +345,9 @@ def _latin_slug_from_text(text: str) -> str:
     while i < len(words):
         for size in (4, 3, 2, 1):
             phrase = tuple(words[i : i + size])
+            # A one-word place never shadows the word list (נווה → neve).
+            if size == 1 and phrase[0] in _HE_WORDS:
+                continue
             if len(phrase) == size and phrase in places:
                 parts.append(places[phrase])
                 i += size

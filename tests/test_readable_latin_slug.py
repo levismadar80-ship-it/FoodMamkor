@@ -19,6 +19,8 @@ from app.slug_utils import is_latin_slug, latin_city_suffix, latin_slug
         ("חוות הדגן", "havat-hadagan"),
         # a word with no written vowel gets one
         ("גלם", "gelem"),
+        # a word in the list wins over a one-word place of the same spelling
+        ("נווה", "neve"),
         # a multi-word place name, official spelling
         ("שוק תל אביב יפו", "shuk-tel-aviv-yafo"),
         # a geresh marks a borrowed sound
