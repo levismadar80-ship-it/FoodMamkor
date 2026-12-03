@@ -5,7 +5,7 @@
 **Routes**
 * `POST /mcp` בשרת (‏`https://mehamakor.co.il/api/mcp`) — שרת MCP: `search_businesses`, `get_business`, `list_categories` (MEH-2109). פירוט: `docs/MCP.md`.
 * `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
-* `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור ואייקון.
+* `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור ואייקון. השם, הגרסה והתיאור זהים לרשומה ב-MCP Registry (‏`io.github.levismadar80-ship-it/mehamakor`, ‏1.1.0) ול-`SERVER_INFO`; גרסה ברישום לא ניתנת לעריכה. פירוט: `docs/MCP.md`.
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
 * `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown.

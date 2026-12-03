@@ -94,8 +94,9 @@ streaming or MCP Apps, switch to the SDK then.
   private). A published version can never be edited: a change to the name,
   description or tools is a new version, written in three places that must
   agree — the registry's `server.json`, the server card below and
-  `SERVER_INFO` in `backend/app/services/mcp_protocol.py` (the pytest checks
-  the last two) — then `mcp-publisher login github` and `mcp-publisher publish`.
+  `SERVER_INFO` in `backend/app/services/mcp_protocol.py` (a pytest holds the
+  card's version equal to the server's; name and description are checked by
+  reading them) — then `mcp-publisher login github` and `mcp-publisher publish`.
 - **Server card.** `https://mehamakor.co.il/.well-known/mcp/server-card.json`
   (SEP-2127) names the server, its URL and protocol versions, with a title,
   description and icons (`frontend/public/icon-512.png`, `icon-192.png`).
