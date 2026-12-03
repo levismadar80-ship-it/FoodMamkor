@@ -219,3 +219,23 @@ def test_the_order_menu_still_answers_with_no_product_on_it(client, db, flag_on)
     res = client.get(f"/producers/{producer.id}/order-menu")
     assert res.status_code == 200, res.text
     assert res.json()["products"] == []
+
+
+def test_favorites_cards_carry_the_site_orders_answer(client, db, flag_on):
+    """MEH-4222: /favorites renders the same ProducerCard, whose green
+    «הזמנה במהמקור» line reads `takes_site_orders`; the favorites payload must
+    carry it like GET /producers does (review finding)."""
+    from tests.conftest import auth_header, make_user
+
+    taker = _business(db, enabled=True)
+    other = _business(db, enabled=False)
+    user = make_user(db)
+    headers = auth_header(user)
+    for p in (taker, other):
+        assert (
+            client.post(f"/users/me/favorites/{p.id}", headers=headers).status_code
+            == 201
+        )
+    rows = client.get("/users/me/favorites", headers=headers).json()
+    answer = {r["producer"]["id"]: r["producer"]["takes_site_orders"] for r in rows}
+    assert answer == {str(taker.id): True, str(other.id): False}

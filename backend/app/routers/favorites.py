@@ -12,6 +12,7 @@ from app.rate_limit import limiter
 from app.schemas.schemas import FavoriteOut
 from app.services.cert_badges import attach_page_badges
 from app.services.producer_listing import is_business
+from app.services.product_order_menu import attach_takes_site_orders_list
 from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_counts,
@@ -63,6 +64,9 @@ def get_favorites(
         attach_badge_fields(producer)
     attach_favorites_counts(producers, db)
     attach_page_badges(producers, db)  # MEH-2716 · MEH-4159
+    # MEH-4222: the card's green «הזמנה במהמקור» line reads this; without it
+    # the same business shows the line on home and not on /favorites.
+    attach_takes_site_orders_list(producers, db)
     return favorites
 
 

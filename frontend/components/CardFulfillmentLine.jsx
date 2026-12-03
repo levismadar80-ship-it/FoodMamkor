@@ -55,6 +55,18 @@ function FreeAboveText({ t, freeAbove }) {
  * @param {{ t: (key: string, values?: object) => string, label: string, fee: { fee: number | null, from?: boolean }, freeAbove: any, nationwide: boolean }} props
  */
 function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
+  // Free and free-above win over the nationwide wording: «חינם» is the fact a
+  // shopper acts on (review finding, MEH-4222).
+  if (fee.fee === 0 && !fee.from) {
+    return <span data-testid="card-delivery-fee">{t("group_buys.delivery.fee_free")}</span>;
+  }
+  if (freeAbove) {
+    return (
+      <span data-testid="card-delivery-fee">
+        {nationwide ? label : t("producer.offer.card_delivery_sr")} <FreeAboveText t={t} freeAbove={freeAbove} />
+      </span>
+    );
+  }
   if (nationwide) {
     return (
       <span data-testid="card-delivery-fee">
@@ -65,16 +77,6 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
             <bdi>{formatPrice(fee.fee)}</bdi>
           </>
         )}
-      </span>
-    );
-  }
-  if (fee.fee === 0 && !fee.from) {
-    return <span data-testid="card-delivery-fee">{t("group_buys.delivery.fee_free")}</span>;
-  }
-  if (freeAbove) {
-    return (
-      <span data-testid="card-delivery-fee">
-        {t("producer.offer.card_delivery_sr")} <FreeAboveText t={t} freeAbove={freeAbove} />
       </span>
     );
   }

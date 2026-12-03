@@ -192,6 +192,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       storeWithHours: form.hasPhysical && !form.byArrangement && !!resolveStoreHours(profile),
       byArrangement: form.hasPhysical && form.byArrangement,
       partnerStores: form.partnerStores.length > 0, // MEH-3977
+      nationwide: form.offersDelivery && form.nationwide, // MEH-4222: same tag as the map card
     },
     tMap,
   );

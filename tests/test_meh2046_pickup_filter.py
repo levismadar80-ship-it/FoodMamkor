@@ -463,11 +463,21 @@ def test_fulfillment_flags_match_filter_membership(client, db):
             producer_id=both.id, kind="market_stand", city="עכו", lat=32.9, lng=35.1
         )
     )
+    # MEH-4222: a walk-in store with hours and no pickup row — «איסוף עצמי»
+    # returns it, so the pickup filter is offers_pickup OR sells_on_site.
+    store = make_producer(db, name="חנות בלבד")
+    store.has_physical_location = True
+    db.add(
+        ProducerLocation(
+            producer_id=store.id, kind="branch", is_primary=True, city="חיפה",
+            lat=32.79, lng=34.98, opening_hours="א-ה 8:00-14:00",
+        )
+    )
     db.commit()
 
     everything = client.get("/producers")
     assert everything.status_code == 200, everything.text
-    assert len(everything.json()) == 5, "all five shapes are in the unfiltered feed"
+    assert len(everything.json()) == 6, "all six shapes are in the unfiltered feed"
 
     delivering = set(_names(client.get("/producers", params=DELIVERY)))
     picking_up = set(_names(client.get("/producers", params=PICKUP)))
@@ -477,15 +487,17 @@ def test_fulfillment_flags_match_filter_membership(client, db):
             f"{row['name']}: delivers={row['delivers']} but "
             f"{'in' if row['name'] in delivering else 'not in'} the delivery filter"
         )
-        assert row["offers_pickup"] is (row["name"] in picking_up), (
-            f"{row['name']}: offers_pickup={row['offers_pickup']} but "
+        goes_to_them = row["offers_pickup"] or row["sells_on_site"]
+        assert goes_to_them is (row["name"] in picking_up), (
+            f"{row['name']}: offers_pickup={row['offers_pickup']} "
+            f"sells_on_site={row['sells_on_site']} but "
             f"{'in' if row['name'] in picking_up else 'not in'} the pickup filter"
         )
 
     # The matrix is actually populated — without this, the loop above would
     # pass vacuously on an empty or single-shape feed.
     assert delivering == {"משלוחים בלבד", "ארצי", "גם וגם"}
-    assert picking_up == {"איסוף בלבד", "גם וגם"}
+    assert picking_up == {"איסוף בלבד", "גם וגם", "חנות בלבד"}
 
 
 def test_flags_are_unscoped_by_an_active_city(client, db):

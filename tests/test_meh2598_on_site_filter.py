@@ -107,6 +107,17 @@ def test_pickup_also_matches_walk_in_stores(client, db):
     )
 
 
+def test_pickup_store_arm_follows_the_delivery_city(client, db):
+    """MEH-4222 review: with a delivery city, a walk-in store counts for
+    «איסוף עצמי» only in that city — every store in the matrix is in חיפה."""
+    _seed_matrix(db)
+    stores = {"חנות עם שעות", "שעות ישנות בלבד"}
+    other = {**PICKUP, "delivery_city": "אילת"}
+    assert stores.isdisjoint(_names(client.get("/producers", params=other)))
+    same = {**PICKUP, "delivery_city": "חיפה"}
+    assert stores <= set(_names(client.get("/producers", params=same)))
+
+
 def test_meh2447_by_arrangement_is_not_on_site_and_is_served(client, db):
     """MEH-2447: a store whose owner answered «בתיאום מראש» is left out of
     «קנייה במקום» even with hours, and the feed carries her answer."""

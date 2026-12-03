@@ -65,6 +65,12 @@ export const FULFILLMENT_ICON_PX = 13;
  * MEH-3977: `partnerStores` — sold only through other stores (no place, no
  * delivery). Said only in the "nothing else" cell, as a neutral tag: «בתיאום
  * מראש» there would be a claim nobody made, and no filter returns it.
+ *
+ * MEH-4222 (Sapir 03/12) supersedes parts of the above: the store tag reads
+ * «חנות», and its filter is now «איסוף עצמי» (the `on_site` chip left every
+ * surface). «בתיאום מראש» shows only when nothing else applies, so it no
+ * longer counts toward `solo`. `nationwide` reads «משלוח לכל הארץ». The list
+ * card (components/CardFulfillmentLine.jsx) shows these same tags.
  */
 export function fulfillmentTags(
   { delivers, offersPickup, storeWithHours, byArrangement, partnerStores = false, nationwide = false },

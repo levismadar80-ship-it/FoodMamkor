@@ -762,6 +762,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `BusinessLogo.jsx` | A business's logo in a white circle beside its name (MEH-3611). Renders nothing without a logo, so each caller keeps whatever it showed before (a letter … |
 | `ButtonSpinner.jsx` | — אין כותרת — |
 | `CalendarView.jsx` | — אין כותרת — |
+| `CardFulfillmentLine.jsx` | The list card's two fact lines (MEH-4222, Sapir 03/12 «הכל צריך להיות סיבה»): «איך מקבלים» — the same facts as the map card (lib/fulfillment-tags.js), joined … |
 | `CategoryIcons.jsx` | The single geometric icon set for every non-photo category surface (map pins, register selector, category-card glyph fallback). … |
 | `CategoryRequestModal.jsx` | — אין כותרת — |
 | `CategorySelector.jsx` | — אין כותרת — |

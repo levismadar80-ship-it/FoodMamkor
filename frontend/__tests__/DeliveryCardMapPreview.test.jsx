@@ -94,7 +94,7 @@ describe("DeliveryCard map-tag preview (MEH-2561)", () => {
 
   it("delivery + market stand → two tags", () => {
     renderCard({ offers_delivery: true, delivery_nationwide: true, locations: [{ kind: "market_stand" }] });
-    expect(keys()).toEqual(["delivery", "pickup"]);
+    expect(keys()).toEqual(["delivery_nationwide", "pickup"]); // MEH-4222: same tag as the map card
     expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
   });
 
@@ -104,7 +104,7 @@ describe("DeliveryCard map-tag preview (MEH-2561)", () => {
     fireEvent.click(screen.getByLabelText(D.offers_delivery));
     expect(keys()).toEqual(["arranged"]); // delivery on, no area yet
     fireEvent.click(screen.getByLabelText(D.delivery_nationwide));
-    expect(keys()).toEqual(["delivery_only"]);
+    expect(keys()).toEqual(["delivery_nationwide"]);
     expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
   });
 });

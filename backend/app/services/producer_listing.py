@@ -1131,10 +1131,30 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # MEH-4222 (Sapir 03/12): «איסוף עצמי» means "I go to them", so it also
     # matches a walk-in store; the separate «חנות עם שעות פתיחה» chip left
     # every surface. `?on_site=true` still answers for old shared links.
+    # The store arm follows the same city scope as the pickup rows: with a
+    # delivery city «איסוף עצמי» means a store IN that city, not every store in
+    # the country (review finding, MEH-4222).
+    store_cond = _on_site_condition()
+    if scope_cities:
+        store_cond = and_(
+            store_cond,
+            or_(
+                *[_city_matches(Producer.city, c) for c in scope_cities],
+                Producer.locations.any(
+                    and_(
+                        ProducerLocation.is_primary.is_(True),
+                        or_(
+                            *[
+                                _city_matches(ProducerLocation.city, c)
+                                for c in scope_cities
+                            ]
+                        ),
+                    )
+                ),
+            ),
+        )
     pickup_cond = (
-        or_(_pickup_condition(scope_cities), _on_site_condition())
-        if pickup_points
-        else None
+        or_(_pickup_condition(scope_cities), store_cond) if pickup_points else None
     )
     # MEH-2598: a third peer of the service group, OR-ed like pickup.
     on_site_cond = _on_site_condition() if on_site else None

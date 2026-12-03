@@ -1153,6 +1153,17 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
     expect(screen.getByTestId("card-free-above")).not.toHaveTextContent("משלוח");
   });
 
+  // MEH-4222 review: «חינם» wins over the nationwide wording.
+  it("a nationwide shipper keeps its free-above threshold", () => {
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 30, active_offer: freeOffer }} />);
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150₪$/);
+  });
+
+  it("a nationwide shipper with a free delivery says «משלוח חינם»", () => {
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 0, delivery_areas: [], active_offer: null }} />);
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח חינם$/);
+  });
+
   it("still states the fee when there is no threshold", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: null }} />);
     expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 20₪");
