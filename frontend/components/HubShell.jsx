@@ -25,6 +25,7 @@
 
 import ListingHubTabs from "@/components/ListingHubTabs";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import { cssUrl } from "@/lib/css-url";
 
 // MEH-788: license-clean Pexels market-produce photo, smart-cropped (g_auto)
 // to a wide 16:9 band; w_1920 never upscales the 2400px original.
@@ -36,8 +37,10 @@ const HUB_HERO_IMAGE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", w
 // MEH-4190 follow-up (Cloudinary bandwidth, 03/12): below md the band is
 // ~390×150 CSS px under a ≥0.6 scrim, and cover scales the 16:9 photo by
 // width (the band is wider than 16:9), so the phone needs the band's width
-// × DPR plus the 5% Ken Burns inset, not 1920px. w_900 covers a 2x phone up
-// to 410px wide; measured 03/12 the w_1920 file was 292KB on a phone.
+// × DPR plus the 5% Ken Burns inset, not 1920px. w_900 fits a 2x phone up
+// to ~390px; a 3x phone or a 640–767px tablet gets a slightly upscaled photo
+// under the ≥0.6 scrim. Measured 03/12 on a 390px phone: w_1920 292KB → w_900
+// 105KB, and only the w_900 file was requested.
 const HERO_PHONE_WIDTH = 900;
 const HUB_HERO_IMAGE_PHONE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", width: HERO_PHONE_WIDTH });
 
@@ -83,8 +86,8 @@ export default function HubShell({ active, eyebrow, title, subtitle, image, onSe
               inset: "-5%",
               // A CSS variable per width, so the phone never downloads the
               // wide file: only the background-image that applies is fetched.
-              ["--hub-hero-phone"]: `url(${phoneImage})`,
-              ["--hub-hero-wide"]: `url(${wideImage})`,
+              ["--hub-hero-phone"]: cssUrl(phoneImage),
+              ["--hub-hero-wide"]: cssUrl(wideImage),
               backgroundSize: "cover",
               backgroundPosition: "center",
               backgroundRepeat: "no-repeat",

@@ -42,7 +42,7 @@ describe("HubShell hero image per width", () => {
 
   it("uses a caller's image at every width", () => {
     const el = heroLayer({ image: "https://example.test/x.jpg" });
-    expect(el.style.getPropertyValue("--hub-hero-phone")).toBe("url(https://example.test/x.jpg)");
-    expect(el.style.getPropertyValue("--hub-hero-wide")).toBe("url(https://example.test/x.jpg)");
+    expect(el.style.getPropertyValue("--hub-hero-phone")).toBe('url("https://example.test/x.jpg")');
+    expect(el.style.getPropertyValue("--hub-hero-wide")).toBe('url("https://example.test/x.jpg")');
   });
 });
