@@ -45,6 +45,26 @@ export function WayChoice({ ways, value, onChange }) {
 }
 
 /**
+ * MEH-4191: «מאיפה לאסוף?» when the pickup slots are at two points or more.
+ * Nothing is picked for her: the day and time show once she picks a point.
+ * @param {{ places: { id: string, text: string }[], value: string, onChange: (v: string) => void }} props
+ */
+export function PlaceChoice({ places, value, onChange }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  if (places.length < 2) return null;
+  return (
+    <PillChoice
+      label={t("where")}
+      value={value}
+      options={places.map((place) => ({ value: place.id, label: place.text }))}
+      onChange={onChange}
+      testId="order-sheet-place"
+      required
+    />
+  );
+}
+
+/**
  * @param {{ value: string, onChange: (v: string) => void, ask?: number }} props
  *   ask: bumped by «צריכים שעה אחרת?» (MEH-4010), which fills an opener: the
  *   note opens and takes focus with the caret after the opener.

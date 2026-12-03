@@ -268,6 +268,11 @@ class BuyerOrderOut(_OrderOut):
     business_note: str | None = None
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
+    # MEH-4199: the business's prepay link while this order is owed for at
+    # its final amount (product_order_views.order_prepay_link); None otherwise.
+    prepay_link: str | None = None
+    # "advance" or "deposit" with a link (the button's «מראש» / «מקדמה»).
+    prepay_timing: str | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):
@@ -292,6 +297,15 @@ class BusinessOrderOut(_OrderOut):
     paid_at: datetime | None = None
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
+    # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
+    source: Literal["site", "owner"] = "site"
+
+
+class OwnerOrderCreatedOut(BusinessOrderOut):
+    """MEH-4200: an order the business added. The token is shown once, so
+    the business can send the buyer her order page."""
+
+    status_token: str
 
 
 class BusinessOrdersOut(BaseModel):

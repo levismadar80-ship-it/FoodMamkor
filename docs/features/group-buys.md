@@ -22,7 +22,9 @@
 * `frontend/components/offer-detail/WhereSection.jsx` + `frontend/components/offer-detail/HowSteps.jsx` — «איסוף ומשלוח» עם מפה ו«איך זה עובד», אותם בלוקים כמו דף הסל (MEH-3597).
 * `frontend/components/group-buy/GroupBuySafetyFields.jsx` + `frontend/components/AllergenPicker.jsx` + `frontend/components/offer-detail/AllergenSection.jsx` + `frontend/components/offer-detail/PickupLine.jsx` — מה שיש לסלים: אלרגנים (אותו בורר ואותו בלוק כמו בסל), סניף לאיסוף מתוך הסניפים של בית העסק (`backend/app/services/group_buy_pickup_place.py`, עם מפה בדף), שורת מועד האיסוף מתחת לכותרת, «אפשר לבטל עד…», כל הפרטים בכרטיס לבן אחד, ותזכורת במייל לפני האיסוף (`backend/app/services/group_buy_pickup_reminder.py`, כל יום ב-17:00) (MEH-3610).
 * `backend/app/services/group_buy_no_show.py` + `backend/app/routers/group_buy_pickup.py` + `frontend/components/group-buy/GroupBuyPickupList.jsx` — «לא הגיע» כמו בסלים: כל מצטרפת מקבלת קוד איסוף של 4 ספרות (בדף הקבוצה), בית העסק רואה בלוח הבקרה רק קודים וכמויות (לא שמות, MEH-1651) ומסמן אחרי סוף האיסוף «נמסר» או «לא הגיע». אי-הגעה שולחת מייל; שתיים בתוך 30 יום חוסמות הצטרפות לקבוצות (403) עד ששחרור ב-`frontend/app/[locale]/admin/users/`. ספירה נפרדת מהסלים (MEH-3735).
+* `backend/app/services/approved_edit_moderation.py` — בדיקת AI לטקסט של קבוצת רכישה ביצירה (MEH-4184). REJECTED מחזיר 422, FLAGGED מוסיף שורה לסיכום הבוקר.
 * `frontend/components/GroupBuyProductPicker.jsx` — «מילוי ממוצר קיים» בטופס היצירה: בחירה ממלאת את שם המוצר ואת המחיר הרגיל. כשאין לעסק מוצרים, הרשימה לא מוצגת (MEH-3438). הטסט `frontend/__tests__/GroupBuyFulfillmentRequired.test.jsx`.
+* `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על קבוצת הרכישה» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
 
 **Flags.** אין.
 

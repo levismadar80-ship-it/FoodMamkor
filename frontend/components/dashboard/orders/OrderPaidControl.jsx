@@ -28,14 +28,18 @@ import { canMarkPaid, isOwed, setOrderPaid } from "@/lib/order-paid";
 import { shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { getWhatsAppHref } from "@/lib/utils";
 
-/** @param {{ order: any }} props */
-function ReminderButton({ order }) {
+/** @param {{ order: any, payLink?: string | null }} props */
+function ReminderButton({ order, payLink = null }) {
   const t = useTranslations("dashboard.producer.orders.paid");
   // A weighed order with no final total yet: an estimate is not a sum to ask for.
   const exact = !order.has_estimate || (order.final_total_agorot ?? null) !== null;
-  const text = exact
-    ? t("reminder_text", { name: order.customer_name, total: shekelsText(toPayAgorot(order)) })
-    : t("reminder_text_no_total", { name: order.customer_name });
+  const total = exact ? shekelsText(toPayAgorot(order)) : null;
+  // MEH-4199: her prepay link, only with a final sum (the buyer's page shows
+  // it on the same rule, product_order_views.order_prepay_link).
+  let text;
+  if (total !== null && payLink) text = t("reminder_text_link", { name: order.customer_name, total, link: payLink });
+  else if (total !== null) text = t("reminder_text", { name: order.customer_name, total });
+  else text = t("reminder_text_no_total", { name: order.customer_name });
   // REUSES: components/dashboard/orders/OrderWeekShareCard.jsx:42 — a WhatsApp
   // button that opens wa.me in a new tab (no raw <a>, MEH-3829).
   const send = () => window.open(getWhatsAppHref(order.customer_phone, text), "_blank", "noopener,noreferrer");
@@ -52,8 +56,8 @@ function ReminderButton({ order }) {
   );
 }
 
-/** @param {{ order: any, onChanged: (order: any) => void }} props */
-export default function OrderPaidControl({ order, onChanged }) {
+/** @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null }} props */
+export default function OrderPaidControl({ order, onChanged, payLink = null }) {
   const t = useTranslations("dashboard.producer.orders.paid");
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const tRescue = useTranslations("rescue.dashboard");  // «ביטול הסימון», one key (MEH-3897)
@@ -89,7 +93,7 @@ export default function OrderPaidControl({ order, onChanged }) {
           </Button>
         )}
         {/* An erased buyer (deleted account) has no phone to remind. */}
-        {isOwed(order) && order.customer_phone && <ReminderButton order={order} />}
+        {isOwed(order) && order.customer_phone && <ReminderButton order={order} payLink={payLink} />}
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>

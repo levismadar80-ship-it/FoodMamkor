@@ -14,7 +14,8 @@
  *           MEH-4033 («היסטוריית ההזמנה» at the foot);
  *           MEH-3971 (the delivery city beside the street);
  *           MEH-4038 («הערה פנימית», OwnerNoteField);
- *           MEH-3962 («לא שולם» badge, OrderPaidControl)
+ *           MEH-3962 («לא שולם» badge, OrderPaidControl);
+ *           MEH-4200 («נוספה ידנית» badge)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -108,13 +109,19 @@ function OrderHead({ order }) {
             <Badge>{tRepeat(order.repeat === "active" ? "badge" : "badge_stopped")}</Badge>
           </span>
         )}
+        {/* MEH-4200: the business added it itself; the site sends it nothing. */}
+        {order.source === "owner" && (
+          <span data-testid="order-manual-badge">
+            <Badge>{t("manual_badge")}</Badge>
+          </span>
+        )}
       </div>
     </div>
   );
 }
 
-/** @param {{ order: any, onChanged: (order: any) => void }} props */
-export default function OrderCard({ order, onChanged }) {
+/** @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null }} props */
+export default function OrderCard({ order, onChanged, payLink = null }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
   return (
@@ -168,7 +175,7 @@ export default function OrderCard({ order, onChanged }) {
         }}
       />
       <OrderRepeatControl order={order} onChanged={onChanged} />
-      <OrderPaidControl order={order} onChanged={onChanged} />
+      <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
       <OrderActions order={order} onChanged={onChanged} />
       <OrderHistory orderId={order.id} />
     </li>

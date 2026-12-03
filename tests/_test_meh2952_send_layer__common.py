@@ -873,6 +873,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "ops alert to the admin; no business or user row behind it",
     ),
+    # MEH-4189: Cloudinary quota alert to the admin; about the system, no business or user row.
+    ("services/cloudinary_usage_alert.py", "_send_alert", "send_email"): (
+        1,
+        NONE,
+        "ops alert to the admin; no business or user row behind it",
+    ),
     ("services/onboarding_followup.py", "send_due_followups", "send_email"): (
         1,
         OWN,

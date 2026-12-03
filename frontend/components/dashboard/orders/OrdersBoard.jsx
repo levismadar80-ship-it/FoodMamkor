@@ -12,7 +12,9 @@
  * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-3216 gaps («מה
  *           להכין» above the «היום» list); daily stock (27/11: «מה להכין» moved
  *           above the board as a week, OrderPrepList.jsx); MEH-3962 (the
- *           «לא שולמו» filter, shown only while an order is owed for)
+ *           «לא שולמו» filter, shown only while an order is owed for);
+ *           MEH-4200 (right after the owner adds an order, the list that
+ *           holds it is open)
  */
 
 import { useState } from "react";
@@ -23,6 +25,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/Button";
 import { LIST_KEYS, groupOrders } from "@/lib/product-orders";
 import { owedOrders } from "@/lib/order-paid";  // MEH-3962
+import { useAddedOrder } from "@/lib/added-order";  // MEH-4200
 import OrderCard from "./OrderCard";
 
 const Empty = /** @type {any} */ (EmptyState);
@@ -69,12 +72,12 @@ function ListTabs({ lists, current, onPick }) {
   );
 }
 
-/** @param {{ orders: any[], onChanged: (order: any) => void }} props */
-function OrderList({ orders, onChanged }) {
+/** @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null }} props */
+function OrderList({ orders, onChanged, payLink = null }) {
   return (
     <ul className="space-y-3">
       {orders.map((order) => (
-        <OrderCard key={order.id} order={order} onChanged={onChanged} />
+        <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} />
       ))}
     </ul>
   );
@@ -93,13 +96,36 @@ function OwedFilter({ count, on, onToggle }) {
   );
 }
 
-/** @param {{ orders: any[], onChanged: (order: any) => void }} props */
-export default function OrdersBoard({ orders, onChanged }) {
+/**
+ * MEH-4200: the list the owner's just-added order sits in, once per order.
+ * The board may have been drawn before the order loaded (or kept from an
+ * earlier visit), so its first pick («מחכות לטיפול») would hide it.
+ * @param {Record<string, any[]>} lists
+ * @param {(key: string) => void} setCurrent
+ */
+function useOpenAddedOrder(lists, setCurrent) {
+  const added = useAddedOrder();
+  const [opened, setOpened] = useState(/** @type {string | null} */ (null));
+  if (!added || added.id === opened) return;
+  const key = LIST_KEYS.find((k) => lists[k].some((o) => o.id === added.id));
+  if (!key) return;
+  // Adjusting state while rendering, React's documented form for this.
+  setOpened(added.id);
+  setCurrent(key);
+}
+
+/**
+ * MEH-4199: `payLink` — the business's prepay link, for each card's payment
+ * reminder (null = none, or a staff view that doesn't read the business).
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null }} props
+ */
+export default function OrdersBoard({ orders, onChanged, payLink = null }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   const owed = owedOrders(orders);
   const [current, setCurrent] = useState(lists.waiting.length || !lists.confirmed.length ? "waiting" : "confirmed");
   const [owedOnly, setOwedOnly] = useState(false);
+  useOpenAddedOrder(lists, setCurrent);
 
   if (orders.length === 0) {
     return <Empty icon={Basket} circle title={t("title")} description={t("empty")} />;
@@ -112,7 +138,7 @@ export default function OrdersBoard({ orders, onChanged }) {
       <OwedFilter count={owed.length} on={filtering} onToggle={() => setOwedOnly(!filtering)} />
       {filtering ? (
         <div data-testid="orders-owed-list">
-          <OrderList orders={owed} onChanged={onChanged} />
+          <OrderList orders={owed} onChanged={onChanged} payLink={payLink} />
         </div>
       ) : (
         <>
@@ -121,7 +147,7 @@ export default function OrdersBoard({ orders, onChanged }) {
             {shown.length === 0 ? (
               <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
             ) : (
-              <OrderList orders={shown} onChanged={onChanged} />
+              <OrderList orders={shown} onChanged={onChanged} payLink={payLink} />
             )}
           </div>
         </>

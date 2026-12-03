@@ -26,7 +26,12 @@ import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import DeliveryBulkDay from "./DeliveryBulkDay";
-import DeliveryZonesEditor, { zonesFromProfile, zonesForSave, zoneOfCity } from "./DeliveryZonesEditor";
+import DeliveryZonesEditor, {
+  zonesFromProfile,
+  zonesForSave,
+  zoneOfCity,
+  zonesAfterSave,
+} from "./DeliveryZonesEditor";
 import DeliveryDefaultTerms from "./DeliveryDefaultTerms";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
@@ -296,6 +301,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         minOrder: normalized.minOrder ?? "",
         dmin: normalized.dmin ?? "",
         dmax: normalized.dmax ?? "",
+        zones: zonesAfterSave(normalized.zones),
       };
       setBaseline(asFields);
       setForm(asFields);

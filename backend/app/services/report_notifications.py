@@ -13,7 +13,7 @@ Does NOT: decide whether to send — reports.report_producer queues this only
 Related:  backend/app/routers/reports.py::report_producer ·
           services/auth_notifications.py::notify_admin_new_category_request
           (same shape: admin_email, fail-open, flattened free text).
-History:  MEH-3223 (creation)
+History:  MEH-3223 (creation); MEH-4182 (an item report names the item)
 """
 
 import logging
@@ -34,16 +34,25 @@ def _flat(text: str | None) -> str:
 
 
 def notify_admin_new_report(
-    producer_name: str, reason: str, open_count: int, test_cause: bool = False
+    producer_name: str,
+    reason: str,
+    open_count: int,
+    test_cause: bool = False,
+    item: str | None = None,
 ) -> None:
-    """BackgroundTask entry point — never raises (nothing would catch it)."""
+    """BackgroundTask entry point — never raises (nothing would catch it).
+    MEH-4182: `item` («מתכון «שם»») names a reported item of the business."""
     if not settings.admin_email:
         return
     name = _flat(producer_name)
     subject = f"מהמקור - דיווח חדש על {name}"
+    first = (
+        f"דיווח חדש על {_flat(item)} של בית העסק {name}.\n"
+        if item
+        else f"דיווח חדש על בית העסק {name}.\n"
+    )
     body = (
-        f"דיווח חדש על בית העסק {name}.\n"
-        f"סיבה: {_flat(reason)}\n"
+        first + f"סיבה: {_flat(reason)}\n"
         f"דיווחים פתוחים על בית העסק: {open_count}\n"
         f"לטיפול: {settings.frontend_url}/admin/reports"
     )

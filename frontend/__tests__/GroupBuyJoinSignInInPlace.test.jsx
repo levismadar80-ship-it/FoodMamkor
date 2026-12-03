@@ -37,9 +37,13 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: () => {} }));
 
 let setUserExternal = () => {};
 const AuthCtx = createContext(null);
-vi.mock("@/lib/auth-context", () => ({
+vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => ({
   useAuth: () => ({ user: useContext(AuthCtx), loading: false }),
-}));
+}))();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
+});
 // The real order (auth-context afterLogin): the user is set, React renders,
 // and only after an await does GoogleAuthButton call onSuccess. The mock keeps
 // that gap so a join gated on "user changed after onSignedIn" would be lost.

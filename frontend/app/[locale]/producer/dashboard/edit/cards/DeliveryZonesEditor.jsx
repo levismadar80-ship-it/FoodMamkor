@@ -36,7 +36,7 @@ const ZONE_NAME_MAX = 40;
  * @typedef {{ key: string, name: string, cities: string[], days: string[],
  *   min: string|number, fee: string|number, free: string|number,
  *   dmin: string|number, dmax: string|number, cutDay: string, cutTime: string,
- *   autoName?: string }} ZoneForm
+ *   autoName?: string, savedName?: string }} ZoneForm
  */
 
 /**
@@ -80,6 +80,8 @@ export function zonesFromProfile(zones) {
   return (zones || []).map((z, i) => ({
     key: `z${i}`,
     name: z.name || "",
+    // MEH-4197: the stored name, so a rename takes the zone's order hours along.
+    savedName: z.name || "",
     cities: z.cities || [],
     days: z.delivery_days || [],
     min: z.min_order ?? "",
@@ -93,6 +95,15 @@ export function zonesFromProfile(zones) {
   }));
 }
 
+/**
+ * MEH-4197: after a save the names just sent are the stored ones, so the next
+ * rename in the same visit says the name the server now has.
+ * @param {ZoneForm[]} zones @returns {ZoneForm[]}
+ */
+export function zonesAfterSave(zones) {
+  return zones.map((z) => ({ ...z, savedName: z.name.trim() }));
+}
+
 /** @param {string|number} v */
 const toNullableInt = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
 
@@ -104,6 +115,7 @@ const toNullableInt = (v) => (v === "" || v === null || v === undefined ? null :
 export function zonesForSave(zones, cities) {
   return zones.map((z) => ({
     name: z.name.trim(),
+    ...(z.savedName && z.savedName !== z.name.trim() ? { previous_name: z.savedName } : {}),
     cities: cities ? z.cities.filter((c) => cities.includes(c)) : z.cities,
     delivery_days: DELIVERY_DAYS.filter((d) => z.days.includes(d)),
     min_order: toNullableInt(z.min),

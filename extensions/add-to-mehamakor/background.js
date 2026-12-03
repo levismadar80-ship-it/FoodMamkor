@@ -109,6 +109,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     id: String(msg.id),
     name: String(msg.name || "").slice(0, 80),
     instagram: String(msg.instagram || "").slice(0, 100),
+    live: msg.live === true, // MEH-3611: past draft, no logo: the logo only
     origin,
     at: Date.now(),
   };

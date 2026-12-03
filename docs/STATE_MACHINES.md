@@ -22,6 +22,11 @@ when the line has moved.
   creates or moves an order, and every route in `routers/product_orders.py`
   answers 404 while `product_orders_enabled` is false. Add the machine here in
   the PR that mounts the first order route.
+  (Stale since MEH-3263 mounted the order routes; the machine still waits for
+  its section.) MEH-4200: an order the business adds itself
+  (`routers/product_order_owner_add.py`, `source = 'owner'`) is created
+  `pending` and moved to `confirmed` by the business in the same request, so
+  it never waits for an answer and has no `change_proposed`.
   One move happens off any route: when a business is taken off the site,
   `booking_cancellations.delist_business` calls
   `product_order_actions.release_unaccepted_orders`, which moves its

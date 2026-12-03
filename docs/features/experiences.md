@@ -15,7 +15,7 @@
 * `backend/app/services/producer_images.py` — `first_image`: התמונה הראשונה (לא ריקה) של בית העסק המארח נשלחת בכל חוויה כ-`owner_image_url`, ושורה, כרטיס ודף חוויה בלי תמונה משלה מציגים אותה, כמו באירועים (MEH-3894). הטסטים `tests/test_meh3894_first_image.py` · `frontend/__tests__/MEH3894PhotoFallbacks.test.jsx`.
 * `backend/app/services/experience_moderation.py` — בדיקת AI, נכשלת פתוח בלי `ANTHROPIC_API_KEY`.
 * `backend/app/services/moderation_common.py` — הלקוח, קריאת התשובה והקריאה למודל המהיר, משותפים לבדיקת החוויות, המתכונים ומוצרי השכנים (MEH-3619).
-* `backend/app/services/content_publish.py` — פרסום חוויה, משותף לאישור האדמין ולפרסום האוטומטי של מה שה-AI אישר (MEH-4150).
+* `backend/app/services/content_publish.py` — פרסום חוויה, משותף לאישור האדמין ולפרסום האוטומטי של מה שה-AI אישר (MEH-4150). פרסום אוטומטי מוסיף שורה לסיכום הבוקר של האדמין (MEH-4188).
 * `backend/app/services/experience_sessions.py` — מועדים של סדנה חוזרת (MEH-3441): עד 12 קדימה, ומקומות, המתנה ורישום כפול לכל מועד. סדנה חוזרת בלי מועדים נשארת מאגר מקומות אחד.
 * `backend/app/services/experience_interest.py` — חוויה «בתיאום מראש» (MEH-4019): בלי תאריך קבוע. כל עוד אין לה מועד פתוח, «אני רוצה להשתתף» שומר מתעניין (סטטוס `interested`) שלא תופס מקום, עד 50 לחוויה, ובית העסק מקבל מייל. כשבית העסק מוסיף מועד, כל מתעניין מקבל מייל אחד, פעם אחת בלבד, עם קישור הסרה. מתעניינים נשמרים 180 יום (`backend/app/services/retention_purge.py`).
 * `frontend/components/ExperienceSessionsField.jsx` — «מועדים» בתוך «החוויה חוזרת» בטופס בעלת העסק (MEH-3447): שורה לכל מועד, הסרת מועד עם נרשמות שואלת קודם. עם `kind="course"` אותו רכיב מציג את מפגשי הקורס (MEH-3898).
@@ -26,6 +26,7 @@
 * `frontend/components/RegistrationSessionSelect.jsx` — «מועד», השדה הראשון בטופס ההרשמה (MEH-3447). מועד מלא נשאר לבחירה והופך לרשימת ההמתנה של אותו מועד. רשימת הנרשמות בלוח הבקרה (`frontend/components/RegistrationsList.jsx`) מקובצת לפי מועד. שומר: `frontend/__tests__/ExperienceSessionsUi.test.jsx`.
 * `frontend/lib/use-duplicate-source.js` — «שכפול» ברשימת החוויות פותח את `new?from=<id>` עם כל השדות מלאים חוץ מהתאריך. השורה נמצאת ב-`/experiences/mine` (MEH-3438). הטסט `frontend/__tests__/NewExperienceDashboardPage.test.jsx`.
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף החוויות באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
+* `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על החוויה» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
 
 **Flags.** אין.
 

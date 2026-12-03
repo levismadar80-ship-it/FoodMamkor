@@ -19,7 +19,8 @@ History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-3624 (the «איך הי�
           email a day after the hand-over); MEH-4066 (the buyer's «נשלחה» and
           «closed» emails, and what she ordered in «נשלחה» and «אושרה»);
           MEH-4113 («מוכנה»: a WhatsApp to every buyer, an email to an
-          account)
+          account); MEH-4200 (an order the business added itself owes nothing,
+          except the business's email when the buyer cancels it)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends
@@ -199,7 +200,23 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
 ) -> None:
     """Write the messages this move owes. Called by product_order_state for
     the birth of an order (to_status "pending") and for every move."""
-    now = now or utc_now()
+    if order.source == "owner" and not _buyer_cancelled(to_status, actor_kind):
+        # MEH-4200: the business added this order itself. The business needs
+        # no «new order» about it, and the buyer gave her number to the
+        # business, not to us: the site sends her nothing. Only her own
+        # cancel, through the link the business chose to send her, is owed.
+        return
+    _owe_for_move(db, order, to_status, actor_kind, note, now or utc_now())
+
+
+def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
+    db: Session,
+    order: ProductOrder,
+    to_status: str,
+    actor_kind: str,
+    note: str | None,
+    now: datetime,
+) -> None:
     if to_status == "pending":
         _owe_born(db, order, now)
     elif to_status == "confirmed":
@@ -233,6 +250,10 @@ def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
         _owe(db, order, "buyer_cancelled", ("email",), now)
     elif to_status in ("cancelled", "declined", "expired"):
         _owe_closed(db, order, now)
+
+
+def _buyer_cancelled(to_status: str, actor_kind: str) -> bool:
+    return to_status == "cancelled" and actor_kind == "customer"
 
 
 def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:

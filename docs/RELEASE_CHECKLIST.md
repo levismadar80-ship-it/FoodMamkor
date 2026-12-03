@@ -33,6 +33,7 @@
 - [ ] כפתור WhatsApp בדף בית עסק נפתח עם הטקסט הנכון
 - [ ] הצ'אט עונה על שאלת בדיקה
 - [ ] אין שגיאות בקונסולה בדפים האלה
+- [ ] **סבב קבוע על הזרימות הקריטיות, בכל גרסה, גם כשלא השתנו** (ספיר 02/12, MEH-4183): הרשמה והתחברות, חיפוש ודף בית עסק, הצטרפות בית עסק עד אישור המנהלת והופעה במפה, הזמנה, ימי משלוח, קישורי הפנייה לבתי עסק. ה-thread מריץ על staging, ב-WebKit 390 עם ה-headers של testing.md, את חבילת ה-golden ואת `frontend/e2e/flows/30-login-journey-c.spec.ts`, `frontend/e2e/flows/17-producers-search.spec.ts`, `frontend/e2e/flows/29-register-journey-a.spec.ts`, `frontend/e2e/flows/19-publish-approve-visible.spec.ts`, `frontend/e2e/flows/57-order-journey.spec.ts`, `frontend/e2e/flows/27-delivery-day-discoverability.spec.ts` ו-`frontend/e2e/flows/61-outreach-links.spec.ts`, ומצטט ב-PR הגרסה את שורת התוצאה של כל אחד. זרימה אדומה חוסמת את הגרסה
 - [ ] **כל פיצ'ר שנכנס בגרסה** (רשימה מה-PRs שבתיאור ה-PR): ה-thread מבצע את הפעולה עצמה בחשבון הדמו המתאים (בעלת עסק / לקוחה / מנהלת), מוודא שהיא נשמרה (רענון) ושהיא מופיעה בעמוד הציבורי, ומצלם ב-390 WebKit וב-1280 Chromium. שורה לכל פיצ'ר בטבלה ב-PR הגרסה (ספיר 20/11, MEH-3494)
 - [ ] **פיצ'רי AI שבגרסה** עונים תשובה אמיתית מהמודל, ולא את תשובת הגיבוי שמופיעה כשאין `ANTHROPIC_API_KEY` (AI fail-open)
 - [ ] [release/verified-features.md](./release/verified-features.md): שורה לכל פיצ'ר בגרסה, עם תוצאת staging, ואחרי ו׳ גם תוצאת prod. כל שורה שנשארה «—» מגרסה קודמת נבדקת עכשיו, או שכתוב בה למה לא

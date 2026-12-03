@@ -127,6 +127,35 @@ describe("the order card", () => {
     expect(text).not.toContain("₪");
   });
 
+  // MEH-4199: her prepay link rides in the reminder, on its own line, only
+  // with a final sum; the board hands it down to every card.
+  const LINK = "https://www.bitpay.co.il/app/me/ABC";
+  const reminder = () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    fireEvent.click(screen.getByTestId("order-paid-remind"));
+    const text = decodeURIComponent(open.mock.calls[0][0]);
+    open.mockRestore();
+    return text;
+  };
+
+  it("with a prepay link the reminder carries it on its own line, with the sum", () => {
+    wrap(<OrdersBoard orders={[owed()]} onChanged={vi.fn()} payLink={LINK} />);
+    const text = reminder();
+    expect(text).toContain(`\n${LINK}\n`);
+    expect(text).toContain("56 ₪");
+    expect(text).not.toContain("בדרך שסיכמנו");
+  });
+
+  it("an estimate with no final total gets no link, whatever she set", () => {
+    wrap(<ul><OrderCard order={owed({ has_estimate: true, final_total_agorot: null })} onChanged={vi.fn()} payLink={LINK} /></ul>);
+    expect(reminder()).not.toContain(LINK);
+  });
+
+  it("without a link the reminder is the one she had", () => {
+    wrap(<ul><OrderCard order={owed()} onChanged={vi.fn()} /></ul>);
+    expect(reminder()).toContain("בדרך שסיכמנו");
+  });
+
   it("a handed order the server does not count as owed shows no badge or reminder", () => {
     wrap(<ul><OrderCard order={order({ status: "handed", owed: false })} onChanged={vi.fn()} /></ul>);
     expect(screen.getByTestId("order-paid-mark")).toBeTruthy();

@@ -68,6 +68,30 @@ booted simulator. `open_session` in `scripts/ios-sim/back_check.py` now
 launches Safari in the simulator first and retries 3 times (no workflow
 change); the next run is the check of that fix.
 
+**Second run, 02/12 (run 46979590683):** the session opened, then a step
+stopped on an empty `TimeoutException`, and the artifact cannot be downloaded
+from the sandbox (blob host blocked). The log now names the step (`STEP`) and
+prints the page state (`describe_page`), so the next run says where it stopped.
+
+**Third run, 03/12 (run 47059703362):** the session opened and the list
+loaded, then the click on the 3rd card did not navigate («open the 3rd card»).
+The card is now clicked from the page (`arguments[0].click()`, links deduplicated
+by href), PR #5724.
+
+**Fourth run, 03/12 (run 47069842055):** the three `/producers` rounds passed;
+the `/` round stopped at «Back to the list» with the page still at
+`/producers`, so the whole run failed before any recording was analysed.
+
+**Paused, 03/12.** After four runs, each stopped by a different simulator or
+WebDriver step and none by the detector, the check is paused: the workflow is
+disabled (`disabled_manually`), so neither the Monday cron nor a run spends
+macOS minutes. The same flash rule now runs on every PR in Chromium through
+E2E spec 58 (`frontend/e2e/flows/_flash-detect.ts`, PR #5727); only an
+iPhone-only paint bug still needs this simulator run.
+To resume: `gh api -X PUT repos/<owner>/<repo>/actions/workflows/ios-safari-check.yml/enable`,
+after either of the two fixes not yet made: analyse the rounds that finished
+even when a later round stops, or drop or repair the `/` round.
+
 The first `workflow_dispatch` run after the paste is the check: its video is
 read before the card closes.
 
