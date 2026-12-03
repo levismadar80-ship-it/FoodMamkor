@@ -163,12 +163,20 @@ def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
     host = data["host"] or {}
     by_arrangement = data["by_arrangement"]
+    # A recurring one stays listed after its FIRST occasion (event_date), so a
+    # past date there is history, not "when" — the schedule line says when.
+    first = data["event_date"]
+    dated = not by_arrangement and first >= israel_today()
     return {
         "title": data["title"],
         "url": site_url(f"experiences/{data['id']}"),
         "category": data["category"],
-        "date": None if by_arrangement else data["event_date"].isoformat(),
-        "start_time": data["event_time"].isoformat() if data["event_time"] else None,
+        "date": first.isoformat() if dated else None,
+        "start_time": (
+            data["event_time"].isoformat()
+            if data["event_time"] and not by_arrangement
+            else None
+        ),
         "duration_minutes": data["duration_minutes"],
         "by_arrangement": by_arrangement,
         "recurring_schedule": data["recurring_schedule"]
@@ -332,6 +340,9 @@ def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     city = _optional_text(arguments, "city")
     if not rescue_bags_enabled():
         return {**_envelope(0, [], "rescue"), "available": False}
+    # public_offers builds every bag of today and tomorrow in the pilot towns
+    # and is sliced here. Bounded by the pilot (one live bag per location and
+    # day), and it keeps the list's own rules in one place rather than a copy.
     rows = public_offers(
         db, today=israel_today(), pilot=rescue_cities(), city=city, lat=None, lng=None
     )
@@ -367,6 +378,8 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         .join(Producer, ProducerRecipe.producer_id == Producer.id)
         .filter(
             is_business(),
+            # The recipe page is /<slug>/recipes/<id>: no slug, no page.
+            Producer.slug.isnot(None),
             ProducerRecipe.published.is_(True),
             ProducerRecipe.moderation_status == "approved",
         )

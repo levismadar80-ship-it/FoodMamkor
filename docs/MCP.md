@@ -36,7 +36,9 @@ business page already shows. Card: MEH-2109.
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
-(the site's own list page). `limit` is at most 20; the default is 10.
+(the site's own list page; for recipes, which have no list page, the business
+directory). A recurring experience whose first date has passed answers
+`date: null` and its `recurring_schedule`. `limit` is at most 20; the default is 10.
 
 An argument the caller can fix (an unknown category, a weekday not in the
 Hebrew list, an unknown slug) comes back as a tool result with `isError: true`

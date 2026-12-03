@@ -410,3 +410,54 @@ def test_limit_caps_the_result_count(client, db):
     payload = _ok(client, "search_events", {"limit": 2})
     assert payload["returned"] == 2
     assert payload["total"] == 4
+
+
+# ---------- review round 1 (rule 5a) ----------
+
+
+def test_search_events_hides_a_test_business_and_links_an_organizer(client, db):
+    test_row = _business(db, "עסק בדיקה", "test-biz")
+    test_row.is_test = True
+    organizer = _business(db, "מארגנת השוק", "market-org")
+    organizer.kind = "organizer"
+    db.commit()
+    _event(db, test_row, "אירוע של עסק בדיקה")
+    _event(db, organizer, "שוק של מארגנת")
+
+    found = _ok(client, "search_events")["results"]
+
+    assert [e["title"] for e in found] == ["שוק של מארגנת"]
+    assert found[0]["business"]["url"] == f"{SITE}/organizers/market-org"
+
+
+def test_recurring_experience_past_its_first_date_has_no_date(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    _experience(
+        db,
+        host,
+        "סדנה שבועית",
+        days=-14,
+        is_recurring=True,
+        recurring_schedule="כל שישי 9:00",
+    )
+    row = _ok(client, "search_experiences")["results"][0]
+    assert row["date"] is None
+    assert row["recurring_schedule"] == "כל שישי 9:00"
+
+
+def test_search_recipes_skips_a_business_without_a_page(client, db):
+    slugless = make_producer(db, name="עסק בלי כתובת", city="חיפה")
+    _recipe(db, slugless, "מתכון בלי דף")
+    payload = _ok(client, "search_recipes")
+    assert payload["total"] == 0
+
+
+def test_search_rescue_bags_hides_a_bag_outside_the_pilot_towns(client, db, rescue_on):
+    _bag(db, _business(db, "מאפייה בעכו", "acre-bakery", city="עכו"), city="עכו")
+    assert _ok(client, "search_rescue_bags")["results"] == []
+
+
+def test_a_nul_character_is_a_tool_error_not_a_crash(client, db):
+    result = _call(client, "search_recipes", {"query": "a\x00b"})
+    assert result["isError"] is True
+    assert "NUL" in result["content"][0]["text"]

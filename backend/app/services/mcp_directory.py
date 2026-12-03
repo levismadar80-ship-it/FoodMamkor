@@ -91,6 +91,9 @@ def _optional_text(arguments: dict[str, Any], key: str) -> str | None:
     if not isinstance(value, str):
         raise ToolInputError(f"{key} must be a string.")
     value = value.strip()
+    if "\x00" in value:
+        # PostgreSQL refuses a NUL in text; refuse it here as a tool error.
+        raise ToolInputError(f"{key} contains a NUL character.")
     if len(value) > QUERY_MAX_CHARS:
         raise ToolInputError(f"{key} is longer than {QUERY_MAX_CHARS} characters.")
     return value or None
