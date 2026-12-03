@@ -97,8 +97,9 @@ def fills(keep: Producer) -> bool:
     return keep.status in FILL_STATUSES
 
 
-def _blank(value: Any) -> bool:
-    return value is None or (isinstance(value, str) and not value.strip())
+# REUSES: services/draft_merge_policy.py — the same blank test and re-point.
+_blank = base._blank
+_repoint = base._repoint
 
 
 def _fill_group(keep: Producer, other: Producer, names: tuple[str, ...]) -> None:
@@ -107,7 +108,7 @@ def _fill_group(keep: Producer, other: Producer, names: tuple[str, ...]) -> None
             setattr(keep, name, getattr(other, name))
 
 
-def _merge_images(keep: Producer, other: Producer) -> None:
+def _merge_owned_images(keep: Producer, other: Producer) -> None:
     for name in base.IMAGE_OWNER_WINS:
         if _blank(getattr(keep, name)) and not _blank(getattr(other, name)):
             setattr(keep, name, getattr(other, name))
@@ -121,7 +122,7 @@ def _merge_images(keep: Producer, other: Producer) -> None:
     other.images = [u for u in theirs if u not in kept]  # type: ignore[assignment]
 
 
-def copy_fields(
+def copy_owned_fields(
     keep: Producer, other: Producer, *, delivery: bool, pickup: bool
 ) -> None:
     """Fill the kept page's blanks from the other page. Never overwrites."""
@@ -148,7 +149,7 @@ def copy_fields(
     # it is the same number, checked there (Fable review, MEH-3885).
     if not before_phone and not _blank(keep.phone):
         keep.phone_verified = bool(other.phone_verified)  # type: ignore[assignment]
-    _merge_images(keep, other)
+    _merge_owned_images(keep, other)
     keep.categories = list(
         {c.id: c for c in [*keep.categories, *other.categories]}.values()
     )
@@ -189,7 +190,7 @@ def products_after(db: Session, keep: Producer, other: Producer) -> int:
     return total - len(base.duplicate_draft_products(db, other, keep))
 
 
-def _move_products(db: Session, keep: Producer, other: Producer) -> int:
+def _move_owned_products(db: Session, keep: Producer, other: Producer) -> int:
     # The other page's products with a name the kept page already has stay on
     # the other row and are deleted with it (the kept page's wins).
     dupes = set(base.duplicate_draft_products(db, other, keep))
@@ -206,10 +207,6 @@ def _move_products(db: Session, keep: Producer, other: Producer) -> int:
         # Its groups were the other page's (producers.product_groups).
         .update({"producer_id": keep.id, "group_id": None}, synchronize_session=False)
     )
-
-
-def _repoint(db: Session, col: Any, src: UUID, dst: UUID) -> None:
-    db.execute(update(col.table).where(col == src).values({col.name: dst}))
 
 
 def _replace_table(db: Session, col: Any, keep_id: UUID, other_id: UUID) -> None:
@@ -243,11 +240,11 @@ def repoint_sources(db: Session, keep_id: UUID, other_id: UUID) -> None:
     )
 
 
-def move_rows(
+def move_owned_rows(
     db: Session, keep: Producer, other: Producer, *, delivery: bool, pickup: bool
 ) -> int:
     """Re-point the other page's child rows to the kept one. Returns products moved."""
-    moved = _move_products(db, keep, other)
+    moved = _move_owned_products(db, keep, other)
     k_id, o_id = keep.id, other.id
     if delivery:
         _replace_table(db, DeliveryArea.producer_id, k_id, o_id)  # type: ignore[arg-type]

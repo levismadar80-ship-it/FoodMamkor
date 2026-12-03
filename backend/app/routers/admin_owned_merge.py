@@ -120,7 +120,7 @@ def _refuse(code: str) -> HTTPException:
     return HTTPException(status_code=409, detail=REFUSALS[code])
 
 
-def _owners(db: Session, producer_id: UUID, *, lock: bool) -> list[User]:
+def _owner_accounts(db: Session, producer_id: UUID, *, lock: bool) -> list[User]:
     # Oldest account first: the same «owner» the matches panel shows.
     q = (
         db.query(User)
@@ -168,8 +168,8 @@ def _refusal(db: Session, keep: Producer, other: Producer, *, lock: bool) -> str
     decided here, before the first write; the list and the merge share it."""
     checks: tuple[Callable[[], str | None], ...] = (
         lambda: _identity_refusal(keep, other),
-        lambda: None if _owners(db, keep.id, lock=lock) else "merge_keep_no_owner",  # type: ignore[arg-type]
-        lambda: _other_owner_refusal(_owners(db, other.id, lock=lock)),  # type: ignore[arg-type]
+        lambda: None if _owner_accounts(db, keep.id, lock=lock) else "merge_keep_no_owner",  # type: ignore[arg-type]
+        lambda: _other_owner_refusal(_owner_accounts(db, other.id, lock=lock)),  # type: ignore[arg-type]
         lambda: "merge_open_orders" if has_open_orders(db, other.id) else None,
         lambda: "merge_other_was_live" if _was_live(db, other) else None,
         lambda: _size_refusal(db, keep, other),
@@ -198,7 +198,7 @@ def _was_live(db: Session, other: Producer) -> bool:
     return False
 
 
-def _lock(db: Session, producer_id: UUID) -> Producer:
+def _lock_page(db: Session, producer_id: UUID) -> Producer:
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
     )
@@ -258,7 +258,7 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
         raise _refuse("merge_same_page")
     # Lock order: both producers in id order, then users (admin_draft_merge.py).
     first, second = sorted((keep_id, other_id), key=str)
-    locked = {first: _lock(db, first), second: _lock(db, second)}
+    locked = {first: _lock_page(db, first), second: _lock_page(db, second)}
     keep, other = locked[keep_id], locked[other_id]
     blocked = _refusal(db, keep, other, lock=True)
     if blocked:
@@ -270,8 +270,8 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
         raise _refuse("merge_not_a_match")
     refuse_delete_with_open_orders(db, other.id)  # MEH-3263 lock + check, again
 
-    keep_owners = _owners(db, keep_id, lock=True)
-    linked = _owners(db, other_id, lock=True)
+    keep_owners = _owner_accounts(db, keep_id, lock=True)
+    linked = _owner_accounts(db, other_id, lock=True)
     other_owners = [(u.email, u.name) for u in linked]
     keep_emails = [(u.email, u.name) for u in keep_owners]
     test_cause = bool(
@@ -282,9 +282,9 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
     if fill:
         delivery = policy.takes_delivery(db, keep, other)
         pickup = policy.takes_pickup(db, keep, other)
-        policy.copy_fields(keep, other, delivery=delivery, pickup=pickup)
+        policy.copy_owned_fields(keep, other, delivery=delivery, pickup=pickup)
         db.flush()
-        moved = policy.move_rows(db, keep, other, delivery=delivery, pickup=pickup)
+        moved = policy.move_owned_rows(db, keep, other, delivery=delivery, pickup=pickup)
     policy.repoint_sources(db, keep_id, other_id)
     # Unlink the other page's accounts HERE, before the delete: with them still
     # linked, delist_business mails each one «your business was deleted»
