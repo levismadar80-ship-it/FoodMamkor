@@ -7,19 +7,25 @@
  *           same scroll position, and the page height does not move.
  * Does NOT: cover Back after a full reload of the business page: a reload
  *           drops every kept page, and the list is then built again as before.
- *           Nor a frame WebKit fails to paint (MEH-4161): it reads the DOM on
- *           each frame, not pixels, and Linux WebKit did not show that bug.
- *           It runs in the blocking WebKit core list (MEH-4165).
+ *           Nor, in WebKit, a frame it fails to paint (MEH-4161): there it
+ *           reads the DOM on each frame only, and Linux WebKit did not show
+ *           that bug. It runs in the blocking WebKit core list (MEH-4165).
+ *           In Chromium it also reads the pixels during Back (MEH-4167): a
+ *           strip of the screen that changes and comes back within 150 ms is
+ *           a flash (`_flash-detect.ts`). A band painted on purpose at the end
+ *           of the same recording must be found, so a recorder that stopped
+ *           early cannot pass as "no flash".
  * Related:  next.config.js (`cacheComponents`), the Next guide
  *           «preserving UI state», flows/15-map-list-sync.spec.ts (MEH-2714,
  *           scroll restore before this change).
  * History:  MEH-3987 (creation). Drafted under MEH-4064 and held back until
  *           the keep-alive change, because before it the desktop run was
  *           intermittently red (the list was remounted on Back). MEH-4165:
- *           added to e2e/webkit-core.txt.
+ *           added to e2e/webkit-core.txt. MEH-4167: the pixel check above.
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
+import { findFlashes, recordStrips } from "./_flash-detect";
 
 type BackFrame = { y: number; cards: number; height: number; same: boolean; cardTop: number | null };
 
@@ -35,6 +41,26 @@ const STILL_TOLERANCE = 2;
  * the card she tapped is still held in place there.
  */
 const HEIGHT_HELD = new Set(["/producers"]);
+/** Pixel sampling rate, and the longest change that still counts as a flash. */
+const FLASH_FPS = 60;
+const FLASH_MS = 150;
+/** One strip at FLASH_FPS: the control may be found up to one strip early. */
+const STRIP_MS = 1000 / FLASH_FPS;
+/** The control band covers the top tenth; the flash it gives must stay in the top quarter. */
+const CONTROL_BOTTOM = 0.25;
+/**
+ * The control: a black band over the top tenth for 3 painted frames, counted
+ * in frames, not ms (a loaded runner stretches timers), then 6 more frames so
+ * the screen is seen back. A string, so the page runs exactly this.
+ */
+const PAINT_CONTROL_BAND = `new Promise((done) => {
+  const b = document.createElement("div");
+  b.style.cssText = "position:fixed;inset:0 0 auto 0;height:10vh;background:#000;z-index:2147483647";
+  document.body.append(b);
+  let n = 0;
+  const tick = () => { n += 1; if (n === 3) b.remove(); if (n < 9) requestAnimationFrame(tick); else done(true); };
+  requestAnimationFrame(tick);
+})`;
 
 test.describe("MEH-3987 Back to a list shows the list she left", () => {
   let slugs: string[] = [];
@@ -51,7 +77,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
     ["/producers", "producers-grid"],
     ["/", "home-producers-grid"],
   ] as const) {
-    test(`${start}: Back from a business page`, async ({ page }) => {
+    test(`${start}: Back from a business page`, async ({ page, browserName }) => {
       const gridSel = `[data-testid="${grid}"]`;
       const cardSel = `${gridSel} [data-testid="producer-card"]`;
       await page.goto(start);
@@ -138,11 +164,19 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
         },
         { gridSel, cardSel, n: BACK_FRAMES },
       );
+      // MEH-4167: the pixels too, in Chromium. Gated on the browser, never on the page.
+      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the browser, a constant of the project
+      const stopPixels = browserName === "chromium" ? await recordStrips(page, FLASH_FPS) : null;
       await page.goBack();
       await expect
         .poll(() => page.evaluate(() => (window as unknown as { __meh3987back?: BackFrame[] }).__meh3987back?.length ?? -1))
         .toBe(BACK_FRAMES);
       const frames = await page.evaluate(() => (window as unknown as { __meh3987back: BackFrame[] }).__meh3987back);
+      // After the Back window, in every browser (harmless where nothing records).
+      const controlAt = Date.now();
+      await page.evaluate(PAINT_CONTROL_BAND);
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the same browser gate
+      const pixels = stopPixels ? await stopPixels() : null;
 
       // Frame 0 can run before React has committed the restored entry; frame 1
       // is the first one the page is held to.
@@ -174,6 +208,21 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
         expect(Math.max(...heights) - Math.min(...heights), "page height after Back").toBeLessThanOrEqual(
           STILL_TOLERANCE,
         );
+      }
+      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the browser (above), not on page state
+      if (pixels) {
+        const flashes = findFlashes(pixels.strips, FLASH_FPS, FLASH_MS);
+        const at = (f: { t: number }) => pixels.start + f.t * 1000;
+        // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
+        expect(
+          flashes.filter((f) => at(f) < controlAt - STRIP_MS),
+          "no strip of the screen flashes during Back",
+        ).toEqual([]);
+        // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
+        expect(
+          flashes.filter((f) => at(f) >= controlAt - STRIP_MS && f.top === 0 && f.bottom <= CONTROL_BOTTOM),
+          "the control band painted after Back is found, so the recorder ran to the end",
+        ).toHaveLength(1);
       }
     });
   }
