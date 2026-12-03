@@ -25,6 +25,8 @@ History:  MEH-3865 (the key functions, in draft_twins). MEH-3884 (creation:
           MEH-4077 (POST /producers and owner contact edits alert too).
           MEH-4139 (POST /producers deleted; signup, submit and edit remain).
           MEH-4096 (signup_match: one answer for the warning and the button).
+          MEH-3883 02/12 (the nightly scan paired mypips businesses and a shared
+          Facebook group: platform paths, groups, links shared by 3+).
 """
 
 from __future__ import annotations
@@ -85,10 +87,19 @@ _SHARED_HOSTS = frozenset(
         "wolt.com",
     }
 )
+# An ordering or link platform where the business is the FIRST PATH SEGMENT
+# (`mypips.app/sandraperot`): the host alone is every business on it. 02/12: the
+# nightly scan paired four different mypips businesses as «אותו אתר».
+_PATH_TENANT_HOSTS = frozenset({"mypips.app"})
+# MEH-3883 (02/12): a host that this many businesses use, each under a DIFFERENT
+# first path segment, is a path-tenant platform nobody listed; on it each
+# business is its path. Duplicate pages of one business share the host with the
+# same (or no) path, so they still pair (rule-5a review).
+PLATFORM_TENANTS_MIN = 3
 # A first path segment that is not an account: a post, a reel, a share link.
 _INSTAGRAM_RESERVED = frozenset({"p", "reel", "reels", "tv", "explore", "stories", "s"})
 # Facebook paths whose account is in the NEXT segment (or, for profile.php, in ?id=).
-_FACEBOOK_NESTED = frozenset({"pages", "groups", "people", "pg"})
+_FACEBOOK_NESTED = frozenset({"pages", "people", "pg"})
 _FACEBOOK_RESERVED = frozenset(
     {
         "share",
@@ -99,6 +110,17 @@ _FACEBOOK_RESERVED = frozenset(
         "photo",
         "story.php",
         "permalink.php",
+        # MEH-3883: a group is a community many businesses link, not a page.
+        "groups",
+        "hashtag",
+        "reel",
+        "stories",
+        "media",
+        "photo.php",
+        "l.php",
+        "login",
+        "home.php",
+        "search",
     }
 )
 # A dummy number typed to get past a required field («050-0000000»): at most
@@ -126,14 +148,20 @@ def website_key(value: str | None) -> str | None:
     """The host without `www.`: `https://www.Erez.co.il/shop` → `erez.co.il`.
 
     A link to a shared host (an Instagram, Facebook or Linktree page) is not a
-    website of its own and never matches on the host alone.
+    website of its own and never matches on the host alone. On an ordering
+    platform the business is the path: `mypips.app/sandraperot` (MEH-3883).
     """
     v = (value or "").strip().lower()
     v = _SCHEME.sub("", v)
-    host = v.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0].split(":", 1)[0]
-    host = host.removeprefix("www.")
+    v = v.split("?", 1)[0].split("#", 1)[0]
+    host, _, path = v.partition("/")
+    host = host.split(":", 1)[0].removeprefix("www.")
     if "." not in host or host in _SHARED_HOSTS:
         return None
+    if host in _PATH_TENANT_HOSTS:
+        # MEH-3883: the business is the path; the platform's home page is none.
+        tenant = path.strip("/").split("/", 1)[0]
+        return f"{host}/{tenant}" if tenant else None
     return host
 
 
@@ -141,7 +169,8 @@ def facebook_key(value: str | None) -> str | None:
     """`https://www.facebook.com/ErezBakery/` → `erezbakery`.
 
     `profile.php?id=1` → `id:1`; `pages/Name/123` → `name`. A share or post
-    link names no account and never matches.
+    link names no account, and a group is a community, not the business's
+    page (MEH-3883): neither ever matches.
     """
     v = (value or "").strip().lower()
     v = _SCHEME.sub("", v)
@@ -206,6 +235,9 @@ class Identity:
     instagram: str | None = None
     website: str | None = None
     facebook: str | None = None
+    # host/first-path-segment of the website (None without a path); used when
+    # the host turns out to be a platform (MEH-3883, _platform_hosts).
+    website_tenant: str | None = None
 
 
 def identity_of(
@@ -222,7 +254,19 @@ def identity_of(
         instagram=instagram_key(instagram),
         website=website_key(website),
         facebook=facebook_key(facebook),
+        website_tenant=_website_tenant(website),
     )
+
+
+def _website_tenant(value: str | None) -> str | None:
+    """`https://orders.co.il/Shop/x?y` → `orders.co.il/shop`; no path → None."""
+    host = website_key(value)
+    if host is None or "/" in host:
+        return host if host and "/" in host else None
+    v = _SCHEME.sub("", (value or "").strip().lower())
+    path = v.split("?", 1)[0].split("#", 1)[0].partition("/")[2]
+    seg = path.strip("/").split("/", 1)[0]
+    return f"{host}/{seg}" if seg else None
 
 
 def identity_reasons(
@@ -323,7 +367,33 @@ def _existing(db: Session) -> dict[UUID, tuple[Any, Identity, str | None]]:
         entry = out.get(pid)
         if entry is not None and (k := email_key(email)) is not None:
             entry[1].emails.add(k)
+    _drop_shared_links(out)
     return out
+
+
+def _platform_hosts(idents: Iterable[tuple[bool, Identity]]) -> set[tuple[bool, str]]:
+    """MEH-3883: (test world, host) pairs where PLATFORM_TENANTS_MIN businesses
+    each use a different first path segment. Counted per test world, as
+    businesses are matched (MEH-2952)."""
+    tenants: dict[tuple[bool, str], set[str]] = {}
+    for world, ident in idents:
+        t = ident.website_tenant
+        host = t.split("/", 1)[0] if t else None
+        if t and host and host not in _PATH_TENANT_HOSTS:
+            tenants.setdefault((world, host), set()).add(t)
+    return {k for k, v in tenants.items() if len(v) >= PLATFORM_TENANTS_MIN}
+
+
+def _as_tenant(ident: Identity, world: bool, platforms: set[tuple[bool, str]]) -> None:
+    """On a detected platform the business is its path; its home page is none."""
+    if ident.website and (world, ident.website) in platforms:
+        ident.website = ident.website_tenant  # already a tenant: has a "/"
+
+
+def _drop_shared_links(out: dict[UUID, tuple[Any, Identity, str | None]]) -> None:
+    platforms = _platform_hosts((bool(r.is_test), i) for r, i, _ in out.values())
+    for r, ident, _ in out.values():
+        _as_tenant(ident, bool(r.is_test), platforms)
 
 
 def identity_matches(
@@ -343,8 +413,16 @@ def identity_matches(
     `is_test=` as a write). `account_phones=False` for the sign-up route:
     the owners' private phones are not matched on.
     """
+    existing = _existing(db)
+    # MEH-3883: the candidate counts toward a platform too, so the answer at
+    # create time is the one the nightly scan gives after the save.
+    pool = [(bool(r.is_test), i) for r, i, _ in existing.values()]
+    platforms = _platform_hosts([*pool, (bool(test_world), candidate)])
+    for world, ident in pool:
+        _as_tenant(ident, world, platforms)
+    _as_tenant(candidate, bool(test_world), platforms)
     return _match(
-        _existing(db),
+        existing,
         candidate,
         (exclude_id, test_world),
         account_phones=account_phones,
