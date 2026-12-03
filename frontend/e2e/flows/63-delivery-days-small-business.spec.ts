@@ -42,14 +42,14 @@ test.describe("delivery days: the small business (MEH-4186)", () => {
       const owner = await ownerContext(browser, origin, business.owner);
       try {
         // One order she took by phone, at her place, on its first time from tomorrow.
-        const api = owner.request;
+        const http = owner.request; // not "api": the API contract audit reads api.get(...) as the app client, without /api
         const headers = { Authorization: `Bearer ${await tokenOf(owner)}` };
-        const producer = await (await api.get(`/api/producers/by-slug/${business.slug}`)).json();
-        const menu = await (await api.get(`/api/producers/${producer.id}/order-menu`)).json();
+        const producer = await (await http.get(`/api/producers/by-slug/${business.slug}`)).json();
+        const menu = await (await http.get(`/api/producers/${producer.id}/order-menu`)).json();
         const tomorrow = Date.now() + 24 * 3600 * 1000;
         const slot = menu.slots.find((s: { start: string }) => new Date(s.start).getTime() > tomorrow);
         const name = `לקוחה של עסק קטן ${Date.now()}`;
-        const res = await api.post("/api/producers/me/product-orders/manual", {
+        const res = await http.post("/api/producers/me/product-orders/manual", {
           headers,
           data: {
             producer_id: producer.id, items: [{ product_id: menu.products[0].id, qty: 1 }], phone: "0501234567",

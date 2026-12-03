@@ -31,10 +31,10 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
     await page.goto("/");
     const owner = await ownerContext(browser, new URL(page.url()).origin, MANY.owner);
     try {
-      const api = owner.request;
+      const http = owner.request; // not "api": the API contract audit reads api.get(...) as the app client, without /api
       const headers = { Authorization: `Bearer ${await tokenOf(owner)}` };
-      const producer = await (await api.get(`/api/producers/by-slug/${MANY.slug}`)).json();
-      const menu = await (await api.get(`/api/producers/${producer.id}/order-menu`)).json();
+      const producer = await (await http.get(`/api/producers/by-slug/${MANY.slug}`)).json();
+      const menu = await (await http.get(`/api/producers/${producer.id}/order-menu`)).json();
       const points = new Map(menu.pickup_points.map((p: { id: string; label: string }) => [p.label, p.id]));
       const product = menu.products[0];
       // Tomorrow on the Israel clock, so every place has its hours ahead.
@@ -45,7 +45,7 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       const who = { a: `אוספת א ${stamp}`, b: `אוספת ב ${stamp}`, home: `מקבלת משלוח ${stamp}`, krayot: `משלוח קריות ${stamp}` };
 
       const add = async (body: Record<string, unknown>) => {
-        const res = await api.post("/api/producers/me/product-orders/manual", {
+        const res = await http.post("/api/producers/me/product-orders/manual", {
           headers,
           data: { producer_id: producer.id, items: [{ product_id: product.id, qty: 2 }], phone: "0501234567", idempotency_key: randomUUID(), ...body },
         });
