@@ -12,8 +12,8 @@ import type { Page } from "@playwright/test";
 // What this pins, without any wall-clock budget (testing.md, MEH-2972):
 //   1. the hub DOM survives the switch — a marker set on the tab row before
 //      the click is still there after it (a remount drops it);
-//   2. the route-level loader never paints in any animation frame sampled
-//      across the switch;
+//   2. the tab row is painted in every animation frame sampled across the
+//      switch (MEH-2109 removed the route loader this used to sample);
 //   3. exactly one list request per switch;
 //   4. the URL and the selected tab follow the switch, and Back restores both.
 
@@ -22,13 +22,12 @@ const FRAMES = 90; // ~1.5 s at 60 fps — counted in frames, not milliseconds
 
 async function startSampler(page) {
   await page.evaluate((frames) => {
-    const w = window as unknown as { __hubSamples: Array<{ loader: boolean; hub: boolean }>; __hubDone: boolean };
+    const w = window as unknown as { __hubSamples: Array<{ hub: boolean }>; __hubDone: boolean };
     w.__hubSamples = [];
     w.__hubDone = false;
     let n = 0;
     const tick = () => {
       w.__hubSamples.push({
-        loader: !!document.querySelector('[data-testid="route-loading"]'),
         // A hidden copy (see liveHub) must not count as "the row is on screen".
         hub: [...document.querySelectorAll('[data-testid="listing-hub-tabs"]')].some((el) =>
           (el as HTMLElement).checkVisibility()
@@ -44,7 +43,7 @@ async function startSampler(page) {
 
 async function readSamples(page) {
   await page.waitForFunction(() => (window as unknown as { __hubDone: boolean }).__hubDone === true);
-  return page.evaluate(() => (window as unknown as { __hubSamples: Array<{ loader: boolean; hub: boolean }> }).__hubSamples);
+  return page.evaluate(() => (window as unknown as { __hubSamples: Array<{ hub: boolean }> }).__hubSamples);
 }
 
 // The DOM can hold a second, HIDDEN hub row next to the live one (CI runs
@@ -71,7 +70,7 @@ async function openHub(page: Page, path: string) {
 for (const locale of ["he", "en"] as const) {
   const prefix = locale === "en" ? "/en" : "";
 
-  test(`${locale}: events ↔ experiences switches in place — no loader, no remount, one fetch`, async ({ page }) => {
+  test(`${locale}: events ↔ experiences switches in place — tab row never blank, no remount, one fetch`, async ({ page }) => {
     // MEH-2233: the server paints the first rows, and the client then refreshes
     // them QUIETLY (no skeleton, so no aria-busy). That mount request must have
     // answered before counting starts, or it lands in listCalls and reads as a
@@ -102,7 +101,6 @@ for (const locale of ["he", "en"] as const) {
     await expect(page).toHaveURL(new RegExp(`${prefix}/events$`));
     await expect(hub.locator('[data-tab-value="events"]')).toHaveAttribute("aria-selected", "true");
     expect(samples.length).toBe(FRAMES);
-    expect(samples.filter((s) => s.loader), "route loader painted during the switch").toEqual([]);
     expect(samples.filter((s) => !s.hub), "tab row vanished during the switch").toEqual([]);
     await expect(page.locator(`${HUB}[data-meh2980="kept"]`).filter({ visible: true }), "hub remounted on switch").toHaveCount(1);
     await expect.poll(() => listCalls.length).toBe(1);
@@ -116,7 +114,7 @@ for (const locale of ["he", "en"] as const) {
     const back = await readSamples(page);
     await expect(page).toHaveURL(new RegExp(`${prefix}/experiences$`));
     await expect(hub.locator('[data-tab-value="experiences"]')).toHaveAttribute("aria-selected", "true");
-    expect(back.filter((s) => s.loader), "route loader painted on Back").toEqual([]);
+    expect(back.filter((s) => !s.hub), "tab row vanished on Back").toEqual([]);
     await expect(page.locator(`${HUB}[data-meh2980="kept"]`).filter({ visible: true }), "hub remounted on Back").toHaveCount(1);
     // One more list request for the Back — read after the 90-frame window, so
     // a late duplicate would already be in the array.
