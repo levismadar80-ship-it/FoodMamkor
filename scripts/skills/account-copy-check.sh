@@ -5,7 +5,9 @@
 #           (.agents/skills/<name>/SKILL.md) and in Sapir's claude.ai account
 #           (synced into a session under ~/.claude/skills/synced/*/<name>/)
 #           and report any that differ. One home per skill (ADR-035): the
-#           repo is the source; the account copy must be byte-identical.
+#           repo is the source. Compared: the body after the frontmatter
+#           (a saved skill card rewrites the frontmatter's formatting, so the
+#           frontmatter itself is not compared byte for byte).
 # Touches:  nothing — read-only.
 # Does NOT: run in CI (CI has no account copy), nor fix a difference. A
 #           difference is fixed by a propose_skills card with the repo text.
@@ -27,13 +29,16 @@ if [ ${#dirs[@]} -eq 0 ]; then
   exit 0
 fi
 
+# Body = everything after the second «---» line; surrounding blank lines dropped.
+body() { awk 'n>=2{print} /^---[[:space:]]*$/{n++}' "$1" | sed -e '/./,$!d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'; }
+
 same=0; diff_n=0
 for d in "${dirs[@]}"; do
   for acct in "$d"*/SKILL.md; do
     name="$(basename "$(dirname "$acct")")"
     repo="$ROOT/.agents/skills/$name/SKILL.md"
     [ -f "$repo" ] || continue
-    if cmp -s "$acct" "$repo"; then
+    if cmp -s <(body "$acct") <(body "$repo"); then
       echo "SAME  $name"; same=$((same + 1))
     else
       echo "DIFF  $name  (account $(wc -c <"$acct") bytes, repo $(wc -c <"$repo") bytes)"
