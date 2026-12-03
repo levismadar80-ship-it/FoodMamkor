@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-02 — דיווח על פריטים, ובדיקת AI לאירועים וקבוצות רכישה (PR #5707, #5709, #5711)
+
+**שורה אחת:** ‏מבקרת מחוברת יכולה לדווח על מתכון, חוויה, אירוע או קבוצת רכישה (`backend/app/routers/reports.py`). אירועים וקבוצות רכישה של עסק מאושר עוברים בדיקת AI (`backend/app/services/approved_edit_moderation.py`). כל פרסום אוטומטי מקבל שורה בדייג'סט.
+
+**מה צריך לדעת לפני עבודה:** ‏שורה ב-`reports` היא דיווח על דבר אחד בלבד: `target_kind` קובע איזו עמודת מפתח מלאה, ו-CHECK אוכף את זה. הסימון האוטומטי של עסק סופר מדווחות שונות, לא שורות. פריט נראה לדיווח רק אם הוא נראה לזרה, דרך אותה שאילתה ציבורית שהדף שלו משתמש בה.
+
+**הצעד הבא:** ‏לקרוא את גודל המכסה החינמית של התוסף לבדיקת תמונות במסך Add-ons של Cloudinary, ולהחליט אם לבנות אותו או להשאיר אותו לאחר ההשקה.
+
 ## 2026-12-02 — הצ'אט לא סופר קישור חזרה למהמקור (PR #5674)
 
 **שורה אחת:** ‏אתר או טופס הזמנה על host של מהמקור לא נחשבים בצ'אט כערוץ קשר או כטופס הזמנה. הבדיקה היא `is_mehamakor_link` (`backend/app/services/own_page_link.py`), אותה בדיקה שהדף משתמש בה.
