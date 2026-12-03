@@ -69,6 +69,10 @@ def build() -> dict[str, object]:
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
         "max_delivery_zones": limits.MAX_DELIVERY_ZONES,
+        # Business page (MEH-4229): owner, admin and registration share these.
+        "max_gallery_images": limits.MAX_GALLERY_IMAGES,
+        "business_description_max": limits.BUSINESS_DESCRIPTION_MAX,
+        "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
         # Form fields.
         "max_delivery_money": schemas.MAX_DELIVERY_MONEY,
         "max_producer_categories": schemas.MAX_PRODUCER_CATEGORIES,

@@ -53,7 +53,16 @@ MAX_EVENT_REPEAT_WEEKS = 26
 
 # --- Request-list caps ---------------------------------------------------------
 
+# MEH-4229: one gallery cap for the owner and the admin (the free-plan cap of 3
+# is gone). The forms read it through frontend/lib/server-constants.json.
 MAX_GALLERY_IMAGES = 20
+# MEH-4229: the caps the owner's dashboard, the admin form and registration
+# show for the business description. Tighter than the sanitize ceilings in
+# schemas/producer.py (2000 / 200) on purpose: the server never cuts a longer
+# saved text, the forms only stop new typing (MEH-4014). 750 = Google Business
+# Profile's description cap. length-cap-sync-guard.sh keeps them ≤ the ceilings.
+BUSINESS_DESCRIPTION_MAX = 750
+BUSINESS_TAGLINE_MAX = 160
 MAX_DELIVERY_CITIES = 300
 # MEH-3484: named delivery zones (producers.delivery_zones JSONB) — a
 # request-list cap like product groups, and cities per zone.
