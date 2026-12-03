@@ -29,6 +29,9 @@ import {
   ProposeDialog,
 } from "./OrderDialogs";
 
+/** A day order whose hour is not agreed yet (MEH-4012). @param {any} order */
+const needsHour = (order) => Boolean(order.time_coordinated && !order.handover_start);
+
 /**
  * Which buttons a status offers, in display order. `dialog` names the form a
  * button opens; without it the button posts `action` directly.
@@ -41,7 +44,8 @@ export function buttonsFor(order, now) {
   switch (order.status) {
     case "pending":
       return [
-        { key: "confirm", dialog: order.has_estimate ? "confirm" : null, action: "confirm", primary: true },
+        // MEH-4012: a day order opens the dialog too, for the agreed hour.
+        { key: "confirm", dialog: order.has_estimate || needsHour(order) ? "confirm" : null, action: "confirm", primary: true },
         { key: "propose", dialog: "propose" },
         { key: "decline", dialog: "decline" },
       ];

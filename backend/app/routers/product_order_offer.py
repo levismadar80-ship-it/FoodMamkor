@@ -380,6 +380,7 @@ def _menu_body(
         "min_order_agorot": row.min_order_agorot,
         "cancel_cutoff_hours": row.cancel_cutoff_hours,
         "lead_time_hours": row.lead_time_hours,
+        "time_mode": row.time_mode,  # MEH-4012
         "business_id_number": row.business_id_number,
         "products": [_menu_product(product) for product in products],
         # Daily stock: units left per offered day of each limited line.

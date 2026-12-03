@@ -205,7 +205,13 @@ def confirm_order(  # noqa: PLR0913
     db: Session = Depends(get_db),
 ) -> Any:
     own = _own_order_id(db, order_id, access)
-    order = actions.business_confirm(db, own, _actor(access), body.final_total_agorot)
+    order = actions.business_confirm(
+        db,
+        own,
+        _actor(access),
+        body.final_total_agorot,
+        (body.handover_from, body.handover_to),  # MEH-4012
+    )
     return _done(db, response, order)
 
 

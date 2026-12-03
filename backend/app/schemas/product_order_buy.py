@@ -13,7 +13,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216)
 """
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from typing import Any, Literal
 from uuid import UUID
 
@@ -235,6 +235,10 @@ class _OrderOut(BaseModel):
     fulfilment: str
     slot_start: datetime
     slot_end: datetime
+    # MEH-4012: a day order («השעה בתיאום»); the hour agreed on confirming.
+    time_coordinated: bool = False
+    handover_start: datetime | None = None
+    handover_end: datetime | None = None
     items: list[OrderLineOut]
     estimated_total_agorot: int
     final_total_agorot: int | None
@@ -369,6 +373,10 @@ class ConfirmIn(BaseModel):
 
     # Required when a line was an estimate (weighed goods, a price range).
     final_total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
+    # MEH-4012: the hour agreed for a day order, on the order's Israel day.
+    # Required for one (services/product_order_handover); ignored otherwise.
+    handover_from: time | None = None
+    handover_to: time | None = None
 
 
 class PaidIn(BaseModel):

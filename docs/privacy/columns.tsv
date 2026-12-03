@@ -414,6 +414,8 @@ producer_order_settings.producer_id	business	a business's order settings
 producer_order_settings.shabbat_observant	business	a business's order settings
 producer_order_settings.slot_minutes	business	a business's order settings
 producer_order_settings.updated_at	business	a business's order settings
+producer_order_settings.time_mode	business	a business's order settings
+producer_order_settings.horizon_days	business	a business's order settings
 producer_order_windows.created_at	business	a business's order hours
 producer_order_windows.end_time	business	a business's order hours
 producer_order_windows.fulfilment	business	a business's order hours
@@ -890,3 +892,6 @@ producer_customer_notes.note	orders	what the business wrote about the customer (
 producer_customer_notes.updated_at	orders	when the business last changed the note
 product_orders.paid_at	orders	an order from a business
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
+product_orders.time_coordinated	orders	an order from a business
+product_orders.handover_start	orders	an order from a business
+product_orders.handover_end	orders	an order from a business

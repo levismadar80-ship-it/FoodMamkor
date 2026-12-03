@@ -40,7 +40,8 @@ from app.services import product_order_delivery as delivery
 from app.services.product_order_slots import (
     SLOT_HORIZON_MAX_DAYS,
     Slot,
-    SlotRules,
+    rules_of,
+    windows_for,
     compute_slots,
     horizon_days,
     israel_weekday,
@@ -195,11 +196,7 @@ def _may_open(
 def _slots_on(
     row: ProducerOrderSettings, windows: list[Any], closed: Any, horizon: int, day: date
 ) -> list[Slot]:
-    rules = SlotRules(
-        slot_minutes=int(row.slot_minutes),
-        lead_time_hours=int(row.lead_time_hours),
-        shabbat_observant=bool(row.shabbat_observant),
-    )
+    rules = rules_of(row)
     return [
         slot
         for slot in compute_slots(windows, rules, utc_now(), closed, horizon)
@@ -225,8 +222,10 @@ def producer_ids_open_on(
     offset = (day - israel_today()).days
     day_slots: dict[Any, list[Slot]] = {}
     for row, producer in candidates:
-        mine, closed = windows.get(row.producer_id, []), closed_days(producer)
-        horizon = horizon_days(leads.get(row.producer_id))
+        # MEH-4012: a day-mode business with no windows hands over any day.
+        mine = windows_for(rules_of(row), windows.get(row.producer_id, []))
+        closed = closed_days(producer)
+        horizon = horizon_days(leads.get(row.producer_id), int(row.horizon_days))
         if not _may_open(mine, closed, offset, horizon, day):
             continue
         slots = [

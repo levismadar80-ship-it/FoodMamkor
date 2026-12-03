@@ -41,7 +41,7 @@ import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canChangeOrder, canOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
 import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
-import { dayLabel, estimateKind, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
@@ -57,11 +57,14 @@ import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
-/** @param {{ start: string, end: string, kind: string, address?: string | null }} props */
-function WhenLine({ start, end, kind, address }) {
+/** @param {{ start: string, end: string, kind: string, address?: string | null, open?: boolean }} props
+ *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only. */
+function WhenLine({ start, end, kind, address, open = false }) {
   const t = useTranslations("order_status");
   const locale = useLocale();
   const values = { day: dayLabel(start, locale), ...rangeEnds(start, end) };
+  if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}</p>;
+  if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}</p>;
   // MEH-3960: a pending order shows the time she asked for, with no address.
   if (kind.startsWith("requested_")) return <p data-testid="order-requested">{t(kind, values)}</p>;
   if (kind === "when_pickup" && address) return <p data-testid="order-when">{t("when_pickup", { ...values, address: isolate(address) })}</p>;
@@ -228,19 +231,20 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
       )}
       {view.requested && order.slot_start && order.slot_end && (
-        <WhenLine start={order.slot_start} end={order.slot_end} kind={view.requested} />
+        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} open={handoverOf(order).open} />
       )}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       {view.when && (
-        <WhenLine start={order.slot_start} end={order.slot_end} kind={view.when} address={order.pickup_address} />
+        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
       )}
       {view.when && order.slot_start && order.slot_end && (
         <AddToCalendarButton
           testId="order-add-to-calendar"
           slot={{
             uid: `order-${order.id}`,
-            start: order.slot_start,
-            end: order.slot_end,
+            // MEH-4012: the agreed hour of a day order.
+            start: handoverOf(order).start,
+            end: handoverOf(order).end,
             title: t(view.when === "when_pickup" ? "calendar_pickup" : "calendar_delivery", { business_name: order.producer_name }),
             location: view.when === "when_pickup" ? order.pickup_address : null,
             // No URL on purpose: the page opens only with the #t= token, and a

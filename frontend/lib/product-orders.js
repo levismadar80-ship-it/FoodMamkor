@@ -146,6 +146,21 @@ export function rangeEnds(startIso, endIso) {
   return { from: `${LRI}${hhmm(startIso)}`, until: `${hhmm(endIso)}${PDI}` };
 }
 
+/**
+ * MEH-4012: when an order is handed over. A day order («השעה בתיאום») gets
+ * its hour when the business confirms it; until then `open` is true and only
+ * the day is known (the slot is the day's span, never shown as an hour).
+ * @param {{ slot_start: string, slot_end: string, time_coordinated?: boolean, handover_start?: string | null, handover_end?: string | null }} order
+ * @returns {{ start: string, end: string, open: boolean }}
+ */
+export function handoverOf(order) {
+  return {
+    start: order.handover_start ?? order.slot_start,
+    end: order.handover_end ?? order.slot_end,
+    open: Boolean(order.time_coordinated && !order.handover_start),
+  };
+}
+
 /** «יום שישי 20.11» — the day of a slot, on the Israel clock. */
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
@@ -161,12 +176,14 @@ export function dayLabel(iso, locale = "he") {
 /**
  * Ordering is set up once it is switched on and has a hand-over window.
  * From then the settings cards start closed and the tab opens on the orders.
- * @param {{ enabled?: boolean, business_id_number?: string | null } | null} settings
+ * @param {{ enabled?: boolean, business_id_number?: string | null, time_mode?: string } | null} settings
  * @param {unknown[]} windows
  */
 export function isSetUp(settings, windows) {
   // MEH-3216: without «מספר עוסק» the business takes no orders, so it is not set up.
-  return Boolean(settings?.enabled && settings?.business_id_number) && windows.length > 0;
+  // MEH-4012: a day-only business («השעה בתיאום») needs no window: buyers
+  // pick a day and she agrees the hour (pickup at her address any day).
+  return Boolean(settings?.enabled && settings?.business_id_number) && (windows.length > 0 || settings?.time_mode === "day");
 }
 
 /**

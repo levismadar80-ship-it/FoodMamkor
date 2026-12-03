@@ -41,7 +41,8 @@ export function setupSteps({
       done: Boolean(settings?.business_id_number),
       href: "#order-settings",
     },
-    { key: "windows", done: windowsCount > 0, href: "#order-windows" },
+    // MEH-4012: a day-only business needs no window (lib/product-orders isSetUp).
+    { key: "windows", done: windowsCount > 0 || settings?.time_mode === "day", href: "#order-windows" },
     {
       key: "product",
       done: orderableCount > 0,

@@ -19,7 +19,7 @@ Related:  app/models/product_orders.py (ProducerOrderWindow, the settings
           columns), app/routers/product_order_offer.py (the order menu),
           tests/test_meh3262_order_windows.py (frozen-clock cases at both
           DST switches)
-History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3296 (holidays)
+History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3296 (holidays); MEH-4012 (day orders)
 
 Every slot is computed on the Israel clock and returned as naive UTC, the
 form the repo stores (`product_orders.slot_start`).
@@ -27,10 +27,11 @@ form the repo stores (`product_orders.slot_start`).
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Protocol
+from types import SimpleNamespace
+from typing import Any, Protocol
 from uuid import UUID
 
-from app.services.hebrew_calendar import rest_windows
+from app.services.hebrew_calendar import is_rest_day, rest_windows
 from app.utils.clock import ISRAEL_TZ
 
 SLOT_HORIZON_DAYS = 14
@@ -40,13 +41,24 @@ SLOT_HORIZON_MAX_DAYS = 60
 LEAD_DAYS_TO_CHOOSE_FROM = 7
 
 
-def horizon_days(longest_lead_days: int | None) -> int:
-    """How many Israel days ahead slots are offered: 14, or a week past the
-    longest product lead on the menu, capped at 60 (MEH-4012)."""
+def horizon_days(longest_lead_days: int | None, chosen_days: int | None = None) -> int:
+    """How many Israel days ahead slots are offered: the business's own choice
+    (14 to 60, `producer_order_settings.horizon_days`), or a week past the
+    longest product lead on the menu if that is further, capped at 60
+    (MEH-4012)."""
     lead = longest_lead_days or 0
-    return min(
-        SLOT_HORIZON_MAX_DAYS, max(SLOT_HORIZON_DAYS, lead + LEAD_DAYS_TO_CHOOSE_FROM)
-    )
+    chosen = chosen_days or SLOT_HORIZON_DAYS
+    return min(SLOT_HORIZON_MAX_DAYS, max(chosen, lead + LEAD_DAYS_TO_CHOOSE_FROM))
+
+
+# MEH-4012: a day order with no window to take its hours from is stored as
+# this daytime span on the Israel clock. Not midnight to midnight: lead time,
+# the answer deadline, the «מחר» reminder and repeats all read slot_start as a
+# moment, and 00:00 would fire them at night or a day early. The agreed hour
+# goes in product_orders.handover_start/end.
+DAY_SPAN_STARTS = time(8, 0)
+DAY_SPAN_ENDS = time(20, 0)
+TIME_MODE_DAY = "day"
 
 
 # Sapir's decision of 14/11, on the strictest reading of the retail rule: an
@@ -73,6 +85,23 @@ class SlotRules:
     slot_minutes: int
     lead_time_hours: int
     shabbat_observant: bool
+    # MEH-4012: "slots" (an hour from the windows) or "day" (a day only).
+    time_mode: str = "slots"
+
+
+def rules_of(row: object, lead_time_hours: int | None = None) -> SlotRules:
+    """The SlotRules of a `producer_order_settings` row (read with getattr, so
+    this module stays free of the ORM). `lead_time_hours` overrides the row's:
+    the business proposing a time is bound by no notice (0)."""
+    lead = (
+        getattr(row, "lead_time_hours") if lead_time_hours is None else lead_time_hours
+    )
+    return SlotRules(
+        slot_minutes=int(getattr(row, "slot_minutes")),
+        lead_time_hours=int(lead),
+        shabbat_observant=bool(getattr(row, "shabbat_observant")),
+        time_mode=str(getattr(row, "time_mode", None) or "slots"),
+    )
 
 
 @dataclass(frozen=True)
@@ -177,6 +206,62 @@ def _day_slots(
     return slots
 
 
+def windows_for(rules: SlotRules, windows: list[Any]) -> list[Any]:
+    """MEH-4012: the windows slots are cut from. A day-mode business with no
+    windows at all hands over by pickup on any day (DAY_SPAN, no place), so
+    order_places.expand_to_points can still spread it over her pickup points.
+    Delivery always needs a window: its zone and price are set per window."""
+    if windows or rules.time_mode != TIME_MODE_DAY:
+        return windows
+    return [
+        SimpleNamespace(
+            weekday=weekday,
+            start_time=DAY_SPAN_STARTS,
+            end_time=DAY_SPAN_ENDS,
+            fulfilment="pickup",
+            location_id=None,
+            zone_name=None,
+        )
+        for weekday in range(7)
+    ]
+
+
+def _day_order_slots(
+    day: date, windows: list[WindowLike], rules: SlotRules, earliest: datetime
+) -> list[Slot]:
+    """MEH-4012: one slot per window of that weekday, spanning the whole
+    window; with no windows at all, one pickup slot over DAY_SPAN at the
+    business's own address (windows_for). Rest days go by date (hebrew_calendar.is_rest_day: Friday and a
+    festival eve stay open, the business agrees a morning hour); the lead time
+    by the span's start, like an hour slot, so every reader of slot_start
+    (answer deadline, «מחר» reminder, cancel cutoff) keeps working."""
+    if rules.shabbat_observant and is_rest_day(day):
+        return []
+    spans = [
+        (w.start_time, w.end_time, w.fulfilment, w)
+        for w in windows_for(rules, windows)
+        if w.weekday == israel_weekday(day)
+    ]
+    slots: list[Slot] = []
+    for starts, ends, fulfilment, window in spans:
+        local_start = datetime.combine(day, starts, tzinfo=ISRAEL_TZ)
+        local_end = datetime.combine(day, ends, tzinfo=ISRAEL_TZ)
+        start_utc, end_utc = _to_naive_utc(local_start), _to_naive_utc(local_end)
+        if end_utc <= start_utc or start_utc < earliest:
+            continue
+        slots.append(
+            Slot(
+                start=start_utc,
+                end=end_utc,
+                fulfilment=fulfilment,
+                alcohol_ok=not _touches_alcohol_night(local_start, local_end),
+                location_id=getattr(window, "location_id", None),
+                zone_name=getattr(window, "zone_name", None),
+            )
+        )
+    return slots
+
+
 def compute_slots(
     windows: list[WindowLike],
     rules: SlotRules,
@@ -196,6 +281,9 @@ def compute_slots(
     for offset in range(horizon):
         day = today + timedelta(days=offset)
         if closed is not None and closed.covers(day):
+            continue
+        if rules.time_mode == TIME_MODE_DAY:
+            slots.extend(_day_order_slots(day, windows, rules, earliest))
             continue
         for window in windows:
             if window.weekday == israel_weekday(day):

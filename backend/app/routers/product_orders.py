@@ -33,6 +33,7 @@ from app.models.models import Producer, User
 from app.models.product_orders import (
     PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
     PRODUCT_ORDER_DEFAULT_LEAD_HOURS,
+    PRODUCT_ORDER_HORIZON_MIN_DAYS,
     PRODUCT_ORDER_DEFAULT_SLOT_MINUTES,
     ProducerOrderSettings,
 )
@@ -80,6 +81,8 @@ def _defaults(producer_id: Any) -> dict[str, Any]:
         "min_order_agorot": None,
         "slot_minutes": PRODUCT_ORDER_DEFAULT_SLOT_MINUTES,
         "lead_time_hours": PRODUCT_ORDER_DEFAULT_LEAD_HOURS,
+        "time_mode": "slots",
+        "horizon_days": PRODUCT_ORDER_HORIZON_MIN_DAYS,
         "alcohol_licensed": False,
         "business_id_number": None,
     }
@@ -159,7 +162,9 @@ def put_my_order_settings(
     is never touched here — only the admin route writes it."""
     producer_id = _own_producer_id(user)
     row = _settings_row_for_write(db, producer_id)
-    for field, value in body.model_dump().items():
+    # MEH-4012: exclude_unset, so a form from before time_mode/horizon_days
+    # leaves them as saved (every other field is required in the body).
+    for field, value in body.model_dump(exclude_unset=True).items():
         setattr(row, field, value)
     db.commit()
     # MEH-4000 follow-up: ordering may have just reopened — requests kept

@@ -80,6 +80,10 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "fulfilment": order.fulfilment,
         "slot_start": _aware(order.slot_start),  # type: ignore[arg-type]
         "slot_end": _aware(order.slot_end),  # type: ignore[arg-type]
+        # MEH-4012: a day order and the hour agreed for it, if any.
+        "time_coordinated": bool(order.time_coordinated),
+        "handover_start": _aware(order.handover_start),  # type: ignore[arg-type]
+        "handover_end": _aware(order.handover_end),  # type: ignore[arg-type]
         "items": [
             {
                 "product_id": line.product_id,  # MEH-3764

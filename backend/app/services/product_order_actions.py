@@ -21,7 +21,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3768 (a business
 """
 
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -36,6 +36,7 @@ from app.models.product_orders import (
 )
 from app.services import order_places, product_daily_stock
 from app.services.product_order_clock import answer_deadline
+from app.services.product_order_handover import set_handover
 from app.services.product_order_menu import offered_slots
 from app.services.product_order_state import (
     Actor,
@@ -250,8 +251,12 @@ def _check_confirmable(
         )
 
 
-def business_confirm(
-    db: Session, order_id: Any, actor: Actor, final_total_agorot: int | None
+def business_confirm(  # noqa: PLR0913 — MEH-4012 adds the agreed hour
+    db: Session,
+    order_id: Any,
+    actor: Actor,
+    final_total_agorot: int | None,
+    handover: tuple[time | None, time | None] = (None, None),
 ) -> ProductOrder:
     producer_id = (
         db.query(ProductOrder.producer_id).filter(ProductOrder.id == order_id).scalar()
@@ -261,12 +266,23 @@ def business_confirm(
     has_estimate = any(line.price_is_estimate for line in order.items)
     if order.status == "pending":
         _check_confirmable(order, has_estimate, final_total_agorot)
+        # MEH-4012: a day order is confirmed with the hour agreed for it.
+        set_handover(order, *handover, _observant(db, order.producer_id))
     _move(db, order, "confirmed", actor, None)
     if final_total_agorot is None:
         final_total_agorot = int(order.estimated_total_agorot)
     order.final_total_agorot = final_total_agorot  # type: ignore[assignment]
     assign_pickup_code(db, order)
     return order
+
+
+def _observant(db: Session, producer_id: Any) -> bool:
+    found = (
+        db.query(ProducerOrderSettings.shabbat_observant)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar()
+    )
+    return bool(found)
 
 
 def business_propose_change(  # noqa: PLR0913 — one argument per proposal field

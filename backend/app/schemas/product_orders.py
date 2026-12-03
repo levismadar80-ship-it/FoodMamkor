@@ -10,15 +10,18 @@ Does NOT: carry `alcohol_licensed` on the owner's update shape — only an admin
 Related:  app/routers/product_orders.py (the three routes),
           app/models/product_orders.py (the bounds these mirror)
 History:  MEH-3218 (creation; stage 1 of MEH-3216); MEH-3262 (slot_minutes,
-          lead_time_hours)
+          lead_time_hours); MEH-4012 (time_mode, horizon_days)
 """
 
 import re
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.product_orders import (
+    PRODUCT_ORDER_HORIZON_MAX_DAYS,
+    PRODUCT_ORDER_HORIZON_MIN_DAYS,
     PRODUCT_ORDER_MAX_CUTOFF_HOURS,
     PRODUCT_ORDER_MAX_LEAD_HOURS,
     PRODUCT_ORDER_SLOT_MINUTES,
@@ -70,6 +73,15 @@ class ProducerOrderSettingsIn(BaseModel):
     # MEH-3262: how long one slot is, and how early an order must be sent.
     slot_minutes: int
     lead_time_hours: int = Field(..., ge=0, le=PRODUCT_ORDER_MAX_LEAD_HOURS)
+    # MEH-4012: the two optional fields of this shape. A form from before
+    # them leaves them out, and the route writes only what was sent
+    # (exclude_unset), so an older tab never resets a business to "slots".
+    time_mode: Literal["slots", "day"] = "slots"
+    horizon_days: int = Field(
+        PRODUCT_ORDER_HORIZON_MIN_DAYS,
+        ge=PRODUCT_ORDER_HORIZON_MIN_DAYS,
+        le=PRODUCT_ORDER_HORIZON_MAX_DAYS,
+    )
     # MEH-3216: «מספר עוסק או ח״פ». Required in the body like the rest, so an
     # older client cannot clear it by leaving it out; null or blank = none.
     business_id_number: str | None = Field(..., max_length=20)
@@ -130,5 +142,7 @@ class ProducerOrderSettingsOut(BaseModel):
     min_order_agorot: int | None
     slot_minutes: int
     lead_time_hours: int
+    time_mode: str = "slots"
+    horizon_days: int = PRODUCT_ORDER_HORIZON_MIN_DAYS
     alcohol_licensed: bool
     business_id_number: str | None

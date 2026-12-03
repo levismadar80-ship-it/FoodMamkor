@@ -10,7 +10,8 @@
  * Touches:  POST /producers/me/product-orders/{id}/{action} via lib/product-orders.
  * Does NOT: choose which dialog opens (OrderActions does) or validate a move
  *           (the server does; its Hebrew 409/422 is shown in the dialog).
- * History:  MEH-3316 (creation; stage 4 of MEH-3216)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4012 (the confirm
+ *           dialog asks the hour of a day order)
  */
 
 import { useState } from "react";
@@ -22,6 +23,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { detailToMessage } from "@/lib/errors";
 import { act, agorotFromInput, dayLabel, estimateKind, hhmm, shekelsText } from "@/lib/product-orders";
 
@@ -77,22 +79,32 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const [busy, error, run] = useAction({ order, onDone });
   const [price, setPrice] = useState(shekelsText(order.estimated_total_agorot));
+  const [handover, setHandover] = useState("");
+  // MEH-4012: a day order («השעה בתיאום») is confirmed with the hour agreed.
+  const needsHour = Boolean(order.time_coordinated && !order.handover_start);
   // MEH-3974: «אחרי שקילה» only when a line is weighed; a range is just priced.
-  const title = t(estimateKind(order.items) === "range" ? "final_price_range" : "final_price");
+  const priceTitle = t(estimateKind(order.items) === "range" ? "final_price_range" : "final_price");
+  const title = order.has_estimate ? priceTitle : t("handover_time");
   const submit = () => {
     const agorot = agorotFromInput(price);
-    run({ action: "confirm", body: Number.isNaN(agorot) ? {} : { final_total_agorot: agorot } });
+    const body = order.has_estimate && !Number.isNaN(agorot) ? { final_total_agorot: agorot } : {};
+    run({ action: "confirm", body: needsHour && handover ? { ...body, handover_from: handover } : body });
   };
   return (
     <FormDialog id="order-confirm-dialog" title={title} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
-      <Input
-        label={title}
-        inputMode="decimal"
-        dir="ltr"
-        value={price}
-        onChange={(/** @type {any} */ e) => setPrice(e.target.value)}
-        helperText={t("final_price_help", { max: shekelsText(order.estimated_total_agorot) })}
-      />
+      {needsHour && (
+        <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} optional required testId="order-handover-time" />
+      )}
+      {order.has_estimate && (
+        <Input
+          label={priceTitle}
+          inputMode="decimal"
+          dir="ltr"
+          value={price}
+          onChange={(/** @type {any} */ e) => setPrice(e.target.value)}
+          helperText={t("final_price_help", { max: shekelsText(order.estimated_total_agorot) })}
+        />
+      )}
     </FormDialog>
   );
 }
