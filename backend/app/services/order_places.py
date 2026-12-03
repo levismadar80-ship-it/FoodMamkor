@@ -5,6 +5,7 @@ Purpose:  The place of an order slot (MEH-4180): which pickup point or
           menu lists, and the text kept on the order so a deleted point
           still reads. MEH-4187: pickup_points and expand_to_points, one
           week for every point unless a point has hours of its own.
+          MEH-4196: SlotLoad, the cap per slot counted per place.
 Touches:  producer_locations (read), product_orders.place_label (via caller).
 Related:  services/product_order_slots.py (Slot.location_id / zone_name),
           routers/product_order_offer.py _check_places (MEH-4172 writes).
@@ -13,13 +14,17 @@ Does NOT: decide which slots are offered (product_order_menu.offered_slots).
 
 from __future__ import annotations
 
+from collections import defaultdict
+from datetime import datetime
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.catalog import ProducerLocation
+from app.models.product_orders import ProductOrder
 from app.services.group_buy_pickup_place import location_out
 from app.services.product_order_slots import Slot
 
@@ -171,3 +176,69 @@ def order_place(
         "delivery_zone_name": slot.zone_name,
         "place_label": label or None,
     }
+
+
+NO_PLACE: tuple[str, str] = ("", "")
+
+
+def place_key(location_id: Any, zone_name: Any) -> tuple[str, str]:
+    """The same key as Slot.place(), for an order's stored place."""
+    return (str(location_id or ""), zone_name or "")
+
+
+class SlotLoad:
+    """Open orders per start, kind and place, for the business's cap per slot
+    (MEH-4196: the cap is per pickup point / delivery zone, not per hour).
+
+    Built from (slot_start, fulfilment, pickup_location_id,
+    delivery_zone_name, count) rows. An order of a kind with no place (before
+    MEH-4180, or two places at one hour) counts at every place of that kind
+    at its hour, so the cap is never passed; a delivery with no zone does not
+    fill a pickup point. A slot with no place counts every order of its hour,
+    as before MEH-4196."""
+
+    def __init__(self, rows: Any) -> None:
+        self._at: dict[tuple[datetime, str, tuple[str, str]], int] = defaultdict(int)
+        self._hour: dict[datetime, int] = defaultdict(int)
+        for start, fulfilment, location_id, zone_name, count in rows:
+            key = (start, fulfilment, place_key(location_id, zone_name))
+            self._at[key] += int(count)
+            self._hour[start] += int(count)
+
+    def taken(self, start: datetime, fulfilment: str, place: tuple[str, str]) -> int:
+        if place == NO_PLACE:
+            return self._hour[start]
+        return (
+            self._at[(start, fulfilment, place)]
+            + self._at[(start, fulfilment, NO_PLACE)]
+        )
+
+
+def load_between(
+    db: Session, producer_id: Any, statuses: Any, first: datetime, last: datetime
+) -> SlotLoad:
+    """One business's orders in `statuses` with a start in [first, last], as
+    a SlotLoad (the menu counts open orders, auto-confirm confirmed ones)."""
+    rows = (
+        db.query(
+            ProductOrder.slot_start,
+            ProductOrder.fulfilment,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+            func.count(ProductOrder.id),
+        )
+        .filter(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.status.in_(statuses),
+            ProductOrder.slot_start >= first,
+            ProductOrder.slot_start <= last,
+        )
+        .group_by(
+            ProductOrder.slot_start,
+            ProductOrder.fulfilment,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+        )
+        .all()
+    )
+    return SlotLoad(rows)

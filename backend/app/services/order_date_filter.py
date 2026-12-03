@@ -126,24 +126,40 @@ def _longest_leads(db: Session, rows: list[ProducerOrderSettings]) -> dict[Any, 
     return {pid: int(lead) for pid, lead in found if lead is not None}
 
 
-def _full_starts(
+def _loads(
     db: Session, caps: dict[Any, int], day_start: datetime, day_end: datetime
-) -> set[tuple[Any, datetime]]:
-    """product_order_menu._full_slot_starts for every capped business, one query."""
+) -> dict[Any, order_places.SlotLoad]:
+    """product_order_menu._slot_load for every capped business, one query."""
     if not caps:
-        return set()
+        return {}
     rows = (
-        db.query(ProductOrder.producer_id, ProductOrder.slot_start, func.count())
+        db.query(
+            ProductOrder.producer_id,
+            ProductOrder.slot_start,
+            ProductOrder.fulfilment,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+            func.count(),
+        )
         .filter(
             ProductOrder.producer_id.in_(list(caps)),
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
             ProductOrder.slot_start >= day_start,
             ProductOrder.slot_start < day_end,
         )
-        .group_by(ProductOrder.producer_id, ProductOrder.slot_start)
+        .group_by(
+            ProductOrder.producer_id,
+            ProductOrder.slot_start,
+            ProductOrder.fulfilment,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+        )
         .all()
     )
-    return {(pid, start) for pid, start, taken in rows if int(taken) >= caps[pid]}
+    grouped: dict[Any, list[Any]] = {pid: [] for pid in caps}
+    for pid, *rest in rows:
+        grouped[pid].append(rest)
+    return {pid: order_places.SlotLoad(group) for pid, group in grouped.items()}
 
 
 def _day_bounds_utc(day: date) -> tuple[datetime, datetime]:
@@ -226,11 +242,15 @@ def producer_ids_open_on(
         for row, _ in candidates
         if row.auto_confirm_slot_cap is not None and row.producer_id in day_slots
     }
-    full = _full_starts(db, caps, *_day_bounds_utc(day))
+    loads = _loads(db, caps, *_day_bounds_utc(day))
     return {
         pid
         for pid, slots in day_slots.items()
-        if any((pid, slot.start) not in full for slot in slots)
+        if pid not in caps
+        or any(
+            loads[pid].taken(slot.start, slot.fulfilment, slot.place()) < caps[pid]
+            for slot in slots
+        )
     }
 
 

@@ -30,7 +30,6 @@ from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
     ProducerOrderSettings,
     ProducerOrderWindow,
-    ProductOrder,
 )
 from app.services import indexnow, order_places
 from app.services import product_order_delivery as delivery
@@ -254,14 +253,19 @@ def offered_slots(
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:
         return slots
-    full = _full_slot_starts(db, producer.id, int(cap), slots)
-    return [slot for slot in slots if slot.start not in full]
+    load = _slot_load(db, producer.id, slots)
+    return [
+        slot
+        for slot in slots
+        if load.taken(slot.start, slot.fulfilment, slot.place()) < int(cap)
+    ]
 
 
-def _full_slot_starts(
-    db: Session, producer_id: Any, cap: int, slots: list[Slot]
-) -> set[datetime]:
-    """Slot starts that already hold `cap` open orders. A request still
+def _slot_load(
+    db: Session, producer_id: Any, slots: list[Slot]
+) -> order_places.SlotLoad:
+    """Open orders per start and place over the menu's span; a slot is full
+    when its place holds `cap` of them (MEH-4196: per point, not per hour). A request still
     waiting for her answer counts: otherwise a business that confirms by
     hand would find ten requests in a slot she capped at three.
 
@@ -276,15 +280,10 @@ def _full_slot_starts(
     start; the buyer accepting moves it to the time the business chose,
     even into a full slot — her choice, like her own proposal.
     """
-    rows = (
-        db.query(ProductOrder.slot_start, func.count(ProductOrder.id))
-        .filter(
-            ProductOrder.producer_id == producer_id,
-            ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
-            ProductOrder.slot_start >= slots[0].start,
-            ProductOrder.slot_start <= slots[-1].start,
-        )
-        .group_by(ProductOrder.slot_start)
-        .all()
+    return order_places.load_between(
+        db,
+        producer_id,
+        PRODUCT_ORDER_OPEN_STATUSES,
+        min(slot.start for slot in slots),
+        max(slot.start for slot in slots),
     )
-    return {start for start, taken in rows if int(taken) >= cap}
