@@ -92,6 +92,12 @@ def source_files(repo: Path) -> list[Path]:
             if p.suffix in SRC_EXT and "__tests__" not in p.parts and "node_modules" not in p.parts \
                     and ".test." not in p.name and ".spec." not in p.name:
                 out.append(p)
+    # 03/12/2026: label keys the server owns (event / experience categories,
+    # the chat's site pages) reach the frontend in this generated file, which
+    # the code reads at run time — its strings are call sites too.
+    shared = repo / "frontend/lib/server-constants.json"
+    if shared.is_file():
+        out.append(shared)
     return out
 
 

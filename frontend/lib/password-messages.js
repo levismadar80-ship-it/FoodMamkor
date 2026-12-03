@@ -21,8 +21,11 @@
  */
 
 import { PASSWORD_MIN_LENGTH } from "./validators";
+import SHARED from "@/lib/server-constants.json";
 
-const KNOWN_KEYS = ["too_short", "too_common", "same_as_current"];
+// The failure codes the server can answer (PolicyFailure in
+// services/password_policy.py, via the generated server-constants.json).
+const KNOWN_KEYS = SHARED.password_failure_codes;
 
 function requireTranslator(t) {
   if (typeof t !== "function") {

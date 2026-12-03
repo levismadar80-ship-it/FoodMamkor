@@ -281,9 +281,9 @@ def reviews(producer: Any) -> list[dict[str, Any]] | None:
 
 # REUSES: frontend/lib/contact-method.js getResolvedMethod — the declared
 # method if the business has the field it needs, else the first channel in
-# this order that has one. Same order as CONTACT_METHODS there; the pytest
-# tests/test_meh3584_chat_contact_channel.py reads that file and fails when
-# the two orders differ.
+# this order that has one. The order is app.constants.CONTACT_METHODS (the
+# frontend reads the same tuple); tests/test_meh3584_chat_contact_channel.py
+# fails when the keys here leave that order.
 CONTACT_CHANNELS: tuple[tuple[str, str], ...] = (
     ("whatsapp", "phone"),
     ("phone", "phone"),

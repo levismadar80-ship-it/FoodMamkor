@@ -18,6 +18,8 @@
  * History:  MEH-869 (creation, 2026-06-19 — DRY the duplicated arrays).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 // API filter/wire values are Hebrew strings (server-side enum). Keep `key`
 // as the wire format; localize via the labelKey at render time. Base sets
 // carry NO "all" entry — filters add it via withAll(); forms map key→value.
@@ -34,13 +36,11 @@
 // people sign up for is an Experience. The workshop + tour entries were removed
 // from THIS set only (6 -> 4); EXPERIENCE_CATEGORIES below still carries both,
 // deliberately — those words describe experiences, which is the whole point.
-// Mirrors backend/app/routers/events.py VALID_CATEGORIES (4 values, same keys).
-export const EVENT_CATEGORIES = Object.freeze([
-  { key: "שוק", labelKey: "market" },
-  { key: "קטיף", labelKey: "harvest" },
-  { key: "טעימות", labelKey: "tasting" },
-  { key: "אחר", labelKey: "other" },
-]);
+// Wire values and label keys are the server's (routers/events.py
+// EVENT_CATEGORIES), read from the generated server-constants.json.
+export const EVENT_CATEGORIES = Object.freeze(
+  SHARED.event_categories.map(([key, labelKey]) => ({ key, labelKey })),
+);
 
 // MEH-2989: the catch-all key — the event and experience pages show no chip
 // for it. Read off the list, not re-typed (HebrewLiteralRatchet).
@@ -48,15 +48,10 @@ export const OTHER_CATEGORY = EVENT_CATEGORIES.find((c) => c.labelKey === "other
 
 // Narrower set for community experiences — different vocabulary than the
 // producer-farm events above.
-export const EXPERIENCE_CATEGORIES = Object.freeze([
-  { key: "בישול", labelKey: "cooking" },
-  { key: "תזונה", labelKey: "nutrition" },
-  { key: "סיור אוכל", labelKey: "food_tour" },
-  { key: "חקלאות", labelKey: "agriculture" },
-  { key: "טעימות", labelKey: "tasting" },
-  { key: "סדנה", labelKey: "workshop" },
-  { key: "אחר", labelKey: "other" },
-]);
+// Server-owned too (schemas/experiences.py), same generated file.
+export const EXPERIENCE_CATEGORIES = Object.freeze(
+  SHARED.experience_categories.map(([key, labelKey]) => ({ key, labelKey })),
+);
 
 // Filter chip rows prepend an "all" option; create-form selects do not.
 export function withAll(categories) {

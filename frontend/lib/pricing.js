@@ -24,62 +24,69 @@
  * `pricing.*` or in a key listed in PRICING_COPY_KEYS; the guard fails on
  * anything else.
  *
- * CHANGING A PRICE. Do not edit a version that businesses may already have
- * agreed to. Add a new entry to PRICE_LISTS with its own `version` and
- * `effectiveFrom`, and point CURRENT_PRICE_LIST_VERSION at it — the Stripe
+ * CHANGING A PRICE. Prices are set in backend/app/pricing.py, then
+ * `python scripts/shared_constants.py` regenerates the copy this file reads.
+ * Do not edit a version that businesses may already have agreed to. Add a new
+ * entry to PRICE_LISTS with its own `version` and `effective_from`, and point
+ * CURRENT_PRICE_LIST_VERSION at it — the Stripe
  * rule (a price is never edited, a new one is created), so an existing
  * business can stay on the list it joined under. Per-business storage of the
  * agreed version is not built yet (MEH-3165).
  */
 
-const PRICE_LISTS = Object.freeze({
-  1: Object.freeze({
-    version: 1,
-    effectiveFrom: "2026-11-14",
+import SHARED from "@/lib/server-constants.json";
+import { agorotToShekels as shekels } from "@/lib/money";
+
+// The numbers are the server's (backend/app/pricing.py PRICE_LISTS, what the
+// ledger computes with), read in agorot from the generated
+// server-constants.json and shown here in shekels. Only what the server does
+// not hold is added here: the currency and the worked example's price.
+function fromServer(pl) {
+  return Object.freeze({
+    version: pl.version,
+    effectiveFrom: pl.effective_from,
     currency: "ILS",
-    // "launch" = everything is free for every business and nothing is billed.
-    phase: "launch",
-    subscription: Object.freeze({ monthly: 49, yearly: 490 }),
+    // "launch" = everything is free for every business and nothing is billed
+    // (pricing.py BILLING_PHASE).
+    phase: SHARED.billing_phase,
+    subscription: Object.freeze({
+      monthly: shekels(pl.subscription_monthly_agorot),
+      yearly: shekels(pl.subscription_yearly_agorot),
+    }),
     commission: Object.freeze({
       // Paid event / experience registration, closed group-buy order.
-      paidBookingPercent: 5,
+      paidBookingPercent: pl.paid_booking_percent,
       // A rescue bag marked as collected.
-      rescueBagFee: 2,
+      rescueBagFee: shekels(pl.rescue_bag_fee_agorot),
     }),
-    // A subscriber pays the subscription AND a reduced commission, so what a
-    // business pays keeps growing with its bookings (Sapir 14/11: no monthly
-    // cap; the subscription lowers the commission instead of removing it).
+    // A subscriber pays the subscription AND a reduced commission (Sapir
+    // 14/11: no monthly cap; the subscription lowers the commission).
     subscriberCommission: Object.freeze({
-      paidBookingPercent: 2,
-      rescueBagFee: 1,
+      paidBookingPercent: pl.subscriber_booking_percent,
+      rescueBagFee: shekels(pl.subscriber_bag_fee_agorot),
     }),
     // A business pays only for a month in which its PAID bookings through the
-    // site reached this many ₪ (Sapir 14/11, replaces "20 bookings": five
-    // group orders of 2,000 ₪ paid nothing while twenty 25 ₪ bags crossed).
-    // A free sign-up has no amount, so it never counts toward it.
-    thresholdPaidBookingsPerMonth: 1000,
-    // Written notice before a business's first charge.
-    noticeDays: 60,
-    // MEH-3197: a business that joined during the launch period pays the
-    // subscriber's rates without a subscription for this many months, counted
-    // from its own first billed month.
-    launchJoinerMonths: 12,
-    // Days a business has, after a monthly summary, to report a counted
-    // booking that did not take place. It is checked before the charge.
-    disputeDays: 14,
-    // Written notice before a change to this list takes effect. A yearly
-    // subscription keeps its price until it renews.
-    priceChangeNoticeDays: 60,
-    // A business that joins after charging has started pays no commission
-    // for this many days, and gives no credit card.
-    trialDays: 90,
+    // site reached this many ₪ (Sapir 14/11).
+    thresholdPaidBookingsPerMonth: shekels(pl.threshold_paid_bookings_agorot),
+    noticeDays: pl.notice_days,
+    // MEH-3197: months a launch-period joiner pays the subscriber's rates.
+    launchJoinerMonths: pl.launch_joiner_months,
+    disputeDays: pl.dispute_days,
+    priceChangeNoticeDays: pl.price_change_notice_days,
+    trialDays: pl.trial_days,
     // The price of the paid sign-up used in the worked example on the price
     // list. The fee shown next to it is computed, never typed.
     exampleBookingPrice: 100,
-  }),
-});
+  });
+}
 
-const CURRENT_PRICE_LIST_VERSION = 1;
+const PRICE_LISTS = Object.freeze(
+  Object.fromEntries(
+    Object.entries(SHARED.price_lists).map(([version, pl]) => [Number(version), fromServer(pl)]),
+  ),
+);
+
+const CURRENT_PRICE_LIST_VERSION = SHARED.current_price_list_version;
 
 /** The price list in force today. */
 export function currentPriceList() {

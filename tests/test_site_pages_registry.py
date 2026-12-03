@@ -1,6 +1,8 @@
 """The assistant links to site pages from one list (app/site_pages.py).
 
-Fails when the backend and widget lists differ, when a listed path has no
+The widget reads the same list from the generated
+frontend/lib/server-constants.json (test_shared_constants.py keeps it fresh).
+Fails when a listed path has no
 page in frontend/app, when the prompt names a page instead of writing its
 path, when the prompt writes a path that is not on the list, when a page has
 no link label, or when the prompt says there is no commission (ADR-042).
@@ -21,12 +23,6 @@ APP = FRONT / "app" / "[locale]"
 ALL_PAGES = (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
 
 
-def _frontend_registry() -> dict[str, str]:
-    src = (FRONT / "lib" / "site-pages.js").read_text(encoding="utf-8")
-    body = src.split("SITE_PAGES = Object.freeze({", 1)[1].split("});", 1)[0]
-    return dict(re.findall(r'"(/[^"]+)":\s*"([a-z_]+)"', body))
-
-
 def _route_exists(path: str) -> bool:
     # Route groups such as (whats-on) are not part of the URL.
     segments = path.strip("/").split("/")
@@ -35,10 +31,6 @@ def _route_exists(path: str) -> bool:
         if rel == segments:
             return True
     return False
-
-
-def test_backend_and_widget_lists_are_equal() -> None:
-    assert _frontend_registry() == {path: key for key, path, _ in ALL_PAGES}
 
 
 def test_every_listed_path_is_a_real_page() -> None:

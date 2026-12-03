@@ -3,8 +3,6 @@
  * Cells: allergens 0 / 1 / many × add form / edit form, plus clearing on edit.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -47,12 +45,11 @@ beforeEach(() => {
 });
 
 describe("allergen code list", () => {
-  it("matches backend/app/allergens.py exactly, in order", () => {
-    const py = readFileSync(resolve(__dirname, "../../backend/app/allergens.py"), "utf8");
-    const block = py.slice(py.indexOf("ALLERGEN_CODES"), py.indexOf(")", py.indexOf("ALLERGEN_CODES")));
-    const backend = [...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
-    expect(backend).toHaveLength(15); // MEH-3439: EU 14 + fava beans
-    expect(ALLERGEN_CODES).toEqual(backend);
+  it("is the server's list (EU 14 + fava beans)", () => {
+    // The codes come from backend/app/allergens.py through the generated
+    // server-constants.json (tests/test_shared_constants.py keeps it fresh).
+    expect(ALLERGEN_CODES).toHaveLength(15); // MEH-3439: EU 14 + fava beans
+    expect(new Set(ALLERGEN_CODES).size).toBe(ALLERGEN_CODES.length);
   });
 
   it("every code has a Hebrew and an English label", () => {

@@ -8,18 +8,15 @@ uses (the frontend's getResolvedMethod, ported).
 """
 
 import json
-import re
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from test_meh3481_chat_business_context import PRIVATE, _business, _stub_client
 from test_meh3489_chat_business_page import _ask, _system
 
+from app.constants import CONTACT_METHODS
 from app.services import chat_business_context as ctx
 from app.services import chat_business_extras as extras
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def _p(**fields):
@@ -80,7 +77,10 @@ def _p(**fields):
             "whatsapp",
         ),
         (
-            {"method": "external_order", "external_order_form": "staging.mehamakor.online/x"},
+            {
+                "method": "external_order",
+                "external_order_form": "staging.mehamakor.online/x",
+            },
             None,
         ),
     ],
@@ -90,13 +90,11 @@ def test_contact_channel_is_the_buttons_channel(fields, expected):
 
 
 def test_the_order_matches_the_frontend():
-    # One fact, two languages: the button's fallback order. Read the JS list
-    # so a reorder there reds here (source-text by necessity: no JS runtime).
-    src = (ROOT / "frontend/lib/contact-method.js").read_text(encoding="utf-8")
-    block = src[src.index("export const CONTACT_METHODS") :]
-    block = block[: block.index("];")]
-    js = re.findall(r'key: "([a-z_]+)"', block)
-    assert js == [c for c, _ in extras.CONTACT_CHANNELS]
+    # One fact: the button's fallback order. The frontend reads
+    # app.constants.CONTACT_METHODS through frontend/lib/server-constants.json
+    # (test_shared_constants.py keeps that copy fresh), so the channel table
+    # here must follow the same tuple.
+    assert [c for c, _ in extras.CONTACT_CHANNELS] == list(CONTACT_METHODS)
 
 
 def test_the_facts_carry_no_page_path(db):
@@ -130,8 +128,18 @@ def test_the_prompt_forbids_a_page_path_and_explains_contact_by():
 
 def test_a_mehamakor_order_form_is_not_an_order_form():
     """MEH-4147: has_order_form follows the same host rule as the page."""
-    assert extras.has_channel(_p(external_order_form="https://mehamakor.co.il/he/x"), "external_order") is False
-    assert extras.has_channel(_p(external_order_form="https://mypips.app/x"), "external_order") is True
+    assert (
+        extras.has_channel(
+            _p(external_order_form="https://mehamakor.co.il/he/x"), "external_order"
+        )
+        is False
+    )
+    assert (
+        extras.has_channel(
+            _p(external_order_form="https://mypips.app/x"), "external_order"
+        )
+        is True
+    )
 
 
 def test_the_facts_drop_a_mehamakor_order_form(db):
