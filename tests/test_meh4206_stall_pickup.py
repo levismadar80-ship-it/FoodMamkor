@@ -162,3 +162,17 @@ def test_the_chat_reads_a_stalls_days_from_its_hours(db):
     )
     [row] = [p for p in data["pickup_points"] if p["label"] == "בשוק"]
     assert row["pickup_days"] == ["שישי"]
+
+
+def test_one_stall_leaves_its_label_off_the_owner_view(db):
+    """MEH-4205 × MEH-4206: a business whose one pickup place is a market stall
+    gets the same quiet owner view as one with one pickup point."""
+    from app.services import order_places
+
+    shop, [stall] = _shop(db, "market_stand")
+    assert order_places.only_places(db, shop.producer) == {
+        "pickup": order_places.point_text(stall)
+    }
+    # A stall and a pickup point are two places: every order keeps its label.
+    two, _ = _shop(db, "market_stand", "pickup")
+    assert "pickup" not in order_places.only_places(db, two.producer)
