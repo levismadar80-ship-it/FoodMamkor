@@ -1,0 +1,137 @@
+// @ts-check
+/**
+ * Module:   /mcp page
+ * Purpose:  Public documentation of the read-only MCP server at /api/mcp:
+ *           its URL, how to connect Claude / ChatGPT / any MCP client, the
+ *           tools, what it shows and never shows, the limits, a contact.
+ *           The connector directories (Claude, ChatGPT) need a public
+ *           documentation URL that does not depend on the GitHub repo.
+ * Does NOT: call the MCP server, or list tools from it at runtime (the list
+ *           below is copy; docs/MCP.md is the engineering source).
+ * Related:  backend/app/routers/mcp.py, backend/app/services/mcp_protocol.py,
+ *           docs/MCP.md, components/legal/LegalPage.jsx (the shell).
+ * History:  MEH-2109 (creation, 03/12/2026).
+ */
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Envelope } from "@phosphor-icons/react/ssr";
+import { CONTACT_EMAIL } from "@/lib/env.client";
+import LegalPage from "@/components/legal/LegalPage";
+import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
+import Link from "@/components/ui/Link";
+
+// @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
+export const instant = false;
+
+const MCP_URL = "https://mehamakor.co.il/api/mcp";
+
+export async function generateMetadata({ params }) {
+  const { locale } = await params;
+  return buildLegalPageMetadata(locale, { namespace: "mcp_docs", path: "/mcp" });
+}
+
+// One entry per tool in backend/app/services/mcp_protocol.py TOOLS.
+const TOOL_NAMES = [
+  "search_businesses",
+  "get_business",
+  "list_categories",
+  "search_events",
+  "search_experiences",
+  "search_group_buys",
+  "search_rescue_bags",
+  "search_recipes",
+];
+
+const CLIENT_KEYS = ["claude", "chatgpt", "other"];
+
+/** @param {import("react").ReactNode} chunks */
+const ltrCode = (chunks) => (
+  <code dir="ltr" className="font-mono text-[0.9em] bg-bg rounded px-1 break-all">
+    {chunks}
+  </code>
+);
+
+/** @typedef {Awaited<ReturnType<typeof getTranslations>>} T */
+/** @type {{ id: string, renderBody: (tr: T) => import("react").ReactNode }[]} */
+const SECTIONS = [
+  { id: "about", renderBody: (tr) => tr("sections.about.body") },
+  {
+    id: "address",
+    renderBody: (tr) => (
+      <>
+        <p
+          dir="ltr"
+          className="font-mono text-base bg-bg border border-border rounded-md px-4 py-3 mb-3 break-all select-all"
+          data-testid="mcp-url"
+        >
+          {MCP_URL}
+        </p>
+        <p>{tr("sections.address.body")}</p>
+      </>
+    ),
+  },
+  {
+    id: "connect",
+    renderBody: (tr) => (
+      <ul className="list-disc ps-6 space-y-2">
+        {CLIENT_KEYS.map((key) => (
+          <li key={key}>{tr.rich(`sections.connect.item_${key}`, { code: ltrCode })}</li>
+        ))}
+      </ul>
+    ),
+  },
+  {
+    id: "tools",
+    renderBody: (tr) => (
+      <>
+        <p className="mb-3">{tr("sections.tools.intro")}</p>
+        <ul className="space-y-2" data-testid="mcp-tools">
+          {TOOL_NAMES.map((name) => (
+            <li key={name}>
+              {ltrCode(name)}: {tr(`sections.tools.item_${name}`)}
+            </li>
+          ))}
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: "data",
+    renderBody: (tr) =>
+      tr.rich("sections.data.body", {
+        privacy: (chunks) => <Link href="/privacy">{chunks}</Link>,
+      }),
+  },
+  { id: "limits", renderBody: (tr) => tr("sections.limits.body") },
+  {
+    id: "contact",
+    renderBody: (tr) => (
+      <>
+        {tr("sections.contact.body")}
+        <br />
+        <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
+        {/* whitespace-nowrap, not break-all: break-all split the address at 390 (Sapir 22/11). */}
+        <Link href={`mailto:${CONTACT_EMAIL}`} className="whitespace-nowrap" dir="ltr">
+          {CONTACT_EMAIL}
+        </Link>
+      </>
+    ),
+  },
+];
+
+export default async function McpDocsPage({ params }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const tr = await getTranslations({ locale, namespace: "mcp_docs" });
+  return (
+    <LegalPage
+      testId="mcp-docs-page"
+      heading={tr("heading")}
+      dateLines={[tr("date_label")]}
+      sections={SECTIONS.map((section) => ({
+        id: section.id,
+        title: tr(`sections.${section.id}.title`),
+        body: section.renderBody(tr),
+      }))}
+    />
+  );
+}

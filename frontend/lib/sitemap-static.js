@@ -49,6 +49,8 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   // MEH-3177: indexable pages that were never offered.
   { path: "/privacy", priority: 0.2, changeFrequency: "yearly" },
   { path: "/accessibility", priority: 0.2, changeFrequency: "yearly" },
+  // MEH-2109: the public MCP server docs page.
+  { path: "/mcp", priority: 0.2, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/business-story", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/customer-messages", priority: 0.4, changeFrequency: "monthly" },

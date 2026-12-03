@@ -38,6 +38,8 @@ RESERVED_SLUGS: frozenset[str] = frozenset(
         "staff-invite",
         # MEH-3393: page-freshness confirm page (/freshness/confirm).
         "freshness",
+        # MEH-2109: the public MCP server docs page (/mcp).
+        "mcp",
         # User/producer account routes
         "settings",
         "profile",
