@@ -25,7 +25,7 @@ import Lightbox from "@/components/Lightbox";
 const FACTS = "producer.detail.sections.products.facts";
 
 /**
- * @param {{ product: { packaging_stamp?: { supervisor: string, stamp_url: string } | null },
+ * @param {{ product: { packaging_stamp?: { supervisor: string, stamp_url: string } | null, [key: string]: any },
  *   variant: "row" | "sheet" }} props
  */
 export default function ProductStampLine({ product, variant }) {

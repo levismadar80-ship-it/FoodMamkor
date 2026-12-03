@@ -117,6 +117,8 @@ function clearFieldError(setErrors, field) {
  *   ingredients: string, allergens: string[], may_contain: string[], storage_info: string,
  *   gluten_detail: string, nuts_detail: string, no_allergens: boolean,
  *   available_weekdays: number | null,
+ *   packaging_supervisor: string, packaging_stamp_url: string,
+ *   packaging_stamp_status: "pending" | "approved" | "rejected" | null,
  * }} ProductForm
  */
 /**

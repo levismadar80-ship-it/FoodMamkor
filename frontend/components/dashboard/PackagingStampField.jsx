@@ -22,6 +22,7 @@ import { prepareUpload } from "@/lib/prepare-upload";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import InlineMessage from "@/components/ui/InlineMessage";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const SUPERVISOR_MAX = 120; // = backend schemas/packaging_stamp.py PACKAGING_SUPERVISOR_MAX
@@ -113,7 +114,7 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
           {tForm(`stamp_status_${status}`)}
         </p>
       )}
-      {error && <p role="alert" className="mt-1 text-xs text-error">{error}</p>}
+      {error && <InlineMessage size="xs" className="mt-1">{error}</InlineMessage>}
     </div>
   );
 }
