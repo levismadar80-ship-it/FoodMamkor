@@ -115,8 +115,18 @@ def _is_token_claim(stmt) -> bool:
     and the run would look like a slow pass or an unexplained failure. So the
     test asserts, after the join, that it actually fired.
     """
+    # MEH-4258: the handler now takes the row lock with SELECT … FOR UPDATE
+    # before the claim (the code is checked in Python, against an HMAC), so the
+    # lock is taken at that SELECT. The rendezvous moves there; what it proves
+    # is unchanged — the second request reaches the lock while the first holds
+    # it. Each session matches once (see `barriered_execute`).
     table = getattr(stmt, "table", None)
-    return getattr(table, "name", None) == PhoneOtpToken.__tablename__
+    if getattr(table, "name", None) == PhoneOtpToken.__tablename__:
+        return True
+    if getattr(stmt, "_for_update_arg", None) is None:
+        return False
+    froms = getattr(stmt, "get_final_froms", lambda: [])()
+    return any(getattr(f, "name", None) == PhoneOtpToken.__tablename__ for f in froms)
 
 
 def _setup(db):
@@ -215,7 +225,7 @@ def test_two_concurrent_confirms_claim_the_token_once(client, db):
         # token, main started B believing A held the row lock, and B claimed
         # unopposed. The claim statement is the only event that means what the
         # test needs it to mean.
-        role = {"is_claimer": False}
+        role = {"is_claimer": False, "matched": False}
         armed = {"commit": True}
 
         def barriered_commit(*a, **kw):
@@ -232,8 +242,11 @@ def test_two_concurrent_confirms_claim_the_token_once(client, db):
             return real_commit(*a, **kw)
 
         def barriered_execute(stmt, *a, **kw):
-            if not _is_token_claim(stmt):
+            if not _is_token_claim(stmt) or role["matched"]:
                 return real_execute(stmt, *a, **kw)
+            # Only this session's FIRST lock-taking statement takes part: the
+            # winner's later claim UPDATE must not count as the second request.
+            role["matched"] = True
             with seq_lock:
                 first_to_claim = next(claim_seq) == 0
             if first_to_claim:
@@ -379,3 +392,72 @@ def test_a_wrong_code_still_returns_the_same_400(client, db):
 
     assert resp.status_code == 400
     assert resp.json()["detail"] == "קוד שגוי או פג תוקף"
+
+
+def test_parallel_wrong_guesses_get_at_most_five_comparisons(client, db, monkeypatch):
+    """MEH-4258 reviewer finding: the cap must bound GUESSES, not rounds.
+
+    Six wrong confirms arrive together. Each comparison is slowed so that,
+    without the row lock, all six would read the live token before any of
+    them counted its attempt — six comparisons against a 5-guess cap. With
+    the lock they queue: five are compared and counted, the fifth kills the
+    code, and the sixth finds no live token and is never compared.
+    """
+    from app.rate_limit import limiter
+    from app.routers import producer_me_review
+
+    monkeypatch.setattr(limiter, "enabled", False)
+    producer, user = _setup(db)
+    real_matches = one_time_secret.code_matches
+    compared = []
+    compared_lock = threading.Lock()
+
+    def slow_matches(*a, **kw):
+        with compared_lock:
+            compared.append(1)
+        threading.Event().wait(0.3)
+        return real_matches(*a, **kw)
+
+    monkeypatch.setattr(
+        producer_me_review.one_time_secret, "code_matches", slow_matches
+    )
+
+    def own_session():
+        session = SessionLocal()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    wrong = "000000" if CODE != "000000" else "111111"
+    # Built once, here: `auth_header` reads the user through the shared test
+    # session, which six threads must not touch at the same time.
+    headers = auth_header(user)
+    codes = []
+
+    def guess():
+        try:
+            r = TestClient(client.app).post(
+                "/producers/me/verify-phone/confirm",
+                json={"code": wrong},
+                headers=headers,
+            )
+            codes.append(r.status_code)
+        except Exception as exc:  # noqa: BLE001 — reported by the assert below
+            codes.append(repr(exc))
+
+    client.app.dependency_overrides[get_db] = own_session
+    try:
+        threads = [threading.Thread(target=guess) for _ in range(6)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=_JOIN_TIMEOUT)
+    finally:
+        client.app.dependency_overrides.pop(get_db, None)
+
+    assert codes == [400] * 6, codes
+    assert len(compared) == 5, f"{len(compared)} comparisons against a 5-guess cap"
+    db.expire_all()
+    token = db.query(PhoneOtpToken).filter_by(producer_id=producer.id).one()
+    assert token.used is True and token.attempts == 5

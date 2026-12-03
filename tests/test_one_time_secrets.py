@@ -208,7 +208,11 @@ def test_a_code_hash_is_bound_to_its_phone():
 # ---------------------------------------------------------------------------
 
 # Columns whose name says token or code. Each is either stored as a hash, or
-# listed with the reason it has to stay readable.
+# listed with the reason it has to stay readable. What this guard can and
+# cannot see: it finds a column by its NAME, so a secret named `pin`, `secret`
+# or `nonce` slips past it; and "hash" here is a label a person wrote, which
+# nothing checks against the code that writes the column. The behaviour tests
+# above are what prove the four columns of this card are hashed.
 SECRET_COLUMNS = {
     # hashed through services/one_time_secret
     "users.reset_token": "hash",
@@ -218,6 +222,8 @@ SECRET_COLUMNS = {
     "product_order_phone_codes.code_hash": "hash",
     "producers.owner_invite_token_hash": "hash",
     "producers.owner_invite_code_hash": "hash",
+    # hashed by their own module (sha256 of a high-entropy random token, so a
+    # dump gives nothing; not yet routed through one_time_secret)
     "producer_staff.token_hash": "hash",
     "share_links.code_hash": "hash",
     "admin_recovery_codes.code_hash": "hash",
@@ -276,8 +282,6 @@ def test_no_live_row_holds_a_plaintext_phone_code(client, db, sent):
     assert len(sent) == 2
     assert db.query(PhoneOtpToken).filter(PhoneOtpToken.code.isnot(None)).count() == 0
     assert (
-        db.query(UserPhoneOtpToken)
-        .filter(UserPhoneOtpToken.code.isnot(None))
-        .count()
+        db.query(UserPhoneOtpToken).filter(UserPhoneOtpToken.code.isnot(None)).count()
         == 0
     )

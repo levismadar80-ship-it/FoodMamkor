@@ -248,13 +248,20 @@ def confirm_phone_otp(
     # same event — this token is no longer usable — and inventing a new status
     # or Hebrew string would leak concurrency internals into the API surface.
     #
-    # One-time secrets (03/12/2026): the row holds only an HMAC of the code,
-    # so the code can no longer sit in the UPDATE's WHERE. The live token is
-    # read WITHOUT a lock, checked in Python, and only then claimed with the
-    # same conditional UPDATE, so the claim stays the one atomic step (the
-    # reasons above for not using FOR UPDATE still hold). A wrong guess is
-    # counted by an atomic `attempts = attempts + 1` in SQL, so two parallel
-    # guesses both count; the one that reaches the cap marks the token used.
+    # One-time secrets (MEH-4258): the row holds only an HMAC of the code, so
+    # the code can no longer sit in the UPDATE's WHERE, and the comparison
+    # moves to Python. That reopens the window the paragraph above closed:
+    # N parallel guesses read the same unlocked row and all get a comparison
+    # before any attempt is counted, so a 5-guess cap would bound rounds, not
+    # guesses (the owner-invite code hit the same hole, producer_owner_invite
+    # `spent`). So the live token is now read under a row lock: parallel
+    # confirms queue on it, each counts its attempt and commits before the
+    # next one reads. The conditional claim stays as the second line of
+    # defence, and a confirm that waited on the lock re-reads the row, finds
+    # `used` true and gets the same 400. The FOR UPDATE choice above was made
+    # when the check fit in one statement; it no longer does. Postgres is the
+    # only backend (tests run on it too), so the lock is never a no-op here.
+    # tests/test_otp_confirm_concurrency.py rendezvous on this lock.
     wrong = HTTPException(status_code=400, detail="קוד שגוי או פג תוקף")
     token = (
         db.query(PhoneOtpToken)
@@ -267,6 +274,7 @@ def confirm_phone_otp(
             PhoneOtpToken.phone == producer.phone,
         )
         .order_by(PhoneOtpToken.created_at.desc())
+        .with_for_update()
         .first()
     )
     if token is None:

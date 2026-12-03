@@ -26,7 +26,10 @@ could use a live password-reset link or phone code.
 Downgrade: the hashes cannot be turned back into tokens, so pending reset
 and verify links are cleared (NULL) and the people ask again; OTP rows with
 no plaintext code are deleted (they were all retired above or hold only a
-hash), then `code` is NOT NULL again.
+hash), then `code` is NOT NULL again. Deleting those rows also forgets
+today's sends, so the per-user and per-phone daily send caps
+(services/user_phone_verify) restart from zero for that day. Owner-invite
+codes are retired again (an HMAC would not match the old sha256 check).
 """
 
 from typing import Sequence, Union
@@ -61,9 +64,19 @@ def upgrade() -> None:
         "phone_otp_tokens",
         sa.Column("attempts", sa.Integer(), nullable=False, server_default="0"),
     )
+    _retire_owner_invite_codes()
+
+
+def _retire_owner_invite_codes() -> None:
+    op.execute(
+        "UPDATE producers SET owner_invite_code_hash = NULL, "
+        "owner_invite_code_expires_at = NULL, owner_invite_code_attempts = NULL "
+        "WHERE owner_invite_code_hash IS NOT NULL"
+    )
 
 
 def downgrade() -> None:
+    _retire_owner_invite_codes()
     op.drop_column("phone_otp_tokens", "attempts")
     for table in _OTP_TABLES:
         op.execute(f"DELETE FROM {table} WHERE code IS NULL")

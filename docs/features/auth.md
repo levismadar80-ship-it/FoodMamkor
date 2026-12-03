@@ -22,6 +22,7 @@
 * `frontend/lib/claim-return.js` — בעלת עסק שנרשמת במייל מדף השיוך: הקוד הקצר של הקישור (`/c/<code>`) נשלח עם ההרשמה ונוסף לקישור האימות במייל (`&claim=`), ודף האימות מחזיר אותה ל-`/claim` מכל דפדפן (MEH-3975).
 * `frontend/lib/prehydration-flags-inline.js` — סקריפט inline ראשון ב-`<head>`: מסמן `data-cookie-answered` / `data-has-token` / `data-friday-mode` / `data-from-map` (MEH-3856) / `data-came-from-site` (MEH-3944, «→ חזרה» מהציור הראשון) על `<html>` לפני ה-hydration, וחוסם שליחה נייטיבית של טופס `data-no-native-submit` (הסיסמה לא תגיע ל-URL). `/login` נבנה סטטי עם הטופס ב-HTML (MEH-2233).
 * `frontend/lib/stream-settled.js` — ה-`AuthProvider` מפרסם את מצב הכניסה הראשון רק אחרי שכל חלקי הדף שהגיעו בהזרמה נחשפו. עדכון מוקדם יותר גרם ל-React לזרוק את ה-HTML מהשרת ולצייר את הדף שוב בדפדפן, ליד עותק מוסתר (MEH-3718). השומר: `frontend/e2e/flows/52-streamed-page-hydrates.spec.ts`.
+* `backend/app/services/one_time_secret.py` — המקום היחיד שמייצר, שומר ובודק סוד חד-פעמי: קישור איפוס סיסמה, קישור אימות מייל, קוד טלפון וקוד הזמנת בעלים. במסד נשמר רק hash (MEH-4258).
 * `backend/app/routers/users_me.py` + `backend/app/services/email_change_guard.py` — שינוי מייל: דורש סיסמה, 5 סיסמאות שגויות לשעה לכל חשבון, ומנתק את שאר המכשירים (MEH-3104, MEH-3425).
 * **מפתח גישה לחשבון אדמין (MEH-3305).** `backend/app/services/admin_passkey.py` (בדיקות WebAuthn, כרטיס חד-פעמי, קודי שחזור), `backend/app/routers/admin_passkey.py` (‏`/auth/passkey/*`), `frontend/lib/webauthn.js`, `frontend/components/PasskeyRecoveryPanel.jsx` (שלב קוד השחזור ב-`/login`), `frontend/app/[locale]/admin/settings/PasskeySettings.jsx` (הוספה, הסרה, קודים). אדמין עם מפתח לא מקבל סשן מ-`/auth/login` / Google / Apple עד שהמפתח (או קוד) מאשר.
 
@@ -30,6 +31,7 @@
 **טסטים**
 * `tests/test_meh3372_login_per_email_limit.py` · `tests/test_auth.py` · `tests/test_expansion_auth_jwt.py` · `tests/test_auth_email_notify.py`
 * `tests/test_meh3104_email_change_hardening.py` · `tests/test_meh3425_email_change_followup.py`
+* `tests/test_one_time_secrets.py` — קישור האיפוס והאימות עובדים והשורה מחזיקה רק hash, 5 ניחושים שגויים מבטלים קוד, ושומר שמונה כל עמודה בשם token/code (MEH-4258). `tests/test_otp_confirm_concurrency.py` — ניחושים במקביל לא עוקפים את מגבלת ה-5.
 * `tests/test_meh3591_missing_emails.py` — המייל «הסיסמה בחשבון שונתה» אחרי שינוי ואחרי איפוס (MEH-3591).
 * `tests/test_meh3305_admin_passkeys_routes.py` · `tests/test_meh3305_admin_passkeys_schema.py` · `frontend/__tests__/PasskeySignIn.test.jsx` · `frontend/__tests__/PasskeySettings.test.jsx`
 * `tests/test_producer_oauth.py` · `tests/test_oauth_verify_4xx.py` · `tests/test_meh2080_oauth_terms_consent.py`

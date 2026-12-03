@@ -1085,8 +1085,10 @@ The group-buy join confirmation (same PR) goes only to a **verified** address: w
 
 ## 17f. One-time secrets are stored as hashes (03/12/2026)
 
-Every link token and phone code goes through `backend/app/services/one_time_secret.py`.
-A long token (password reset, email verification, owner invite) is stored as its
+Password-reset and email-verification links, owner-invite links and codes, and every
+phone code go through `backend/app/services/one_time_secret.py` (staff invites, share
+links, admin recovery codes and order-status links hash their own high-entropy
+tokens with sha256). A long token is stored as its
 sha256; a six-digit code (a phone code, or the owner-invite email code bound to the
 business id) as HMAC(server secret, subject:code), because a plain
 hash of a million values is reversed from a dump at once. A read of the database
