@@ -6,100 +6,79 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
-RESERVED_SLUGS: frozenset[str] = frozenset(
+# Every name a site page already uses comes from ONE place: the frontend's own
+# route lists, copied into data/site_route_names.json by
+# scripts/site_route_names.py. A new page therefore needs no edit here;
+# tests/test_reserved_slugs_cover_site_routes.py fails when the copy is stale.
+# (Before 03/12/2026 this was a second hand-kept list, and /order and
+# /draft-preview never reached it — refs MEH-2109.)
+_SITE_ROUTE_NAMES_FILE = (
+    Path(__file__).resolve().parent / "data" / "site_route_names.json"
+)
+
+# Names with no page today, reserved here only.
+_NOT_A_PAGE = frozenset(
     {
-        # App navigation routes
-        "about",
-        "monitoring",  # MEH-2976: Sentry tunnel route (frontend next.config.js)
-        "map",
-        "events",
-        "neighbor",
-        "search",
-        "pricing",  # MEH-2109: /pricing 308s to /join/pricing (next.config.js)
+        # Old or planned paths, and words that read as site navigation.
+        "auth",
         "categories",
         "category",
-        # Auth routes
-        "login",
-        "register",
-        "logout",
-        "signup",
-        "forgot-password",
-        "reset-password",
-        "auth",
-        # MEH-2322: owner-claim link landing page (/claim/<token>).
-        "claim",
-        # MEH-3896: the short draft-preview (/v/<code>) and claim (/c/<code>)
-        # links.
-        "v",
-        "c",
-        # MEH-2974: owner-invite link landing page (/owner-invite/<token>).
-        "owner-invite",
-        # MEH-3526: order-staff invite landing page (/staff-invite/<token>).
-        "staff-invite",
-        # Owner MCP (refs MEH-2109): the AI-app consent page /oauth/authorize.
-        "oauth",
-        # Site routes that never reached this list (found 03/12 by
-        # tests/test_reserved_slugs_cover_site_routes.py): /order, /draft-preview.
-        "order",
-        "draft-preview",
-        # MEH-3393: page-freshness confirm page (/freshness/confirm).
-        "freshness",
-        # User/producer account routes
-        "settings",
-        "profile",
-        "me",
         "dashboard",
-        # Producer management
-        "producer",
-        "producers",
-        # MEH-2461: public organizer pages live at /organizers/{slug}.
-        "organizers",
-        "stories",  # MEH-3994: /stories/{slug} (frontend lib/slug.js RESERVED)
-        # MEH-2576: the frontend rewrites a deleted business's URL here.
-        "business-gone",
-        # MEH-3248: the confirmation page after an account deletion.
-        "account-deleted",
-        # Admin
-        "admin",
-        # Content/legal
-        "privacy",
-        "terms",
-        "contact",
-        # Features
-        "favorites",
-        "group-buys",
-        "experiences",
-        # Technical
-        "api",
-        # MEH-1324 audit — live routes claimable as slugs (directions B+C)
-        "accessibility",
-        "dev",
-        "discover",
-        "join",
-        "messages",
-        "newsletter",
-        "p",
-        "publish",
-        "rate",
-        "ref",
-        "share",
-        "upgrade",
-        "verify-email",
-        # MEH-3079: the weekly-summary unsubscribe page (/unsubscribe/weekly).
-        "unsubscribe",
-        # MEH-3336 (review): static routes the frontend already reserves
-        # (lib/slug.js RESERVED) but this list did not. Latin slugs from an
-        # Instagram handle made them reachable ("@home", "@rescue").
-        "delivery-waitlist",
-        "home",
-        "recommend",
-        "registration",
-        "rescue",
-        # MEH-3609: the signed-in lists. /my-orders (MEH-3525) was missing too.
-        "my-orders",
-        "my-group-buys",
+        "logout",
+        "me",
+        "neighbor",
+        "profile",
+        "signup",
+        # Future pages (03/12/2026): words a site usually grows into. Reserved
+        # before a business can take one; checked first against prod — none of
+        # the 26 live businesses uses any of them.
+        "account",
+        "accounts",
+        "app",
+        "apps",
+        "assets",
+        "blog",
+        "business",
+        "businesses",
+        "careers",
+        "cart",
+        "checkout",
+        "cookies",
+        "docs",
+        "download",
+        "faq",
+        "feed",
+        "gift",
+        "gifts",
+        "help",
+        "jobs",
+        "legal",
+        "mail",
+        "media",
+        "news",
+        "orders",
+        "partners",
+        "press",
+        "recipes",
+        "rss",
+        "security",
+        "shop",
+        "sitemap",
+        "static",
+        "status",
+        "store",
+        "support",
+        "www",
     }
 )
+
+
+def _site_route_names() -> frozenset[str]:
+    data = json.loads(_SITE_ROUTE_NAMES_FILE.read_text(encoding="utf-8"))
+    return frozenset(data["names"])
+
+
+RESERVED_SLUGS: frozenset[str] = _site_route_names() | _NOT_A_PAGE
 
 
 def slugify(text: str) -> str:
