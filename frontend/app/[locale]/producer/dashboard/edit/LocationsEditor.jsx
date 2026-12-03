@@ -154,7 +154,7 @@ function buildPayload(form) {
  */
 function hasOrderDays(week, id) {
   const pickup = (week || []).filter((w) => w.fulfilment === "pickup");
-  return pickup.some((w) => w.location_id == null || (id != null && w.location_id === id));
+  return pickup.some((w) => (w.location_id ?? null) === null || w.location_id === id);
 }
 
 function toEditForm(loc) {
