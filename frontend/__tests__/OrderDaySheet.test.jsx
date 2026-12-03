@@ -125,7 +125,7 @@ describe("DaySheetClient", () => {
   it("shows what to pack, the places, and a delivery with Waze and a call", async () => {
     accepted.mockResolvedValue([
       order({ place_label: "שוק הנמל" }),
-      order({ place_label: "החנות בכפר", owed: true }),
+      order({ place_label: "החנות בכפר", owed: true, estimated_total_agorot: 5600 }),
       delivery("חיפה", "הנביאים 3"),
       order({ slot_start: "2026-12-06T07:00:00Z" }),
     ]);
@@ -138,6 +138,9 @@ describe("DaySheetClient", () => {
     expect(within(pickups).getAllByTestId("order-day-group")).toHaveLength(2);
     expect(within(pickups).getByText(/החנות בכפר\u2069? \(1\)/)).toBeInTheDocument();
     expect(within(pickups).getAllByTestId("order-day-owed")).toHaveLength(1);
+    // MEH-4186: whoever hands it over knows how much to collect (2 × 28 ₪).
+    expect(within(pickups).getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 56 ₪");
+    expect(within(pickups).getAllByTestId("order-day-to-pay")).toHaveLength(1);
     const deliveries = screen.getByTestId("order-day-deliveries");
     expect(within(deliveries).getByTestId("order-day-address")).toHaveTextContent("הנביאים 3");
     expect(within(deliveries).getByTestId("order-day-nav").querySelector("a").getAttribute("href")).toContain("waze.com/ul?q=");
