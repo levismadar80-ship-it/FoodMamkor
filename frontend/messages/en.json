@@ -9439,15 +9439,15 @@
       "attach": "Attach a product photo",
       "sent": "{count, plural, one {I attached a product photo} other {I attached # product photos}}",
       "reading": "{count, plural, one {Looking at the photo…} other {Looking at the photos…}}",
-      "ready": "{count, plural, one {I've prepared a suggestion from the photo. Check the name and description, add a price and tap Add.} other {I've prepared a suggestion from each photo. Check the names and descriptions, add prices and tap Add.}}",
-      "failed": "{count, plural, one {The photo is saved, but I couldn't suggest a name for it.} other {The photos are saved, but I couldn't suggest a name for all of them.}} Write a name and a price and tap Add.",
+      "ready": "{count, plural, one {I prepared a suggestion from the photo. Check the name and description, add a price and tap Add.} other {I prepared a suggestion from each photo. Check the names and descriptions, add prices and tap Add.}}",
+      "failed": "{count, plural, one {The photo is saved, but I could not suggest a name for it.} other {The photos are saved, but I could not suggest a name for all of them.}} Write a name and a price and tap Add.",
       "offline": "Suggesting a name from a photo isn't available right now. {count, plural, one {The photo is saved,} other {The photos are saved,}} so write a name and a price and tap Add.",
       "limit": "I've prepared all the suggestions I can for today. {count, plural, one {The photo is saved,} other {The photos are saved,}} so write a name and a price and tap Add.",
       "menu": "This looks like a menu or price list. Upload it here and I'll show you all the products to check.",
       "upload_failed": "I couldn't upload the photo. Try again, or choose another photo.",
       "too_many": "You can attach up to {max} photos at a time. I took the first {max}.",
       "alt": "Product photo",
-      "not_uploaded": "{count, plural, one {One photo didn't upload; you can attach it again.} other {# photos didn't upload; you can attach them again.}}"
+      "not_uploaded": "{count, plural, one {One photo did not upload; you can attach it again.} other {# photos did not upload; you can attach them again.}}"
     }
   },
   "order_repeat": {
