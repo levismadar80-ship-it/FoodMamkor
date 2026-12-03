@@ -96,7 +96,7 @@ def _windows_by_producer(db: Session, ids: list[Any]) -> dict[Any, list[Any]]:
         db.query(ProducerLocation.producer_id, ProducerLocation.id)
         .filter(
             ProducerLocation.producer_id.in_(ids),
-            ProducerLocation.kind == "pickup",
+            ProducerLocation.kind.in_(order_places.ORDER_POINT_KINDS),
         )
         .all()
     ):

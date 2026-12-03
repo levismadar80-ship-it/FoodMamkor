@@ -159,12 +159,13 @@ def attach_upcoming(result: Any, producer: Any, now: datetime) -> None:
 
 def _attach(result: Any, producer: Any, now: datetime) -> None:
     # Late import: product_order_menu imports the ORM models.
+    from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
     from app.services.product_order_menu import closed_days
 
     closed = closed_days(producer)
     business = window_cutoff(producer.order_window)
     for loc in result.locations:
-        if loc.kind == "pickup":
+        if loc.kind in ORDER_POINT_KINDS:
             own = row_cutoff(loc.order_cutoff_day, loc.order_cutoff_time)
             loc.upcoming = upcoming_dates(loc.pickup_days, own or business, closed, now)
     for area in result.delivery_areas:
