@@ -136,10 +136,10 @@ def read_product_photo(
     except Exception as exc:  # noqa: BLE001 — network/quota; the card stays usable
         logger.warning("[photo] read failed: %s", type(exc).__name__)
         return None
-    return _parse(response)
+    return _guess_from_answer(response)
 
 
-def _parse(response: Any) -> PhotoGuess | None:
+def _guess_from_answer(response: Any) -> PhotoGuess | None:
     """A finished answer → a guess; a cut-off or unparsable one → None."""
     if response.stop_reason != "end_turn":
         logger.warning("[photo] read stopped: %s", response.stop_reason)
