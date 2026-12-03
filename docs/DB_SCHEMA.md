@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 884 columns.
+73 tables, 886 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -48,7 +48,7 @@
 | `home_products` | 30 | users |
 | `inbound_messages` | 9 | — |
 | `kashrut_badge_requests` | 9 | producers, users |
-| `newsletter_subscribers` | 3 | — |
+| `newsletter_subscribers` | 5 | — |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 19 | — |
 | `phone_otp_tokens` | 7 | producers |
@@ -694,6 +694,8 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | identity |
 | `email` | `VARCHAR(200)` | NOT NULL |  | UNIQUE | identity |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | identity |
+| `consented_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | identity |
+| `consent_version` | `VARCHAR(40)` | yes |  |  | identity |
 
 **UNIQUE**
 

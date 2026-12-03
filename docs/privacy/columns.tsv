@@ -310,6 +310,8 @@ kashrut_badge_requests.producer_id	business	a business's kashrut badge request
 kashrut_badge_requests.reviewed_by	business	a business's kashrut badge request
 kashrut_badge_requests.status	business	a business's kashrut badge request
 newsletter_subscribers.created_at	identity	a newsletter subscriber's email
+newsletter_subscribers.consent_version	identity	a newsletter subscriber's email
+newsletter_subscribers.consented_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
 outbound_messages.created_at	messages	a WhatsApp message we send: number and delivery state

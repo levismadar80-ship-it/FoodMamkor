@@ -858,7 +858,7 @@ search_queries (
 ### Marketing + admin + content
 
 ```sql
-newsletter_subscribers (id, email unique, created_at)
+newsletter_subscribers (id, email unique, created_at, consented_at, consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign
 contact_messages       (id, name, email, message text, created_at)
 admin_settings         (key text PK, value text)
 static_pages           (slug text PK, title, body, updated_at)
@@ -2445,7 +2445,7 @@ POST /newsletter                 public — { email } → MEH-3300 double opt-in
                                  rate-limited 5/hour per IP + 3/hour per email
                                  + existing rows only: background mirror to Resend Contacts
                                    (MEH-2611 back-fill; never clears an opt-out)
-POST /newsletter/confirm         public — { token } → inserts newsletter_subscribers (idempotent),
+POST /newsletter/confirm         public — { token } → inserts newsletter_subscribers with consented_at + consent_version (MEH-4210; idempotent, a second click keeps the first),
                                  Resend sync, welcome email on the first confirm only; 400 on a
                                  bad/expired/wrong-scope token; 20/hour. The page
                                  /newsletter/confirm POSTs only from a button click

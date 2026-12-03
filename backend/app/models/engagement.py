@@ -373,6 +373,12 @@ class NewsletterSubscriber(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(200), unique=True, nullable=False)
     created_at = Column(DateTime, default=utc_now)
+    # MEH-4210: proof of consent for holiday campaigns (s. 30A). Written by
+    # POST /newsletter/confirm; NULL = not proven (rows from before it), and
+    # such a row gets no campaign. consent_version names the wording she saw
+    # (NEWSLETTER_CONSENT_VERSION in app/routers/marketing.py).
+    consented_at = Column(DateTime, nullable=True)
+    consent_version = Column(String(40), nullable=True)
 
 
 class ContactMessage(Base):

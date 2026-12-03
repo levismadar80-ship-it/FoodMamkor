@@ -212,3 +212,39 @@ class TestConfirm:
         assert r.status_code == 200, r.text
         assert state["raised"]
         assert mail["sent"] == []  # the winner sent the welcome, not us
+
+
+class TestConsentProof:
+    """MEH-4210: the confirm click is the consent record a campaign relies on."""
+
+    def test_confirm_records_when_and_which_wording(self, client, db, mail):
+        r = client.post(
+            "/newsletter/confirm",
+            json={"token": create_confirm_token("proof@gmail.com")},
+        )
+        assert r.status_code == 200, r.text
+        row = db.query(NewsletterSubscriber).filter_by(email="proof@gmail.com").one()
+        assert row.consent_version == marketing.NEWSLETTER_CONSENT_VERSION
+        assert row.consented_at is not None
+
+    def test_second_click_keeps_the_first_consent(self, client, db, mail):
+        token = create_confirm_token("twice@gmail.com")
+        client.post("/newsletter/confirm", json={"token": token})
+        first = (
+            db.query(NewsletterSubscriber).filter_by(email="twice@gmail.com").one()
+        ).consented_at
+        db.expire_all()
+        client.post("/newsletter/confirm", json={"token": token})
+        row = db.query(NewsletterSubscriber).filter_by(email="twice@gmail.com").one()
+        assert row.consented_at == first
+
+    def test_a_grandfathered_row_stays_unproven(self, client, db, mail):
+        db.add(NewsletterSubscriber(email="old@gmail.com"))
+        db.commit()
+        client.post(
+            "/newsletter/confirm", json={"token": create_confirm_token("old@gmail.com")}
+        )
+        db.expire_all()
+        row = db.query(NewsletterSubscriber).filter_by(email="old@gmail.com").one()
+        assert row.consented_at is None
+        assert row.consent_version is None
