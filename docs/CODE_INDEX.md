@@ -98,6 +98,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/health.py` | Health endpoints — MEH-483. |
 | `routers/holiday_mode.py` | — אין כותרת — |
 | `routers/marketing.py` | Marketing-facing endpoints: homepage stats, newsletter signup, contact form. |
+| `routers/mcp.py` | POST /mcp — the public, read-only MCP endpoint AI assistants connect to (https://mehamakor.co.il/api/mcp through the Next.js /api rewrite). |
 | `routers/menu_import.py` | The owner uploads a menu (photos or a PDF), gets product rows back to review, and publishes the rows she approved. MEH-3430. |
 | `routers/my_orders_any.py` | MEH-3698 — whether «ההזמנות שלי» has anything to show the caller: a product order, a group buy or a surprise bag. … |
 | `routers/organizers.py` | The public face of a markets / events organizer (kind='organizer', ADR-036): its page (/organizers/{slug}) and the slug list the sitemap reads. … |
@@ -289,6 +290,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/kashrut_cert_proxy.py` | Decide which kashrut certificates a public page may show, and stream one of them from Cloudinary without ever handing out its address. |
 | `services/kashrut_grant.py` | Turn a kashrut badge on for a business, with the expiry printed on its certificate. … |
 | `services/license_validation.py` | Single source of truth for the conditional-required check on 'producer_license_number'. … |
+| `services/mcp_directory.py` | The three read-only tools of the public MCP server: search the approved businesses, read one business, list the categories. … |
+| `services/mcp_protocol.py` | A stateless Model Context Protocol server over JSON-RPC 2.0, the "Streamable HTTP" transport answered with plain JSON: initialize, ping, tools/list and … |
 | `services/menu_reader.py` | Read a business's menu / price list (photos or a PDF) with Claude and return product ROWS for the owner to review. Nothing is saved here. |
 | `services/moderation_common.py` | The parts the AI pre-moderation services share: building the Anthropic client, reading the JSON verdict out of a reply, and the fast-model call with its … |
 | `services/moderation_fail_open.py` | MEH-2352: make a moderation fail-open visible. |

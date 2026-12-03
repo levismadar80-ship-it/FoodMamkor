@@ -48,6 +48,9 @@ POST	/admin/seed-cities	ops-manual	docs/DEPLOYMENT.md
 GET	/webhook/whatsapp	webhook
 POST	/webhook/resend	webhook
 POST	/webhook/whatsapp	webhook
+# MEH-2109: the public MCP server — called by AI assistants (an outside client), never by the site.
+GET	/mcp	webhook
+POST	/mcp	webhook
 GET	/health	health
 GET	/health/places	health
 GET	/health/ai	health

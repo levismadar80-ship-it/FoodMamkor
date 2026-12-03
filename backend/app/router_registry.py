@@ -40,6 +40,7 @@ from app.routers import (
     health,
     holiday_mode,
     marketing,
+    mcp,
     organizers,
     producer_claim,
     producer_draft_preview,
@@ -132,6 +133,14 @@ def _include_owner_links(app: FastAPI) -> None:
     app.include_router(producer_me_weekly_summary.one_click_router)
     # Page freshness: the «כן, הכול נכון» link in the monthly owner email.
     app.include_router(page_freshness.router)
+
+
+def _include_search(app: FastAPI) -> None:
+    """The two ways to search the catalog from outside the pages."""
+    app.include_router(search.router)
+    # MEH-2109: the public read-only MCP server for AI assistants. Here only
+    # to keep register_routers under the statement limit.
+    app.include_router(mcp.router)
 
 
 def _include_admin(app: FastAPI) -> None:
@@ -286,7 +295,7 @@ def register_routers(app: FastAPI) -> None:
     # persistence). Registered near reviews — it's the external counterpart to
     # the native review block, but a separate router (ToS visual separation).
     app.include_router(google_rating.router)
-    app.include_router(search.router)
+    _include_search(app)
     app.include_router(users_me.router)
     app.include_router(admin_outreach.router)
     app.include_router(admin_outreach.prefill_router)

@@ -6078,6 +6078,20 @@ export const GetHolidayModeHolidayModeGetResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
+ * No server-sent stream here; the spec's answer for that is 405.
+ * @summary Mcp Get
+ */
+export const McpGetMcpGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * One JSON-RPC message per POST; the answer is plain JSON (no SSE).
+ * @summary Mcp Post
+ */
+export const McpPostMcpPostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
  * MEH-3300 (D13): double opt-in. Nothing is written here.
  *
  * A new address gets a confirmation email; the row, the Resend sync and the
