@@ -259,3 +259,78 @@ def test_the_purge_drops_events_older_than_30_days(db):
     retention_purge.run_purge(db)
 
     assert [r.svix_id for r in _rows(db)] == ["msg_fresh"]
+
+
+# --- MEH-4259: a business owner whose email does not arrive reaches the admin --
+
+
+def _digest_lines(db):
+    from app.models.email_outbox import EmailOutbox
+    from app.services.admin_digest import DIGEST_KIND
+
+    db.expire_all()
+    return [
+        r.body
+        for r in db.query(EmailOutbox).filter(EmailOutbox.kind == DIGEST_KIND).all()
+    ]
+
+
+@pytest.fixture
+def admin_email(monkeypatch):
+    monkeypatch.setattr(settings, "admin_email", "admin@example.com")
+
+
+def _owner(db, email="owner@farm.example.co.il"):
+    from conftest import make_producer
+
+    producer = make_producer(db, name="משק הגבעה")
+    owner = make_user(db, email=email, role="producer")
+    owner.producer_id = producer.id
+    db.commit()
+    return producer
+
+
+@pytest.mark.parametrize(
+    "event_type", ["email.bounced", "email.complained", "email.suppressed"]
+)
+def test_an_owner_whose_mail_fails_is_a_line_in_the_morning_digest(
+    client, db, secret, admin_email, event_type
+):
+    _owner(db)
+    assert _post(client, _event(event_type)).status_code == 200
+    lines = _digest_lines(db)
+    assert len(lines) == 1, lines
+    assert "משק הגבעה" in lines[0]
+    assert "@" not in lines[0]  # never the address
+
+
+def test_a_second_failure_the_same_day_adds_no_second_line(
+    client, db, secret, admin_email
+):
+    _owner(db)
+    _post(client, _event("email.bounced"))
+    _post(client, _event("email.bounced"))
+    assert len(_rows(db)) == 2
+    assert len(_digest_lines(db)) == 1
+
+
+def test_a_failure_to_an_account_with_no_business_adds_no_line(
+    client, db, secret, admin_email
+):
+    make_user(db, email="owner@farm.example.co.il")
+    _post(client, _event("email.bounced"))
+    assert _rows(db) and _digest_lines(db) == []
+
+
+def test_a_delivered_email_adds_no_line(client, db, secret, admin_email):
+    _owner(db)
+    _post(client, _event("email.delivered"))
+    assert _digest_lines(db) == []
+
+
+def test_a_replayed_failure_adds_no_second_line(client, db, secret, admin_email):
+    _owner(db)
+    body = _event("email.bounced")
+    _post(client, body, msg_id="msg_same")
+    _post(client, body, msg_id="msg_same")
+    assert len(_digest_lines(db)) == 1

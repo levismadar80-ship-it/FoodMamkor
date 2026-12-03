@@ -300,6 +300,7 @@ files = [
     "app/routers/reports.py",
     "app/routers/rescue.py",
     "app/routers/resend_webhook.py",
+    "app/services/email_failure_digest.py",
     "app/routers/reviews.py",
     "app/routers/saved_items.py",
     "app/routers/search.py",
