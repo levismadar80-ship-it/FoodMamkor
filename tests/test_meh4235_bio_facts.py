@@ -1,0 +1,66 @@
+"""MEH-4235: the description generator reads what the site knows about the business.
+
+POST /producers/me/bio/generate used to pass only the owner's three answers to
+the model. It now adds the business's name, city, categories, published product
+names and founding year (bio_generator.facts_for).
+"""
+
+from conftest import auth_header, make_category, make_producer, make_user
+
+from app.models import Product
+from app.services import bio_generator as bg
+
+
+def _owner(db, producer):
+    user = make_user(db, role="producer", email="bio4235@example.com")
+    user.producer_id = producer.id
+    db.commit()
+    return user
+
+
+def test_endpoint_hands_the_business_facts_to_the_generator(client, db, monkeypatch):
+    producer = make_producer(db, name="מאפיית הגליל", city="כרמיאל")
+    producer.categories = [make_category(db, name="מאפים", emoji="🥖")]
+    producer.established_year = 2012
+    db.add_all(
+        [
+            Product(producer_id=producer.id, name="חלה", position=0),
+            Product(producer_id=producer.id, name="לחם שאור", position=1),
+            Product(producer_id=producer.id, name="טיוטה", position=2, is_draft=True),
+        ]
+    )
+    db.commit()
+    seen = {}
+
+    def _fake(sells, area=None, special=None, facts=None):
+        seen["facts"] = facts
+        return "תיאור"
+
+    monkeypatch.setattr(bg, "generate_bio", _fake)
+    resp = client.post(
+        "/producers/me/bio/generate",
+        json={"sells": "לחם", "instagram": "@bakery"},
+        headers=auth_header(_owner(db, producer)),
+    )
+    assert resp.status_code == 200, resp.text
+    facts = seen["facts"]
+    assert facts.name == "מאפיית הגליל"
+    assert facts.city == "כרמיאל"
+    assert facts.categories == ["מאפים"]
+    assert facts.products == ["חלה", "לחם שאור"]  # the draft stays out
+    assert facts.established_year == 2012
+
+
+def test_product_names_are_capped(client, db):
+    producer = make_producer(db)
+    db.add_all(
+        Product(producer_id=producer.id, name=f"מוצר {i:02d}", position=i)
+        for i in range(bg.MAX_PRODUCT_NAMES + 5)
+    )
+    db.commit()
+    facts = bg.facts_for(db, producer.id)
+    assert facts.products == [f"מוצר {i:02d}" for i in range(bg.MAX_PRODUCT_NAMES)]
+
+
+def test_no_producer_gives_empty_facts(db):
+    assert bg.facts_for(db, None) == bg.BusinessFacts()

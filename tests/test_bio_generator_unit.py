@@ -31,6 +31,7 @@ class _FakeMessages:
     def create(self, **kwargs):
         # Capture the composed prompt so tests can assert on line-omission.
         self.last_content = kwargs["messages"][0]["content"]
+        self.last_system = kwargs.get("system")
         if self._raises:
             raise self._raises
         return _FakeMessage(self._blocks)
@@ -49,14 +50,31 @@ def _no_key(monkeypatch):
 
 class TestComposePrompt:
     def test_all_fields_present(self):
-        p = mod._compose_prompt("ריבות", "הגליל", "מתכון סבתא", "@jam")
+        p = mod._compose_prompt("ריבות", "הגליל", "מתכון סבתא")
         assert "מה העסק מוכר: ריבות" in p
         assert "אזור פעילות: הגליל" in p
         assert "מה מיוחד: מתכון סבתא" in p
-        assert "אינסטגרם (השראה בלבד): @jam" in p
+
+    def test_business_facts_reach_the_prompt(self):
+        # MEH-4235: red before — the prompt held only the owner's answers.
+        facts = mod.BusinessFacts(
+            name="ריבות הגליל",
+            city="כרמיאל",
+            categories=["ריבות ושימורים"],
+            products=["ריבת תות", "ריבת משמש"],
+            established_year=2015,
+            tagline="ריבות בוטיק מהגליל",
+        )
+        p = mod._compose_prompt("ריבות", None, None, facts)
+        assert "שם בית העסק: ריבות הגליל" in p
+        assert "עיר: כרמיאל" in p
+        assert "קטגוריות: ריבות ושימורים" in p
+        assert "מוצרים באתר: ריבת תות, ריבת משמש" in p
+        assert "שנת הקמה: 2015" in p
+        assert "משפט התדמית: ריבות בוטיק מהגליל" in p
 
     def test_empty_optional_fields_drop_their_line(self):
-        p = mod._compose_prompt("ריבות", None, "", "   ")
+        p = mod._compose_prompt("ריבות", None, "   ", mod.BusinessFacts())
         assert "מה העסק מוכר: ריבות" in p
         # No dangling labels for the empty optionals.
         assert "אזור פעילות" not in p
@@ -77,7 +95,7 @@ class TestGenerateBio:
     def test_only_sells_reaches_prompt_when_optionals_blank(self, monkeypatch):
         fake = _FakeClient([_FakeBlock("ok")])
         monkeypatch.setattr(mod, "_get_client", lambda: fake)
-        mod.generate_bio("ריבות", area=None, special="", instagram=None)
+        mod.generate_bio("ריבות", area=None, special="")
         assert "מה העסק מוכר: ריבות" in fake.messages.last_content
         assert "אזור פעילות" not in fake.messages.last_content
 
@@ -106,6 +124,32 @@ class TestGenerateBio:
         # client present but sells strips to empty → early return ""
         monkeypatch.setattr(mod, "_get_client", lambda: _FakeClient([_FakeBlock("x")]))
         assert mod.generate_bio("   ") == ""
+
+    def test_system_prompt_carries_the_claim_rules(self, monkeypatch):
+        fake = _FakeClient([_FakeBlock("ok")])
+        monkeypatch.setattr(mod, "_get_client", lambda: fake)
+        mod.generate_bio("ריבות")
+        assert "כשרות" in fake.messages.last_system
+        assert "אורגני" in fake.messages.last_system
+        assert "רק בעובדות שבהודעה" in fake.messages.last_system
+
+    @pytest.mark.parametrize(
+        "claim",
+        ["הכל כשר למהדרין.", "בהשגחת הרבנות.", "הירקות אורגניים.", "Kosher too."],
+    )
+    def test_a_claim_sentence_is_dropped(self, monkeypatch, claim):
+        # MEH-4235: red before — the model's text went out as written.
+        text = f"אנחנו אופים לחם בכרמיאל. {claim} בואו לבחור מהמוצרים."
+        monkeypatch.setattr(mod, "_get_client", lambda: _FakeClient([_FakeBlock(text)]))
+        assert (
+            mod.generate_bio("לחם") == "אנחנו אופים לחם בכרמיאל. בואו לבחור מהמוצרים."
+        )
+
+    def test_only_claims_gives_empty(self, monkeypatch):
+        monkeypatch.setattr(
+            mod, "_get_client", lambda: _FakeClient([_FakeBlock("הכל כשר.")])
+        )
+        assert mod.generate_bio("לחם") == ""
 
     def test_client_raises_returns_empty(self, monkeypatch):
         monkeypatch.setattr(
