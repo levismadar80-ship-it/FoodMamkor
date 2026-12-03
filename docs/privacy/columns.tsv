@@ -707,6 +707,9 @@ products.is_vegetarian	business	a product a business lists
 products.may_contain	business	a product a business lists
 products.name	business	a product a business lists
 products.no_allergens	business	a product a business lists
+products.packaging_stamp_status	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
+products.packaging_stamp_url	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
+products.packaging_supervisor	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
 products.nuts_detail	business	a product a business lists
 products.position	business	a product a business lists
 products.price_max	business	a product a business lists
