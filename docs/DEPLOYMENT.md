@@ -1026,6 +1026,7 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
 | WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
 | pytest / vitest | 3 shards each | 1 shard each |
+| Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
 
 In private mode a red staging is seen only by the nightly run, so
 `Staging health` (rule 41) can lag a staging break by up to a day. The jobs'
