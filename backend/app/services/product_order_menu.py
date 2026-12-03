@@ -254,14 +254,15 @@ def offered_slots(
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:
         return slots
-    full = _full_slot_starts(db, producer.id, int(cap), slots)
-    return [slot for slot in slots if slot.start not in full]
+    load = _slot_load(db, producer.id, slots)
+    return [slot for slot in slots if load.taken(slot.start, slot.place()) < int(cap)]
 
 
-def _full_slot_starts(
-    db: Session, producer_id: Any, cap: int, slots: list[Slot]
-) -> set[datetime]:
-    """Slot starts that already hold `cap` open orders. A request still
+def _slot_load(
+    db: Session, producer_id: Any, slots: list[Slot]
+) -> order_places.SlotLoad:
+    """Open orders per start and place over the menu's span; a slot is full
+    when its place holds `cap` of them (MEH-4196: per point, not per hour). A request still
     waiting for her answer counts: otherwise a business that confirms by
     hand would find ten requests in a slot she capped at three.
 
@@ -277,14 +278,23 @@ def _full_slot_starts(
     even into a full slot — her choice, like her own proposal.
     """
     rows = (
-        db.query(ProductOrder.slot_start, func.count(ProductOrder.id))
+        db.query(
+            ProductOrder.slot_start,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+            func.count(ProductOrder.id),
+        )
         .filter(
             ProductOrder.producer_id == producer_id,
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
-            ProductOrder.slot_start >= slots[0].start,
-            ProductOrder.slot_start <= slots[-1].start,
+            ProductOrder.slot_start >= min(slot.start for slot in slots),
+            ProductOrder.slot_start <= max(slot.start for slot in slots),
         )
-        .group_by(ProductOrder.slot_start)
+        .group_by(
+            ProductOrder.slot_start,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+        )
         .all()
     )
-    return {start for start, taken in rows if int(taken) >= cap}
+    return order_places.SlotLoad(rows)

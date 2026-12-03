@@ -5,6 +5,7 @@ Purpose:  The place of an order slot (MEH-4180): which pickup point or
           menu lists, and the text kept on the order so a deleted point
           still reads. MEH-4187: pickup_points and expand_to_points, one
           week for every point unless a point has hours of its own.
+          MEH-4196: SlotLoad, the cap per slot counted per place.
 Touches:  producer_locations (read), product_orders.place_label (via caller).
 Related:  services/product_order_slots.py (Slot.location_id / zone_name),
           routers/product_order_offer.py _check_places (MEH-4172 writes).
@@ -13,6 +14,8 @@ Does NOT: decide which slots are offered (product_order_menu.offered_slots).
 
 from __future__ import annotations
 
+from collections import defaultdict
+from datetime import datetime
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
@@ -171,3 +174,33 @@ def order_place(
         "delivery_zone_name": slot.zone_name,
         "place_label": label or None,
     }
+
+
+NO_PLACE: tuple[str, str] = ("", "")
+
+
+def place_key(location_id: Any, zone_name: Any) -> tuple[str, str]:
+    """The same key as Slot.place(), for an order's stored place."""
+    return (str(location_id or ""), zone_name or "")
+
+
+class SlotLoad:
+    """Open orders per start and place, for the business's cap per slot
+    (MEH-4196: the cap is per pickup point / delivery zone, not per hour).
+
+    Built from (slot_start, pickup_location_id, delivery_zone_name, count)
+    rows. An order with no place (before MEH-4180) counts at every place of
+    its hour, so the cap is never passed; a slot with no place counts every
+    order of its hour, as before MEH-4196."""
+
+    def __init__(self, rows: Any) -> None:
+        self._at: dict[tuple[datetime, tuple[str, str]], int] = defaultdict(int)
+        self._hour: dict[datetime, int] = defaultdict(int)
+        for start, location_id, zone_name, count in rows:
+            self._at[(start, place_key(location_id, zone_name))] += int(count)
+            self._hour[start] += int(count)
+
+    def taken(self, start: datetime, place: tuple[str, str]) -> int:
+        if place == NO_PLACE:
+            return self._hour[start]
+        return self._at[(start, place)] + self._at[(start, NO_PLACE)]

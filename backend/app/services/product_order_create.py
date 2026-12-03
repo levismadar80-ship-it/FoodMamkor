@@ -324,16 +324,29 @@ def _may_auto_confirm(
     under it, and a total that is already final."""
     if not row.auto_confirm or row.auto_confirm_slot_cap is None or has_estimate:
         return False
-    taken = (
-        db.query(func.count(ProductOrder.id))
+    # MEH-4196: counted at the order's own place, as the menu counts it.
+    rows = (
+        db.query(
+            ProductOrder.slot_start,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+            func.count(ProductOrder.id),
+        )
         .filter(
             ProductOrder.producer_id == order.producer_id,
             ProductOrder.slot_start == order.slot_start,
             ProductOrder.status.in_(PRODUCT_ORDER_CODE_STATUSES),
         )
-        .scalar()
+        .group_by(
+            ProductOrder.slot_start,
+            ProductOrder.pickup_location_id,
+            ProductOrder.delivery_zone_name,
+        )
+        .all()
     )
-    return int(taken or 0) < int(row.auto_confirm_slot_cap)
+    place = order_places.place_key(order.pickup_location_id, order.delivery_zone_name)
+    taken = order_places.SlotLoad(rows).taken(order.slot_start, place)  # type: ignore[arg-type]
+    return taken < int(row.auto_confirm_slot_cap)
 
 
 def _locked_business(
