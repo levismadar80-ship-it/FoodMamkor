@@ -12,7 +12,11 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "u1" }, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => ({ useAuth: () => ({ user: { id: "u1" }, loading: false }) }))();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
+});
 vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (key) => key }));
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,

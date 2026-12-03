@@ -492,7 +492,14 @@ reports (
   status varchar NOT NULL default 'open',   -- open|resolved|dismissed (MEH-1266)
   resolved_at timestamp NULL,               -- (MEH-1266)
   resolved_by uuid FK users NULL,           -- ON DELETE SET NULL (MEH-1266)
-  UNIQUE(reporter_id, producer_id)   -- uq_report_reporter_producer (MEH-773)
+  target_kind varchar(16) NOT NULL default 'business',
+                                     -- business|recipe|experience|event|group_buy (MEH-4182; a review has its own email-only report, MEH-3260)
+  target_title text NULL,            -- item title when reported; kept after the item is deleted
+  recipe_id / experience_id / event_id / group_buy_id uuid NULL
+                                     -- FK to the item, ON DELETE SET NULL; only the column of target_kind
+  -- one per reporter per kind (MEH-4182, rev e5b7c3d9a1f4, replaces uq_report_reporter_producer):
+  --   uq_report_business (reporter_id, producer_id) WHERE target_kind = 'business'
+  --   uq_report_<kind>   (<kind>_id, reporter_id)   WHERE <kind>_id IS NOT NULL
 )
 ```
 
@@ -2369,7 +2376,8 @@ preserved (admin → 200).
 
 ```
 POST /producers/{id}/report                auth  — 3 OPEN reports auto-flag for admin; 409 if already reported (MEH-773); every new report emails settings.admin_email (MEH-3223)
-GET  /admin/reports                        admin — every producer with >=1 OPEN report; report_count (open) + auto_flagged (>=3). Closed excluded (MEH-1266)
+POST /reports/{kind}/{item_id}             auth, 5/hour — MEH-4182: kind = recipe | experience | event | group_buy. Body {reason}. Only an item a stranger can see (the kind's own public query) → else 404 «הפריט לא נמצא»; the business is derived from the item. One per visitor per item → 409 «כבר דיווחת על המתכון הזה» (per kind). Row: target_kind, <kind>_id, target_title. Admin email names the item. A review is NOT a kind: POST /reports/review (MEH-3260)
+GET  /admin/reports                        admin — every producer with >=1 OPEN report; report_count (open rows) + auto_flagged (>=3 distinct open reporters since MEH-4182, so one visitor reporting many items cannot flag alone). Each report carries target_kind, target_title, target_path (the item's page; null for a business report or a deleted item). Closed excluded (MEH-1266)
 POST /admin/reports/{report_id}/resolve    admin — status→resolved + resolved_at/by; 409 if already closed (MEH-1266)
 POST /admin/reports/{report_id}/dismiss    admin — status→dismissed + resolved_at/by; 409 if already closed (MEH-1266)
 ```

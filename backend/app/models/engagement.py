@@ -250,13 +250,52 @@ class AlertLog(Base):
     sent_at = Column(DateTime, default=utc_now, nullable=False)
 
 
+# MEH-4182: the kinds of item a report can name (kind, column, table). Must
+# match TARGETS in alembic revision e5b7c3d9a1f4. `alembic check` does NOT
+# compare CHECK constraints or partial-index predicates (measured 02/12,
+# alembic 1.20); tests/test_meh4182_report_targets.py compares them.
+REPORT_TARGETS = (
+    ("recipe", "recipe_id", "producer_recipes"),
+    ("experience", "experience_id", "experiences"),
+    ("event", "event_id", "events"),
+    ("group_buy", "group_buy_id", "group_buys"),
+)
+REPORT_KINDS = ("business",) + tuple(k for k, _, _ in REPORT_TARGETS)
+
+
 class Report(Base):
     __tablename__ = "reports"
-    # MEH-773: one report per (reporter, producer) — closes the
-    # check-then-act race (matches migration 382128b23383).
+    # MEH-773: one report per (reporter, producer) closes the check-then-act
+    # race. MEH-4182 (revision e5b7c3d9a1f4): a report names what it is about
+    # (target_kind), so the one-per-reporter rule is kept per kind of report,
+    # by partial unique indexes.
     __table_args__ = (
-        UniqueConstraint(
-            "reporter_id", "producer_id", name="uq_report_reporter_producer"
+        CheckConstraint(
+            "target_kind IN (" + ", ".join(f"'{k}'" for k in REPORT_KINDS) + ")",
+            name="ck_report_target_kind",
+        ),
+        CheckConstraint(
+            " AND ".join(
+                f"({c} IS NULL OR target_kind = '{k}')" for k, c, _ in REPORT_TARGETS
+            ),
+            name="ck_report_target_column",
+        ),
+        Index(
+            "uq_report_business",
+            "reporter_id",
+            "producer_id",
+            unique=True,
+            postgresql_where=text("target_kind = 'business'"),
+        ),
+        *(
+            Index(
+                f"uq_report_{k}",
+                c,
+                "reporter_id",
+                unique=True,
+                postgresql_where=text(f"{c} IS NOT NULL"),
+            )
+            for k, c, _ in REPORT_TARGETS
         ),
     )
 
@@ -268,6 +307,41 @@ class Report(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+    )
+    # MEH-4182: what the report is about. 'business' = the whole business;
+    # any other kind names one item in its column below. SET NULL (not
+    # CASCADE): an owner who deletes the item must not delete the reports on
+    # it, so the row stays with its kind and target_title. So an item kind
+    # with a NULL column is the orphan shape, and the DB accepts it: the
+    # report routes are the only writers and always set the column.
+    target_kind = Column(
+        String(16),
+        nullable=False,
+        default="business",
+        server_default=text("'business'"),
+    )
+    # Title of the item when reported (Text: recipe titles are Text), so the
+    # admin still sees what was reported after the item is deleted.
+    target_title = Column(Text, nullable=True)
+    recipe_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producer_recipes.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    experience_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("experiences.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    event_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("events.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    group_buy_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("group_buys.id", ondelete="SET NULL"),
+        nullable=True,
     )
     reason = Column(Text)
     created_at = Column(DateTime, default=utc_now)

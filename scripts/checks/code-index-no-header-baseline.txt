@@ -14,7 +14,6 @@ backend/app/routers/favorites.py
 backend/app/routers/holiday_mode.py
 backend/app/routers/producer_me.py
 backend/app/routers/producers.py
-backend/app/routers/reports.py
 backend/app/routers/system.py
 backend/app/schemas/schemas.py
 backend/app/startup.py

@@ -495,6 +495,11 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "report_duplicate_recipe": "You already reported this recipe",
+      "report_duplicate_experience": "You already reported this experience",
+      "report_duplicate_event": "You already reported this event",
+      "report_duplicate_group_buy": "You already reported this group buy",
+      "report_item_not_found": "Item not found",
       "badge_request_pending": "A request for this badge is already waiting for approval",
       "distance_sort_needs_location": "To sort by distance, share your location",
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
@@ -2876,7 +2881,8 @@
         "empty": "No hidden products",
         "restore": "Restore"
       },
-      "page_hidden": "The page is already hidden"
+      "page_hidden": "The page is already hidden",
+      "item_deleted": "The item was deleted"
     },
     "reviews": {
       "title": "Reviews",
@@ -4489,7 +4495,11 @@
     "error_generic": "Submission error",
     "success_title": "Thanks for the report",
     "success_message": "We'll look into it within 48 hours.",
-    "success_close": "Close"
+    "success_close": "Close",
+    "trigger_recipe": "Report this recipe",
+    "trigger_experience": "Report this experience",
+    "trigger_event": "Report this event",
+    "trigger_group_buy": "Report this group buy"
   },
   "share": {
     "trigger": "Share",
