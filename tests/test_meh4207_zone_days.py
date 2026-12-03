@@ -222,3 +222,36 @@ def test_the_business_adding_an_order_may_pick_any_delivery_hour(client, db, fla
         "/producers/me/product-orders/manual", json=body, headers=shop.headers
     )
     assert res.status_code in (200, 201), res.text
+
+
+def test_a_zone_with_no_hours_of_its_own_keeps_the_shared_hours(
+    client, db, flag_on, sent
+):
+    """A row naming a zone with no windows (or a deleted zone): shared hours."""
+    shop = Shop(db)
+    _delivers(db, shop)
+    _area(db, shop, "נתניה", zone="דרום")
+    start = _shared_starts(_delivery_slots(client, shop))[1]
+    res = _order(client, shop, sent, start, "נתניה")
+    assert res.status_code in (200, 201), res.text
+
+
+def test_a_row_saved_before_delivery_days_reads_its_one_day(db):
+    shop = Shop(db)
+    db.add(
+        DeliveryArea(
+            producer_id=shop.producer.id, city="קריית גת", delivery_day="ראשון"
+        )
+    )
+    db.commit()
+    # Also matched as «קרית», the way the form matches it.
+    assert days.city_days(db, shop.producer.id, "קרית גת").days == frozenset({0})
+
+
+def test_a_weekly_repeat_skipped_for_the_city_says_why():
+    from fastapi import HTTPException
+
+    from app.services import product_order_repeat
+
+    reason = product_order_repeat._reason(HTTPException(409, days.NOT_FOR_CITY_DETAIL))
+    assert reason == days.NOT_FOR_CITY_DETAIL["message"]

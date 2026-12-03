@@ -10,7 +10,8 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { cityDays, deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days";
+import { PreviewModeProvider } from "@/lib/preview-mode";
+import { cityDays, cityMatchKey, deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -52,6 +53,13 @@ describe("deliverySlotsForCity", () => {
     expect(cityDays(AREAS, "  חדרה ").days).toEqual(new Set([0]));
   });
 
+  it("matches a city the way the server does: «קרית», dashes, aliases", () => {
+    expect(cityMatchKey("קרית גת")).toBe(cityMatchKey("קריית גת"));
+    expect(cityMatchKey("תל אביב")).toBe(cityMatchKey("תל אביב-יפו"));
+    expect(cityMatchKey("חדרה")).not.toBe(cityMatchKey("נתניה"));
+    expect(cityDays([{ city: "קריית גת", zone_name: null, delivery_days: ["ראשון"] }], "קרית גת").days).toEqual(new Set([0]));
+  });
+
   it("asks the city first only when some area has a zone or days", () => {
     expect(deliveryVariesByCity(AREAS)).toBe(true);
     expect(deliveryVariesByCity([{ city: "עפולה", zone_name: null, delivery_days: [] }])).toBe(false);
@@ -65,10 +73,12 @@ const menu = () => ({
 });
 const options = () => [...screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")].map((b) => b.getAttribute("data-value"));
 
-function renderSheet(areas = AREAS) {
+function renderSheet(areas = AREAS, manual = false) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderSheet producer={{ id: PRODUCER, delivery_areas: areas }} menu={menu()} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+      <PreviewModeProvider manualOrder={manual}>
+        <OrderSheet producer={{ id: PRODUCER, delivery_areas: areas }} menu={menu()} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+      </PreviewModeProvider>
     </NextIntlClientProvider>,
   );
 }
@@ -107,5 +117,13 @@ describe("OrderSheet delivery by city", () => {
     expect(screen.queryByTestId("order-sheet-city-first")).toBeNull();
     // The first day's hours: the shared 10:00, not the zone's 18:00.
     expect(options()).toEqual([FRI_10]);
+  });
+
+  it("lets the business adding an order pick any hour, whatever the city", () => {
+    renderSheet([{ city: "חדרה", zone_name: null, delivery_days: ["שלישי"] }], true);
+    expect(screen.queryByTestId("order-sheet-city-first")).toBeNull();
+    typeCity("חדרה");
+    expect(screen.queryByTestId("order-sheet-no-city-slots")).toBeNull();
+    expect(options()).toEqual([FRI_10, FRI_18]);
   });
 });

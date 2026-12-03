@@ -184,9 +184,11 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const place = places.some((point) => point.id === form.place) ? form.place : "";
   // MEH-4207: a delivery is offered only at hours that reach her city, so a
   // business with zones or delivery days asks the city before the time.
+  // The business adding an order she agreed by phone may pick any hour.
   const delivery = fulfilment === "delivery";
-  const cityFirst = delivery && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
-  const reachSlots = delivery ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city) : openSlots;
+  const byCity = delivery && !manual;
+  const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
+  const reachSlots = byCity ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city) : openSlots;
   const slots = places.length ? reachSlots.filter((open) => open.location_id === place) : reachSlots;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.

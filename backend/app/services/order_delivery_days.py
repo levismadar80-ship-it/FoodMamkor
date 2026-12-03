@@ -6,7 +6,7 @@ Purpose:  MEH-4207: which delivery slots reach the buyer's city. A city in a
           of them when the row names none, or when the city has no row).
 Touches:  delivery_areas (read).
 Related:  services/order_places.py expand_to_points (the same «own hours
-          win» rule for pickup points) · frontend/lib/order-sheet.js
+          win» rule for pickup points) · frontend/lib/order-delivery-days.js
           deliverySlotsForCity (the form's copy of this rule).
 Does NOT: price the delivery or refuse an unserved city
           (product_order_delivery.quote).
@@ -22,7 +22,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.data.cities import canonical_city
+from app.data.cities import canonical_city, city_key
 from app.models.models import DeliveryArea
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.product_order_slots import Slot
@@ -45,17 +45,25 @@ class CityDays:
     days: frozenset[int]  # Sunday 0 … Saturday 6; empty = every day
 
 
+def _city_match_key(city: str | None) -> str:
+    """The comparison form of a city: its alias folded, then quotes, dashes,
+    «קריית» and case evened out (the form's cityMatchKey does the same)."""
+    return city_key(canonical_city(city))
+
+
 def city_days(db: Session, producer_id: Any, city: str | None) -> CityDays:
     """The zone and delivery weekdays of `city` (canonical or not) at one
     business. A city with no delivery_areas row has neither."""
-    wanted = canonical_city(city) or ""
+    wanted = _city_match_key(city)
     if not wanted:
         return CityDays(zone=None, days=frozenset())
     rows = db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer_id).all()
-    row = next((a for a in rows if canonical_city(str(a.city)) == wanted), None)
+    row = next((a for a in rows if _city_match_key(str(a.city)) == wanted), None)
     if row is None:
         return CityDays(zone=None, days=frozenset())
-    stored: Any = row.delivery_days or []
+    # A row saved before delivery_days has only delivery_day (DeliveryAreaOut
+    # sends the form the same fallback).
+    stored: Any = row.delivery_days or ([row.delivery_day] if row.delivery_day else [])
     zone: Any = row.zone_name
     days = frozenset(DELIVERY_DAYS.index(d) for d in stored if d in DELIVERY_DAYS)
     return CityDays(zone=str(zone) if zone else None, days=days)
