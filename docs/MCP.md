@@ -82,7 +82,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 | Directory | State | How |
 |---|---|---|
 | Official MCP Registry | `docs/mcp/server.json` (added in #5769) | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
-| Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. |
+| Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
 What each directory reads off the server itself: a `title` on every tool and
