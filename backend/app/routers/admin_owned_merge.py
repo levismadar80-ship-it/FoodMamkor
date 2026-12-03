@@ -169,8 +169,10 @@ def _refusal(db: Session, keep: Producer, other: Producer, *, lock: bool) -> str
     checks: tuple[Callable[[], str | None], ...] = (
         lambda: _identity_refusal(keep, other),
         lambda: (
-            None if _owner_accounts(db, keep.id, lock=lock) else "merge_keep_no_owner"
-        ),  # type: ignore[arg-type]
+            None
+            if _owner_accounts(db, keep.id, lock=lock)  # type: ignore[arg-type]
+            else "merge_keep_no_owner"
+        ),
         lambda: _other_owner_refusal(_owner_accounts(db, other.id, lock=lock)),  # type: ignore[arg-type]
         lambda: "merge_open_orders" if has_open_orders(db, other.id) else None,
         lambda: "merge_other_was_live" if _was_live(db, other) else None,
