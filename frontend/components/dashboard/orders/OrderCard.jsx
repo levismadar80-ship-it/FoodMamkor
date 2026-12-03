@@ -93,7 +93,7 @@ function OrderHead({ order }) {
             ...rangeEnds(order.slot_start, order.slot_end),
           })}
         </p>
-        {/* MEH-4205: only orders with two or more places carry place_label */}
+        {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
         {order.place_label && (
           <p className="text-sm text-fg-muted" data-testid="order-place">
             {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}

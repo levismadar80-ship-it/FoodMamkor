@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 from app.models.catalog import ProducerLocation
 from app.models.product_orders import ProducerOrderWindow, ProductOrder
 from app.schemas.schemas import DELIVERY_DAYS
+from app.services.delivery_zones import zone_names
 from app.services.group_buy_pickup_place import location_out
 from app.services.product_order_slots import Slot
 
@@ -57,6 +58,24 @@ def pickup_points(db: Session, producer_id: Any) -> list[ProducerLocation]:
         .order_by(ProducerLocation.created_at, ProducerLocation.id)
         .all()
     )
+
+
+def only_places(db: Session, producer: Any) -> dict[str, str]:
+    """MEH-4205: for each kind ("pickup", "delivery") with exactly one place,
+    the label an order there carries. The owner's view leaves that label off:
+    since MEH-4187 a business with one pickup point gets it on every order, and
+    naming it on every card tells her nothing. Two or more places, or an order
+    whose place is gone (its kept text differs), keep the label."""
+    out: dict[str, str] = {}
+    if producer is None:
+        return out
+    points = pickup_points(db, producer.id)
+    if len(points) == 1:
+        out["pickup"] = point_text(points[0])
+    zones = zone_names(producer)
+    if len(zones) == 1:
+        out["delivery"] = next(iter(zones))
+    return out
 
 
 def expand_to_points(windows: list[Any], point_ids: list[Any]) -> list[Any]:
