@@ -1,0 +1,62 @@
+// @ts-check
+/**
+ * Module:   order-delivery-days
+ * Purpose:  MEH-4207: the delivery slots that reach the buyer's city. A city in
+ *           a zone with hours of its own gets only those; any other city gets
+ *           the shared delivery hours on the days its delivery area names (all
+ *           of them when it names none, or when the city has no area).
+ * Touches:  nothing: a pure function of the menu slots and the business's
+ *           delivery_areas.
+ * Related:  backend/app/services/order_delivery_days.py (the same rule; the
+ *           server refuses an hour this would hide) · lib/handover-options.js
+ *           (the same city match).
+ * History:  MEH-4207 (creation).
+ */
+
+import { canonicalCity } from "@/data/cities";
+import { DELIVERY_DAYS } from "./delivery-days";
+import { israelWeekday } from "./product-weekdays";
+
+const cityKey = (/** @type {string | null | undefined} */ s) => canonicalCity(s || "").toLowerCase();
+
+/**
+ * The buyer's city as the delivery rules see it.
+ * @param {any[] | null | undefined} areas  producer.delivery_areas
+ * @param {string | null | undefined} city
+ * @returns {{ zone: string | null, days: Set<number> }}
+ */
+export function cityDays(areas, city) {
+  const wanted = cityKey(city);
+  const row = wanted ? (areas || []).find((a) => a && cityKey(a.city) === wanted) : null;
+  if (!row) return { zone: null, days: new Set() };
+  const days = new Set((row.delivery_days || []).map((/** @type {string} */ d) => DELIVERY_DAYS.indexOf(d)).filter((/** @type {number} */ i) => i >= 0));
+  return { zone: row.zone_name || null, days };
+}
+
+/**
+ * Whether the delivery hours depend on the city at all: some area is in a zone
+ * or names its days. When not, the form need not ask the city first.
+ * @param {any[] | null | undefined} areas
+ */
+export function deliveryVariesByCity(areas) {
+  return (areas || []).some((a) => a && (a.zone_name || (a.delivery_days || []).length > 0));
+}
+
+/**
+ * The slots a buyer in `city` may pick. Pickup slots pass untouched.
+ * @template {{ start: string, fulfilment: string, zone_name?: string | null }} S
+ * @param {S[]} slots
+ * @param {any[] | null | undefined} areas
+ * @param {string | null | undefined} city
+ * @returns {S[]}
+ */
+export function deliverySlotsForCity(slots, areas, city) {
+  const { zone, days } = cityDays(areas, city);
+  const zonesWithHours = new Set(slots.filter((s) => s.fulfilment === "delivery" && s.zone_name).map((s) => s.zone_name));
+  return slots.filter((s) => {
+    if (s.fulfilment !== "delivery") return true;
+    if (s.zone_name) return s.zone_name === zone;
+    if (zone && zonesWithHours.has(zone)) return false; // the zone's own hours win
+    return days.size === 0 || days.has(israelWeekday(s.start));
+  });
+}

@@ -55,6 +55,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { detailToMessage } from "@/lib/errors";
+import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
 import { dayLabel, hhmm, shekelsText } from "@/lib/product-orders";
 import {
   addOwnerOrder,
@@ -181,11 +182,15 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // only its days and times. A kept point no longer offered is dropped.
   const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points) : [];
   const place = places.some((point) => point.id === form.place) ? form.place : "";
-  const slots = places.length ? openSlots.filter((open) => open.location_id === place) : openSlots;
+  // MEH-4207: a delivery is offered only at hours that reach her city, so a
+  // business with zones or delivery days asks the city before the time.
+  const delivery = fulfilment === "delivery";
+  const cityFirst = delivery && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
+  const reachSlots = delivery ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city) : openSlots;
+  const slots = places.length ? reachSlots.filter((open) => open.location_id === place) : reachSlots;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
-  const slot = slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 ? slots[0].start : "";
-  const delivery = fulfilment === "delivery";
+  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 ? slots[0].start : "";
   const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city }));
   const needsCity = delivery && !form.city.trim();
   // MEH-3746: the owner's preview asks no quote — the quote route refuses a
@@ -240,6 +245,12 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
+        {delivery && (
+          <>
+            <Input label={t("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="order-sheet-city" />
+            <Input label={t("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="order-sheet-address" />
+          </>
+        )}
         {limiting ? (
           <OrderSheetDayConflict product={limiting} onRemove={() => removeFromCart(limiting.id, { picks, onChange, onClose })} />
         ) : short ? (
@@ -253,6 +264,10 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </div>
         ) : openSlots.length === 0 ? (
           <InlineMessage tone="info">{t("no_slots")}</InlineMessage>
+        ) : cityFirst ? (
+          <p className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>
+        ) : reachSlots.length === 0 ? (
+          <InlineMessage tone="info"><span data-testid="order-sheet-no-city-slots">{t("no_city_slots")}</span></InlineMessage>
         ) : (
           <>
             <PlaceChoice places={places} value={place} onChange={(id) => set({ place: id, slot: "" })} />
@@ -262,12 +277,6 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </>
         )}
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
-        {delivery && (
-          <>
-            <Input label={t("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="order-sheet-city" />
-            <Input label={t("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="order-sheet-address" />
-          </>
-        )}
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
