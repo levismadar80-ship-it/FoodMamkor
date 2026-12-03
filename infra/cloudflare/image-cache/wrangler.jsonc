@@ -6,6 +6,5 @@
   "workers_dev": false,
   "routes": [{ "pattern": "img.mehamakor.co.il", "custom_domain": true }],
   "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "mehamakor-images" }],
-  "observability": { "enabled": true },
-  "cache": { "enabled": true }
+  "observability": { "enabled": true }
 }

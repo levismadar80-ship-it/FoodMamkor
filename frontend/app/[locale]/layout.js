@@ -291,6 +291,8 @@ export default async function LocaleLayout({ children, params }) {
         {/* MEH-1834: res.cloudinary.com serves every producer photo, including
             the LCP image on the home grid and producer pages — it had no
             preconnect while unsplash and the three OSM shards did. */}
+        {/* MEH-4190: most photos now come from our R2 copies. */}
+        <link rel="preconnect" href="https://img.mehamakor.co.il" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         {/* MEH-2861: no preconnect to the OSM tile host here. It was added for a

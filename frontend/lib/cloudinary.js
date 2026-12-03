@@ -67,7 +67,7 @@ const R2_WIDE_CROPS = new Set(["o", "16x9"]);
 // Same shape as _PLAIN_UPLOAD in image_mirror.py: an untransformed,
 // versioned upload of our own cloud.
 const PLAIN_UPLOAD = new RegExp(
-  `^https://res\\.cloudinary\\.com/${OUR_CLOUD}/image/upload/(v\\d+/[^?#]+\\.(?:jpe?g|png|webp|gif|heic|heif|avif))$`,
+  `^https://res\\.cloudinary\\.com/${OUR_CLOUD}/image/upload/(v\\d+/[A-Za-z0-9_./-]+\\.(?:jpe?g|png|webp|gif|heic|heif|avif))$`,
   "i"
 );
 
@@ -80,9 +80,9 @@ function r2Width(crop, width) {
 }
 
 /** @param {string} url @param {{aspectRatio?: string, width?: number}} opts */
-export function r2Url(url, opts = {}) {
+function r2Url(url, opts = {}) {
   const m = PLAIN_UPLOAD.exec(url);
-  if (!m || m[1].includes("/kashrut/")) return null;
+  if (!m || /\.\.|\/\/|\/kashrut\//.test(m[1])) return null;
   const ar = opts.aspectRatio;
   const crop = ar ? R2_CROPS[ar] : "o";
   if (!crop) return null;

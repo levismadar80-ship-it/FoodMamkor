@@ -2,8 +2,10 @@
  * Module:   image-cache worker (img.mehamakor.co.il)
  * Purpose:  Serve Mehamakor's images from our own copies in Cloudflare R2
  *           (bucket mehamakor-images), so Cloudinary stops serving each view.
- * Touches:  R2 binding IMAGES (read only). Workers Cache in front of it
- *           (wrangler.jsonc "cache"), so a hot image costs no R2 read.
+ * Touches:  R2 binding IMAGES (read only). No edge cache: every view is one
+ *           R2 read (class B, 10M a month free), so a copy deleted with its
+ *           original (backend/app/cloudinary_utils.py destroy_image) stops
+ *           being served at once. Browsers still cache for a year.
  * Does NOT: fetch from Cloudinary or cache Cloudinary's responses. Cloudinary's
  *           AUP §4.2 forbids a cache in front of it on the Free plan (MEH-4190),
  *           so a copy that is not in R2 yet is a 302 to Cloudinary, and the
@@ -34,7 +36,7 @@ const KEY = /^\/([a-z0-9x]+)\/w(\d+)\/(v\d+\/[A-Za-z0-9_\-/.]+\.(?:jpe?g|png|web
 
 function parse(pathname) {
   const m = KEY.exec(pathname);
-  if (!m || !(m[1] in CROPS) || !WIDTHS.has(m[2]) || m[3].includes("..")) return null;
+  if (!m || !(m[1] in CROPS) || !WIDTHS.has(m[2]) || m[3].includes("..") || m[3].includes("//")) return null;
   return { crop: m[1], width: m[2], rest: m[3] };
 }
 
