@@ -25,14 +25,21 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / on site, rating, verification) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / on site, rating, verification) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), up to 30 products with price and allergens |
 | `list_categories` | — | every category's name and slug |
 
 An argument the caller can fix (an unknown category, a weekday not in the
 Hebrew list, an unknown slug) comes back as a tool result with `isError: true`
-and a sentence the model can act on, per the spec. A protocol mistake (unknown
-method or tool, malformed JSON, a batch) is a JSON-RPC error.
+and a sentence the model can act on, per the spec. So is an argument the tool does not know (it is refused, never silently
+dropped). A protocol mistake (unknown method or tool, malformed JSON, a body
+over 64 KB, a batch) is a JSON-RPC error. A notification or a client's response
+gets `202` with no body.
+
+**Browser clients are not supported.** The route sends no CORS headers, so an
+MCP client that runs inside a web page on another origin is refused by the
+browser. Server-side connectors (claude.ai, ChatGPT, desktop clients) are not
+affected. Opening CORS is a separate decision, with its own card.
 
 ## Example
 

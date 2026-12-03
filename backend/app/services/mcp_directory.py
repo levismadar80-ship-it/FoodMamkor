@@ -19,6 +19,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
 from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
@@ -102,13 +103,41 @@ def _limit(arguments: dict[str, Any]) -> int:
     return max(1, min(value, SEARCH_MAX_LIMIT))
 
 
+SEARCH_ARGS = frozenset(
+    {"query", "category", "city", "region", "kosher", "delivery_day", "limit"}
+)
+
+
+def _region_cities(region: str) -> list[str]:
+    """A Hebrew region word («הנגב») or a region key («south») → its towns."""
+    cities = region_cities(region) or list(REGIONS.get(region.lower(), ()))
+    if not cities:
+        raise ToolInputError(
+            "Unknown region. One of: " + ", ".join(sorted(REGION_WORDS)) + "."
+        )
+    return cities
+
+
+def _reject_unknown(arguments: dict[str, Any], allowed: frozenset[str]) -> None:
+    unknown = sorted(set(arguments) - allowed)
+    if unknown:
+        raise ToolInputError(
+            f"Unknown argument(s): {', '.join(unknown)}. Allowed: {', '.join(sorted(allowed))}."
+        )
+
+
 def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    _reject_unknown(arguments, SEARCH_ARGS)
     filters: dict[str, Any] = {
         "search_q": _optional_text(arguments, "query"),
         "near_city": _optional_text(arguments, "city"),
         "limit": _limit(arguments),
         "offset": 0,
     }
+    region = _optional_text(arguments, "region")
+    if region:
+        # MEH-2790: `cities` = located in any of them (a region is 7-18 towns).
+        filters["cities"] = _region_cities(region)
     category = _optional_text(arguments, "category")
     if category:
         filters["category"] = _category_ids(db, category)
@@ -165,6 +194,7 @@ def _delivery(detail: Any) -> dict[str, Any]:
 
 def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """One approved business: what it sells, where, how to reach it."""
+    _reject_unknown(arguments, frozenset({"slug"}))
     slug = _optional_text(arguments, "slug")
     if not slug:
         raise ToolInputError("slug is required (the last part of the business URL).")

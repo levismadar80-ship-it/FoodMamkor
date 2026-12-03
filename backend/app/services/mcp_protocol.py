@@ -67,6 +67,10 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": "Hebrew city name. Businesses located there or delivering there.",
                 },
+                "region": {
+                    "type": "string",
+                    "description": "Hebrew region word, e.g. 'הצפון', 'השרון', 'הנגב', 'גוש דן'. Businesses located in its towns.",
+                },
                 "kosher": {
                     "type": "boolean",
                     "description": "Only businesses with a kashrut certificate on file.",
@@ -180,8 +184,10 @@ def handle_message(db: Session, message: Any) -> dict[str, Any] | None:
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
         return _error(None, INVALID_REQUEST, "Expected one JSON-RPC 2.0 object")
     method = message.get("method")
-    if "id" not in message:
-        return None  # a notification (e.g. notifications/initialized) or a response
+    if "id" not in message or "method" not in message:
+        # A notification (e.g. notifications/initialized), or the client's
+        # response to a request we never send: both get 202 and no body.
+        return None
     msg_id = message["id"]
     params = message.get("params") or {}
     if not isinstance(method, str) or not isinstance(params, dict):

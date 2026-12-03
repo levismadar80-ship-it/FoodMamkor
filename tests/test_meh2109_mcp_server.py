@@ -66,7 +66,9 @@ def test_tools_list_names_exactly_the_three_read_only_tools(client):
 
 def test_search_returns_approved_business_with_its_page_url(client, db):
     cat = make_category(db, name="גבינות")
-    _with_slug(db, make_producer(db, name="מחלבת ההר", city="חיפה", category=cat), "har-dairy")
+    _with_slug(
+        db, make_producer(db, name="מחלבת ההר", city="חיפה", category=cat), "har-dairy"
+    )
     result = _call(client, "search_businesses", {"query": "מחלבת"})
     assert result["isError"] is False
     found = result["structuredContent"]["results"]
@@ -82,27 +84,50 @@ def test_search_never_returns_a_pending_or_test_business(client, db):
     make_producer(db, name="מחלבת ממתינה", status="pending")
     hidden = make_producer(db, name="מחלבת בדיקה")
     hidden.is_test = True
+    organizer = make_producer(db, name="מחלבת מארגנת")
+    organizer.kind = "organizer"
     db.commit()
     names = [
         r["name"]
-        for r in _call(client, "search_businesses", {"query": "מחלבת"})["structuredContent"][
-            "results"
-        ]
+        for r in _call(client, "search_businesses", {"query": "מחלבת"})[
+            "structuredContent"
+        ]["results"]
     ]
     assert names == ["מחלבת מאושרת"]
 
 
-def test_search_by_category_name_filters_and_unknown_category_is_a_tool_error(client, db):
+def test_search_by_category_name_filters_and_unknown_category_is_a_tool_error(
+    client, db
+):
     cheese = make_category(db, name="גבינות")
     bread = make_category(db, name="מאפים")
     make_producer(db, name="מחלבה", category=cheese)
     make_producer(db, name="מאפייה", category=bread)
-    found = _call(client, "search_businesses", {"category": "מאפים"})["structuredContent"]
+    found = _call(client, "search_businesses", {"category": "מאפים"})[
+        "structuredContent"
+    ]
     assert [r["name"] for r in found["results"]] == ["מאפייה"]
 
     bad = _call(client, "search_businesses", {"category": "אין כזה"})
     assert bad["isError"] is True
     assert "list_categories" in bad["content"][0]["text"]
+
+
+def test_search_by_region_word_keeps_its_towns_only(client, db):
+    make_producer(db, name="משק בצפת", city="צפת")
+    make_producer(db, name="משק בתל אביב", city="תל אביב")
+    found = _call(client, "search_businesses", {"region": "הצפון"})["structuredContent"]
+    assert [r["name"] for r in found["results"]] == ["משק בצפת"]
+
+    bad = _call(client, "search_businesses", {"region": "אטלנטיס"})
+    assert bad["isError"] is True
+    assert "הנגב" in bad["content"][0]["text"]
+
+
+def test_an_unknown_argument_is_a_tool_error_not_silently_dropped(client):
+    bad = _call(client, "search_businesses", {"area": "הצפון"})
+    assert bad["isError"] is True
+    assert "area" in bad["content"][0]["text"]
 
 
 def test_search_rejects_a_weekday_outside_the_hebrew_list(client):
@@ -137,11 +162,17 @@ def test_get_business_returns_products_and_contact(client, db):
     assert data["name"] == "פתפותים"
     assert data["products"][0]["name"] == "לחם כוסמין"
     assert data["products"][0]["price"]["min"] == 32
-    assert data["contact"]["page"] == data["url"] == settings.frontend_url.rstrip("/") + "/pitputim"
+    assert (
+        data["contact"]["page"]
+        == data["url"]
+        == settings.frontend_url.rstrip("/") + "/pitputim"
+    )
 
 
 def test_get_business_unknown_pending_or_test_slug_is_a_tool_error(client, db):
-    pending = _with_slug(db, make_producer(db, name="ממתין", status="pending"), "waiting")
+    pending = _with_slug(
+        db, make_producer(db, name="ממתין", status="pending"), "waiting"
+    )
     test_row = _with_slug(db, make_producer(db, name="בדיקה"), "test-row")
     test_row.is_test = True
     db.commit()
@@ -153,25 +184,62 @@ def test_get_business_unknown_pending_or_test_slug_is_a_tool_error(client, db):
 
 def test_list_categories_lists_every_category(client, db):
     make_category(db, name="דבש")
-    names = [c["name"] for c in _call(client, "list_categories")["structuredContent"]["categories"]]
+    names = [
+        c["name"]
+        for c in _call(client, "list_categories")["structuredContent"]["categories"]
+    ]
     assert "דבש" in names
 
 
 def test_notification_is_accepted_without_a_body(client):
-    resp = client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"})
+    resp = client.post(
+        "/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}
+    )
     assert resp.status_code == 202
     assert resp.content == b""
 
 
 def test_malformed_json_is_a_parse_error(client):
-    resp = client.post("/mcp", content=b"{not json", headers={"content-type": "application/json"})
+    resp = client.post(
+        "/mcp", content=b"{not json", headers={"content-type": "application/json"}
+    )
     assert resp.status_code == 400
     assert resp.json()["error"]["code"] == -32700
 
 
 def test_unknown_method_and_unknown_tool_are_json_rpc_errors(client):
     assert _rpc(client, "resources/list")["error"]["code"] == -32601
-    assert _rpc(client, "tools/call", {"name": "delete_everything"})["error"]["code"] == -32602
+    assert (
+        _rpc(client, "tools/call", {"name": "delete_everything"})["error"]["code"]
+        == -32602
+    )
+
+
+def test_a_client_response_is_accepted_without_a_body(client):
+    resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 3, "result": {}})
+    assert resp.status_code == 202
+
+
+def test_non_object_body_and_non_object_arguments_are_refused(client):
+    resp = client.post(
+        "/mcp", content=b"null", headers={"content-type": "application/json"}
+    )
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == -32600
+    reply = _rpc(client, "tools/call", {"name": "list_categories", "arguments": [1]})
+    assert reply["error"]["code"] == -32602
+
+
+def test_an_oversized_body_is_a_parse_error_not_a_crash(client):
+    big = (
+        b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"'
+        + b"a" * 70_000
+        + b'"}}'
+    )
+    resp = client.post(
+        "/mcp", content=big, headers={"content-type": "application/json"}
+    )
+    assert resp.status_code in (400, 413)
 
 
 def test_a_batch_is_refused(client):

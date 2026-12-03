@@ -23,6 +23,9 @@ from app.services.mcp_protocol import PARSE_ERROR, handle_message
 
 router = APIRouter(tags=["mcp"])
 
+# A tool call is a few hundred bytes; anything near this is not a client.
+MAX_BODY_BYTES = 64 * 1024
+
 # DO NOT add a write tool behind this route — it is public and unauthenticated
 # by design (MEH-2109: read-only, approved businesses only).
 
@@ -34,9 +37,12 @@ router = APIRouter(tags=["mcp"])
 @limiter.limit("60/minute")
 async def mcp_post(request: Request, db: Session = Depends(get_db)) -> Response:
     """One JSON-RPC message per POST; the answer is plain JSON (no SSE)."""
+    body = await request.body()
     try:
-        message = json.loads(await request.body())
-    except (ValueError, UnicodeDecodeError):
+        if len(body) > MAX_BODY_BYTES:
+            raise ValueError("body too large")
+        message = json.loads(body)
+    except (ValueError, UnicodeDecodeError, RecursionError):
         return JSONResponse(
             {
                 "jsonrpc": "2.0",
