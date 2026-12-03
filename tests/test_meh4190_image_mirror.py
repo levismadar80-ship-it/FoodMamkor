@@ -12,11 +12,15 @@ from PIL import Image
 from app.config import settings
 from app.services import image_mirror
 from app.services.image_mirror import (
+    MIRROR_RATIOS,
     MIRROR_WIDTHS,
     mirror_image,
     mirror_path,
     render_variants,
 )
+
+KEYS_PER_IMAGE = len(MIRROR_RATIOS) * len(MIRROR_WIDTHS)
+PATH = "v1733/mehamakor/u/ab/cd.jpg"
 
 CLOUD = "dfzpscjks"
 URL = f"https://res.cloudinary.com/{CLOUD}/image/upload/v1733/mehamakor/u/ab/cd.jpg"
@@ -79,11 +83,26 @@ def test_mirror_path_only_plain_images_of_our_cloud(url, expected):
     assert mirror_path(url) == expected
 
 
-def test_render_variants_caps_each_width_and_never_upscales():
-    out = render_variants(_jpeg(1000, 750))
-    sizes = {w: Image.open(io.BytesIO(b)).size for w, b in out.items()}
-    assert sizes == {320: (320, 240), 640: (640, 480), 1200: (1000, 750)}
+def test_render_variants_crops_centred_caps_width_and_never_upscales():
+    out = render_variants(_jpeg(1000, 500))
+    sizes = {k: Image.open(io.BytesIO(b)).size for k, b in out.items()}
+    assert sizes[("o", 320)] == (320, 160)
+    assert sizes[("o", 1200)] == (1000, 500)  # never upscaled
+    assert sizes[("1x1", 320)] == (320, 320)
+    assert sizes[("1x1", 1200)] == (500, 500)  # the crop of a 1000x500
+    assert sizes[("4x3", 640)] == (640, 480)
+    assert sizes[("16x9", 640)] == (640, 360)
+    assert sizes[("16x10", 320)] == (320, 200)
+    assert len(out) == KEYS_PER_IMAGE  # no 1920 for a 1000px source
+    assert list(out)[-1] == ("o", 1200)  # the done-marker is written last
     assert all(Image.open(io.BytesIO(b)).format == "WEBP" for b in out.values())
+
+
+def test_a_wide_source_also_gets_1920_for_the_wide_shapes_only():
+    out = render_variants(_jpeg(2400, 1350))
+    wide = sorted(k for k in out if k[1] == 1920)
+    assert wide == [("16x9", 1920), ("o", 1920)]
+    assert Image.open(io.BytesIO(out[("16x9", 1920)])).size == (1920, 1080)
 
 
 @pytest.mark.usefixtures("r2")
@@ -98,9 +117,9 @@ def test_mirror_image_writes_every_width_with_immutable_cache(monkeypatch):
     assert mirror_image(URL, client=s3) is True
     assert fetched == [URL]
     assert sorted(s3.puts) == sorted(
-        f"w{w}/v1733/mehamakor/u/ab/cd.jpg" for w in MIRROR_WIDTHS
+        f"{r}/w{w}/{PATH}" for r in MIRROR_RATIOS for w in MIRROR_WIDTHS
     )
-    put = s3.puts["w640/v1733/mehamakor/u/ab/cd.jpg"]
+    put = s3.puts[f"4x3/w640/{PATH}"]
     assert put["ContentType"] == "image/webp"
     assert put["CacheControl"] == "public, max-age=31536000, immutable"
     assert put["Bucket"] == "mehamakor-images"
@@ -125,7 +144,7 @@ def test_skip_existing_does_not_download(monkeypatch):
         raise AssertionError("downloaded an image already in R2")
 
     monkeypatch.setattr(image_mirror.httpx, "get", boom)
-    s3 = FakeS3(existing={"w1200/v1733/mehamakor/u/ab/cd.jpg"})
+    s3 = FakeS3(existing={f"o/w1200/{PATH}"})
     assert mirror_image(URL, client=s3, skip_existing=True) is True
     assert s3.puts == {}
 
@@ -163,8 +182,9 @@ def test_sweep_copies_only_what_is_missing(monkeypatch):
         URL.replace("mehamakor/u/ab", "mehamakor/kashrut/u/ab"),
     ]
     monkeypatch.setattr(image_mirror, "_stored_image_urls", lambda: stored)
-    s3 = FakeS3(existing={"w1200/v1733/mehamakor/u/ab/cd.jpg"})
+    s3 = FakeS3(existing={f"o/w1200/{PATH}"})
     monkeypatch.setattr(image_mirror, "_client", lambda: s3)
+    monkeypatch.setattr(image_mirror, "check_bucket_size", lambda c: 0)
     fetched = []
     monkeypatch.setattr(
         image_mirror.httpx,
@@ -173,4 +193,41 @@ def test_sweep_copies_only_what_is_missing(monkeypatch):
     )
     assert image_mirror.sweep_missing() == (2, 0)
     assert fetched == [URL.replace("cd.jpg", "ef.jpg")]
-    assert len(s3.puts) == len(MIRROR_WIDTHS)
+    assert len(s3.puts) == KEYS_PER_IMAGE
+
+
+class ListingS3:
+    def __init__(self, pages):
+        self.pages = pages
+        self.calls = []
+
+    def list_objects_v2(self, **kw):
+        self.calls.append(kw)
+        return self.pages[len(self.calls) - 1]
+
+
+@pytest.mark.usefixtures("r2")
+@pytest.mark.parametrize(
+    ("gb", "emails"),
+    [(7.9, 0), (8.0, 1), (12, 1)],
+)
+def test_bucket_over_8gb_emails_the_admin(monkeypatch, gb, emails):
+    from app.services import email as email_mod
+
+    sent = []
+    monkeypatch.setattr(email_mod, "send_email", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(settings, "admin_email", "admin@example.com")
+    half = int(gb * 1024**3 / 2)
+    s3 = ListingS3(
+        [
+            {
+                "Contents": [{"Size": half}],
+                "IsTruncated": True,
+                "NextContinuationToken": "t",
+            },
+            {"Contents": [{"Size": half}], "IsTruncated": False},
+        ]
+    )
+    assert image_mirror.check_bucket_size(s3) == 2 * half
+    assert s3.calls[1]["ContinuationToken"] == "t"  # the second page was read
+    assert len(sent) == emails

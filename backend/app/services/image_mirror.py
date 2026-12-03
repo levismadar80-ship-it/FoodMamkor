@@ -1,7 +1,7 @@
 """
 Module:   image_mirror
 Purpose:  Keep a copy of every uploaded Cloudinary image in Cloudflare R2, in
-          three fixed widths (WebP), so the site can show it from
+          the site's fixed crops and widths (WebP), so the site can show it from
           img.mehamakor.co.il and Cloudinary stops serving each view.
 Touches:  res.cloudinary.com (one download of the stored image), Cloudflare R2
           (S3 API PutObject / HeadObject).
@@ -30,10 +30,22 @@ from app.services.job_heartbeat import cron_monitor_config, heartbeat
 
 log = logging.getLogger(__name__)
 
-# MEH-4190: the widths the site asks for (frontend/lib/cloudinary.js picks the
-# smallest one at least as wide as the slot). 1200 is the upload cap
-# (routers/upload.py `width: 1200, crop: limit`), so nothing stored is wider.
+# MEH-4190: the crops and widths the site asks for (frontend/lib/cloudinary.js
+# picks the smallest width at least as wide as the slot, and maps
+# IMAGE_RATIOS to these names). "o" is the uncropped image. Crops are centred;
+# Cloudinary's g_auto subject detection is not reproduced.
+MIRROR_RATIOS: dict[str, tuple[int, int] | None] = {
+    "4x3": (4, 3),
+    "16x10": (16, 10),
+    "1x1": (1, 1),
+    "16x9": (16, 9),
+    "o": None,  # written last: its widest copy marks a finished image
+}
 MIRROR_WIDTHS: tuple[int, ...] = (320, 640, 1200)
+# Uploads are capped at 1200 (routers/upload.py `crop: limit`); only a wider
+# site image (the home hero) also gets this width, for the wide shapes only.
+WIDE_WIDTH = 1920
+WIDE_RATIOS = ("16x9", "o")
 WEBP_QUALITY = 80
 # DO NOT shorten — the key carries the Cloudinary version, so a changed image
 # gets a new key and a cached old copy can never be shown in its place.
@@ -82,8 +94,12 @@ def mirror_path(url: str) -> str | None:
     return rest
 
 
-def mirror_key(width: int, path: str) -> str:
-    return f"w{width}/{path}"
+def mirror_key(ratio: str, width: int, path: str) -> str:
+    return f"{ratio}/w{width}/{path}"
+
+
+DONE_KEY_RATIO = "o"
+DONE_KEY_WIDTH = MIRROR_WIDTHS[-1]
 
 
 def _source_url(url: str, path: str) -> str:
@@ -94,20 +110,46 @@ def _source_url(url: str, path: str) -> str:
     return url
 
 
-def render_variants(source: bytes) -> dict[int, bytes]:
-    """One WebP per width. A width wider than the source stores the source
-    size, so every key exists and the Worker never has to fall back."""
+def _crop_to(img: Image.Image, ratio: tuple[int, int] | None) -> Image.Image:
+    """The largest centred box of this ratio (c_fill without g_auto)."""
+    if ratio is None:
+        return img
+    rw, rh = ratio
+    w, h = img.size
+    if w * rh > h * rw:  # too wide: trim the sides
+        nw = h * rw // rh
+        left = (w - nw) // 2
+        return img.crop((left, 0, left + nw, h))
+    nh = w * rh // rw  # too tall: trim top and bottom
+    top = (h - nh) // 2
+    return img.crop((0, top, w, top + nh))
+
+
+def _widths_for(name: str, source_width: int) -> tuple[int, ...]:
+    if name in WIDE_RATIOS and source_width > MIRROR_WIDTHS[-1]:
+        return (*MIRROR_WIDTHS, WIDE_WIDTH)
+    return MIRROR_WIDTHS
+
+
+def _webp(img: Image.Image, width: int) -> bytes:
+    copy = img.copy()
+    if copy.width > width:  # never upscale: the browser stretches a small one
+        copy.thumbnail((width, 10 * width), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    copy.save(buf, "WEBP", quality=WEBP_QUALITY, method=4)
+    return buf.getvalue()
+
+
+def render_variants(source: bytes) -> dict[tuple[str, int], bytes]:
+    """One WebP per (crop, width), in MIRROR_RATIOS order ("o" last)."""
     with Image.open(io.BytesIO(source)) as opened:
         img = ImageOps.exif_transpose(opened)
         img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
-        out: dict[int, bytes] = {}
-        for width in MIRROR_WIDTHS:
-            copy = img.copy()
-            if copy.width > width:
-                copy.thumbnail((width, 10 * width), Image.Resampling.LANCZOS)
-            buf = io.BytesIO()
-            copy.save(buf, "WEBP", quality=WEBP_QUALITY, method=4)
-            out[width] = buf.getvalue()
+        out: dict[tuple[str, int], bytes] = {}
+        for name, ratio in MIRROR_RATIOS.items():
+            cropped = _crop_to(img, ratio)
+            for width in _widths_for(name, img.width):
+                out[(name, width)] = _webp(cropped, width)
         return out
 
 
@@ -126,7 +168,8 @@ def _client() -> Any:
 def _already_mirrored(client: Any, path: str) -> bool:
     try:
         client.head_object(
-            Bucket=settings.r2_bucket, Key=mirror_key(MIRROR_WIDTHS[-1], path)
+            Bucket=settings.r2_bucket,
+            Key=mirror_key(DONE_KEY_RATIO, DONE_KEY_WIDTH, path),
         )
         return True
     except Exception:
@@ -148,10 +191,10 @@ def mirror_image(url: str, client: Any = None, skip_existing: bool = False) -> b
             return True
         resp = httpx.get(_source_url(url, path), timeout=DOWNLOAD_TIMEOUT_S)
         resp.raise_for_status()
-        for width, body in render_variants(resp.content).items():
+        for (ratio, width), body in render_variants(resp.content).items():
             client.put_object(
                 Bucket=settings.r2_bucket,
-                Key=mirror_key(width, path),
+                Key=mirror_key(ratio, width, path),
                 Body=body,
                 ContentType="image/webp",
                 CacheControl=IMMUTABLE,
@@ -224,7 +267,48 @@ def sweep_missing() -> tuple[int, int]:
         return (0, 0)
     ok = sum(mirror_image(u, client=client, skip_existing=True) for u in urls)
     log.info("[R2-MIRROR] %d of %d images in R2", ok, len(urls))
+    check_bucket_size(client)
     return (ok, len(urls) - ok)
+
+
+# MEH-4190: R2 is free up to 10GB a month, then $0.015 per GB (Sapir asked to
+# be told before it costs anything). Listing is a class A operation, about
+# one per 1,000 objects, well inside the 1M a month that are free.
+SIZE_ALERT_BYTES = 8 * 1024**3
+
+
+def bucket_bytes(client: Any) -> int:
+    total = 0
+    kwargs: dict[str, Any] = {"Bucket": settings.r2_bucket}
+    while True:
+        page = client.list_objects_v2(**kwargs)
+        total += sum(int(o.get("Size", 0)) for o in page.get("Contents", []))
+        if not page.get("IsTruncated"):
+            return total
+        kwargs["ContinuationToken"] = page["NextContinuationToken"]
+
+
+def check_bucket_size(client: Any) -> int | None:
+    """Email the admin when the bucket passes 8GB. Never raises."""
+    from app.services.email import send_email
+
+    try:
+        size = bucket_bytes(client)
+    except Exception:
+        log.exception("[R2-MIRROR] size read failed")
+        return None
+    gb = size / 1024**3
+    log.info("[R2-MIRROR] bucket holds %.2f GB", gb)
+    if size >= SIZE_ALERT_BYTES and settings.admin_email:
+        send_email(
+            settings.admin_email,
+            f"מהמקור - התמונות ב-R2 תופסות {gb:.1f}GB מתוך 10GB החינמיים",
+            f"דלי התמונות ב-Cloudflare R2 תופס {gb:.1f}GB.\n"
+            "עד 10GB זה בחינם. מעבר לזה Cloudflare גובה 0.015 דולר לכל GB בחודש, "
+            "כלומר כ-15 סנט לכל 10GB נוספים.\n"
+            "המייל הזה נשלח פעם בלילה, כל עוד הדלי מעל 8GB.",
+        )
+    return size
 
 
 @heartbeat("image-mirror-nightly", cron_monitor_config(SWEEP_CRON, timezone=SWEEP_TZ))

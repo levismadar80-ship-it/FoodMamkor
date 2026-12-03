@@ -281,7 +281,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/group_suggester.py` | Suggest product groups for a business's ungrouped products with Claude, from their names. … |
 | `services/hebrew_calendar.py` | The Israeli days of rest (Shabbat and the festival days) and the wall-clock windows around them, computed from the Hebrew calendar for any year, so nobody … |
 | `services/identity_nightly_scan.py` | Once a night, compare every real business with every other one and email the admin ONE list of the pairs that look like the same business and were not … |
-| `services/image_mirror.py` | Keep a copy of every uploaded Cloudinary image in Cloudflare R2, in three fixed widths (WebP), so the site can show it from img.mehamakor.co.il and Cloudinary … |
+| `services/image_mirror.py` | Keep a copy of every uploaded Cloudinary image in Cloudflare R2, in the site's fixed crops and widths (WebP), so the site can show it from img.mehamakor.co.il … |
 | `services/image_ownership.py` | A user may store only Cloudinary photos SHE uploaded. Uploads land in a per-uploader folder ('mehamakor/u/<owner_key>/'); … |
 | `services/image_refs.py` | Answer "does any row still use this Cloudinary asset?" so a cleanup never destroys a photo another business (or user) still shows. |
 | `services/indexnow.py` | Tell Bing (and every IndexNow engine) within seconds that a public page on mehamakor.co.il appeared, changed or disappeared. … |
