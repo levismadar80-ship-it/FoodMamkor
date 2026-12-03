@@ -52,11 +52,52 @@ export function isCloudinaryUrl(url) {
   }
 }
 
+// MEH-4190: Cloudinary's Free plan forbids a CDN in front of it (AUP §4.2), so
+// the backend copies every stored photo into Cloudflare R2
+// (backend/app/services/image_mirror.py) and img.mehamakor.co.il serves the
+// copy (infra/cloudflare/image-cache/worker.js; a missing copy is a 302 back to
+// Cloudinary). The key is <crop>/w<width>/<path after /upload/>. Only shapes
+// and widths the backend writes are mapped; anything else stays on Cloudinary.
+export const R2_IMAGE_HOST = "https://img.mehamakor.co.il";
+const OUR_CLOUD = "dfzpscjks";
+const R2_CROPS = { "4:3": "4x3", "16:10": "16x10", "1:1": "1x1", "16:9": "16x9" };
+const R2_WIDTHS = [320, 640, DEFAULT_MAX_WIDTH];
+const R2_WIDE = 1920;
+const R2_WIDE_CROPS = new Set(["o", "16x9"]);
+// Same shape as _PLAIN_UPLOAD in image_mirror.py: an untransformed,
+// versioned upload of our own cloud.
+const PLAIN_UPLOAD = new RegExp(
+  `^https://res\\.cloudinary\\.com/${OUR_CLOUD}/image/upload/(v\\d+/[^?#]+\\.(?:jpe?g|png|webp|gif|heic|heif|avif))$`,
+  "i"
+);
+
+// Smallest stored width that covers the request; null when none does.
+function r2Width(crop, width) {
+  const want = width ?? DEFAULT_MAX_WIDTH;
+  const hit = R2_WIDTHS.find((w) => w >= want);
+  if (hit) return hit;
+  return R2_WIDE_CROPS.has(crop) && want <= R2_WIDE ? R2_WIDE : null;
+}
+
+/** @param {string} url @param {{aspectRatio?: string, width?: number}} opts */
+export function r2Url(url, opts = {}) {
+  const m = PLAIN_UPLOAD.exec(url);
+  if (!m || m[1].includes("/kashrut/")) return null;
+  const ar = opts.aspectRatio;
+  const crop = ar ? R2_CROPS[ar] : "o";
+  if (!crop) return null;
+  const width = r2Width(crop, usableWidth(opts.width));
+  return width ? `${R2_IMAGE_HOST}/${crop}/w${width}/${m[1]}` : null;
+}
+
 export function optimizeCloudinary(url, opts = {}) {
   if (!url || typeof url !== "string") return url;
   if (!isCloudinaryUrl(url)) return url;
   // Already transformed — leave it alone.
   if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return url;
+  // MEH-4190: our own copy in R2 when one exists for this shape and width.
+  const own = r2Url(url, opts);
+  if (own) return own;
 
   const parts = ["f_auto", "q_auto"];
   const ar = opts.aspectRatio;
