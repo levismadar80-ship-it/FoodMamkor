@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-93 send sites · 90 on a single channel.
+94 send sites · 91 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -51,6 +51,7 @@
 | `services/auto_reply_watchdog.py` | `run_watchdog` | וואטסאפ | בלי שורת עסק |
 | `services/billing_start_signal.py` | `send_billing_start_signal` | מייל | בלי שורת עסק |
 | `services/booking_cancellations.py` | `send_owner_delisted` | מייל | בעלת העסק |
+| `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_owner_new_review` | מייל | בעלת העסק |

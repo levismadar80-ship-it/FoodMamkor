@@ -120,10 +120,10 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
     attach_favorites_count(producer, db)
     attach_page_badges([producer], db)  # MEH-2716 · MEH-4159
 
-    # Compute report_count from DB
+    # Compute report_count from DB (MEH-4182: reports on the business itself)
     report_count = (
         db.query(func.count(Report.id))
-        .filter(Report.producer_id == producer.id)
+        .filter(Report.producer_id == producer.id, Report.target_kind == "business")
         .scalar()
         or 0
     )

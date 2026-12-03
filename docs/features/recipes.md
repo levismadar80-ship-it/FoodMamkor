@@ -16,6 +16,7 @@
 * `backend/app/routers/form_fill.py` · `backend/app/services/form_filler.py` · `backend/app/data/form_maps/recipe.json` — «יש לכם מתכון כתוב?» (MEH-3740): מדביקים מתכון ומקבלים טיוטה של הטופס, בלי שמירה. מפת השדות היא המקור לרשימת השדות; ההסבר של כל «?» נמצא ב-`recipes.form.help` בקבצי ההודעות.
 * `frontend/components/FormFillBox.jsx` · `frontend/components/FieldHelpLabel.jsx` · `frontend/lib/recipe-draft.js` — התיבה בראש הטופס (מצב יצירה בלבד), ה-«?» ליד כל שדה, והכנסת הטיוטה לטופס.
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף המתכונים באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
+* `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על המתכון» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
 
 **Flags.** אין.
 

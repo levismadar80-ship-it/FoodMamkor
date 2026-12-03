@@ -391,6 +391,7 @@ files = [
     "app/services/image_ownership.py",
     "app/services/image_refs.py",
     "app/services/indexnow.py",
+    "app/services/cloudinary_usage_alert.py",
     "app/services/invite_gate.py",
     "app/services/job_heartbeat.py",
     "app/services/job_staleness.py",

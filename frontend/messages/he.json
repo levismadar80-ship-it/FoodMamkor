@@ -495,6 +495,11 @@
       "server": "השרת לא זמין כרגע. נסו שוב בעוד רגע."
     },
     "api": {
+      "report_duplicate_recipe": "כבר דיווחת על המתכון הזה",
+      "report_duplicate_experience": "כבר דיווחת על החוויה הזו",
+      "report_duplicate_event": "כבר דיווחת על האירוע הזה",
+      "report_duplicate_group_buy": "כבר דיווחת על קבוצת הרכישה הזו",
+      "report_item_not_found": "לא מצאנו את הפריט הזה",
       "badge_request_pending": "בקשה לתג הזה כבר ממתינה לאישור",
       "distance_sort_needs_location": "כדי למיין לפי מרחק צריך לשתף את המיקום",
       "email_change_needs_password": "לחשבון הזה אין עדיין סיסמה. כדי לשנות את המייל, קודם הגדירו סיסמה דרך «שכחתי סיסמה» בדף ההתחברות.",
@@ -1088,6 +1093,7 @@
         "phone_help": "נשלח אליו קוד ועדכונים על ההזמנה בוואטסאפ",
         "needs_city": "כתבו עיר כדי לראות את הסכום ולשלוח את הבקשה.",
         "pick_slot": "בחרו מועד כדי לשלוח את הבקשה.",
+        "pick_place": "בחרו נקודת איסוף כדי לשלוח את הבקשה.",
         "quote_pending": "מחשבים את הסכום…",
         "send_code": "שליחת קוד",
         "send_code_again": "שליחת קוד חדש",
@@ -1126,6 +1132,7 @@
         "stock_short": "אין יום פנוי עם מספיק «{name}». אפשר להזמין עד {count, plural, one {אחד} two {#} other {#}} ליום.",
         "day": "באיזה יום?",
         "time": "באיזו שעה?",
+        "where": "מאיפה לאסוף?",
         "more_days": "ימים נוספים",
         "other_time": "צריכים שעה אחרת?",
         "other_time_note": "אשמח לתאם שעה אחרת: "
@@ -2874,7 +2881,8 @@
         "empty": "אין מוצרים מוסתרים",
         "restore": "שחזרי"
       },
-      "page_hidden": "הדף כבר מוסתר"
+      "page_hidden": "הדף כבר מוסתר",
+      "item_deleted": "הפריט נמחק"
     },
     "reviews": {
       "title": "ביקורות",
@@ -4483,7 +4491,11 @@
     "error_generic": "שגיאה בשליחה",
     "success_title": "תודה על הדיווח",
     "success_message": "נבדוק ונטפל תוך 48 שעות.",
-    "success_close": "סגור"
+    "success_close": "סגור",
+    "trigger_recipe": "דיווח על המתכון",
+    "trigger_experience": "דיווח על החוויה",
+    "trigger_event": "דיווח על האירוע",
+    "trigger_group_buy": "דיווח על קבוצת הרכישה"
   },
   "share": {
     "trigger": "שתפו",

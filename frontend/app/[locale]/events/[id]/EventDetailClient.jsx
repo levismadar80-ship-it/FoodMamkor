@@ -28,6 +28,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import HistoryBackLink from "@/components/HistoryBackLink";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
+import ReportButton from "@/components/ReportButton"; // MEH-4182
 import DateTile from "@/components/DateTile";
 import EntityCover from "@/components/EntityCover";
 import EventEntryRow, { CATEGORY_ICON, PRICE_BASE } from "@/components/EventEntryRow";
@@ -396,6 +397,10 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
           {/* MEH-2989: no owner card and no «כל האירועים» link at the end —
               both repeated the byline under the title and the «אירועים» tab. */}
+
+          {/* MEH-4182: last, small and grey, as Eventbrite's «Report this
+              event». Signed-in only (the button renders nothing for a guest). */}
+          <div><ReportButton kind="event" itemId={event.id} /></div>
         </div>
       </div>
     </div>

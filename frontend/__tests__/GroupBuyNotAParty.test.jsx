@@ -26,9 +26,13 @@ vi.mock("next/navigation", () => ({
 // MEH-2982: signed OUT — the commit button must send her to /login and back.
 // MEH-3130: mutable so one test can come back signed in.
 const auth = vi.hoisted(() => ({ user: null }));
-vi.mock("@/lib/auth-context", () => ({
+vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => ({
   useAuth: () => ({ user: auth.user, loading: false }),
-}));
+}))();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
+});
 
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
