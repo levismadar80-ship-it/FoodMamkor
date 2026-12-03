@@ -1,0 +1,48 @@
+/**
+ * Cloudinary bandwidth (03/12/2026): the «מה קורה» hero band is ~150px tall
+ * on a phone, yet it downloaded the w_1920 photo (292KB measured). Renders
+ * HubShell and checks the phone gets a phone-sized file and only the md+
+ * class points at the wide one.
+ */
+import { describe, it, expect, vi } from "vitest";
+import { render } from "@testing-library/react";
+
+vi.mock("next-intl", () => ({ useTranslations: (ns) => (k) => (ns ? `${ns}.${k}` : k) }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...rest }) => (
+    <a href={typeof href === "string" ? href : "#"} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@/lib/use-hub-nav-gate", () => ({
+  useHubNavGate: () => false,
+  useHubNavGateState: () => ({ visible: false, settled: true }),
+}));
+
+import HubShell from "@/components/HubShell";
+
+function heroLayer(props = {}) {
+  const { container } = render(<HubShell active="events" eyebrow="e" title="t" subtitle="s" {...props} />);
+  const el = container.querySelector(".kenburns-right");
+  if (!el) throw new Error("hero image layer not found");
+  return el;
+}
+
+describe("HubShell hero image per width", () => {
+  it("gives the phone a w_900 file and md+ the w_1920 one", () => {
+    const el = heroLayer();
+    expect(el.style.getPropertyValue("--hub-hero-phone")).toMatch(/\/upload\/[^/]*w_900\//);
+    expect(el.style.getPropertyValue("--hub-hero-wide")).toMatch(/\/upload\/[^/]*w_1920\//);
+    expect(el.className).toContain("bg-[image:var(--hub-hero-phone)]");
+    expect(el.className).toContain("md:bg-[image:var(--hub-hero-wide)]");
+    // No inline background-image: it would beat both classes and load one file everywhere.
+    expect(el.style.backgroundImage).toBe("");
+  });
+
+  it("uses a caller's image at every width", () => {
+    const el = heroLayer({ image: "https://example.test/x.jpg" });
+    expect(el.style.getPropertyValue("--hub-hero-phone")).toBe('url("https://example.test/x.jpg")');
+    expect(el.style.getPropertyValue("--hub-hero-wide")).toBe('url("https://example.test/x.jpg")');
+  });
+});

@@ -268,7 +268,7 @@ def test_a_non_handle_instagram_value_falls_back_to_the_name():
         "instagram.com/p/Cxyz123",
         "linktr.ee/sandra",
     ):
-        assert latin_slug("חוות הדגן", instagram=junk) == "choot-hdgn", junk
+        assert latin_slug("חוות הדגן", instagram=junk) == "havat-hadagan", junk
     assert latin_slug("x", instagram="@sandra.perot") == "sandra-perot"
 
 
