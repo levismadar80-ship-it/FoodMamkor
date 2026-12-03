@@ -43,3 +43,5 @@ so it needs no edit.
 **Prepared file sha256:** `2cffa90ad56e59d9ff790f1ffc44e8939ef40253dea31633368ddfacf6877e66`
 
 **Check:** `frontend/__tests__/ClarityCsp.test.js` is red before (6 of 7) and green after.
+
+**Applied:** commit `f243cb5` (GitHub web editor via Claude in Chrome, 03/12/2026). `git show f243cb5:frontend/next.config.js | sha256sum` equals the prepared sha256 above.
