@@ -126,7 +126,10 @@ _ENV_HELPER = re.compile(r"env", re.IGNORECASE)
 # A constant that lists names read later in a loop
 # (`REQUIRED_ENV_VARS = [...]`, `_WORKER_COUNT_ENV_VARS = (...)`), or one
 # name kept in a constant (`PASSWORD_ENV = "DEMO_OWNER_PASSWORD"`).
-_ENV_LIST = re.compile(r"ENV", re.IGNORECASE)
+# Name ends in `_ENV`, or holds `ENV_VARS` — not `ENVIRONMENTS`.
+_ENV_LIST = re.compile(r"(^|_)ENV$|ENV_VARS")
+# Writers, not readers (a test's `monkeypatch.setenv`).
+_ENV_WRITERS = {"setenv", "delenv", "putenv", "unsetenv"}
 
 
 def _literal_names(nodes) -> set[str]:
@@ -139,19 +142,28 @@ def _literal_names(nodes) -> set[str]:
     }
 
 
+def _helper_call_names(args: list[ast.expr]) -> set[str]:
+    """The first argument is the name (`_int_env("DB_POOL_SIZE", 10)`). Later
+    ones count only for a variadic helper (`_env_first("GIT_SHA",
+    "RAILWAY_GIT_COMMIT_SHA")`) and must look like a variable — a default
+    such as "INFO" has no underscore."""
+    first = _literal_names(args[:1])
+    if not first:
+        return set()
+    rest = {n for n in _literal_names(args[1:]) if "_" in n}
+    return first | rest
+
+
 def _helper_names(node: ast.AST) -> set[str]:
     """Names read through a helper call or listed in an *ENV* constant."""
     if isinstance(node, ast.Call) and _env_read(node) is None:
         f = node.func
         fname = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
-        if _ENV_HELPER.search(fname) and not fname.startswith("os"):
-            return _literal_names(node.args)
+        if _ENV_HELPER.search(fname) and fname not in _ENV_WRITERS:
+            return _helper_call_names(node.args)
     if isinstance(node, (ast.Assign, ast.AnnAssign)):
         targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-        if any(
-            isinstance(t, ast.Name) and _ENV_LIST.search(t.id) and t.id.isupper()
-            for t in targets
-        ):
+        if any(isinstance(t, ast.Name) and _ENV_LIST.search(t.id) for t in targets):
             if isinstance(node.value, (ast.List, ast.Tuple, ast.Set)):
                 return _literal_names(node.value.elts)
             return _literal_names([node.value])
@@ -163,15 +175,17 @@ def python_reads(
 ) -> tuple[dict[str, list[str]], list[str]]:
     """({ENV NAME: [files]}, [files whose reads are not all literal names]).
 
-    A file with a runtime-named read counts as dynamic only when no helper
-    or *ENV* constant in it accounts for the names (the loop over
-    `REQUIRED_ENV_VARS` is not dynamic: the list is right there)."""
+    Decided per read: a bare variable (`os.getenv(name)`) is accounted for
+    when the file has a helper or an *ENV* constant naming its variables (the
+    loop over `REQUIRED_ENV_VARS` is not dynamic: the list is right there).
+    A name built at run time (an f-string, `"STRIPE_" + x`, a call) always
+    marks the file dynamic."""
     literal: dict[str, set[str]] = defaultdict(set)
     dynamic: set[str] = set()
     for path in files if files is not None else sorted(root.rglob("*.py")):
         rel = path.relative_to(root).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        saw_dynamic = False
+        bare = built = False
         helper: set[str] = set()
         for node in ast.walk(tree):
             helper |= _helper_names(node)
@@ -180,11 +194,13 @@ def python_reads(
                 continue
             if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
                 literal[arg.value].add(rel)
+            elif isinstance(arg, ast.Name):
+                bare = True
             else:
-                saw_dynamic = True
+                built = True
         for name in helper:
             literal[name].add(rel)
-        if saw_dynamic and not helper:
+        if built or (bare and not helper):
             dynamic.add(rel)
     return {k: sorted(v) for k, v in sorted(literal.items())}, sorted(dynamic)
 
@@ -197,7 +213,7 @@ def backend_reads(app_dir: Path = APP_DIR) -> tuple[dict[str, list[str]], list[s
 # Ops scripts that run against a real environment (the backup cron, restore,
 # seeds, smoke checks). The guards in scripts/checks read knobs for themselves
 # and are tooling, like tests/.
-_OPS_ROOTS = ("scripts", "backend/scripts")
+_OPS_ROOTS = ("scripts", "backend/scripts", ".github/scripts")
 _OPS_SKIP = ("scripts/checks/",)
 
 
@@ -217,7 +233,7 @@ def ops_reads(repo: Path = REPO) -> tuple[dict[str, list[str]], list[str]]:
 
 # --- 2b. GitHub Actions secrets and variables --------------------------------
 
-_GH_REF = re.compile(r"\$\{\{[^}]*?\b(secrets|vars)\.([A-Z][A-Z0-9_]*)")
+_GH_REF = re.compile(r"\b(secrets|vars)\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
 def workflow_reads(
@@ -227,8 +243,7 @@ def workflow_reads(
     found: dict[str, set[str]] = defaultdict(set)
     for path in sorted(wf_dir.glob("*.y*ml")):
         for line in path.read_text(encoding="utf-8").splitlines():
-            if line.lstrip().startswith("#"):
-                continue
+            line = re.sub(r"(^|\s)#.*$", "", line)
             for kind, name in _GH_REF.findall(line):
                 if name != "GITHUB_TOKEN":
                     found[f"{kind}.{name}"].add(path.name)
@@ -394,7 +409,12 @@ def test_scanners_see_what_they_claim_to_see(tmp_path: Path) -> None:
         "REQUIRED_ENV_VARS = ['BUCKET_KEY', 'BUCKET_SECRET']\n"
         "PASSWORD_ENV = 'DEMO_PW'\n"
         "NOT_A_LIST = ['IGNORED_NAME']\n"
-        "label = describe('NOT_READ')\n",
+        "ENVIRONMENTS = ('PRODUCTION', 'STAGING')\n"
+        "label = describe('NOT_READ')\n"
+        "level = _str_env('LOG_LEVEL', 'INFO')\n"
+        "sha = _env_first('GIT_SHA', 'RAILWAY_GIT_COMMIT_SHA')\n"
+        "def t(monkeypatch):\n"
+        "    monkeypatch.setenv('ONLY_WRITTEN', '1')\n",
         encoding="utf-8",
     )
     front = tmp_path / "frontend"
@@ -426,10 +446,21 @@ def test_scanners_see_what_they_claim_to_see(tmp_path: Path) -> None:
         "BUCKET_SECRET": ["helpers.py"],
         "DEMO_PW": ["helpers.py"],
         "GAMMA": ["reads.py"],
+        "GIT_SHA": ["helpers.py"],
+        "LOG_LEVEL": ["helpers.py"],
         "POOL_SIZE": ["helpers.py"],
+        "RAILWAY_GIT_COMMIT_SHA": ["helpers.py"],
     }
     # helpers.py reads `os.getenv(name)` too, but every name is accounted for.
     assert dynamic == ["reads.py"]
+    # A name built at run time is dynamic even next to a helper (review of
+    # MEH-4234: one helper used to silence the whole file).
+    (app / "helpers.py").write_text(
+        (app / "helpers.py").read_text(encoding="utf-8")
+        + "def g(tenant):\n    return os.getenv(f'{tenant}_API_KEY')\n",
+        encoding="utf-8",
+    )
+    assert backend_reads(app)[1] == ["helpers.py", "reads.py"]
     wf = tmp_path / "wf"
     wf.mkdir()
     (wf / "ci.yml").write_text(
@@ -437,11 +468,14 @@ def test_scanners_see_what_they_claim_to_see(tmp_path: Path) -> None:
         "  A: ${{ secrets.DEPLOY_TOKEN }}\n"
         "  B: ${{ vars.CI_MODE || 'public' }}\n"
         "  C: ${{ secrets.GITHUB_TOKEN }}\n"
+        "  E: ${{ secrets.FIRST_ONE || secrets.SECOND_ONE }}  # ${{ secrets.TRAILING }}\n"
         "  # D: ${{ secrets.ONLY_IN_A_COMMENT }}\n",
         encoding="utf-8",
     )
     assert workflow_reads(wf) == {
         "secrets.DEPLOY_TOKEN": ["ci.yml"],
+        "secrets.FIRST_ONE": ["ci.yml"],
+        "secrets.SECOND_ONE": ["ci.yml"],
         "vars.CI_MODE": ["ci.yml"],
     }
     site, tooling = frontend_reads(front)

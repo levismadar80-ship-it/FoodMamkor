@@ -135,18 +135,13 @@ is a secret; these are names and where they are read.
 | OpenStreetMap tiles | `frontend/components/MapComponent.jsx`, `MiniMap.jsx` | no key. ODbL attribution applies, and the tile server may block the domain without notice (MEH-3077) |
 | Edge → backend proxy | `backend/app/rate_limit.py`, `frontend/middleware.js` | `EDGE_PROXY_SECRET` |
 
-**‏`R2_*` is documented nowhere, and the drift check cannot see it.**
-`scripts/backup_production_db.py:65-73` and `scripts/restore_from_backup.py` (`REQUIRED_ENV_VARS`)
-read `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-`R2_BUCKET_NAME` and `R2_ENDPOINT`. **None of them appears in any
-`.env.example`**, and `scripts/check_env_drift.sh` scans only `backend/` and
-`frontend/` — never repo-root `scripts/` — so it reports "no missing vars"
-while five variables that production backups depend on are undocumented. The
-same blind spot hides `API_DOCS_*`, `GATE_ROOT`, `KNOWLEDGE_TODAY`,
-`PENDING_PRODUCER_UUID` and `PLACEHOLDER_CHECK_BASE`.
-
-Widening that script is a change to a required gate and would surface those at
-once, so it is **not** done here — it is in «מחכה לספיר» on the PR.
+**‏`R2_*` and the other script variables are in the env registry (MEH-4234).**
+`docs/env-registry.toml` lists every variable with its owner service, purpose,
+secret flag and where it is set, and `tests/test_meh4234_env_registry.py` fails
+on a variable read in `scripts/`, `backend/scripts/`, `.github/scripts/` or a
+workflow without an entry. `scripts/check_env_drift.sh` still checks only the
+`.env.example` files and still does not scan repo-root `scripts/`; making the
+`.env.example` files come from the registry is MEH-4236.
 
 ## 6. Quarterly review (≈15 minutes, Claude in Chrome)
 

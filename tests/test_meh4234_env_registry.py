@@ -201,16 +201,40 @@ def test_registry_matches_the_code() -> None:
     assert not found, "docs/env-registry.toml is out of step:\n  " + "\n  ".join(found)
 
 
+_VALUE_PATTERNS = {
+    "resend": r"re_[A-Za-z0-9]{20,}",
+    "anthropic": r"sk-ant-[A-Za-z0-9_-]{10,}",
+    "google": r"AIza[0-9A-Za-z_-]{30,}",
+    "meta": r"EAA[A-Za-z0-9]{30,}",
+    "db-url-with-password": r"postgres(ql)?://\S+@",
+    "webhook": r"whsec_[A-Za-z0-9]{10,}",
+    "r2-or-hex-key": r"\b[0-9a-f]{32,}\b",
+    "jwt": r"eyJ[\w-]{10,}\.",
+}
+
+
+def _values_in(text: str) -> list[str]:
+    return [k for k, p in _VALUE_PATTERNS.items() if re.search(p, text)]
+
+
+def test_value_patterns_catch_each_kind_of_value() -> None:
+    """Control first: every pattern is shown red on a synthetic value, so a
+    green on the registry means «no value», not «a dead pattern»."""
+    samples = {
+        "resend": "re_" + "a" * 24,
+        "anthropic": "sk-ant-" + "b" * 12,
+        "google": "AIza" + "c" * 33,
+        "meta": "EAA" + "D" * 32,
+        "db-url-with-password": "postgresql://u:p@host/db",
+        "webhook": "whsec_" + "e" * 12,
+        "r2-or-hex-key": "0123456789abcdef" * 2,
+        "jwt": "eyJhbGciOiJIUzI1NiJ9.e30.x",
+    }
+    assert set(samples) == set(_VALUE_PATTERNS)
+    for kind, sample in samples.items():
+        assert kind in _values_in(f'purpose = "{sample}"'), kind
+
+
 def test_registry_never_holds_a_value() -> None:
-    """Names only. A key that looks like a credential in any string field
-    is a leak, whatever the field is called."""
-    text = REGISTRY.read_text(encoding="utf-8")
-    for pattern in (
-        r"re_[A-Za-z0-9]{20,}",  # Resend
-        r"sk-ant-[A-Za-z0-9_-]{10,}",  # Anthropic
-        r"AIza[0-9A-Za-z_-]{30,}",  # Google
-        r"EAA[A-Za-z0-9]{30,}",  # Meta
-        r"postgres(ql)?://\S+@",  # a URL with credentials
-        r"whsec_[A-Za-z0-9]{10,}",
-    ):
-        assert not re.search(pattern, text), f"looks like a value: {pattern}"
+    """Names only. Anything that looks like a credential, in any field, fails."""
+    assert _values_in(REGISTRY.read_text(encoding="utf-8")) == []

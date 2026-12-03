@@ -6,7 +6,7 @@
 
 מה המפה לא אומרת: איזה ערך מוגדר בכל סביבה. **בשביל מה כל משתנה, למי הוא שייך, האם הוא סוד ואיפה הוא מוגדר** נמצא במרשם [env-registry.toml](./env-registry.toml) (MEH-4234, למטה). איך מחליפים מפתח של ספק: [SECRETS.md](./SECRETS.md). העמודה «ברירת מחדל» אומרת רק אם יש אחת בקוד, לעולם לא מה היא, כך שהמסמך לא יכול להכיל סוד.
 
-מה הסורק לא רואה: שם משתנה שנבנה בזמן ריצה (`process.env[x]`, `os.getenv(name)`) כשהשם לא שמור בקבוע ששמו מכיל ENV, פירוק (`const { X } = process.env`), שדה ב-`Settings` עם alias, וקריאות בסקריפטי shell ו-`.mjs` מחוץ ל-`frontend/`. מאז MEH-4234 הוא כן רואה helper (`_int_env("DB_POOL_SIZE")`), רשימת שמות (`REQUIRED_ENV_VARS`), את `scripts/` ו-`backend/scripts/`, ואת `secrets.*` / `vars.*` ב-workflows. נכון ל-03/12/2026 אין בקוד שרץ קריאה דינמית שהסורק לא פתר.
+מה הסורק לא רואה: שם משתנה שנבנה בזמן ריצה (`process.env[x]`, `os.getenv(name)`) כשהשם לא שמור בקבוע ששמו מכיל ENV, פירוק (`const { X } = process.env`), שדה ב-`Settings` עם alias, קריאות בסקריפטי shell, ב-`.mjs` מחוץ ל-`frontend/` וב-Dockerfile, `'X' in os.environ`, `from os import environ as E`, `os.environ.get(key=...)` ו-dict של שמות. מאז MEH-4234 הוא כן רואה helper (`_int_env("DB_POOL_SIZE")`), רשימת שמות (`REQUIRED_ENV_VARS`), את `scripts/`, ‏`backend/scripts/` ו-`.github/scripts/`, ואת `secrets.*` / `vars.*` ב-workflows. נכון ל-03/12/2026 אין בקוד שרץ קריאה דינמית שהסורק לא פתר.
 
 ## מרשם: בשביל מה כל משתנה ואיפה הוא מוגדר (MEH-4234)
 
@@ -18,35 +18,39 @@
 
 `tests/test_meh4234_env_registry.py` נכשל כשקוד קורא משתנה בלי שורה, כששורה `active` בלי קורא, כש-`dead`/`planned` נקרא, וכש-`NEXT_PUBLIC_*` מסומן סוד (Next מטמיע אותו בדפדפן).
 
-**רענון `set_in`** (אחרי כל שינוי בפלטפורמה, או פעם בחודש): Railway MCP ‏`list-variables` לכל שירות × סביבה (מחזיר שמות בלבד), Vercel MCP ‏`filter_project_envs` (רק `key` ו-`target`, בלי `decrypt`), ו-`grep secrets\.` ב-workflows. מעדכנים את `snapshot`.
+**רענון `set_in`** (אחרי כל שינוי בפלטפורמה, או פעם בחודש): Railway MCP ‏`list-variables` לכל שירות × סביבה (מחזיר שמות בלבד), Vercel MCP ‏`filter_project_envs` (קוראים רק `key` ו-`target`; משתנה `plain` חוזר עם ערך, ולעולם לא מעבירים `decrypt`), ו-`grep secrets\.` ב-workflows. מעדכנים את `snapshot`.
+
+מה המרשם לא בודק: ש-`set_in` נכון היום, ושמשתנה לא מוגדר על שירות שלא קורא אותו (ממצא 5 בטבלה נמצא ביד). `dead` ו-`planned` לא פגים מעצמם.
 
 ## שמות: הכלל למשתנה חדש (MEH-4234)
 
 1. **`<ספק>_<שימוש>_<פרט>`**, באותיות גדולות: ‏`R2_BACKUP_ACCESS_KEY_ID`, ‏`R2_IMAGES_BUCKET`. השימוש נכנס לשם ברגע שיש לאותו ספק יותר משימוש אחד.
 2. **מפתח אחד לכל שימוש.** לא משתפים credential בין שני שירותים (גיבוי ותמונות), גם כשאותו ספק. כך דליפה או החלפה של אחד לא נוגעות בשני.
-3. **סיומות קבועות:** ‏`_URL` כתובת · `_API_KEY` / `_ACCESS_KEY_ID` מזהה מפתח · `_SECRET` / `_SECRET_ACCESS_KEY` / `_TOKEN` סוד · `_ID` מזהה לא סודי · `_ENABLED` דגל.
+3. **סיומות קבועות:** ‏`_URL` כתובת · `_API_KEY` / `_SECRET` / `_SECRET_ACCESS_KEY` / `_TOKEN` / `_PASSWORD` סוד (חריג: `CLOUDINARY_API_KEY`, שהספק עצמו מגדיר כמזהה) · `_ACCESS_KEY_ID` / `_CLIENT_ID` / `_ID` מזהה לא סודי · `_ENABLED` דגל.
 4. **`NEXT_PUBLIC_` רק למה שמותר שיגיע לדפדפן.** אף פעם לא סוד.
 5. **שם של ספק נשאר כמו שהספק קורא לו** (`RESEND_API_KEY`, ‏`SENTRY_DSN`), ולא ממציאים קידומת פנימית מעליו.
 6. **לא משנים שם קיים בשביל הסדר.** שינוי שם עולה פריסה ומסיר משתנה חי; עושים אותו רק כשהשם מטעה ויכול לגרום נזק (R2, למטה).
-7. **שינוי שם תמיד בשלושה צעדים:** (א) הקוד קורא את השם החדש ונופל לישן; פריסה. (ב) מוסיפים את החדש בפלטפורמה עם אותו ערך, מאמתים שהשירות רץ. (ג) מוחקים את הישן ואת ה-fallback. מחיקה ב-production רק באישור ספיר.
+7. **שינוי שם תמיד בשלושה צעדים (expand, migrate, contract):** (א) כל קורא של השם (קוד, סקריפטים, runbook) קורא את החדש ונופל לישן, ומדפיס איזה **שם** נמצא; פריסה. (ב) מוסיפים את החדש בפלטפורמה עם אותו ערך ומאמתים מהלוג שהשם החדש הוא זה שנקרא. (ג) רק אחרי שהקוד בלי fallback רץ פעם אחת וחלון ה-rollback עבר: מוחקים את הישן. מחיקה ב-production רק באישור ספיר.
+
+**שינוי השם של R2 לגיבוי, בפירוט** (ממצא 1): (א) PR אחד משנה את `scripts/backup_production_db.py`, ‏`scripts/restore_from_backup.py` ואת ה-runbook ב-`docs/DEPLOYMENT.md` ביחד. ה-fallback יושב בתוך בדיקת `REQUIRED_ENV_VARS` (שיוצאת עם קוד 3 כשחסר משתנה), והסקריפט רושם בלוג `R2_BACKUP_ACCESS_KEY_ID` או `R2_ACCESS_KEY_ID (fallback)`. (ב) מוסיפים `R2_BACKUP_ACCESS_KEY_ID`, ‏`R2_BACKUP_SECRET_ACCESS_KEY`, ‏`R2_BACKUP_BUCKET` ב-backup-cron production, מוודאים שהשירות נפרס מחדש, ומחכים לריצה מתוזמנת אחת: check-in ירוק ב-Sentry, אובייקט חדש בדלי, ובלוג השם החדש. (ג) PR שמסיר את ה-fallback, ריצה מתוזמנת נוספת, ורק אז מחיקת השמות הישנים.
 
 ## ממצאים, 03/12/2026 (מהמלאי של Railway, Vercel ו-workflows)
 
 | # | מה | איפה | מה עושים |
 |---|---|---|---|
 | 1 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` הם של **הגיבוי**, אבל השם לא אומר את זה | backup-cron production | שינוי שם ל-`R2_BACKUP_*` בשלושה צעדים (כלל 7). `R2_ACCOUNT_ID` ו-`R2_ENDPOINT` משותפים לחשבון ונשארים |
-| 2 | מפתחות הגיבוי יושבים גם על שירות ה-API, שלא קורא אותם | api production (מפתח + סוד), api staging, worker staging | להסיר מה-API וה-worker אחרי ש-#1 ייצא. API שנפרץ לא צריך גישה לגיבויים |
+| 2 | מפתחות הגיבוי יושבים גם על שירות ה-API, שלא קורא אותם | api production: `R2_ACCESS_KEY_ID`, ‏`R2_SECRET_ACCESS_KEY`, ‏`R2_BUCKET_NAME`; api staging ו-worker staging: `R2_BUCKET_NAME` | להסיר את השלושה מה-API ומה-worker. `R2_ACCOUNT_ID` ו-`R2_ENDPOINT` נשארים על ה-API אם קוד התמונות (#5778) קורא אותם. API שנפרץ לא צריך גישה לגיבויים. כל ההסרות ב-production בשינוי אחד (כל שינוי משתנה ב-Railway פורס מחדש) |
 | 3 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` מתים (Resend מחליף, Railway חוסם SMTP) | api production + staging, worker staging | להסיר (production באישור ספיר) |
 | 4 | `SITE_URL`, ‏`NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` מתים | Vercel | להסיר |
 | 5 | `NEXT_PUBLIC_SENTRY_DSN` מוגדר ב-Railway; ה-API קורא `BACKEND_SENTRY_DSN` | api production + staging, worker staging | להסיר מ-Railway |
 | 6 | outbox-worker ב-production בלי אף משתנה של האפליקציה, ו-`OUTBOX_EXTERNAL_WORKER` לא מוגדר בשום מקום | Railway | כלומר שירות ה-API מריץ את התור בעצמו. לא נבדק אם ה-worker ב-production רץ ונופל |
-| 7 | תמונות ל-R2 (שרשור נפרד): `R2_BUCKET`, ‏`R2_IMAGES_ACCESS_KEY_ID`, ‏`R2_IMAGES_SECRET_ACCESS_KEY` | `planned` | לפי כלל 1 הדלי צריך להיות `R2_IMAGES_BUCKET`; זול לשנות לפני שהקוד ממוזג |
+| 7 | תמונות ל-R2 (PR #5778): `R2_IMAGES_BUCKET`, ‏`R2_IMAGES_ACCESS_KEY_ID`, ‏`R2_IMAGES_SECRET_ACCESS_KEY`, כבר מוגדרים ב-api production + staging. `R2_BUCKET` הוחלף לפני שקוד קרא אותו | Railway api | `planned` עד המיזוג; ה-PR שממוזג שני מעביר ל-`active`. `R2_BUCKET` להסיר אחרי ש-#5778 ב-production |
 
-**כפילות שנשארת:** `scripts/check_env_drift.sh` (job ‏«Env drift») בודק שכל משתנה מופיע באחד משלושת קובצי `.env.example`. ה-`.env.example` הם החוזה לפיתוח מקומי ונשארים; כרטיס המשך יפיק אותם מהמרשם במקום שיתוחזקו ביד.
+**כפילות שנשארת:** `scripts/check_env_drift.sh` (job ‏«Env drift») בודק שכל משתנה מופיע באחד משלושת קובצי `.env.example`. ה-`.env.example` הם החוזה לפיתוח מקומי ונשארים; MEH-4236 יפיק אותם מהמרשם במקום שיתוחזקו ביד.
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-50 Settings fields · 23 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 24 ops scripts · 18 GitHub Actions.
+50 Settings fields · 23 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 29 ops scripts · 18 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -210,6 +214,7 @@
 | `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
+| `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
 | `KNOWLEDGE_TODAY` | `scripts/docs/knowledge_freshness.py` |
 | `MEH_EVAL_ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
@@ -221,7 +226,11 @@
 | `R2_ENDPOINT` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `R2_SECRET_ACCESS_KEY` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `RAILWAY_ENVIRONMENT` | `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py`, `backend/scripts/seed_demo_producers.py` +1 |
+| `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
+| `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
+| `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |
+| `STAGING_URL` | `.github/scripts/staging_smoke.py` |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `scripts/check_api_contract.py`, `scripts/check_placeholder_search.py` |
 
 ### GitHub Actions: `secrets.*` ו-`vars.*` (`.github/workflows/`)

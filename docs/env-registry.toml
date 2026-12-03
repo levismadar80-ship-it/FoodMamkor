@@ -281,7 +281,7 @@ purpose = "Injected by the Actions runner."
 [vars.GITHUB_TOKEN]
 owner = "platform"
 integration = "github"
-secret = false
+secret = true
 status = "active"
 set_in = []
 purpose = "Injected by the Actions runner."
@@ -628,15 +628,15 @@ integration = "r2-backup"
 secret = false
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "railway:backup-cron:production"]
-purpose = "Cloudflare account id; presence check only (the endpoint carries it)."
+purpose = "Cloudflare account id, shared by the backup (presence check) and the images upload (PR #5778). Account-level, so it keeps its name."
 
 [vars.R2_BUCKET]
 owner = "api"
 integration = "r2-images"
 secret = false
-status = "planned"
+status = "dead"
 set_in = ["railway:api:production", "railway:api:staging"]
-purpose = "Planned: images bucket (mehamakor-images), images thread. Code not on staging yet."
+purpose = "Dead: superseded by R2_IMAGES_BUCKET (PR #5778) before any code read it. Remove from Railway once #5778 is in production."
 
 [vars.R2_BUCKET_NAME]
 owner = "backup-cron"
@@ -652,23 +652,31 @@ integration = "r2-backup"
 secret = false
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "railway:backup-cron:production"]
-purpose = "R2 S3 endpoint of the account."
+purpose = "R2 S3 endpoint of the account; account-level, shared with images if #5778 reads it."
 
 [vars.R2_IMAGES_ACCESS_KEY_ID]
 owner = "api"
 integration = "r2-images"
 secret = true
 status = "planned"
-set_in = []
-purpose = "Planned: R2 key scoped to the images bucket only."
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "R2 key scoped to the images bucket only (PR #5778). Not the backup key."
 
 [vars.R2_IMAGES_SECRET_ACCESS_KEY]
 owner = "api"
 integration = "r2-images"
 secret = true
 status = "planned"
-set_in = []
-purpose = "Planned: its secret."
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Its secret (PR #5778)."
+
+[vars.R2_IMAGES_BUCKET]
+owner = "api"
+integration = "r2-images"
+secret = false
+status = "planned"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Images bucket, mehamakor-images (PR #5778)."
 
 [vars.R2_SECRET_ACCESS_KEY]
 owner = "backup-cron"
@@ -1069,3 +1077,19 @@ secret = true
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Webhook subscribe challenge token."
+
+[vars.GITHUB_RUN_ID]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; read by .github/scripts."
+
+[vars.STAGING_URL]
+owner = "ci"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "Staging API origin for the post-deploy smoke (.github/scripts/staging_smoke.py), set in the workflow step env."
