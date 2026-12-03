@@ -39,24 +39,46 @@ function usableWidth(width) {
   return Number.isInteger(width) && width > 0 ? width : null;
 }
 
+// MEH-4190: our own Cloudinary images are delivered through
+// img.mehamakor.co.il, a Cloudflare Worker that caches them
+// (infra/cloudflare/image-cache/worker.js). Cloudinary then serves and bills
+// each image once per Cloudflare cache, not once per visitor. The Worker only
+// serves our cloud, and it drops query strings, so a URL with a query or a
+// fragment, or another cloud's URL, stays on res.cloudinary.com.
+export const IMAGE_CACHE_HOST = "img.mehamakor.co.il";
+const CLOUDINARY_HOSTS = new Set(["res.cloudinary.com", IMAGE_CACHE_HOST]);
+const CACHED_PATH = /^\/dfzpscjks\/image\/(upload|fetch)\//;
+
 // MEH-3613 (CodeQL js/incomplete-url-substring-sanitization): a URL is a
-// Cloudinary delivery URL when its HOST is res.cloudinary.com — not when the
-// string merely appears somewhere in it (`https://evil.example/?res.cloudinary.com`).
+// Cloudinary delivery URL when its HOST is res.cloudinary.com (or the
+// MEH-4190 cache host in front of it) — not when the string merely appears
+// somewhere in it (`https://evil.example/?res.cloudinary.com`).
 // A relative or unparsable URL is not one.
 export function isCloudinaryUrl(url) {
   if (!url || typeof url !== "string") return false;
   try {
-    return new URL(url).hostname === "res.cloudinary.com";
+    return CLOUDINARY_HOSTS.has(new URL(url).hostname);
   } catch {
     return false;
   }
 }
 
+// Pure: the same image through the cache host when the Worker can serve it.
+// Only the origin is swapped, by prefix, so the path stays byte-for-byte what
+// the caller gave (URL#toString would re-encode it).
+const ORIGIN_PREFIX = "https://res.cloudinary.com/";
+function viaImageCache(url) {
+  if (!url.startsWith(ORIGIN_PREFIX)) return url;
+  const u = new URL(url);
+  if (!CACHED_PATH.test(u.pathname) || u.search || u.hash) return url;
+  return `https://${IMAGE_CACHE_HOST}/${url.slice(ORIGIN_PREFIX.length)}`;
+}
+
 export function optimizeCloudinary(url, opts = {}) {
   if (!url || typeof url !== "string") return url;
   if (!isCloudinaryUrl(url)) return url;
-  // Already transformed — leave it alone.
-  if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return url;
+  // Already transformed — keep the transform, only move the host.
+  if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return viaImageCache(url);
 
   const parts = ["f_auto", "q_auto"];
   const ar = opts.aspectRatio;
@@ -79,7 +101,7 @@ export function optimizeCloudinary(url, opts = {}) {
     // c_fill call sites means giving each one an explicit width.
     parts.push(`w_${width}`);
   }
-  return url.replace("/upload/", `/upload/${parts.join(",")}/`);
+  return viaImageCache(url.replace("/upload/", `/upload/${parts.join(",")}/`));
 }
 
 // MEH-1229: Per-surface producer-image aspect ratios — the single source of

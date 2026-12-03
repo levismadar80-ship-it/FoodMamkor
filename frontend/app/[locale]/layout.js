@@ -289,8 +289,10 @@ export default async function LocaleLayout({ children, params }) {
             preconnect to. */}
         {/* MEH-1834: res.cloudinary.com serves every producer photo, including
             the LCP image on the home grid and producer pages — it had no
-            preconnect while unsplash and the three OSM shards did. */}
-        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+            preconnect while unsplash and the three OSM shards did.
+            MEH-4190: those photos now come from img.mehamakor.co.il, the
+            Cloudflare cache in front of Cloudinary (lib/cloudinary.js). */}
+        <link rel="preconnect" href="https://img.mehamakor.co.il" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         {/* MEH-2861: no preconnect to the OSM tile host here. It was added for a
             home mini-map above the fold (MEH-604); that map now sits ~2,700px

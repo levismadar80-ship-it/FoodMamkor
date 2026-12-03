@@ -1,0 +1,9 @@
+{
+  "name": "image-cache",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "routes": [{ "pattern": "img.mehamakor.co.il", "custom_domain": true }],
+  "observability": { "enabled": true },
+  "cache": { "enabled": true }
+}

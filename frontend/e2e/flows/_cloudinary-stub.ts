@@ -117,11 +117,16 @@ export const test = base.extend<{ loadGuard: LoadGuardMode }>({
     // MEH-2957: registered first, so every page.route a spec adds wins over it —
     // it only sees a /producers/me call nobody stubbed. See _unstubbed-me-guard.ts.
     await guardUnstubbedMe(page, testInfo.file.replace(/^.*\/e2e\//, "e2e/"));
-    await page.route("**/res.cloudinary.com/**", async (route) => {
+    // MEH-4190: our photos are delivered from img.mehamakor.co.il (the
+    // Cloudflare cache in front of Cloudinary), other clouds' from
+    // res.cloudinary.com — both are stubbed.
+    const stubDirect = async (route: Route) => {
       record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
       if (STUB_ENABLED) await fulfillPlaceholder(route);
       else await route.continue();
-    });
+    };
+    await page.route("**/res.cloudinary.com/**", stubDirect);
+    await page.route("**/img.mehamakor.co.il/**", stubDirect);
     await page.route("**/_next/image**", async (route) => {
       const target = new URL(route.request().url()).searchParams.get("url") || "";
       if (!isCloudinaryUrl(target)) {

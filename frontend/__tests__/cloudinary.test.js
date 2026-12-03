@@ -154,3 +154,44 @@ describe("isCloudinaryUrl / optimizeCloudinary host check", () => {
     expect(optimizeCloudinary(BASE)).toBe(CAPPED);
   });
 });
+
+// MEH-4190: our cloud (dfzpscjks) is delivered from the Cloudflare cache host
+// img.mehamakor.co.il; anything the Worker cannot serve stays on Cloudinary.
+describe("optimizeCloudinary → image cache host (MEH-4190)", () => {
+  const OURS = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796298493/mehamakor/u/a.jpg";
+
+  it("moves our cloud to img.mehamakor.co.il, transform unchanged", () => {
+    expect(optimizeCloudinary(OURS, { width: 409 })).toBe(
+      "https://img.mehamakor.co.il/dfzpscjks/image/upload/f_auto,q_auto,c_limit,w_409/v1796298493/mehamakor/u/a.jpg"
+    );
+  });
+
+  it("moves an already-transformed URL of our cloud without touching its transform", () => {
+    const done = "https://res.cloudinary.com/dfzpscjks/image/upload/f_auto,q_auto,w_1920/v1/hero.jpg";
+    expect(optimizeCloudinary(done)).toBe(
+      "https://img.mehamakor.co.il/dfzpscjks/image/upload/f_auto,q_auto,w_1920/v1/hero.jpg"
+    );
+  });
+
+  it("keeps the path byte-for-byte (no re-encoding)", () => {
+    const raw = "https://res.cloudinary.com/dfzpscjks/image/upload/v1/תמונה.jpg";
+    expect(optimizeCloudinary(raw)).toBe(
+      "https://img.mehamakor.co.il/dfzpscjks/image/upload/f_auto,q_auto,c_limit,w_1200/v1/תמונה.jpg"
+    );
+  });
+
+  it.each([
+    ["another cloud", BASE],
+    ["a query string (the Worker drops it)", `${OURS}?_a=x`],
+    ["a fragment", `${OURS}#x`],
+    ["a video", "https://res.cloudinary.com/dfzpscjks/video/upload/v1/a.mp4"],
+  ])("leaves %s on res.cloudinary.com", (_name, url) => {
+    expect(new URL(optimizeCloudinary(url)).hostname).toBe("res.cloudinary.com");
+  });
+
+  it("treats a cache-host URL as Cloudinary and does not transform it twice", () => {
+    const cached = optimizeCloudinary(OURS, { width: 409 });
+    expect(isCloudinaryUrl(cached)).toBe(true);
+    expect(optimizeCloudinary(cached)).toBe(cached);
+  });
+});

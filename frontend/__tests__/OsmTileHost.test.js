@@ -76,7 +76,7 @@ describe("OSM tile host (MEH-3077)", () => {
     const layout = read("app/[locale]/layout.js");
     // Control: the file is the one with the <head> links, so "no OSM link"
     // cannot be true only because the wrong file was read.
-    expect(layout).toContain('<link rel="preconnect" href="https://res.cloudinary.com"');
+    expect(layout).toContain('<link rel="preconnect" href="https://images.unsplash.com"');
     // Comments are stripped first: the note that explains the removal may
     // name the host; no CODE in the layout may (a <link>, or a preconnect() call).
     // Only JSX block comments are stripped. NOT `//` line comments: that
