@@ -9520,9 +9520,9 @@
         "item_list_categories": "כל הקטגוריות באתר",
         "item_search_events": "אירועים קרובים: שווקים, ימי קטיף, טעימות",
         "item_search_experiences": "חוויות וסדנאות של בתי עסק",
-        "item_search_group_buys": "קבוצות רכישה פתוחות",
+        "item_search_group_buys": "קבוצות רכישה שעדיין פתוחות להצטרפות",
         "item_search_rescue_bags": "סלי הפתעה של אוכל עודף, להיום ולמחר, בערי הפיילוט",
-        "item_search_recipes": "מתכונים של בתי עסק"
+        "item_search_recipes": "מתכונים שבתי עסק פרסמו"
       },
       "data": {
         "title": "מה השרת מראה, ומה לא",
