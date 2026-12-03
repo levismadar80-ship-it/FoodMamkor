@@ -1,0 +1,39 @@
+{
+  "name": "search_businesses",
+  "description": "Find approved local food businesses in Israel on Mehamakor. All filters are optional. Returns at most 20, each with its page URL. Text is Hebrew.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "Free text in Hebrew, e.g. sourdough bread or cheese."
+      },
+      "category": {
+        "type": "string",
+        "description": "A category name in Hebrew."
+      },
+      "city": {
+        "type": "string",
+        "description": "Hebrew city name."
+      },
+      "region": {
+        "type": "string",
+        "description": "Hebrew region word (north, Sharon, Negev, Gush Dan)."
+      },
+      "kosher": {
+        "type": "boolean",
+        "description": "Only businesses with a kashrut certificate."
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20
+      }
+    },
+    "additionalProperties": false
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "untrustedContentHint": true
+  }
+}

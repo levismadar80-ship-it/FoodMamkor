@@ -76,6 +76,42 @@ slowapi's per-route limit. The stateless JSON subset of the transport that the
 spec allows fits in one small module. If the server ever needs sessions,
 streaming or MCP Apps, switch to the SDK then.
 
+## In the browser (WebMCP) and discovery
+
+- **WebMCP.** Every page registers one tool, `search_businesses`, on
+  `document.modelContext` (or the early-preview `navigator.modelContext`), so
+  an agent running in the visitor's browser can search without scraping. It
+  calls this server (`/api/mcp`) and returns the server's JSON text (Chrome's
+  documented return is a string); a tool error throws.
+  A browser without WebMCP does nothing. Code:
+  `frontend/components/WebMcpTools.jsx`, mounted once in
+  `frontend/app/[locale]/layout.js`.
+- **Server card.** `https://mehamakor.co.il/.well-known/mcp/server-card.json`
+  (SEP-2127) names the server, its URL and protocol versions, with a title,
+  description and icons (`frontend/public/icon-512.png`, `icon-192.png`).
+  `tests/test_meh2109_agent_site.py` initializes the server from the card, so
+  the card cannot drift from the route.
+- **`/llms.txt`** lists the server among the pages, and its «מתי להשתמש
+  במהמקור» section tells an agent which jobs the site fits and how to call it.
+- **Agent catalogs.** `/.well-known/ard.json` (Agentic Resource Discovery) and
+  its alias `/.well-known/ai-catalog.json` list three entries: this server's
+  card (`application/mcp-server-card+json`), `/llms.txt`, and the home page.
+  Static files in `frontend/public/.well-known/`. The same pytest checks every
+  entry (`urn:air:mehamakor.co.il:…` id, displayName, type, exactly one of
+  url/data), that the MCP entry points at the card this repo serves, and that
+  its capabilities are the server's tools. `robots.txt` names the ARD catalog
+  on an `Agentmap:` line.
+- **Markdown for agents.** `/index.md` and `/llms.md` serve the `/llms.txt`
+  text as `text/markdown` (one cached builder, `frontend/lib/llms-text.js`).
+  `/pricing.md` is the business price list built from the same
+  `pricing.page` messages and `frontend/lib/pricing.js` numbers as
+  `/join/pricing` (`frontend/lib/pricing-md.js`).
+- **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
+  `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
+  `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points
+  at this server's card. `frontend/__tests__/AgentDiscovery.test.js` fails when
+  an advertised target is not served.
+
 # The owner server
 
 A business owner connects Claude or ChatGPT to **her own** page and works on it
