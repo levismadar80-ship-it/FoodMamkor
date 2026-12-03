@@ -15,6 +15,9 @@
  *           is hidden and mounted fresh when it is shown.
  * Does NOT: keep anything of its children across a hide (that is the point);
  *           do not wrap a form or anything whose state she expects back.
+ *           Nor end a Leaflet zoom animation: a map removed mid-zoom has a
+ *           250 ms timer that reads its removed pane («e._leaflet_pos»), so a
+ *           map inside moves itself with `animate: false` (MEH-4194).
  * Related:  components/HomepageMiniMap.jsx, components/MiniMap.jsx (the two
  *           react-leaflet maps), the Next guide «preserving UI state»
  *           (`useLayoutEffect` cleanup runs before the page is hidden).

@@ -164,13 +164,16 @@ function FitToPoints({ points, zoom, refitKey = "" }) {
   const map = useMap();
   useEffect(() => {
     if (points.length === 0) return;
+    // MEH-4194: no animation. RemountWhenShown removes this map when the page
+    // is hidden (Back), and Leaflet 1.9.4 ends a zoom animation from a 250 ms
+    // timer that reads the removed pane: «e._leaflet_pos» on WebKit.
     if (points.length === 1) {
-      map.setView([points[0].lat, points[0].lng], zoom);
+      map.setView([points[0].lat, points[0].lng], zoom, { animate: false });
       return;
     }
     map.fitBounds(
       points.map((point) => [point.lat, point.lng]),
-      { padding: [FIT_PADDING_PX, FIT_PADDING_PX], maxZoom: FIT_MAX_ZOOM },
+      { padding: [FIT_PADDING_PX, FIT_PADDING_PX], maxZoom: FIT_MAX_ZOOM, animate: false },
     );
     // MEH-3509: `refitKey` changes when the overlay's visible box does — the
     // map was first sized against inset-0, so it frames again in the real box.

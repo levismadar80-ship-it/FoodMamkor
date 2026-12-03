@@ -231,7 +231,10 @@ component under `app/[locale]/**/page` must be right on that second run:
   `scripts/checks/kept-page-motion-guard.sh` fails those two.
 - **A library that destroys its instance in an effect cleanup and keeps the
   handle in state** (react-leaflet's `MapContainer`) is wrapped in
-  `components/RemountWhenShown.jsx`. Never wrap a form in it.
+  `components/RemountWhenShown.jsx`. Never wrap a form in it. A map inside it
+  moves itself (`fitBounds`, `setView`) with `animate: false`: Leaflet 1.9.4
+  ends a zoom from a 250 ms timer that reads the removed pane after Back
+  removed the map («e._leaflet_pos», MEH-4194).
 - **"Now" in a component body is `useNow()` or `useIsraelToday()`**
   (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a client
   component that reads the clock while a page is prerendered is left out of
