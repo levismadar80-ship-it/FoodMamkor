@@ -1,5 +1,4 @@
 """
-guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner MCP PR).
 Module:   oauth (schemas)
 Purpose:  The bodies our own consent page sends: the authorize request it read
           from its address (check and approve), and what the check answers.

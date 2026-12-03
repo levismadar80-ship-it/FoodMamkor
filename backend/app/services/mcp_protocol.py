@@ -215,7 +215,7 @@ def handle_message(
         )
     if method == "tools/call":
         return _call_tool(server, db if ctx is None else ctx, msg_id, params)
-    simple = {
+    simple: Callable[[], dict[str, Any]] | None = {
         "initialize": lambda: _initialize(server, params),
         "ping": lambda: {},
         "tools/list": lambda: {"tools": server.tools},

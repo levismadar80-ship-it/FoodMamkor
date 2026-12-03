@@ -1,5 +1,4 @@
 """
-guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner MCP PR).
 Module:   mcp_owner (router)
 Purpose:  POST /mcp/owner — the MCP server a business owner connects to Claude
           or ChatGPT (https://mehamakor.co.il/api/mcp/owner). Every request

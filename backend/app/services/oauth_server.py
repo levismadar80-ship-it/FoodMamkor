@@ -1,5 +1,4 @@
 """
-guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner MCP PR).
 Module:   oauth_server
 Purpose:  The OAuth 2.1 authorization server behind the owner MCP server, as
           the MCP authorization spec (2025-11-25) asks: the two metadata
@@ -28,9 +27,10 @@ import base64
 import hashlib
 import re
 import secrets
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta, timezone
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlencode, urlsplit
 
 from sqlalchemy import func
@@ -204,7 +204,7 @@ def check_authorize(params: dict[str, Any]) -> AuthorizeRequest:
     return AuthorizeRequest(client, redirect_uri, state, challenge, scope)
 
 
-def _make_room(db: Session, producer_id: int) -> None:
+def _make_room(db: Session, producer_id: uuid.UUID) -> None:
     """At most MAX_CONNECTIONS per business: the least recently used goes.
     A DCR client_id is self-minted, so the number of apps is not bounded by
     the allowlist alone (rule-5a review)."""
@@ -228,7 +228,8 @@ def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
         OAuthGrant.producer_id == user.producer_id,
         OAuthGrant.client_id == req.client.client_id,
     ).delete(synchronize_session=False)
-    _make_room(db, user.producer_id)
+    # The legacy Column-style User model types this as Column[UUID].
+    _make_room(db, cast(uuid.UUID, user.producer_id))
     code = secrets.token_urlsafe(32)
     now = utc_now()
     db.add(

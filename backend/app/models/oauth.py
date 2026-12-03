@@ -1,5 +1,4 @@
 """
-guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner MCP PR).
 Module:   oauth (models)
 Purpose:  The table behind «חיבור עוזרת AI»: a business owner lets Claude or
           ChatGPT reach her own page through the owner MCP server
@@ -29,9 +28,11 @@ while an assistant refreshes every hour for a year.
 """
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
 from app.utils.clock import utc_now
@@ -44,11 +45,15 @@ class OAuthGrant(Base):
         Index("ix_oauth_grants_user_id", "user_id"),
     )
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(
+    # Typed columns (SQLAlchemy 2.0 Mapped): a new model, so mypy --strict
+    # holds it (code-execution.md §17).
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    producer_id = Column(
+    producer_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
@@ -56,27 +61,37 @@ class OAuthGrant(Base):
     # What the AI app sent as client_id: a self-contained signed id for a
     # dynamically registered client, or the https URL of its metadata
     # document (CIMD). Kept to recognise the app on refresh and to show it.
-    client_id = Column(String(1024), nullable=False)
-    client_name = Column(String(200), nullable=False)
-    scope = Column(String(200), nullable=False)
+    client_id: Mapped[str] = mapped_column(String(1024), nullable=False)
+    client_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    scope: Mapped[str] = mapped_column(String(200), nullable=False)
     # The user's token_version when she approved: «התנתקות מכל המכשירים»
     # bumps it and so ends every connection too.
-    token_version = Column(Integer, nullable=False, default=0)
-    created_at = Column(DateTime, nullable=False, default=utc_now)
-    last_used_at = Column(DateTime, nullable=True)
+    token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utc_now
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     # The authorization code: single use, five minutes. code_used_at stays set
     # so a second use is seen (and ends the connection, RFC 6749 §4.1.2).
-    code_hash = Column(String(64), nullable=True, unique=True)
-    code_expires_at = Column(DateTime, nullable=True)
-    code_used_at = Column(DateTime, nullable=True)
-    code_challenge = Column(String(128), nullable=True)
-    redirect_uri = Column(String(512), nullable=False)
+    code_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True
+    )
+    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    code_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    code_challenge: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    redirect_uri: Mapped[str] = mapped_column(String(512), nullable=False)
 
-    access_token_hash = Column(String(64), nullable=True, unique=True)
-    access_expires_at = Column(DateTime, nullable=True)
-    refresh_token_hash = Column(String(64), nullable=True, unique=True)
-    refresh_expires_at = Column(DateTime, nullable=True)
+    access_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True
+    )
+    access_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    refresh_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True
+    )
+    refresh_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # The refresh token this one replaced, to see a replay (OAuth 2.1 §4.3.1).
-    previous_refresh_hash = Column(String(64), nullable=True, index=True)
-    refreshed_at = Column(DateTime, nullable=True)
+    previous_refresh_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
+    refreshed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

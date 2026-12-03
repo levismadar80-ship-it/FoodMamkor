@@ -1,5 +1,4 @@
 """
-guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner MCP PR).
 Module:   mcp_owner_tools
 Purpose:  The tools of the owner MCP server (/api/mcp/owner): what an AI app
           the business owner connected may read or do on HER page. Chunk A
@@ -66,13 +65,13 @@ def get_my_business(ctx: OwnerContext, arguments: dict[str, Any]) -> dict[str, A
         raise ToolInputError("get_my_business takes no arguments")
     _require(ctx, "business:read")
     producer = ctx.session.producer
-    status = producer.status or "draft"
+    # The legacy Column-style model types these as Column[str]; read as str.
+    status = str(producer.status or "draft")
+    slug = str(producer.slug) if producer.slug else None
     return {
         "name": producer.name,
-        "slug": producer.slug,
-        "url": site_url(producer.slug)
-        if producer.slug and status == "approved"
-        else None,
+        "slug": slug,
+        "url": site_url(slug) if slug and status == "approved" else None,
         "status": status,
         "status_text": _STATUS_TEXT.get(status, status),
         "dashboard_url": site_url("producer/dashboard"),

@@ -1,5 +1,4 @@
 """
-guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner MCP PR).
 Module:   oauth_clients
 Purpose:  Who may ask a business owner for a connection: the AI apps (Claude,
           ChatGPT) that reach the owner MCP server. Two ways in, both from the
