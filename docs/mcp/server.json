@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.levismadar80-ship-it/mehamakor",
+  "title": "Mehamakor: local food in Israel",
+  "description": "Hebrew directory of local food businesses in Israel, their events and recipes. Read-only.",
+  "version": "1.1.0",
+  "websiteUrl": "https://mehamakor.co.il",
+  "repository": {
+    "url": "https://github.com/levismadar80-ship-it/FoodMamkor",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mehamakor.co.il/api/mcp"
+    }
+  ]
+}

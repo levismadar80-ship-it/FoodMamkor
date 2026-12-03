@@ -77,6 +77,20 @@ curl -s https://mehamakor.co.il/api/mcp \
   more than the page does. A search is logged like a site search.
 - No write of any kind. A write tool would need auth and its own card.
 
+## Listings (where an assistant can find the server)
+
+| Directory | State | How |
+|---|---|---|
+| Official MCP Registry | `docs/mcp/server.json` ready | `mcp-publisher login github` as the repo owner, then `mcp-publisher publish docs/mcp/server.json`. A new listing = a new `version` (a published version is never edited or deleted). |
+| Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. |
+| ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
+
+What each directory reads off the server itself: a `title` on every tool and
+all of `readOnlyHint` / `destructiveHint` / `openWorldHint` set explicitly
+(`tests/test_meh2109_mcp_activities.py` holds it); tool descriptions with no
+instructions to the model; errors the model can act on. Anthropic's traffic
+comes from `160.79.104.0/21`; nothing here filters by IP.
+
 ## Code
 
 | File | What |

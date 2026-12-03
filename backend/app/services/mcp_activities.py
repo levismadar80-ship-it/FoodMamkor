@@ -41,7 +41,14 @@ from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
-_READ_ONLY = {"readOnlyHint": True, "openWorldHint": False, "idempotentHint": True}
+# MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
+# destructive and openWorld set on every tool (apps-sdk submission guidelines).
+_READ_ONLY = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
 _QUERY = {"type": "string", "maxLength": 200}
 _CITY = {"type": "string", "description": "Hebrew city name, e.g. 'חיפה'."}
 _LIMIT = {"type": "integer", "minimum": 1, "maximum": 20}

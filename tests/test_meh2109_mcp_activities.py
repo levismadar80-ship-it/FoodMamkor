@@ -48,7 +48,7 @@ def _business(db, name, slug, *, status="approved", city="חיפה"):
     return producer
 
 
-def test_tools_list_adds_the_four_activity_tools_all_read_only(client):
+def test_tools_list_adds_the_activity_tools_all_read_only(client):
     resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     tools = {t["name"]: t for t in resp.json()["result"]["tools"]}
     for name in (
@@ -59,6 +59,7 @@ def test_tools_list_adds_the_four_activity_tools_all_read_only(client):
         "search_recipes",
     ):
         assert tools[name]["annotations"]["readOnlyHint"] is True
+        assert tools[name]["annotations"]["destructiveHint"] is False
         assert tools[name]["inputSchema"]["additionalProperties"] is False
 
 
@@ -461,3 +462,15 @@ def test_a_nul_character_is_a_tool_error_not_a_crash(client, db):
     result = _call(client, "search_recipes", {"query": "a\x00b"})
     assert result["isError"] is True
     assert "NUL" in result["content"][0]["text"]
+
+
+def test_every_tool_states_the_three_hints_directory_review_reads(client):
+    """ChatGPT's app review needs readOnly, destructive and openWorld explicit
+    on every tool; Claude's directory needs a title and readOnly/destructive."""
+    resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    for tool in resp.json()["result"]["tools"]:
+        hints = tool["annotations"]
+        assert tool["title"], tool["name"]
+        assert hints["readOnlyHint"] is True, tool["name"]
+        assert hints["destructiveHint"] is False, tool["name"]
+        assert hints["openWorldHint"] is False, tool["name"]

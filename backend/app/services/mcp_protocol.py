@@ -42,7 +42,14 @@ INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 
-_READ_ONLY = {"readOnlyHint": True, "openWorldHint": False, "idempotentHint": True}
+# MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
+# destructive and openWorld set on every tool (apps-sdk submission guidelines).
+_READ_ONLY = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
 
 TOOLS: list[dict[str, Any]] = [
     {
