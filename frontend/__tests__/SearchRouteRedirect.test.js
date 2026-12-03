@@ -38,6 +38,12 @@ describe("/search → /producers redirect (MEH-819)", () => {
     expect(rule("/:locale(he|en)/search")).toMatch(/permanent:\s*true/);
   });
 
+  it("MEH-2109: 308s /pricing and /:locale/pricing to the price page under /join", () => {
+    expect(rule("/pricing")).toMatch(/destination:\s*"\/join\/pricing"/);
+    expect(rule("/pricing")).toMatch(/permanent:\s*true/);
+    expect(rule("/:locale(he|en)/pricing")).toMatch(/destination:\s*"\/:locale\/join\/pricing"/);
+  });
+
   it("control: the reader finds a rule that predates this change", () => {
     expect(rule("/neighbor/:path*")).toMatch(/destination:\s*"\/"/);
     expect(rule("/does-not-exist")).toBeNull();

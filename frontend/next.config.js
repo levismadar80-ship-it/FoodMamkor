@@ -236,6 +236,10 @@ const nextConfig = {
       { source: "/freshness", destination: "/", permanent: false },
       { source: "/:locale(he|en)/search", destination: "/:locale/producers", permanent: true },
       { source: "/search", destination: "/producers", permanent: true },
+      // MEH-2109: /pricing is where agents and people guess the price page is
+      // (Ora scan, 03/12/2026); the page lives under /join.
+      { source: "/:locale(he|en)/pricing", destination: "/:locale/join/pricing", permanent: true },
+      { source: "/pricing", destination: "/join/pricing", permanent: true },
       { source: "/:locale(he|en)/neighbor/:path*", destination: "/:locale", permanent: false },
       { source: "/neighbor/:path*", destination: "/", permanent: false },
       {

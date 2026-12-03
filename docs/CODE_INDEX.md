@@ -920,6 +920,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `TrustBadge.jsx` | — אין כותרת — |
 | `UnverifiedEmailNotice.jsx` | Inline notice shown in a producer create form when the API rejects the publish with the verified-email 403 — the gate message plus a "שלחו שוב" resend CTA, so … |
 | `VerifyBanner.jsx` | — אין כותרת — |
+| `WebMcpTools.jsx` | MEH-2109 — offers the site's search to an AI agent running in the visitor's browser (WebMCP): one read-only tool, search_businesses, that answers through the … |
 | `WhatsAppQuestionChips.jsx` | — אין כותרת — |
 | `WhatsAppShareButton.jsx` | — אין כותרת — |
 | `WhatsAppUpdatesPill.jsx` | — אין כותרת — |

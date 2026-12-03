@@ -75,3 +75,18 @@ group, which means editing `main.py` (a central component), and it cannot carry
 slowapi's per-route limit. The stateless JSON subset of the transport that the
 spec allows fits in one small module. If the server ever needs sessions,
 streaming or MCP Apps, switch to the SDK then.
+
+## In the browser (WebMCP) and discovery
+
+- **WebMCP.** Every page registers one tool, `search_businesses`, on
+  `document.modelContext` (or the early-preview `navigator.modelContext`), so
+  an agent running in the visitor's browser can search without scraping. It
+  calls this server (`/api/mcp`) and returns the server's own tool result.
+  A browser without WebMCP does nothing. Code:
+  `frontend/components/WebMcpTools.jsx`, mounted once in
+  `frontend/app/[locale]/layout.js`.
+- **Server card.** `https://mehamakor.co.il/.well-known/mcp/server-card.json`
+  (SEP-2127) names the server, its URL and protocol versions.
+  `tests/test_meh2109_server_card.py` initializes the server from the card, so
+  the card cannot drift from the route.
+- **`/llms.txt`** lists the server among the pages.

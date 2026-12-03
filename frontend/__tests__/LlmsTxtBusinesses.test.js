@@ -25,6 +25,7 @@ describe("buildLlmsTxt (MEH-3953)", () => {
     const txt = buildLlmsTxt([]);
     expect(txt).not.toContain("## בתי עסק");
     expect(txt).toContain("## עמודים");
+    expect(txt).toContain("(https://mehamakor.co.il/api/mcp)"); // MEH-2109
     expect(buildLlmsTxt(null)).toBe(txt);
   });
 
