@@ -51,6 +51,7 @@ _SCHEMA: dict[str, object] = {
     "additionalProperties": False,
     "required": [
         "is_certificate",
+        "packaging_stamp",
         "issuer",
         "level",
         "business_name",
@@ -60,6 +61,7 @@ _SCHEMA: dict[str, object] = {
     ],
     "properties": {
         "is_certificate": {"type": "boolean"},
+        "packaging_stamp": {"type": "boolean"},
         "issuer": {"type": ["string", "null"]},
         "level": {"type": ["string", "null"]},
         "business_name": {"type": ["string", "null"]},
@@ -71,6 +73,7 @@ _SCHEMA: dict[str, object] = {
 
 _PROMPT = """The image is a certificate that an Israeli food business sent to prove a kashrut (or organic / olive-oil) claim. Read what is printed on it.
 - is_certificate: true only if this is a certificate issued by a body (a rabbinate, a kashrut organisation, a certifying lab). A menu, a logo, a sticker or a product photo is false.
+- packaging_stamp: true when the image shows a kashrut stamp or "בהשגחת" line printed on a product's package or label, instead of a certificate. Such a stamp is the producer's marking on one product; it is not a certificate for the business (is_certificate false). Still fill issuer and level from the stamp.
 - issuer: the issuing body as printed (e.g. "רבנות מטה יהודה", "בד״ץ העדה החרדית"); null if not printed.
 - level: the kashrut level as printed, in Hebrew (e.g. "כשר", "מהדרין", "חלבי", "פרווה"); null if not printed.
 - business_name: the business name as printed on the certificate; null if none.
@@ -166,6 +169,9 @@ def to_reading(data: dict[str, Any]) -> dict[str, Any]:
     match = data.get("name_match")
     return {
         "is_certificate": data.get("is_certificate") is True,
+        # MEH-4238 (Sapir 04/12): a product's printed hechsher is not a
+        # certificate for the business; the dialog says so in its own words.
+        "packaging_stamp": data.get("packaging_stamp") is True,
         "issuer": _printed_text(data.get("issuer")),
         "level": _printed_text(data.get("level")),
         "business_name": _printed_text(data.get("business_name")),

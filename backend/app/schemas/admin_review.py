@@ -243,6 +243,7 @@ class KashrutCertReadIn(BaseModel):
 
 class KashrutCertReadOut(BaseModel):
     is_certificate: bool
+    packaging_stamp: bool
     issuer: str | None = None
     level: str | None = None
     business_name: str | None = None

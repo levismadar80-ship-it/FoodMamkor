@@ -773,7 +773,8 @@ export const ReadKashrutCertAdminKashrutReadCertPostResponse = /*#__PURE__*/ zod
   "is_certificate": /*#__PURE__*/ zod.boolean(),
   "issuer": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "level": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
-  "name_match": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), readKashrutCertAdminKashrutReadCertPostResponseNameMatchDefault)
+  "name_match": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), readKashrutCertAdminKashrutReadCertPostResponseNameMatchDefault),
+  "packaging_stamp": /*#__PURE__*/ zod.boolean()
 })
 
 

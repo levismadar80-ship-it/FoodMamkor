@@ -29,7 +29,10 @@ import InlineMessage from "@/components/ui/InlineMessage";
 /** @param {Record<string, any>} r */
 function warningKeys(r) {
   const keys = [];
-  if (!r.is_certificate) keys.push("not_cert");
+  // A product's printed stamp gets its own sentence: it is not the
+  // business's certificate, and the badge needs that certificate.
+  if (r.packaging_stamp) keys.push("packaging_stamp");
+  else if (!r.is_certificate) keys.push("not_cert");
   if (r.name_match === "mismatch") keys.push("name_mismatch");
   if (r.name_match === "unclear") keys.push("name_unclear");
   if (r.expired) keys.push("expired");

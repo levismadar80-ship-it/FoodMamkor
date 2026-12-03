@@ -100,6 +100,7 @@ async function renderWith(rows) {
 const CR = K.cert_reading;
 const READING = {
   is_certificate: true,
+  packaging_stamp: false,
   issuer: "רבנות מטה יהודה",
   level: "כשר פרווה",
   business_name: "מחלבת הגליל",
@@ -164,6 +165,14 @@ describe("Approval dialog reads the certificate (MEH-4238)", () => {
     expect(dateInput()).toHaveValue("");
     expect(screen.getByTestId("kashrut-no-date")).toHaveTextContent(K.approve_modal.no_date);
     expect(within(panel).getByRole("button", { name: K.approve_modal.submit })).toBeDisabled();
+  });
+
+  it("a stamp printed on a product package gets its own warning, not the generic one", async () => {
+    apiMock.state.reading = { ...READING, is_certificate: false, packaging_stamp: true, expires_on: null, expiry_in_range: false };
+    const panel = await openApprove();
+    await waitFor(() => expect(within(panel).getByText(CR.warn.packaging_stamp)).toBeInTheDocument());
+    expect(within(panel).queryByText(CR.warn.not_cert)).not.toBeInTheDocument();
+    expect(dateInput()).toHaveValue("");
   });
 
   it("no printed date → the no-date warning, field left empty", async () => {

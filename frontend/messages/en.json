@@ -2876,6 +2876,7 @@
         "failed": "We could not read the certificate, you can type the date.",
         "warn": {
           "not_cert": "This does not look like a certificate.",
+          "packaging_stamp": "This is a kashrut stamp printed on a product package, not the business's certificate. The badge needs the certificate itself.",
           "name_mismatch": "The name on the certificate does not match the business.",
           "name_unclear": "It is not clear the certificate belongs to this business.",
           "expired": "The certificate has expired.",

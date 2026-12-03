@@ -8444,10 +8444,15 @@
             "default": "unclear",
             "title": "Name Match",
             "type": "string"
+          },
+          "packaging_stamp": {
+            "title": "Packaging Stamp",
+            "type": "boolean"
           }
         },
         "required": [
-          "is_certificate"
+          "is_certificate",
+          "packaging_stamp"
         ],
         "title": "KashrutCertReadOut",
         "type": "object"
