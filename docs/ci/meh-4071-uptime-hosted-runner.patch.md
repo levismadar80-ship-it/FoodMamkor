@@ -49,7 +49,7 @@ CI queue are in.
 
 Nothing else: same cron, steps, concurrency and timeout.
 
-Expected sha256 of the committed file: `30d1f909a6e3d3926c93900c6a2d465573c2d72115b15f357535b04db55b1b0d`
+Expected sha256 of the committed file: `b8e1651c5a3aacb556a119343f542bbcd4f1992b6de978562e7cfc27eda3f133`
 
 ## Check after applying
 
@@ -69,7 +69,7 @@ runs is `queued` for more than 30 minutes (card DoD).
 -    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
 +    # MEH-4071: always GitHub-hosted, in both CI modes. A probe that waits in
 +    # the self-hosted runner's queue behind PR Checks is not a probe: on 30/11
-+    # one run sat `queued` for 13.5 h, and `concurrency` cancelled the 24 ticks
++    # one run sat `queued` for 13.5 h, and `concurrency` cancelled the 25 ticks
 +    # behind it, so nothing watched production. One short job a tick (~1 min).
 +    runs-on: ubuntu-latest
      timeout-minutes: 12
