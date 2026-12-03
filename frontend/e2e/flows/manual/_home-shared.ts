@@ -163,7 +163,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *           `geo-empty-notice` · `producers-counter` · `day-empty-suggestion` ·
  *           `region-fallback` · `fallback-day-caption` · `empty-generic` ·
  *           `producer-card` · `location-line` · `chip-<key>` ·
- *           `chip-info-<key>` · `friday-delivery-strip` · `cookie-banner` ·
+ *           `chip-subtext-<key>` · `friday-delivery-strip` · `cookie-banner` ·
  *           `bottom-nav`. Added under this chunk (ATTRIBUTE-ONLY, zero
  *           behaviour change) — the file:line list is in the PR body.
  *

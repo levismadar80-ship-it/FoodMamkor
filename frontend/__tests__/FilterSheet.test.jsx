@@ -16,7 +16,8 @@ import FilterSheet from "@/components/FilterSheet";
 // of the "disclosure did not disappear" block:
 //   · the 5 diet subtexts   → ONE group-level scope line, and the diet axes render
 //                             as a 2-col pill grid (still role="switch")
-//   · every other subtext   → the content of an ⓘ InfoTooltip beside the row
+//   · every other subtext   → an ⓘ beside the row (MEH-2169), then printed
+//                             under the label again (MEH-4237)
 //   · has_delivery          → still nothing, still asserted absent
 
 // Namespace-less t() that returns the key; interpolated values are appended
@@ -75,11 +76,16 @@ describe("FilterSheet (MEH-1075)", () => {
     renderSheet();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("filters.sheet.title")).toBeInTheDocument();
-    for (const group of ["group_happenings", "group_diet", "group_quality", "group_service", "group_ordering"]) {
-      expect(screen.getByText(`filters.sheet.${group}`)).toBeInTheDocument();
-    }
-    // MEH-3824: «הזדמנויות» is the nav tab's own key, not a copy.
-    expect(screen.getByText("nav.opportunities")).toBeInTheDocument();
+    // MEH-4237: headings in this exact order — the two fulfilment questions
+    // first, the map-only offers last — and events share the offers heading.
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual([
+      "filters.sheet.group_service",
+      "filters.sheet.group_ordering",
+      "filters.sheet.group_diet",
+      "filters.sheet.group_quality",
+      "filters.sheet.group_offers",
+    ]);
     // Labels stay literal (a copy lock — MEH-1418 renamed one of these and this
     // roster is what would catch the next such rename).
     const LABELS = [
@@ -149,29 +155,27 @@ describe("FilterSheet (MEH-1075)", () => {
       }
     });
 
-    it("hides each non-diet explanation behind an ⓘ that reveals the SAME string", () => {
+    // MEH-4237 (Sapir 3/12): the ⓘ is gone; the same strings are printed
+    // under each row's label, open by default, and described by the switch.
+    it("prints each non-diet explanation under its row, not behind an ⓘ", () => {
       renderSheet();
       // The pairs are [row key, the exact string MEH-1507 resolved for it].
-      // grass_fed + pickup_points + open_for_orders_now come from the contract
-      // metadata; kosher + verified fall back to their BADGE_CONFIG tooltip.
       const DISCLOSURES = [
         ["grass_fed", "לפי הצהרת בית העסק"],
         ["pickup_points", "נקודת איסוף, דוכן בשוק או חנות שנכנסים אליה"], // MEH-4222
         ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
-        ["kosher", "המוצרים תחת השגחת כשרות."],
-        ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי."],
+        // MEH-4237: the badge tooltips' closing period is dropped in a line.
+        ["kosher", "המוצרים תחת השגחת כשרות"],
+        ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי"],
       ];
       for (const [key, text] of DISCLOSURES) {
-        // Closed by default — this is the height saving, and it is the half of
-        // the change that could have been faked by simply deleting the string.
-        expect(screen.queryByText(text)).not.toBeInTheDocument();
-        const info = screen.getByTestId(`chip-info-${key}`);
-        fireEvent.click(info);
-        expect(screen.getByText(text)).toBeInTheDocument();
-        // Close it again so the next iteration's "not in the document" assertion
-        // is measuring its own row rather than inheriting a still-open bubble.
-        fireEvent.click(info);
-        expect(screen.queryByText(text)).not.toBeInTheDocument();
+        const line = screen.getByTestId(`chip-subtext-${key}`);
+        expect(line.textContent, key).toBe(text);
+        // Inside its own row, and read as that switch's description.
+        const row = screen.getByTestId(`chip-${key}`);
+        expect(row.contains(line), key).toBe(true);
+        expect(row, key).toHaveAccessibleDescription(text);
+        expect(screen.queryByTestId(`chip-info-${key}`), key).not.toBeInTheDocument();
       }
     });
 
@@ -190,17 +194,16 @@ describe("FilterSheet (MEH-1075)", () => {
       expect(screen.queryByRole("button", { name: "לפי הצהרת בית העסק" })).not.toBeInTheDocument();
     });
 
-    it("gives has_delivery no ⓘ — it has nothing to disclose", () => {
+    it("gives has_delivery no explanation line — it has nothing to disclose", () => {
       renderSheet();
       expect(screen.getByRole("switch", { name: "משלוח" })).toBeInTheDocument();
-      expect(screen.queryByTestId("chip-info-has_delivery")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("chip-subtext-has_delivery")).not.toBeInTheDocument();
     });
 
-    it("keeps the ⓘ OUT of the switch's accessible name and out of the switch", () => {
+    it("keeps the explanation OUT of the switch's accessible name", () => {
       renderSheet();
-      // Two distinct failures guarded: name pollution (the tooltip trigger being
-      // read as part of the row's label) and invalid nesting (a <button> inside a
-      // <button>, which browsers silently unnest — the reason the ⓘ is a sibling).
+      // The name is the label alone (exact match); the line below is the
+      // description. No button is nested inside the switch.
       const row = screen.getByRole("switch", { name: "מאומת" });
       expect(row.querySelector("button")).toBeNull();
       expect(screen.getByRole("switch", { name: "כשרות מאומתת" })).toBeInTheDocument();
