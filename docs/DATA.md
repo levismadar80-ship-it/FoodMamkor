@@ -1586,7 +1586,7 @@ POST   /admin/producers/{keep_id}/merge-owned  admin — 30/hour. MEH-3885. Body
                                                      has open orders · caps after the merge · the other page is not in matches_for_producer(keep) (no shared signal).
                                                      The kept page wins (`services/owned_merge_policy.py`): while it is draft / pending the other fills only blanks
                                                      (contacts, text, place as one group, logo / photo, gallery within the cap), adds products (same name → the kept
-                                                     one's wins), delivery / pickup set-up only when the kept page has none (no rows AND its own switches off), events / group buys / recipes / kashrut
+                                                     one's wins), delivery areas / pickup points when the kept page has none of its own (their settings columns only when the kept page's own switches are also off), events / group buys / recipes / kashrut
                                                      and category requests. A reviewed kept page takes NOTHING (no unreviewed content or contact route goes live).
                                                      Staff, order settings, offers and billing never move. The kept page's status does not change. The other page's
                                                      accounts are unlinked (→ consumer) BEFORE its row is deleted through admin_delete_producer (no «deleted» email);

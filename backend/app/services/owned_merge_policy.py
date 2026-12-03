@@ -132,10 +132,10 @@ def copy_fields(
     _fill_group(keep, other, SECOND_PHONE)
     _fill_group(keep, other, PLACE)
     keep_physical = bool(keep.has_physical_location)
-    if delivery:
+    if delivery and not _switched_on(keep, _DELIVERY_SWITCHES):
         for name in base.DELIVERY_COLUMNS:
             setattr(keep, name, getattr(other, name))
-    if pickup:
+    if pickup and not _switched_on(keep, _PICKUP_SWITCHES):
         for name in base.PICKUP_COLUMNS:
             setattr(keep, name, getattr(other, name))
     if not keep.partner_stores and other.partner_stores:
@@ -154,9 +154,12 @@ def copy_fields(
     )
 
 
-# MEH-3885 (Fable review): «has none» is the rows AND the page's own switches.
-# A kept page that turned delivery or pickup on keeps its own settings even
-# with no area or point saved yet; the group moves whole or not at all.
+# MEH-3885 (Fable review, two rounds): rows and settings are decided apart.
+# The areas / pickup points move whenever the kept page has none (a kept page
+# with no point would lose its map pin: has_physical_location defaults to
+# True, so "switches off" alone would drop the other page's points). The
+# settings columns move only when the kept page's own switches are also off:
+# a kept page that turned delivery or pickup on keeps its own fee and mode.
 _DELIVERY_SWITCHES = ("has_delivery", "offers_delivery", "delivery_nationwide")
 _PICKUP_SWITCHES = ("has_physical_location", "by_arrangement", "pickup_points")
 
@@ -166,16 +169,13 @@ def _switched_on(producer: Producer, names: tuple[str, ...]) -> bool:
 
 
 def takes_delivery(db: Session, keep: Producer, other: Producer) -> bool:
-    """The other page's delivery set-up moves only when the kept one has none."""
-    if _switched_on(keep, _DELIVERY_SWITCHES) or base.her_delivery(db, keep):
-        return False
-    return base.her_delivery(db, other)
+    """The other page's delivery areas move only when the kept one has none."""
+    return not base.her_delivery(db, keep) and base.her_delivery(db, other)
 
 
 def takes_pickup(db: Session, keep: Producer, other: Producer) -> bool:
-    if _switched_on(keep, _PICKUP_SWITCHES) or base.her_pickup(db, keep):
-        return False
-    return base.her_pickup(db, other)
+    """The other page's pickup points move only when the kept one has none."""
+    return not base.her_pickup(db, keep) and base.her_pickup(db, other)
 
 
 def products_after(db: Session, keep: Producer, other: Producer) -> int:

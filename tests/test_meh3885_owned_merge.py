@@ -299,7 +299,32 @@ class TestMerge:
         kept = db.get(Producer, keep_id)
         assert (kept.has_physical_location, kept.by_arrangement) == (True, False)
         assert (kept.delivery_fee, kept.delivery_min_order) == (25, 100)
-        assert db.query(DeliveryArea).filter(DeliveryArea.producer_id == keep_id).count() == 0
+        # Round 2: the rows still move (the kept page had none), its settings stay.
+        assert db.query(DeliveryArea).filter(DeliveryArea.producer_id == keep_id).count() == 1
+        assert db.query(ProducerLocation).filter(ProducerLocation.producer_id == keep_id).count() >= 1
+
+    def test_a_kept_page_with_default_flags_and_no_point_gets_the_other_point(
+        self, client, db, emails
+    ):
+        # Fable round 2: has_physical_location defaults to True; the other
+        # page's pickup point must not be deleted with it (map pin lost).
+        admin = make_user(db, role="admin")
+        keep, _, other, _ = _pair(db)
+        db.query(ProducerLocation).filter(ProducerLocation.producer_id == keep.id).delete()
+        db.commit()
+        keep_id = keep.id
+        other_points = {
+            (loc.city, loc.lat, loc.lng)
+            for loc in db.query(ProducerLocation).filter(ProducerLocation.producer_id == other.id)
+        }
+        assert other_points, "control: the other page has a pickup point"
+        assert _merge(client, admin, keep, other).status_code == 200
+        db.expire_all()
+        after = {
+            (loc.city, loc.lat, loc.lng)
+            for loc in db.query(ProducerLocation).filter(ProducerLocation.producer_id == keep_id)
+        }
+        assert after == other_points
 
     def test_delivery_and_pickup_move_when_the_kept_page_has_none(
         self, client, db, emails
@@ -522,7 +547,9 @@ class TestRefusals:
         db.expire_all()
         assert db.get(User, ids[2]).role == "admin"
 
-    @pytest.mark.parametrize("live", ["rejection_reason", "review", "order"])
+    @pytest.mark.parametrize(
+        "live", ["rejection_reason", "resubmitted_at", "review", "order"]
+    )
     def test_other_signs_of_a_public_past_refuse(self, client, db, emails, live):
         from app.models import ProducerReview
 
@@ -531,6 +558,10 @@ class TestRefusals:
         fan = make_user(db)
         if live == "rejection_reason":
             other.rejection_reason = "חסרה תמונה"
+        elif live == "resubmitted_at":
+            from app.utils.clock import utc_now
+
+            other.resubmitted_at = utc_now()
         elif live == "review":
             db.add(ProducerReview(producer_id=other.id, user_id=fan.id, stars=5, body="טעים מאוד"))
         else:
@@ -540,7 +571,7 @@ class TestRefusals:
         assert r.status_code == 409
         assert r.json()["detail"]["code"] == "merge_other_was_live"
 
-    def test_too_many_events_or_recipes_is_refused(self, client, db, emails, monkeypatch):
+    def test_too_many_recipes_is_refused(self, client, db, emails, monkeypatch):
         # A cap of -1 makes the (empty) count already over it: the check runs.
         monkeypatch.setattr(
             "app.services.owned_merge_policy.CAPPED", {"producer_recipes": -1}

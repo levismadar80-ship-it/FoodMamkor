@@ -121,7 +121,12 @@ def _refuse(code: str) -> HTTPException:
 
 
 def _owners(db: Session, producer_id: UUID, *, lock: bool) -> list[User]:
-    q = db.query(User).filter(User.producer_id == producer_id).order_by(User.id)
+    # Oldest account first: the same «owner» the matches panel shows.
+    q = (
+        db.query(User)
+        .filter(User.producer_id == producer_id)
+        .order_by(User.created_at, User.id)
+    )
     if lock:
         q = q.with_for_update().populate_existing()
     return q.all()
@@ -308,6 +313,7 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
             "content_moved": fill,
             "products_moved": moved,
             "accounts_unlinked": len(other_owners),
+            "merged_from": str(other_id),
         },
     )
     logger.info(
