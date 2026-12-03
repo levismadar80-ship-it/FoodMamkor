@@ -32,7 +32,7 @@ export default function AvailabilityStillRight({ confirmedAt, state, vacationUnt
 
   if (thanked) {
     return (
-      <p role="status" className="mt-4 text-sm text-primary" data-testid="availability-still-right-thanks">
+      <p role="status" className="mt-4 text-sm text-primary" data-testid="availability-recheck-thanks">
         {t("availability.still_right_thanks")}
       </p>
     );
@@ -58,7 +58,7 @@ export default function AvailabilityStillRight({ confirmedAt, state, vacationUnt
   };
 
   return (
-    <div className="mt-4 flex items-center gap-3 flex-wrap" data-testid="availability-still-right">
+    <div className="mt-4 flex items-center gap-3 flex-wrap" data-testid="availability-recheck">
       <span className="text-sm text-fg-muted">{t("availability.still_right_question")}</span>
       <Button
         type="button"
@@ -66,7 +66,7 @@ export default function AvailabilityStillRight({ confirmedAt, state, vacationUnt
         size="sm"
         loading={busy}
         onClick={confirm}
-        data-testid="availability-still-right-confirm"
+        data-testid="availability-recheck-confirm"
       >
         {t("availability.still_right")}
       </Button>

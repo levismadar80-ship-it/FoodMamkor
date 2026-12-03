@@ -31,36 +31,36 @@ afterEach(() => vi.useRealTimers());
 describe("AvailabilityStillRight (MEH-2697)", () => {
   it("fresh confirmation (3 days): nothing to ask", () => {
     render(<AvailabilityStillRight confirmedAt={daysAgo(3)} />);
-    expect(screen.queryByTestId("availability-still-right")).toBeNull();
+    expect(screen.queryByTestId("availability-recheck")).toBeNull();
   });
 
   it("stale confirmation (14 days): asks", () => {
     render(<AvailabilityStillRight confirmedAt={daysAgo(14)} />);
     expect(screen.getByText("הזמינות עדיין נכונה?")).toBeTruthy();
-    expect(screen.getByTestId("availability-still-right-confirm").textContent).toContain("עדיין נכון");
+    expect(screen.getByTestId("availability-recheck-confirm").textContent).toContain("עדיין נכון");
   });
 
   it("a vacation that already ended by itself: not asked (the switch is the fix)", () => {
     render(<AvailabilityStillRight confirmedAt={null} state="on_vacation" vacationUntil="2026-12-01" />);
-    expect(screen.queryByTestId("availability-still-right")).toBeNull();
+    expect(screen.queryByTestId("availability-recheck")).toBeNull();
   });
 
   it("a vacation still running: asked", () => {
     render(<AvailabilityStillRight confirmedAt={null} state="on_vacation" vacationUntil="2026-12-10" />);
-    expect(screen.getByTestId("availability-still-right")).toBeTruthy();
+    expect(screen.getByTestId("availability-recheck")).toBeTruthy();
   });
 
   it("never confirmed: asks", () => {
     render(<AvailabilityStillRight confirmedAt={null} />);
-    expect(screen.getByTestId("availability-still-right")).toBeTruthy();
+    expect(screen.getByTestId("availability-recheck")).toBeTruthy();
   });
 
   it("confirm: thanks and hands the server's time to the page", async () => {
     apiMock.post.mockResolvedValue({ data: { availability_confirmed_at: "2026-12-03T10:00:01+00:00" } });
     const onConfirmed = vi.fn();
     render(<AvailabilityStillRight confirmedAt={null} onConfirmed={onConfirmed} />);
-    fireEvent.click(screen.getByTestId("availability-still-right-confirm"));
-    await waitFor(() => expect(screen.getByTestId("availability-still-right-thanks").textContent).toBe("תודה, עודכן."));
+    fireEvent.click(screen.getByTestId("availability-recheck-confirm"));
+    await waitFor(() => expect(screen.getByTestId("availability-recheck-thanks").textContent).toBe("תודה, עודכן."));
     expect(apiMock.post).toHaveBeenCalledWith("/producers/me/availability-confirm");
     expect(onConfirmed).toHaveBeenCalledWith("2026-12-03T10:00:01+00:00");
   });
@@ -69,9 +69,9 @@ describe("AvailabilityStillRight (MEH-2697)", () => {
     apiMock.post.mockRejectedValue(new Error("boom"));
     const onConfirmed = vi.fn();
     render(<AvailabilityStillRight confirmedAt={null} onConfirmed={onConfirmed} />);
-    fireEvent.click(screen.getByTestId("availability-still-right-confirm"));
+    fireEvent.click(screen.getByTestId("availability-recheck-confirm"));
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
-    expect(screen.getByTestId("availability-still-right")).toBeTruthy();
+    expect(screen.getByTestId("availability-recheck")).toBeTruthy();
     expect(onConfirmed).not.toHaveBeenCalled();
   });
 });

@@ -1000,7 +1000,7 @@
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
-        "availability_confirmed": "Confirmed by the business · {days, plural, =0 {today} =1 {yesterday} other {# days ago}}"
+        "availability_confirmed": "Confirmed by the business · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
       "owner_card": {
         "heading": "Behind the business"

@@ -51,3 +51,24 @@ export function israelToday(now = new Date()) {
     return now.toISOString().slice(0, ISO_DATE_LEN);
   }
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Whole Israel calendar days from `from` to `to` (negative when `to` is
+ * earlier). Each instant is first turned into its Israel date, so a DST hour
+ * never adds or drops a day. One home for the arithmetic that
+ * availability-confirmed.js and AdminDraftLinkAge.jsx each had (MEH-2697).
+ *
+ * @param {Date} from
+ * @param {Date} to
+ * @returns {number}
+ */
+export function israelDaysBetween(from, to) {
+  /** @param {string} ymd */
+  const dayNumber = (ymd) => {
+    const [y, m, d] = ymd.split("-").map(Number);
+    return Date.UTC(y, m - 1, d) / DAY_MS;
+  };
+  return dayNumber(israelToday(to)) - dayNumber(israelToday(from));
+}

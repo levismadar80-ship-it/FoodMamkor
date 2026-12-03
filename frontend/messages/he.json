@@ -1000,7 +1000,7 @@
         },
         "excerpt_footer": "מתוך הביקורות",
         "excerpt_all": "לכל הביקורות",
-        "availability_confirmed": "אושר ע״י בית העסק · {days, plural, =0 {היום} =1 {אתמול} other {לפני # ימים}}"
+        "availability_confirmed": "אושר ע״י בית העסק · {days, plural, =0 {היום} =1 {אתמול} one {אתמול} two {לפני יומיים} other {לפני # ימים}}"
       },
       "owner_card": {
         "heading": "מאחורי העסק"
