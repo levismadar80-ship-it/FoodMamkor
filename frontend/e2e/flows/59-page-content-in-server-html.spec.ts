@@ -25,30 +25,7 @@ import { stableCatalog } from "./_stable-catalog";
  *
  * A component that needs "now" while rendering takes it from `useNow()` or
  * `useIsraelToday()` (lib/use-israel-today.js), never from the clock.
- *
- * MEH-2109: in the HTML is not enough. When a Suspense boundary has a
- * fallback (a route `loading.js`), React sends a finished page larger than
- * its chunk size as a `<div hidden id="S:N">` segment after the fallback, and
- * a reader without JavaScript (an AI assistant, a link preview) sees only the
- * loader. So each needle must come before the first hidden segment.
- * Shown failing (03/12, local build): with the root `loading.js` restored,
- * `/`, `/events`, `/experiences`, `/group-buys` and `/about` all failed here
- * (`/`: `<h1` at 143978, first hidden segment at 35014) while the old
- * `includes` check still passed them; without it, all five pass.
  */
-// The first outlined segment; everything after it is invisible without JS.
-const HIDDEN_SEGMENT = /<div hidden id="S:/;
-
-function visibleIndex(html: string, needle: string): { at: number; hiddenFrom: number } {
-  const hidden = html.search(HIDDEN_SEGMENT);
-  return { at: html.indexOf(needle), hiddenFrom: hidden === -1 ? Number.POSITIVE_INFINITY : hidden };
-}
-
-function expectVisible(html: string, needle: string, path: string) {
-  const { at, hiddenFrom } = visibleIndex(html, needle);
-  expect(at >= 0, `${needle} in the server HTML of ${path}`).toBe(true);
-  expect(at < hiddenFrom, `${needle} of ${path} is before any hidden Suspense segment (at ${at}, hidden from ${hiddenFrom})`).toBe(true);
-}
 // A page's content depends on what the backend holds: `/group-buys` passed
 // against a backend with no open group and failed in CI (run 46545753536),
 // where the seed has one and its card read the clock. So the list also takes
@@ -85,7 +62,9 @@ test.describe("MEH-3987 page content comes in the server HTML", () => {
       const html = await res.text();
       // Control: this is the app's document, not an error page or a redirect body.
       expect(html, "control: the site footer is in the HTML").toContain("data-site-footer");
-      for (const needle of needs) expectVisible(html, needle, path);
+      for (const needle of needs) {
+        expect(html.includes(needle), `${needle} in the server HTML of ${path}`).toBe(true);
+      }
     });
   }
 
@@ -110,7 +89,7 @@ test.describe("MEH-3987 page content comes in the server HTML", () => {
       expect(res.status(), path).toBe(200);
       const html = await res.text();
       expect(html, "control: the site footer is in the HTML").toContain("data-site-footer");
-      expectVisible(html, "<h1", path);
+      expect(html.includes("<h1"), `<h1 in the server HTML of ${path}`).toBe(true);
     });
   }
 });

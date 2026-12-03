@@ -17,7 +17,6 @@ import CookieBanner from "@/components/CookieBanner";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import IosViewportPin from "@/components/IosViewportPin";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
-import NavigationProgress from "@/components/NavigationProgress";
 import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
@@ -333,8 +332,6 @@ export default async function LocaleLayout({ children, params }) {
                     (hover transitions, marquee, kenburns) is covered by the
                     global @media block in globals.css. */}
                 <MotionConfig reducedMotion="user">
-                {/* MEH-2109: no route loading.js any more, so this bar is the sign a click worked. */}
-                <NavigationProgress />
                 <Header />
                 {/* MEH-731: verify banner relocated out of the sticky <header>
                     to the top of <main> so the floating navbar pill stays pure

@@ -4,23 +4,22 @@ import { layoutSettled } from "../_layout-settled";
 /**
  * MEH-3810 — every list, on a slow phone: scroll, open a card, come back.
  *
- * CI's network is fast, so the step between a list and a detail page is over
- * in a frame or two and nothing that goes wrong around it is seen. MEH-3800
- * was that: after scrolling a list, opening a card showed the footer for up
- * to 19 frames, because the next screen painted at the old scroll offset.
- * This spec slows the phone (Chromium CDP: slow 4G + CPU x4) and pins:
+ * CI's network is fast, so the route loader (app/[locale]/loading.js) is on
+ * screen for a frame or two and nothing that goes wrong around it is seen.
+ * MEH-3800 was that: after scrolling a list, opening a card showed the footer
+ * for up to 19 frames, because the loader painted at the old scroll offset.
+ * This spec makes the loader stay up (Chromium CDP: slow 4G + CPU x4) and pins:
  *
- *   (a) in no sampled frame after the URL left the list is the footer in the
- *       viewport: the detail page opens at its top (main is min-h-screen,
- *       MEH-3343, so a footer in view there means the old offset);
- *   (b) Back returns to the scroll offset the reader left (±100 px).
- *
- * MEH-2109 removed every route loading.js (the page is now in the server
- * HTML for readers without JavaScript); until then (a) sampled the loader,
- * and a third check, (c), the blank site-wide loader (MEH-3983). The list
- * now stays on screen until the detail page is ready, with the top bar
- * (components/NavigationProgress.jsx); `NoRouteLoadingFiles.test.js` fails if
- * a loader comes back.
+ *   (a) in no sampled frame, between the click and the detail page, is the
+ *       route loader on screen while the footer is in the viewport;
+ *   (b) Back returns to the scroll offset the reader left (±100 px);
+ *   (c) MEH-3983: in no sampled frame is the SITE-WIDE loader
+ *       (data-testid route-loading) on screen. Its brand mark fades in only
+ *       after 0.4 s, so it read as a blank cream flash between a list and the
+ *       detail page (prod 28/11: 0.3–0.8 s from home to a business). Each
+ *       detail page now has its own page-shaped loading.js, which carries
+ *       `data-route-loader` like the site-wide one — so (a) and its control
+ *       count either loader, and (c) fails if the blank one comes back.
  *
  * Counted in animation frames, never milliseconds (testing.md, MEH-2972).
  * Control (`expectThrottled`): the detail route's own prefetch waited at
@@ -41,20 +40,32 @@ import { layoutSettled } from "../_layout-settled";
  */
 
 /**
+ * `loader`: whether the route loader appears between this list and its
+ * detail page, once Next has prefetched that page (the spec waits for the
+ * prefetch before the click, see `waitForPrefetch`). Without that wait it was
+ * a race, not a property of the list: /experiences painted 0 frames on a click
+ * made at once and 21–26 frames on a click made 8 s later, 3/3 each, local
+ * production build, mobile, throttled (MEH-3877, 26/11; the 25/11 "never"
+ * reading was the fast click). With the wait it may paint on home, /events,
+ * /experiences and /producers ("may": 0 frames is fine there, and (a) and (c)
+ * hold whatever it paints), and never on /group-buys, where the list stays on
+ * screen until the detail page is ready; a loader that starts to paint there
+ * turns the row red, and it moves to "may".
+ *
  * `cards`: group buys carry a card testid. Event and experience rows
  * (EventEntryRow) carry none, so those two are scoped to `main` and the
  * detail-path prefix; a non-card link under that prefix would also open a
  * detail page, which is what the case needs.
  */
-type List = { name: string; path: string; cards: string; grows?: boolean };
+type List = { name: string; path: string; cards: string; loader: "may" | "never"; grows?: boolean };
 
 const LISTS: List[] = [
-  { name: "home", path: "/", cards: '[data-testid="producer-card"] a[href]:not([href^="http"])' },
+  { name: "home", path: "/", cards: '[data-testid="producer-card"] a[href]:not([href^="http"])', loader: "may" },
   // `grows`: infinite scroll — the scroll to the last card loads the next page.
-  { name: "all businesses", path: "/producers", cards: '[data-testid="producer-card"] a[href]:not([href^="http"])', grows: true },
-  { name: "events", path: "/events", cards: 'main a[href^="/events/"]' },
-  { name: "experiences", path: "/experiences", cards: 'main a[href^="/experiences/"]' },
-  { name: "group buys", path: "/group-buys", cards: 'a[data-testid="group-buy-card"]' },
+  { name: "all businesses", path: "/producers", cards: '[data-testid="producer-card"] a[href]:not([href^="http"])', loader: "may", grows: true },
+  { name: "events", path: "/events", cards: 'main a[href^="/events/"]', loader: "may" },
+  { name: "experiences", path: "/experiences", cards: 'main a[href^="/experiences/"]', loader: "may" },
+  { name: "group buys", path: "/group-buys", cards: 'a[data-testid="group-buy-card"]', loader: "never" },
 ];
 
 const RESTORE_TOLERANCE_PX = 100;
@@ -72,18 +83,19 @@ async function throttle(page: Page) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 }
 
-/** Per animation frame: has the URL left the list, is the footer in the
- *  viewport. */
+/** Per animation frame: is a route loader mounted (site-wide or a page's own,
+ *  both carry data-route-loader), is it the site-wide blank one, is the footer
+ *  in the viewport. */
 async function startSampler(page: Page) {
   await page.evaluate((cap) => {
-    const w = window as unknown as { __nav: Array<{ left: boolean; footer: boolean }> };
+    const w = window as unknown as { __nav: Array<{ loader: boolean; blank: boolean; footer: boolean }> };
     w.__nav = [];
-    const from = location.href;
     const tick = () => {
       const footer = document.querySelector("footer[data-site-footer]");
       const r = footer?.getBoundingClientRect();
       w.__nav.push({
-        left: location.href !== from,
+        loader: !!document.querySelector("[data-route-loader]"),
+        blank: !!document.querySelector('[data-testid="route-loading"]'),
         footer: !!r && r.top < innerHeight && r.bottom > 0,
       });
       if (w.__nav.length < cap) requestAnimationFrame(tick);
@@ -92,16 +104,18 @@ async function startSampler(page: Page) {
   }, SAMPLE_CAP_FRAMES);
 }
 
-type Sample = { left: boolean; footer: boolean };
+type Sample = { loader: boolean; blank: boolean; footer: boolean };
 
 async function readSamples(page: Page): Promise<Sample[]> {
   return page.evaluate(() => (window as unknown as { __nav: Sample[] }).__nav);
 }
 
-/** Frames after the URL left the list in which the footer was in view. */
-const flashFrames = (samples: Sample[]) => samples.filter((s) => s.left && s.footer).length;
-/** Frames after the URL left the list: the control that (a) sampled the detail page at all. */
-const leftFrames = (samples: Sample[]) => samples.filter((s) => s.left).length;
+/** Frames in which the loader was on screen. */
+const loaderFrames = (samples: Sample[]) => samples.filter((s) => s.loader).length;
+/** Frames in which the site-wide (blank-looking) loader was on screen (MEH-3983). */
+const blankFrames = (samples: Sample[]) => samples.filter((s) => s.blank).length;
+/** Frames in which the loader was on screen with the footer in the viewport. */
+const flashFrames = (samples: Sample[]) => samples.filter((s) => s.loader && s.footer).length;
 
 /** CDP latency is 400 ms, so a throttled fetch waits at least this long for
  *  its first byte. */
@@ -117,6 +131,12 @@ function expectThrottled(list: List, log: RscLog, href: string) {
   const waits = [...log.waitMs].filter(([p]) => p === want || p.endsWith(want)).map(([, ms]) => ms);
   const slowest = Math.max(-1, ...waits);
   expect(slowest, `${list.name}: the prefetch of ${want} got its first byte after ${slowest} ms — the throttle did not take effect, so every check here would be vacuous`).toBeGreaterThanOrEqual(THROTTLED_TTFB_MS);
+}
+
+/** On a "never" list the loader must not paint (see LISTS `loader`). */
+function expectNoLoaderWhereNever(list: List, painted: number) {
+  if (list.loader !== "never") return;
+  expect(painted, `${list.name}: the route loader painted for ${painted} frames on a list measured as "never" — move it to "may" in LISTS`).toBe(0);
 }
 
 /** Next router RSC fetches, per pathname (MEH-3983). Next 16's segment cache
@@ -216,11 +236,11 @@ async function waitForPrefetch(page: Page, log: RscLog, list: List, href: string
     .toBe(true);
 }
 
-/** The click has left `fromUrl` and the navigation bar is gone. */
+/** The click has left `fromUrl` and every route loader is gone. */
 async function detailLoaded(page: Page, fromUrl: string): Promise<boolean> {
   const left = page.url() !== fromUrl;
-  const pending = await page.locator('[data-testid="nav-progress"]').count();
-  return left && pending === 0;
+  const loaders = await page.locator("[data-route-loader]").count();
+  return left && loaders === 0;
 }
 
 /** On a `grows` list, wait until the scroll has appended the next page, so
@@ -330,9 +350,13 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
         })
         .toBe(true);
       const samples = await readSamples(page);
-      expect(leftFrames(samples), `${list.name}: control — no sampled frame was on the detail page, so (a) saw nothing`).toBeGreaterThan(0);
+      expectNoLoaderWhereNever(list, loaderFrames(samples));
       const flash = flashFrames(samples);
-      expect(flash, `${list.name}: footer in view on the detail page for ${flash} of ${samples.length} frames — it opened at the list's offset`).toBe(0);
+      expect(flash, `${list.name}: footer in view under the route loader for ${flash} of ${samples.length} frames`).toBe(0);
+      // (c) Any loader that painted was the detail page's own frame, not the
+      // blank site-wide one (MEH-3983).
+      const blank = blankFrames(samples);
+      expect(blank, `${list.name}: the site-wide blank loader was on screen for ${blank} of ${samples.length} frames — the detail page lost its own loading.js`).toBe(0);
 
       await page.goBack();
       // MEH-3987: the detail page she came back from is kept alive and hidden,
