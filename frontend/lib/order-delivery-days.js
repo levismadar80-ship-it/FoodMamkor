@@ -24,7 +24,7 @@ function plainKey(value) {
     .replace(/׳/g, "'")
     .replace(/״/g, '"')
     .replace(/[-־–—]/g, " ")
-    .replace(/(^|\s)קריית(?=\s|$)/g, "$1קרית")
+    .replace(/(^|\s)(קרי)י(ת)(?=\s|$)/g, "$1$2$3") // drop the double yod: a regex, not copy (MEH-1687)
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
