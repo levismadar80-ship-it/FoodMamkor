@@ -807,9 +807,7 @@ def register_producer_oauth(
             # MEH-3883 audit: a parallel signup with this email (or a second
             # tab of this step) may have committed first; its row takes the
             # takeover guard below instead of a 500.
-            user = commit_new_oauth_user(
-                db, email, getattr(User, sub_field), oauth_sub
-            )
+            user = commit_new_oauth_user(db, email, getattr(User, sub_field), oauth_sub)
             if user is None:
                 db.refresh(new_user)
                 user, is_new = new_user, True
