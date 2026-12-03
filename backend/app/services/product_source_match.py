@@ -77,7 +77,7 @@ class SourceSuggestion:
     reasons: tuple[str, ...]
 
 
-def _norm(text: str) -> str:
+def _flatten_words(text: str) -> str:
     """Lowercase, quotes dropped, every non-word run one space, padded so a
     phrase is found only as whole words."""
     flat = _NON_WORD.sub(" ", _QUOTES.sub("", text.lower())).strip()
@@ -88,7 +88,7 @@ def name_phrases(name: str | None) -> tuple[str, ...]:
     """The parts of a business name worth looking for, normalised."""
     out: list[str] = []
     for part in [name or "", *_NAME_SPLIT.split(name or "")]:
-        phrase = _norm(part).strip()
+        phrase = _flatten_words(part).strip()
         if len(_LETTER.findall(phrase)) >= MIN_NAME_LETTERS and phrase not in out:
             out.append(phrase)
     return tuple(out)
@@ -116,7 +116,7 @@ def reasons_in(text: str, source: SourceSignals) -> tuple[str, ...]:
     """Why `text` seems to name `source` (empty: it does not)."""
     if not text.strip():
         return ()
-    normed = _norm(text)
+    normed = _flatten_words(text)
     raw = text.lower()
     reasons: list[str] = []
     if any(re.search(rf" {_HE_PREFIX}{re.escape(p)} ", normed) for p in source.phrases):
