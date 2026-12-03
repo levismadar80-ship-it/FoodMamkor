@@ -24,7 +24,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `body_limit.py` | No request body above MAX_BODY_BYTES enters the app. A declared Content-Length above the cap is answered 413 before a byte is read; … |
 | `cloudinary_utils.py` | Cloudinary helpers for orphan-image cleanup (MEH-375). |
 | `config.py` | — אין כותרת — |
-| `constants.py` | Shared cross-cutting constants used by multiple services / routers. Single source of truth for category-name lists and format regexes that the frontend … |
+| `constants.py` | Shared cross-cutting constants used by multiple services / routers. Single source of truth for category-name lists and format regexes that the frontend reads … |
 | `data/cities.py` | Static Israeli city + neighborhood fallback list (~100 entries) used by GET /cities ONLY while the cities table is unseeded (MEH-1349 baseline, demoted to … |
 | `data/regions.py` | Region -> cities, so a search for «נגב», «הצפון» or «השרון» reaches the businesses in (or delivering to) that region's cities. |
 | `data_ownership.py` | Machine-readable half of the data-ownership registry — the set of Producer fields whose OWNER write path was deliberately closed, so a later change cannot … |
