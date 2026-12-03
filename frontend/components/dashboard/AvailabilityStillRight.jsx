@@ -18,12 +18,13 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { shouldAskToConfirm } from "@/lib/availability-confirmed";
 import { useNow } from "@/lib/use-israel-today";
+import { israelToday } from "@/lib/israel-date";
 import Button from "@/components/ui/Button";
 
 /**
- * @param {{ confirmedAt?: string | null, onConfirmed?: (iso: string) => void }} props
+ * @param {{ confirmedAt?: string | null, state?: string | null, vacationUntil?: string | null, onConfirmed?: (iso: string) => void }} props
  */
-export default function AvailabilityStillRight({ confirmedAt, onConfirmed }) {
+export default function AvailabilityStillRight({ confirmedAt, state, vacationUntil, onConfirmed }) {
   const t = useTranslations("dashboard.producer");
   const now = useNow();
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,12 @@ export default function AvailabilityStillRight({ confirmedAt, onConfirmed }) {
       </p>
     );
   }
-  if (!shouldAskToConfirm(confirmedAt, now)) return null;
+  // MEH-2697 decision 3: a vacation whose return date has passed shows the
+  // business open on the public page while the switch above still reads
+  // «בהפסקה». «עדיין נכון» would confirm a state she never chose; she changes
+  // the switch instead, and that save confirms.
+  const vacationEnded = state === "on_vacation" && !!vacationUntil && vacationUntil < israelToday(now);
+  if (vacationEnded || !shouldAskToConfirm(confirmedAt, now)) return null;
 
   const confirm = async () => {
     setBusy(true);

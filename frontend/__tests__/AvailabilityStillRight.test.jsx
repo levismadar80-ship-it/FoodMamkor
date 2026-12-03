@@ -40,6 +40,16 @@ describe("AvailabilityStillRight (MEH-2697)", () => {
     expect(screen.getByTestId("availability-still-right-confirm").textContent).toContain("עדיין נכון");
   });
 
+  it("a vacation that already ended by itself: not asked (the switch is the fix)", () => {
+    render(<AvailabilityStillRight confirmedAt={null} state="on_vacation" vacationUntil="2026-12-01" />);
+    expect(screen.queryByTestId("availability-still-right")).toBeNull();
+  });
+
+  it("a vacation still running: asked", () => {
+    render(<AvailabilityStillRight confirmedAt={null} state="on_vacation" vacationUntil="2026-12-10" />);
+    expect(screen.getByTestId("availability-still-right")).toBeTruthy();
+  });
+
   it("never confirmed: asks", () => {
     render(<AvailabilityStillRight confirmedAt={null} />);
     expect(screen.getByTestId("availability-still-right")).toBeTruthy();

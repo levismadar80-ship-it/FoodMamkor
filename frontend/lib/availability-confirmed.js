@@ -6,7 +6,7 @@
  *           whether the dashboard asks again.
  * Does NOT: decide that a vacation that ended by itself voids the stamp: the
  *           server drops the stamp from the payload then
- *           (backend/app/schemas/producer_out.py `_compute_trust_tier`).
+ *           (backend/app/services/availability_validation.py `confirmation_still_holds`).
  * Related:  lib/israel-date.js (israelToday), POST /producers/me/availability-confirm.
  * History:  MEH-2697 (decisions 3/12, under MEH-4242).
  */

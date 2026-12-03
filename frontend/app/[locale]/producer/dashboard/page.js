@@ -857,6 +857,8 @@ export default function ProducerDashboardPage() {
         )}
         <AvailabilityStillRight
           confirmedAt={producer.availability_confirmed_at}
+          state={producer.availability_state}
+          vacationUntil={producer.vacation_until}
           onConfirmed={markConfirmed}
         />
       </div>
