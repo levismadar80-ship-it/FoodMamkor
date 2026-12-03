@@ -328,9 +328,67 @@ def test_a_delivered_email_adds_no_line(client, db, secret, admin_email):
     assert _digest_lines(db) == []
 
 
-def test_a_replayed_failure_adds_no_second_line(client, db, secret, admin_email):
+def test_a_replayed_failure_does_not_reach_the_digest_again(
+    client, db, secret, admin_email, monkeypatch
+):
+    # Counts calls, not lines: the 24 h dedupe would also hide a second line,
+    # so only the call count shows that a Svix retry stops before it.
+    import app.routers.resend_webhook as hook
+
+    calls = []
+    monkeypatch.setattr(hook, "note_failure", lambda db, **kw: calls.append(kw))
     _owner(db)
     body = _event("email.bounced")
     _post(client, body, msg_id="msg_same")
     _post(client, body, msg_id="msg_same")
+    assert len(calls) == 1
+
+
+def test_a_failing_digest_line_still_stores_the_event(
+    client, db, secret, admin_email, monkeypatch
+):
+    import app.services.admin_digest as digest
+
+    def boom(*a, **kw):
+        raise RuntimeError("digest down")
+
+    monkeypatch.setattr(digest, "defer_in", boom)
+    _owner(db)
+    assert _post(client, _event("email.bounced")).status_code == 200
+    assert len(_rows(db)) == 1
+    assert _digest_lines(db) == []
+
+
+def test_a_failure_to_a_test_business_adds_no_line(client, db, secret, admin_email):
+    producer = _owner(db)
+    producer.is_test = True
+    db.commit()
+    _post(client, _event("email.bounced"))
+    assert _rows(db) and _digest_lines(db) == []
+
+
+def test_a_failure_a_day_later_is_a_new_line(client, db, secret, admin_email):
+    from datetime import timedelta
+
+    from app.utils.clock import utc_now
+
+    _owner(db)
+    _post(client, _event("email.bounced"))
+    [first] = _rows(db)
+    first.created_at = utc_now() - timedelta(hours=25)
+    db.commit()
+    _post(client, _event("email.bounced"))
+    assert len(_digest_lines(db)) == 2
+
+
+def test_two_owners_of_one_business_share_the_one_line(
+    client, db, secret, admin_email
+):
+    producer = _owner(db)
+    other = make_user(db, email="partner@farm.example.co.il", role="producer")
+    other.producer_id = producer.id
+    db.commit()
+    _post(client, _event("email.bounced"))
+    _post(client, _event("email.bounced", to="partner@farm.example.co.il"))
+    assert len(_rows(db)) == 2
     assert len(_digest_lines(db)) == 1

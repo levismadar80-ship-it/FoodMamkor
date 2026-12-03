@@ -20,6 +20,7 @@ from __future__ import annotations
 from datetime import timedelta
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models.email_events import EmailEvent
@@ -33,6 +34,8 @@ FAILURE_TYPES = ("email.bounced", "email.complained", "email.suppressed")
 # One line per business per day: a bounce on every order email of a busy day
 # is still one fact for the admin.
 WINDOW = timedelta(hours=24)
+# Advisory-lock namespace (first key of the two-int form), MEH-4259.
+_LOCK_NS = 4259
 
 
 def note_failure(
@@ -41,9 +44,26 @@ def note_failure(
     """Queue the digest line inside the caller's transaction (it commits)."""
     if event_type not in FAILURE_TYPES or user_id is None:
         return
-    producer_id = db.query(User.producer_id).filter(User.id == user_id).scalar()
-    if producer_id is None:
+    owner = db.query(User.producer_id, User.is_test).filter(User.id == user_id).first()
+    if owner is None or owner.producer_id is None:
         return  # a customer account: her email problem is not a business at risk
+    producer_id = owner.producer_id
+    business = (
+        db.query(Producer.name, Producer.is_test)
+        .filter(Producer.id == producer_id)
+        .first()
+    )
+    # A QA or demo business is not one the admin should chase (the same skip
+    # as admin_pending_reminder.find_overdue).
+    if business is None or business.is_test or owner.is_test:
+        return
+    # Two bounces of one business arriving together would each see no earlier
+    # event and queue two lines. This lock makes the second wait for the
+    # first's commit, then see its row. Released at commit or rollback.
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(:ns, hashtext(:pid))"),
+        {"ns": _LOCK_NS, "pid": str(producer_id)},
+    )
     owners = db.query(User.id).filter(User.producer_id == producer_id)
     earlier = (
         db.query(EmailEvent.id)
@@ -57,7 +77,7 @@ def note_failure(
     )
     if earlier is not None:
         return
-    name = db.query(Producer.name).filter(Producer.id == producer_id).scalar()
+    name = business.name
     from app.services.auth_notifications import _sanitize_wa_param
 
     # The name was typed by the owner: flattened so it cannot add a line.

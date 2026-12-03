@@ -5,7 +5,8 @@ Purpose:  Receive Resend's signed delivery events (delivered, bounced,
           business owner whose address bounces is visible instead of silently
           missing her orders, and each kind of email can be measured.
 Touches:  PostgreSQL email_events (INSERT only) and users (one read, to match
-          the recipient to an account).
+          the recipient to an account); email_outbox (one digest row, through
+          email_failure_digest, MEH-4259).
 Does NOT: send email (app/services/email.py), suppress addresses (Resend keeps
           its own list and reports it as email.suppressed), or show the
           numbers (the admin screen is a follow-up of MEH-3839). A failure to
@@ -181,11 +182,18 @@ async def resend_events(request: Request, db: Session = Depends(get_db)) -> Resp
     if inserted is not None:
         # MEH-4259: a business owner whose mail fails is a digest line. Only on
         # the first insert, so a Svix retry adds nothing.
-        note_failure(
-            db,
-            event_id=inserted,
-            event_type=fields["event_type"],
-            user_id=fields["user_id"],
-        )
+        # A savepoint: a failure here must not lose the event itself, or a
+        # failure that repeats would block every Svix retry for good.
+        try:
+            with db.begin_nested():
+                note_failure(
+                    db,
+                    event_id=inserted,
+                    event_type=fields["event_type"],
+                    user_id=fields["user_id"],
+                )
+        except Exception:  # noqa: BLE001 — a side line never fails the log
+            # No exception text: it can hold the recipient's address (above).
+            logger.error("[RESEND-WEBHOOK] digest line for a failed email FAILED")
     db.commit()
     return Response(status_code=200)
