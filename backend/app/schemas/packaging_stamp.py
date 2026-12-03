@@ -11,6 +11,7 @@ Related:  backend/app/models/catalog.py (Product.packaging_*) ·
 History:  MEH-4254 (creation).
 """
 
+import re
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
@@ -21,10 +22,27 @@ from app.services.sanitization import sanitize_text
 # Same cap as the AI reading of a stamp (kashrut_cert_reader, MEH-4238).
 PACKAGING_SUPERVISOR_MAX = 120
 
+# MEH-4254 (rule-5a finding): the line reads «על האריזה: בהשגחת {X}», so an X
+# of «כשר למהדרין» would put the word on the page as our claim. Only the
+# standalone word is refused: a body's own name may hold «כשרות» («ועד
+# הכשרות») or «הכשר». DO NOT widen to a substring match — it would refuse real
+# bodies' names.
+_KOSHER_WORDS = frozenset({"כשר", "כשרה", "כשרים", "kosher"})
+NO_KOSHER_WORD_DETAIL = "כתבו רק את שם הגוף המשגיח כמו שמודפס, בלי המילה «כשר»."
+
+
+def _no_kosher_word(value: str) -> str:
+    tokens = re.split(r"[^0-9a-z\u05d0-\u05ea]+", value.casefold())
+    if any(t in _KOSHER_WORDS for t in tokens):
+        raise ValueError(NO_KOSHER_WORD_DETAIL)
+    return value
+
+
 PackagingSupervisorField = Annotated[
     str,
     Field(max_length=PACKAGING_SUPERVISOR_MAX),
     AfterValidator(lambda v: sanitize_text(v, max_length=PACKAGING_SUPERVISOR_MAX)),
+    AfterValidator(_no_kosher_word),
 ]
 
 PackagingStampStatus = Literal["pending", "approved", "rejected"]
@@ -65,7 +83,9 @@ class AdminPackagingStampRow(BaseModel):
 
 
 class AdminPackagingStampApproveIn(BaseModel):
-    """Approve, optionally fixing the body's name to read as printed (e.g.
-    from the AI reading of the photo)."""
+    """Approve exactly what admin reviewed: the photo she saw (`stamp_url`,
+    409 if the owner replaced it meanwhile) and the body's name as it will be
+    shown — the owner's, or her correction to match the print."""
 
-    supervisor: PackagingSupervisorField | None = None
+    supervisor: PackagingSupervisorField = Field(min_length=1)
+    stamp_url: str = Field(min_length=1, max_length=500)

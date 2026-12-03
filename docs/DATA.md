@@ -2227,12 +2227,14 @@ GET    /admin/product-stamps                   admin — MEH-4254: product packa
                                                (packaging_stamp_status='pending', drafts excluded, ≤200):
                                                [{product_id, product_name, producer_id, producer_name, supervisor,
                                                stamp_url, status}]. 60/minute. routers/admin_product_stamps.py.
-POST   /admin/product-stamps/{id}/approve      admin — body {supervisor?} (optional correction, ≤120, bleached).
-                                               pending → approved; anything else → 404 product_stamp_not_pending.
+POST   /admin/product-stamps/{id}/approve      admin — body {supervisor, stamp_url}: the name to show (the owner's or a
+                                               correction, ≤120, bleached, the standalone word «כשר»/kosher → 422) and the
+                                               photo admin saw; the row is locked and a different stored photo → 409
+                                               product_stamp_changed. pending → approved; else 404 product_stamp_not_pending.
                                                Never touches kashrut_badges / kashrut_verified_at (ADR-022). 120/hour.
 POST   /admin/product-stamps/{id}/reject       admin — pending → rejected; else 404. 120/hour.
                                                Owner side: POST/PUT /producers/me/products take packaging_supervisor
-                                               (≤120) + packaging_stamp_url (own upload); a change to either resets
+                                               (≤120, no «כשר») + packaging_stamp_url (strict: only her own upload in our cloud, else 403); a change to either resets
                                                the status to pending (both set) or NULL (services/packaging_stamp.py).
                                                Owner routes answer OwnerProductOut (raw 3 fields); every public product
                                                read carries only packaging_stamp {supervisor, stamp_url}, set when

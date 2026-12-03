@@ -42,14 +42,17 @@ def _row(product: Product) -> AdminPackagingStampRow:
         producer_name=str(product.producer.name) if product.producer else "",
         supervisor=str(product.packaging_supervisor or ""),
         stamp_url=str(product.packaging_stamp_url or ""),
-        status=product.packaging_stamp_status,  # type: ignore[arg-type]
+        status=product.packaging_stamp_status,
     )
 
 
 def _pending_or_404(db: Session, product_id: UUID) -> Product:
+    # Locked: an owner PUT between this read and the commit cannot slip an
+    # unseen photo under the approval (rule-5a finding).
     product = (
         db.query(Product)
         .filter(Product.id == product_id, Product.packaging_stamp_status == "pending")
+        .with_for_update()
         .first()
     )
     if product is None:
@@ -94,8 +97,16 @@ def approve_product_stamp(
     db: Session = Depends(get_db),
 ) -> AdminPackagingStampRow:
     product = _pending_or_404(db, product_id)
-    if body.supervisor:
-        product.packaging_supervisor = body.supervisor  # type: ignore[assignment]
+    # MEH-4254: approve the photo admin looked at, never one swapped in after.
+    if product.packaging_stamp_url != body.stamp_url:
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "product_stamp_changed",
+                "בית העסק החליף את הצילום בינתיים. טענו את הדף מחדש ובדקו שוב.",
+            ),
+        )
+    product.packaging_supervisor = body.supervisor  # type: ignore[assignment]
     product.packaging_stamp_status = "approved"  # type: ignore[assignment]
     db.commit()
     db.refresh(product)

@@ -50,6 +50,7 @@ describe("AdminPackagingStamps", () => {
     await waitFor(() => expect(screen.queryByTestId("admin-product-stamp-row")).toBeNull());
     expect(post).toHaveBeenCalledWith(`/admin/product-stamps/${row(1).product_id}/approve`, {
       supervisor: "בד״ץ קהילת חב״ד בת חפר",
+      stamp_url: row(1).stamp_url, // the photo admin saw → 409 if the owner swapped it
     });
   });
 

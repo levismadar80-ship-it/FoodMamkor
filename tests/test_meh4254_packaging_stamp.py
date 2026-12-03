@@ -194,6 +194,11 @@ def _pending(client, db):
     return user, producer, pid
 
 
+def _seen(user, supervisor=BODY):
+    """The approve body: what admin looked at (schema-valid, rule 6)."""
+    return {"supervisor": supervisor, "stamp_url": _own_stamp(user)}
+
+
 def test_admin_lists_only_pending_stamps(client, db):
     _, producer, pid = _pending(client, db)
     other_user, _ = _owner(db)
@@ -207,12 +212,12 @@ def test_admin_lists_only_pending_stamps(client, db):
 
 
 def test_approve_puts_the_line_on_the_page_with_a_fixed_name(client, db):
-    _, producer, pid = _pending(client, db)
+    user, producer, pid = _pending(client, db)
     admin = make_user(db, role="admin")
     fixed = "בד״ץ קהילת חב״ד בת חפר"
     r = client.post(
         f"/admin/product-stamps/{pid}/approve",
-        json={"supervisor": fixed},
+        json=_seen(user, fixed),
         headers=auth_header(admin),
     )
     assert r.status_code == 200, r.text
@@ -236,17 +241,17 @@ def test_reject_keeps_it_off_the_page(client, db):
 
 
 def test_approving_twice_or_a_missing_stamp_is_404(client, db):
-    _, _, pid = _pending(client, db)
+    user, _, pid = _pending(client, db)
     admin = make_user(db, role="admin")
     assert (
         client.post(
-            f"/admin/product-stamps/{pid}/approve", json={}, headers=auth_header(admin)
+            f"/admin/product-stamps/{pid}/approve", json=_seen(user), headers=auth_header(admin)
         ).status_code
         == 200
     )
     assert (
         client.post(
-            f"/admin/product-stamps/{pid}/approve", json={}, headers=auth_header(admin)
+            f"/admin/product-stamps/{pid}/approve", json=_seen(user), headers=auth_header(admin)
         ).status_code
         == 404
     )
@@ -255,18 +260,86 @@ def test_approving_twice_or_a_missing_stamp_is_404(client, db):
 def test_a_business_owner_cannot_approve(client, db):
     user, _, pid = _pending(client, db)
     r = client.post(
-        f"/admin/product-stamps/{pid}/approve", json={}, headers=auth_header(user)
+        f"/admin/product-stamps/{pid}/approve", json=_seen(user), headers=auth_header(user)
     )
     assert r.status_code == 403, r.text
     assert db.get(Product, pid).packaging_stamp_status == "pending"
 
 
 def test_approval_never_touches_the_business_kashrut_badge(client, db):
-    _, producer, pid = _pending(client, db)
+    user, producer, pid = _pending(client, db)
     admin = make_user(db, role="admin")
     client.post(
-        f"/admin/product-stamps/{pid}/approve", json={}, headers=auth_header(admin)
+        f"/admin/product-stamps/{pid}/approve", json=_seen(user), headers=auth_header(admin)
     )
     db.refresh(producer)
     assert not producer.kashrut_badges
     assert producer.kashrut_verified_at is None
+
+
+# ── Rule-5a findings (Fable review) ─────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example.com/stamp.jpg",  # a host she controls: bytes can change after approval
+        "http://evil.example.com/a.jpg",
+        "https://res.cloudinary.com/demo/image/upload/v1/other/stamp.jpg",  # outside our namespace
+    ],
+)
+def test_a_photo_that_is_not_her_own_upload_is_403(client, db, url):
+    user, _ = _owner(db)
+    r = _create(client, user, packaging_supervisor=BODY, packaging_stamp_url=url)
+    assert r.status_code == 403, r.text
+
+
+def test_a_photo_on_another_cloud_is_403_when_our_cloud_is_set(client, db, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "cloudinary_cloud_name", "ourcloud")
+    user, _ = _owner(db)
+    r = _create(client, user, packaging_supervisor=BODY, packaging_stamp_url=_own_stamp(user))
+    assert r.status_code == 403, r.text  # _own_stamp is on cloud "demo"
+    ours = _own_stamp(user).replace("/demo/", "/ourcloud/")
+    r = _create(client, user, packaging_supervisor=BODY, packaging_stamp_url=ours)
+    assert r.status_code == 201, r.text
+
+
+def test_approve_refuses_a_photo_swapped_after_admin_looked(client, db):
+    user, producer, pid = _pending(client, db)
+    seen = _seen(user)
+    assert _put(client, user, pid, packaging_stamp_url=_own_stamp(user, "swapped")).status_code == 200
+    admin = make_user(db, role="admin")
+    r = client.post(f"/admin/product-stamps/{pid}/approve", json=seen, headers=auth_header(admin))
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "product_stamp_changed"
+    db.expire_all()
+    assert db.get(Product, pid).packaging_stamp_status == "pending"
+    assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
+
+
+@pytest.mark.parametrize("name", ["כשר למהדרין", "בד״ץ כשר", "Kosher Supervision", "כשרה"])
+def test_the_word_kosher_is_refused_in_the_body_name(client, db, name):
+    user, _ = _owner(db)
+    r = _create(client, user, packaging_supervisor=name, packaging_stamp_url=_own_stamp(user))
+    assert r.status_code == 422, r.text
+
+
+@pytest.mark.parametrize("name", ["ועד הכשרות ירושלים", "בד״ץ העדה החרדית", "OU"])
+def test_a_body_name_that_only_contains_kashrut_is_accepted(client, db, name):
+    user, _ = _owner(db)
+    r = _create(client, user, packaging_supervisor=name, packaging_stamp_url=_own_stamp(user))
+    assert r.status_code == 201, r.text
+
+
+def test_admin_cannot_approve_a_correction_that_says_kosher(client, db):
+    user, _, pid = _pending(client, db)
+    admin = make_user(db, role="admin")
+    r = client.post(
+        f"/admin/product-stamps/{pid}/approve",
+        json=_seen(user, "כשר בהשגחת הרב"),
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 422, r.text
+    assert db.get(Product, pid).packaging_stamp_status == "pending"

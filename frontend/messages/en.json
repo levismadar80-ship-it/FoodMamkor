@@ -518,6 +518,7 @@
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
+      "product_stamp_changed": "The business replaced the photo meanwhile. Reload the page and check again.",
       "product_stamp_not_pending": "No stamp waiting for review on this product",
       "product_source_not_live": "The business you picked is not on the site"
     }
@@ -2875,6 +2876,7 @@
         "approved_toast": "Stamp approved",
         "rejected_toast": "Stamp rejected",
         "photo_alt": "Photo of the stamp on the package",
+        "action_error": "That didn't work. Try again.",
         "load_error": "We couldn't load the stamps. Try refreshing."
       }
     },

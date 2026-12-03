@@ -77,13 +77,13 @@ function StampItem({ row, onDone, t }) {
   const decide = async (action) => {
     setBusy(true);
     try {
-      const body = { supervisor: name.trim() || null };
+      const body = { supervisor: name.trim(), stamp_url: row.stamp_url }; // approve what was seen (409 if swapped)
       if (action === "approve") await api.post(`/admin/product-stamps/${row.product_id}/approve`, body);
       else await api.post(`/admin/product-stamps/${row.product_id}/reject`);
       showToast.success(t(action === "approve" ? "approved_toast" : "rejected_toast"));
       onDone();
     } catch (err) {
-      showToast.error(detailToMessage(err?.response?.data?.detail) || t("load_error"));
+      showToast.error(detailToMessage(err?.response?.data?.detail) || t("action_error"));
       setBusy(false);
     }
   };

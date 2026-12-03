@@ -1256,21 +1256,25 @@
         "type": "object"
       },
       "AdminPackagingStampApproveIn": {
-        "description": "Approve, optionally fixing the body's name to read as printed (e.g.\nfrom the AI reading of the photo).",
+        "description": "Approve exactly what admin reviewed: the photo she saw (`stamp_url`,\n409 if the owner replaced it meanwhile) and the body's name as it will be\nshown — the owner's, or her correction to match the print.",
         "properties": {
+          "stamp_url": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Stamp Url",
+            "type": "string"
+          },
           "supervisor": {
-            "anyOf": [
-              {
-                "maxLength": 120,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Supervisor"
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Supervisor",
+            "type": "string"
           }
         },
+        "required": [
+          "supervisor",
+          "stamp_url"
+        ],
         "title": "AdminPackagingStampApproveIn",
         "type": "object"
       },

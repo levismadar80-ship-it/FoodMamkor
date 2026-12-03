@@ -41,7 +41,10 @@ from app.schemas.schemas import (
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
-from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.image_ownership import (
+    assert_own_new_images,
+    assert_own_upload,
+)  # MEH-3247, MEH-4254
 from app.schemas.catalog import OwnerProductOut  # MEH-4254
 from app.services.packaging_stamp import (
     refresh_stamp_status,
@@ -388,7 +391,7 @@ def create_my_product(
         "products",
     )
     assert_own_new_images(user, data.image_url)  # MEH-3247
-    assert_own_new_images(user, data.packaging_stamp_url)  # MEH-4254
+    assert_own_upload(user, data.packaging_stamp_url)  # MEH-4254: strict, ours only
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     approved_edit.check_product(  # MEH-3261
         background_tasks,
@@ -438,7 +441,7 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
     payload = data.model_dump(exclude_unset=True)
     assert_own_new_images(user, payload.get("image_url"), product.image_url)  # MEH-3247
-    assert_own_new_images(  # MEH-4254
+    assert_own_upload(  # MEH-4254: strict, ours only
         user, payload.get("packaging_stamp_url"), product.packaging_stamp_url
     )
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
