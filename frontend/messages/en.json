@@ -4734,7 +4734,7 @@
   },
   "join": {
     "eyebrow": "For local businesses",
-    "h1": "People nearby are looking for food like yours. Here they will find you.",
+    "h1": "People nearby are looking for food like yours. Here they can find you.",
     "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor you get a page with your photos and story, and people search the site by area and by type of food. Customers contact you directly, on the channel you choose. Free.",
     "cta": "Join",
     "trust_hint": "Free to join",
@@ -4810,8 +4810,8 @@
     "meta_line": "Free to join · about 3 minutes · live within 3 business days",
     "guide_link": "How orders work",
     "benefits": {
-      "found_title": "Get found",
-      "found_text": "Local customers reach your page from the site's map and search.",
+      "found_title": "Easy to find",
+      "found_text": "Your page appears on the site's map and in its search.",
       "direct_title": "Customers contact you directly",
       "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
