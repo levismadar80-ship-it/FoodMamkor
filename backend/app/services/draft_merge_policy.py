@@ -221,8 +221,12 @@ REPLACE_TABLES = frozenset(
 )
 # Die with her row on purpose: a code sent to her old row, the tombstone
 # admin_delete_producer writes for her never-public slug, and the short
-# preview/claim links minted for her old row (MEH-3896; CASCADE).
-LEFT_TABLES = frozenset({"phone_otp_tokens", "retired_slugs", "share_links"})
+# preview/claim links minted for her old row (MEH-3896; CASCADE), and an AI
+# app she connected to her old row (owner MCP, refs MEH-2109): she connects
+# again to the merged page, by consent, rather than a grant moving silently.
+LEFT_TABLES = frozenset(
+    {"phone_otp_tokens", "retired_slugs", "share_links", "oauth_grants"}
+)
 
 
 def producer_child_tables() -> dict[str, Any]:
