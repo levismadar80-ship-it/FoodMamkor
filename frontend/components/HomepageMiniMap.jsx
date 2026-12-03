@@ -134,7 +134,9 @@ function FitToBusinesses({ points }) {
     if (!points || points.length === 0) return;
     /** @type {[number, number][]} */
     const latlngs = points.map((p) => [p.lat, p.lng]);
-    map.fitBounds(L.latLngBounds(latlngs), { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM });
+    // MEH-4194: no animation — the map can be removed (Back, RemountWhenShown)
+    // before Leaflet's 250 ms zoom-end timer runs, which then reads a removed pane.
+    map.fitBounds(L.latLngBounds(latlngs), { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, animate: false });
   }, [map, points]);
   return null;
 }
