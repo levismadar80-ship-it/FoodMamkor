@@ -2,7 +2,7 @@
 
 POST /producers/me/bio/generate used to pass only the owner's three answers to
 the model. It now adds the business's name, city, categories, published product
-names and founding year (bio_generator.facts_for).
+names and founding year (bio_generator.bio_facts).
 """
 
 from conftest import auth_header, make_category, make_producer, make_user
@@ -85,7 +85,7 @@ def test_claim_products_and_tagline_stay_out_of_the_facts(db):
         ]
     )
     db.commit()
-    facts = bg.facts_for(db, producer.id)
+    facts = bg.bio_facts(db, producer.id)
     assert facts.products == ["חלה"]
     assert facts.tagline is None
 
@@ -94,7 +94,7 @@ def test_an_organizer_gets_no_facts(db):
     producer = make_producer(db, name="סדנאות בגליל")
     producer.kind = "organizer"
     db.commit()
-    assert bg.facts_for(db, producer.id) == bg.BusinessFacts()
+    assert bg.bio_facts(db, producer.id) == bg.BusinessFacts()
 
 
 def test_product_names_are_capped(client, db):
@@ -104,9 +104,9 @@ def test_product_names_are_capped(client, db):
         for i in range(bg.MAX_PRODUCT_NAMES + 5)
     )
     db.commit()
-    facts = bg.facts_for(db, producer.id)
+    facts = bg.bio_facts(db, producer.id)
     assert facts.products == [f"מוצר {i:02d}" for i in range(bg.MAX_PRODUCT_NAMES)]
 
 
 def test_no_producer_gives_empty_facts(db):
-    assert bg.facts_for(db, None) == bg.BusinessFacts()
+    assert bg.bio_facts(db, None) == bg.BusinessFacts()

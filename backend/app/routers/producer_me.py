@@ -347,9 +347,9 @@ def generate_bio_endpoint(
     already knows about the business; `instagram` is accepted and not sent
     to the model. Fail-open: returns {"bio": ""} when AI is unavailable.
     """
-    from app.services.bio_generator import facts_for, generate_bio
+    from app.services.bio_generator import bio_facts, generate_bio
 
-    facts = facts_for(db, user.producer_id)
+    facts = bio_facts(db, user.producer_id)
     bio = generate_bio(body.sells, body.area, body.special, facts)
     return {"bio": bio}
 

@@ -4,7 +4,7 @@ Purpose:  Drafts a Hebrew business description of up to BIO_MAX_CHARS from the
           owner's three answers plus what the site already knows about the
           business (name, city, categories, product names, founding year).
 Touches:  Anthropic (fast tier, ai_budget). Reads producers, categories and
-          products (facts_for), never writes.
+          products (bio_facts), never writes.
 Does NOT: save anything (the owner edits the draft and saves it through
           PUT /producers/me), or state kashrut / organic / health claims.
 Related:  backend/app/routers/producer_me.py (generate_bio_endpoint)
@@ -77,7 +77,7 @@ class BusinessFacts:
 _TAGLINE_FACT_MAX = 200
 
 
-def facts_for(db: Session, producer_id: object) -> BusinessFacts:
+def bio_facts(db: Session, producer_id: object) -> BusinessFacts:
     """Load the business's facts for the prompt; an unknown id gives none.
 
     An organizer (ADR-036) is not a food business, so it gets no facts. A
