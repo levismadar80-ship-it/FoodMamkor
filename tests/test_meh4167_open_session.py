@@ -152,13 +152,20 @@ def test_main_names_the_step_and_the_error_type(bc, capsys, monkeypatch, tmp_pat
 
 def test_the_card_is_clicked_from_the_page(bc, monkeypatch):
     class Link:
+        def __init__(self, href):
+            self.href = href
+
+        def get_attribute(self, name):
+            return self.href
+
         def is_displayed(self):
             return True
 
         def click(self):
             raise AssertionError("WebDriver click does not navigate in the simulator (run 3)")
 
-    links = [Link(), Link(), Link()]
+    # two links per card (image, name), as ProducerCard renders them
+    links = [Link(f"/p{i // 2}") for i in range(6)]
 
     class Driver:
         def __init__(self):
@@ -191,4 +198,4 @@ def test_the_card_is_clicked_from_the_page(bc, monkeypatch):
     monkeypatch.setattr(bc, "By", types.SimpleNamespace(CSS_SELECTOR="css", TAG_NAME="tag"))
     d = Driver()
     bc.one_round(d, "https://x", "/producers", "producers-grid", 900, bc.time.monotonic())
-    assert ("arguments[0].click()", (links[2],)) in d.scripts
+    assert ("arguments[0].click()", (links[4],)) in d.scripts  # the 3rd card, not the 2nd card's image

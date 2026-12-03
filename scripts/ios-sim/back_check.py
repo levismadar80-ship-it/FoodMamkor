@@ -118,7 +118,12 @@ def one_round(driver, base, path, grid, scroll_y, t0):
     time.sleep(2)
     driver.execute_script("window.scrollTo(0, arguments[0])", scroll_y)
     time.sleep(1)
-    links = [e for e in driver.find_elements(By.CSS_SELECTOR, cards) if e.is_displayed()]
+    links, seen = [], set()
+    for e in driver.find_elements(By.CSS_SELECTOR, cards):  # a card has 2 links (image, name) to one page
+        href = e.get_attribute("href")
+        if e.is_displayed() and href not in seen:
+            seen.add(href)
+            links.append(e)
     if len(links) < 3:
         raise RuntimeError(f"{path}: {len(links)} visible cards, need 3")
     start_url = driver.current_url
