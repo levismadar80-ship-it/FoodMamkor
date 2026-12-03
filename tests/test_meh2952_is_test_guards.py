@@ -242,9 +242,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "POST review: a resource of the page itself, chunk 3",
     ),
     "backend/app/services/approved_edit_moderation.py": (
-        4,
+        5,
         "the owner's own save: AI check + admin ping only for an approved page"
-        " (MEH-4184 adds the event / group-buy check)",
+        " (MEH-4184 adds the event / group-buy check; MEH-4242 the list-name"
+        " check for variants, groups and the rescue bag)",
     ),
     "backend/app/services/onboarding_followup.py": (
         1,
