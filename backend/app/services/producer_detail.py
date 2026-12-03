@@ -16,6 +16,7 @@ History:  MEH-3559 (moved here verbatim from routers/producers.py, no
 
 from __future__ import annotations
 
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -28,6 +29,7 @@ from app.services import retired_slugs  # MEH-2534
 from app.services.cert_badges import attach_page_badges
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
 from app.services.producer_listing import is_business, is_business_row
+from app.services import order_places  # MEH-4198
 from app.services.next_handover import attach_upcoming  # MEH-4166
 from app.utils.clock import israel_now
 from app.services.product_order_menu import attach_takes_site_orders
@@ -112,6 +114,19 @@ def producer_by_id_for_viewer(
     return producer
 
 
+def _days_from_order_hours(db: Session, result: Any, producer: Producer) -> None:
+    """MEH-4198: a pickup point shows the days of its order hours, so the
+    page and the order form name the same days. The public row carries no
+    id (ProducerLocationOut), so it is matched to the ORM row it was read
+    from, in the same order; a point with no hours keeps its written days."""
+    days = order_places.point_days(db, producer.id)
+    if not days or len(producer.locations) != len(result.locations):
+        return
+    for row, loc in zip(producer.locations, result.locations, strict=True):
+        if loc.kind == "pickup" and row.id in days:
+            loc.pickup_days = days[row.id]
+
+
 def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
     """ProducerDetailOut for a loaded producer — the same for both GETs."""
     # MEH-18 — compute badge fields from the already-loaded relationships.
@@ -130,6 +145,8 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
     result = ProducerDetailOut.model_validate(producer)
     result.report_count = report_count
     attach_takes_site_orders(db, result, producer)  # MEH-3216 stage 5b
+    if result.takes_site_orders:  # MEH-4198: one schedule per pickup point
+        _days_from_order_hours(db, result, producer)
     attach_upcoming(result, producer, israel_now())  # MEH-4166
     # MEH-1672: badge codes only — the proxy owns the bytes and the URL.
     result.kashrut_certs = [
