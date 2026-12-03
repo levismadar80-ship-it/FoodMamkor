@@ -6933,6 +6933,12 @@
         "preview_load_failed": "We couldn't load the order form. Try refreshing the page.",
         "preview_fix_link": "Go to the orders tab",
         "staff_note": "Handling the orders of {name}.",
+        "staff_leave": "Leave the team",
+        "staff_leave_title": "Leave the team of {name}?",
+        "staff_leave_body": "You will no longer see the orders of {name}. To come back you need a new invitation from the business.",
+        "staff_leave_confirm": "Leave",
+        "staff_leave_cancel": "Cancel",
+        "staff_leave_error": "We could not remove you from the team. Try again in a moment.",
         "share": {
           "title": "Share what's on this week",
           "intro": "A ready message with what can be ordered this week, the open days and the order link. Send it to customers, a group or your WhatsApp status.",
