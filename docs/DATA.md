@@ -783,7 +783,7 @@ producer_page_views (
   producer_id FK producers.id ON DELETE CASCADE (indexed),
   viewer_ip_hash varchar(64) NULL,       -- SHA-256 hex
   city varchar(100) NULL,                -- from authed user.city, else NULL
-  referrer varchar(30) NULL,             -- search|map|category|home|favorites|follow|producers-index|similar|nearby|share|NULL (allowlist: services/analytics.py _ALLOWED_REFERRERS; share = MEH-3331)
+  referrer varchar(30) NULL,             -- search|map|category|home|favorites|follow|producers-index|similar|nearby|share|home-holiday|home-seasonal|story|region-landing|diet-landing|NULL (allowlist: services/analytics.py _ALLOWED_REFERRERS; share = MEH-3331; the last five = MEH-4211)
   created_at timestamp (indexed)
 )
 
