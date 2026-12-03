@@ -160,7 +160,7 @@ export const ROUTE_NAMESPACES = {
   "my-orders": ["common", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
-  "order/[id]": ["common", "events", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "product_weekdays"],
+  "order/[id]": ["common", "events", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "prepay", "product_weekdays"],
   "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours"],
   "owner-invite": ["forms", "owner_invite"],
   "producer/[id]": [

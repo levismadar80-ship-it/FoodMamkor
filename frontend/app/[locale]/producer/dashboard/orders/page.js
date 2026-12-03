@@ -52,6 +52,7 @@ import { Link } from "@/i18n/navigation";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
+import { prepayLink } from "@/lib/payment-info"; // MEH-4199
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -74,7 +75,9 @@ async function loadAll() {
   const business = me ? { name: me.name, slug: me.slug, id: me.id } : null;
   // MEH-4011: before setup, the answer her category suggests fills the cards.
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
-  return { settings, windows, deliveryPriced, pickupPoints, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested };
+  // MEH-4199: her prepay link, for the payment reminder on each order card.
+  const payLink = prepayLink(me?.payment_info);
+  return { settings, windows, deliveryPriced, pickupPoints, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink };
 }
 
 export default function OrdersPage() {
@@ -198,7 +201,7 @@ export default function OrdersPage() {
             orderableCount={products?.orderable ?? null}
             hasProducts={Boolean(products?.total)}
           />
-          <OrdersBoard orders={data.orders} onChanged={replace} />
+          <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} />
           {/* MEH-3216 gaps: the products' two daily switches sit right under
               the orders — «אזל כרגע» is flipped mid-day, the settings are not. */}
           <OrderProductsCard setUp={setUp} onChange={countProducts} onError={noProducts} draft={draft} />
