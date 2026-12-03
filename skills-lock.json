@@ -389,7 +389,7 @@
     "hebrew-human-comments": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "d82c542d8d41c4eeb5073635749e986f5e0e7eef8e333286469e183a3d36b281"
+      "computedHash": "d9ac9351bdf3ab31c094d21cec3b7c28a21cf3697da439aa0eba16b8de1f57b9"
     },
     "hebrew-spoken-script": {
       "source": "local",
@@ -404,7 +404,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "34545b46af6de765b7883a8af8ffba7d909c1ba776462e77b6a83af8b51eb13d"
+      "computedHash": "8be14d7f75d91d7716f71c86be5e2563c0947b83954d55d74d5e8c1fef00ce29"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
