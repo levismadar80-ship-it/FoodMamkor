@@ -33,6 +33,13 @@ from sqlalchemy.orm import Session
 from app.data.cities import canonical_city
 from app.limits import DELIVERY_CITIES_DETAIL, MAX_DELIVERY_CITIES
 from app.models.models import DeliveryArea, Producer
+from app.models.product_order_repeats import ProductOrderRepeat
+from app.models.product_orders import (
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProducerOrderWindow,
+    ProductOrder,
+)
+from app.utils.clock import utc_now
 
 
 def city_key(city: Any) -> str:
@@ -67,7 +74,10 @@ def memberships(db: Session, producer: Producer) -> dict[str, str]:
 def _store(producer: Producer, zones: list[Any]) -> dict[str, str]:
     # A zone sent without days stores [] — None would 500 every read of it.
     stored = [
-        {**z.model_dump(exclude={"cities"}), "delivery_days": z.delivery_days or []}
+        {
+            **z.model_dump(exclude={"cities", "previous_name"}),
+            "delivery_days": z.delivery_days or [],
+        }
         for z in zones
     ]
     producer.delivery_zones = stored or None  # type: ignore[assignment]
@@ -131,6 +141,52 @@ def _refuse_excluded_zone_city(producer: Producer, member: dict[str, str]) -> No
         )
 
 
+def _follow_zones(
+    db: Session, producer: Producer, before: set[str], zones: list[Any]
+) -> None:
+    """MEH-4197: order windows and weekly repeats name their zone. A renamed
+    zone takes them along; a zone that is gone leaves them business-wide.
+    Open orders still to come follow a rename, so the cap per zone (MEH-4196)
+    keeps counting them; an order of a deleted zone keeps its name as placed."""
+    after = {str(z.name) for z in zones}
+    renamed = {
+        str(z.previous_name): str(z.name)
+        for z in zones
+        if z.previous_name
+        and z.previous_name in before
+        and z.previous_name not in after
+    }
+    gone = before - after - set(renamed)
+    pid = producer.id
+    for old, new in renamed.items():
+        _rename(db, pid, old, new)
+    if gone:
+        db.query(ProducerOrderWindow).filter(
+            ProducerOrderWindow.producer_id == pid,
+            ProducerOrderWindow.zone_name.in_(gone),
+        ).update({"zone_name": None}, synchronize_session=False)
+        db.query(ProductOrderRepeat).filter(
+            ProductOrderRepeat.producer_id == pid,
+            ProductOrderRepeat.delivery_zone_name.in_(gone),
+        ).update({"delivery_zone_name": None}, synchronize_session=False)
+
+
+def _rename(db: Session, pid: Any, old: str, new: str) -> None:
+    db.query(ProducerOrderWindow).filter(
+        ProducerOrderWindow.producer_id == pid, ProducerOrderWindow.zone_name == old
+    ).update({"zone_name": new}, synchronize_session=False)
+    db.query(ProductOrderRepeat).filter(
+        ProductOrderRepeat.producer_id == pid,
+        ProductOrderRepeat.delivery_zone_name == old,
+    ).update({"delivery_zone_name": new}, synchronize_session=False)
+    db.query(ProductOrder).filter(
+        ProductOrder.producer_id == pid,
+        ProductOrder.delivery_zone_name == old,
+        ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
+        ProductOrder.slot_start >= utc_now(),
+    ).update({"delivery_zone_name": new}, synchronize_session=False)
+
+
 def sync(
     db: Session,
     producer: Producer,
@@ -150,6 +206,7 @@ def sync(
     areas = _areas(db, producer)
     added: list[str] = []
     if zones is not None:
+        _follow_zones(db, producer, zone_names(producer), zones)
         member = _store(producer, zones)
         added = _add_missing(db, producer, zones, areas)
         if added:
