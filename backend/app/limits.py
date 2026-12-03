@@ -62,7 +62,10 @@ MAX_GALLERY_IMAGES = 20
 # saved text, the forms only stop new typing (MEH-4014). 750 = Google Business
 # Profile's description cap. length-cap-sync-guard.sh keeps them ≤ the ceilings.
 BUSINESS_DESCRIPTION_MAX = 750
-BUSINESS_TAGLINE_MAX = 160
+# 80 = what the business card shows before it cuts with «…» (ProducerCard reads
+# the same number), so the owner never writes a line the card hides. Live
+# taglines on 03/12: median 74, 6 of 26 over 80 (kept whole, never cut).
+BUSINESS_TAGLINE_MAX = 80
 MAX_DELIVERY_CITIES = 300
 # MEH-3484: named delivery zones (producers.delivery_zones JSONB) — a
 # request-list cap like product groups, and cities per zone.
