@@ -28,9 +28,10 @@ import { pickedLine } from "@/lib/order-cart";
 import { variantCap } from "@/lib/daily-stock";
 import { shekelsText } from "@/lib/product-orders";
 import { lineKey, splitKey, variantsOf } from "@/lib/product-variants";
+import SHARED from "@/lib/server-constants.json";
 
 const THUMB_PX = 44;
-const LINE_NOTE_MAX = 140; // backend/app/models/product_orders.py LINE_NOTE_MAX
+const LINE_NOTE_MAX = SHARED.order_line_note_max;
 
 /**
  * @param {{

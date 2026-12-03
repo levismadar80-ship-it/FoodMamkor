@@ -5,6 +5,7 @@ happy / truncation branches. The Anthropic call is stubbed, so no network
 traffic occurs. MEH-1173 deleted the Instagram-scrape path — its handle
 helpers and scrape test are gone with it.
 """
+
 import pytest
 
 from app.services import bio_generator as mod
@@ -68,7 +69,9 @@ class TestGenerateBio:
         assert mod.generate_bio("מאפייה ביתית") == ""
 
     def test_happy_path_returns_bio(self, monkeypatch):
-        monkeypatch.setattr(mod, "_get_client", lambda: _FakeClient([_FakeBlock("ביו נחמד")]))
+        monkeypatch.setattr(
+            mod, "_get_client", lambda: _FakeClient([_FakeBlock("ביו נחמד")])
+        )
         assert mod.generate_bio("מאפייה ביתית טרייה") == "ביו נחמד"
 
     def test_only_sells_reaches_prompt_when_optionals_blank(self, monkeypatch):
@@ -78,18 +81,30 @@ class TestGenerateBio:
         assert "מה העסק מוכר: ריבות" in fake.messages.last_content
         assert "אזור פעילות" not in fake.messages.last_content
 
-    def test_bio_truncated_to_150_chars(self, monkeypatch):
-        long_text = "א" * 300
+    def test_bio_without_a_sentence_end_is_cut_at_the_cap(self, monkeypatch):
+        long_text = "א" * 600
         monkeypatch.setattr(
             mod, "_get_client", lambda: _FakeClient([_FakeBlock(long_text)])
         )
-        assert len(mod.generate_bio("מאפייה")) == 150
+        assert len(mod.generate_bio("מאפייה")) == mod.BIO_MAX_CHARS
+
+    def test_long_bio_is_cut_at_the_last_whole_sentence(self, monkeypatch):
+        # MEH-4229: 300 + "." + 200 → the 400-char cut ends after the dot.
+        long_text = "א" * 300 + "." + "ב" * 200
+        monkeypatch.setattr(
+            mod, "_get_client", lambda: _FakeClient([_FakeBlock(long_text)])
+        )
+        assert mod.generate_bio("מאפייה") == "א" * 300 + "."
+
+    def test_bio_of_300_chars_is_kept_whole(self, monkeypatch):
+        # Red under the old 150-char cut.
+        text = "ג" * 300
+        monkeypatch.setattr(mod, "_get_client", lambda: _FakeClient([_FakeBlock(text)]))
+        assert mod.generate_bio("מאפייה") == text
 
     def test_blank_sells_returns_empty(self, monkeypatch):
         # client present but sells strips to empty → early return ""
-        monkeypatch.setattr(
-            mod, "_get_client", lambda: _FakeClient([_FakeBlock("x")])
-        )
+        monkeypatch.setattr(mod, "_get_client", lambda: _FakeClient([_FakeBlock("x")]))
         assert mod.generate_bio("   ") == ""
 
     def test_client_raises_returns_empty(self, monkeypatch):

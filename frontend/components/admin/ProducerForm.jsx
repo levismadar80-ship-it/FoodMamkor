@@ -8,6 +8,8 @@ import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
 import AdminPhotoGrid from "@/components/admin/AdminPhotoGrid";
 import AdminLogoField from "@/components/admin/AdminLogoField";
 import AdminOwnerStoryFields from "@/components/admin/AdminOwnerStoryFields";
+import AdminDescriptionFields from "@/components/admin/AdminDescriptionFields";
+import { GALLERY_MAX } from "@/lib/business-text-limits";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
@@ -40,16 +42,16 @@ import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
-// primary (drives categories[0] on the card/map pin). Mirrors the backend cap
+// primary (drives categories[0] on the card/map pin). Reads the backend cap
 // (schemas.MAX_PRODUCER_CATEGORIES) and the register CategorySelector.
-const MAX_CATEGORIES = 5;
+const MAX_CATEGORIES = SHARED.max_producer_categories;
 
-// MEH-1506: candidates under this review count are shown with a note that the
-// public rating line won't render for them (mirrors backend MIN_REVIEWS=10).
-// Still selectable — the admin decides.
-const GOOGLE_MIN_REVIEWS = 10;
+// MEH-1506: under this review count (backend MIN_REVIEWS) the public rating line
+// won't render, so candidates show a note. Still selectable — the admin decides.
+const GOOGLE_MIN_REVIEWS = SHARED.google_min_reviews;
 
 /**
  * MEH-530: license-number input with the same required/optional branching
@@ -556,7 +558,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = ""; // the same file can be picked again after a failure
-    gallery.upload(files);
+    gallery.upload(files.slice(0, Math.max(0, GALLERY_MAX - (form.images?.length ?? 0)))); // MEH-4229
   };
 
   const removeImage = (url) => {
@@ -1294,20 +1296,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
 
       <Section title={t("producers.form.sections.description_price")}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="md:col-span-2">
-            <Input
-              label={t("producers.form.fields.short_description")}
-              value={form.short_description}
-              onChange={(e) => update("short_description", e.target.value)}
-            />
-          </div>
-          <Field label={t("producers.form.fields.description_full")} full>
-            <textarea
-              value={form.description}
-              onChange={(e) => update("description", e.target.value)}
-              className={`${inputClass} h-28 resize-none`}
-            />
-          </Field>
+          {/* MEH-4229: same caps and counters as the owner's dashboard. */}
+          <AdminDescriptionFields tagline={form.short_description} description={form.description} onChange={update} />
           <Input
             label={t("producers.form.fields.top_product")}
             value={form.top_product_name}
@@ -1355,7 +1345,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           multiple
           aria-label={t("producers.form.sections.images")}
           onChange={handleImageUpload}
-          disabled={gallery.busy}
+          disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
           className="text-sm w-full max-w-full"
         />
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}

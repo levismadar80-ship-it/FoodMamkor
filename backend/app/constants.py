@@ -2,14 +2,14 @@
 Module:   constants
 Purpose:  Shared cross-cutting constants used by multiple services / routers.
           Single source of truth for category-name lists and format regexes
-          that the frontend mirrors via static JS constants (no public
-          /constants endpoint — drift caught by tests/test_producers.py).
+          that the frontend reads from frontend/lib/server-constants.json,
+          generated from here by scripts/shared_constants.py.
 Touches:  none (pure data, no IO).
 Does NOT: hold env vars (those live in app/config.py) or category IDs
           (LICENSE_REQUIRED_CATEGORIES is by NAME — IDs depend on seed
           ordering and would silently drift if the seed reorders).
 Related:  app/services/license_validation.py:ensure_license_for_categories
-          (consumer), frontend/lib/license-required-categories.js (mirror).
+          (consumer), frontend/lib/license-required-categories.js (reads the generated copy).
 History:  MEH-530 (creation, 2026-05-15) — producer license-required
           categories + license format regex.
 """
@@ -116,13 +116,9 @@ TERMS_VERSION: str = "2026-11-v3"
 # copy lived in frontend/lib/farmer-declaration.js, which registration and the
 # owner-claim page both import.
 #
-# Two owners for one fact is the smell workflow.md names, so the two are held
-# equal mechanically rather than by this comment:
-# tests/test_producer_owner_invite.py::TestFarmerCategoriesAreOneFact re-derives
-# the frontend list from its own file and asserts equality — the same shape as
-# test_meh2496's TTL guard. This module is the SoT; the JS file is the mirror,
-# which is exactly the arrangement this file's docstring already describes for
-# LICENSE_REQUIRED_CATEGORIES.
+# This module is the one owner: the frontend reads this list (and
+# LICENSE_REQUIRED_CATEGORIES) from frontend/lib/server-constants.json, which
+# scripts/shared_constants.py generates from here (03/12/2026).
 #
 # DO NOT add a category here without the same regulatory thought the license
 #        list demands — the grower line is a binding declaration about who

@@ -9,7 +9,7 @@
  *           and the POST. Nothing here is stored: a reload starts empty.
  * Related:  lib/use-order-cart.js (the React state over these helpers),
  *           backend/app/routers/product_order_offer.py::get_order_menu,
- *           backend/app/models/product_orders.py (the two caps mirrored here)
+ *           backend/app/models/product_orders.py (the two caps, read from lib/server-constants.json)
  * History:  MEH-3216 stage 5b (creation); MEH-3617 (a pick is a product or
  *           one of its variants: the key is lib/product-variants.js::lineKey);
  *           MEH-3746 (the owner's preview reads her own menu); daily stock
@@ -21,12 +21,13 @@ import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/gener
 import { mostLeft } from "@/lib/daily-stock";
 import { splitKey, variantFor, variantsOf } from "@/lib/product-variants";
 import { isWeighedUnit } from "@/lib/product-orders";
+import SHARED from "@/lib/server-constants.json";
 
-// Mirrors PRODUCT_ORDER_MAX_QTY_PER_ITEM / PRODUCT_ORDER_MAX_LINES
+// PRODUCT_ORDER_MAX_QTY_PER_ITEM / PRODUCT_ORDER_MAX_LINES, generated copy
 // (backend/app/models/product_orders.py). The server refuses past them; the
 // page stops the «+» there so the buyer never builds an order it would refuse.
-export const MAX_QTY_PER_ITEM = 99;
-export const MAX_LINES = 30;
+export const MAX_QTY_PER_ITEM = SHARED.order_max_qty_per_item;
+export const MAX_LINES = SHARED.order_max_lines;
 
 /** @typedef {import("zod").infer<typeof GetOrderMenuProducersProducerIdOrderMenuGetResponse>} OrderMenu */
 /** @typedef {OrderMenu["products"][number]} MenuProduct */

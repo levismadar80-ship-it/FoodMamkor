@@ -57,6 +57,10 @@ def _clean(value: str | None) -> str | None:
     return cleaned or None
 
 
+# A buyer's note, and the business's decline / cancel / proposed-change note.
+ORDER_NOTE_MAX = 500
+
+
 class PhoneCodeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -105,7 +109,7 @@ class OrderCreateIn(BaseModel):
     code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
     delivery_city: str | None = Field(default=None, max_length=100)
     delivery_address: str | None = Field(default=None, max_length=300)
-    note: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=ORDER_NOTE_MAX)
     age_declared: bool = False
     # Chosen by the client once per attempt (a UUID): a double tap or a retry
     # after a lost answer creates one order, not two.
@@ -382,7 +386,7 @@ class PaidIn(BaseModel):
 class NoteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    note: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=ORDER_NOTE_MAX)
 
     @field_validator("note")
     @classmethod
@@ -395,7 +399,7 @@ class ProposeChangeIn(BaseModel):
 
     slot_start: datetime | None = None
     total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
-    note: str = Field(..., max_length=500)
+    note: str = Field(..., max_length=ORDER_NOTE_MAX)
 
     @field_validator("slot_start")
     @classmethod
