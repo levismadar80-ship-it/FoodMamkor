@@ -2344,6 +2344,7 @@ GET    /admin/producers/{producer_id}/product-groups          admin — MEH-3472
 PUT    /admin/producers/{producer_id}/products/{product_id}/price  admin — MEH-3942: {price_min, price_max, price_unit?}; null clears the price
                                                                («מחיר בפנייה», MEH-3973), any business incl. approved with no owner; 120/hour
 PUT    /admin/producers/{producer_id}/products/{product_id}/source admin — MEH-3977: {source_producer_id}; «מתוצרת», a live business other than this one; null clears
+GET    /admin/producers/{producer_id}/product-source-suggestions admin — MEH-3977: «אולי מתוצרת»; unlinked products (drafts too) whose name/description/ingredients name a live business by name, Instagram, website or phone → [{product_id, source_id, source_name, source_slug, reasons}]
 PUT    /admin/producers/{producer_id}/product-order           admin — MEH-3472: `product_ids` = every product of the business, published AND
                                                                draft, each once (else 409). The owner's route stays published-only.
                                                                One `products.position` column serves both: an owner reorder numbers

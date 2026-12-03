@@ -362,6 +362,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_organize.py` | One implementation of product groups and product order for a business, shared by the owner's routes (/producers/me/...) and the admin's … |
 | `services/product_restock.py` | «לעדכן אותי» (MEH-4000 follow-up, Sapir 29/11): who may ask to hear when a product is back, how many wait for each product, and the one email each of them … |
 | `services/product_source.py` | «מתוצרת» — what a product's page may say about the business that makes it: that business's name and slug, only while it is a live business (approved, not an … |
+| `services/product_source_match.py` | Find products that look like another business's: the product's name, description or ingredients name a live business on the site by its name, Instagram, … |
 | `services/product_variants.py` | The rules every surface shares about a product's sizes or flavours: which variants can be ordered, what one unit of each costs, and which variant an order … |
 | `services/product_weekdays.py` | Refuses an order whose slot falls, on the Israel clock, on a day one of its products is not made ('products.available_weekdays', the bitmask of … |
 | `services/push.py` | MEH-54: Web Push notification sender (VAPID-based). |

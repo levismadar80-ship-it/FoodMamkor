@@ -3685,6 +3685,19 @@ export const AdminSetProductOrderAdminProducersProducerIdProductOrderPutResponse
 
 
 /**
+ * @summary Admin Product Source Suggestions
+ */
+export const AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponseItem = /*#__PURE__*/ zod.object({
+  "product_id": /*#__PURE__*/ zod.uuid(),
+  "reasons": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),
+  "source_id": /*#__PURE__*/ zod.uuid(),
+  "source_name": /*#__PURE__*/ zod.string(),
+  "source_slug": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3977: a product whose text names a live business on the site (by\nname, instagram, website or phone) — a suggestion for «מתוצרת».'))
+export const AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse = /*#__PURE__*/ zod.array(AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponseItem)
+
+
+/**
  * @summary Admin Create Draft Product
  */
 export const adminCreateDraftProductAdminProducersProducerIdProductsPostResponseIsGlutenFreeDefault = false;

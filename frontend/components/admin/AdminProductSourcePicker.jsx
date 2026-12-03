@@ -8,19 +8,27 @@
  *           product (Pri Teva's eggs → Ilan Halulan), or removes the link.
  *           The product sheet then links to that business.
  * Touches:  GET /search (businesses by name), PUT
- *           /admin/producers/{id}/products/{product_id}/source.
+ *           /admin/producers/{id}/products/{product_id}/source, GET
+ *           /admin/producers/{id}/product-source-suggestions (the «אולי
+ *           מתוצרת» chips: the product's text names a business on the site;
+ *           one request per page, shared by every row through the API cache).
  * Does NOT: accept free text (a source is always a business on the site),
  *           decide who may be a source (services/product_source.py does:
  *           a live business other than this one), or render the public line
  *           (components/public/ProductSheet.jsx).
- * History:  MEH-3977 (creation, Sapir 03/12/2026).
+ * History:  MEH-3977 (creation, Sapir 03/12/2026; suggestions the same day).
  */
 
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { AdminProductSourceSchema, SiteSearchSchema } from "@/lib/api-responses";
+import {
+  AdminProductSourceSchema,
+  AdminProductSourceSuggestionsSchema,
+  SiteSearchSchema,
+} from "@/lib/api-responses";
+import { useUserApi } from "@/lib/use-api";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -40,6 +48,7 @@ export default function AdminProductSourcePicker({ producerId, productId, initia
   const [source, setSource] = useState(/** @type {Source} */ (initialSource));
   const [query, setQuery] = useState("");
   const hits = useBusinessHits(query, producerId);
+  const suggested = useSuggestions(producerId, productId);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -75,14 +84,26 @@ export default function AdminProductSourcePicker({ producerId, productId, initia
           </Button>
         </p>
       ) : (
-        <SourceSearch
-          inputId={inputId}
-          query={query}
-          onQuery={setQuery}
-          hits={hits}
-          saving={saving}
-          onPick={(id) => save(id)}
-        />
+        <>
+          {suggested.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="admin-product-source-suggested">
+              <span className="text-fg-muted">{t("suggested")}</span>
+              {suggested.map((s) => (
+                <Button key={s.source_id} variant="secondary" size="sm" disabled={saving} onClick={() => save(s.source_id)}>
+                  {s.source_name}
+                </Button>
+              ))}
+            </p>
+          )}
+          <SourceSearch
+            inputId={inputId}
+            query={query}
+            onQuery={setQuery}
+            hits={hits}
+            saving={saving}
+            onPick={(id) => save(id)}
+          />
+        </>
       )}
       {error && (
         <InlineMessage tone="error" data-testid="admin-product-source-error">
@@ -163,4 +184,18 @@ function useBusinessHits(query, excludeId) {
     };
   }, [q, excludeId]);
   return q.length >= MIN_QUERY && answer?.q === q ? answer.hits : null;
+}
+
+/**
+ * The «אולי מתוצרת» suggestions for one product: 0 → nothing shown, 1 or
+ * many → one button each. A failed or malformed read shows none.
+ * @param {string} producerId
+ * @param {string} productId
+ * @returns {Array<{ source_id: string, source_name: string }>}
+ */
+function useSuggestions(producerId, productId) {
+  const { data } = useUserApi(`/admin/producers/${producerId}/product-source-suggestions`);
+  const parsed = AdminProductSourceSuggestionsSchema.safeParse(data);
+  if (!parsed.success) return [];
+  return parsed.data.filter((s) => s.product_id === productId);
 }

@@ -1082,6 +1082,17 @@ class ProductSourceOut(BaseModel):
     slug: str
 
 
+class ProductSourceSuggestionOut(BaseModel):
+    """MEH-3977: a product whose text names a live business on the site (by
+    name, instagram, website or phone) — a suggestion for «מתוצרת»."""
+
+    product_id: UUID
+    source_id: UUID
+    source_name: str
+    source_slug: str
+    reasons: list[str]
+
+
 class ProductOut(BaseModel):
     id: UUID
     name: str

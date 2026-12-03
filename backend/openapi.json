@@ -21862,6 +21862,45 @@
         "title": "ProductSourceOut",
         "type": "object"
       },
+      "ProductSourceSuggestionOut": {
+        "description": "MEH-3977: a product whose text names a live business on the site (by\nname, instagram, website or phone) — a suggestion for «מתוצרת».",
+        "properties": {
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_slug": {
+            "title": "Source Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id",
+          "source_name",
+          "source_slug",
+          "reasons"
+        ],
+        "title": "ProductSourceSuggestionOut",
+        "type": "object"
+      },
       "ProductUpdate": {
         "properties": {
           "allergens": {
@@ -30969,6 +31008,58 @@
           }
         ],
         "summary": "Admin Set Product Order",
+        "tags": [
+          "admin-product-organize"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/product-source-suggestions": {
+      "get": {
+        "operationId": "admin_product_source_suggestions_admin_producers__producer_id__product_source_suggestions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductSourceSuggestionOut"
+                  },
+                  "title": "Response Admin Product Source Suggestions Admin Producers  Producer Id  Product Source Suggestions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Product Source Suggestions",
         "tags": [
           "admin-product-organize"
         ]
