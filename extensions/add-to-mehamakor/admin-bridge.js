@@ -30,7 +30,8 @@
     if (e.source !== window || e.origin !== location.origin) return;
     const d = e.data;
     if (!d || d.type !== "mehamakor-ext:draft-open" || typeof d.id !== "string") return;
-    chrome.runtime.sendMessage({ type: "remember-draft", id: d.id, name: d.name, instagram: d.instagram });
+    // MEH-3611: live = a business past draft with no logo; it takes the logo only.
+    chrome.runtime.sendMessage({ type: "remember-draft", id: d.id, name: d.name, instagram: d.instagram, live: d.live === true });
   });
   // Tells the page the bridge is here, so it can ask (the page may have
   // asked before this script loaded).

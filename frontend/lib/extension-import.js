@@ -163,15 +163,23 @@ export function toDraftFill(imp, producer, ctx) {
 
 /**
  * Tells the extension (admin-bridge.js) which draft this edit page shows, so
- * its button can offer «הוספה לטיוטה». The bridge may load after the page, so
- * the message is sent again when it says it is ready. Returns a cancel.
+ * its button can offer «הוספה לטיוטה». A live business with no logo is
+ * announced too, with live: true, so the button can offer its profile picture
+ * as the logo and nothing else (MEH-3611). The bridge may load after the page,
+ * so the message is sent again when it says it is ready. Returns a cancel.
  * @param {Window} win
- * @param {{ id: string, name?: string | null, instagram?: string | null }} draft
+ * @param {{ id: string, name?: string | null, instagram?: string | null, live?: boolean }} draft
  */
 export function announceDraft(win, draft) {
   const send = () =>
     win.postMessage(
-      { type: "mehamakor-ext:draft-open", id: String(draft.id), name: draft.name || "", instagram: draft.instagram || "" },
+      {
+        type: "mehamakor-ext:draft-open",
+        id: String(draft.id),
+        name: draft.name || "",
+        instagram: draft.instagram || "",
+        ...(draft.live ? { live: true } : {}),
+      },
       win.location.origin,
     );
   /** @param {MessageEvent} e */

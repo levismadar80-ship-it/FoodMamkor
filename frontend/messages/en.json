@@ -2094,6 +2094,7 @@
         "import": {
           "banner": "Details from {source} were added only to empty fields, and the rest went into the internal note. Nothing is saved until you press «Save changes».",
           "not_draft": "The extension adds details to drafts only. This page is no longer a draft, so nothing was added.",
+          "logo_only": "This business is no longer a draft, so only the profile picture was added, as its logo. It is saved only when you save the changes.",
           "photos_hint": "Pick up to 3 photos of the business itself. They are added after the photos already in the gallery. A product photo goes on its product card above."
         },
         "last_confirmed": "Last checked: {date}"
