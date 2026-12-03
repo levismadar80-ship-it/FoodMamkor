@@ -1,8 +1,8 @@
 # Patch — `vrt-update.yml` pushes with a GitHub App token, so the gates run on the regen commit (MEH-4249)
 
-> **Status: pending.** Target `.github/workflows/vrt-update.yml`. The full file
-> to paste is [`meh-4249-vrt-update.yml`](./meh-4249-vrt-update.yml), byte for
-> byte (sha256 `014ce9882ebac1c2dbf35615d75725f281ca0d71a29d875b0e847ddaddcd7dfe`;
+> **Status: applied 03/12** (commit 8a84b0d9f, web editor, sha256 matched).
+> Target `.github/workflows/vrt-update.yml`. The prepared file (removed after the
+> apply) was (sha256 `014ce9882ebac1c2dbf35615d75725f281ca0d71a29d875b0e847ddaddcd7dfe`;
 > current file `3d7fbba051ce69ef8c9f8531e5f3836ae6bfcf87af31bde62bfc47808071fe1e`).
 > Applied by Claude in Chrome through the web editor, sha256 checked in the page.
 
