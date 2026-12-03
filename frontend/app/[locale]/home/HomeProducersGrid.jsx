@@ -34,6 +34,7 @@ import {
   withChipGroups,       // MEH-2173 — sheet group metadata
 } from "@/lib/producer-filters";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
+import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -184,7 +185,13 @@ export function HomeProducersGrid({
   // `visibleProducers` (the first screenful of the FILTERED results), so a
   // diet chip could vanish because of another filter, or because its five
   // businesses sat below the fold.
-  const catalogSnapshot = useCatalogSnapshot({ catalog: catalogSeed, complete: initialChipGate?.complete });
+  // MEH-4088: a filtered home URL fetches in the browser anyway, so only the
+  // default load takes the server's catalog.
+  const catalogSnapshot = useCatalogSnapshot({
+    catalog: catalogSeed,
+    complete: initialChipGate?.complete,
+    when: homeUrlIsDefaultFeed,
+  });
   const gatedChips = useMemo(
     () =>
       visibleAxisChips({

@@ -37,6 +37,17 @@ describe("useCatalogSnapshot", () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
+  // A filtered home URL (?verified=1) fetches its feed in the browser; the
+  // server's default read is not this load's, so it is not the snapshot.
+  it("a seed whose when() says no is not taken — the browser asks", async () => {
+    get.mockResolvedValue({ data: [ROW] });
+    const { result } = renderHook(() =>
+      useCatalogSnapshot({ catalog: [ROW], complete: true, when: () => false }),
+    );
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
   // Back to home after the TTL shows the old server props again; they must not
   // buy an old list a fresh 5 minutes — the browser asks.
   it("a seed offered again after the TTL is not taken — the browser fetches", async () => {

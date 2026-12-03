@@ -99,14 +99,16 @@ export function resetCatalogSnapshotCache() {
 }
 
 /**
- * @param {{ catalog?: unknown, complete?: boolean } | null} [seed]  MEH-4088:
- *   the server's copy of the same catalog (seedCatalogSnapshot), read once on mount.
+ * @param {{ catalog?: unknown, complete?: boolean, when?: () => boolean } | null} [seed]
+ *   MEH-4088: the server's copy of the same catalog (seedCatalogSnapshot), read
+ *   once on mount, and only if `when()` (read then, in the browser) says the
+ *   server's read is this load's.
  */
 export function useCatalogSnapshot(seed = null) {
   const [state, setState] = useState({ catalog: null, status: "pending", complete: undefined });
   useEffect(() => {
     let alive = true;
-    if (seed) seedCatalogSnapshot(seed.catalog, seed.complete);
+    if (seed && (!seed.when || seed.when())) seedCatalogSnapshot(seed.catalog, seed.complete);
     fetchCatalogSnapshot()
       .then(({ catalog, complete }) => {
         if (alive) setState({ catalog, status: "ready", complete });
