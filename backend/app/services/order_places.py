@@ -47,13 +47,18 @@ def point_text(point: ProducerLocation) -> str:
     return ", ".join(parts)[:PLACE_LABEL_MAX]
 
 
+# MEH-4206: a place where customers collect an order. A market stall is one,
+# the same as a pickup point; a branch (a shop with its own hours) is not.
+ORDER_POINT_KINDS = ("pickup", "market_stand")
+
+
 def pickup_points(db: Session, producer_id: Any) -> list[ProducerLocation]:
-    """The business's own pickup points (kind=pickup), oldest first."""
+    """The business's own pickup places (ORDER_POINT_KINDS), oldest first."""
     return (
         db.query(ProducerLocation)
         .filter(
             ProducerLocation.producer_id == producer_id,
-            ProducerLocation.kind == "pickup",
+            ProducerLocation.kind.in_(ORDER_POINT_KINDS),
         )
         .order_by(ProducerLocation.created_at, ProducerLocation.id)
         .all()
