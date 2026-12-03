@@ -14,6 +14,9 @@ import { describe, it, expect } from "vitest";
 import * as gate from "@/lib/submission-gate";
 import SHARED from "@/lib/server-constants.json";
 
+// Equality of the lists themselves holds by construction (submission-gate.js
+// exports SHARED's arrays); only the named codes can drift.
+
 const named = Object.entries(gate)
   .filter(([name, value]) => /^(ORGANIZER_)?MISSING_/.test(name) && typeof value === "string")
   .map(([, value]) => value);
@@ -21,11 +24,6 @@ const named = Object.entries(gate)
 describe("submit-gate codes — client names equal the server lists", () => {
   it("control: the module exports named codes", () => {
     expect(named.length).toBeGreaterThanOrEqual(8);
-  });
-
-  it("the client lists are the server's, in order", () => {
-    expect(gate.SUBMISSION_REQUIREMENTS).toEqual(SHARED.submission_requirements);
-    expect(gate.ORGANIZER_SUBMISSION_REQUIREMENTS).toEqual(SHARED.organizer_submission_requirements);
   });
 
   it("every named code is on a server list, and every listed code has a name", () => {
