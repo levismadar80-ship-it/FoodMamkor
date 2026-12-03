@@ -942,6 +942,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminLinkPanel.jsx` | — אין כותרת — |
 | `admin/AdminLoadError.jsx` | — אין כותרת — |
 | `admin/AdminLogoField.jsx` | The business's logo on the admin producer form (create and edit), for a page the admin builds on the owner's behalf: upload, show, replace, remove. … |
+| `admin/AdminMatchLine.jsx` | One line about another business that shares a phone, email, Instagram, website or Facebook with this one: a link to its edit page, its status, «no owner» or … |
 | `admin/AdminOrdersOnBehalfPanel.jsx` | «הזמנות מהאתר בשם בית העסק» on the admin edit page: after the owner agreed, the admin turns site orders on (or off) for her, with the pickup days and hours … |
 | `admin/AdminOwnerStoryFields.jsx` | The «מאחורי העסק» fields on the admin producer form — the owner's one-line bio and her photo — for a page an admin builds on the owner's behalf. |
 | `admin/AdminPhotoGrid.jsx` | The admin business form's photo grid. Marks the first photo as the main one (it is the card photo everywhere on the site) and lets the admin promote any other … |

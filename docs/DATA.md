@@ -1582,14 +1582,15 @@ GET    /admin/producers/{producer_id}/identity-matches  admin — 120/minute. ME
 POST   /admin/producers/{keep_id}/merge-owned  admin — 30/hour. MEH-3885. Body {other_producer_id}: another page of the same business, BOTH with an owner.
                                                      Every refusal before any write (409, `api_error_detail` code `merge_*`): same row · the other page was ever
                                                      public (status not draft/pending; or a rejection / resubmission on record; or any review, favourite or order) ·
-                                                     different kind or is_test · either side without an owner · the other has open orders · caps after the merge.
+                                                     different kind or is_test · either side without an owner · an admin account linked to the other page · the other
+                                                     has open orders · caps after the merge · the other page is not in matches_for_producer(keep) (no shared signal).
                                                      The kept page wins (`services/owned_merge_policy.py`): while it is draft / pending the other fills only blanks
                                                      (contacts, text, place as one group, logo / photo, gallery within the cap), adds products (same name → the kept
-                                                     one's wins), delivery / pickup set-up only when the kept page has none, events / group buys / recipes / kashrut
+                                                     one's wins), delivery / pickup set-up only when the kept page has none (no rows AND its own switches off), events / group buys / recipes / kashrut
                                                      and category requests. A reviewed kept page takes NOTHING (no unreviewed content or contact route goes live).
                                                      Staff, order settings, offers and billing never move. The kept page's status does not change. The other page's
                                                      accounts are unlinked (→ consumer) BEFORE its row is deleted through admin_delete_producer (no «deleted» email);
-                                                     other shops' products sourced from it point at the kept page. Background: one email to each side
+                                                     other shops' products sourced from it point at the kept page. Background: an email to each account on each side
                                                      (send_other_owner_merged / send_keep_owner_merged). → {producer_id, status, products_moved, accounts_unlinked, content_moved}.
 ```
 

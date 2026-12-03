@@ -150,7 +150,7 @@ def send_other_owner_merged(
     safe_other = _sanitize_wa_param(other_name) or "העסק"
     account = f" (החשבון {keep_owner_masked})" if keep_owner_masked else ""
     moved = (
-        "הפרטים והמוצרים שהוספתם עברו לעמוד הזה."
+        "מוצרים ופרטים שהוספתם ושלא היו בעמוד הקיים עברו אליו."
         if content_moved
         else "העמוד הקיים כבר פורסם באתר, אז מה שהוספתם לא עבר אליו. "
         "בעלי העסק יכולים להוסיף אותו מלוח הבקרה."

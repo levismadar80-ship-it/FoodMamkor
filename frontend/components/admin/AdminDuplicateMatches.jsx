@@ -11,14 +11,14 @@
  *           show anything outside /admin.
  * Related:  components/admin/ProducerForm.jsx (the caller) ·
  *           app/[locale]/admin/producers/AdminDraftTwin.jsx (same reason labels).
- * History:  MEH-3883 (creation).
+ * History:  MEH-3883 (creation); MEH-3885 (line moved to AdminMatchLine.jsx).
  */
 "use client";
 
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Link from "@/components/ui/Link";
+import AdminMatchLine from "@/components/admin/AdminMatchLine";
 
 /**
  * @typedef {{ id: string, name: string, status?: string | null,
@@ -41,8 +41,6 @@ export function duplicateMatchesOf(err) {
  */
 export default function AdminDuplicateMatches({ matches, total = matches.length, busy = false, onCreateAnyway }) {
   const t = useTranslations("admin.producers.form.duplicate");
-  const tReason = useTranslations("admin.producers.table.draft_twin.reasons");
-  const tStatus = useTranslations("admin.producers.status_label");
   return (
     // MEH-3072: the in-place message look (role="alert", one red) is InlineMessage's.
     <InlineMessage
@@ -56,26 +54,8 @@ export default function AdminDuplicateMatches({ matches, total = matches.length,
       <p className="text-sm text-muted">{t("intro")}</p>
       <ul className="space-y-2">
         {matches.map((m) => (
-          <li key={m.id} className="text-sm">
-            <Link href={`/admin/producers/${m.id}/edit`} className="font-medium underline">
-              {m.name || t("open")}
-            </Link>
-            <span className="text-muted">
-              {" · "}
-              {[
-                m.status && tStatus.has(m.status) ? tStatus(m.status) : null,
-                m.owner_email ? null : t("no_owner"),
-                m.reasons.filter((r) => tReason.has(r)).map((r) => tReason(r)).join(", "),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              {m.owner_email && (
-                <>
-                  {" · "}
-                  {t("owner_prefix")} <bdi dir="ltr">{m.owner_email}</bdi>
-                </>
-              )}
-            </span>
+          <li key={m.id}>
+            <AdminMatchLine match={m} />
           </li>
         ))}
       </ul>

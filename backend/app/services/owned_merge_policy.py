@@ -154,13 +154,28 @@ def copy_fields(
     )
 
 
+# MEH-3885 (Fable review): «has none» is the rows AND the page's own switches.
+# A kept page that turned delivery or pickup on keeps its own settings even
+# with no area or point saved yet; the group moves whole or not at all.
+_DELIVERY_SWITCHES = ("has_delivery", "offers_delivery", "delivery_nationwide")
+_PICKUP_SWITCHES = ("has_physical_location", "by_arrangement", "pickup_points")
+
+
+def _switched_on(producer: Producer, names: tuple[str, ...]) -> bool:
+    return any(getattr(producer, n) and not _blank(getattr(producer, n)) for n in names)
+
+
 def takes_delivery(db: Session, keep: Producer, other: Producer) -> bool:
     """The other page's delivery set-up moves only when the kept one has none."""
-    return not base.her_delivery(db, keep) and base.her_delivery(db, other)
+    if _switched_on(keep, _DELIVERY_SWITCHES) or base.her_delivery(db, keep):
+        return False
+    return base.her_delivery(db, other)
 
 
 def takes_pickup(db: Session, keep: Producer, other: Producer) -> bool:
-    return not base.her_pickup(db, keep) and base.her_pickup(db, other)
+    if _switched_on(keep, _PICKUP_SWITCHES) or base.her_pickup(db, keep):
+        return False
+    return base.her_pickup(db, other)
 
 
 def products_after(db: Session, keep: Producer, other: Producer) -> int:

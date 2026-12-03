@@ -94,8 +94,12 @@ describe("AdminIdentityMatchesPanel", () => {
     api.post.mockResolvedValueOnce({
       data: { producer_id: KEEP, status: "draft", products_moved: 1, accounts_unlinked: 1, content_moved: true },
     });
+    api.get.mockResolvedValueOnce({ data: { matches: [] } });
     fireEvent.click(screen.getByRole("button", { name: T.confirm_yes }));
     await waitFor(() => expect(onMerged).toHaveBeenCalled());
+    // The merged page is gone: the list is read again, not left stale.
+    expect(await screen.findByTestId("identity-matches-empty")).toBeTruthy();
+    expect(api.get).toHaveBeenCalledTimes(2);
     expect(api.post).toHaveBeenCalledWith(
       `/admin/producers/${KEEP}/merge-owned`,
       { other_producer_id: OTHER },
@@ -117,6 +121,23 @@ describe("AdminIdentityMatchesPanel", () => {
     expect(await screen.findByText(BLOCKED)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: T.merge })).toHaveLength(1);
     expect(screen.getByText(/בלי בעלים/, { selector: "span.text-muted" })).toBeTruthy();
+  });
+
+  it("many, one open: one confirmation, busy on that row only", async () => {
+    const second = { ...mergeable, producer_id: LIVE, name: "פרמרים שניים" };
+    renderPanel();
+    await check([mergeable, second]);
+    const [first] = await screen.findAllByRole("button", { name: T.merge });
+    fireEvent.click(first);
+    expect(screen.getAllByRole("button", { name: T.confirm_yes })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: T.merge })).toHaveLength(1);
+    api.post.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: T.confirm_yes }));
+    // The busy button is renamed «בטעינה…» by ui/Button; exactly one.
+    const busy = await screen.findAllByRole("button", { name: "בטעינה…" });
+    expect(busy).toHaveLength(1);
+    expect(screen.getByRole("button", { name: T.merge }).hasAttribute("disabled")).toBe(false);
+    expect(api.post.mock.calls[0][1]).toEqual({ other_producer_id: OTHER });
   });
 
   it("a refused merge shows the server's message", async () => {

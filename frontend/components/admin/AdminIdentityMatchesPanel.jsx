@@ -12,7 +12,7 @@
  *           `can_merge` and the reason when not), merge an ownerless draft
  *           (AdminDraftTwin.jsx on the list does that), or load before the
  *           admin asks (the check reads every business, Fable review).
- * Related:  AdminDuplicateMatches.jsx (the same line shape, on the create form) ·
+ * Related:  AdminMatchLine.jsx (the line, shared with AdminDuplicateMatches.jsx) ·
  *           app/[locale]/admin/producers/AdminDraftTwin.jsx (reason labels).
  * History:  MEH-3885 (creation).
  */
@@ -27,7 +27,7 @@ import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Link from "@/components/ui/Link";
+import AdminMatchLine from "@/components/admin/AdminMatchLine";
 
 // A merge moves rows and deletes a business; give it longer than a read.
 const MERGE_TIMEOUT_MS = 30000;
@@ -39,35 +39,6 @@ const FILL_STATUSES = ["draft", "pending"];
  *   owner_email?: string | null, reasons: string[], can_merge: boolean,
  *   merge_blocked?: string | null }} IdentityMatch
  */
-
-/** @param {{ match: IdentityMatch }} props */
-function MatchLine({ match }) {
-  const t = useTranslations("admin.producers.form.duplicate");
-  const tReason = useTranslations("admin.producers.table.draft_twin.reasons");
-  const tStatus = useTranslations("admin.producers.status_label");
-  const parts = [
-    match.status && tStatus.has(match.status) ? tStatus(match.status) : null,
-    match.owner_email ? null : t("no_owner"),
-    match.reasons.filter((r) => tReason.has(r)).map((r) => tReason(r)).join(", "),
-  ].filter(Boolean);
-  return (
-    <span className="text-sm">
-      <Link href={`/admin/producers/${match.producer_id}/edit`} className="font-medium underline">
-        {match.name || t("open")}
-      </Link>
-      <span className="text-muted">
-        {" · "}
-        {parts.join(" · ")}
-        {match.owner_email && (
-          <>
-            {" · "}
-            {t("owner_prefix")} <bdi dir="ltr">{match.owner_email}</bdi>
-          </>
-        )}
-      </span>
-    </span>
-  );
-}
 
 /** @param {{ match: IdentityMatch, fills: boolean, busy: boolean, onMerge: () => void }} props */
 function MergeControl({ match, fills, busy, onMerge }) {
@@ -125,6 +96,8 @@ function useMatches({ producerId }) {
         // Rule 19: an unexpected body is reported; the page reloads anyway.
         if (OwnedMergeSchema.safeParse(r.data).success) showToast.success(t("done"));
         else showToast.error(t("error"));
+        // The merged page is gone: read the list again, then the page.
+        load();
         onMerged();
       })
       .catch((error) => showToast.error(detailToMessage(error?.response?.data?.detail) || t("error")))
@@ -156,7 +129,7 @@ export default function AdminIdentityMatchesPanel({ producerId, status, onMerged
         <ul className="space-y-3" data-testid="identity-matches-list">
           {state.matches.map((m) => (
             <li key={m.producer_id} className="flex flex-col items-start gap-1">
-              <MatchLine match={m} />
+              <AdminMatchLine match={{ ...m, id: m.producer_id }} />
               <MergeControl
                 match={m}
                 fills={fills}

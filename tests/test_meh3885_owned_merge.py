@@ -13,7 +13,7 @@ from datetime import timedelta
 
 import pytest
 
-from app.models import Producer, ProducerLocation, Product, User
+from app.models import DeliveryArea, Producer, ProducerLocation, Product, User
 from app.models.producer_staff import ProducerStaff
 from conftest import auth_header, make_submit_ready_producer, make_user
 
@@ -64,6 +64,24 @@ def _pair(db, *, keep_status="draft", other_status="pending"):
     keep.phone = other.phone = "0527654321"
     db.commit()
     return keep, keep_owner, other, other_owner
+
+
+def _order(producer, fan, status="handed"):
+    """A finished order: not open, but only a public page collects one."""
+    from app.models import ProductOrder
+    from app.utils.clock import utc_now
+
+    now = utc_now()
+    return ProductOrder(
+        producer_id=producer.id,
+        customer_name="דנה לוי",
+        customer_phone="+972501234567",
+        fulfilment="pickup",
+        slot_start=now - timedelta(days=2),
+        slot_end=now - timedelta(days=2, hours=-2),
+        estimated_total_agorot=8600,
+        status=status,
+    )
 
 
 def _merge(client, admin, keep, other):
@@ -257,6 +275,102 @@ class TestMerge:
         db.expire_all()
         assert db.get(Product, sold_id).source_producer_id == keep_id
 
+    def test_kept_delivery_and_pickup_switches_are_never_overwritten(
+        self, client, db, emails
+    ):
+        # Fable review: the kept page turned delivery and pickup on but has no
+        # area or point saved yet; the other page's set-up must not replace it.
+        admin = make_user(db, role="admin")
+        keep, _, other, _ = _pair(db)
+        db.query(ProducerLocation).filter(ProducerLocation.producer_id == keep.id).delete()
+        keep.has_physical_location = True
+        keep.by_arrangement = False
+        keep.offers_delivery = True
+        keep.delivery_fee = 25
+        keep.delivery_min_order = 100
+        other.offers_delivery = True
+        other.delivery_fee = 99
+        other.by_arrangement = True
+        db.add(DeliveryArea(producer_id=other.id, city="חיפה", delivery_fee=99))
+        db.commit()
+        keep_id = keep.id
+        assert _merge(client, admin, keep, other).status_code == 200
+        db.expire_all()
+        kept = db.get(Producer, keep_id)
+        assert (kept.has_physical_location, kept.by_arrangement) == (True, False)
+        assert (kept.delivery_fee, kept.delivery_min_order) == (25, 100)
+        assert db.query(DeliveryArea).filter(DeliveryArea.producer_id == keep_id).count() == 0
+
+    def test_delivery_and_pickup_move_when_the_kept_page_has_none(
+        self, client, db, emails
+    ):
+        admin = make_user(db, role="admin")
+        keep, _, other, _ = _pair(db)
+        db.query(ProducerLocation).filter(ProducerLocation.producer_id == keep.id).delete()
+        keep.has_physical_location = False
+        keep.by_arrangement = False
+        keep.pickup_points = False
+        keep.offers_delivery = keep.has_delivery = keep.delivery_nationwide = False
+        keep.partner_stores = ["פארמרים"]  # the location-mode CHECK
+        other.offers_delivery = True
+        other.delivery_fee = 30
+        db.add(DeliveryArea(producer_id=other.id, city="חיפה", delivery_fee=30))
+        db.commit()
+        keep_id = keep.id
+        other_points = db.query(ProducerLocation).filter(
+            ProducerLocation.producer_id == other.id
+        ).count()
+        assert other_points, "control: the other page has a pickup point"
+        assert _merge(client, admin, keep, other).status_code == 200
+        db.expire_all()
+        kept = db.get(Producer, keep_id)
+        assert kept.offers_delivery is True and kept.delivery_fee == 30
+        assert kept.has_physical_location is True
+        assert db.query(DeliveryArea).filter(DeliveryArea.producer_id == keep_id).count() == 1
+        assert (
+            db.query(ProducerLocation).filter(ProducerLocation.producer_id == keep_id).count()
+            == other_points
+        )
+
+    def test_moved_images_are_not_destroyed_with_the_other_page(
+        self, client, db, emails, monkeypatch
+    ):
+        destroyed = []
+        monkeypatch.setattr(
+            "app.cloudinary_utils.destroy_image",
+            lambda url, **kw: destroyed.append(url),
+        )
+        admin = make_user(db, role="admin")
+        keep, _, other, _ = _pair(db)
+        keep.logo_url = None
+        other.logo_url = "https://res.cloudinary.com/x/image/upload/mehamakor/logo-other.jpg"
+        other.images = ["https://res.cloudinary.com/x/image/upload/mehamakor/g-other.jpg"]
+        db.add(
+            Product(
+                producer_id=other.id,
+                name="לחם",
+                image_url="https://res.cloudinary.com/x/image/upload/mehamakor/p-other.jpg",
+            )
+        )
+        db.commit()
+        keep_id = keep.id
+        assert _merge(client, admin, keep, other).status_code == 200
+        db.expire_all()
+        kept = db.get(Producer, keep_id)
+        assert kept.logo_url.endswith("logo-other.jpg")
+        assert any(u.endswith("g-other.jpg") for u in kept.images)
+        assert not [u for u in destroyed if u and "other" in u], destroyed
+
+    def test_every_account_of_the_kept_page_is_told(self, client, db, emails):
+        admin = make_user(db, role="admin")
+        keep, _, other, _ = _pair(db)
+        second = make_user(db, email="partner@farmerim-example.com")
+        second.producer_id = keep.id
+        db.commit()
+        assert _merge(client, admin, keep, other).status_code == 200
+        told = {e[1] for e in emails if e[0] == "keep"}
+        assert told == {SHOP, "partner@farmerim-example.com"}
+
     def test_a_test_pair_sends_with_the_test_cause(self, client, db, emails):
         admin = make_user(db, role="admin")
         keep, _, other, _ = _pair(db)
@@ -380,6 +494,62 @@ class TestRefusals:
         assert r.json()["detail"]["code"] == "merge_open_orders"
         self._assert_untouched(db, *ids)
         assert emails == []
+
+    def test_an_unrelated_page_is_refused(self, client, db, emails):
+        # Fable review: only a page the identity check pairs with this one.
+        admin = make_user(db, role="admin")
+        keep, _, other, other_owner = _pair(db)
+        other.phone = "0541112233"
+        for name in ("instagram", "website", "facebook", "contact_email"):
+            setattr(other, name, None)
+        db.commit()
+        ids = (keep.id, other.id, other_owner.id)
+        r = _merge(client, admin, keep, other)
+        assert r.status_code == 409, r.text
+        assert r.json()["detail"]["code"] == "merge_not_a_match"
+        self._assert_untouched(db, *ids)
+
+    def test_an_admin_linked_to_the_other_page_is_refused(self, client, db, emails):
+        admin = make_user(db, role="admin")
+        keep, _, other, other_owner = _pair(db)
+        other_owner.role = "admin"
+        db.commit()
+        ids = (keep.id, other.id, other_owner.id)
+        r = _merge(client, admin, keep, other)
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "merge_other_admin"
+        self._assert_untouched(db, *ids)
+        db.expire_all()
+        assert db.get(User, ids[2]).role == "admin"
+
+    @pytest.mark.parametrize("live", ["rejection_reason", "review", "order"])
+    def test_other_signs_of_a_public_past_refuse(self, client, db, emails, live):
+        from app.models import ProducerReview
+
+        admin = make_user(db, role="admin")
+        keep, _, other, _ = _pair(db)
+        fan = make_user(db)
+        if live == "rejection_reason":
+            other.rejection_reason = "חסרה תמונה"
+        elif live == "review":
+            db.add(ProducerReview(producer_id=other.id, user_id=fan.id, stars=5, body="טעים מאוד"))
+        else:
+            db.add(_order(other, fan))
+        db.commit()
+        r = _merge(client, admin, keep, other)
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "merge_other_was_live"
+
+    def test_too_many_events_or_recipes_is_refused(self, client, db, emails, monkeypatch):
+        # A cap of -1 makes the (empty) count already over it: the check runs.
+        monkeypatch.setattr(
+            "app.services.owned_merge_policy.CAPPED", {"producer_recipes": -1}
+        )
+        admin = make_user(db, role="admin")
+        keep, _, other, _ = _pair(db)
+        r = _merge(client, admin, keep, other)
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "merge_too_many_rows"
 
     def test_too_many_products_is_refused(self, client, db, emails, monkeypatch):
         monkeypatch.setattr("app.routers.admin_owned_merge.MAX_PRODUCTS", 1)

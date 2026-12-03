@@ -88,6 +88,14 @@ REFUSALS: dict[str, dict[str, Any]] = {
         "merge_other_no_owner",
         "לעמוד השני אין בעלים. טיוטה בלי בעלים מעבירים לבעלים מרשימת בתי העסק",
     ),
+    "merge_other_admin": api_error_detail(
+        "merge_other_admin",
+        "לעמוד השני מחובר חשבון מנהלת. צריך לנתק אותו לפני האיחוד",
+    ),
+    "merge_not_a_match": api_error_detail(
+        "merge_not_a_match",
+        "אין לשני העמודים טלפון, מייל, אתר או רשת חברתית משותפים, אז אי אפשר לאחד אותם",
+    ),
     "merge_open_orders": api_error_detail(
         "merge_open_orders", "לעמוד השני יש הזמנות פתוחות. אפשר לאחד אחרי שיטופלו"
     ),
@@ -130,6 +138,16 @@ def _identity_refusal(keep: Producer, other: Producer) -> str | None:
     return None
 
 
+def _other_owner_refusal(linked: list[User]) -> str | None:
+    if not linked:
+        return "merge_other_no_owner"
+    # MEH-3885 (Fable review): the unlink below resets role to consumer, so an
+    # admin linked to the other page would lose /admin. Detach her first.
+    if any(u.role == "admin" for u in linked):
+        return "merge_other_admin"
+    return None
+
+
 def _size_refusal(db: Session, keep: Producer, other: Producer) -> str | None:
     if not policy.fills(keep):
         return None  # a reviewed page takes nothing, so nothing can overflow
@@ -146,7 +164,7 @@ def _refusal(db: Session, keep: Producer, other: Producer, *, lock: bool) -> str
     checks: tuple[Callable[[], str | None], ...] = (
         lambda: _identity_refusal(keep, other),
         lambda: None if _owners(db, keep.id, lock=lock) else "merge_keep_no_owner",  # type: ignore[arg-type]
-        lambda: None if _owners(db, other.id, lock=lock) else "merge_other_no_owner",  # type: ignore[arg-type]
+        lambda: _other_owner_refusal(_owners(db, other.id, lock=lock)),  # type: ignore[arg-type]
         lambda: "merge_open_orders" if has_open_orders(db, other.id) else None,
         lambda: "merge_other_was_live" if _was_live(db, other) else None,
         lambda: _size_refusal(db, keep, other),
@@ -240,12 +258,17 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
     blocked = _refusal(db, keep, other, lock=True)
     if blocked:
         raise _refuse(blocked)
+    # MEH-3885 (Fable review): only a page the identity check pairs with this
+    # one. The panel offers nothing else; a stale or wrong id must not delete
+    # an unrelated business.
+    if other_id not in {m.producer_id for m in matches_for_producer(db, keep_id)}:
+        raise _refuse("merge_not_a_match")
     refuse_delete_with_open_orders(db, other.id)  # MEH-3263 lock + check, again
 
     keep_owners = _owners(db, keep_id, lock=True)
     linked = _owners(db, other_id, lock=True)
     other_owners = [(u.email, u.name) for u in linked]
-    keep_email = (keep_owners[0].email, keep_owners[0].name)
+    keep_emails = [(u.email, u.name) for u in keep_owners]
     test_cause = bool(
         keep.is_test or other.is_test or any(u.is_test for u in keep_owners + linked)
     )
@@ -294,7 +317,7 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
         content_moved=fill,
         products_moved=moved,
     )
-    keep_masked = mask_email(keep_email[0])  # type: ignore[arg-type]
+    keep_masked = mask_email(keep_emails[0][0])  # type: ignore[arg-type]
     for email, name in other_owners:
         background_tasks.add_task(
             send_other_owner_merged,
@@ -303,13 +326,15 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
             MergedPage(other_name, keep_masked, fill),
             test_cause=test_cause,
         )
-    background_tasks.add_task(
-        send_keep_owner_merged,
-        keep_email[0],  # type: ignore[arg-type]
-        keep_email[1],  # type: ignore[arg-type]
-        MergedPage(keep_name, mask_email(other_owners[0][0]), fill),  # type: ignore[arg-type]
-        test_cause=test_cause,
-    )
+    other_masked = mask_email(other_owners[0][0])  # type: ignore[arg-type]
+    for email, name in keep_emails:  # every account linked to the kept page
+        background_tasks.add_task(
+            send_keep_owner_merged,
+            email,  # type: ignore[arg-type]
+            name,  # type: ignore[arg-type]
+            MergedPage(keep_name, other_masked, fill),
+            test_cause=test_cause,
+        )
     return OwnedMergeOut(
         producer_id=keep_id,
         status=keep_status,

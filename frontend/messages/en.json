@@ -524,6 +524,8 @@
       "merge_kind_mismatch": "The two pages are of different kinds, so they cannot be merged",
       "merge_keep_no_owner": "This page has no owner. An ownerless draft is moved to its owner from the businesses list",
       "merge_other_no_owner": "The other page has no owner. An ownerless draft is moved to its owner from the businesses list",
+      "merge_other_admin": "An admin account is linked to the other page. Detach it before merging",
+      "merge_not_a_match": "The two pages share no phone, email, website or social account, so they cannot be merged",
       "merge_open_orders": "The other page has open orders. Merge once they are handled",
       "merge_other_was_live": "The other page already had reviews, favourites or orders, so it cannot be merged here",
       "merge_too_many_rows": "After the merge the page would have more events, group buys or recipes than allowed",
