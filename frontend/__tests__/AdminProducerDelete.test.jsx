@@ -158,6 +158,20 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
     expect(del).toBeEnabled();
   });
 
+  it("while the DELETE is in flight both buttons and the field are locked", async () => {
+    let finish;
+    apiMock.delete.mockImplementationOnce(() => new Promise((r) => { finish = r; }));
+    const dialog = await openDialog();
+    typeName(dialog, "שוק הירקות");
+    fireEvent.click(within(dialog).getByRole("button", { name: "מחקו" }));
+    const busy = await within(dialog).findByRole("button", { name: "מוחקים…" });
+    expect(busy).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "ביטול" })).toBeDisabled();
+    expect(within(dialog).getByLabelText("כדי למחוק, הקלידו את שם בית העסק")).toBeDisabled();
+    finish({});
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("confirm fires DELETE with the id, closes, and reloads the list", async () => {
     const dialog = await openDialog();
     typeName(dialog, "שוק הירקות");
