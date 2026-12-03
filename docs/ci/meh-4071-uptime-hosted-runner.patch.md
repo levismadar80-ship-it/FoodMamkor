@@ -29,10 +29,13 @@ Three options were on the card:
 
 - **(a) always `ubuntu-latest`** (this patch). The probe no longer shares a
   queue with CI and does not depend on the PC. Cost in private mode: one
-  GitHub-hosted job a tick, ~20–40 s, billed as 1 minute, 48 a day, about
-  1,440 minutes a month, inside the 2,000 free minutes of a private repo on
-  GitHub Free, since in private mode nothing else runs GitHub-hosted. In public
-  mode nothing changes.
+  GitHub-hosted Linux job a tick. Runs since 01/12 took 20–40 s, so each is
+  billed as 1 minute: 48 a day, about 1,440 minutes a month (an estimate; a
+  tick that runs past a minute bills 2). That is inside the 2,000 included
+  minutes of a private repo on GitHub Free. In private mode the only other
+  GitHub-hosted job is the weekly `ios-safari-check.yml` on macOS, which
+  bills at 10× and skips in private mode (SYSTEM_MAP). In public mode nothing
+  changes.
 - **(b) a second self-hosted runner with its own label.** Free in minutes, but
   it is still the same PC: when the PC sleeps or is off, the probe stops
   exactly when it may be needed. Also a setup step on the PC.

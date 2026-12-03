@@ -28,6 +28,9 @@
   `(vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest'`.
   ריפו פרטי ⇒ כל ה-jobs על ה-runner, ו-self-hosted לא צורך דקות
   Actions. רישום ה-runner קשור לריפו, לא לנראות שלו — אין צורך לרשום מחדש.
+  **חריג אחד:** `uptime.yml` רץ תמיד על `ubuntu-latest` (MEH-4071): בדיקת זמינות
+  שמחכה בתור מאחורי ה-CI, או תלויה במחשב דלוק, לא מגלה תקלה. כ-1,440 דקות בחודש
+  (אומדן, דקה לכל ריצה), בתוך 2,000 הדקות של ריפו פרטי ב-Free.
   ההתנהגות במצב פרטי (E2E רק עם `run-e2e`, shard אחד ל-pytest/vitest, WebKit
   שבועי) מתוארת ב-[DEPLOYMENT.md](../DEPLOYMENT.md) «Two CI modes».
 - **PRs מ-fork.** בריפו פרטי אין forks זרים, וזה דווקא מקטין סיכון ל-runner
@@ -74,8 +77,8 @@
    `backup-restore-verify.yml:39`, `:133`. service containers עובדים רק על runner
    Linux. runner שמותקן ישירות על Windows יפיל את pytest ו-E2E. לא נמצאה תיקיית
    runner בתיקיית הבית במחשב (21/11) — לא ידוע איפה ואיך הוא מותקן.
-4. **המחשב הוא כל ה-CI.** כל ה-jobs רצים בתור על מכונה אחת. cron של uptime
-   (כל 30 דק'), ה-nightly וה-WebKit השבועי לא ירוצו כשהמחשב כבוי. איך להשאיר
+4. **המחשב הוא כל ה-CI.** כל ה-jobs רצים בתור על מכונה אחת. ה-nightly
+   וה-WebKit השבועי לא ירוצו כשהמחשב כבוי (ה-uptime כן: הוא על `ubuntu-latest`, MEH-4071). איך להשאיר
    אותו זמין — בסעיף «להשאיר את ה-runner דלוק» למטה.
 5. **אחסון artifacts.** ריפו פרטי ב-Free מקבל מכסת אחסון מוגבלת (500MB לפי
    דף התמחור — לא נבדק כאן), והיא נספרת גם עם runner עצמי. יש 10 `upload-artifact`
@@ -152,8 +155,8 @@ Python 3.11/3.12 (`setup-python`) ו-Playwright 1.65 תומכים ב-Ubuntu 26.0
    מכסה סגור (לפטופ) = Do nothing. Windows Update → Active hours, כדי ש-restart
    לא ייפול באמצע ריצה.
 4. **לדעת כשהוא נפל.** GitHub מסמן runner כבוי `Offline`, אבל לא שולח התראה.
-   job שמחכה ל-runner נשאר `Queued` עד 24 שעות ואז נכשל. ה-uptime probe עצמו רץ
-   על ה-runner, אז הוא לא יגלה את זה. בדיקה ידנית: PR שתקוע ב-«Waiting for a
+   job שמחכה ל-runner נשאר `Queued` עד 24 שעות ואז נכשל. ה-uptime probe רץ על
+   `ubuntu-latest` (MEH-4071), אז הוא ממשיך לשמור על האתר, אבל הוא לא בודק את ה-runner. בדיקה ידנית: PR שתקוע ב-«Waiting for a
    runner» = המחשב כבוי.
 
 ## ניסיון בטוח, בשני שלבים
@@ -163,7 +166,7 @@ Python 3.11/3.12 (`setup-python`) ו-Playwright 1.65 תומכים ב-Ubuntu 26.0
    כל ה-jobs עוברים ל-runner, והריפו נשאר ציבורי.
 2. PR ניסיון קטן (docs) עם הלייבל `run-e2e`. לבדוק: כל ה-jobs נאספו על ה-runner,
    pytest עם Postgres עבר, E2E רץ, `CI gate` ו-`Deploy gate` ירוקים.
-3. להשאיר יום אחד ולבדוק שה-nightly וה-uptime רצו.
+3. להשאיר יום אחד ולבדוק שה-nightly רץ על ה-runner, וה-uptime על `ubuntu-latest`.
 4. **חזרה:** למחוק את המשתנה. הכל חוזר ל-`ubuntu-latest`.
 
 **שלב 2 — הריפו פרטי (רק אם שלב 1 עבר וסעיפים 1–2 למעלה סגורים).**
