@@ -32,12 +32,12 @@ const THUMB_PX = 80;
  * @param {import("@/lib/owner-photos").PhotoRow} row
  * @returns {PhotoDraft}
  */
-function toDraft(row) {
+function photoDraft(row) {
   return { ...row, price_min: "", price_max: "", price_unit: "unit", uncertain: [] };
 }
 
 /** @param {PhotoDraft} r */
-function toPayload(r) {
+function photoPayload(r) {
   return {
     name: r.name.trim(),
     description: r.description.trim() || null,
@@ -54,7 +54,7 @@ function toPayload(r) {
 export default function OwnerAssistantPhotoCard({ rows: initial, onAdded }) {
   const t = useTranslations("owner_assistant.photo");
   const tp = useTranslations("settings.products");
-  const [rows, setRows] = useState(() => initial.map(toDraft));
+  const [rows, setRows] = useState(() => initial.map(photoDraft));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -66,7 +66,7 @@ export default function OwnerAssistantPhotoCard({ rows: initial, onAdded }) {
     let left = rows;
     for (const row of rows) {
       try {
-        await api.post("/producers/me/products", toPayload(row));
+        await api.post("/producers/me/products", photoPayload(row));
         left = left.filter((x) => x.key !== row.key);
       } catch (err) {
         setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tp("errors.save_failed"));
@@ -96,7 +96,7 @@ export default function OwnerAssistantPhotoCard({ rows: initial, onAdded }) {
       </ul>
       {error && <InlineMessage size="sm">{error}</InlineMessage>}
       <Button type="button" onClick={add} loading={saving} disabled={blocked || saving} data-testid="owner-photo-add">
-        {t("add")}
+        {tp("organize.group_add_cta")}
       </Button>
     </section>
   );

@@ -53,7 +53,9 @@ def ai_on(monkeypatch):
 
     def read(media, data, locale="he"):
         seen.append((media, len(data), locale))
-        return PhotoGuess(kind="product", name="עוגת שוקולד", description="עוגה עגולה עם ציפוי")
+        return PhotoGuess(
+            kind="product", name="עוגת שוקולד", description="עוגה עגולה עם ציפוי"
+        )
 
     monkeypatch.setattr(product_photo_reader, "read_product_photo", read)
     return seen
@@ -75,7 +77,9 @@ def test_a_consumer_is_403(client, db, ai_on):
 # --- the photo and the suggestion ---------------------------------------------
 
 
-def test_a_product_photo_comes_back_stored_with_a_name_and_nothing_is_created(client, db, ai_on):
+def test_a_product_photo_comes_back_stored_with_a_name_and_nothing_is_created(
+    client, db, ai_on
+):
     user, producer = _owner(db)
     r = _post(client, user)
     assert r.status_code == 200, r.text
@@ -119,7 +123,9 @@ def test_a_failed_read_keeps_the_photo_with_an_empty_name(client, db, monkeypatc
     assert body["image_url"]
 
 
-def test_without_an_ai_key_the_photo_is_kept_and_the_answer_says_offline(client, db, monkeypatch):
+def test_without_an_ai_key_the_photo_is_kept_and_the_answer_says_offline(
+    client, db, monkeypatch
+):
     monkeypatch.setattr(menu_reader, "_client", None)
     monkeypatch.setattr(menu_reader.settings, "anthropic_api_key", "")
     user, _ = _owner(db)
@@ -131,7 +137,8 @@ def test_without_an_ai_key_the_photo_is_kept_and_the_answer_says_offline(client,
 def test_a_menu_photo_is_named_as_a_menu_not_as_a_product(client, db, monkeypatch):
     monkeypatch.setattr(menu_reader, "_get_client", lambda: object())
     monkeypatch.setattr(
-        product_photo_reader, "read_product_photo",
+        product_photo_reader,
+        "read_product_photo",
         lambda *a: PhotoGuess(kind="menu", name=None, description=None),
     )
     user, _ = _owner(db)
@@ -142,7 +149,9 @@ def test_a_menu_photo_is_named_as_a_menu_not_as_a_product(client, db, monkeypatc
 # --- the daily count is the chat's own ------------------------------------------
 
 
-def test_the_photo_and_the_chat_product_read_spend_one_daily_count(client, db, ai_on, monkeypatch):
+def test_the_photo_and_the_chat_product_read_spend_one_daily_count(
+    client, db, ai_on, monkeypatch
+):
     monkeypatch.setattr(chat_owner, "HEAVY_DAILY", 2)
     user, _ = _owner(db)
     business = f"{user.producer_id}"
@@ -157,20 +166,29 @@ def test_the_photo_and_the_chat_product_read_spend_one_daily_count(client, db, a
 # --- the photo is hers to use --------------------------------------------------
 
 
-def test_the_stored_photo_is_accepted_by_her_add_product_route(client, db, ai_on, monkeypatch):
+def test_the_stored_photo_is_accepted_by_her_add_product_route(
+    client, db, ai_on, monkeypatch
+):
     user, producer = _owner(db)
     stored: list[str] = []
 
     async def upload(contents, who):  # Cloudinary's answer for her own folder
-        stored.append(f"https://res.cloudinary.com/demo/image/upload/v1/mehamakor/u/{owner_key(who.id)}/abc.jpg")
+        stored.append(
+            f"https://res.cloudinary.com/demo/image/upload/v1/mehamakor/u/{owner_key(who.id)}/abc.jpg"
+        )
         return stored[-1]
 
     monkeypatch.setattr(route, "_upload_to_own_folder", upload)
     photo = _post(client, user).json()
     r = client.post(
         "/producers/me/products",
-        json={"name": photo["name"], "description": photo["description"], "price_min": 45,
-              "price_unit": "unit", "image_url": photo["image_url"]},
+        json={
+            "name": photo["name"],
+            "description": photo["description"],
+            "price_min": 45,
+            "price_unit": "unit",
+            "image_url": photo["image_url"],
+        },
         headers=auth_header(user),
     )
     assert r.status_code == 201, r.text
@@ -182,7 +200,13 @@ def test_the_stored_photo_is_accepted_by_her_add_product_route(client, db, ai_on
 
 
 def test_guess_keeps_a_product_name_without_emoji():
-    g = to_guess({"kind": "product", "name": "עוגת גבינה 🍰", "description": "  פרוסה   על צלחת "})
+    g = to_guess(
+        {
+            "kind": "product",
+            "name": "עוגת גבינה 🍰",
+            "description": "  פרוסה   על צלחת ",
+        }
+    )
     assert (g.kind, g.name, g.description) == ("product", "עוגת גבינה", "פרוסה על צלחת")
 
 
@@ -209,7 +233,9 @@ def _client_answering(text, stop="end_turn", calls=None):
             calls.append(kw)
         return _Resp(text, stop)
 
-    return type("C", (), {"messages": type("M", (), {"create": staticmethod(create)})()})()
+    return type(
+        "C", (), {"messages": type("M", (), {"create": staticmethod(create)})()}
+    )()
 
 
 def test_reader_is_fail_open_without_a_key(monkeypatch):
@@ -220,18 +246,26 @@ def test_reader_is_fail_open_without_a_key(monkeypatch):
 
 def test_reader_sends_the_photo_and_parses_the_answer(monkeypatch):
     calls: list[dict] = []
-    answer = '{"kind": "product", "name": "ריבת תות", "description": "צנצנת ריבה אדומה"}'
+    answer = (
+        '{"kind": "product", "name": "ריבת תות", "description": "צנצנת ריבה אדומה"}'
+    )
     monkeypatch.setattr(menu_reader, "_client", _client_answering(answer, calls=calls))
     g = product_photo_reader.read_product_photo("image/jpeg", JPEG)
     assert (g.kind, g.name) == ("product", "ריבת תות")
     image = calls[0]["messages"][0]["content"][0]
     assert (image["type"], image["source"]["media_type"]) == ("image", "image/jpeg")
     schema = calls[0]["output_config"]["format"]["schema"]
-    assert set(schema["properties"]) == {"kind", "name", "description"}  # no price, no allergens
+    assert set(schema["properties"]) == {
+        "kind",
+        "name",
+        "description",
+    }  # no price, no allergens
 
 
 def test_reader_treats_a_cut_off_answer_as_unread(monkeypatch):
-    monkeypatch.setattr(menu_reader, "_client", _client_answering('{"kind": "pro', "max_tokens"))
+    monkeypatch.setattr(
+        menu_reader, "_client", _client_answering('{"kind": "pro', "max_tokens")
+    )
     assert product_photo_reader.read_product_photo("image/jpeg", JPEG) is None
 
 
@@ -239,7 +273,8 @@ def test_reader_treats_an_api_error_as_unread(monkeypatch):
     def boom(**kw):
         raise RuntimeError("quota")
 
-    client = type("C", (), {"messages": type("M", (), {"create": staticmethod(boom)})()})()
+    client = type(
+        "C", (), {"messages": type("M", (), {"create": staticmethod(boom)})()}
+    )()
     monkeypatch.setattr(menu_reader, "_client", client)
     assert product_photo_reader.read_product_photo("image/jpeg", JPEG) is None
-

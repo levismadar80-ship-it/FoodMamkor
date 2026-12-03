@@ -59,7 +59,9 @@ _PROMPT_HE = """This photo was sent by the owner of a small Israeli food busines
 # The English dashboard asks for English names; the rules are the same.
 _PROMPT_EN = (
     _PROMPT_HE.replace("in Hebrew, 2-5 words", "in English, 2-5 words")
-    .replace('(e.g. "עוגת שוקולד", "ריבת תות")', '(e.g. "Chocolate cake", "Strawberry jam")')
+    .replace(
+        '(e.g. "עוגת שוקולד", "ריבת תות")', '(e.g. "Chocolate cake", "Strawberry jam")'
+    )
     .replace("one short sentence in Hebrew", "one short sentence in English")
 )
 
@@ -71,13 +73,6 @@ class PhotoGuess:
     description: str | None
 
 
-def _text(raw: object, limit: int) -> str | None:
-    if not isinstance(raw, str):
-        return None
-    text = " ".join(raw.split())[:limit]
-    return text or None
-
-
 def to_guess(raw: object) -> PhotoGuess | None:
     """Model output → a guess the card can trust the shape of. A name only
     counts for a product photo; emoji are dropped (the product schema refuses
@@ -87,9 +82,14 @@ def to_guess(raw: object) -> PhotoGuess | None:
     kind: PhotoKind = raw["kind"]
     if kind != "product":
         return PhotoGuess(kind=kind, name=None, description=None)
-    name = strip_emoji_from_name(_text(raw.get("name"), NAME_MAX) or "") or None
+    name = (
+        strip_emoji_from_name(menu_reader._text(raw.get("name"), NAME_MAX) or "")
+        or None
+    )
     return PhotoGuess(
-        kind=kind, name=name, description=_text(raw.get("description"), DESC_MAX)
+        kind=kind,
+        name=name,
+        description=menu_reader._text(raw.get("description"), DESC_MAX),
     )
 
 

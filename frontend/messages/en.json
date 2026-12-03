@@ -9444,7 +9444,6 @@
       "menu": "This looks like a menu or price list. Upload it here and I'll show you all the products to check.",
       "upload_failed": "I couldn't upload the photo. Try again, or choose another photo.",
       "too_many": "You can attach up to {max} photos at a time. I took the first {max}.",
-      "add": "Add",
       "alt": "Product photo"
     }
   },
