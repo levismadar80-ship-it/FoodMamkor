@@ -5,13 +5,15 @@
  *           getting the order and which slots to offer, the cancel deadline,
  *           the request bodies, and the three calls (phone code, quote, send).
  * Touches:  POST /product-orders/phone-code · POST /product-orders/quote ·
- *           POST /product-orders.
+ *           POST /product-orders. MEH-4200: the business adding an order it
+ *           took by phone: POST /producers/me/product-orders/manual(/quote).
  * Does NOT: price anything — the quote route does, with the order route's own
  *           pricing — and keeps no copy (every string is a
  *           `producer.detail.order_sheet.*` key in the component).
  * Related:  components/public/OrderSheet.jsx (the form), lib/order-cart.js
  *           (the picks), backend/app/routers/product_order_buyer.py
- * History:  MEH-3216 stage 5c (creation)
+ * History:  MEH-3216 stage 5c (creation); MEH-4200 (`manual`: the owner's
+ *           own routes, no code, no minimum)
  */
 
 import { z } from "zod";
@@ -205,9 +207,27 @@ export async function askPhoneCode(producerId, phone) {
 }
 
 /** @param {ReturnType<typeof quoteBody>} body */
-export async function quoteOrder(body) {
-  const { data } = await api.post("/product-orders/quote", body);
+export async function quoteOrder(body, manual = false) {
+  // MEH-4200: the business adding an order prices it on its own route,
+  // which does not hold it to its own minimum.
+  const { data } = manual
+    ? await api.post("/producers/me/product-orders/manual/quote", body)
+    : await api.post("/product-orders/quote", body);
   return QuoteOrderRouteProductOrdersQuotePostResponse.parse(data);
+}
+
+const ORDERS_TAB = "/producer/dashboard/orders";
+
+/**
+ * MEH-4200: the business adds an order it took by phone, WhatsApp or at the
+ * stall. Returns the orders tab, with the new order's id and its status token
+ * in the hash, so the tab can offer «שליחת ההזמנה ללקוח».
+ * @param {ReturnType<typeof orderBody>} body
+ */
+export async function addOwnerOrder(body) {
+  const { data } = await api.post("/producers/me/product-orders/manual", body);
+  const added = SentOrder.parse(data);
+  return `${ORDERS_TAB}#added=${added.id}&t=${encodeURIComponent(added.status_token)}`;
 }
 
 /**

@@ -24,14 +24,16 @@
  *           setup, the answer her category suggests fills them)
  *           · MEH-3526 (order staff: the orders board alone; the settings,
  *           windows, products and customers routes are the owner's)
+ *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Eye, Question } from "@phosphor-icons/react";
+import { Eye, Plus, Question } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
+import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded"; // MEH-4200
 import FormFillBox from "@/components/FormFillBox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonList } from "@/components/Skeleton";
@@ -186,6 +188,19 @@ export default function OrdersPage() {
         </div>
       )}
       {!data && !failed && <Skeleton count={3} testId="orders-loading" />}
+      {/* MEH-4200: an order she took by phone, WhatsApp or at the stall goes
+          on the same list. Once ordering is set up: before that the form has
+          no slot to offer. The owner's, as the order form reads her menu. */}
+      {setUp && !staffOf && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-order-entry">
+          <Link href="/producer/dashboard/orders/new" className={buttonLook("primary", "md")} data-testid="manual-order-add">
+            <Plus size={18} aria-hidden="true" />
+            {t("manual_add")}
+          </Link>
+          <span className="text-sm text-fg-muted">{t("manual_add_hint")}</span>
+        </div>
+      )}
+      <ManualOrderAdded orders={data?.orders} />
       {/* Daily stock (27/11): the week's «מה להכין», above the lists — what she
           bakes from, staff included. */}
       {data && !failed && <OrderPrepList orders={data.orders} />}

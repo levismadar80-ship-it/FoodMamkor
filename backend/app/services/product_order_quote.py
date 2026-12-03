@@ -9,7 +9,7 @@ Does NOT: check the phone, the slot or the age declaration — the order route
           (product_order_create.py) does, and stays the only writer.
 Related:  app/services/product_order_create.py::order_lines (one pricing rule),
           app/services/product_order_delivery.py::quote (the fee)
-History:  MEH-3216 stage 5c (creation)
+History:  MEH-3216 stage 5c (creation); MEH-4200 (`for_owner`)
 """
 
 from fastapi import HTTPException, status
@@ -34,9 +34,13 @@ def _conflict(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
-def quote_order(db: Session, body: OrderQuoteIn) -> OrderQuoteOut:
+def quote_order(
+    db: Session, body: OrderQuoteIn, for_owner: bool = False
+) -> OrderQuoteOut:
     """The same refusals as the order route, in the same Hebrew, for the
-    parts a quote can know: a product gone, the minimum, the city."""
+    parts a quote can know: a product gone, the minimum, the city.
+    MEH-4200: `for_owner` — the business adding an order itself, which its
+    own minimum does not bind (product_order_create._below_minimum)."""
     producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
     row = (
         db.query(ProducerOrderSettings)
@@ -51,7 +55,8 @@ def quote_order(db: Session, body: OrderQuoteIn) -> OrderQuoteOut:
     subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _conflict(TOO_LARGE_DETAIL)
-    if row.min_order_agorot is not None and subtotal < int(row.min_order_agorot):
+    minimum = row.min_order_agorot
+    if not for_owner and minimum is not None and subtotal < int(minimum):
         raise _conflict(BELOW_MINIMUM_DETAIL)
     fee = 0
     if body.fulfilment == "delivery":

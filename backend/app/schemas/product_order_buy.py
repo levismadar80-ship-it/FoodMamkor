@@ -292,6 +292,15 @@ class BusinessOrderOut(_OrderOut):
     paid_at: datetime | None = None
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
+    # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
+    source: Literal["site", "owner"] = "site"
+
+
+class OwnerOrderCreatedOut(BusinessOrderOut):
+    """MEH-4200: an order the business added. The token is shown once, so
+    the business can send the buyer her order page."""
+
+    status_token: str
 
 
 class BusinessOrdersOut(BaseModel):

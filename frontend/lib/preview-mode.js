@@ -43,14 +43,24 @@ const PreviewModeContext = createContext(false);
 // Not implied by preview mode: the draft-preview page is opened without a
 // login, and the dashboard preview of a pending business has no menu yet.
 const OwnerOrderMenuContext = createContext(false);
+// MEH-4200: the owner adds an order she took by phone or WhatsApp. Implies
+// ownerOrderMenu; the order sheet then quotes and sends on her own routes.
+const ManualOrderContext = createContext(false);
 
-/** @param {{ children: import("react").ReactNode, ownerOrderMenu?: boolean }} props */
-export function PreviewModeProvider({ children, ownerOrderMenu = false }) {
+/** @param {{ children: import("react").ReactNode, ownerOrderMenu?: boolean, manualOrder?: boolean }} props */
+export function PreviewModeProvider({ children, ownerOrderMenu = false, manualOrder = false }) {
   return (
     <PreviewModeContext.Provider value={true}>
-      <OwnerOrderMenuContext.Provider value={ownerOrderMenu}>{children}</OwnerOrderMenuContext.Provider>
+      <OwnerOrderMenuContext.Provider value={ownerOrderMenu || manualOrder}>
+        <ManualOrderContext.Provider value={manualOrder}>{children}</ManualOrderContext.Provider>
+      </OwnerOrderMenuContext.Provider>
     </PreviewModeContext.Provider>
   );
+}
+
+/** @returns {boolean} true only where the owner adds an order herself (MEH-4200). */
+export function useManualOrder() {
+  return useContext(ManualOrderContext);
 }
 
 /** @returns {boolean} true only inside the owner's dashboard preview. */

@@ -8314,6 +8314,7 @@ export const SetMyProductOrderProducersMeProductOrderPutResponse = /*#__PURE__*/
  * @summary List Business Orders
  */
 export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemOwedDefault = false;
+export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemSourceDefault = `site`;
 
 export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__*/ zod.object({
   "orders": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8357,6 +8358,7 @@ export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })),
   "total": /*#__PURE__*/ zod.int()
@@ -8403,9 +8405,77 @@ export const PutCustomerNoteProducersMeProductOrdersCustomersNotePutResponse = /
 
 
 /**
+ * Write the order as the business: born confirmed, `source` "owner".
+ * A weekly repeat is the buyer's own choice, so it is not started here.
+ * @summary Add Owner Order
+ */
+export const addOwnerOrderProducersMeProductOrdersManualPostResponseOwedDefault = false;
+export const addOwnerOrderProducersMeProductOrdersManualPostResponseSourceDefault = `site`;
+
+export const AddOwnerOrderProducersMeProductOrdersManualPostResponse = /*#__PURE__*/ zod.object({
+  "age_declared": /*#__PURE__*/ zod.boolean(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_phone": /*#__PURE__*/ zod.string(),
+  "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "delivery_fee_agorot": /*#__PURE__*/ zod.int(),
+  "estimated_total_agorot": /*#__PURE__*/ zod.int(),
+  "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
+  "fulfilment": /*#__PURE__*/ zod.string(),
+  "has_estimate": /*#__PURE__*/ zod.boolean(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "contains_alcohol": /*#__PURE__*/ zod.boolean(),
+  "name": /*#__PURE__*/ zod.string(),
+  "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "price_is_estimate": /*#__PURE__*/ zod.boolean(),
+  "price_unit": /*#__PURE__*/ zod.string(),
+  "product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
+  "qty": /*#__PURE__*/ zod.int(),
+  "unit_price_agorot": /*#__PURE__*/ zod.int(),
+  "variant_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
+  "variant_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+})),
+  "note": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "owed": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), addOwnerOrderProducersMeProductOrdersManualPostResponseOwedDefault),
+  "owner_note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "paid_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "place_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "producer_id": /*#__PURE__*/ zod.uuid(),
+  "proposal": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "note": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "slot_end": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "slot_start": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])
+}),/*#__PURE__*/ zod.null()]),
+  "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
+  "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), addOwnerOrderProducersMeProductOrdersManualPostResponseSourceDefault),
+  "status": /*#__PURE__*/ zod.string(),
+  "status_token": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-4200: an order the business added. The token is shown once, so\nthe business can send the buyer her order page.'))
+
+
+/**
+ * The price before the business adds the order, without the minimum.
+ * @summary Quote Owner Order
+ */
+export const QuoteOwnerOrderProducersMeProductOrdersManualQuotePostResponse = /*#__PURE__*/ zod.object({
+  "delivery_fee_agorot": /*#__PURE__*/ zod.int(),
+  "has_estimate": /*#__PURE__*/ zod.boolean(),
+  "subtotal_agorot": /*#__PURE__*/ zod.int(),
+  "total_agorot": /*#__PURE__*/ zod.int()
+})
+
+
+/**
  * @summary Cancel Order
  */
 export const cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseOwedDefault = false;
+export const cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseSourceDefault = `site`;
 
 export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8448,6 +8518,7 @@ export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#_
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8456,6 +8527,7 @@ export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#_
  * @summary Confirm Order
  */
 export const confirmOrderProducersMeProductOrdersOrderIdConfirmPostResponseOwedDefault = false;
+export const confirmOrderProducersMeProductOrdersOrderIdConfirmPostResponseSourceDefault = `site`;
 
 export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8498,6 +8570,7 @@ export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), confirmOrderProducersMeProductOrdersOrderIdConfirmPostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8506,6 +8579,7 @@ export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*
  * @summary Decline Order
  */
 export const declineOrderProducersMeProductOrdersOrderIdDeclinePostResponseOwedDefault = false;
+export const declineOrderProducersMeProductOrdersOrderIdDeclinePostResponseSourceDefault = `site`;
 
 export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8548,6 +8622,7 @@ export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), declineOrderProducersMeProductOrdersOrderIdDeclinePostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8556,6 +8631,7 @@ export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*
  * @summary Hand Order Over
  */
 export const handOrderOverProducersMeProductOrdersOrderIdHandedPostResponseOwedDefault = false;
+export const handOrderOverProducersMeProductOrdersOrderIdHandedPostResponseSourceDefault = `site`;
 
 export const HandOrderOverProducersMeProductOrdersOrderIdHandedPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8598,6 +8674,7 @@ export const HandOrderOverProducersMeProductOrdersOrderIdHandedPostResponse = /*
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), handOrderOverProducersMeProductOrdersOrderIdHandedPostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8620,6 +8697,7 @@ export const GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse = 
  * @summary Report No Show
  */
 export const reportNoShowProducersMeProductOrdersOrderIdNoShowPostResponseOwedDefault = false;
+export const reportNoShowProducersMeProductOrdersOrderIdNoShowPostResponseSourceDefault = `site`;
 
 export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8662,6 +8740,7 @@ export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), reportNoShowProducersMeProductOrdersOrderIdNoShowPostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8672,6 +8751,7 @@ export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#
  * @summary Put Order Owner Note
  */
 export const putOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponseOwedDefault = false;
+export const putOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponseSourceDefault = `site`;
 
 export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8714,6 +8794,7 @@ export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutRespons
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), putOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8724,6 +8805,7 @@ export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutRespons
  * @summary Mark Order Paid
  */
 export const markOrderPaidProducersMeProductOrdersOrderIdPaidPostResponseOwedDefault = false;
+export const markOrderPaidProducersMeProductOrdersOrderIdPaidPostResponseSourceDefault = `site`;
 
 export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8766,6 +8848,7 @@ export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#_
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), markOrderPaidProducersMeProductOrdersOrderIdPaidPostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8774,6 +8857,7 @@ export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#_
  * @summary Propose Order Change
  */
 export const proposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponseOwedDefault = false;
+export const proposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponseSourceDefault = `site`;
 
 export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8816,6 +8900,7 @@ export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostR
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), proposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8824,6 +8909,7 @@ export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostR
  * @summary Ready Order
  */
 export const readyOrderProducersMeProductOrdersOrderIdReadyPostResponseOwedDefault = false;
+export const readyOrderProducersMeProductOrdersOrderIdReadyPostResponseSourceDefault = `site`;
 
 export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8866,6 +8952,7 @@ export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__P
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), readyOrderProducersMeProductOrdersOrderIdReadyPostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
@@ -8876,6 +8963,7 @@ export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__P
  * @summary Stop Order Repeat
  */
 export const stopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponseOwedDefault = false;
+export const stopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponseSourceDefault = `site`;
 
 export const StopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8918,6 +9006,7 @@ export const StopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostRespons
   "repeat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['active', 'stopped']),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), stopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string()
 })
 
