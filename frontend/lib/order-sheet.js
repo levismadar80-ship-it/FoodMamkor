@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
+import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -220,14 +221,16 @@ const ORDERS_TAB = "/producer/dashboard/orders";
 
 /**
  * MEH-4200: the business adds an order it took by phone, WhatsApp or at the
- * stall. Returns the orders tab, with the new order's id and its status token
- * in the hash, so the tab can offer «שליחת ההזמנה ללקוח».
+ * stall. Returns the orders tab; the new order's id and status token go to
+ * the tab in memory (lib/added-order.js), so it can offer the WhatsApp
+ * message to the customer.
  * @param {ReturnType<typeof orderBody>} body
  */
 export async function addOwnerOrder(body) {
   const { data } = await api.post("/producers/me/product-orders/manual", body);
   const added = SentOrder.parse(data);
-  return `${ORDERS_TAB}#added=${added.id}&t=${encodeURIComponent(added.status_token)}`;
+  rememberAddedOrder({ id: added.id, token: added.status_token });
+  return ORDERS_TAB;
 }
 
 /**

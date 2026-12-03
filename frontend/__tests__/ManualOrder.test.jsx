@@ -1,7 +1,7 @@
 // MEH-4200 — the owner adds an order she took by phone or WhatsApp, through
 // the order form a buyer uses.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -19,8 +19,10 @@ vi.mock("@/lib/auth-context", () => {
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import ManualOrderAdded, { readAdded } from "@/components/dashboard/orders/ManualOrderAdded";
+import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded";
+import { peekAddedOrder, rememberAddedOrder } from "@/lib/added-order";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import { CancelDialog, NoShowDialog } from "@/components/dashboard/orders/OrderDialogs";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -86,7 +88,9 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(body).toMatchObject({ customer_name: "יוסי", phone: "0501234567", producer_id: PRODUCER });
     expect(body).not.toHaveProperty("code");
     expect(body).not.toHaveProperty("repeat_weekly");
-    expect(push).toHaveBeenCalledWith(`/producer/dashboard/orders#added=${ORDER}&t=${TOKEN}`);
+    // The token goes to the tab in memory, never into the address bar.
+    expect(push).toHaveBeenCalledWith("/producer/dashboard/orders");
+    expect(peekAddedOrder()).toEqual({ id: ORDER, token: TOKEN });
   });
 
   it("the plain preview still sends nothing (control)", async () => {
@@ -98,6 +102,8 @@ describe("OrderSheet when the owner adds an order", () => {
 });
 
 describe("ManualOrderAdded", () => {
+  // The last test's unmount forgets its order on the next tick.
+  beforeEach(() => act(() => new Promise((r) => setTimeout(r, 5))));
   const orders = [{ id: ORDER, customer_name: "יוסי", customer_phone: "972501234567" }];
   const show = () =>
     render(
@@ -106,18 +112,11 @@ describe("ManualOrderAdded", () => {
       </NextIntlClientProvider>,
     );
 
-  it("reads the id and token the add left in the hash", () => {
-    expect(readAdded(`#added=${ORDER}&t=${TOKEN}`)).toEqual({ id: ORDER, token: TOKEN });
-    expect(readAdded("#added=x")).toBeNull();
-    expect(readAdded("")).toBeNull();
-  });
-
-  it("says it was added and sends the order page to that customer, then clears the hash", () => {
-    window.history.replaceState(null, "", `/he/producer/dashboard/orders#added=${ORDER}&t=${TOKEN}`);
+  it("says it was added and sends the order page to that customer", () => {
+    rememberAddedOrder({ id: ORDER, token: TOKEN });
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
     show();
     expect(screen.getByTestId("manual-order-added")).toHaveTextContent(he.dashboard.producer.orders.manual_added);
-    expect(window.location.hash).toBe("");
     fireEvent.click(screen.getByTestId("manual-order-whatsapp"));
     const url = new URL(open.mock.calls[0][0]);
     expect(url.pathname).toBe("/972501234567");
@@ -127,9 +126,47 @@ describe("ManualOrderAdded", () => {
     open.mockRestore();
   });
 
-  it("shows nothing without the hash", () => {
-    window.history.replaceState(null, "", "/he/producer/dashboard/orders");
+  it("shows an order added after it mounted (a kept page shown again)", () => {
     show();
     expect(screen.queryByTestId("manual-order-added")).toBeNull();
+    act(() => rememberAddedOrder({ id: ORDER, token: TOKEN }));
+    expect(screen.getByTestId("manual-order-added")).toBeInTheDocument();
+  });
+
+  it("forgets the order once the notice leaves the screen", async () => {
+    rememberAddedOrder({ id: ORDER, token: TOKEN });
+    const { unmount } = show();
+    unmount();
+    await act(() => new Promise((r) => setTimeout(r, 5)));
+    expect(peekAddedOrder()).toBeNull();
+    show();
+    expect(screen.queryByTestId("manual-order-added")).toBeNull();
+  });
+});
+
+describe("order dialogs on an added order", () => {
+  const a = he.dashboard.producer.orders.actions;
+  const open = (Dialog, source) =>
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <Dialog order={{ id: ORDER, status: "confirmed", source }} onClose={() => {}} onDone={() => {}} />
+      </NextIntlClientProvider>,
+    );
+
+  it("cancelling promises the customer a message only on a site order", () => {
+    open(CancelDialog, "site");
+    expect(screen.getByText(a.cancel_lead)).toBeInTheDocument();
+    cleanup();
+    open(CancelDialog, "owner");
+    expect(screen.queryByText(a.cancel_lead)).toBeNull();
+  });
+
+  it("a no-show on an added order does not warn about blocking the phone", () => {
+    open(NoShowDialog, "site");
+    expect(screen.getByText(a.no_show_lead)).toBeInTheDocument();
+    cleanup();
+    open(NoShowDialog, "owner");
+    expect(screen.getByText(a.no_show_lead_manual)).toBeInTheDocument();
+    expect(screen.queryByText(a.no_show_lead)).toBeNull();
   });
 });

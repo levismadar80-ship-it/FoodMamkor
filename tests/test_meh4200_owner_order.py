@@ -8,13 +8,18 @@ the caller's own business.
 """
 
 import uuid
+from datetime import timedelta
+from types import SimpleNamespace
 
 from app.models.product_orders import (
     ProductOrder,
     ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.services.product_order_buyer_scope import own_orders_clause
+from app.utils.clock import utc_now
 from tests import test_meh3263_order_route as route
+from tests._test_meh3263_order_route__common import PHONE_STORED, stored_order
 from tests.test_meh3263_order_route import Shop, slot_of, valid_order_payload
 
 flag_on = route.flag_on
@@ -152,3 +157,35 @@ def test_a_repeat_is_never_started_by_the_owner(client, db, flag_on):
     assert res.status_code == 201, res.text
     db.expire_all()
     assert db.get(ProductOrder, uuid.UUID(res.json()["id"])).repeat_id is None
+
+
+def test_owner_orders_never_count_against_a_phone(client, db, flag_on, sent):
+    """Review finding: an owner order carries a phone nobody proved. Two of
+    them marked no-show must not close ordering to that phone on the site."""
+    shop = Shop(db)
+    recent = utc_now() - timedelta(days=3)
+    for _ in range(2):
+        stored_order(
+            db,
+            shop,
+            "no_show",
+            closed_at=recent,
+            source="owner",
+            customer_phone=PHONE_STORED,
+        )
+    assert route.send(client, shop, sent).status_code == 201
+
+
+def test_an_owner_order_is_not_hers_by_phone(client, db, flag_on):
+    """Review finding: «ההזמנות שלי» matches a guest order by her verified
+    phone; an owner order to that phone (maybe a typo) is not hers."""
+    shop = Shop(db)
+    guest = stored_order(db, shop, "confirmed", customer_phone=PHONE_STORED)
+    owner = stored_order(
+        db, shop, "confirmed", customer_phone=PHONE_STORED, source="owner"
+    )
+    later = utc_now() + timedelta(minutes=1)
+    user = SimpleNamespace(id=uuid.uuid4(), phone=PHONE_STORED, phone_verified_at=later)
+    seen = {o.id for o in db.query(ProductOrder).filter(own_orders_clause(user))}
+    assert guest.id in seen  # control: the guest site order is hers
+    assert owner.id not in seen

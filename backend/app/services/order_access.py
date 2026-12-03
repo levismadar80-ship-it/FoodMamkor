@@ -6,11 +6,12 @@ Purpose:  Who may handle a business's orders: its owner, or a staff member
           member is out on their very next call with no token to wait out.
 Touches:  producer_staff, users (read only).
 Does NOT: grant anything outside the order-handling routes of
-          routers/product_order_business.py. Settings, order windows, the
+          routers/product_order_business.py and product_order_owner_add.py. Settings, order windows, the
           `/producers/me` profile and every other owner route keep
           `require_producer`. Does not invite or revoke (routers/producer_staff.py).
-Related:  routers/product_order_business.py (the only caller of
-          `require_order_access`), routers/producer_owner_invite.py `_business_has_owner`
+Related:  routers/product_order_business.py and
+          routers/product_order_owner_add.py (MEH-4200) call
+          `require_order_access`, routers/producer_owner_invite.py `_business_has_owner`
           (the owner predicate reused here), models/producer_staff.py.
 History:  MEH-3526 (creation).
 """

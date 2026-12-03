@@ -6766,6 +6766,7 @@
           "cancel_note": "Note to the customer (optional)",
           "no_show_title": "The customer didn't come?",
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
+          "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
           "failed": "That did not work. Please try again."
         },

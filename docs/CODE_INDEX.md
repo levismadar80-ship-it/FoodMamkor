@@ -426,6 +426,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
 | `about-field-hints.js` | Find facts a business wrote only in its «אודות» text (or that contradict a field), so the admin can move each one into the field the page, the filters and the … |
+| `added-order.js` | Hands the order the business just added (MEH-4200) from the add form to the orders tab: its id and status token, in memory only. |
 | `address-line.js` | One printed «street, city» line on every screen: the city is added only when the street a business typed does not already end with it, so «הרצל 5, חיפה» never … |
 | `admin-billing-export.js` | MEH-3189 — the monthly billing CSV for the bookkeeper: one row per business with a counted booking in the month, built from the SAME answer the /admin/billing … |
 | `admin-producers-export.js` | CSV export for the admin producers table. |

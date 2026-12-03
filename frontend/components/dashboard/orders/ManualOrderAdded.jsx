@@ -7,42 +7,41 @@
  *           WhatsApp (MEH-4200): «ההזמנה נוספה לרשימה», and the
  *           ready message with the order page's link: «שליחה בוואטסאפ» to
  *           that customer, or «העתקת ההודעה» (ShareMessageActions).
- * Touches:  reads and then clears `#added=<id>&t=<token>` (lib/order-sheet.js
- *           addOwnerOrder puts it there). Sends nothing: the owner sends the
- *           WhatsApp from her own phone, if she wants to.
- * Does NOT: show an order that is not on the loaded list (a reload after the
- *           hash was cleared shows nothing).
- * Related:  lib/order-sheet.js addOwnerOrder, OrderCard.jsx («נוספה ידנית»)
+ * Touches:  reads the order lib/added-order.js holds (addOwnerOrder puts it
+ *           there) and forgets it once the notice leaves the screen. Sends
+ *           nothing: the owner sends the WhatsApp from her own phone.
+ * Does NOT: show an order that is not on the loaded list, or anything after
+ *           a reload.
+ * Related:  lib/added-order.js, lib/order-sheet.js addOwnerOrder,
+ *           OrderCard.jsx («נוספה ידנית»)
  * History:  MEH-4200 (creation).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import InlineMessage from "@/components/ui/InlineMessage";
 import ShareMessageActions from "@/components/ShareMessageActions";
+import {
+  forgetAddedOrderSoon,
+  keepAddedOrder,
+  peekAddedOrder,
+  subscribeAddedOrder,
+} from "@/lib/added-order";
 
-/**
- * The id and token the add left in the hash, or null.
- * @param {string} hash
- */
-export function readAdded(hash) {
-  const params = new URLSearchParams(hash.replace(/^#/, ""));
-  const id = params.get("added");
-  const token = params.get("t");
-  return id && token ? { id, token } : null;
-}
+const NONE_ON_SERVER = () => null;
 
 /** @param {{ orders: any[] | null | undefined }} props */
 export default function ManualOrderAdded({ orders }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
-  // Read once, on the first client render. The list loads after it, so the
-  // server render and the first client render are both empty (no mismatch).
-  const [added] = useState(() => (typeof window === "undefined" ? null : readAdded(window.location.hash)));
+  // An external store, not state read once: the tab may be a kept page shown
+  // again, whose state was set before the add.
+  const added = useSyncExternalStore(subscribeAddedOrder, peekAddedOrder, NONE_ON_SERVER);
   useEffect(() => {
-    // The token stays out of the address bar (a shared screenshot, history).
-    if (added) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (!added) return undefined;
+    keepAddedOrder();
+    return forgetAddedOrderSoon;
   }, [added]);
   const order = added && orders?.find((o) => o.id === added.id);
   if (!added || !order) return null;

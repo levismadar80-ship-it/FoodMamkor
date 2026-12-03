@@ -167,6 +167,9 @@ def _check_phone_standing(
         db.query(func.count(ProductOrder.id))
         .filter(
             ProductOrder.customer_phone == phone,
+            # MEH-4200 review: an order a business added carries a phone
+            # nobody proved, so it never counts against that phone.
+            ProductOrder.source == "site",
             ProductOrder.status == "no_show",
             ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
         )
@@ -184,6 +187,7 @@ def _check_phone_standing(
         db.query(func.count(ProductOrder.id))
         .filter(
             ProductOrder.customer_phone == phone,
+            ProductOrder.source == "site",  # MEH-4200 review
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
             ProductOrder.repeat_id.is_(None),
         )
@@ -381,7 +385,11 @@ def _codeless_orders_left(db: Session, phone: str) -> bool:
     since = utc_now() - timedelta(hours=1)
     count = (
         db.query(func.count(ProductOrder.id))
-        .filter(ProductOrder.customer_phone == phone, ProductOrder.created_at >= since)
+        .filter(
+            ProductOrder.customer_phone == phone,
+            ProductOrder.source == "site",  # MEH-4200 review
+            ProductOrder.created_at >= since,
+        )
         .scalar()
     )
     return int(count or 0) < phone_codes.CODES_PER_PHONE_PER_HOUR
