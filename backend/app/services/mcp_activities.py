@@ -69,7 +69,7 @@ def _text_match(text: str, *columns: Any) -> Any:
     return or_(*[c.ilike(pattern, escape=LIKE_ESCAPE) for c in columns])
 
 
-def _business(
+def _owner_link(
     name: str | None, slug: str | None, *, organizer: bool = False
 ) -> dict[str, Any]:
     path = f"organizers/{slug}" if organizer and slug else slug
@@ -137,7 +137,7 @@ def _event_row(ev: Any) -> dict[str, Any]:
         "price_ils": ev.price,
         "spots_left": ev.spots_left,
         "description": _clip(ev.description, 300),
-        "business": _business(
+        "business": _owner_link(
             ev.producer_name, ev.owner_slug, organizer=ev.owner_kind == "organizer"
         ),
     }
@@ -191,10 +191,10 @@ def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
         else None,
         "upcoming_dates": [s.get("date") for s in data["sessions"]][:6],
         "city": data["city"],
-        "price_per_person_ils": _money(data["price_per_person"]),
+        "price_per_person_ils": _amount(data["price_per_person"]),
         "spots_left": data["spots_left"],
         "description": _clip(data["description"], 300),
-        "business": _business(host.get("producer_name"), host.get("producer_slug")),
+        "business": _owner_link(host.get("producer_name"), host.get("producer_slug")),
     }
 
 
@@ -239,7 +239,7 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
 # ---------- group buys ----------
 
 
-def _money(value: Any) -> float | None:
+def _amount(value: Any) -> float | None:
     return float(value) if value is not None else None
 
 
@@ -253,8 +253,8 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
         "product": gb.product_name,
         "unit": gb.unit,
         "price_per_unit": {
-            "regular": _money(gb.price_per_unit_regular),
-            "group": _money(gb.price_per_unit_group),
+            "regular": _amount(gb.price_per_unit_regular),
+            "group": _amount(gb.price_per_unit_group),
             "currency": "ILS",
         },
         "participants": {
@@ -266,7 +266,7 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
         "deadline": _israel_iso(gb.deadline),
         "city": gb.city,
         "description": _clip(gb.description, 300),
-        "business": _business(
+        "business": _owner_link(
             data["producer_name"], gb.producer.slug if gb.producer else None
         ),
     }
@@ -332,7 +332,7 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
         },
         "typical_items": row["typical_items"],
         "allergens": row["allergens"],
-        "business": _business(biz["name"], biz["slug"]),
+        "business": _owner_link(biz["name"], biz["slug"]),
     }
 
 
@@ -372,7 +372,7 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         "cook_time_min": recipe.cook_time_min,
         "total_time_min": sum(times) if times else None,
         "servings": recipe.servings,
-        "business": _business(recipe.producer.name, slug),
+        "business": _owner_link(recipe.producer.name, slug),
     }
 
 
