@@ -20,7 +20,8 @@ MEH-103 verified reviews system:
 MEH-458: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 """
 
-from typing import Any, cast
+from dataclasses import dataclass
+from typing import Any, Protocol, cast
 import logging
 import math
 from datetime import datetime
@@ -36,7 +37,9 @@ from app.services.experience_moderation import _parse_response_text
 from app.services.moderation_prompt import wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
-from app.services.review_ordered_here import ordered_here_user_ids
+from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
+from app.services.sanitization import sanitize_text
+from app.schemas.rescue import RescueReviewCreate
 from app.auth import (
     decode_review_invite_token,
     get_current_user,
@@ -108,8 +111,9 @@ def _checked_ai_status(body: str | None) -> str | None:
     """MEH-2349: moderate ``body`` and return the verdict to store on the row
     — "APPROVED" | "FLAGGED", or None when the moderator failed open
     (MEH-2390: stored as NULL, the review still publishes). REJECTED is never
-    stored: it raises the 422 here, before any write. The empty-body branch is
-    defensive only — ReviewCreateNested requires a body."""
+    stored: it raises the 422 here, before any write. An empty body has no
+    text to check: ReviewCreateNested requires one, a rescue bag rating
+    (MEH-4242) may be stars only."""
     if not body:
         return None
     verdict = _moderate_review_body(body)
@@ -443,10 +447,21 @@ def _invited_by_token(review_token: str | None, producer_id: UUID) -> bool:
     )
 
 
+class _ReviewText(Protocol):
+    """What a review write needs from its caller: the route's
+    ReviewCreateNested or a rescue bag rating (MEH-4242)."""
+
+    @property
+    def stars(self) -> int: ...
+
+    @property
+    def body(self) -> str | None: ...
+
+
 def _apply_review_edit(
     db: Session,
     review: ProducerReview,
-    data: ReviewCreateNested,
+    data: _ReviewText,
     ai_status: str | None,
 ) -> None:
     """Write an author edit onto an existing row (both upsert paths).
@@ -502,9 +517,33 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
       2b. Producer owner cannot review a business sharing a category with
           hers (MEH-2076 — conflict of interest; cross-category stays open).
       3. First-time reviewers must have a click on ANY of this producer's
-         contact channels — a WhatsApp click OR a contact click (MEH-2204).
+         contact channels — a WhatsApp click OR a contact click (MEH-2204) —
+         or a review link (MEH-1428), or an order this business handed
+         over: a product order or a rescue bag (MEH-4242).
       4. Body is moderated by Haiku (fail-open).
     """
+    _check_reviewable(db, producer_id, user)
+    existing_review = _own_review(db, producer_id, user)
+    source = _contact_proof(db, data.review_token, producer_id, user, existing_review)
+    review = _save_review(
+        db,
+        background_tasks,
+        _ReviewTarget(producer_id=producer_id, user=user, source=source),
+        data,
+        existing_review,
+    )
+    review = (
+        db.query(ProducerReview)  # type: ignore[assignment]
+        .options(joinedload(ProducerReview.user))
+        .filter(ProducerReview.id == review.id)
+        .first()
+    )
+    return _serialize(review, user, _ordered_here(db, producer_id, [review]))
+
+
+def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
+    """Guards 1, 1b, 2 and 2b of create_review_nested (MEH-4242: also run
+    before a rescue bag rating becomes a business review)."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     # MEH-2513: a business that is not live (suspended, rejected, draft,
     # pending) takes no new reviews — same 404 as a missing one, since its
@@ -539,7 +578,9 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
             detail="אי אפשר להשאיר ביקורת לבית עסק מאותה קטגוריה — כך אנחנו שומרות על הוגנות.",
         )
 
-    existing_review = (
+
+def _own_review(db: Session, producer_id: UUID, user: User) -> ProducerReview | None:
+    return (
         db.query(ProducerReview)
         .filter(
             ProducerReview.producer_id == producer_id,
@@ -548,6 +589,16 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         .first()
     )
 
+
+def _contact_proof(
+    db: Session,
+    review_token: str | None,
+    producer_id: UUID,
+    user: User,
+    existing_review: ProducerReview | None,
+) -> str:
+    """Guard 3: how this reviewer proved contact — the `source` a new review
+    is stored with. Raises the 403 when there is no proof."""
     # Guard: a first-time review requires prior contact with the business —
     # through ANY channel, not only WhatsApp.
     #
@@ -579,8 +630,9 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
     # to the click path — a customer who clicked AND pasted a stale link is
     # still a customer who clicked. Same detail on every failure: the reviewer
     # learns nothing about WHICH proof was rejected.
-    invited = _invited_by_token(data.review_token, producer_id)
-    if not existing_review and not invited:
+    if _invited_by_token(review_token, producer_id):
+        return "invite_link"
+    if existing_review is None:
         clicked = (
             db.query(ProducerWhatsAppClick.id)
             .filter(
@@ -596,18 +648,55 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
             )
             .first()
         )
-        if not clicked:
-            raise HTTPException(
-                status_code=403,
-                detail="יש ליצור קשר עם בית העסק לפני כתיבת ביקורת",
-            )
+        if clicked:
+            return "click"
+        # MEH-4242: an order the business handed over (a product order or a
+        # rescue bag) is proof of contact too — the strongest there is. Last,
+        # so the click and link paths keep their query count.
+        if received_an_order(db, producer_id, user.id):  # type: ignore[arg-type]
+            return "order"
+        raise HTTPException(
+            status_code=403,
+            detail="יש ליצור קשר עם בית העסק לפני כתיבת ביקורת",
+        )
+    return "click"  # an edit: the source was set at creation and is kept
 
+
+@dataclass(frozen=True)
+class _ReviewTarget:
+    """Who reviews which business, and how she proved contact."""
+
+    producer_id: UUID
+    user: User
+    source: str
+    # MEH-4242: False for a bag rating — a row that won the race is hers
+    # already, and a bag rating never overwrites her review.
+    edit_on_race: bool = True
+
+
+@dataclass(frozen=True)
+class _BagRating:
+    stars: int
+    body: str | None
+
+
+def _save_review(
+    db: Session,
+    background_tasks: BackgroundTasks,
+    target: _ReviewTarget,
+    text: _ReviewText,
+    existing_review: ProducerReview | None,
+) -> ProducerReview:
+    """The one writer of producer_reviews (MEH-4242): moderation, the
+    create-or-edit with its unique-pair race, the aggregates, the owner mail.
+    Every route that rates a business goes through here."""
+    producer_id, user, source = target.producer_id, target.user, target.source
     # Haiku moderation (fail-open). MEH-2349: the verdict is kept on the row.
-    ai_status = _ai_status_for_write(data.body, existing_review)
+    ai_status = _ai_status_for_write(text.body, existing_review)
 
     is_new_review = existing_review is None
     if existing_review:
-        _apply_review_edit(db, existing_review, data, ai_status)
+        _apply_review_edit(db, existing_review, text, ai_status)
         # MEH-2348: an edit never touches is_hidden. Only the admin hide
         # endpoint sets it, so hidden ⇒ admin-hidden, and only an admin may
         # undo it (PUT /admin/reviews/{id}/unhide). If is_hidden ever gains a
@@ -619,11 +708,11 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         review = ProducerReview(
             producer_id=producer_id,
             user_id=user.id,
-            stars=data.stars,
-            body=data.body,
+            stars=text.stars,
+            body=text.body,
             # MEH-1428: records HOW the gate was passed, set once at creation.
             # An edit never rewrites it — the first proof is the one on record.
-            source="invite_link" if invited else "click",
+            source=source,
             ai_moderation_status=ai_status,
         )
         db.add(review)
@@ -644,21 +733,54 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
                 # Not the unique-pair race this branch exists for (that row
                 # would be here) — don't mask a different integrity error.
                 raise
-            _apply_review_edit(db, review, data, ai_status)
+            if not target.edit_on_race:
+                return review
+            _apply_review_edit(db, review, text, ai_status)
             db.commit()
             is_new_review = False  # the racing request already announced it
 
     _recompute_producer_rating(producer_id, db)
     _queue_new_review_mail(
-        db, background_tasks, producer_id, data.stars, is_new_review, reviewer=user
+        db, background_tasks, producer_id, text.stars, is_new_review, reviewer=user
     )
-    review = (
-        db.query(ProducerReview)  # type: ignore[assignment]
-        .options(joinedload(ProducerReview.user))
-        .filter(ProducerReview.id == review.id)
-        .first()
+    return review
+
+
+def review_from_rescue_bag(
+    db: Session,
+    background_tasks: BackgroundTasks,
+    producer_id: UUID,
+    user: User,
+    bag: RescueReviewCreate,
+) -> bool:
+    """MEH-4242: a collected rescue bag rates the business, through the same
+    writer as every other review. Before, the bag rating lived only in
+    rescue_reviews and never reached the business rating, and its comment was
+    never moderated.
+
+    Skipped, without an error, where the business review form would refuse
+    her (guards 1–2b: a business that is not live, her own, a competitor's)
+    and where she already reviewed this business — a bag rating does not
+    overwrite what she wrote (Google, Wolt: one review per person per place).
+    The bag chips are saved by the caller either way. A comment the moderator
+    rejects is the 422 of the review form, raised before anything is written.
+
+    Returns whether her business review was written; when it was not, the
+    caller keeps the comment with the bag, so no text is lost.
+    """
+    try:
+        _check_reviewable(db, producer_id, user)
+    except HTTPException:
+        return False
+    if _own_review(db, producer_id, user) is not None:
+        return False
+    body = sanitize_text(bag.comment, max_length=500) if bag.comment else None
+    # The bag was handed over, so the proof of contact is an order.
+    target = _ReviewTarget(
+        producer_id=producer_id, user=user, source="order", edit_on_race=False
     )
-    return _serialize(review, user, _ordered_here(db, producer_id, [review]))
+    _save_review(db, background_tasks, target, _BagRating(bag.rating, body), None)
+    return True
 
 
 # ---------------------------------------------------------------------------

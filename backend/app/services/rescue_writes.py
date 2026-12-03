@@ -571,16 +571,21 @@ def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
 
 
 def add_review(
-    db: Session, *, order: RescueOrder, body: RescueReviewCreate
+    db: Session, *, order: RescueOrder, body: RescueReviewCreate, keep_comment: bool
 ) -> RescueReview:
-    """One review per collected bag; commits. Call reviewable_order first."""
+    """One review per collected bag; commits. Call reviewable_order first.
+
+    MEH-4242: `comment` is stored here only when it did not become the body of
+    her business review (`keep_comment`: she had one already, or the business
+    takes no review from her) — one text is never kept in two tables, and
+    none is dropped."""
     review = RescueReview(
         order_id=order.id,
         rating=body.rating,
         contents_tags=body.contents_tags,
         highlight_tags=body.highlight_tags,
         photo_url=body.photo_url,
-        comment=body.comment,
+        comment=body.comment if keep_comment else None,
     )
     db.add(review)
     try:

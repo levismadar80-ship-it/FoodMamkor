@@ -1,0 +1,248 @@
+"""MEH-4242 — one review system: a collected rescue bag rates the business.
+
+Before: POST /rescue/orders/{id}/review wrote `rescue_reviews` only. Its stars
+never reached the business rating, its comment was never moderated, and the
+buyer — who had certainly been in touch with the business — still could not
+leave a business review without clicking a contact button first. Two writers
+for one fact ("this buyer rated this business").
+
+After: the bag rating goes through the one review writer in
+`app.routers.reviews` (moderation, aggregates, owner mail), with
+source="order". `rescue_reviews` keeps only what is about the bag
+(contents chips, highlight chips, photo).
+"""
+
+from conftest import auth_header, make_user
+
+from app.models.models import Producer, ProducerReview, RescueReview
+from app.routers import reviews as reviews_mod
+
+# Fixtures and the seed helper of the rescue suite, reused rather than copied.
+from test_rescue import _seed_offer, rescue_on, shop  # noqa: F401
+
+
+def _handed_order(client, db, shop, email):  # noqa: F811
+    offer = _seed_offer(db, shop["location"], qty_total=2)
+    buyer = make_user(db, email=email)
+    db.commit()
+    order = client.post(
+        "/rescue/orders",
+        json={"offer_id": str(offer.id), "qty": 1},
+        headers=auth_header(buyer),
+    ).json()
+    handed = client.post(
+        f"/rescue/orders/{order['id']}/handed", headers=auth_header(shop["owner"])
+    )
+    assert handed.status_code == 200, handed.text
+    return buyer, order
+
+
+def _rate(client, buyer, order, **body):
+    return client.post(
+        f"/rescue/orders/{order['id']}/review",
+        json={"rating": 4, **body},
+        headers=auth_header(buyer),
+    )
+
+
+def _business_reviews(db, shop):  # noqa: F811
+    db.expire_all()
+    return (
+        db.query(ProducerReview)
+        .filter(ProducerReview.producer_id == shop["producer"].id)
+        .all()
+    )
+
+
+def test_a_bag_rating_becomes_the_business_review(client, db, shop, rescue_on):  # noqa: F811
+    buyer, order = _handed_order(client, db, shop, "bag1@example.com")
+    r = _rate(client, buyer, order, contents_tags=["לחם"])
+    assert r.status_code == 201, r.text
+
+    reviews = _business_reviews(db, shop)
+    assert len(reviews) == 1
+    assert reviews[0].user_id == buyer.id
+    assert reviews[0].stars == 4
+    assert reviews[0].source == "order"
+
+    producer = db.query(Producer).filter(Producer.id == shop["producer"].id).one()
+    assert producer.reviews_count == 1
+    assert float(producer.avg_rating) == 4.0
+
+
+def test_the_bag_review_shows_ordered_here(client, db, shop, rescue_on):  # noqa: F811
+    buyer, order = _handed_order(client, db, shop, "bag2@example.com")
+    assert _rate(client, buyer, order).status_code == 201
+    page = client.get(f"/producers/{shop['producer'].id}/reviews").json()
+    assert [item["ordered_here"] for item in page["reviews"]] == [True]
+
+
+def test_a_comment_is_the_review_body_and_is_not_kept_twice(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+    monkeypatch,
+):
+    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    buyer, order = _handed_order(client, db, shop, "bag3@example.com")
+    r = _rate(client, buyer, order, comment="לחם טרי ועוגיות מעולות")
+    assert r.status_code == 201, r.text
+    assert _business_reviews(db, shop)[0].body == "לחם טרי ועוגיות מעולות"
+    assert db.query(RescueReview).one().comment is None
+
+
+def test_a_rejected_comment_writes_nothing(client, db, shop, rescue_on, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "REJECTED")
+    buyer, order = _handed_order(client, db, shop, "bag4@example.com")
+    r = _rate(client, buyer, order, comment="טקסט שהמודל דוחה כאן")
+    assert r.status_code == 422
+    assert _business_reviews(db, shop) == []
+    assert db.query(RescueReview).count() == 0
+
+
+def test_an_earlier_business_review_is_not_overwritten(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+    monkeypatch,
+):
+    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    buyer, order = _handed_order(client, db, shop, "bag5@example.com")
+    first = client.post(
+        f"/producers/{shop['producer'].id}/reviews",
+        json={"stars": 5, "body": "ביקורת מלאה שכתבתי קודם"},
+        headers=auth_header(buyer),
+    )
+    assert first.status_code in (200, 201), first.text
+
+    r = _rate(client, buyer, order, comment="משהו אחר לגמרי על הסל")
+    assert r.status_code == 201, r.text
+    reviews = _business_reviews(db, shop)
+    assert [(rv.stars, rv.body) for rv in reviews] == [(5, "ביקורת מלאה שכתבתי קודם")]
+    assert db.query(RescueReview).count() == 1
+
+
+def test_a_handed_bag_opens_the_business_review_form(client, db, shop, rescue_on):  # noqa: F811
+    """The contact gate of POST /producers/{id}/reviews: a collected bag is
+    proof of contact, as a handed product order already is through its link."""
+    buyer, _order = _handed_order(client, db, shop, "bag6@example.com")
+    r = client.post(
+        f"/producers/{shop['producer'].id}/reviews",
+        json={"stars": 5, "body": "קניתי סל והיה מצוין באמת"},
+        headers=auth_header(buyer),
+    )
+    assert r.status_code in (200, 201), r.text
+    assert _business_reviews(db, shop)[0].source == "order"
+
+
+def test_a_reserved_bag_does_not_open_the_form(client, db, shop, rescue_on):  # noqa: F811
+    """Only a bag she received: a reservation alone proves nothing."""
+    offer = _seed_offer(db, shop["location"], qty_total=2)
+    buyer = make_user(db, email="bag7@example.com")
+    db.commit()
+    client.post(
+        "/rescue/orders",
+        json={"offer_id": str(offer.id), "qty": 1},
+        headers=auth_header(buyer),
+    )
+    r = client.post(
+        f"/producers/{shop['producer'].id}/reviews",
+        json={"stars": 5, "body": "עוד לא אספתי אבל בטוח טוב"},
+        headers=auth_header(buyer),
+    )
+    assert r.status_code == 403
+
+
+def test_a_second_rating_of_the_bag_leaves_the_review_alone(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+):
+    buyer, order = _handed_order(client, db, shop, "bag8@example.com")
+    assert _rate(client, buyer, order, rating=2).status_code == 201
+    assert _rate(client, buyer, order, rating=5).status_code == 409
+    assert [rv.stars for rv in _business_reviews(db, shop)] == [2]
+
+
+def test_the_owner_rating_her_own_bag_writes_no_review_and_keeps_the_comment(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+):
+    """Guard 2 (her own business) skips the business review; the bag row
+    is saved and keeps the comment, so no text is lost."""
+    owner = shop["owner"]
+    offer = _seed_offer(db, shop["location"], qty_total=2)
+    order = client.post(
+        "/rescue/orders",
+        json={"offer_id": str(offer.id), "qty": 1},
+        headers=auth_header(owner),
+    ).json()
+    client.post(f"/rescue/orders/{order['id']}/handed", headers=auth_header(owner))
+    r = _rate(client, owner, order, comment="בדיקה של הסל שלי")
+    assert r.status_code == 201, r.text
+    assert _business_reviews(db, shop) == []
+    assert db.query(RescueReview).one().comment == "בדיקה של הסל שלי"
+
+
+def test_a_stars_only_bag_rating_is_listed_without_a_body(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+):
+    buyer, order = _handed_order(client, db, shop, "bag9@example.com")
+    assert _rate(client, buyer, order, rating=5).status_code == 201
+    page = client.get(f"/producers/{shop['producer'].id}/reviews").json()
+    assert [(item["stars"], item["body"]) for item in page["reviews"]] == [(5, None)]
+
+
+# ---------------------------------------------------------------------------
+# The guard: one review system, and a new one cannot appear unnoticed.
+# ---------------------------------------------------------------------------
+
+# Every table that stores a star rating given by a person, with why it may.
+# A new table with a `stars` or `rating` column fails here until it is either
+# written through routers/reviews.py `_save_review` or listed with its reason.
+RATING_TABLES = {
+    "producer_reviews": "the one review of a business (routers/reviews.py)",
+    "rescue_reviews": "bag chips and photo; its stars are also written to "
+    "producer_reviews by review_from_rescue_bag (MEH-4242)",
+    "home_product_ratings": "retired with home products (router deleted in "
+    "MEH-3646); no writer, the table waits for its drop migration",
+}
+
+
+def test_no_new_rating_table_without_a_reason():
+    from app.database import Base
+
+    found = {
+        table.name
+        for table in Base.metadata.sorted_tables
+        if {"stars", "rating"} & set(table.columns.keys())
+    }
+    assert found == set(RATING_TABLES), (
+        "A table that stores a star rating was added or removed. Write it "
+        "through routers/reviews.py `_save_review`, or list it in "
+        "RATING_TABLES with the reason it is a separate thing."
+    )
+
+
+def test_one_writer_of_producer_reviews():
+    """Reads source text on purpose: what is checked is where a row is built,
+    which no request can show (testing.md, MEH-3531 exception for a registry
+    check). Seed scripts under backend/scripts are not app code."""
+    import pathlib
+
+    app_dir = pathlib.Path(__file__).resolve().parents[1] / "backend" / "app"
+    writers = sorted(
+        str(path.relative_to(app_dir))
+        for path in app_dir.rglob("*.py")
+        if "ProducerReview(" in path.read_text(encoding="utf-8")
+        and path.name != "engagement.py"  # the class definition itself
+    )
+    assert writers == ["routers/reviews.py"], writers

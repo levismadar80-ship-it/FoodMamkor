@@ -1477,7 +1477,8 @@
             "default": "click",
             "enum": [
               "click",
-              "invite_link"
+              "invite_link",
+              "order"
             ],
             "title": "Source",
             "type": "string"
@@ -42347,7 +42348,7 @@
         ]
       },
       "post": {
-        "description": "Submit or update a review.\n\nGuards (checked in order):\n  1. Producer must exist and be live (status approved) — a suspended,\n     rejected, draft or pending one is a 404 like a missing one (MEH-2513).\n  1b. Producer must be a business — an organizer gets 409 (MEH-2465).\n  2. Producer owner cannot review their own business.\n  2b. Producer owner cannot review a business sharing a category with\n      hers (MEH-2076 — conflict of interest; cross-category stays open).\n  3. First-time reviewers must have a click on ANY of this producer's\n     contact channels — a WhatsApp click OR a contact click (MEH-2204).\n  4. Body is moderated by Haiku (fail-open).",
+        "description": "Submit or update a review.\n\nGuards (checked in order):\n  1. Producer must exist and be live (status approved) — a suspended,\n     rejected, draft or pending one is a 404 like a missing one (MEH-2513).\n  1b. Producer must be a business — an organizer gets 409 (MEH-2465).\n  2. Producer owner cannot review their own business.\n  2b. Producer owner cannot review a business sharing a category with\n      hers (MEH-2076 — conflict of interest; cross-category stays open).\n  3. First-time reviewers must have a click on ANY of this producer's\n     contact channels — a WhatsApp click OR a contact click (MEH-2204) —\n     or a review link (MEH-1428), or an order this business handed\n     over: a product order or a rescue bag (MEH-4242).\n  4. Body is moderated by Haiku (fail-open).",
         "operationId": "create_review_nested_producers__producer_id__reviews_post",
         "parameters": [
           {
@@ -43976,7 +43977,7 @@
     },
     "/rescue/orders/{order_id}/review": {
       "post": {
-        "description": "The buyer reviews a bag they actually collected. Once.",
+        "description": "The buyer reviews a bag they actually collected. Once.\n\nMEH-4242: the stars and the comment are her review of the business,\nwritten by the one review writer (routers/reviews.py); what stays here is\nabout the bag. The 409 comes first, so a second rating of the same bag\nnever reaches the business review.",
         "operationId": "create_review_rescue_orders__order_id__review_post",
         "parameters": [
           {

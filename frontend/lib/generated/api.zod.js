@@ -4266,7 +4266,7 @@ export const AdminListReviewsAdminReviewsGetResponseItem = /*#__PURE__*/ zod.obj
   "reply": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "reply_ai_moderation_status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['APPROVED', 'FLAGGED']),/*#__PURE__*/ zod.null()])),
   "reply_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
-  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['click', 'invite_link']), adminListReviewsAdminReviewsGetResponseSourceDefault),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['click', 'invite_link', 'order']), adminListReviewsAdminReviewsGetResponseSourceDefault),
   "stars": /*#__PURE__*/ zod.int(),
   "user_email": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "user_id": /*#__PURE__*/ zod.uuid(),
@@ -10626,7 +10626,9 @@ export const ListReviewsNestedProducersProducerIdReviewsGetResponse = /*#__PURE_
  *   2b. Producer owner cannot review a business sharing a category with
  *       hers (MEH-2076 — conflict of interest; cross-category stays open).
  *   3. First-time reviewers must have a click on ANY of this producer's
- *      contact channels — a WhatsApp click OR a contact click (MEH-2204).
+ *      contact channels — a WhatsApp click OR a contact click (MEH-2204) —
+ *      or a review link (MEH-1428), or an order this business handed
+ *      over: a product order or a rescue bag (MEH-4242).
  *   4. Body is moderated by Haiku (fail-open).
  * @summary Create Review Nested
  */
@@ -11495,6 +11497,11 @@ export const MarkPaidRescueOrdersOrderIdPaidPostResponse = /*#__PURE__*/ zod.obj
 
 /**
  * The buyer reviews a bag they actually collected. Once.
+ *
+ * MEH-4242: the stars and the comment are her review of the business,
+ * written by the one review writer (routers/reviews.py); what stays here is
+ * about the bag. The 409 comes first, so a second rating of the same bag
+ * never reaches the business review.
  * @summary Create Review
  */
 export const CreateReviewRescueOrdersOrderIdReviewPostResponse = /*#__PURE__*/ zod.object({

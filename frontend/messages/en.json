@@ -8091,6 +8091,7 @@
     "review": {
       "title": "How was the bag?",
       "star": "{n} out of 5",
+      "public_note": "Your rating will appear on the business page.",
       "contents": "What was in it?",
       "tag": {
         "bread": "Bread",

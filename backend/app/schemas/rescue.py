@@ -300,8 +300,8 @@ class RescueOfferPublicOut(BaseModel):
 class RescueProducerDetail(RescueProducerSummary):
     """The bag page's business block (MEH-3586): the summary plus the public
     business rating, so a buyer can judge who packs the bag. The same two
-    numbers the business page shows; never the bag reviews, which feed only
-    the pilot metrics (RescueReview's docstring).
+    numbers the business page shows; a collected bag's rating is counted in
+    them since MEH-4242 (RescueReview's docstring).
     """
 
     # avg_rating comes from RescueProducerSummary (MEH-3704).
