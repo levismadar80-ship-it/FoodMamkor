@@ -455,8 +455,7 @@ export default function BottomNav() {
   const labelCls = "relative z-10 font-body text-2xs font-semibold leading-none";
   // MEH-1014: label collapse wrapper. overflow-hidden clips the text as
   // max-height animates to 0; opacity fades it in tandem. Only height/opacity/
-  // max-height transition — the pill's backdrop-filter (nav-pill-glass) is
-  // never animated. motion-reduce → instant.
+  // max-height transition (the pill has no backdrop-filter since MEH-4161). motion-reduce → instant.
   // NAV — label-clip fix: `leading-none` collapses the wrapper's OWN line-box
   // strut (it otherwise inherited the 24px base line-height, seating the 10.5px
   // glyphs at the bottom of a tall strut where `overflow-hidden` clipped their
@@ -536,8 +535,7 @@ export default function BottomNav() {
         {/* MEH-4161: .nav-pill-glass is a SOLID surface now (no blur — WebKit
             bug 298709 glitches a blur inside fixed/sticky chrome on iPhone).
             History: MEH-789 (chunk 3) made it frosted warm glass; shadow kept.
-            backdrop-filter is never animated — MEH-1014 minimize transitions
-            height only. MEH-852 size tune: wide pill (w-full, ~14px side margins
+            MEH-1014 minimize transitions height only. MEH-852 size tune: wide pill (w-full, ~14px side margins
             from the shell px); rounded-full = radius height/2. Tabs flex-1.
             MEH-1014: h-14→h-12 (56→48px) + p-1.5→p-1 when compact; only height
             transitions (padding + labels handled separately). */}

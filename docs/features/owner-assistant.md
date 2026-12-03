@@ -18,7 +18,7 @@
 * `backend/app/routers/chat_owner.py` — הנתיב. משתמש בלקוח, בתקרות ובידע של צ'אט האתר (`backend/app/routers/chat.py`).
 * `backend/app/services/owner_assistant.py` — ההנחיה, הנתונים של העסק (מגודרים בתגית `owner_business`), וארבעת הכלים. `fill_page_from_chat` ו-`products_from_chat` לא מקבלים קלט מהמודל: השרת קורא רק את ההודעות שבעלת העסק כתבה, ומעביר אותן ל-`backend/app/services/page_filler.py` או ל-`read_menu_text` ב-`backend/app/services/menu_reader.py`. `show_in_chat` בוחר כרטיס מרשימה סגורה, ו-`note_unanswered` נושא מרשימה סגורה.
 * `backend/app/owner_sections.py` + `frontend/lib/owner-pages.js` — רשימה אחת של מסכי לוח הבקרה וכרטיסי העריכה. העוזרת כותבת נתיב, ו-`frontend/components/owner-assistant/OwnerAssistantText.jsx` הופך רק נתיבים מהרשימה לקישור. תת-דף (אירוע חדש, תצוגת הדפסה) נשלח כמסך שהוא שייך אליו.
-* `frontend/components/owner-assistant/OwnerAssistant.jsx` — הכפתור, והחלון ב-portal (שורת הלשוניות sticky עם blur).
+* `frontend/components/owner-assistant/OwnerAssistant.jsx` — הכפתור, והחלון ב-portal (שורת הלשוניות sticky ואטומה, בלי blur מאז MEH-4161).
 * `frontend/components/owner-assistant/OwnerAssistantPanel.jsx` — השיחה, שאלות לחיצה לפי מסך, והמדידה.
 * `frontend/components/owner-assistant/OwnerAssistantCard.jsx` — מה שתשובה פותחת בשיחה: `frontend/components/PageFillReview.jsx`, `frontend/components/MenuImport.jsx`, `frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx`, `frontend/components/producer/DraftSubmitBanner.jsx`.
 * `frontend/components/owner-assistant/OwnerAssistantNudge.jsx` — השורה בבית לוח הבקרה.

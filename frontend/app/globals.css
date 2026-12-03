@@ -60,7 +60,7 @@
 .duration-slow { transition-duration: 640ms; }
 .ease-quart { transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
 
-/* ── MEH-789 (chunk 3) — `.nav-pill-glass`: frosted "warm glass" surface for
+/* ── HISTORY (pre-MEH-4161, see the note below) — MEH-789 (chunk 3) — `.nav-pill-glass`: frosted "warm glass" surface for
    the floating BottomNav pill (ADR-023 / MEH-842 design-principles note;
    extends the MEH-732 desktop pill-glass). Lives in the utility layer, not a
    DESIGN.md token: the @google/design.md exporter drops rgba + backdrop-filter

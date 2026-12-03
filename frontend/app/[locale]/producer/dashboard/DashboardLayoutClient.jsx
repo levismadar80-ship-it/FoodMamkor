@@ -136,7 +136,7 @@ function DashboardChromeSkeleton({ label }) {
       aria-busy="true"
     >
       <span className="sr-only">{label}</span>
-      {/* Mirrors the real <nav> below: same sticky/blur/border and the same
+      {/* Mirrors the real <nav> below: same sticky/solid/border and the same
           max-w-5xl px-4 container, so the tab row does not shift on swap. */}
       <div className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border">
         <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
