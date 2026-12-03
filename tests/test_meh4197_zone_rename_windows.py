@@ -223,3 +223,54 @@ def test_a_window_whose_zone_is_already_gone_reads_business_wide(client, db, fla
     ]
     assert _put_week(client, user, week).status_code == 200
     assert _zones_of_windows(db, producer) == [(1, ""), (2, GALIL)]
+
+
+def test_two_zones_swapping_names_swap_their_windows(client, db, flag_on):
+    user, producer = _owner(db)
+    _save_zones(client, user, [_zone(SHARON, ["נתניה"]), _zone(GALIL, ["כרמיאל"])])
+    _window(db, producer, SHARON, day=1)
+    _window(db, producer, GALIL, day=2)
+    _save_zones(
+        client,
+        user,
+        [
+            _zone(GALIL, ["נתניה"], previous_name=SHARON),
+            _zone(SHARON, ["כרמיאל"], previous_name=GALIL),
+        ],
+    )
+    assert _zones_of_windows(db, producer) == [(1, GALIL), (2, SHARON)]
+
+
+def test_a_chain_of_renames_moves_each_zone_once(client, db, flag_on):
+    user, producer = _owner(db)
+    _save_zones(client, user, [_zone(SHARON, ["נתניה"]), _zone(GALIL, ["כרמיאל"])])
+    _window(db, producer, SHARON, day=1)
+    _window(db, producer, GALIL, day=2)
+    _save_zones(
+        client,
+        user,
+        [
+            _zone(GALIL, ["נתניה"], previous_name=SHARON),
+            _zone("העמק", ["כרמיאל"], previous_name=GALIL),
+        ],
+    )
+    assert _zones_of_windows(db, producer) == [(1, GALIL), (2, "העמק")]
+
+
+def test_a_rename_onto_a_deleted_zones_name_keeps_only_its_own_windows(
+    client, db, flag_on
+):
+    user, producer = _owner(db)
+    _save_zones(client, user, [_zone(SHARON, ["נתניה"]), _zone(GALIL, ["כרמיאל"])])
+    _window(db, producer, SHARON, day=1)
+    _window(db, producer, GALIL, day=2)
+    # השרון is deleted and הגליל takes its name: day 2 follows, day 1 is freed.
+    _save_zones(client, user, [_zone(SHARON, ["כרמיאל"], previous_name=GALIL)])
+    assert _zones_of_windows(db, producer) == [(1, ""), (2, SHARON)]
+
+
+def test_previous_name_is_not_stored_or_returned(client, db, flag_on):
+    user, _ = _owner(db)
+    _save_zones(client, user, [_zone(SHARON, ["נתניה"])])
+    res = _save_zones(client, user, [_zone(GALIL, ["נתניה"], previous_name=SHARON)])
+    assert [set(z) & {"previous_name"} for z in res.json()["delivery_zones"]] == [set()]

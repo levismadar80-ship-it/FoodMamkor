@@ -28,6 +28,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import HTTPException
+from sqlalchemy import case
 from sqlalchemy.orm import Session
 
 from app.data.cities import canonical_city
@@ -148,43 +149,50 @@ def _follow_zones(
     zone takes them along; a zone that is gone leaves them business-wide.
     Open orders still to come follow a rename, so the cap per zone (MEH-4196)
     keeps counting them; an order of a deleted zone keeps its name as placed."""
-    after = {str(z.name) for z in zones}
-    renamed = {
+    moves = zone_moves(before, zones)
+    gone = before - set(moves)
+    renames = {old: new for old, new in moves.items() if old != new}
+    pid = producer.id
+    targets: tuple[tuple[Any, Any, bool], ...] = (
+        (ProducerOrderWindow, ProducerOrderWindow.zone_name, True),
+        (ProductOrderRepeat, ProductOrderRepeat.delivery_zone_name, True),
+        (ProductOrder, ProductOrder.delivery_zone_name, False),
+    )
+    for model, column, clears in targets:
+        query = db.query(model).filter(model.producer_id == pid)
+        if model is ProductOrder:
+            query = query.filter(
+                ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
+                ProductOrder.slot_start >= utc_now(),
+            )
+        # Clear first: a zone renamed onto the name of a deleted one must not
+        # have its rows cleared with the deleted zone's.
+        if clears and gone:
+            query.filter(column.in_(gone)).update(
+                {column: None}, synchronize_session=False
+            )
+        if renames:
+            # One statement for every rename, so a swap (A↔B) or a chain
+            # (A→B, B→C) reads each row's name once, before any change.
+            query.filter(column.in_(renames)).update(
+                {column: case(renames, value=column)}, synchronize_session=False
+            )
+
+
+def zone_moves(before: set[str], zones: list[Any]) -> dict[str, str]:
+    """{stored name: name after this save} for each stored zone that stays.
+    A zone that says its `previous_name` came from it; any other zone whose
+    name was already stored, and was not claimed that way, is the same zone."""
+    moves = {
         str(z.previous_name): str(z.name)
         for z in zones
-        if z.previous_name
-        and z.previous_name in before
-        and z.previous_name not in after
+        if z.previous_name and z.previous_name in before
     }
-    gone = before - after - set(renamed)
-    pid = producer.id
-    for old, new in renamed.items():
-        _rename(db, pid, old, new)
-    if gone:
-        db.query(ProducerOrderWindow).filter(
-            ProducerOrderWindow.producer_id == pid,
-            ProducerOrderWindow.zone_name.in_(gone),
-        ).update({"zone_name": None}, synchronize_session=False)
-        db.query(ProductOrderRepeat).filter(
-            ProductOrderRepeat.producer_id == pid,
-            ProductOrderRepeat.delivery_zone_name.in_(gone),
-        ).update({"delivery_zone_name": None}, synchronize_session=False)
-
-
-def _rename(db: Session, pid: Any, old: str, new: str) -> None:
-    db.query(ProducerOrderWindow).filter(
-        ProducerOrderWindow.producer_id == pid, ProducerOrderWindow.zone_name == old
-    ).update({"zone_name": new}, synchronize_session=False)
-    db.query(ProductOrderRepeat).filter(
-        ProductOrderRepeat.producer_id == pid,
-        ProductOrderRepeat.delivery_zone_name == old,
-    ).update({"delivery_zone_name": new}, synchronize_session=False)
-    db.query(ProductOrder).filter(
-        ProductOrder.producer_id == pid,
-        ProductOrder.delivery_zone_name == old,
-        ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
-        ProductOrder.slot_start >= utc_now(),
-    ).update({"delivery_zone_name": new}, synchronize_session=False)
+    for zone in zones:
+        name = str(zone.name)
+        if name in before and name not in moves and not zone.previous_name:
+            moves[name] = name
+    return moves
 
 
 def sync(

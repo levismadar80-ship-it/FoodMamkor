@@ -95,6 +95,15 @@ export function zonesFromProfile(zones) {
   }));
 }
 
+/**
+ * MEH-4197: after a save the names just sent are the stored ones, so the next
+ * rename in the same visit says the name the server now has.
+ * @param {ZoneForm[]} zones @returns {ZoneForm[]}
+ */
+export function zonesAfterSave(zones) {
+  return zones.map((z) => ({ ...z, savedName: z.name.trim() }));
+}
+
 /** @param {string|number} v */
 const toNullableInt = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
 

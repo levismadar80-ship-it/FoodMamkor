@@ -258,3 +258,19 @@ describe("a renamed zone says its old name (MEH-4197)", () => {
     expect("previous_name" in zonesForSave(form, null)[0]).toBe(false);
   });
 });
+
+describe("two renames in one visit (MEH-4197 review)", () => {
+  it("the second save names the zone as the first save stored it", async () => {
+    renderCard(base);
+    const name = () => screen.getByTestId("delivery-zone-0-name");
+    fireEvent.change(name(), { target: { value: "קריות וחיפה" } });
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(sent().delivery_zones[0]).toMatchObject({ name: "קריות וחיפה", previous_name: "קריות" });
+    await waitFor(() => expect(name()).toHaveValue("קריות וחיפה"));
+    fireEvent.change(name(), { target: { value: "המפרץ" } });
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+    expect(sent().delivery_zones[0]).toMatchObject({ name: "המפרץ", previous_name: "קריות וחיפה" });
+  });
+});
