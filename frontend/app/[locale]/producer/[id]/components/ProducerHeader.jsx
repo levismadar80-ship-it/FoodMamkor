@@ -104,6 +104,7 @@ export default function ProducerHeader({
   panelKey = 0,
   onUpdatesChanged,
   updatesSignal,
+  initialReviewExcerpt = undefined,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
@@ -644,7 +645,7 @@ export default function ProducerHeader({
 
       {/* Pull-quote (MEH-1048) — moved below the header groups per the mockup;
           self-guards on reviews_count (zero → hidden entirely, per 1e). */}
-      <ReviewExcerpt producerId={producer.id} reviewsCount={producer.reviews_count} />
+      <ReviewExcerpt producerId={producer.id} reviewsCount={producer.reviews_count} initialExcerpt={initialReviewExcerpt} />
     </div>
   );
 }

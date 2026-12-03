@@ -62,9 +62,13 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * `initialActivities` and the public reads must not replace them — /events
  * leaves a draft's events out, so the refresh would empty the section.
  *
- * @param {{ initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean }} props
+ * `initialReviewExcerpt` (MEH-3950 · MEH-4143): the header's review quote,
+ * picked on the server ([slug]/page.js) so it is in the first frame. A string,
+ * null (no quote), or undefined (not read: ReviewExcerpt reads it).
+ *
+ * @param {{ initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
@@ -314,6 +318,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             panelKey={panelKey}
             onUpdatesChanged={remountPanel}
             updatesSignal={updatesSignal}
+            initialReviewExcerpt={initialReviewExcerpt}
           />
           {/* MEH-1691: the weekly order-acceptance strip that used to render
               here was removed — the order window is stated exactly once, as the
