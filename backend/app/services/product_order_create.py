@@ -54,6 +54,7 @@ from app.schemas.product_order_buy import (
     OrderQuoteIn,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.services import order_places  # MEH-4180
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services import product_variants  # MEH-3617
@@ -274,11 +275,18 @@ def order_lines(
     return lines
 
 
-def _slot(slots: list[Slot], body: OrderCreateIn) -> Slot:
-    for slot in slots:
-        if slot.start == body.slot_start and slot.fulfilment == body.fulfilment:
-            return slot
-    raise _conflict(SLOT_GONE_DETAIL)
+def _slot(slots: list[Slot], body: OrderCreateIn) -> tuple[Slot, bool]:
+    """The asked slot, and whether its place is known (order_places)."""
+    slot, known = order_places.choose_slot(
+        slots,
+        body.slot_start,
+        body.fulfilment,
+        body.pickup_location_id,
+        body.delivery_zone_name,
+    )
+    if slot is None:
+        raise _conflict(SLOT_GONE_DETAIL)
+    return slot, known
 
 
 def _offered_slot(
@@ -287,7 +295,7 @@ def _offered_slot(
     row: ProducerOrderSettings,
     now: datetime,
     body: OrderCreateIn,
-) -> Slot:
+) -> tuple[Slot, bool]:
     if body.fulfilment == "delivery" and not delivery.can_price_some_city(db, producer):
         # MEH-3970: the menu offers no such slot; say why, not «slot gone» —
         # a weekly repeat's skip notice prints this detail.
@@ -450,7 +458,7 @@ def create_order(
     _check_phone_standing(db, phone, now, repeat_id)
     _check_business_room(db, producer.id)
 
-    slot = _offered_slot(db, producer, row, now, body)
+    slot, place_known = _offered_slot(db, producer, row, now, body)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
     # MEH-3618: a product made only on some days, on the slot's Israel day.
     product_weekdays.refuse_closed_day(db, [ln.product_id for ln in lines], slot.start)
@@ -483,6 +491,7 @@ def create_order(
         fulfilment=body.fulfilment,
         delivery_city=city,
         delivery_address=address,
+        **order_places.order_place(db, producer.id, slot, place_known),
         slot_start=slot.start,
         slot_end=slot.end,
         note=body.note,

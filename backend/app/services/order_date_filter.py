@@ -27,7 +27,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models.catalog import DeliveryArea, Product
+from app.models.catalog import DeliveryArea, Product, ProducerLocation
 from app.models.models import Producer
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
@@ -35,6 +35,7 @@ from app.models.product_orders import (
     ProducerOrderWindow,
     ProductOrder,
 )
+from app.services import order_places
 from app.services import product_order_delivery as delivery
 from app.services.product_order_slots import (
     SLOT_HORIZON_MAX_DAYS,
@@ -88,7 +89,22 @@ def _windows_by_producer(db: Session, ids: list[Any]) -> dict[Any, list[Any]]:
         .all()
     ):
         grouped[window.producer_id].append(window)
-    return grouped
+    # MEH-4187: the same reading as the menu (one week for every point, a point
+    # that is gone or no longer pickup offers nothing), so the filter agrees.
+    points: dict[Any, list[Any]] = defaultdict(list)
+    for producer_id, point_id in (
+        db.query(ProducerLocation.producer_id, ProducerLocation.id)
+        .filter(
+            ProducerLocation.producer_id.in_(ids),
+            ProducerLocation.kind == "pickup",
+        )
+        .all()
+    ):
+        points[producer_id].append(point_id)
+    return {
+        producer_id: order_places.expand_to_points(rows, points[producer_id])
+        for producer_id, rows in grouped.items()
+    }
 
 
 def _longest_leads(db: Session, rows: list[ProducerOrderSettings]) -> dict[Any, int]:

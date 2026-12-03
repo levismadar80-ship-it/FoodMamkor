@@ -176,6 +176,14 @@ RULES=(
   # than mawk does (leftmost-longest), so the reported text, and with it the
   # baseline key, depended on which awk ran. Measured 21/11: self-test 23/23
   # under mawk, 22/23 under gawk C.UTF-8.
+  # A process word the badge already says (Sapir 02/12, MEH-4159): «מאומת» or
+  # «נבדק על ידינו» means we checked, so «נבדק ידנית» / «באופן ידני» beside it
+  # repeats the label and reads as filler. Say what the business showed and
+  # when we checked it. The terms and «תהליך הקבלה» say «בדיקת קבלה ידנית»,
+  # a legal definition, which this pattern does not match. «נדרשת בדיקה ידנית»
+  # (an admin moderation reason, moderation_common.py) names a step, not a
+  # badge, and is exempt.
+  $'redundant-check\tנבדק(ה|ו)?[[:space:]]+ידנית|בדקנו[[:space:]]+(אותו|אותה|אותם)[[:space:]]+ידנית|באופן[[:space:]]+ידני|בדיקה[[:space:]]+ידנית\tנדרשת[[:space:]]+בדיקה[[:space:]]+ידנית\t'
   $'forward-arrow\t(א|ב|ג|ד|ה|ו|ז|ח|ט|י|כ|ך|ל|מ|ם|נ|ן|ס|ע|פ|ף|צ|ץ|ק|ר|ש|ת)[^אבגדהוזחטיכךלמםנןסעפףצץקרשת׳״[:space:]]?[^אבגדהוזחטיכךלמםנןסעפףצץקרשת׳״[:space:]]?[[:space:]]*→\t-\t'
 )
 
@@ -451,7 +459,7 @@ HEAD
 }
 
 self_test() {
-  local tmp pass=0 total=29 got
+  local tmp pass=0 total=30 got
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
   mkdir -p "$tmp/frontend/messages" "$tmp/frontend/components" \
@@ -499,6 +507,8 @@ PYF
 export const A = () => <li>פרטים טכניים (36 שעות תסיסה) → אמינות</li>;
 export const B = () => <a>→ חזרה</a>;
 export const D = () => <p>שלחו לנו אימייל</p>;
+export const E = () => <p>בית העסק הציג מסמך שנבדק ידנית. אישרנו באופן ידני.</p>;
+export const F = () => <p>אחרי בדיקת קבלה ידנית של התקנון</p>;
 AR
   cat > "$tmp/frontend/components/EnArrow.jsx" <<'EN'
 export const C = () => <a>Next →</a>;
@@ -637,6 +647,12 @@ PY2
   [ "$(printf '%s\n' "$rec" | awk -F'\t' '$1 ~ /mail3\.py$/ && $2 == 2 && $3 == "singular-address"' | grep -c .)" -eq 1 ] \
     && { pass=$((pass+1)); echo "  ok 28  «שלך» at column 0 of an email body is caught"; } \
     || echo "  FAIL 28  «שלך» at column 0 was NOT caught (the grep pre-filter dropped it)"
+  # Case 30 (MEH-4159): he.json `badges.verified.tooltip` before 02/12 read
+  # «…פטור רשמי שנבדק ידנית.»; line 6 is the legal «בדיקת קבלה ידנית».
+  [ "$(printf '%s\n' "$rec" | awk -F'\t' '$1 ~ /Arrow\.jsx$/ && $2 == 4 && $3 == "redundant-check"' | grep -c .)" -ge 1 ] \
+    && [ "$(printf '%s\n' "$rec" | awk -F'\t' '$1 ~ /Arrow\.jsx$/ && $2 == 5 && $3 == "redundant-check"' | grep -c .)" -eq 0 ] \
+    && { pass=$((pass+1)); echo "  ok 30  «נבדק ידנית» / «באופן ידני» are caught, «בדיקת קבלה ידנית» is not"; } \
+    || echo "  FAIL 30  redundant «ידנית» was not caught, or the legal term was flagged"
   # The parsed-0 control must itself FAIL, not pass quietly.
   if run "$tmp/frontend" /dev/null "control" >/dev/null 2>&1; then
     echo "  FAIL 7  parsed-0 control PASSED — a wrong cwd would read as green"

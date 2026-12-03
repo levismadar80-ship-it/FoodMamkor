@@ -21,6 +21,8 @@ import { gatedAxisCounts } from "@/lib/producer-filters";
 import { API_URL } from "@/lib/env";
 import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
+import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
+import { routeMessages } from "@/lib/client-messages";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -130,15 +132,18 @@ export default async function HomePage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildHomeJsonLd(locale)) }}
       />
-      <HomeClient
-        initialProducers={producers}
-        initialCategories={categories}
-        initialInSeason={inSeason}
-        initialFriday={friday}
-        initialStats={stats}
-        initialChipGate={chipGate}
-        initialWhatsOn={whatsOn}
-      />
+      {/* MEH-4088: the home page's own message namespaces (lib/client-messages.js). */}
+      <RouteMessagesProvider pick={routeMessages("/")}>
+        <HomeClient
+          initialProducers={producers}
+          initialCategories={categories}
+          initialInSeason={inSeason}
+          initialFriday={friday}
+          initialStats={stats}
+          initialChipGate={chipGate}
+          initialWhatsOn={whatsOn}
+        />
+      </RouteMessagesProvider>
     </>
   );
 }

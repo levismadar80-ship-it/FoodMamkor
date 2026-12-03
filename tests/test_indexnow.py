@@ -626,9 +626,12 @@ class TestPingRunsAfterTheOwnerEmail:
             "post",
             lambda *a, **k: timeline.append("ping") or _Resp(200),
         )
-        monkeypatch.setattr(
-            admin_recipes, mailer, lambda *a, **k: timeline.append("email")
-        )
+        # MEH-4150: approve mails from services/content_publish, which reads
+        # the notifier from content_notifications at call time.
+        from app.services import content_notifications
+
+        target = content_notifications if action == "approve" else admin_recipes
+        monkeypatch.setattr(target, mailer, lambda *a, **k: timeline.append("email"))
         producer, _ = _owner(db)
         producer.slug = f"maafiya-{uuid4().hex[:6]}"
         db.commit()

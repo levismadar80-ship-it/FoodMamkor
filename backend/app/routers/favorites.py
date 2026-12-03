@@ -5,16 +5,16 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.rate_limit import limiter
 from app.auth import get_current_user
 from app.database import get_db
 from app.models import Favorite, FavoriteAlert, Producer, User
+from app.rate_limit import limiter
 from app.schemas.schemas import FavoriteOut
+from app.services.cert_badges import attach_page_badges
 from app.services.producer_listing import is_business
 from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_counts,
-    attach_rescue_saving,
 )
 
 router = APIRouter(prefix="/users/me/favorites", tags=["favorites"])
@@ -62,7 +62,7 @@ def get_favorites(
     for producer in producers:
         attach_badge_fields(producer)
     attach_favorites_counts(producers, db)
-    attach_rescue_saving(producers, db)
+    attach_page_badges(producers, db)  # MEH-2716 · MEH-4159
     return favorites
 
 

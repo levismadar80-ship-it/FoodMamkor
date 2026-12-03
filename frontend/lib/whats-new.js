@@ -38,6 +38,11 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.32 (03/12): delivery days stages 2b (pickup points, behind
+  // PRODUCT_ORDERS_ENABLED, MEH-4180/4187/4191), AI text check on events and
+  // group buys (MEH-4184), admin digest and Cloudinary-credit emails; nothing
+  // a business sees yet and the pending list is empty, so items: 0.
+  { version: "1.5.32", key: "v1_5_32", date: "2026-12-03", items: 0 },
   // 1.5.31 (02/12): the admin logo field and the extension's profile picture
   // as the logo (MEH-3611, an admin tool, ג׳), plus outreach docs; the
   // pending list is empty, so items: 0.

@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import true
 from sqlalchemy.orm import Session, selectinload
 
 from app.schemas.payment_link import prepay_link
@@ -81,6 +82,21 @@ def public_business_clauses() -> tuple[Any, ...]:
     return (Producer.status == "approved", not_test_producer())
 
 
+# MEH-4160: RESCUE_BAGS_CITIES="*" opens every town (Sapir 02/12, «כן, בכל
+# הארץ»). Empty still means no town; only this explicit value means all.
+ALL_TOWNS = "*"
+
+
+def town_in_pilot(city: str | None, pilot: tuple[str, ...]) -> bool:
+    """Is this (canonical) town open? Every town when the pilot is "*"."""
+    return ALL_TOWNS in pilot or (city is not None and city in pilot)
+
+
+def pilot_town_clause(column: Any, pilot: tuple[str, ...]) -> Any:
+    """The SQL filter for "this pickup town is open" (MEH-4160)."""
+    return true() if ALL_TOWNS in pilot else column.in_(pilot)
+
+
 def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (MEH-3541)
     db: Session,
     *,
@@ -119,13 +135,13 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
     # showing; the gate belongs on the read as well as the write.
     if not pilot:
         return []
-    q = q.filter(ProducerLocation.city.in_(pilot))
+    q = q.filter(pilot_town_clause(ProducerLocation.city, pilot))
 
     if city:
         # The PICKUP point's town, not the business's registered city — a
         # branch in another town is where the buyer actually walks.
         canonical = canonical_city(city)
-        if canonical not in pilot:
+        if not town_in_pilot(canonical, pilot):
             return []
         q = q.filter(ProducerLocation.city == canonical)
 
@@ -234,7 +250,7 @@ def offer_detail(
             RescueOffer.id == offer_id,
             RescueOffer.date.between(*reserve_days(today)),
             *public_business_clauses(),
-            ProducerLocation.city.in_(pilot),
+            pilot_town_clause(ProducerLocation.city, pilot),
         )
         .one_or_none()
     )

@@ -6,9 +6,11 @@
 
 ערוץ אחד הוא לא בהכרח באג: איפוס סיסמה הוא מייל בלבד בכוונה. הטבלה נועדה לכך שההחלטה תהיה גלויה.
 
+**מתכונים וחוויות (MEH-4150):** מה שה-AI אישר באמת מתפרסם מיד, ואז לא נשלחים `notify_admin_new_recipe` / `notify_admin_new_submission` למנהלת, ולא `notify_recipe_approved` / `notify_host_approved` לבעלת העסק (היא רואה את התוצאה על המסך). המיילים האלה נשלחים רק כשהפריט מחכה לאדמין (FLAGGED או fail-open) וכשהאדמין מאשרת ביד. **MEH-4188:** במקום מייל, כל פרסום אוטומטי (יצירה ועריכה) מוסיף שורה אחת לסיכום הבוקר של 08:00, תחת «פורסמו אוטומטית (אושרו ב-AI)», עם קישור ל-`/admin/recipes` או `/admin/experiences`.
+
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-93 send sites · 90 on a single channel.
+94 send sites · 91 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -49,6 +51,7 @@
 | `services/auto_reply_watchdog.py` | `run_watchdog` | וואטסאפ | בלי שורת עסק |
 | `services/billing_start_signal.py` | `send_billing_start_signal` | מייל | בלי שורת עסק |
 | `services/booking_cancellations.py` | `send_owner_delisted` | מייל | בעלת העסק |
+| `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_owner_new_review` | מייל | בעלת העסק |

@@ -17,14 +17,15 @@ import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
-import { rootClientMessages } from "@/lib/client-messages";
+import { clientMessagesFor } from "@/lib/client-messages";
 
 const APP = path.resolve(__dirname, "..", "app", "[locale]");
 
 async function renderLoading(rel) {
   const { default: Loading } = await import(/* @vite-ignore */ path.join(APP, rel));
   return render(
-    <NextIntlClientProvider locale="he" messages={rootClientMessages(he)}>
+    // MEH-4088: the messages that route really has (root set + its folders').
+    <NextIntlClientProvider locale="he" messages={clientMessagesFor(path.dirname(rel), he)}>
       <Loading />
     </NextIntlClientProvider>,
   );

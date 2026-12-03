@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { HomeCTA } from "@/app/[locale]/home/HomeStaticBlocks";
-import { rootClientMessages } from "@/lib/client-messages";
+import { clientMessagesFor, rootClientMessages } from "@/lib/client-messages";
 
 /**
  * MEH-2824 — the shared full-green closing band (extracted from /join's,
@@ -155,11 +155,11 @@ describe("ClosingCtaBand — the one look", () => {
 });
 
 describe("home: the closing business section is the shared band", () => {
-  // The ROOT client message set (lib/client-messages.js), as the home page
-  // really gets it: the band's «מצטרפים» comes from the `join` namespace.
+  // The client message set the home page really gets (lib/client-messages.js,
+  // MEH-4088: core + the home route's own): «מצטרפים» comes from `join`.
   function renderHomeCta() {
     return render(
-      <NextIntlClientProvider locale="he" messages={rootClientMessages(he)}>
+      <NextIntlClientProvider locale="he" messages={clientMessagesFor("/", he)}>
         <HomeCTA />
       </NextIntlClientProvider>,
     );

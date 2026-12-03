@@ -89,7 +89,12 @@ def test_run_returns_the_model_verdict_and_sends_the_prompt() -> None:
 )
 def test_run_fails_open_and_reports(msg, exc, reason) -> None:
     out, seen = _run(_Client(msg, exc))
-    assert out == {"status": "APPROVED", "reason": None, "suggestion": None}
+    assert out == {
+        "status": "APPROVED",
+        "reason": None,
+        "suggestion": None,
+        "fail_open": True,
+    }
     assert seen == [("s", reason)]
 
 

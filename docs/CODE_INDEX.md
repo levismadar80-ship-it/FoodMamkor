@@ -132,7 +132,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/product_variants.py` | The owner (or an admin) replaces one product's list of sizes or flavours, in the order the page shows them. |
 | `routers/registrations.py` | MEH-2763 — on-site sign-ups for events and experiences («איך נרשמים?» = טופס הרשמה באתר). |
 | `routers/report_info.py` | "מצאתן טעות בפרטים?" — let a visitor report wrong info on a producer page. v1 emails the admin; no DB row, no auth (MEH-1443). |
-| `routers/reports.py` | — אין כותרת — |
+| `routers/reports.py` | A signed-in visitor reports a business (MEH-1266) or one of its items — a recipe, an experience, an event or a group buy (MEH-4182) — and the admin works the … |
 | `routers/rescue.py` | The rescue-bags pilot API — a business publishes today's or tomorrow's bags (MEH-3702), a buyer reserves one and gets a 4-digit code, the business marks it … |
 | `routers/rescue_pilot.py` | Tell the business, before the publish form, which of its pickup points are in a town the rescue-bags pilot is open in (MEH-2921 c). |
 | `routers/resend_webhook.py` | Receive Resend's signed delivery events (delivered, bounced, complained, suppressed, failed, clicked) and keep one row each, so a business owner whose address … |
@@ -227,6 +227,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/business_name_key.py` | The one comparison key for a business name: lower-case, no quote marks or invisible characters, single spaces. «ג׳חנון» and «ג'חנון» get the same key. |
 | `services/capabilities.py` | The one place that answers "what may this business do?" — so no route reads 'producer.plan' or a billing column on its own. … |
 | `services/category_slug.py` | Produce the stable ASCII identity for a category row, server-side, so 'categories.slug' can be NOT NULL without any writer having to remember it. |
+| `services/cert_badges.py` | Which certificate badges (organic, olive oil) and which «בעונה» badge a business shows today, set on a page of producers in one query. |
 | `services/chat_business_context.py` | The facts the site chat answers from when a question names ONE business (MEH-3481). … |
 | `services/chat_business_extras.py` | The business-page facts added after the chat first learned a business (MEH-3510): delivery zones with several days per city (MEH-3484), the next delivery date … |
 | `services/chat_db_tools.py` | Four bounded, parametrized, read-only Postgres queries the site chat can run to answer live-data questions (counts, producers by category/city, site stats, … |
@@ -234,7 +235,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/chat_intent_router.py` | Decide, per user message, whether the site chat should answer from live data (one of four bounded DB tools) or from the fixed system-prompt knowledge. … |
 | `services/chat_site_knowledge.py` | The prompt paragraph that tells the AI assistant which tools a business gets — built from the site's own tool registry, not written by hand, so a new tool … |
 | `services/city_centroid.py` | Answer "where is this town?" from the seeded 'cities' table, so a business that gave only a town (no street address) still gets a usable, approximate map … |
+| `services/cloudinary_usage_alert.py` | Once a day, read how much of the Cloudinary plan's monthly credits is spent and email the admin at 75% or more, so the plan is upgraded or the traffic found … |
 | `services/content_notifications.py` | Email notifications for recipe and kashrut moderation, and for reviews. |
+| `services/content_publish.py` | Put a recipe or an experience on the site: the one place that does it, called by the admin's «אישור» and by the auto-publish of an item the AI really approved … |
 | `services/course_meetings.py` | MEH-3898 — a course: one experience that meets several times (a 5-meeting cheese-making course), with ONE sign-up for all of them. … |
 | `services/credential_probes.py` | Ask WhatsApp Cloud API and Resend, on a schedule, whether the keys the product sends with still work, so a dead or missing key is seen by the uptime cron … |
 | `services/date_rules.py` | One rule for "an event or experience date may not be in the past" (D6 of the 14/11 grill retro, MEH-3224), read by both routers. |
@@ -292,6 +295,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/moderation_schemas.py` | MEH-2351: JSON schemas for the moderation calls' structured outputs. |
 | `services/natural_search.py` | Read a typed search the way a person means it: «משלוח שמן זית אשדוד» is a product (שמן זית), a place (אשדוד) and a way to receive it (משלוח) — not four words … |
 | `services/newsletter_sync.py` | Mirror newsletter subscribers into Resend Contacts (MEH-2611). |
+| `services/next_handover.py` | The coming pickup or delivery dates of one pickup point or one delivery area, each with the moment it stops taking orders, so the business page, the WhatsApp … |
 | `services/oauth_verifiers.py` | OAuth provider verification + Google avatar re-host. |
 | `services/offer_supply.py` | Which businesses have something on today besides their products: a surprise bag today, an open group buy, an upcoming event, a listed experience (MEH-3824). … |
 | `services/onboarding_day30_numbers.py` | The numbers block of the day-30 onboarding email («חודש איתנו»): the business's last 30 days of page views, WhatsApp clicks, contact clicks and saves, so the … |
@@ -299,6 +303,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/ops_alert.py` | Send a technical alert (a job that stopped running, pages nobody confirmed) to Sentry as one tagged warning, where the daily Claude check reads it, instead of … |
 | `services/order_access.py` | Who may handle a business's orders: its owner, or a staff member with an active 'producer_staff' row on a business that still has an owner. … |
 | `services/order_date_filter.py` | «למתי?» on the businesses list (MEH-4074): which businesses a buyer can really order from for one Israel date — they take orders on the site and the slot … |
+| `services/order_places.py` | The place of an order slot (MEH-4180): which pickup point or delivery zone a slot and an order belong to, the points the order menu lists, and the text kept … |
 | `services/outbound_guard.py` | Outside production, no message reaches a real person. Every channel that can reach a person asks this module first, so the protection comes from the … |
 | `services/outreach_lead_registration.py` | Mark an outreach lead «registered» when its owner signs up through the lead's prefill link (MEH-3026 F11) — until now the pipeline status never moved, so the … |
 | `services/own_page_link.py` | Refuse an owner save that points the business's own website or order-form link back at Mehamakor (a loop: the button reopens the same page). |

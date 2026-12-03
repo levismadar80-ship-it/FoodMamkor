@@ -9,7 +9,8 @@ Does NOT: model an order — those shapes arrive with the order route (stage
           lives on the product and is read by the server.
 Related:  app/routers/product_order_offer.py, app/models/product_orders.py
 History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3216 gaps (the
-          owner's product list for the two ordering switches)
+          owner's product list for the two ordering switches); MEH-4157 (a
+          window per pickup point or delivery zone)
 """
 
 from datetime import date, datetime, time
@@ -24,6 +25,12 @@ from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PRODUCT_ORDER_MAX_W
 TOO_MANY_WINDOWS_DETAIL = f"אפשר להגדיר עד {PRODUCT_ORDER_MAX_WINDOWS} חלונות זמן"
 WINDOW_ENDS_BEFORE_START_DETAIL = "שעת הסיום צריכה להיות אחרי שעת ההתחלה"
 WINDOWS_OVERLAP_DETAIL = "יש שני חלונות זמן חופפים באותו יום"
+# MEH-4157
+WINDOW_PLACE_KIND_DETAIL = "נקודת איסוף מתאימה רק לחלון איסוף, ואזור רק לחלון משלוח"
+
+# Equal to schemas.catalog.ZONE_NAME_MAX (a circular import keeps it apart;
+# tests/test_meh4157_order_places.py compares them).
+ZONE_NAME_MAX = 40
 
 Fulfilment = Literal["pickup", "delivery"]
 # MEH-2936: equal to models.product_orders.PRODUCT_PRICE_UNITS
@@ -39,6 +46,18 @@ class OrderWindowIn(BaseModel):
     start_time: time
     end_time: time
     fulfilment: Fulfilment
+    # MEH-4157: the pickup point (pickup) or delivery zone (delivery) this
+    # window serves; both None = the business as a whole, as before.
+    location_id: UUID | None = None
+    zone_name: str | None = Field(default=None, max_length=ZONE_NAME_MAX)
+
+    @field_validator("zone_name", mode="before")
+    @classmethod
+    def _blank_zone_is_none(cls, value: Any) -> Any:
+        # Strip before max_length counts, so a padded 40-char name fits.
+        if value is None or isinstance(value, str):
+            return (value or "").strip() or None
+        return value
 
     @field_validator("start_time", "end_time")
     @classmethod
@@ -49,7 +68,15 @@ class OrderWindowIn(BaseModel):
     def _ends_after_it_starts(self) -> "OrderWindowIn":
         if self.end_time <= self.start_time:
             raise ValueError(WINDOW_ENDS_BEFORE_START_DETAIL)
+        if (self.location_id and self.fulfilment != "pickup") or (
+            self.zone_name and self.fulfilment != "delivery"
+        ):
+            raise ValueError(WINDOW_PLACE_KIND_DETAIL)
         return self
+
+    def lane(self) -> tuple[Any, ...]:
+        """Windows in one lane may not overlap; two points may share an hour."""
+        return (self.weekday, self.fulfilment, self.location_id, self.zone_name)
 
 
 class OrderWindowsIn(BaseModel):
@@ -69,13 +96,17 @@ class OrderWindowsIn(BaseModel):
         # Two overlapping windows of the same kind would offer the same slot
         # twice; pickup and delivery may share an hour.
         ordered = sorted(
-            self.windows, key=lambda w: (w.weekday, w.fulfilment, w.start_time)
+            self.windows,
+            key=lambda w: (
+                w.weekday,
+                w.fulfilment,
+                str(w.location_id or ""),
+                w.zone_name or "",
+                w.start_time,
+            ),
         )
         for earlier, later in zip(ordered, ordered[1:]):
-            same_lane = (earlier.weekday, earlier.fulfilment) == (
-                later.weekday,
-                later.fulfilment,
-            )
+            same_lane = earlier.lane() == later.lane()
             if same_lane and later.start_time < earlier.end_time:
                 raise ValueError(WINDOWS_OVERLAP_DETAIL)
         return self
@@ -88,6 +119,14 @@ class OrderWindowOut(BaseModel):
     start_time: time
     end_time: time
     fulfilment: Fulfilment
+    location_id: UUID | None = None
+    zone_name: str | None = None
+
+
+class OrderWindowPointOut(BaseModel):
+    id: UUID
+    label: str | None = None
+    city: str | None = None
 
 
 class OrderWindowsOut(BaseModel):
@@ -96,6 +135,10 @@ class OrderWindowsOut(BaseModel):
     # the business, none on any city, or delivery switched off). Her
     # delivery windows are then not offered to buyers; the tab says why.
     delivery_priced: bool = True
+    # MEH-4187: the business's pickup points, so the owner screen can offer
+    # «שעות אחרות לנקודה הזו» (only with 2+) and drop a window whose point
+    # is gone.
+    pickup_points: list[OrderWindowPointOut] = []
 
 
 class ProductOrderingIn(BaseModel):
@@ -220,6 +263,18 @@ class OrderMenuSlotOut(BaseModel):
     end: datetime
     fulfilment: Fulfilment
     alcohol_ok: bool
+    # MEH-4180: the window's place. Both null = a whole-business window.
+    location_id: UUID | None = None
+    zone_name: str | None = None
+
+
+class OrderMenuPointOut(BaseModel):
+    """A pickup point some offered slot belongs to (MEH-4180)."""
+
+    id: UUID
+    label: str | None = None
+    city: str | None = None
+    address: str | None = None
 
 
 class OrderMenuOut(BaseModel):
@@ -235,6 +290,7 @@ class OrderMenuOut(BaseModel):
     products: list[OrderMenuProductOut]
     slots: list[OrderMenuSlotOut]
     stock: list[OrderMenuStockOut] = []
+    pickup_points: list[OrderMenuPointOut] = []
 
 
 class PrepLineOut(BaseModel):

@@ -19,6 +19,8 @@ import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailC
 const mockPush = vi.fn();
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -31,8 +33,12 @@ vi.mock("next/navigation", () => ({
 
 // Signed-in user so the commit form posts instead of redirecting to /login.
 vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => {
   const user = { id: 1, name: "דנה", role: "user", phone: "0500000000" };
   return { useAuth: () => ({ user, loading: false }) };
+})();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
 });
 
 vi.mock("next-intl", () => ({

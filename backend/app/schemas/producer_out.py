@@ -107,6 +107,11 @@ class ProducerListOut(BaseModel):
     # public list/detail and favorites routes compute it — admin payloads that
     # reuse this schema carry a constant False, not data.
     rescued_recently: bool = False
+    # MEH-4159: certificate badges live today (organic, olive oil) and the
+    # category slug in season today. Set by cert_badges.attach_cert_badges /
+    # attach_in_season on the public list and detail routes only.
+    cert_badges: list[str] = []
+    in_season: str | None = None
     # MEH-3824: today's next reservable bag, set by attach_rescue_today on the
     # public list only; None everywhere else and while the pilot is off.
     rescue_today: RescueTodayOut | None = None

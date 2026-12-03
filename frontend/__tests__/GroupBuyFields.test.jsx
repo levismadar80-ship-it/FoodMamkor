@@ -13,6 +13,8 @@ import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.
 vi.mock("@/i18n/navigation", () => ({
+  // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -20,7 +22,11 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => ({ useAuth: () => ({ user: null, loading: false }) }))();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
+});
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
   useTranslations: () => (key, v) => `${key}${v ? ` ${Object.values(v).join(" ")}` : ""}`,

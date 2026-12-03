@@ -168,9 +168,11 @@ plugins = ["pydantic.mypy"]
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
     "app/api_errors.py",  # MEH-1943
+    "app/services/cert_badges.py",  # MEH-4159
     "app/services/credential_probes.py",  # MEH-4132
     "app/services/product_order_buyer_scope.py",  # MEH-4070
     "app/services/natural_search.py",  # MEH-4095
+    "app/services/next_handover.py",  # MEH-4166
     "app/data/regions.py",  # MEH-4095
     "app/models/product_restock.py",  # MEH-4000 follow-up
     "app/services/product_restock.py",
@@ -389,6 +391,7 @@ files = [
     "app/services/image_ownership.py",
     "app/services/image_refs.py",
     "app/services/indexnow.py",
+    "app/services/cloudinary_usage_alert.py",
     "app/services/invite_gate.py",
     "app/services/job_heartbeat.py",
     "app/services/job_staleness.py",
@@ -445,6 +448,7 @@ files = [
     "app/services/product_order_phone.py",
     "app/services/product_order_privacy.py",
     "app/services/product_order_slots.py",
+    "app/services/order_places.py",
     "app/services/product_order_state.py",
     "app/services/product_order_sweeper.py",
     "app/services/product_order_views.py",
@@ -526,6 +530,7 @@ files = [
     "app/services/rescue_notify.py",  # MEH-3537
     "app/services/rescue_routine_writes.py",  # MEH-3537
     "app/services/delivery_waitlist_requests.py",  # MEH-3537
+    "app/services/content_publish.py",  # MEH-4150
     "app/routers/admin_order_on_behalf.py",  # MEH-4022
     "app/schemas/admin_on_behalf.py",  # MEH-4022
 ]

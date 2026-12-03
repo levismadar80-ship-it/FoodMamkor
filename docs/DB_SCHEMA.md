@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 868 columns.
+73 tables, 882 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -47,7 +47,7 @@
 | `home_product_whatsapp_clicks` | 7 | home_products, users |
 | `home_products` | 30 | users |
 | `inbound_messages` | 9 | — |
-| `kashrut_badge_requests` | 8 | producers, users |
+| `kashrut_badge_requests` | 9 | producers, users |
 | `newsletter_subscribers` | 3 | — |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 19 | — |
@@ -60,7 +60,7 @@
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
 | `producer_order_settings` | 13 | producers |
-| `producer_order_windows` | 7 | producers |
+| `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
 | `producer_recipe_products` | 2 | producer_recipes, products |
 | `producer_recipes` | 15 | producers |
@@ -73,13 +73,13 @@
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
-| `product_order_repeats` | 16 | producers, users |
-| `product_orders` | 33 | producers, product_order_repeats, users |
+| `product_order_repeats` | 18 | producer_locations, producers, users |
+| `product_orders` | 36 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
 | `registrations` | 17 | events, experiences |
-| `reports` | 8 | producers, users |
+| `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
 | `rescue_offers` | 15 | producer_locations |
 | `rescue_orders` | 12 | rescue_offers, users |
@@ -681,6 +681,7 @@
 | `reviewed_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | business |
 | `notes` | `TEXT` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `expires_on` | `DATE` | yes |  |  | business |
 
 **Indexes**
 
@@ -944,16 +945,20 @@
 | `start_time` | `TIME WITHOUT TIME ZONE` | NOT NULL |  |  | business |
 | `end_time` | `TIME WITHOUT TIME ZONE` | NOT NULL |  |  | business |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | business |
+| `location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE CASCADE | business |
+| `zone_name` | `VARCHAR(40)` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 
 **CHECK**
 
 - `producer_order_windows_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
+- `producer_order_windows_place_check`: `(location_id IS NULL OR fulfilment = 'pickup') AND (zone_name IS NULL OR fulfilment = 'delivery')`
 - `producer_order_windows_time_check`: `end_time > start_time`
 - `producer_order_windows_weekday_check`: `weekday >= 0 AND weekday <= 6`
 
 **Indexes**
 
+- `ix_producer_order_windows_location_id` (location_id)
 - `ix_producer_order_windows_producer_id` (producer_id)
 
 ### `producer_page_views`
@@ -1368,12 +1373,15 @@
 | `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
+| `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
 | `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
+| `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE SET NULL | orders |
 
 **CHECK**
 
 - `product_order_repeats_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
+- `product_order_repeats_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
 - `product_order_repeats_skipped_check`: `skipped_in_row >= 0`
 - `product_order_repeats_state_check`: `state IN ('active', 'stopped')`
 - `product_order_repeats_stopped_by_check`: `stopped_by IS NULL OR stopped_by IN ('customer', 'business', 'system')`
@@ -1388,6 +1396,7 @@
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
 | `delivery_address` | `TEXT` | yes |  |  | orders |
+| `place_label` | `VARCHAR(255)` | yes |  |  | orders |
 | `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
@@ -1418,8 +1427,10 @@
 | `customer_name` | `VARCHAR(120)` | NOT NULL |  |  | orders |
 | `customer_phone` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | orders |
+| `delivery_zone_name` | `VARCHAR(40)` | yes |  |  | orders |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
 | `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
+| `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE SET NULL | orders |
 
 **CHECK**
 
@@ -1427,6 +1438,7 @@
 - `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
+- `product_orders_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
 - `product_orders_slot_check`: `slot_end > slot_start`
 - `product_orders_status_check`: `status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`
 
@@ -1434,6 +1446,7 @@
 
 - `ix_product_orders_customer_phone` (customer_phone)
 - `ix_product_orders_expires_at` (expires_at)
+- `ix_product_orders_pickup_location_id` (pickup_location_id)
 - `ix_product_orders_producer_slot` (producer_id, slot_start)
 - `ix_product_orders_producer_status` (producer_id, status)
 - `ix_product_orders_repeat_id` (repeat_id)
@@ -1576,15 +1589,30 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | ugc |
 | `reporter_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | ugc |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | ugc |
+| `target_kind` | `VARCHAR(16)` | NOT NULL | server: `'business'`<br>app: `'business'` |  | not-personal |
+| `target_title` | `TEXT` | yes |  |  | ugc |
+| `recipe_id` | `UUID` | yes |  | FK → `producer_recipes.id` ON DELETE SET NULL | ugc |
+| `experience_id` | `UUID` | yes |  | FK → `experiences.id` ON DELETE SET NULL | ugc |
+| `event_id` | `UUID` | yes |  | FK → `events.id` ON DELETE SET NULL | ugc |
+| `group_buy_id` | `UUID` | yes |  | FK → `group_buys.id` ON DELETE SET NULL | ugc |
 | `reason` | `TEXT` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 | `status` | `VARCHAR` | NOT NULL | server: `'open'`<br>app: `'open'` |  | ugc |
 | `resolved_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
 | `resolved_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | ugc |
 
-**UNIQUE**
+**CHECK**
 
-- `uq_report_reporter_producer`: (reporter_id, producer_id)
+- `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
+- `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'event', 'group_buy')`
+
+**Indexes**
+
+- `uq_report_business` UNIQUE (reporter_id, producer_id) WHERE `target_kind = 'business'`
+- `uq_report_event` UNIQUE (event_id, reporter_id) WHERE `event_id IS NOT NULL`
+- `uq_report_experience` UNIQUE (experience_id, reporter_id) WHERE `experience_id IS NOT NULL`
+- `uq_report_group_buy` UNIQUE (group_buy_id, reporter_id) WHERE `group_buy_id IS NOT NULL`
+- `uq_report_recipe` UNIQUE (recipe_id, reporter_id) WHERE `recipe_id IS NOT NULL`
 
 ### `rescue_no_show_tombstones`
 

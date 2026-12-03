@@ -495,11 +495,18 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "report_duplicate_recipe": "You already reported this recipe",
+      "report_duplicate_experience": "You already reported this experience",
+      "report_duplicate_event": "You already reported this event",
+      "report_duplicate_group_buy": "You already reported this group buy",
+      "report_item_not_found": "Item not found",
       "badge_request_pending": "A request for this badge is already waiting for approval",
       "distance_sort_needs_location": "To sort by distance, share your location",
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
       "order_no_show_too_early": "You can mark «Didn't show» only after the order time has passed",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
+      "order_window_unknown_point": "This pickup point isn't one of the business's points",
+      "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
       "orders_on_behalf_needs_business_id": "This business has no saved business ID number yet, so orders can't be turned on. The owner adds it on the dashboard, in the «Orders» tab.",
       "product_price_max_below_min": "«Price to» must be equal to or higher than «Price from»",
       "product_price_max_needs_min": "«Price to» needs «Price from» too",
@@ -857,10 +864,10 @@
       "aria_verified": "Verified business. {tooltip}",
       "aria_verified_plain": "Verified business",
       "verified_popover_title": "Verified business",
-      "verified_popover_body_license": "Manually approved after checking a valid license.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_exemption": "Manually approved after checking license-exemption documents.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_cosmetics": "Manually approved after checking cosmetics-sector documents.{hasDate, select, yes { Checked on {date}.} other {}}",
-      "verified_popover_body_generic": "Manually approved.{hasDate, select, yes { Checked on {date}.} other {}}",
+      "verified_popover_body_license": "The business showed a valid license.{hasDate, select, yes { We checked it on {date}.} other {}}",
+      "verified_popover_body_exemption": "The business showed a license exemption.{hasDate, select, yes { We checked it on {date}.} other {}}",
+      "verified_popover_body_cosmetics": "The business showed cosmetics-sector documents.{hasDate, select, yes { We checked them on {date}.} other {}}",
+      "verified_popover_body_generic": "{hasDate, select, yes {We checked the business on {date}.} other {We checked the business.}}",
       "verified_popover_link": "How do we verify?"
     },
     "detail": {
@@ -1086,6 +1093,7 @@
         "phone_help": "We send a code and order updates to it on WhatsApp",
         "needs_city": "Enter a city to see the total and send the request.",
         "pick_slot": "Pick a time to send the request.",
+        "pick_place": "Pick a pickup point to send the request.",
         "quote_pending": "Working out the total…",
         "send_code": "Send code",
         "send_code_again": "Send a new code",
@@ -1124,6 +1132,7 @@
         "stock_short": "No open day has enough “{name}”. You can order up to {count, plural, one {#} other {#}} for one day.",
         "day": "Which day?",
         "time": "What time?",
+        "where": "Where do you pick up?",
         "more_days": "More days",
         "other_time": "Need a different time?",
         "other_time_note": "I'd like to arrange a different time: "
@@ -1270,6 +1279,7 @@
       "cancel": "Cancel",
       "toast_updated": "Recipe updated",
       "toast_created": "Recipe sent for approval",
+      "toast_published": "Recipe published on your business page",
       "errors": {
         "upload_image_failed": "Image upload failed",
         "rejected_default": "Content does not meet our criteria"
@@ -2871,7 +2881,8 @@
         "empty": "No hidden products",
         "restore": "Restore"
       },
-      "page_hidden": "The page is already hidden"
+      "page_hidden": "The page is already hidden",
+      "item_deleted": "The item was deleted"
     },
     "reviews": {
       "title": "Reviews",
@@ -3637,6 +3648,7 @@
       "status_changes_requested": "Changes are required before we can publish",
       "status_rejected": "This experience was not approved for publication",
       "just_submitted": "Experience submitted for review! You'll get an email when it's published",
+      "just_published": "Experience published and live on the site now",
       "team_notes": "Team notes:",
       "reason": "Reason:",
       "requirements_title": "What to bring",
@@ -3722,6 +3734,7 @@
       "cannot_publish": "Cannot publish",
       "submit_cta": "Submit for review",
       "toast_submitted": "Experience submitted for review",
+      "toast_published": "Experience published on the site",
       "error_title_short": "Title is too short",
       "error_description_short": "Description must be at least 20 characters",
       "error_date_required": "A date is required",
@@ -3900,7 +3913,7 @@
       "verification": {
         "heading": "How we verify",
         "body_1": "Every business on Mehamakor is approved by hand: we talk with the owner, she signs a declaration that the details are true, and only then does the business go live. No automatic sign-ups, no shortcuts.",
-        "body_2": "And if the business has a licensing document or exemption approval, we check the document ourselves at the time it joins: when you see the ✓ Verified seal, you know a real person actually saw it — and that the date beside it is the date of the check, not a promise about what came after."
+        "body_2": "If the business has a licensing document or exemption approval, we check it when the business joins. The date next to ✓ Verified is the date of the check."
       },
       "editors_pick": {
         "heading": "Editors' Pick",
@@ -4482,7 +4495,11 @@
     "error_generic": "Submission error",
     "success_title": "Thanks for the report",
     "success_message": "We'll look into it within 48 hours.",
-    "success_close": "Close"
+    "success_close": "Close",
+    "trigger_recipe": "Report this recipe",
+    "trigger_experience": "Report this experience",
+    "trigger_event": "Report this event",
+    "trigger_group_buy": "Report this group buy"
   },
   "share": {
     "trigger": "Share",
@@ -5066,7 +5083,7 @@
     "meta_title": "Terms of Use",
     "meta_description": "Terms of use for Mehamakor — local food businesses from across Israel, in one place.",
     "heading": "Terms of Use",
-    "date_label": "Last updated: November 2026",
+    "date_label": "Last updated: December 2026",
     "sections": {
       "operator": {
         "title": "Site operator details",
@@ -5114,7 +5131,12 @@
       },
       "ip": {
         "title": "7. Intellectual property",
-        "body": "All content on the platform, including the brand name, logo, and design, is the property of Mehamakor. Content uploaded by users remains theirs, but the user grants Mehamakor a non-exclusive license to display and distribute it for operating the service."
+        "p1": "7.1. The site belongs to the site operator, including: the name «Mehamakor», the logo, the design, the interface, the code, and the texts, photos and illustrations the site operator prepared. The site's directory of businesses also belongs to the site operator: the selection of businesses and the sorting, arrangement and grouping of the information about them. All of these are protected by copyright, trademark and other laws. This section does not apply to content uploaded by businesses and users, which is covered by section 7.4.",
+        "p2": "7.2. You may not copy, reproduce, distribute, publish, sell, translate or create derivative works from content on the site, in whole or in part, without the site operator's prior written consent. Sharing a link to a page on the site is allowed, as is fair use as defined by law.",
+        "p3": "7.3. You may not collect information from the site automatically or systematically, including by robots, crawlers or scraping tools. You may not use information from the site to build a competing database, index or service, or to train artificial intelligence systems. Search engines may crawl the site according to the instructions in its robots.txt file.",
+        "p4": "7.4. Content that a business or user uploads to the site, such as texts, photos, videos and reviews, remains theirs. By uploading content, or by approving a page the site operator prepared for them, they grant the site operator a non-exclusive, royalty-free license, for as long as the content appears on the site, to display, store, resize and publish it on the site, in newsletters and on Mehamakor's social media channels, to promote the business and the site. A business may ask at any time for its content to be removed from these channels.",
+        "p5": "7.5. Anyone who uploads content to the site declares that they hold the rights to it and that it does not infringe the rights of others.",
+        "p6": "7.6. Think content on the site infringes your rights? Write to <email>contact@mehamakor.co.il</email> with the content and the right concerned. We will review the request and remove the content if needed."
       },
       "changes": {
         "title": "8. Changes to these terms",
@@ -6667,7 +6689,10 @@
           "add": "Add hours",
           "saved": "Hours saved",
           "no_delivery_price": "You have delivery hours, but you haven't set where you deliver and for how much yet. Until then, customers see pickup only.",
-          "no_delivery_price_link": "Set up delivery"
+          "no_delivery_price_link": "Set up delivery",
+          "points_title": "Hours by pickup point",
+          "points_lead": "The hours above apply to every pickup point. A point open at other hours? Tick it and give it its own hours.",
+          "point_own_hours": "Other hours for this point"
         },
         "tabs": {
           "aria": "Order lists",
@@ -7598,7 +7623,7 @@
     "groups": {
       "admin-verified": {
         "heading": "Checked by us",
-        "intro": "The business showed us a document and we checked it by hand. <link>How we check</link>"
+        "intro": "The business showed us a document. <link>How we check</link>"
       },
       "editorial": {
         "heading": "Editors' pick",
@@ -8234,7 +8259,7 @@
   "badges": {
     "verified": {
       "label": "Verified",
-      "tooltip": "The business showed a licence or an official exemption document that was checked by hand."
+      "tooltip": "The business showed a licence or an official exemption document."
     },
     "recommended": {
       "label": "Editors' pick",
@@ -8291,6 +8316,26 @@
     "rescue_saving": {
       "label": "Saving food",
       "tooltip": "In the last month the business handed over rescue bags, so food wasn't thrown away."
+    },
+    "cert_organic": {
+      "label": "Certified organic",
+      "tooltip": "The business has a valid organic certificate from a certification body."
+    },
+    "cert_olive_oil_lab": {
+      "label": "Olive oil lab test",
+      "tooltip": "The business has a lab test of this season's olive oil."
+    },
+    "cert_olive_oil_board": {
+      "label": "Olive Board approval",
+      "tooltip": "The business has an Olive Board approval of its olive oil."
+    },
+    "in_season_oil": {
+      "label": "In season",
+      "tooltip": "It is olive oil season now. Ask the business what it has right now."
+    },
+    "in_season_honey": {
+      "label": "In season",
+      "tooltip": "It is honey season now. Ask the business what it has right now."
     }
   },
   "contact_cta": {
@@ -8685,9 +8730,9 @@
         "tip": "Pick the days and hours once and the bag goes up on its own. On a day with nothing left, skip it."
       },
       "verified_badge": {
-        "label": "A \"verified\" badge after a manual licence check",
+        "label": "A \"verified\" badge after we check the licence",
         "tile_title": "Verified badge",
-        "tile_line": "After a manual licence check"
+        "tile_line": "After we check the licence"
       },
       "kashrut_verified": {
         "label": "\"Kashrut verified\" after a certificate has been checked",

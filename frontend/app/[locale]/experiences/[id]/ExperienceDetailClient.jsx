@@ -35,6 +35,7 @@ import HistoryBackLink from "@/components/HistoryBackLink";
 import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
+import ReportButton from "@/components/ReportButton"; // MEH-4182
 import EntityCover from "@/components/EntityCover";
 import { CATEGORY_ICON } from "@/components/EventEntryRow";
 import { downloadIcs } from "@/lib/event-ics";
@@ -276,6 +277,12 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           {justSubmitted && ex.status === "pending" && (
             <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
               {t("just_submitted")}
+            </div>
+          )}
+          {/* MEH-4150: the AI approved it, so it went up at once. */}
+          {justSubmitted && ex.status === "approved" && (
+            <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+              {t("just_published")}
             </div>
           )}
 
@@ -545,6 +552,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
 
           {/* MEH-2989: no host card and no «כל החוויות» link at the end — both
               repeated the byline under the title and the bottom tab. */}
+
+          {/* MEH-4182: last, small and grey (Airbnb «Report this listing»). */}
+          <div><ReportButton kind="experience" itemId={ex.id} /></div>
         </div>
       </div>
     </div>

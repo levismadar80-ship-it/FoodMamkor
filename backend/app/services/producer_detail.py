@@ -25,13 +25,15 @@ from sqlalchemy.orm import Query, Session, selectinload
 from app.models import Producer, Report, User
 from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
+from app.services.cert_badges import attach_page_badges
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
 from app.services.producer_listing import is_business, is_business_row
+from app.services.next_handover import attach_upcoming  # MEH-4166
+from app.utils.clock import israel_now
 from app.services.product_order_menu import attach_takes_site_orders
 from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_count,
-    attach_rescue_saving,
 )
 
 
@@ -116,18 +118,19 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
     attach_badge_fields(producer)
     # MEH-106: social proof count.
     attach_favorites_count(producer, db)
-    attach_rescue_saving([producer], db)  # MEH-2716
+    attach_page_badges([producer], db)  # MEH-2716 · MEH-4159
 
-    # Compute report_count from DB
+    # Compute report_count from DB (MEH-4182: reports on the business itself)
     report_count = (
         db.query(func.count(Report.id))
-        .filter(Report.producer_id == producer.id)
+        .filter(Report.producer_id == producer.id, Report.target_kind == "business")
         .scalar()
         or 0
     )
     result = ProducerDetailOut.model_validate(producer)
     result.report_count = report_count
     attach_takes_site_orders(db, result, producer)  # MEH-3216 stage 5b
+    attach_upcoming(result, producer, israel_now())  # MEH-4166
     # MEH-1672: badge codes only — the proxy owns the bytes and the URL.
     result.kashrut_certs = [
         KashrutCertRef(badge_code=c.badge_code)

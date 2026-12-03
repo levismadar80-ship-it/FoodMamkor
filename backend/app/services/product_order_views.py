@@ -97,6 +97,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "final_total_agorot": order.final_total_agorot,
         "delivery_fee_agorot": order.delivery_fee_agorot,
         "delivery_city": order.delivery_city,
+        "place_label": order.place_label,  # MEH-4180
         "customer_name": order.customer_name,
         "note": order.note,
         "proposal": proposal,
@@ -115,16 +116,22 @@ def pickup_address(db: Session, order: ProductOrder) -> str | None:
     confirmed."""
     if order.fulfilment != "pickup" or order.status not in PRODUCT_ORDER_CODE_STATUSES:
         return None
-    loc = (
-        db.query(ProducerLocation)
-        .filter(
-            ProducerLocation.producer_id == order.producer_id,
-            ProducerLocation.is_primary.is_(True),
-        )
-        # Deterministic if a business ever ends up with two primary rows.
-        .order_by(ProducerLocation.created_at, ProducerLocation.id)
-        .first()
+    # MEH-4180: an order made at a pickup point is picked up there; a point
+    # removed since leaves its text on the order.
+    query = db.query(ProducerLocation).filter(
+        ProducerLocation.producer_id == order.producer_id
     )
+    if order.pickup_location_id is not None:
+        loc = query.filter(ProducerLocation.id == order.pickup_location_id).first()
+    elif order.place_label:
+        return str(order.place_label)
+    else:
+        loc = (
+            query.filter(ProducerLocation.is_primary.is_(True))
+            # Deterministic if a business ever ends up with two primary rows.
+            .order_by(ProducerLocation.created_at, ProducerLocation.id)
+            .first()
+        )
     if loc is None:
         return None
     # Legacy untyped model: read the columns as plain values.

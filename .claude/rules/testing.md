@@ -334,6 +334,21 @@ the same E2E run since 20/11 (MEH-1932); before that GitHub never created one. "
 right after a push = gates still registering; retry once. Re-measure any
 as-of claim here before acting on it.
 
+**Label and body events reuse the code run (MEH-4173).** On `labeled`,
+`unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
+finished earlier `pr-checks.yml` run on the same head commit and the same base
+tip. When it has a success or failure for every heavy leg this stack enforces
+(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
+jobs skip and `CI gate` reads them from that run. Otherwise every leg runs, as
+before. Workflow rule 46: open as a draft, then mark ready once.
+**A run started while the PR was a draft does not overwrite the ready verdict
+(MEH-4178).** Its legs skip on the draft payload, and the queue can finish it
+after the `ready_for_review` run (other concurrency group, MEH-1653). When the
+PR is ready by then, its `CI gate` copies the newest finished `CI gate` of a
+`pull_request` run of the same commit in which `Env drift` executed. A red is
+copied as red; a ready run still running, or none at all, means red until that
+run posts. So `Env drift` executing is load-bearing: it marks a run with the PR
+ready.
 **Two CI modes (MEH-3453), decided per run** (private = private repo or
 `CI_MODE=private`). Private runs on Sapir's `self-hosted` runner, with E2E only
 on a `run-e2e` PR, the nightly and a manual run: a PR without the label gets no

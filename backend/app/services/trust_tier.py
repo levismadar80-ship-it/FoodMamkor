@@ -13,6 +13,15 @@ VALID_BADGE_CODES = frozenset(
     }
 )
 
+# MEH-4159: certificate badges. They ride the same request table and the same
+# admin review, but each certificate keeps its own printed expiry
+# (kashrut_badge_requests.expires_on) instead of the business's one kashrut
+# expiry, and they never enter producers.kashrut_badges. See cert_badges.py.
+CERT_BADGE_CODES = frozenset({"organic-certified", "olive-oil-lab", "olive-oil-board"})
+
+# Every code an owner may request or an admin may grant.
+REQUESTABLE_BADGE_CODES = VALID_BADGE_CODES | CERT_BADGE_CODES
+
 
 def compute_trust_tier(producer: object) -> int:
     """Return the highest tier (1-4) the producer qualifies for.

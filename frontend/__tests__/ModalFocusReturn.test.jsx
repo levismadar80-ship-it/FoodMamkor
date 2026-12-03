@@ -65,9 +65,13 @@ vi.mock("@/components/CitySearch", () => ({
   default: () => <input aria-label="חיפוש עיר" />,
 }));
 
-vi.mock("@/lib/auth-context", () => ({
+vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => ({
   useAuth: () => ({ user: { id: 1, name: "Test" } }),
-}));
+}))();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
+});
 
 vi.mock("@/lib/api", () => ({
   default: {

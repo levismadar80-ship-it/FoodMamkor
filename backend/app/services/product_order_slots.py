@@ -28,6 +28,7 @@ form the repo stores (`product_orders.slot_start`).
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Protocol
+from uuid import UUID
 
 from app.services.hebrew_calendar import rest_windows
 from app.utils.clock import ISRAEL_TZ
@@ -61,6 +62,8 @@ class WindowLike(Protocol):
     start_time: time
     end_time: time
     fulfilment: str
+    # MEH-4172 rows also carry `location_id` / `zone_name` (the place); read
+    # with getattr so a window without them is a whole-business window.
 
 
 @dataclass(frozen=True)
@@ -104,6 +107,13 @@ class Slot:
     # False when the slot touches the night hours: the buyer may still pick it
     # for an order without alcohol.
     alcohol_ok: bool
+    # MEH-4180: the window's place, so two points at one hour are two slots.
+    location_id: UUID | None = None
+    zone_name: str | None = None
+
+    def place(self) -> tuple[str, str]:
+        """A sortable key for the place; ("", "") = no place."""
+        return (str(self.location_id or ""), self.zone_name or "")
 
 
 def is_rest_time(local_start: datetime, local_end: datetime) -> bool:
@@ -159,6 +169,8 @@ def _day_slots(
                     end=end_utc,
                     fulfilment=window.fulfilment,
                     alcohol_ok=not _touches_alcohol_night(cursor, local_end),
+                    location_id=getattr(window, "location_id", None),
+                    zone_name=getattr(window, "zone_name", None),
                 )
             )
         cursor = local_end
@@ -188,4 +200,7 @@ def compute_slots(
         for window in windows:
             if window.weekday == israel_weekday(day):
                 slots.extend(_day_slots(day, window, rules, earliest))
-    return sorted(slots, key=lambda s: (s.start, s.fulfilment))
+    # MEH-4180: one slot per hour, kind and place. Two windows of the same
+    # place that overlap still give that hour once.
+    unique = {(s.start, s.fulfilment, s.place()): s for s in slots}
+    return sorted(unique.values(), key=lambda s: (s.start, s.fulfilment, s.place()))

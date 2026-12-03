@@ -29,7 +29,11 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => ({ useAuth: () => ({ user: null, loading: false }) }))();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
+});
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
 
 import ExperienceDetailClient from "@/app/[locale]/experiences/[id]/ExperienceDetailClient";
@@ -87,6 +91,15 @@ describe("MEH-3199 — workshop page SSR", () => {
     render(wrap(<ExperienceNotFound />));
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("סדנת מחמצת"));
     expect(document.body.textContent).toContain(T.just_submitted);
+  });
+
+  it("MEH-4150: just submitted and already approved → the «פורסמה» banner, not «נשלחה לאישור»", async () => {
+    SEARCH.value = new URLSearchParams("pending=1");
+    api.get.mockResolvedValue({ data: { ...EX, status: "approved" } });
+    render(wrap(<ExperienceNotFound />));
+    await waitFor(() => expect(document.body.textContent).toContain(T.just_published));
+    expect(T.just_published).toBe("החוויה פורסמה ומופיעה עכשיו באתר");
+    expect(document.body.textContent).not.toContain(T.just_submitted);
   });
 
   it("page.js hands its server fetch to the client, keyed by id", () => {
