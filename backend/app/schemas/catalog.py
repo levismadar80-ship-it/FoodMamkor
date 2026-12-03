@@ -221,6 +221,9 @@ class DeliveryZoneIn(BaseModel):
     threshold onto each of its cities' delivery_areas rows."""
 
     name: Annotated[str, AfterValidator(reject_emoji)]  # MEH-3671
+    # MEH-4197: the name this zone had when the editor loaded it, sent only on
+    # a rename, so its order windows and weekly repeats follow it. Not stored.
+    previous_name: str | None = Field(default=None, max_length=ZONE_NAME_MAX)
     cities: list[str] = Field(default_factory=list, max_length=MAX_CITIES_PER_ZONE + 1)
     delivery_days: DeliveryDaysField = None
     min_order: int | None = None
@@ -261,6 +264,12 @@ class DeliveryZoneIn(BaseModel):
         if not v:
             raise ValueError(ZONE_NAME_REQUIRED)
         return v
+
+    @field_validator("previous_name")
+    @classmethod
+    def _previous_name(cls, v: str | None) -> str | None:
+        # Cleaned as `name` was when stored, so the two compare equal.
+        return sanitize_text(v or "", ZONE_NAME_MAX) or None
 
     @field_validator("cities", mode="before")
     @classmethod

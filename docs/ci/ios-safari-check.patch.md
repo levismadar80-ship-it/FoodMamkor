@@ -68,6 +68,11 @@ booted simulator. `open_session` in `scripts/ios-sim/back_check.py` now
 launches Safari in the simulator first and retries 3 times (no workflow
 change); the next run is the check of that fix.
 
+**Second run, 02/12 (run 46979590683):** the session opened, then a step
+stopped on an empty `TimeoutException`, and the artifact cannot be downloaded
+from the sandbox (blob host blocked). The log now names the step (`STEP`) and
+prints the page state (`describe_page`), so the next run says where it stopped.
+
 The first `workflow_dispatch` run after the paste is the check: its video is
 read before the card closes.
 
