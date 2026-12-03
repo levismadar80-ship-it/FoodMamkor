@@ -192,7 +192,7 @@ def test_the_buyer_view_does_not_carry_the_mark(client, db, flag_on):
     assert stored.paid_at is not None
     assert "paid_at" not in views.buyer_view(db, stored)
     assert "owed" not in views.buyer_view(db, stored)
-    assert views.business_view(stored)["paid_at"] is not None
+    assert views.business_view(db, stored)["paid_at"] is not None
 
 
 def test_a_handed_order_is_owed_only_from_the_cutoff(db, flag_on):

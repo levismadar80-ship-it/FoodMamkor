@@ -6767,6 +6767,8 @@
         "retry": "לנסות שוב",
         "card": {
           "slot": "{kind} ב{day} {from}–{until}",
+          "place_pickup": "נקודת איסוף: {place}",
+          "place_delivery": "אזור משלוח: {place}",
           "line": "{qty} × {name}",
           "estimate": "מחיר משוער, נקבע אחרי שקילה",
           "estimate_range": "מחיר משוער, נקבע באישור",
