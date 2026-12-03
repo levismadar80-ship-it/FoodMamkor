@@ -2692,6 +2692,17 @@
             ],
             "title": "Place Label"
           },
+          "prepay_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Link"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -9670,6 +9681,17 @@
               }
             ],
             "title": "Place Label"
+          },
+          "prepay_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Link"
           },
           "producer_id": {
             "format": "uuid",

@@ -268,6 +268,9 @@ class BuyerOrderOut(_OrderOut):
     business_note: str | None = None
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
+    # MEH-4199: the business's prepay link while this order is owed for at
+    # its final amount (product_order_views.order_prepay_link); None otherwise.
+    prepay_link: str | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):

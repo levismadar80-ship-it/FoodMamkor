@@ -1,4 +1,4 @@
 {
-  "backend/openapi.json": "4b62d1a28cd1aa94f1559b43a573cd493373ddc30346b6d76ba9a94b277eca67",
-  "frontend/lib/generated/api.zod.js": "d35e7c032582c618d0c410841b19590224463383df995254a63e3a4315774694"
+  "backend/openapi.json": "879271cf1740aedf22f9a798c06a60150e46fba00e3553a46bd7083d0b602adf",
+  "frontend/lib/generated/api.zod.js": "b2b215dddbb198b6d9c7c94941ad53dbf40e6fc7aeda88093b2594cd70ff7fd1"
 }

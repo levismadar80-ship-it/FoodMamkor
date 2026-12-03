@@ -20,6 +20,7 @@
  *           MEH-4066 (the business photo beside the headline)
  *           MEH-4111 (one paint: the loader stays until the business read
  *           and sign-in have answered; it carries data-route-loader)
+ *           MEH-4199 (the business's prepay link, PrepayButton)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -28,6 +29,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Button from "@/components/ui/Button";
+import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ProductThumb from "@/components/ui/ProductThumb";
@@ -265,6 +267,11 @@ export function OrderStatusView({ order, onChange, refOf }) {
             total: shekelsText(toPayAgorot(order)),
           })}
         </p>
+      )}
+      {/* MEH-4199: the business's own prepay link, while the order is owed for
+          at its final amount (the server decides: product_order_views.order_prepay_link). */}
+      {order.prepay_link && (
+        <PrepayButton link={order.prepay_link} code={order.pickup_code} testId="order-prepay" />
       )}
       {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
       <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_address : null} />

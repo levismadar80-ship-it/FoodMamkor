@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.models.catalog import ProducerLocation
 from app.models.models import Producer
+from app.schemas.payment_link import prepay_link as stored_prepay_link  # MEH-4199
 from app.models.product_orders import (
     PRODUCT_ORDER_CODE_STATUSES,
     ProductOrder,
@@ -179,6 +180,20 @@ def business_note(db: Session, order: ProductOrder) -> str | None:
     return note or None
 
 
+def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
+    """MEH-4199: the business's prepay link on this order, or None. Shown only
+    when the business takes payment ahead (payment_link.prepay_link), the
+    order is taken on and not marked paid (is_owed), and the amount is final:
+    a price still estimated, with no final total, would ask for a wrong sum.
+    Read live, as the rescue page does (rescue_reads)."""
+    if producer is None or not is_owed(order):
+        return None
+    estimated = any(line.price_is_estimate for line in order.items)
+    if estimated and order.final_total_agorot is None:
+        return None
+    return stored_prepay_link(producer.payment_info)
+
+
 def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == order.producer_id).first()
     name = producer.name if producer is not None else None
@@ -198,6 +213,7 @@ def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
         "business_note": business_note(db, order),
         # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
         "seller_id_number": seller_id_number(db, order.producer_id),
+        "prepay_link": order_prepay_link(producer, order),  # MEH-4199
     }
 
 
