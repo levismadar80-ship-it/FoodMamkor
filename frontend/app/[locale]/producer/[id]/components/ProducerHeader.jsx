@@ -32,6 +32,7 @@ import { categoryLabel } from "@/lib/category-label";
 // (Copy itself lives in messages/{he,en}.json; comments stay English per
 // docs/CLAUDE-REVIEW.md rule 5.)
 import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
+import { publicConfirmedDays } from "@/lib/availability-confirmed";
 import { humanTime } from "@/lib/time-format";
 import { useNow } from "@/lib/use-israel-today";
 
@@ -194,6 +195,7 @@ export default function ProducerHeader({
     : null;
   // MEH-4052: null = the always-open default, which renders no line at all.
   const status = resolveHeaderStatus({ isVacation, orderStatus });
+  const confirmedDays = publicConfirmedDays(producer.availability_confirmed_at, now); // MEH-2697
   // Before mount a business WITH a window has no status yet, but will have one
   // a frame later (getOrderWindowStatus is non-null exactly when hasOrderWindow
   // is true). Reserve the line's height so it does not push the page down.
@@ -450,6 +452,17 @@ export default function ProducerHeader({
       {reserveStatusLine && (
         <p className="mt-2.5 text-sm" aria-hidden="true" data-testid="producer-header-status-reserve">
           <span className="invisible inline-flex rounded-xl px-2.5 py-0.5 font-semibold">{"\u00a0"}</span>
+        </p>
+      )}
+      {/* MEH-2697: «אושר ע״י בית העסק · לפני N ימים» under the status (after its reserved slot, so a
+          status that arrives a frame later never moves it) — the
+          Google Business Profile «updated by the business» line. Shown for
+          30 days after the owner's «עדיין נכון»; the server already dropped
+          a stamp that a self-ended vacation outdated. Server data + useNow,
+          so it is in the first frame and never arrives late. */}
+      {confirmedDays !== null && (
+        <p className="mt-1.5 text-xs text-muted" data-testid="producer-header-availability-confirmed">
+          {t("producer.detail.header.availability_confirmed", { days: confirmedDays })}
         </p>
       )}
 

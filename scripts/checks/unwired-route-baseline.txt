@@ -57,7 +57,6 @@ GET	/health/liveness	health
 GET	/health/readiness	health
 #
 # --- real gaps: built on the server, no screen yet. Each has its card.
-POST	/producers/me/availability-confirm	pending-ui	MEH-2697
 DELETE	/users/me/staff-membership	pending-ui	MEH-3526
 PUT	/admin/producers/{_}/products/{_}/price	pending-ui	MEH-3943
 #

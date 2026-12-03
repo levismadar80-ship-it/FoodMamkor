@@ -125,3 +125,57 @@ def test_an_admin_edit_is_not_the_owners_confirmation(client, db):
     )
     assert resp.status_code == 200, resp.text
     assert _stored(db, producer.id) is None
+
+
+def test_a_vacation_that_ended_by_itself_drops_the_stamp(client, db):
+    """MEH-2697 decision 3 (3/12): the owner confirmed «on vacation until X»;
+    once X has passed, the page shows her open again, which she never
+    confirmed. The public payload carries no stamp until she confirms again."""
+    owner, producer = _owner(db)
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = israel_today() - timedelta(days=2)
+    producer.availability_confirmed_at = datetime.now(timezone.utc) - timedelta(days=5)
+    db.commit()
+    body = client.get(f"/producers/{producer.id}").json()
+    assert body["availability_state"] == "accepting_orders"
+    assert body["availability_confirmed_at"] is None
+    # The stored stamp is untouched: only what is shown changes.
+    assert _stored(db, producer.id) is not None
+
+
+def test_a_confirmation_after_the_vacation_ended_is_kept(client, db):
+    owner, producer = _owner(db)
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = israel_today() - timedelta(days=3)
+    db.commit()
+    assert client.post(CONFIRM, headers=auth_header(owner)).status_code == 200
+    body = client.get(f"/producers/{producer.id}").json()
+    assert body["availability_state"] == "accepting_orders"
+    assert body["availability_confirmed_at"] is not None
+
+
+def test_the_dashboard_reads_the_stamp_through_the_same_rule(client, db):
+    owner, producer = _owner(db)
+    assert (
+        client.get("/producers/me/dashboard", headers=auth_header(owner)).json()[
+            "producer"
+        ]["availability_confirmed_at"]
+        is None
+    )
+    client.post(CONFIRM, headers=auth_header(owner))
+    assert (
+        client.get("/producers/me/dashboard", headers=auth_header(owner)).json()[
+            "producer"
+        ]["availability_confirmed_at"]
+        is not None
+    )
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = israel_today() - timedelta(days=1)
+    producer.availability_confirmed_at = datetime.now(timezone.utc) - timedelta(days=4)
+    db.commit()
+    assert (
+        client.get("/producers/me/dashboard", headers=auth_header(owner)).json()[
+            "producer"
+        ]["availability_confirmed_at"]
+        is None
+    )

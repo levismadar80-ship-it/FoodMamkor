@@ -14,6 +14,7 @@ from app.rate_limit import limiter
 from app.routers.product_describe import _business_key as _ai_business_key  # MEH-3497
 from app.services.availability_validation import (
     AvailabilityValidationError,
+    confirmation_still_holds,
     resolve_vacation_until,
     validate_transition,
 )
@@ -218,6 +219,15 @@ def set_availability_state(
     }
 
 
+def _confirmed_iso(producer: Producer) -> str | None:
+    stamp = confirmation_still_holds(
+        producer.availability_confirmed_at,  # type: ignore[arg-type]
+        producer.availability_state,  # type: ignore[arg-type]
+        producer.vacation_until,  # type: ignore[arg-type]
+    )
+    return stamp.isoformat() if stamp else None
+
+
 @router.post("/availability-confirm", response_model=None)
 @limiter.limit("20/hour")
 def confirm_availability(
@@ -281,6 +291,8 @@ def dashboard(
             "vacation_until": producer.vacation_until.isoformat()
             if producer.vacation_until
             else None,
+            # MEH-2697: drives the «הזמינות עדיין נכונה?» ask on the home.
+            "availability_confirmed_at": _confirmed_iso(producer),
             "status": producer.status,
             "plan": producer.plan,
         },
