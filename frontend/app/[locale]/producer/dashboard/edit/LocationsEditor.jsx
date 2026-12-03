@@ -145,6 +145,18 @@ function buildPayload(form) {
   };
 }
 
+/**
+ * MEH-4198: does this pickup point take its days from the order hours? Yes
+ * when it has pickup windows of its own, or when the business has a shared
+ * pickup week (which covers every point without its own). `id` null = a new
+ * point. Mirrors order_places.point_days on the server.
+ * @param {any[] | null} week @param {any} id
+ */
+export function hasOrderDays(week, id) {
+  const pickup = (week || []).filter((w) => w.fulfilment === "pickup");
+  return pickup.some((w) => w.location_id == null || (id != null && w.location_id === id));
+}
+
 function toEditForm(loc) {
   return {
     kind: loc.kind || "branch",
@@ -189,7 +201,8 @@ export default function LocationsEditor({
   onLocationsChange,
   hoursElsewhere = false,
   // MEH-4198: a business that takes site orders sets a pickup point's days
-  // in its order hours; the point shows those instead of its own picker.
+  // in its order hours; a point with hours there shows a link to them instead
+  // of its own picker (a point with none keeps the picker, and its days).
   daysFromOrders = false,
   refreshKey = 0,
   reportDirty = noopReport,
@@ -213,6 +226,22 @@ export default function LocationsEditor({
   // Scope: FORM submissions only. Row actions (delete, set-primary) keep the
   // toast — there is no open form to put their message in.
   const [saveError, setSaveError] = useState(null);
+  // MEH-4198: the pickup windows, read once, to tell which points take their
+  // days from the order hours (the server rule: order_places.point_days).
+  const [orderWeek, setOrderWeek] = useState(/** @type {any[] | null} */ (null));
+  useEffect(() => {
+    if (!daysFromOrders) return;
+    let live = true;
+    api.get("/producers/me/order-windows").then(
+      (r) => live && setOrderWeek(r.data?.windows || []),
+      () => live && setOrderWeek(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [daysFromOrders, refreshKey]);
+  /** @param {any} id */
+  const daysFromOrdersFor = (id) => daysFromOrders && hasOrderDays(orderWeek, id);
   // MEH-2144: the same message, plus WHICH error it was. The rendered string is
   // localized prose and matching on it would be a locale-dependent guess; the
   // backend's `code` is the stable, locale-independent discriminator (the whole
@@ -447,7 +476,7 @@ export default function LocationsEditor({
                 siblings={locations.filter((l) => l.id !== loc.id)}
                 initial={toEditForm(loc)}
                 showHours={!hoursElsewhere}
-                daysFromOrders={daysFromOrders}
+                daysFromOrders={daysFromOrdersFor(loc.id)}
                 saving={saving}
                 error={saveError}
                 errorCode={saveErrorCode}
@@ -485,7 +514,7 @@ export default function LocationsEditor({
           siblings={locations}
           initial={EMPTY_FORM}
           showHours={!hoursElsewhere}
-          daysFromOrders={daysFromOrders}
+          daysFromOrders={daysFromOrdersFor(null)}
           saving={saving}
           error={saveError}
           errorCode={saveErrorCode}
