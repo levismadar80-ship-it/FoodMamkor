@@ -54,6 +54,7 @@ from app.schemas.product_order_buy import (
     OrderQuoteIn,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
@@ -136,7 +137,7 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _conflict(detail: str) -> HTTPException:
+def _conflict(detail: str | dict[str, Any]) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
@@ -299,12 +300,36 @@ def _offered_slot(
     row: ProducerOrderSettings,
     now: datetime,
     body: OrderCreateIn,
-) -> tuple[Slot, bool]:
+) -> list[Slot]:
+    """The slots on offer now (the asked one is picked by `_pick`)."""
     if body.fulfilment == "delivery" and not delivery.can_price_some_city(db, producer):
         # MEH-3970: the menu offers no such slot; say why, not «slot gone» —
         # a weekly repeat's skip notice prints this detail.
         raise _conflict(delivery.unpriced_detail(producer))
-    return _slot(offered_slots(db, producer, row, now), body)
+    return offered_slots(db, producer, row, now)
+
+
+def _pick(
+    db: Session,
+    producer_id: Any,
+    slots: list[Slot],
+    body: OrderCreateIn,
+    owner: Actor | None,
+) -> tuple[Slot, bool]:
+    """The asked slot. MEH-4207: a delivery only at an hour that reaches the
+    buyer's city — her zone's own hours, or the shared ones on her city's
+    delivery days. The business adding an order she agreed by phone may pick
+    any delivery hour; the fitting one still wins, so its zone is stored."""
+    if body.fulfilment != "delivery":
+        return _slot(slots, body)
+    city = order_delivery_days.city_days(db, producer_id, body.delivery_city)
+    fitting = order_delivery_days.for_city(slots, city)
+    try:
+        return _slot(fitting, body)
+    except HTTPException:
+        if owner is None and _slot(slots, body):
+            raise _conflict(order_delivery_days.NOT_FOR_CITY_DETAIL) from None
+        return _slot(slots, body)
 
 
 def _delivery_fee(
@@ -537,7 +562,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         raise _conflict(RESTING_DETAIL)
     _check_business_room(db, producer.id)
 
-    slot, place_known = _offered_slot(db, producer, row, now, body)
+    slots = _offered_slot(db, producer, row, now, body)
+    slot, place_known = _pick(db, producer.id, slots, body, owner)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
     # MEH-3618: a product made only on some days, on the slot's Israel day.
     product_weekdays.refuse_closed_day(db, [ln.product_id for ln in lines], slot.start)

@@ -338,6 +338,8 @@ def _week_body(repeat: ProductOrderRepeat, start: datetime) -> OrderCreateIn:
 def _reason(exc: HTTPException) -> str:
     if exc.status_code == status.HTTP_404_NOT_FOUND:
         return _NOT_TAKING_REASON
+    if isinstance(exc.detail, dict):  # MEH-1943 shape: {code, message, params}
+        return str(exc.detail.get("message", ""))
     return str(exc.detail)
 
 
