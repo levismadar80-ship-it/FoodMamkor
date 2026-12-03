@@ -275,6 +275,7 @@ export default function HomeClient({
         onSurprise={handleSurprise}
         hasProducers={statsProducersCount > 0}
         initialChipGate={initialChipGate}
+        catalogSeed={initialProducers}
         geoActive={geoActive}
         cityActive={cityActive}
         daysActive={daysActive}

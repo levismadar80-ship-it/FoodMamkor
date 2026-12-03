@@ -126,6 +126,9 @@ export function HomeProducersGrid({
   // MEH-4063: the server's counts for the gated chips (lib/producer-filters.js
   // gatedAxisCounts), used until the browser's own catalog snapshot is ready.
   initialChipGate = null,
+  // MEH-4088: the unfiltered catalog the server read for the first paint, so
+  // the chip gate (and the mini-map, through the same snapshot) need not ask again.
+  catalogSeed = null,
   // MEH-2130: remove ONE active attribute filter from the applied-filter strip.
   onRemoveChip,
   // MEH-2173: the promoted chips AND the sheet's switches both call this — one
@@ -181,7 +184,7 @@ export function HomeProducersGrid({
   // `visibleProducers` (the first screenful of the FILTERED results), so a
   // diet chip could vanish because of another filter, or because its five
   // businesses sat below the fold.
-  const catalogSnapshot = useCatalogSnapshot();
+  const catalogSnapshot = useCatalogSnapshot({ catalog: catalogSeed, complete: initialChipGate?.complete });
   const gatedChips = useMemo(
     () =>
       visibleAxisChips({

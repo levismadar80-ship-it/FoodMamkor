@@ -17,6 +17,26 @@ beforeEach(() => {
 });
 
 describe("useCatalogSnapshot", () => {
+  // MEH-4088: home already read this catalog on the server for its first paint.
+  it("a complete server seed is the snapshot — no GET /producers from the browser", async () => {
+    const { result } = renderHook(() => useCatalogSnapshot({ catalog: [ROW], complete: true }));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(result.current.catalog).toHaveLength(1);
+    expect(result.current.complete).toBe(true);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("a seed the server did not call complete, or one that does not parse, is ignored — the browser asks", async () => {
+    get.mockResolvedValue({ data: [ROW] });
+    const partial = renderHook(() => useCatalogSnapshot({ catalog: [ROW], complete: false }));
+    await waitFor(() => expect(partial.result.current.status).toBe("ready"));
+    expect(get).toHaveBeenCalledTimes(1);
+    resetCatalogSnapshotCache();
+    const broken = renderHook(() => useCatalogSnapshot({ catalog: [{ id: 1 }], complete: true }));
+    await waitFor(() => expect(broken.result.current.status).toBe("ready"));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it("starts pending, then ready with the payload of ONE unfiltered GET /producers", async () => {
     get.mockResolvedValue({ data: [ROW] });
     const { result } = renderHook(() => useCatalogSnapshot());

@@ -24,6 +24,9 @@ const apiMock = vi.hoisted(() => {
   };
 });
 vi.mock("@/lib/api", () => ({ default: apiMock }));
+// MEH-4088: the map reads the shared catalog snapshot, whose promise is cached
+// at module level — each case starts without one.
+import { fetchCatalogSnapshot, resetCatalogSnapshotCache } from "@/lib/use-catalog-snapshot";
 
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => routerMock }));
@@ -184,6 +187,7 @@ describe("HomepageMiniMap — MEH-604 deferral + mount (MEH-2281)", () => {
     apiMock.state.producers = [];
     apiMock.state.error = null;
     apiMock.get.mockClear();
+    resetCatalogSnapshotCache();
     routerMock.push.mockClear();
     leafletStubs.maps.length = 0;
     delete globalThis.requestIdleCallback;
@@ -207,6 +211,16 @@ describe("HomepageMiniMap — MEH-604 deferral + mount (MEH-2281)", () => {
     });
     expect(apiMock.get).toHaveBeenCalledTimes(1);
     expect(apiMock.get).toHaveBeenCalledWith("/producers");
+  });
+
+  it("MEH-4088: shares the home grid's catalog request — one GET /producers per home load, not two", async () => {
+    apiMock.state.producers = PLOTTABLE;
+    // The home grid's chip gate (useCatalogSnapshot) asks first.
+    fetchCatalogSnapshot();
+    renderMap();
+    await waitForMapReady();
+    expect(leafletStubs.maps).toHaveLength(1);
+    expect(apiMock.get).toHaveBeenCalledTimes(1);
   });
 
   it("when requestIdleCallback exists, the load is chained through it (not fired from the timer directly)", async () => {
@@ -306,6 +320,7 @@ describe("HomepageMiniMap — unmount", () => {
     apiMock.state.producers = PLOTTABLE;
     apiMock.state.error = null;
     apiMock.get.mockClear();
+    resetCatalogSnapshotCache();
     leafletStubs.maps.length = 0;
     delete globalThis.requestIdleCallback;
   });
