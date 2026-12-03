@@ -395,7 +395,7 @@ const SCOPE_ALL_DECLARED = { vegan_scope: "all", vegetarian_scope: "all" };
 // MEH-4237: «כשרות מאומתת» is gated at one business with a checked
 // certificate (filter-taxonomy.js gateMin 1, the server's ?kosher filter), so
 // one row carries one, or the sheet has no kosher row to assert on.
-const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01" };
+const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01T00:00:00Z" };
 const REST = [6, 7, 8, 9, 10].map((n) =>
   producer(
     n,

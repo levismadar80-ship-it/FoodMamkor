@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
@@ -142,6 +142,12 @@ function chipsForGroup(group, source) {
 // (the `lg:` classes below).
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
+// MEH-4237: the desktop panel's height cap, and the gap it keeps from the
+// window's bottom edge. The floor keeps a few rows usable on a short window.
+const PANEL_MAX_HEIGHT = 600;
+const PANEL_BOTTOM_GAP = 16;
+const PANEL_MIN_HEIGHT = 240;
+
 // Drag-down distance (px) on the mobile handle that dismisses the sheet.
 const DRAG_CLOSE_PX = 80;
 
@@ -233,6 +239,24 @@ export default function FilterSheet({
     return () => {
       root.style.overflow = prev;
     };
+  }, [open]);
+
+  // MEH-4237: the desktop panel's class cap (600px, or the viewport less
+  // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
+  // full sheet ran 10px past the window's bottom edge. Cap it by where it
+  // actually starts — the same viewport measure as ui/Popover.jsx.
+  // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
+  useLayoutEffect(() => {
+    if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
+    const fit = () => {
+      const el = panelRef.current;
+      if (!el) return;
+      const room = window.innerHeight - el.getBoundingClientRect().top - PANEL_BOTTOM_GAP;
+      el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, room))}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, [open]);
 
   if (!open) return null;
