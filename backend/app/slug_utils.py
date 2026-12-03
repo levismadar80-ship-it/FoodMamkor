@@ -37,6 +37,10 @@ RESERVED_SLUGS: frozenset[str] = frozenset(
         "staff-invite",
         # Owner MCP (refs MEH-2109): the AI-app consent page /oauth/authorize.
         "oauth",
+        # Site routes that never reached this list (found 03/12 by
+        # tests/test_reserved_slugs_cover_site_routes.py): /order, /draft-preview.
+        "order",
+        "draft-preview",
         # MEH-3393: page-freshness confirm page (/freshness/confirm).
         "freshness",
         # User/producer account routes
