@@ -1,10 +1,12 @@
 // @ts-check
+
 /**
  * Constants and pure helpers of the business registration wizard.
  * MEH-3294: moved verbatim out of RegisterProducerClient.jsx so the wizard
  * and its step files (./steps/*) read one copy.
  */
 import { validateIsraeliPhone } from "@/lib/validators";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-847 (S7 Chunk B): wizard step enum — single source for the 3→5 re-index.
 export const STEP = { ACCOUNT: 1, DETAILS: 2, CATEGORY: 3, STORY: 4, CONFIRM: 5 };
@@ -248,18 +250,6 @@ export const EMPTY_FORM = {
 
 // MEH-1471: fixed dropdown order — English keys stored in the DB, Hebrew labels
 // rendered from i18n (auth.register.producer.fields.referral_source.options.*).
-// Mirror of backend/app/constants.py:REFERRAL_SOURCE_KEYS — keep in sync (the
+// From backend/app/constants.py REFERRAL_SOURCE_KEYS via lib/server-constants.json (the
 // DB persists these exact strings). "other" reveals a free-text input.
-export const REFERRAL_SOURCE_KEYS = [
-  "business_referral",
-  "friends_family",
-  "instagram",
-  "facebook",
-  "google",
-  "whatsapp_group",
-  // MEH-2286: re-enabled once production /api/health reported a post-v1.1.0
-  // sha — the backend that accepts it is live again.
-  "direct_outreach",
-  "other",
-  "prefer_not_to_say",
-];
+export const REFERRAL_SOURCE_KEYS = SHARED.referral_source_keys;

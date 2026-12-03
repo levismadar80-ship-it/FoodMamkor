@@ -20,7 +20,7 @@ import pytest
 import app.schemas.schemas as schemas
 from app.models.models import Producer
 from app.schemas.schemas import (
-    _MAX_SPECIAL_DATES,
+    MAX_SPECIAL_DATES,
     _special_hours_validator,
 )
 
@@ -107,7 +107,7 @@ def test_date_cap_enforced():
     too_many = {f"2026-09-{d:02d}": {"ranges": []} for d in range(1, 31)} | {
         f"2026-10-{d:02d}": {"ranges": []} for d in range(1, 32)
     }
-    assert len(too_many) > _MAX_SPECIAL_DATES
+    assert len(too_many) > MAX_SPECIAL_DATES
     with pytest.raises(ValueError):
         _special_hours_validator(too_many)
 

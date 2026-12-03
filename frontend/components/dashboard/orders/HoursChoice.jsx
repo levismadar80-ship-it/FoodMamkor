@@ -16,8 +16,10 @@ import { useTranslations } from "next-intl";
 
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import SHARED from "@/lib/server-constants.json";
 
-const MAX_HOURS = 168;
+// One control serves both the cancel cutoff and the lead time, so the lower cap.
+const MAX_HOURS = Math.min(SHARED.order_max_cutoff_hours, SHARED.order_max_lead_hours);
 const OTHER = "other";
 const WHOLE = /^\d+$/;
 

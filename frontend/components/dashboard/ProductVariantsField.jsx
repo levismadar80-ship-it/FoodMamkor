@@ -28,9 +28,10 @@ import { showToast } from "@/lib/toast";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import SHARED from "@/lib/server-constants.json";
 
-// Mirrors MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py); the server holds it.
-export const MAX_VARIANTS = 10;
+// MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
+export const MAX_VARIANTS = SHARED.max_variants_per_product;
 const ICON_BTN = "w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring disabled:opacity-50";
 
 /** @typedef {{ key: string, id: string | null, name: string, price: string, in_stock: boolean }} Row */

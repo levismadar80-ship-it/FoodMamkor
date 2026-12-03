@@ -6,7 +6,7 @@
  *           sets or clears it.
  * Touches:  POST /producers/me/product-orders/{id}/paid.
  * Does NOT: move money — the buyer pays the business directly (ADR-042 §5).
- *           The statuses mirror backend/app/services/product_order_paid.py
+ *           The statuses come from backend/app/services/product_order_paid.py
  *           (PAYABLE_STATUSES, UNPAID_LIST_STATUSES); the server decides.
  * Related:  components/dashboard/orders/OrderPaidControl.jsx, OrdersBoard.jsx
  * History:  MEH-3962 (creation, 27/11/2026; idea from KAMA)
@@ -17,8 +17,9 @@ import {
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
   MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
-const PAYABLE = new Set(["confirmed", "ready", "handed", "no_show"]);
+const PAYABLE = new Set(SHARED.order_payable_statuses);
 const PAGE = 50;
 const MAX_PAGES = 10;
 

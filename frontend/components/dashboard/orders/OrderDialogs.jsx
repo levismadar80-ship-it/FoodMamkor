@@ -24,6 +24,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import { detailToMessage } from "@/lib/errors";
 import { act, agorotFromInput, dayLabel, estimateKind, hhmm, shekelsText } from "@/lib/product-orders";
+import SHARED from "@/lib/server-constants.json";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
 
@@ -115,7 +116,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
         ))}
       </Select>
       {reason === "reason_other" && (
-        <Textarea label={t("reason_text")} value={other} maxLength={500} onChange={(/** @type {any} */ e) => setOther(e.target.value)} />
+        <Textarea label={t("reason_text")} value={other} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setOther(e.target.value)} />
       )}
     </FormDialog>
   );
@@ -157,7 +158,7 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
     <FormDialog id="order-propose-dialog" title={t("propose_title")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
       <SlotSelect slots={sameKind} value={slot} onChange={setSlot} />
       <Input label={t("propose_total")} inputMode="decimal" dir="ltr" value={total} onChange={(/** @type {any} */ e) => setTotal(e.target.value)} />
-      <Textarea label={t("propose_note")} required value={note} maxLength={500} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
+      <Textarea label={t("propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
     </FormDialog>
   );
 }
@@ -185,7 +186,7 @@ export function CancelDialog({ order, onClose, onDone }) {
     <FormDialog id="order-cancel-dialog" title={t("cancel_title")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       {/* MEH-4200: the site sends nothing about an order the business added. */}
       {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("cancel_lead")}</p>}
-      <Textarea label={t("cancel_note")} value={note} maxLength={500} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
+      <Textarea label={t("cancel_note")} value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
     </FormDialog>
   );
 }

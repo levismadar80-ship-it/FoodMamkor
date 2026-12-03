@@ -21,10 +21,11 @@
 import { israelToday } from "@/lib/israel-date";
 import { holidaysOn } from "@/lib/holidays";
 import { canAddOrderRange, emptyOrderRange, orderDayIssues } from "@/lib/order-window-editor";
+import SHARED from "@/lib/server-constants.json";
 
-export const MAX_SPECIAL_NOTE_LENGTH = 200;
-// Mirrors `_MAX_SPECIAL_DATES` in the backend validator.
-export const MAX_SPECIAL_DATES = 60;
+export const MAX_SPECIAL_NOTE_LENGTH = SHARED.special_note_max;
+// MAX_SPECIAL_DATES / SPECIAL_NOTE_MAX_LENGTH in backend schemas.py, via lib/server-constants.json.
+export const MAX_SPECIAL_DATES = SHARED.max_special_dates;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 // PARSE filter only — "does this stored range have the HH:MM shape". It is not
