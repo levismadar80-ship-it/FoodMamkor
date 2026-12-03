@@ -96,6 +96,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/reset-password": _FLOW,
     "/settings": "the signed-in visitor's own settings, reached from the header",
     "/staff-invite": _FLOW,
+    "/oauth/authorize": _FLOW,  # owner MCP consent, opened by Claude/ChatGPT
     "/unsubscribe/weekly": _FLOW,
     "/verify-email": _FLOW,
 }

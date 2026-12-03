@@ -981,6 +981,15 @@ share_links (id uuid PK, code_hash varchar(64) UNIQUE (sha256 of the code,
                         never the code), scope draft_preview|producer_claim
                         (CHECK), producer_id FK→producers CASCADE, expires_at,
                         created_at, created_by FK→users SET NULL)    -- MEH-3896
+oauth_grants (id uuid PK, user_id FK→users CASCADE, producer_id FK→producers
+                        CASCADE, client_id varchar(1024), client_name, scope,
+                        token_version int, created_at, last_used_at,
+                        code_hash/access_token_hash/refresh_token_hash
+                        varchar(64) UNIQUE (sha256 only), code_expires_at,
+                        code_used_at, code_challenge, redirect_uri,
+                        access_expires_at, refresh_expires_at,
+                        previous_refresh_hash (index), refreshed_at)
+                        -- owner MCP, one AI app an owner connected (refs MEH-2109)
 producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         user_id FK→users CASCADE nullable (set on accept),
                         invited_email varchar(255), role 'orders',
