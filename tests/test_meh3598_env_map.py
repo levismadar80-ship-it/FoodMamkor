@@ -166,6 +166,8 @@ def _helper_names(node: ast.AST) -> set[str]:
         if any(isinstance(t, ast.Name) and _ENV_LIST.search(t.id) for t in targets):
             if isinstance(node.value, (ast.List, ast.Tuple, ast.Set)):
                 return _literal_names(node.value.elts)
+            if isinstance(node.value, ast.Dict):  # new name → legacy name
+                return _literal_names([*node.value.keys, *node.value.values])
             return _literal_names([node.value])
     return set()
 
@@ -408,6 +410,7 @@ def test_scanners_see_what_they_claim_to_see(tmp_path: Path) -> None:
         "POOL = _int_env('POOL_SIZE', 5)\n"
         "REQUIRED_ENV_VARS = ['BUCKET_KEY', 'BUCKET_SECRET']\n"
         "PASSWORD_ENV = 'DEMO_PW'\n"
+        "LEGACY_ENV_VARS = {'NEW_NAME': 'OLD_NAME'}\n"
         "NOT_A_LIST = ['IGNORED_NAME']\n"
         "ENVIRONMENTS = ('PRODUCTION', 'STAGING')\n"
         "label = describe('NOT_READ')\n"
@@ -448,6 +451,8 @@ def test_scanners_see_what_they_claim_to_see(tmp_path: Path) -> None:
         "GAMMA": ["reads.py"],
         "GIT_SHA": ["helpers.py"],
         "LOG_LEVEL": ["helpers.py"],
+        "NEW_NAME": ["helpers.py"],
+        "OLD_NAME": ["helpers.py"],
         "POOL_SIZE": ["helpers.py"],
         "RAILWAY_GIT_COMMIT_SHA": ["helpers.py"],
     }

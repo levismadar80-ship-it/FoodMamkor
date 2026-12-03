@@ -620,7 +620,7 @@ integration = "r2-backup"
 secret = true
 status = "active"
 set_in = ["railway:api:production", "railway:backup-cron:production"]
-purpose = "R2 key for the DB backup bucket. NOT for images: images use R2_IMAGES_*."
+purpose = "Legacy name of R2_BACKUP_ACCESS_KEY_ID; read only as its fallback. Delete after the contract step (docs/ENVIRONMENT.md, finding 1)."
 
 [vars.R2_ACCOUNT_ID]
 owner = "backup-cron"
@@ -644,7 +644,7 @@ integration = "r2-backup"
 secret = false
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "railway:backup-cron:production"]
-purpose = "Backup bucket (mehamakor-backups)."
+purpose = "Legacy name of R2_BACKUP_BUCKET; read only as its fallback. Delete after the contract step (docs/ENVIRONMENT.md, finding 1)."
 
 [vars.R2_ENDPOINT]
 owner = "backup-cron"
@@ -684,7 +684,7 @@ integration = "r2-backup"
 secret = true
 status = "active"
 set_in = ["railway:api:production", "railway:backup-cron:production"]
-purpose = "R2 secret for the DB backup bucket."
+purpose = "Legacy name of R2_BACKUP_SECRET_ACCESS_KEY; read only as its fallback. Delete after the contract step (docs/ENVIRONMENT.md, finding 1)."
 
 [vars.RAILWAY_ENVIRONMENT]
 owner = "platform"
@@ -1093,3 +1093,27 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Staging API origin for the post-deploy smoke (.github/scripts/staging_smoke.py), set in the workflow step env."
+
+[vars.R2_BACKUP_ACCESS_KEY_ID]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = true
+status = "active"
+set_in = []
+purpose = "R2 key of the DB backup bucket only (MEH-4234). Not for images: they use R2_IMAGES_*."
+
+[vars.R2_BACKUP_SECRET_ACCESS_KEY]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = true
+status = "active"
+set_in = []
+purpose = "Its secret."
+
+[vars.R2_BACKUP_BUCKET]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = false
+status = "active"
+set_in = []
+purpose = "Backup bucket (mehamakor-backups)."
