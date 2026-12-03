@@ -170,6 +170,7 @@ files = [
     "app/routers/mcp.py",  # MEH-2109
     "app/services/mcp_directory.py",  # MEH-2109
     "app/services/mcp_protocol.py",  # MEH-2109
+    "app/content_checks.py",  # MEH-4242
     "app/api_errors.py",  # MEH-1943
     "app/services/cert_badges.py",  # MEH-4159
     "app/services/credential_probes.py",  # MEH-4132

@@ -69,12 +69,14 @@ from app.config import settings
 from app.data.cities import canonical_city
 from app.database import get_db
 from app.models.models import (
+    Producer,
     RescueOffer,
     RescueOrder,
     RescueReview,
     User,
 )
 from app.rate_limit import limiter
+from app.services import approved_edit_moderation  # MEH-4242
 from app.services import capabilities  # MEH-3179 · MEH-3180
 from app.schemas.rescue import (
     RescueNoShowStateOut,
@@ -769,6 +771,7 @@ def get_typical_items(
 def set_typical_items(
     request: Request,
     body: RescueTypicalItemsIn,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -778,6 +781,17 @@ def set_typical_items(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
         )
+    # MEH-4242: «בדרך כלל: …» prints on the public bag page — same AI check
+    # as the business's other public text, before anything is written.
+    producer = db.get(Producer, current_user.producer_id)
+    approved_edit_moderation.check_list(
+        background_tasks,
+        producer,
+        typical_items(db, producer_id=current_user.producer_id)["items"],
+        body.items,
+        "rescue_items",
+        bool(producer is not None and producer.is_test),
+    )
     return save_typical_items(
         db,
         producer_id=current_user.producer_id,  # type: ignore[arg-type]

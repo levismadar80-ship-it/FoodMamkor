@@ -45,6 +45,7 @@ from app.schemas.menu_import import (
     MenuPublishOut,
     MenuReadOut,
 )
+from app.services.product_organize import groups_of  # MEH-4242
 from app.services import approved_edit_moderation as approved_edit
 from app.services.menu_reader import read_menu
 from app.services.product_import import _Groups, _group_name  # MEH-3478
@@ -151,6 +152,16 @@ def _new_items(
     return kept, skipped
 
 
+def _menu_texts(items: list[MenuProductIn]) -> dict[str, str]:
+    """MEH-4242: every public text field of the new rows, one line per row, for
+    the one AI call; a field no row filled is left out (nothing to check)."""
+    joined = {
+        f: "\n".join(str(getattr(p, f)) for p in items if getattr(p, f, None))
+        for f in approved_edit.PRODUCT_TEXT_FIELDS
+    }
+    return {f: text for f, text in joined.items() if text}
+
+
 def _section_groups(producer: Producer, items: list[MenuProductIn]) -> list[str | None]:
     """MEH-3478: each item's group id from its menu heading, matched by name to
     the business's groups, new ones added in menu order. A heading the owner
@@ -194,12 +205,17 @@ def publish_my_menu(
             background_tasks,
             producer,
             None,
-            {
-                "name": "\n".join(p.name for p in candidates),
-                "description": "\n".join(
-                    p.description for p in candidates if p.description
-                ),
-            },
+            # MEH-4242: every public text field, not only name + description.
+            _menu_texts(candidates),
+            bool(producer.is_test or getattr(user, "is_test", False)),
+        )
+        # MEH-4242: a menu heading becomes a public product-group chip.
+        approved_edit.check_list(
+            background_tasks,
+            producer,
+            [g["name"] for g in groups_of(producer)],
+            [p.section or "" for p in candidates],
+            "product_groups",
             bool(producer.is_test or getattr(user, "is_test", False)),
         )
     # Two publishes at once must not both pass the cap: lock the business row.
