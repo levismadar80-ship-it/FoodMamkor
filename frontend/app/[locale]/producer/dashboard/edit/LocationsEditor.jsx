@@ -152,7 +152,7 @@ function buildPayload(form) {
  * point. Mirrors order_places.point_days on the server.
  * @param {any[] | null} week @param {any} id
  */
-export function hasOrderDays(week, id) {
+function hasOrderDays(week, id) {
   const pickup = (week || []).filter((w) => w.fulfilment === "pickup");
   return pickup.some((w) => w.location_id == null || (id != null && w.location_id === id));
 }
