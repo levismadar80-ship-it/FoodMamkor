@@ -86,6 +86,16 @@ streaming or MCP Apps, switch to the SDK then.
   A browser without WebMCP does nothing. Code:
   `frontend/components/WebMcpTools.jsx`, mounted once in
   `frontend/app/[locale]/layout.js`.
+- **MCP Registry.** Listed in the official registry
+  (`registry.modelcontextprotocol.io`) as
+  `io.github.levismadar80-ship-it/mehamakor`, version `1.1.0`, published
+  03/12/2026 (MEH-4228). The entry carries the ADR-043 descriptor in English,
+  the site URL and this server's URL, and no repository link (the repo is
+  private). A published version can never be edited: a change to the name,
+  description or tools is a new version, written in three places that must
+  agree — the registry's `server.json`, the server card below and
+  `SERVER_INFO` in `backend/app/services/mcp_protocol.py` (the pytest checks
+  the last two) — then `mcp-publisher login github` and `mcp-publisher publish`.
 - **Server card.** `https://mehamakor.co.il/.well-known/mcp/server-card.json`
   (SEP-2127) names the server, its URL and protocol versions, with a title,
   description and icons (`frontend/public/icon-512.png`, `icon-192.png`).

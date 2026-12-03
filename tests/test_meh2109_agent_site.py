@@ -35,6 +35,19 @@ def test_card_names_the_live_route_and_the_versions_the_server_speaks(client):
     assert tuple(remote["supportedProtocolVersions"]) == SUPPORTED_VERSIONS
 
 
+def test_card_version_is_the_version_the_server_reports(client):
+    """MEH-4228: the card, the server's initialize answer and the MCP Registry
+    entry carry one version. A registry version can never be edited, so a
+    change to the server is a new version in all three places."""
+    card = json.loads(CARD.read_text(encoding="utf-8"))
+    reply = client.post(
+        "/mcp",
+        json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+    )
+    assert reply.status_code == 200
+    assert reply.json()["result"]["serverInfo"]["version"] == card["version"]
+
+
 def test_pricing_cannot_be_a_business_slug(client, db):
     """/pricing redirects to /join/pricing, so a business there is unreachable."""
     admin = make_user(db, role="admin")

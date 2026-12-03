@@ -25,7 +25,7 @@ from app.services import mcp_directory
 from app.services.mcp_directory import ToolInputError
 
 SUPPORTED_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
-SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.0.0"}
+SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.1.0"}
 INSTRUCTIONS = (
     "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
     "food businesses in Israel: farms, bakeries, home kitchens with a licence, "
