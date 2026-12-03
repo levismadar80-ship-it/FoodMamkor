@@ -58,9 +58,13 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * page (the owner's order preview, «→ הזמנות»), so the phone's «→ חזרה»
  * would be a second back link (MEH-3777).
  *
- * @param {{ initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, fetchPath?: string | null, hideHistoryBack?: boolean }} props
+ * `activitiesFixed` (MEH-4181): the draft preview hands its own lists in
+ * `initialActivities` and the public reads must not replace them — /events
+ * leaves a draft's events out, so the refresh would empty the section.
+ *
+ * @param {{ initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, fetchPath = null, hideHistoryBack = false }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
@@ -91,7 +95,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // route (/producer/<id>, no server data) reads them alongside the producer
   // by the id in the URL, and waits for them before painting (below).
   const activities = useProducerActivities({
-    producerId: producer?.id ?? (initialProducer || fetchPath ? null : params?.id),
+    producerId: activitiesFixed ? null : producer?.id ?? (initialProducer || fetchPath ? null : params?.id),
     // MEH-3836: recipes are read by slug, so they start once the producer is in.
     slug: producer ? (producer.slug ?? "") : null,
     initial: initialActivities,

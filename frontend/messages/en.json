@@ -515,7 +515,8 @@
       "rescue_paid_mark_needs_prepay": "A payment can be marked only when the business takes prepayment by link",
       "rescue_paid_mark_wrong_status": "A payment can be marked only on an active reservation or a handed-over bag",
       "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only.",
-      "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time"
+      "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
+      "owner_consent_required": "Tick the box confirming the business agreed in writing"
     }
   },
   "home": {
@@ -1847,6 +1848,7 @@
       "add": "Add an event",
       "past": "Date passed",
       "consent_label": "The business approved this event and its details in writing",
+      "consent_at_publish": "This is a draft, so no consent box yet. The business approves the event together with the page, and it goes live when you press «Publish page».",
       "consent_required": "Tick that the business approved in writing before saving",
       "created": "The event was added to the business's page",
       "updated": "Changes saved",
@@ -6450,7 +6452,7 @@
         "revert_cta": "Discard changes",
         "summary_empty": "Not set",
         "link_label": "Prepayment link (optional)",
-        "link_help": "A link from Bit, PayBox or your own clearing. Customers see it after they reserve a surprise bag, and in a group buy only once the group has reached its minimum. The money comes straight to you, and customers write their pickup code in the payment note."
+        "link_help": "A link from Bit, PayBox or your own clearing. Customers see it on a site order once you have confirmed it and the total is final, on a surprise bag once they reserve it, and in a group buy only once the group has reached its minimum. The money comes straight to you, and customers write their pickup code in the payment note."
       },
       "custom_questions": {
         "heading": "Questions that appear on your page",
@@ -6869,7 +6871,13 @@
           "deliveries": "Delivery orders",
           "group": "{label} ({count})",
           "empty": "No confirmed orders for this day.",
-          "load_error": "We couldn't load this day's orders."
+          "load_error": "We couldn't load this day's orders.",
+          "reminder": {
+            "label": "WhatsApp reminder",
+            "pickup": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}.",
+            "pickup_place": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}. Pickup at: {place}.",
+            "delivery": "Hi {name}, a reminder: your order will reach you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}."
+          }
         },
         "intro": {
           "title": "New: pre-orders from your page",
@@ -6906,7 +6914,7 @@
           "intro": "For example: “Order by Thursday evening, pick up Friday morning.” We'll draft your settings from it, and nothing is saved without your approval."
         },
         "help": {
-          "slot_cap": "How many orders you can prepare for the same slot.",
+          "slot_cap": "How many orders you can prepare for the same slot. With several pickup points or delivery zones, it counts for each one separately.",
           "cancel_cutoff_hours": "Up to how long before the slot customers can cancel on their own.",
           "min_order": "The lowest amount an order can be.",
           "slot_minutes": "How long each pickup or delivery window lasts.",

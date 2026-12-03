@@ -20,6 +20,7 @@ vi.mock("@/lib/product-orders", async (orig) => ({ ...(await orig()), loadAccept
 vi.mock("@/lib/daily-stock-owner", async (orig) => ({ ...(await orig()), loadPrepList: () => prep() }));
 
 import { groupDay, orderDays } from "@/lib/order-day";
+import { dayKind, reminderText } from "@/lib/order-reminder";
 import DaySheetClient from "@/app/[locale]/producer/dashboard/orders/day/DaySheetClient";
 
 const t = he.dashboard.producer.orders;
@@ -38,6 +39,22 @@ function order(over = {}) {
   };
 }
 const delivery = (city, address, over = {}) => order({ fulfilment: "delivery", delivery_city: city, delivery_address: address, ...over });
+
+describe("reminderText (MEH-4202)", () => {
+  const fake = (key, v) => `${key}|${v.name}|${v.when}|${v.date}|${v.from}-${v.until}|${v.place}`;
+  it("names today, tomorrow, or a dated day on the Israel calendar", () => {
+    expect(dayKind("2026-12-03", "2026-12-03")).toBe("today");
+    expect(dayKind("2026-12-04", "2026-12-03")).toBe("tomorrow");
+    expect(dayKind("2027-01-01", "2026-12-31")).toBe("tomorrow");
+    expect(dayKind("2026-12-06", "2026-12-03")).toBe("other");
+  });
+  it("picks pickup, pickup with a place, or delivery, with her first name", () => {
+    const ctx = { today: "2026-12-03", locale: "he", t: fake };
+    expect(reminderText(order({ customer_name: "דנה כהן" }), ctx)).toBe("pickup|דנה|tomorrow|יום שישי 4.12|09:00-10:00|");
+    expect(reminderText(order({ place_label: " שוק הנמל " }), ctx)).toMatch(/^pickup_place\|.*\|שוק הנמל$/);
+    expect(reminderText(delivery("חיפה", "הנביאים 3", { place_label: "צפון" }), ctx)).toMatch(/^delivery\|/);
+  });
+});
 
 describe("groupDay", () => {
   it("a day with no order is empty", () => {
@@ -174,6 +191,45 @@ describe("DaySheetClient", () => {
     show();
     await screen.findByTestId("order-day-sheet");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("ההזמנות של מחר");
+  });
+
+  it("an order the owner added carries a WhatsApp reminder with the day, the time and the place (MEH-4202)", async () => {
+    accepted.mockResolvedValue([
+      order({ source: "owner", place_label: "שוק הנמל" }),
+      order({ source: "owner", place_label: "החנות בכפר" }),
+      delivery("חיפה", "הנביאים 3", { source: "owner" }),
+      order({ source: "owner", customer_phone: null, place_label: "שוק הנמל" }),
+      // A site order: the site sends its own day-before WhatsApp, so no second one.
+      order({ source: "site", place_label: "שוק הנמל" }),
+      order({ place_label: "שוק הנמל" }),
+    ]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    const links = screen.getAllByTestId("order-day-reminder");
+    // Three owner orders with a phone; the phoneless one and both site orders get none.
+    expect(links).toHaveLength(3);
+    expect(screen.getAllByTestId("order-day-call")).toHaveLength(5);
+    const texts = links.map((a) => new URL(a.getAttribute("href")).searchParams.get("text"));
+    expect(texts.some((x) => x.includes("מחכה לאיסוף מחר בין 09:00 ל-10:00") && x.includes("מקום האיסוף: שוק הנמל"))).toBe(true);
+    expect(texts.some((x) => x.includes("תגיע אליכם מחר בין 09:00 ל-10:00"))).toBe(true);
+    expect(links[0].getAttribute("href")).toContain("972501234567");
+  });
+
+  it("a reminder for a later day names the weekday and date, and a delivery names no place", async () => {
+    search = "d=2026-12-06";
+    accepted.mockResolvedValue([
+      order({ source: "owner", slot_start: "2026-12-06T07:00:00Z", slot_end: "2026-12-06T08:00:00Z" }),
+      delivery("חיפה", "הנביאים 3", { source: "owner", slot_start: "2026-12-06T07:00:00Z", slot_end: "2026-12-06T08:00:00Z", place_label: "צפון" }),
+    ]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    const texts = screen.getAllByTestId("order-day-reminder").map((a) => new URL(a.getAttribute("href")).searchParams.get("text"));
+    expect(texts[0]).toContain("מחכה לאיסוף ביום ראשון 6.12 בין 09:00 ל-10:00.");
+    expect(texts[1]).toContain("תגיע אליכם ביום ראשון 6.12");
+    expect(texts[1]).not.toContain("צפון");
+    expect(texts.join("")).not.toMatch(/undefined|[\u2066-\u2069]/);
+    // Hidden in print with the call link.
+    expect(screen.getAllByTestId("order-day-reminder")[0].closest(".print\\:hidden")).not.toBeNull();
   });
 
   it("a day with nothing confirmed says so, and offers no print", async () => {

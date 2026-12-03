@@ -14,6 +14,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import OfferCard from "@/components/ui/OfferCard";
 import { parseNaiveUtc } from "@/lib/dates";
+import { useEventLinks } from "@/lib/preview-mode";
 
 // MEH-2602: the business page lists its open group buys and upcoming
 // experiences; a failed fetch or an empty list hides the section. Since
@@ -130,6 +131,7 @@ export default function ProducerActivities({ producerId, images, events = [], ex
   const groupBuys = given ? givenGroupBuys : ownGroupBuys;
   const experiences = given ? givenExperiences : ownExperiences;
   const [showAll, setShowAll] = useState(false);
+  const eventLinks = useEventLinks();
   const [showAllGroupBuys, setShowAllGroupBuys] = useState(false);
 
   useEffect(() => {
@@ -159,9 +161,10 @@ export default function ProducerActivities({ producerId, images, events = [], ex
       ...experiences.map((ex) => toEventEntry(ex, "experiences", noT)),
       // MEH-3009: no owner initial either — every row here is this business's
       // own, so its letter on each photo would only repeat the page title.
-    ].map((e) => ({ ...e, who: null, ownerInitial: "" }));
+      // MEH-4181: no link on the draft preview (useEventLinks).
+    ].map((e) => ({ ...e, who: null, ownerInitial: "", ...(eventLinks ? {} : { href: null }) }));
     return withOwnGallery(list.sort(byDateTime), images);
-  }, [events, experiences, images]);
+  }, [events, experiences, images, eventLinks]);
 
   const shown = showAll ? entries : entries.slice(0, EVENTS_PREVIEW);
 

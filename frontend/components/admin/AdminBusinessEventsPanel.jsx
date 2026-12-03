@@ -36,8 +36,8 @@ import Badge from "@/components/ui/Badge";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SectionHeading from "@/components/ui/SectionHeading";
 
-/** @param {{ producerId: string }} props */
-export default function AdminBusinessEventsPanel({ producerId }) {
+/** @param {{ producerId: string, consentAtPublish?: boolean }} props */
+export default function AdminBusinessEventsPanel({ producerId, consentAtPublish = false }) {
   const t = useTranslations("admin.business_events");
   const tCommon = useTranslations("admin.common");
   const tEvents = useTranslations("dashboard.producer.manage_events");
@@ -123,6 +123,7 @@ export default function AdminBusinessEventsPanel({ producerId }) {
           mode={isEdit ? "edit" : "create"}
           initial={seed}
           adminProducerId={producerId}
+          consentAtPublish={consentAtPublish}
           onSuccess={onSaved}
           onCancel={() => setOpen(null)}
         />

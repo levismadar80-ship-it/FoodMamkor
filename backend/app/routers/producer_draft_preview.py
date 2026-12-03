@@ -18,7 +18,9 @@ Related:  routers/producer_claim.py (the claim link for the same draft) ·
           consent note written here is the column it records too) ·
           routers/admin_decisions.py approve_producer (the 409 on a draft) ·
           services/producer_approval.py (the gates and the approval writes).
-History:  MEH-3377 (creation).
+History:  MEH-3377 (creation); MEH-4181 (GET /producer-preview/{token}/events:
+          the draft's events on the preview, so the business approves page
+          and event together).
 
 WHY A SECOND WAY OUT OF `draft`, when approve_producer says there is "no
 legitimate reason to approve something that was never submitted" (MEH-2121).
@@ -44,14 +46,15 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
-from app.models import Producer, User
+from app.models import Event, Producer, User
 from app.rate_limit import limiter
 from app.schemas.registration import (
     DraftConsentPublishIn,
     DraftConsentPublishOut,
     DraftPreviewLinkOut,
 )
-from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
+from app.routers.events import _serialize_many
+from app.schemas.schemas import EventOut, KashrutCertRef, ProducerDetailOut
 from app.services import indexnow
 from app.services.cert_badges import attach_page_badges
 from app.services.draft_preview import (
@@ -73,6 +76,7 @@ from app.services.producer_queries import (
     attach_favorites_count,
 )
 from app.services.share_links import link_producer_id, mint_share_code
+from app.utils.clock import israel_today
 
 logger = structlog.get_logger("producer_draft_preview")
 
@@ -149,6 +153,37 @@ def create_preview_link(
     )
 
 
+def _draft_from_link(db: Session, token: str, *, with_page: bool) -> Producer:
+    """The ownerless draft a preview link points at, or the one 404 for every
+    dead link (expired, published, claimed, deleted, mistyped)."""
+    # 2048 mirrors ProducerClaimRequest.token: far above a real token, and it
+    # stops a huge path segment from reaching the decoder.
+    # MEH-3896: a short code or, for a link sent before it, the old JWT.
+    # The app stopped minting the JWT when MEH-3896 reached production
+    # (27/11/2026) and it lives 14 days, so the fallback is dead code after
+    # 11/12. LEGACY(2026-12-14, MEH-4072): drop decode_draft_preview_token
+    # here and in services/draft_preview.py, with tests/_draft_preview_tokens.py.
+    producer_id = (
+        link_producer_id(db, token, "draft_preview", decode_draft_preview_token)
+        if len(token) <= 2048
+        else None
+    )
+    query = db.query(Producer)
+    if with_page:
+        query = query.options(
+            joinedload(Producer.categories),
+            joinedload(Producer.products),
+            joinedload(Producer.delivery_areas),
+            selectinload(Producer.locations),
+            selectinload(Producer.offers),
+        )
+    producer = query.filter(Producer.id == producer_id).first() if producer_id else None
+    if not producer or not _ownerless_draft(db, producer):
+        raise HTTPException(status_code=404, detail=_LINK_INVALID)
+
+    return producer
+
+
 @router.get("/producer-preview/{token}", response_model=ProducerDetailOut)
 @limiter.limit("60/minute")
 def read_draft_preview(
@@ -162,34 +197,7 @@ def read_draft_preview(
     live, so the holder sees nothing the page will not show everyone after she
     says yes. Refused with one 404 unless the row is still an ownerless draft.
     """
-    # 2048 mirrors ProducerClaimRequest.token: far above a real token, and it
-    # stops a huge path segment from reaching the decoder.
-    # MEH-3896: a short code or, for a link sent before it, the old JWT.
-    # The app stopped minting the JWT when MEH-3896 reached production
-    # (27/11/2026) and it lives 14 days, so the fallback is dead code after
-    # 11/12. LEGACY(2026-12-14, MEH-4072): drop decode_draft_preview_token
-    # here and in services/draft_preview.py, with tests/_draft_preview_tokens.py.
-    producer_id = (
-        link_producer_id(db, token, "draft_preview", decode_draft_preview_token)
-        if len(token) <= 2048
-        else None
-    )
-    producer = (
-        db.query(Producer)
-        .options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
-            selectinload(Producer.locations),
-            selectinload(Producer.offers),
-        )
-        .filter(Producer.id == producer_id)
-        .first()
-        if producer_id
-        else None
-    )
-    if not producer or not _ownerless_draft(db, producer):
-        raise HTTPException(status_code=404, detail=_LINK_INVALID)
+    producer = _draft_from_link(db, token, with_page=True)
 
     # REUSES: services/producer_detail.py detail_payload (was routers/producers.py get_producer, MEH-3559) — the same hydration, in the
     # same order, so the preview and the live page cannot drift apart.
@@ -203,6 +211,33 @@ def read_draft_preview(
         for c in _servable_kashrut_certs(db, producer)
     ]
     return result
+
+
+@router.get("/producer-preview/{token}/events", response_model=list[EventOut])
+@limiter.limit("60/minute")
+def read_draft_preview_events(
+    request: Request,
+    token: str,
+    db: Session = Depends(get_db),
+) -> list[EventOut]:
+    """MEH-4181: the draft's upcoming events, for whoever holds the link —
+    the list the live page will show once the business says yes (active,
+    today in Israel onward, soonest first; the same rows GET /events?producer_id
+    serves for an approved business). /events itself keeps refusing a draft.
+    """
+    producer = _draft_from_link(db, token, with_page=False)
+    events = (
+        db.query(Event)
+        .options(joinedload(Event.producer))
+        .filter(
+            Event.producer_id == producer.id,
+            Event.is_active.is_(True),
+            Event.event_date >= israel_today(),
+        )
+        .order_by(Event.event_date.asc(), Event.event_time.asc())
+        .all()
+    )
+    return _serialize_many(db, events)
 
 
 @router.post(

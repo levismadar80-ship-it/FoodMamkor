@@ -25,15 +25,24 @@
 
 import ListingHubTabs from "@/components/ListingHubTabs";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import { cssUrl } from "@/lib/css-url";
 
 // MEH-788: license-clean Pexels market-produce photo, smart-cropped (g_auto)
 // to a wide 16:9 band; w_1920 never upscales the 2400px original.
 // REUSES: app/[locale]/events/EventsClient.jsx (MEH-788 hero, moved here)
 const HERO_MAX_WIDTH = 1920;
-const HUB_HERO_IMAGE = optimizeCloudinary(
-  "https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg",
-  { aspectRatio: "16:9", width: HERO_MAX_WIDTH }
-);
+const HUB_HERO_SRC =
+  "https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg";
+const HUB_HERO_IMAGE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH });
+// MEH-4190 follow-up (Cloudinary bandwidth, 03/12): below md the band is
+// ~390×150 CSS px under a ≥0.6 scrim, and cover scales the 16:9 photo by
+// width (the band is wider than 16:9), so the phone needs the band's width
+// × DPR plus the 5% Ken Burns inset, not 1920px. w_900 fits a 2x phone up
+// to ~390px; a 3x phone or a 640–767px tablet gets a slightly upscaled photo
+// under the ≥0.6 scrim. Measured 03/12 on a 390px phone: w_1920 292KB → w_900
+// 105KB, and only the w_900 file was requested.
+const HERO_PHONE_WIDTH = 900;
+const HUB_HERO_IMAGE_PHONE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", width: HERO_PHONE_WIDTH });
 
 // MEH-788: green-900 scrim, bottom-anchored, so white H1 + subtitle hold
 // ≥ 4.5:1 over ANY crop.
@@ -54,12 +63,14 @@ const HERO_SCRIM =
  * @param {string} props.eyebrow
  * @param {string} props.title         the page's only H1
  * @param {string} props.subtitle
- * @param {string} [props.image]       optimized hero URL; default = the market photo
+ * @param {string} [props.image]       optimized hero URL for every width; default = the market photo, phone-sized below md
  * @param {function} [props.onSelect]  passed through to ListingHubTabs
  * @param {React.ReactNode} [props.action] passed through to ListingHubTabs
  * @param {{ groupBuys?: number | null, rescue?: number | null }} [props.serverSupply] passed through to ListingHubTabs (MEH-3076)
  */
-export default function HubShell({ active, eyebrow, title, subtitle, image = HUB_HERO_IMAGE, onSelect = null, action = null, serverSupply = null }) {
+export default function HubShell({ active, eyebrow, title, subtitle, image, onSelect = null, action = null, serverSupply = null }) {
+  const phoneImage = image || HUB_HERO_IMAGE_PHONE;
+  const wideImage = image || HUB_HERO_IMAGE;
   return (
     <>
       {/* Full-bleed Ken Burns hero; honours prefers-reduced-motion through the
@@ -70,14 +81,19 @@ export default function HubShell({ active, eyebrow, title, subtitle, image = HUB
       >
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <div
-            className="kenburns-right absolute"
-            style={{
+            className="kenburns-right absolute bg-[image:var(--hub-hero-phone)] md:bg-[image:var(--hub-hero-wide)]"
+            // A CSS variable per width, so the phone never downloads the wide
+            // file: only the background-image that applies is fetched.
+            // REUSES: app/[locale]/home/HomeHero.jsx:217 (MEH-2850 pattern).
+            // CSS custom properties are not in React's CSSProperties type.
+            style={/** @type {import("react").CSSProperties} */ ({
               inset: "-5%",
-              backgroundImage: `url(${image})`,
+              "--hub-hero-phone": cssUrl(phoneImage),
+              "--hub-hero-wide": cssUrl(wideImage),
               backgroundSize: "cover",
               backgroundPosition: "center",
               backgroundRepeat: "no-repeat",
-            }}
+            })}
           />
         </div>
         <div className="absolute inset-0" aria-hidden="true" style={{ backgroundImage: HERO_SCRIM }} />

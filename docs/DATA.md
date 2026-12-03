@@ -1588,6 +1588,8 @@ POST   /admin/producers/{id}/preview-link          admin  — 30/hour. Ownerless
                                                      links still open until their exp. Either kind stops working the moment the draft is claimed, published, rejected or deleted.
 GET    /producer-preview/{token}                   public — 60/min. {token} = a short code or an old JWT. → ProducerDetailOut of the draft, hydrated like GET /producers/{id}.
                                                      Unknown or bad code, bad signature, expired, wrong scope, no longer an ownerless draft → the same 404 «הקישור לא תקף או שפג תוקפו».
+GET    /producer-preview/{token}/events            public — 60/min. MEH-4181: the draft's events for the preview — active, today (Israel) onward, soonest first → list[EventOut].
+                                                     Same 404 as above for a dead link. GET /events keeps leaving a draft's events out (approved businesses only).
 POST   /admin/producers/{id}/publish-with-consent  admin  — 30/hour. Body {consent_confirmed: true, consent_note (1–500, non-blank), consent_screenshot_url? (https res.cloudinary.com image URL, else 422)}. Optional ?slug= and the 422 slug_required gate, as on approve (MEH-3914).
                                                      Ownerless draft only (409). Row FOR UPDATE. Runs the same gates as an approval (`_assert_approvable`:
                                                      photo; a missing licence is logged, not blocked, and the business gets no verified badge — MEH-3026), with the
@@ -1908,7 +1910,14 @@ PUT    /admin/experiences/{experience_id}         admin       the handlers call 
                                                               users row with that producer_id); no owner account → 409. An
                                                               admin-written experience goes to the same pending queue and
                                                               moderation as the owner's. The consent is recorded on the admin
-                                                              audit row (`details.after.owner_consent = true`). Unknown
+                                                              audit row (`details.after.owner_consent = true`). MEH-4181:
+                                                              an EVENT on an ownerless draft (status draft, no owner
+                                                              account) may leave `owner_consent` out — the business
+                                                              approves page + event at publish-with-consent; the audit
+                                                              row then says `draft_pending_consent = true`, no alert
+                                                              fires, and the event stays out of every public read until
+                                                              the page is approved. Left out anywhere else → 422
+                                                              `owner_consent_required`. Unknown
                                                               business / event / experience → 404. 60–120/hr.
 GET    /admin/producers/{producer_id}/experiences admin     — MEH-3876: every experience hosted by an account of the
                                                               business (any status, cancelled too, newest first,

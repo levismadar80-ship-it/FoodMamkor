@@ -17,6 +17,7 @@ const get = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
 
 import ProducerActivities from "@/app/[locale]/producer/[id]/components/ProducerActivities";
+import { PreviewModeProvider } from "@/lib/preview-mode";
 
 const GB = {
   id: "gb1", title: "מארז דבש", product_name: "דבש", status: "open",
@@ -169,5 +170,30 @@ describe("ProducerActivities", () => {
     const { container } = render(<ProducerActivities producerId="p-1" />);
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
     expect(container).toBeEmptyDOMElement();
+  });
+
+  // MEH-4181: on the draft preview a draft's event has no public page yet
+  // (/events/<id> is 404 to the business), so its row is not a link there.
+  it("draft preview (eventLinks off): the event row shows, and is not a link", () => {
+    answer({});
+    render(
+      <PreviewModeProvider eventLinks={false}>
+        <ProducerActivities producerId="p-1" events={[EV]} experiences={[]} groupBuys={[]} />
+      </PreviewModeProvider>,
+    );
+    expect(screen.getByText("שוק חורף")).toBeInTheDocument();
+    expect(screen.getByTestId("event-row-static")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("owner's preview (eventLinks default): the event row is still a link", () => {
+    answer({});
+    render(
+      <PreviewModeProvider>
+        <ProducerActivities producerId="p-1" events={[EV]} experiences={[]} groupBuys={[]} />
+      </PreviewModeProvider>,
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("href", expect.stringMatching(/\/events\/ev1$/));
+    expect(screen.queryByTestId("event-row-static")).not.toBeInTheDocument();
   });
 });
