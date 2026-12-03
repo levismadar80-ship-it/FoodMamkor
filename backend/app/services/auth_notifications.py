@@ -287,13 +287,18 @@ def notify_admin_claim_link_requested(
     message = (
         f"העסק {safe_name} פתח קישור לדרישת בעלות שכבר לא פעיל, וביקש קישור חדש."
         f"\nעיר: {safe_city}"
-        f"\nלשליחת קישור חדש: {settings.frontend_url}/admin/producers"
     )
     if live:
         # MEH-3947: the page went live with her consent while the link was
         # out. A claim link can be minted only for a draft, so the hand-over
-        # from here is the owner invite.
-        message += "\nהעמוד כבר באתר, אז במקום קישור שיוך שלחי לה הזמנת בעלים מעמוד העריכה."
+        # from here is the owner invite, on the business's edit page.
+        message += (
+            "\nהעמוד כבר באתר, ולכן אין קישור חדש לדרישת בעלות."
+            " במקום זה שלחי לבעלי העסק הזמנת בעלים מעמוד העריכה של העסק:"
+            f" {settings.frontend_url}/admin/producers"
+        )
+    else:
+        message += f"\nלשליחת קישור חדש: {settings.frontend_url}/admin/producers"
 
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
     try:

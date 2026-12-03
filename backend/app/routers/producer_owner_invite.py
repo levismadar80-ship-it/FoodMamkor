@@ -231,7 +231,7 @@ def _requires_farmer_declaration(producer: Producer) -> bool:
 def _preview(producer: Producer) -> ProducerClaimPreviewOut:
     """What the page will look like, so she approves something she has seen.
 
-    The same five public fields `ProducerClaimPreviewOut` carries for the claim
+    The same public fields `ProducerClaimPreviewOut` carries for the claim
     page, and every one of them is already on the business's own page — so a
     holder of the link learns nothing they could not read there, once the page
     is live.

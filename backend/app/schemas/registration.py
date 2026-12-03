@@ -769,7 +769,7 @@ class OwnerInvitePublicOut(BaseModel):
     # ללוח הבקרה»), because those are different promises.
     will_publish: bool = False
     # v3: what the page will look like, so she approves something she has
-    # seen. Same five public fields as `ProducerClaimPreviewOut` — every one of
+    # seen. Same public fields as `ProducerClaimPreviewOut` — every one of
     # them is already on the business's own page — and deliberately NOT the
     # public endpoint itself: a hidden business must not become reachable
     # through `/producers/*` before she accepts. Holding the link is the only

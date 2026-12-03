@@ -340,7 +340,7 @@ class TestPublicLookup:
             # Already approved, so accepting changes who controls the page,
             # not whether anyone can see it. The button copy follows this.
             "will_publish": False,
-            # The same five public fields the claim page carries, built from
+            # The same public fields the claim page carries, built from
             # the invite rather than from /producers/* so a HIDDEN business
             # does not become reachable before its owner accepts.
             "preview": {

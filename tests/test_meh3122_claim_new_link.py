@@ -315,8 +315,8 @@ class TestNotifierMessage:
         monkeypatch.setattr(n, "send_email", lambda to, subject, body, test_cause=False: sent.append(body))
         n.notify_admin_claim_link_requested("משק", "חדרה", live=True)
         n.notify_admin_claim_link_requested("משק", "חדרה")
-        assert "הזמנת בעלים" in sent[0]
-        assert "הזמנת בעלים" not in sent[1]
+        assert "הזמנת בעלים" in sent[0] and "לשליחת קישור חדש" not in sent[0]
+        assert "הזמנת בעלים" not in sent[1] and "לשליחת קישור חדש" in sent[1]
 
     def test_test_cause_sends_nothing(self, monkeypatch):
         from app.services import auth_notifications as n

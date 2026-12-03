@@ -32,7 +32,10 @@ import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
  *           lib/claim-token.js.
  * Does NOT: create accounts (GoogleAuthButton, /register and /login do), send
  *           analytics events (the token is a credential), or publish anything —
- *           the draft stays a draft until she sends it for review.
+ *           the draft stays a draft until she sends it for review. The one
+ *           exception: a page the admin published with consent while the link
+ *           was out stays live (MEH-3945), and the explainer says so
+ *           (`is_live`, MEH-3947).
  * Related:  app/[locale]/register/producer/RegisterProducerClient.jsx (the
  *           declaration boxes and their strings, reused verbatim) ·
  *           components/admin/ClaimLinkPanel.jsx (where the link is minted).

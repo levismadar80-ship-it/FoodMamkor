@@ -291,7 +291,8 @@ def preview_claim(
     )
 
 
-# MEH-3122: one admin notice per draft per day, however many times the button
+# MEH-3122: one admin notice per page per day (a draft, or since MEH-3947 a
+# consent-published page whose link was out), however many times the button
 # is pressed or from how many addresses. Process-local on purpose (no table,
 # no Alembic): a restart or a second replica can let one extra notice through,
 # which costs one email. Bounded by the number of drafts.
