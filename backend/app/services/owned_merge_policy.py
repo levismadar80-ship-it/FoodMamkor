@@ -160,7 +160,8 @@ def copy_fields(
 # True, so "switches off" alone would drop the other page's points). The
 # settings columns move only when the kept page's own switches are also off:
 # a kept page that turned delivery or pickup on keeps its own fee and mode.
-_DELIVERY_SWITCHES = ("has_delivery", "offers_delivery", "delivery_nationwide")
+# has_delivery is a legacy column no reader uses (Fable round 3).
+_DELIVERY_SWITCHES = ("offers_delivery", "delivery_nationwide")
 _PICKUP_SWITCHES = ("has_physical_location", "by_arrangement", "pickup_points")
 
 
