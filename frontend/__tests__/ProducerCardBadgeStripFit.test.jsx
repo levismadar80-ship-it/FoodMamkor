@@ -315,17 +315,17 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
   // (MEH-3321 had put them under the name, which added rows to the card).
   // What MEH-3321 fixed must not return: the photo strip carries only the
   // badge line — «משלוחים בלבד» stays in the body, under the name.
-  it("the badge strip is on the photo; «משלוחים בלבד» is in the body's delivery line", () => {
+  it("the badge strip is on the photo; the «איך מקבלים» line is in the body", () => {
     room = 400;
     render(<ProducerCard producer={{ ...threeBadges, has_physical_location: false, offers_delivery: true }} />);
     const strip = screen.getByTestId("card-badge-strip");
     expect(strip.className.split(/\s+/)).toEqual(expect.arrayContaining(["absolute", "bottom-3", "start-3"]));
     const body = screen.getByTestId("card-body");
     expect(body.contains(strip), "strip is not in the card body").toBe(false);
-    const only = screen.getByTestId("card-delivery-only");
+    // MEH-4222: the delivery fact is the body's «איך מקבלים» line now.
+    const only = screen.getByTestId("card-fulfillment");
     expect(body.contains(only)).toBe(true);
     expect(strip.contains(only)).toBe(false);
-    expect(only).toHaveTextContent("משלוחים בלבד");
   });
 
   it("0 badges: no strip at all, so the body has no empty gap (MEH-3321)", () => {
@@ -341,7 +341,8 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
     render(<ProducerCard producer={deliveryOnly} />);
     expect(screen.queryByTestId("card-badge-strip")).toBeNull();
     expect(screen.queryByTestId("card-meta-pills")).toBeNull();
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוחים בלבד");
+    // MEH-4222: one «איך מקבלים» line (the mock returns keys).
+    expect(screen.getAllByTestId("card-fulfillment")).toHaveLength(1);
   });
 
   it("StrictMode (dev) runs the fit effect twice — still exactly one pill, never 0", () => {

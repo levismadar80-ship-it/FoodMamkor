@@ -181,8 +181,7 @@ describe("pickup_points wiring (MEH-2046)", () => {
     render(<ServiceChipRow chips={TOGGLE_CHIPS} chipState={{}} onToggleChip={() => {}} />);
     expect(screen.getAllByRole("button").map((b) => b.textContent.trim())).toEqual([
       "משלוח",
-      "איסוף עצמי",
-      "קנייה במקום",
+      "איסוף עצמי", // MEH-4222: «קנייה במקום» folded into it
       "הזמנה במהמקור",
     ]);
   });

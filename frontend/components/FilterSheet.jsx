@@ -58,7 +58,9 @@ import { SwitchTrack } from "@/components/ui/Switch";
 // Sheet section order per spec: תזונה · מקור ואיכות · שירות ואמון.
 // MEH-3824: the offer switches lead (Sapir 25/11, the mock she picked). On
 // /producers these groups have no chips, so they render nothing there.
-const GROUP_ORDER = ["offers", "happenings", "diet", "quality", "service"];
+// MEH-4222 (Sapir 3/12): «איך מקבלים» (service) then «איך מזמינים» (ordering)
+// lead the listing groups — the two questions the visitor asked, kept apart.
+const GROUP_ORDER = ["offers", "happenings", "service", "ordering", "diet", "quality"];
 // A heading that is already a section name of the site reads that key
 // (MEH-3824: «הזדמנויות» is the nav tab), so the two cannot drift apart.
 const GROUP_HEADING_KEYS = { offers: "nav.opportunities" };
@@ -91,8 +93,10 @@ function chipSubtext(chip, withBadgeCopy) {
 // the sheet's service group now mirrors the promoted row's pairing
 // (משלוח then איסוף עצמי) instead of splitting the two apart.
 const GROUP_CHIP_ORDER = {
-  // MEH-2598: on_site completes the service trio, in the card-tag order.
-  service: ["verified", "has_delivery", "pickup_points", "on_site", "site_orders"],
+  // MEH-4222: on_site left (folded into pickup_points, Sapir 03/12).
+  service: ["has_delivery", "pickup_points"],
+  ordering: ["site_orders", "open_for_orders_now"],
+  quality: ["verified", "kosher"],
 };
 // MEH-1862: the chip SET is now a parameter, so /producers can mount this sheet
 // with its own axes. `source` defaults to TOGGLE_CHIPS, which is what /map has

@@ -1128,7 +1128,14 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         # MEH-2602: with only the map's city filter active, a pickup point
         # counts when it is in that city — same reading as a delivery city.
         scope_cities = [filters["near_city"].strip()]
-    pickup_cond = _pickup_condition(scope_cities) if pickup_points else None
+    # MEH-4222 (Sapir 03/12): «איסוף עצמי» means "I go to them", so it also
+    # matches a walk-in store; the separate «חנות עם שעות פתיחה» chip left
+    # every surface. `?on_site=true` still answers for old shared links.
+    pickup_cond = (
+        or_(_pickup_condition(scope_cities), _on_site_condition())
+        if pickup_points
+        else None
+    )
     # MEH-2598: a third peer of the service group, OR-ed like pickup.
     on_site_cond = _on_site_condition() if on_site else None
     service_conds = [

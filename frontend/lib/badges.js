@@ -538,10 +538,23 @@ export function allBadges(producer, now) {
 }
 
 /**
- * First `limit` badges by priority. Used by ProducerCard (limit=2).
+ * MEH-4222 (Sapir 03/12, «הכל צריך להיות סיבה»): badges the CARD leaves out.
+ * «חדש» sat on 26 of 26 cards at launch, so it told nothing apart (the
+ * «הצטרפו לאחרונה» sort says it); «משלוח» is said by the card's «איך מקבלים»
+ * line (components/CardFulfillmentLine.jsx). The business page keeps both.
+ */
+export const CARD_HIDDEN_BADGES = ["new", "delivery"];
+
+/** allBadges minus CARD_HIDDEN_BADGES — the card's whole set, for its +N. */
+export function cardBadges(producer, now) {
+  return allBadges(producer, now).filter((b) => !CARD_HIDDEN_BADGES.includes(b.key));
+}
+
+/**
+ * First `limit` card badges by priority. Used by ProducerCard (limit=2).
  */
 export function topBadges(producer, limit = 2, now) {
-  return allBadges(producer, now).slice(0, Math.max(0, limit));
+  return cardBadges(producer, now).slice(0, Math.max(0, limit));
 }
 
 /**
@@ -580,7 +593,7 @@ export function badgesByEvidence() {
 
 /** Total count — handy for "..." overflow indicators. */
 export function badgeCount(producer, now) {
-  return allBadges(producer, now).length;
+  return cardBadges(producer, now).length;
 }
 
 // MEH-1260 / MEH-2518: admin-verified kashrut whose certificate has not

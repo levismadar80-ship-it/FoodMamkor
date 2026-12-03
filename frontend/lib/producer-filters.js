@@ -109,7 +109,6 @@ export const GATED_AXIS_PREDICATES = {
   lactose_free: (p) => !!p.has_lactose_free_products,
   grass_fed: (p) => !!p.grass_fed,
   no_added_sugar: (p) => !!p.has_no_added_sugar_products,
-  on_site: (p) => !!p.sells_on_site, // MEH-2598
   site_orders: (p) => !!p.takes_site_orders, // MEH-4000
   // MEH-3824: the map's offer switches — the same fields the server sets
   // from each kind's public list (services/offer_supply.py).

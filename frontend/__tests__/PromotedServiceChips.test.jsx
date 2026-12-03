@@ -51,13 +51,13 @@ describe("PromotedServiceChips (MEH-2598)", () => {
     const onToggle = vi.fn();
     render(
       <PromotedServiceChips
-        chips={[CHIP("has_delivery"), CHIP("on_site")]}
-        chipState={{ on_site: true }}
+        chips={[CHIP("has_delivery"), CHIP("pickup_points")]}
+        chipState={{ pickup_points: true }}
         onToggle={onToggle}
         testIdPrefix="t"
       />,
     );
-    expect(screen.getByTestId("t-on_site")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("t-pickup_points")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("t-has_delivery")).toHaveAttribute("aria-pressed", "false");
     expect(screen.getAllByTestId("check")).toHaveLength(1);
     fireEvent.click(screen.getByTestId("t-has_delivery"));
