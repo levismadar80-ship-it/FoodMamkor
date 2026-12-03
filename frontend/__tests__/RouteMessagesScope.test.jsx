@@ -205,7 +205,7 @@ describe("route message namespaces (MEH-4088)", () => {
       const page = ["page.js", "page.jsx"].map((n) => path.join(LOCALE, route, n)).find((f) => src.has(f));
       const text = src.get(page);
       const mounted = text.indexOf("<RouteMessagesProvider");
-      expect(text, route).toMatch(new RegExp(`routePageMessages\\(\\s*"${route.replace(/[[\]]/g, "\\$&")}"\\s*\\)`));
+      expect(text, route).toMatch(new RegExp(`routePageMessages\\(\\s*"${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s*\\)`));
       expect(mounted, `${route}: the page does not mount RouteMessagesProvider`).toBeGreaterThan(-1);
       expect(text.indexOf("await props.params"), `${route}: params are awaited before the provider`).toBeGreaterThan(-1);
       expect(text.indexOf("await props.params")).toBeLessThan(mounted);
