@@ -94,9 +94,6 @@ Sentry Session Replay רץ עם `maskAllText: false` ו-`replaysOnErrorSampleRat
 | CMP-04 | זיהוי עוסק — חוק הגנת הצרכן §למכר מרחוק + e-commerce Step 5 | `operator` block: "טופז שנפ." + שם מסחרי + אימייל בלבד (`he.json` `privacy/terms.sections.operator`) | חסרים מספר עוסק/ח.פ, כתובת פיזית, טלפון | **med** | להוסיף ל-operator block; **תלוי בשאלה אם חובת מכר-מרחוק חלה** — requires legal counsel | לא |
 | CMP-05 | רישום מאגר — חוק §8 + תיקון 13 (צמצום) + `compliance_checker.py` | לא רשום | הסקריפט קובע **NO** (לא גוף ציבורי, לא data-broker, <10k) — ראו §3 | low | ניטור בלבד; חוזר לרלוונטיות ב-10k+ עם מטרת סחר במידע | לא |
 | CMP-06 | רמת אבטחה — תקנות אבטחה 2017 | היום BASIC (הסקריפט) | ב-10k+ רשומות → MEDIUM: הצפנה, ממונה אבטחה, DPA (ראו §3) | med (עתידי) | לתכנן מעבר ל-MEDIUM לפני חציית 10k | לא |
-
-> **תיקון 03/12/2026 (MEH-4212):** CMP-06 ו-§3 שגויים בנקודה אחת: 10,000 אנשים לא מעביר לרמה בינונית, אלא רק מוציא מ«מאגר המנוהל בידי יחיד» לרמה בסיסית. ההכרעה המעודכנת: [2026-12-privacy-law-security-level.md](./2026-12-privacy-law-security-level.md).
-
 | CMP-07 | מינוי ממונה הגנת פרטיות (PPO) — תיקון 13 | לא ממונה | לא נדרש כרגע (לא גוף ציבורי/data-broker/עיבוד רגיש בהיקף) | low | אין פעולה; לתעד את ההחלטה | לא |
 | CMP-08 | הסכמה — §1 + חוק התקשורת §30א (עוגיות best-practice) · e-commerce Step 6 | באנר opt-in (`CookieBanner.jsx`), Clarity gated על consent=all (`ClarityScript.jsx:12`) | **Sentry רץ ללא תלות בהסכמה** — עוגיות/מזהים לא-הכרחיים נטענים לפני opt-in | **med** | לתלות טעינת Sentry-replay בהסכמה, או להגדירו כ"הכרחי" ולגלותו | לא |
 | CMP-09 | דיוק גילוי עוגיות — e-commerce Step 6 | `/privacy` §6 מדבר על "עוגיות אנליטיקה"; הבאנר "כל/הכרחיות" | Clarity מוגדר אך **חסום CSP** (`next.config.js:84` `script-src` ללא `clarity.ms`) → לא נטען בפועל; פער בין הנוסח למציאות | low | להסיר Clarity או להוסיפו ל-CSP; ליישר את נוסח §6 למצב בפועל | לא |
@@ -106,6 +103,8 @@ Sentry Session Replay רץ עם `maskAllText: false` ו-`replaysOnErrorSampleRat
 | CMP-13 | קטינים — §(מדיניות) | `/privacy` §8 + `terms` §3: 18+ | תואם; אין איסוף מדעת מתחת ל-18 | low | אין פעולה | לא |
 | CMP-14 | זכות ביטול / תקופת צינון — חוק הגנת הצרכן פרק ד1 | אין עסקאות בפלטפורמה | **N/A** — אך חייב להיאמר במפורש (ראו §4), לא להישמט | low | להצהיר N/A ב-`/terms`/`/privacy` אם רלוונטי | לא |
 | CMP-15 | הצגת מחיר כולל מע״מ — חוק הגנת הצרכן + e-commerce Step 2 | אין מחירים/תשלום בפלטפורמה | **N/A** (ראו §4) | low | אין פעולה | לא |
+
+> **תיקון 03/12/2026 (MEH-4212):** CMP-06 ו-§3 שגויים בנקודה אחת: 10,000 אנשים לא מעביר לרמה בינונית, אלא רק מוציא מ«מאגר המנוהל בידי יחיד» לרמה בסיסית. ההכרעה המעודכנת: [2026-12-privacy-law-security-level.md](./2026-12-privacy-law-security-level.md).
 
 **כל שורה המסומנת "requires legal counsel" או שהתיקון נוגע בנוסח `/privacy`/`/terms`
 מחייבת: _requires separate Sapir-approved ticket (MEH-1059 pattern)_.** בפרט:
