@@ -28,7 +28,9 @@ import { excerptFromReviewsPage } from "@/lib/review-excerpt";
  * page ([slug]/page.js): a string, or null for "this business has no quote".
  * Either way the quote is in the first frame and nothing is read here. Only
  * when it is undefined (a page the server did not read reviews for, e.g. the
- * owner's preview by id) does the browser read page 1, as before.
+ * owner's preview by id) does the browser read page 1, as before. A server
+ * answer is not re-read when reviewsCount changes: the slug page is cached
+ * 60 s, so a new or removed review shows here within that minute.
  *
  * @param {{ producerId: string | number, reviewsCount?: number, initialExcerpt?: string | null }} props
  */

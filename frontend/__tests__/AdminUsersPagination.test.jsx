@@ -145,6 +145,34 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     await waitFor(() => expect(rowCount()).toBe(3));
   });
 
+  it("keeps «אין משתמשים» while a filter reloads an empty result", async () => {
+    apiMock.get.mockImplementation(() => Promise.resolve({ data: [] }));
+    render(<AdminUsersPage />);
+    await screen.findByText("אין משתמשים");
+    let answer;
+    apiMock.get.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    fireEvent.change(screen.getByDisplayValue("כל התפקידים"), { target: { value: "consumer" } });
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("אין משתמשים")).toBeInTheDocument();
+    answer({ data: USERS.slice(0, 2) });
+    await waitFor(() => expect(rowCount()).toBe(2));
+    expect(screen.queryByText("אין משתמשים")).not.toBeInTheDocument();
+  });
+
+  it("keeps the error row during a retry, then shows the rows", async () => {
+    apiMock.get.mockImplementation(() => Promise.reject(new Error("down")));
+    render(<AdminUsersPage />);
+    await screen.findByTestId("admin-users-load-error");
+    let answer;
+    apiMock.get.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    fireEvent.click(screen.getByTestId("admin-users-load-error-retry"));
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("admin-users-load-error")).toBeInTheDocument();
+    answer({ data: USERS.slice(0, 2) });
+    await waitFor(() => expect(rowCount()).toBe(2));
+    expect(screen.queryByTestId("admin-users-load-error")).not.toBeInTheDocument();
+  });
+
   it("role filter change refetches and resets to page 1", async () => {
     await renderPage();
     fireEvent.click(screen.getByText("הבא")); // page 2

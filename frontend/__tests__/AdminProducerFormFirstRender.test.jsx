@@ -13,6 +13,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import ProducerForm from "@/components/admin/ProducerForm";
@@ -51,7 +52,11 @@ describe("admin ProducerForm first render (MEH-4208)", () => {
 
   it("draws an empty form when there is no business (the create page)", () => {
     const html = firstRender({});
-    expect(html).not.toContain("מאפיית הבדיקה");
+    // The name field is drawn, and drawn empty.
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    const name = within(box).getByLabelText(he.admin.producers.form.fields.name, { exact: false });
+    expect(name).toHaveValue("");
   });
 
   it("maps the payload as the refill effect does", () => {

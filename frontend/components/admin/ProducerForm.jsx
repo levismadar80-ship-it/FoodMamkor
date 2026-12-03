@@ -261,7 +261,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-3333: the page-open values of the fields another editor can change
   // while this form is open (the locations editor below writes the primary
   // row, which is where city / lat / lng come from).
-  const seedRef = useRef({
+  // MEH-4208: seeded from the business on the first render, like `form`.
+  const seedRef = useRef(initial ? seedFromInitial(initial) : {
     city: "",
     lat: "",
     lng: "",
@@ -318,8 +319,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const [placeSearching, setPlaceSearching] = useState(false);
   const [placeSearchState, setPlaceSearchState] = useState(null); // null | "empty" | "error"
 
-  // MEH-4208: the form starts from the business (the useState initialisers
-  // above), so this only refills it when the page hands a new `initial`
+  // MEH-4208: the form and its seed start from the business (the useState
+  // initialiser and the seedRef above), so this only refills it when the page hands a new `initial`
   // (after a save or a page fill). On the first run it writes the same values.
   useEffect(() => {
     if (initial) {

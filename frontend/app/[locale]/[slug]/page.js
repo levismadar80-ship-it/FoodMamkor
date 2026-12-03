@@ -117,9 +117,15 @@ async function getReviewExcerpt(producer) {
       { next: { revalidate: 60 } },
       { timeoutMs: ACTIVITIES_TIMEOUT_MS, retries: 0 },
     );
-    if (!res.ok) return undefined;
+    if (!res.ok) throw Object.assign(new Error(`reviews: ${res.status}`), { status: res.status });
     return excerptFromReviewsPage(await res.json());
-  } catch {
+  } catch (err) {
+    // Reported like the activities above (a 429 is the per-IP limit under a
+    // crawl, SYSTEM_MAP «What gives first» 3): a broken read would bring the
+    // shift back on every business page.
+    if (err?.status !== 429) {
+      Sentry.captureException(err, { level: "warning", extra: { producerId: producer.id } });
+    }
     return undefined;
   }
 }

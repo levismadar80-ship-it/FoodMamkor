@@ -62,7 +62,8 @@ export default function AdminUsersPage() {
     if (search) params.search = search;
     if (role !== "all") params.role = role;
     setLoading(true);
-    setLoadError(false);
+    // MEH-4168: the error row stays (dimmed) during a retry and goes when the
+    // answer arrives, like the rows do.
     api.get("/admin/users", { params })
       .then((r) => { setUsers(r.data); setLoadError(false); })
       .catch(() => setLoadError(true))
@@ -212,14 +213,14 @@ export default function AdminUsersPage() {
                   <td colSpan={7} className="py-2"><SkeletonTable rows={5} cols={5} label={t("common.loading_f")} /></td>
                 </tr>
               )}
-              {!loading && loadError && (
+              {!firstLoad && loadError && (
                 <tr>
                   <td colSpan={7} className="py-6">
                     <AdminLoadError onRetry={load} testId="admin-users-load-error" />
                   </td>
                 </tr>
               )}
-              {!loading && !loadError && users.length === 0 && (
+              {!firstLoad && !loadError && users.length === 0 && (
                 <tr>
                   <td colSpan={7} className="text-center py-8 text-muted">{t("users.empty")}</td>
                 </tr>
