@@ -1,8 +1,8 @@
 {
-  "name": "co.il.mehamakor/directory",
+  "name": "io.github.levismadar80-ship-it/mehamakor",
   "title": "מהמקור",
-  "version": "1.0.0",
-  "description": "Read-only search over Mehamakor, a hand-curated Hebrew directory of approved local food businesses in Israel. Every result links to the business page on mehamakor.co.il.",
+  "version": "1.1.0",
+  "description": "Find food from local businesses in Israel, near home, in one place. Hebrew, read-only.",
   "icons": [
     {
       "src": "https://mehamakor.co.il/icon-512.png",
