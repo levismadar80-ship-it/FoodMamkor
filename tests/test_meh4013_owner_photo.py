@@ -9,6 +9,7 @@ here, and the stored photo is accepted by the owner's own add-product route.
 The model is never called: the reader (or its client) is a stub.
 """
 
+import base64
 import uuid
 
 import pytest
@@ -47,17 +48,23 @@ def _post(client, user, blob=JPEG, locale="he"):
 
 @pytest.fixture
 def ai_on(monkeypatch):
-    """A client exists; the read itself is stubbed per test."""
-    monkeypatch.setattr(menu_reader, "_get_client", lambda: object())
+    """A client exists; the model answers a product."""
+    # The real reader runs (its site-wide ceiling and her count); only the
+    # model is a fake that records what it was sent.
     seen: list[tuple[str, int, str]] = []
+    answer = '{"kind": "product", "name": "עוגת שוקולד", "description": "עוגה עגולה עם ציפוי"}'
 
-    def read(media, data, locale="he"):
-        seen.append((media, len(data), locale))
-        return PhotoGuess(
-            kind="product", name="עוגת שוקולד", description="עוגה עגולה עם ציפוי"
-        )
+    def create(**kw):
+        image, prompt = kw["messages"][0]["content"]
+        data = base64.b64decode(image["source"]["data"])
+        locale = "en" if "in English" in prompt["text"] else "he"
+        seen.append((image["source"]["media_type"], len(data), locale))
+        return _Resp(answer)
 
-    monkeypatch.setattr(product_photo_reader, "read_product_photo", read)
+    fake = type(
+        "C", (), {"messages": type("M", (), {"create": staticmethod(create)})()}
+    )()
+    monkeypatch.setattr(menu_reader, "_client", fake)
     return seen
 
 
@@ -181,7 +188,7 @@ def test_the_photo_and_the_chat_product_read_spend_one_daily_count(
 def test_a_spent_site_wide_ai_day_does_not_spend_her_count(
     client, db, ai_on, monkeypatch
 ):
-    monkeypatch.setattr(route.ai_budget, "allow", lambda tier: False)
+    monkeypatch.setattr(product_photo_reader.ai_budget, "allow", lambda tier: False)
     spent: list[str] = []
     monkeypatch.setattr(chat_owner, "_heavy_allowed", lambda b: spent.append(b) or True)
     user, _ = _owner(db)

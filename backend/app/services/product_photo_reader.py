@@ -13,9 +13,9 @@ Related:  services/menu_reader.py (the client, the same no-retry timeout) ·
           config.ai_fast_request_kwargs · routers/chat_owner_photo.py
 History:  MEH-4013 (creation).
 
-Fail-open: returns None when ANTHROPIC_API_KEY is missing or the call fails
-(the route checks the day's AI budget first). The photo is still kept and the card opens with an
-empty name for her to type.
+Fail-open: returns None when ANTHROPIC_API_KEY is missing or the call fails,
+"offline" when the site's AI day is spent and "limit" when her own count is.
+The photo is still kept and the card opens with an empty name for her to type.
 """
 
 from __future__ import annotations
@@ -24,15 +24,18 @@ import base64
 import json
 import logging
 from dataclasses import dataclass
+from collections.abc import Callable
 from typing import Any, Literal
 
 from app.config import ai_fast_request_kwargs
 from app.schemas.schemas import strip_emoji_from_name
-from app.services import menu_reader
+from app.services import ai_budget, menu_reader
 
 logger = logging.getLogger(__name__)
 
 PhotoKind = Literal["product", "menu", "other"]
+# Why no read happened, when the reason is a count and not a failure.
+Skipped = Literal["offline", "limit"]
 _KINDS: tuple[PhotoKind, ...] = ("product", "menu", "other")
 NAME_MAX = 120
 DESC_MAX = 200
@@ -94,17 +97,26 @@ def to_guess(raw: object) -> PhotoGuess | None:
 
 
 def read_product_photo(
-    media_type: str, data: bytes, locale: str = "he"
-) -> PhotoGuess | None:
-    """`media_type` was sniffed from the bytes by the route. None = could not
-    read (no key, budget spent, API error, refusal, cut-off answer)."""
+    media_type: str,
+    data: bytes,
+    locale: str = "he",
+    spend: Callable[[], bool] = lambda: True,
+) -> PhotoGuess | Skipped | None:
+    """`media_type` was sniffed from the bytes by the route. `spend` takes one
+    from her daily count (the route passes chat_owner._heavy_allowed); it runs
+    only after the site-wide ceiling allowed the call, so a spent site day
+    never spends her count (review, MEH-4013). None = could not read (no key,
+    API error, refusal, cut-off answer)."""
     # REUSES: backend/app/services/menu_reader.py:_get_client — one client,
     # DefaultHttpxClient with a 60 s timeout and no retry.
     client = menu_reader._get_client()
-    # The site-wide ceiling (ai_budget) is checked by the route, before her
-    # daily count is spent (routers/chat_owner_photo.py).
     if client is None:
         return None
+    # MEH-3498: the site-wide ceiling, then her own count.
+    if not ai_budget.allow("fast"):
+        return "offline"
+    if not spend():
+        return "limit"
     image = {
         "type": "image",
         "source": {
@@ -124,6 +136,11 @@ def read_product_photo(
     except Exception as exc:  # noqa: BLE001 — network/quota; the card stays usable
         logger.warning("[photo] read failed: %s", type(exc).__name__)
         return None
+    return _parse(response)
+
+
+def _parse(response: Any) -> PhotoGuess | None:
+    """A finished answer → a guess; a cut-off or unparsable one → None."""
     if response.stop_reason != "end_turn":
         logger.warning("[photo] read stopped: %s", response.stop_reason)
         return None

@@ -59,6 +59,9 @@ GENERATION = {
     "app.services.group_suggester",
     "app.services.menu_reader",
     "app.services.page_filler",
+    # MEH-4013: a product photo in the assistant; the same 20/day per business
+    # (chat_owner._heavy_allowed), spent by the reader after the site ceiling.
+    "app.services.product_photo_reader",
     "app.services.reply_writer",
 }
 NOT_GENERATION = {

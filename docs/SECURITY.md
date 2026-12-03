@@ -1059,7 +1059,7 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **The upload path is upload.py's own**: `read_validated_image` (size cap, magic bytes) and `_upload_to_own_folder` (her own folder). Nothing else writes to Cloudinary here.
 - **Saves no product**: the card posts to `POST /producers/me/products` after «הוספה», which runs its own cap, moderation and the MEH-3247 image-ownership check, so a URL from another folder is refused there.
 - **Text in the photo is data**: the prompt says so, the output is a fixed JSON schema (kind / name / description only, no price, allergens or kashrut), and `to_guess` re-shapes and caps it. The worst a crafted photo can do is a wrong suggested name its own uploader sees and edits.
-- **Cost**: 20/hour per IP (`UPLOAD_IMAGE_LIMIT`), 40 photos/day per business (`PHOTOS_PER_BUSINESS_DAY`, on the limiter's storage, before the upload), and each read spends the shared 20/day per-business heavy count. The site-wide `ai_budget` is checked first. Every counter fails open like the other owner-assistant counters.
+- **Cost**: 20/hour per IP (`UPLOAD_IMAGE_LIMIT`), 40 photos/day per business (`PHOTOS_PER_BUSINESS_DAY`, on the limiter's storage, before the upload), and each read spends the shared 20/day per-business heavy count. The site-wide `ai_budget` is checked first, inside `product_photo_reader` (MEH-3498 test), so a spent site day does not spend her count. The site ceiling and the shared count fail open like the other owner-assistant counters; the photo count is a plain limiter hit, as in menu_import.
 
 ## 17c. Outside production, no message reaches a real person (MEH-3402)
 
