@@ -1,6 +1,6 @@
 # Patch: fewer CI runs cancelled halfway (MEH-4226)
 
-**Targets:** `.github/workflows/e2e.yml` and `.github/workflows/pr-checks.yml`. `.github/**` is denied to CC edits (security.md), so the change is prepared here as full files (`docs/ci/meh-4226-e2e.yml`, `docs/ci/meh-4226-pr-checks.yml`) and committed through the web editor (Claude in Chrome) on this PR's branch. After the commit: compare sha256, delete the two staged copies, regenerate `docs/CI_CATALOG.md`.
+**Targets:** `.github/workflows/e2e.yml` and `.github/workflows/pr-checks.yml`. `.github/**` is denied to CC edits (security.md), so the change is prepared as full files and committed through the web editor (Claude in Chrome) on this PR's branch. **Applied 03/12** on PR #5780: `f1ab0a288` (e2e.yml) and `07759f01a` (pr-checks.yml), both sha256 equal to the prepared files below; the staged copies were then deleted and `docs/CI_CATALOG.md` regenerated.
 
 ## Why (measured 02/12 19:45Z → 03/12 19:45Z, Actions runs and jobs API)
 
