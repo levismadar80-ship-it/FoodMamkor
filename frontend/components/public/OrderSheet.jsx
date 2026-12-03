@@ -42,7 +42,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
-import { NoteField, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
+import { NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
@@ -58,6 +58,7 @@ import {
   fulfilmentsOffered,
   newOrderKey,
   orderBody,
+  pickupPlaces,
   quoteBody,
   quoteOrder,
   sameIlPhone,
@@ -77,7 +78,7 @@ const QUOTE_DELAY_MS = 400;
 // only: memory, never storage, because it is personal data. The code, the
 // slot and the age box are not kept: each belongs to one attempt.
 // MEH-4073: the dish notes are kept with the order note.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "city", "address", "name", "phone", "note", "lineNotes"]);
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "place", "city", "address", "name", "phone", "note", "lineNotes"]);
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
@@ -116,6 +117,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const [form, setForm] = useState(() => {
     const blank = {
       fulfilment: ways[0] ?? "pickup",
+      place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
       city: "",
       address: "",
@@ -166,7 +168,12 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const fulfilment = ways.includes(form.fulfilment) ? form.fulfilment : (ways[0] ?? form.fulfilment); // MEH-3618: a way the cart lost
   const { slots: madeSlots, limiting } = cartSlots(slotsFor(menu, fulfilment, hasAlcohol), picks, byId);
   // Daily stock: only days with room for every line; else the line to name.
-  const { slots, short } = stockSlots(madeSlots, menu, picks);
+  const { slots: openSlots, short } = stockSlots(madeSlots, menu, picks);
+  // MEH-4191: two pickup points or more: she picks the point first, then sees
+  // only its days and times. A kept point no longer offered is dropped.
+  const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points) : [];
+  const place = places.some((point) => point.id === form.place) ? form.place : "";
+  const slots = places.length ? openSlots.filter((open) => open.location_id === place) : openSlots;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
   const slot = slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 ? slots[0].start : "";
@@ -186,7 +193,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     setError(null);
     try {
       const href = await sendOrder(
-        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key }),
+        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key }),
       );
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
@@ -234,10 +241,15 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
               {t("day_conflict_remove", { name: shortName(short, byId) })}
             </Button>
           </div>
-        ) : slots.length === 0 ? (
+        ) : openSlots.length === 0 ? (
           <InlineMessage tone="info">{t("no_slots")}</InlineMessage>
         ) : (
-          <SlotChoice key={fulfilment} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} />
+          <>
+            <PlaceChoice places={places} value={place} onChange={(id) => set({ place: id, slot: "" })} />
+            {(places.length === 0 || place) && (
+              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} />
+            )}
+          </>
         )}
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         {delivery && (
@@ -280,7 +292,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </Button>
           <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
         </div>
-        <SendHint explained={preview || busy || Boolean(limiting || short || quoteError) || slots.length === 0} slot={slot} quote={quote} needsCity={needsCity} />
+        <SendHint explained={preview || busy || Boolean(limiting || short || quoteError) || openSlots.length === 0} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} />
       </div>
     </Dialog>
   );
