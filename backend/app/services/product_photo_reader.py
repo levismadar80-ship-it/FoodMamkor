@@ -13,8 +13,8 @@ Related:  services/menu_reader.py (the client, the same no-retry timeout) ·
           config.ai_fast_request_kwargs · routers/chat_owner_photo.py
 History:  MEH-4013 (creation).
 
-Fail-open: returns None when ANTHROPIC_API_KEY is missing, the day's AI budget
-is spent or the call fails. The photo is still kept and the card opens with an
+Fail-open: returns None when ANTHROPIC_API_KEY is missing or the call fails
+(the route checks the day's AI budget first). The photo is still kept and the card opens with an
 empty name for her to type.
 """
 
@@ -28,7 +28,7 @@ from typing import Any, Literal
 
 from app.config import ai_fast_request_kwargs
 from app.schemas.schemas import strip_emoji_from_name
-from app.services import ai_budget, menu_reader
+from app.services import menu_reader
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,9 @@ def read_product_photo(
     # REUSES: backend/app/services/menu_reader.py:_get_client — one client,
     # DefaultHttpxClient with a 60 s timeout and no retry.
     client = menu_reader._get_client()
-    if client is None or not ai_budget.allow("fast"):
+    # The site-wide ceiling (ai_budget) is checked by the route, before her
+    # daily count is spent (routers/chat_owner_photo.py).
+    if client is None:
         return None
     image = {
         "type": "image",

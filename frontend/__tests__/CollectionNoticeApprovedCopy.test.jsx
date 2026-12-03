@@ -108,6 +108,10 @@ const APPROVED = {
   contact: "ההודעה נשלחת אלינו כדי שנוכל לחזור עם תשובה, ואינה מתפרסמת באתר.",
   business_suggestion:
     "נשתמש במייל רק כדי לעדכן אתכם על ההמלצה הזו. הוא לא עובר לבית העסק ולא משמש לשיווק.",
+  // MEH-4013: the owner's dashboard assistant also takes attached photos, so
+  // its line names them («או צורף»). Sapir delegated the copy on 03/12
+  // («מאשרת כל מה שתחליט», in the MEH-4013 thread). The site chat keeps `chat`.
+  owner_chat: "מה שנכתב או צורף כאן נשלח ל-Anthropic כדי לנסח את התשובה.",
 };
 // The link label is a REUSE of the registration pages' string, per the card —
 // one privacy-link label site-wide, not a sixth approved string.

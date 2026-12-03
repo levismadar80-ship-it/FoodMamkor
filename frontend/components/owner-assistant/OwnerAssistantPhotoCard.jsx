@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import Button from "@/components/ui/Button";
 import ProductThumb from "@/components/ui/ProductThumb";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -27,16 +28,7 @@ import MenuReviewRow, { rowProblem } from "@/components/MenuReviewRow";
 
 const THUMB_PX = 80;
 
-/**
- * @typedef {import("@/components/MenuReviewRow").MenuDraftRow & { image_url: string }} PhotoDraft
- * @param {import("@/lib/owner-photos").PhotoRow} row
- * @returns {PhotoDraft}
- */
-function photoDraft(row) {
-  return { ...row, price_min: "", price_max: "", price_unit: "unit", uncertain: [] };
-}
-
-/** @param {PhotoDraft} r */
+/** @param {import("@/lib/owner-photos").PhotoRow} r */
 function photoPayload(r) {
   return {
     name: r.name.trim(),
@@ -49,14 +41,26 @@ function photoPayload(r) {
 }
 
 /**
- * @param {{ rows: import("@/lib/owner-photos").PhotoRow[], onAdded: () => void }} props
+ * The rows live in the chat message (`rows` / `onRows`), so closing and
+ * reopening the panel keeps what she typed and never offers a row that was
+ * already added. `added`: how many from this card are on her page already.
+ * @param {{ rows: import("@/lib/owner-photos").PhotoRow[], added: number,
+ *   onRows: (rows: import("@/lib/owner-photos").PhotoRow[], addedNow: number) => void,
+ *   onAdded: () => void }} props
  */
-export default function OwnerAssistantPhotoCard({ rows: initial, onAdded }) {
+export default function OwnerAssistantPhotoCard({ rows, added, onRows, onAdded }) {
   const t = useTranslations("owner_assistant.photo");
   const tp = useTranslations("settings.products");
-  const [rows, setRows] = useState(() => initial.map(photoDraft));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  // Every change goes back to the message. A card emptied by «הסרה» after
+  // something was added is finished; one emptied before is simply gone.
+  const update = (/** @type {import("@/lib/owner-photos").PhotoRow[]} */ next, addedNow = 0) => {
+    onRows(next, addedNow);
+    if (next.length === 0 && added + addedNow > 0) onAdded();
+    else if (addedNow > 0) announceOwnerPageUpdated();
+  };
 
   const add = async () => {
     setError("");
@@ -73,27 +77,26 @@ export default function OwnerAssistantPhotoCard({ rows: initial, onAdded }) {
         break;
       }
     }
-    setRows(left);
     setSaving(false);
-    if (left.length === 0) onAdded();
+    update(left, rows.length - left.length);
   };
 
   const blocked = rows.length === 0 || rows.some((r) => rowProblem(r) !== null);
   return (
     <section data-testid="owner-photo-card" className="space-y-3">
-      <ul className="space-y-3">
+      <fieldset disabled={saving} className="space-y-3">
         {rows.map((r) => (
-          <li key={r.key} className="space-y-2" data-testid="owner-photo-row">
+          <div key={r.key} className="space-y-2" data-testid="owner-photo-row">
             <ProductThumb src={r.image_url} name={r.name || t("alt")} px={THUMB_PX}
               className="w-20 h-20 rounded-md border border-border" />
             <ul>
               <MenuReviewRow row={r}
-                onChange={(key, patch) => setRows((rs) => rs.map((x) => (x.key === key ? { ...x, ...patch } : x)))}
-                onRemove={(key) => setRows((rs) => rs.filter((x) => x.key !== key))} />
+                onChange={(key, patch) => update(rows.map((x) => (x.key === key ? { ...x, ...patch } : x)))}
+                onRemove={(key) => update(rows.filter((x) => x.key !== key))} />
             </ul>
-          </li>
+          </div>
         ))}
-      </ul>
+      </fieldset>
       {error && <InlineMessage size="sm">{error}</InlineMessage>}
       <Button type="button" onClick={add} loading={saving} disabled={blocked || saving} data-testid="owner-photo-add">
         {tp("organize.group_add_cta")}

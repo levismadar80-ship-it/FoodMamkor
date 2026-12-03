@@ -48,7 +48,8 @@ const DEFAULT_PROMPTS = ["this_screen", "next_step", "fill"];
 
 /**
  * @typedef {{ role: "user" | "assistant", content: string, draft?: any, products?: any[],
- *   action?: string, done?: string, photos?: import("@/lib/owner-photos").PhotoRow[] }} OwnerMessage
+ *   action?: string, done?: string, photos?: import("@/lib/owner-photos").PhotoRow[],
+ *   photosAdded?: number }} OwnerMessage
  */
 
 /**
@@ -65,8 +66,8 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const tContact = useTranslations("contact");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  // MEH-4013: what the wait line says — an answer, or a photo being read.
-  const [waitLine, setWaitLine] = useState("typing");
+  // MEH-4013: what the wait line says — an answer, or photos being read.
+  const [waitLine, setWaitLine] = useState({ key: "typing", count: 0 });
   const photoRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [error, setError] = useState("");
   const [profile, setProfile] = useState(/** @type {any} */ (null));
@@ -109,7 +110,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     const history = [...messages, /** @type {OwnerMessage} */ ({ role: "user", content: trimmed })];
     setMessages(() => history);
     setInput("");
-    setWaitLine("typing");
+    setWaitLine({ key: "typing", count: 0 });
     setSending(true);
     try {
       const res = await api.post("/chat/owner", {
@@ -152,15 +153,20 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     trackEvent("owner_assistant_photo", { section, count });
     setError(files.length > MAX_PHOTOS ? t("photo.too_many", { max: MAX_PHOTOS }) : "");
     setMessages((prev) => [...prev, { role: "user", content: t("photo.sent", { count }) }]);
-    setWaitLine("photo.reading");
+    setWaitLine({ key: "photo.reading", count });
     setSending(true);
     try {
-      const reply = photoReply(await sendOwnerPhotos(files, locale === "en" ? "en" : "he"));
-      if (gen !== generation.current) return;
+      const stopped = () => gen !== generation.current;
+      const reply = photoReply(await sendOwnerPhotos(files, locale === "en" ? "en" : "he", stopped));
+      if (stopped()) return;
       if (reply.rows.length || reply.action) trackEvent("owner_assistant_card", { section, kind: reply.rows.length ? "photos" : reply.action });
+      const extra = [
+        reply.notUploaded ? t("photo.not_uploaded", { count: reply.notUploaded }) : "",
+        reply.menuToo ? t("photo.menu") : "",
+      ];
       setMessages((prev) => [...prev, {
         role: "assistant",
-        content: t(`photo.${reply.line}`, { count: reply.count }),
+        content: [t(`photo.${reply.line}`, { count: reply.count }), ...extra].filter(Boolean).join(" "),
         photos: reply.rows.length ? reply.rows : undefined,
         action: reply.action,
       }]);
@@ -187,6 +193,9 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, done: kind } : m)));
   };
   const patchProfile = (/** @type {object} */ patch) => setProfile((p) => (p ? { ...p, ...patch } : p));
+  // MEH-4013: the photo card's rows live in its message (kept across close).
+  const setPhotos = (/** @type {number} */ index, /** @type {any[]} */ rows, /** @type {number} */ addedNow) =>
+    setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, photos: rows, photosAdded: (m.photosAdded ?? 0) + addedNow } : m)));
 
   // A question she already asked is not offered again (persona run 26/11:
   // «מה הצעד הבא שלי?» kept coming back under its own answer).
@@ -227,13 +236,14 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
             <Bubble from={m.role}>
               {m.role === "assistant" ? <OwnerAssistantText text={m.content} onNavigate={onClose} /> : m.content}
             </Bubble>
-            <OwnerAssistantCard message={m} profile={profile} onDone={(kind) => markDone(i, kind)} onProfile={patchProfile} />
+            <OwnerAssistantCard message={m} profile={profile} onDone={(kind) => markDone(i, kind)} onProfile={patchProfile}
+              onPhotos={(rows, addedNow) => setPhotos(i, rows, addedNow)} />
             {m.done && (
               <p className="text-xs text-fg-muted" data-testid="owner-assistant-saved">{t(`done.${m.done}`)}</p>
             )}
           </div>
         ))}
-        {sending && <p className="text-sm text-fg-muted" data-testid="owner-assistant-typing">{t(waitLine)}</p>}
+        {sending && <p className="text-sm text-fg-muted" data-testid="owner-assistant-typing">{t(waitLine.key, { count: waitLine.count })}</p>}
         {error && <p role="status" className="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded-sm px-3 py-2">{error}</p>}
         {!sending && prompts.length > 0 && (
           <div className="flex flex-col gap-2 pt-1" data-testid="owner-assistant-prompts">
@@ -286,7 +296,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         </IconButton>
       </form>
       <CollectionNotice
-        message={tNotice("chat")}
+        message={tNotice("owner_chat")}
         linkLabel={tPrivacyLink("privacy_link")}
         testId="owner-assistant-collection-notice"
         className="bg-surface px-3 pb-2"

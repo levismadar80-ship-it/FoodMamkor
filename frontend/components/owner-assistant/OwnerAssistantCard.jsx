@@ -25,15 +25,19 @@ import OwnerAssistantPhotoCard from "@/components/owner-assistant/OwnerAssistant
 /**
  * @typedef {"fields" | "products" | "photos" | "submitted"} DoneKind
  * @param {{ message: import("./OwnerAssistantPanel").OwnerMessage, profile: any,
- *   onDone: (kind: DoneKind) => void, onProfile: (patch: object) => void }} props
+ *   onDone: (kind: DoneKind) => void, onProfile: (patch: object) => void,
+ *   onPhotos: (rows: import("@/lib/owner-photos").PhotoRow[], addedNow: number) => void }} props
  */
-export default function OwnerAssistantCard({ message, profile, onDone, onProfile }) {
+export default function OwnerAssistantCard({ message, profile, onDone, onProfile, onPhotos }) {
   if (!profile || message.done) return null;
   const productCount = Array.isArray(profile.products) ? profile.products.length : 0;
   let body = null;
   if (message.photos?.length) {
     // MEH-4013: products from photos she attached, each added by her own route.
-    body = <OwnerAssistantPhotoCard rows={message.photos} onAdded={() => onDone("products")} />;
+    body = (
+      <OwnerAssistantPhotoCard rows={message.photos} added={message.photosAdded ?? 0}
+        onRows={onPhotos} onAdded={() => onDone("products")} />
+    );
   } else if (message.draft) {
     body = (
       <PageFillReview draft={message.draft} profile={profile} saveUrl="/producers/me" onSaved={() => onDone("fields")} />

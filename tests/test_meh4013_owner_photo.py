@@ -74,6 +74,21 @@ def test_a_consumer_is_403(client, db, ai_on):
     assert ai_on == []
 
 
+def test_an_owner_account_without_a_business_is_404_and_nothing_is_stored(
+    client, db, ai_on, monkeypatch
+):
+    stored: list[object] = []
+
+    async def upload(contents, who):
+        stored.append(who)
+        return "https://example.com/x.jpg"
+
+    monkeypatch.setattr(route, "_upload_to_own_folder", upload)
+    user = make_user(db, role="producer", email=f"n{uuid.uuid4().hex[:8]}@example.com")
+    assert _post(client, user).status_code == 404
+    assert stored == [] and ai_on == []
+
+
 # --- the photo and the suggestion ---------------------------------------------
 
 
@@ -161,6 +176,36 @@ def test_the_photo_and_the_chat_product_read_spend_one_daily_count(
     assert body["status"] == "limit"
     assert body["image_url"]
     assert len(ai_on) == 1
+
+
+def test_a_spent_site_wide_ai_day_does_not_spend_her_count(
+    client, db, ai_on, monkeypatch
+):
+    monkeypatch.setattr(route.ai_budget, "allow", lambda tier: False)
+    spent: list[str] = []
+    monkeypatch.setattr(chat_owner, "_heavy_allowed", lambda b: spent.append(b) or True)
+    user, _ = _owner(db)
+    body = _post(client, user).json()
+    assert (body["status"], bool(body["image_url"])) == ("offline", True)
+    assert spent == [] and ai_on == []
+
+
+def test_a_business_stores_at_most_its_daily_photos_and_the_next_is_refused_unstored(
+    client, db, ai_on, monkeypatch
+):
+    monkeypatch.setattr(route, "PHOTOS_PER_BUSINESS_DAY", 2)
+    stored: list[object] = []
+
+    async def upload(contents, who):
+        stored.append(who)
+        return "https://example.com/x.jpg"
+
+    monkeypatch.setattr(route, "_upload_to_own_folder", upload)
+    user, _ = _owner(db)
+    other, _ = _owner(db)
+    assert [_post(client, user).status_code for _ in range(3)] == [200, 200, 429]
+    assert len(stored) == 2
+    assert _post(client, other).status_code == 200  # her own bucket, not the IP's
 
 
 # --- the photo is hers to use --------------------------------------------------
