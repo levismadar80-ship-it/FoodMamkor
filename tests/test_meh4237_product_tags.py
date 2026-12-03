@@ -6,7 +6,8 @@ Purpose:  MEH-4237 §6 part A — one closed list of diet tags (app/diet_tags.py
 Touches:  POST/PUT /producers/me/products · POST /admin/producers/{id}/products
           · alembic 4237a1d0c9e2 (backfill).
 Cells:    tags 0 / 1 / many on create · tick / untick / untouched on update ·
-          an existing row keeps its source · admin draft writes none ·
+          an existing row keeps its source · an untouched tick with no row
+          is `unknown` · the source CHECK and the unique pair hold · admin draft writes none ·
           deleting the product removes its rows · backfill marks every
           existing tick `unknown` and skips the withdrawn low-carb flag.
 """
@@ -15,7 +16,9 @@ import importlib.util
 import uuid
 from pathlib import Path
 
+import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from app.diet_tags import DIET_TAGS, TAG_SOURCES, tag_for_column
 from app.models.models import Product, ProductTag, User
@@ -157,6 +160,24 @@ def test_an_update_that_leaves_a_tag_alone_keeps_its_source(client, db):
     assert tags["vegan"].confirmed_by is None
 
 
+def test_an_untouched_tick_with_no_row_is_recorded_unknown_not_owner(client, db):
+    # A tick saved by old code after the backfill, or by a seed, has no row.
+    # Saving only the name must not turn it into her medical declaration.
+    user, producer = _owner(db)
+    product = Product(producer_id=producer.id, name="לחם", is_gluten_free=True)
+    db.add(product)
+    db.commit()
+    r = client.put(
+        f"/producers/me/products/{product.id}",
+        json={"name": "לחם כוסמין"},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 200, r.text
+    tags = _tags(db, product.id)
+    assert tags["gluten_free"].source == "unknown"
+    assert tags["gluten_free"].confirmed_by is None
+
+
 def test_deleting_the_product_removes_its_tags(client, db):
     user, _ = _owner(db)
     pid = _create(client, user, is_vegan=True, is_gluten_free=True).json()["id"]
@@ -223,5 +244,37 @@ def test_backfill_twice_writes_nothing_new(db):
     assert list(_tags(db, p.id)) == ["vegetarian"]
 
 
-def test_every_source_value_is_allowed_by_the_check():
-    assert TAG_SOURCES == ("owner", "team", "suggested", "unknown")
+def _bare_product(db):
+    producer = make_producer(db)
+    p = Product(producer_id=producer.id, name="א")
+    db.add(p)
+    db.commit()
+    return p
+
+
+def test_every_source_in_the_registry_is_accepted_by_the_check(db):
+    p = _bare_product(db)
+    for i, source in enumerate(TAG_SOURCES):
+        db.add(ProductTag(product_id=p.id, code=f"tag{i}", source=source))
+    db.commit()
+    assert sorted(t.source for t in _tags(db, p.id).values()) == sorted(TAG_SOURCES)
+
+
+def test_a_source_outside_the_list_is_refused(db):
+    p = _bare_product(db)
+    db.add(ProductTag(product_id=p.id, code="vegan", source="ai"))
+    with pytest.raises(IntegrityError) as exc:
+        db.commit()
+    assert "product_tags_source_check" in str(exc.value)
+    db.rollback()
+
+
+def test_the_same_tag_twice_on_one_product_is_refused(db):
+    p = _bare_product(db)
+    db.add(ProductTag(product_id=p.id, code="vegan", source="owner"))
+    db.commit()
+    db.add(ProductTag(product_id=p.id, code="vegan", source="unknown"))
+    with pytest.raises(IntegrityError) as exc:
+        db.commit()
+    assert "uq_product_tags_product_code" in str(exc.value)
+    db.rollback()

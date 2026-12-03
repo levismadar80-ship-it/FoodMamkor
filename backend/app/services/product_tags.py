@@ -15,22 +15,36 @@ from app.models.catalog import Product, ProductTag
 from app.utils.clock import utc_now
 
 
-def sync_owner_tags(product: Product, owner_id: UUID) -> None:
-    """A newly ticked tag becomes an owner row; an unticked one loses its
-    row. A tag left ticked keeps its row as it is — saving the product name
-    is not a fresh declaration about a box she did not touch."""
+def sync_owner_tags(
+    product: Product, owner_id: UUID, before: dict[str, bool] | None = None
+) -> None:
+    """Bring the rows in step with the product's ticks after her save.
+
+    `before` is each tag column's value before the save (None on create: all
+    were unticked). A tag she ticked in this save becomes an owner row; an
+    unticked one loses its row; a tick she did not change keeps its row as it
+    is. A tick she did not change that has no row (a save that old code served
+    after the backfill, or a seed) gets an `unknown` row: saving the product
+    name is not a declaration about a box she did not touch."""
     current = {t.code: t for t in product.tags}
     for tag in DIET_TAGS:
         ticked = bool(getattr(product, tag.column))
+        was_ticked = bool((before or {}).get(tag.column, False))
         row = current.get(tag.code)
         if ticked and row is None:
+            declared = not was_ticked
             product.tags.append(
                 ProductTag(
                     code=tag.code,
-                    source="owner",
-                    confirmed_by=owner_id,
-                    confirmed_at=utc_now(),
+                    source="owner" if declared else "unknown",
+                    confirmed_by=owner_id if declared else None,
+                    confirmed_at=utc_now() if declared else None,
                 )
             )
         elif not ticked and row is not None:
             product.tags.remove(row)
+
+
+def tag_columns(product: Product) -> dict[str, bool]:
+    """The tag columns as they stand — taken before a save, for `before`."""
+    return {t.column: bool(getattr(product, t.column)) for t in DIET_TAGS}
