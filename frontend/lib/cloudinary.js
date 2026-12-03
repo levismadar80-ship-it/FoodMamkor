@@ -62,8 +62,6 @@ export const R2_IMAGE_HOST = "https://img.mehamakor.co.il";
 const OUR_CLOUD = "dfzpscjks";
 const R2_CROPS = { "4:3": "4x3", "16:10": "16x10", "1:1": "1x1", "16:9": "16x9" };
 const R2_WIDTHS = [320, 640, DEFAULT_MAX_WIDTH];
-const R2_WIDE = 1920;
-const R2_WIDE_CROPS = new Set(["o", "16x9"]);
 // Same shape as _PLAIN_UPLOAD in image_mirror.py: an untransformed,
 // versioned upload of our own cloud.
 const PLAIN_UPLOAD = new RegExp(
@@ -71,12 +69,13 @@ const PLAIN_UPLOAD = new RegExp(
   "i"
 );
 
-// Smallest stored width that covers the request; null when none does.
-function r2Width(crop, width) {
+// Smallest stored width that covers the request; null above 1200. Uploads
+// are stored at most 1200 wide, so a wider request has no copy: it stays on
+// Cloudinary exactly as before (a w1920 key would 302 to an upscaling
+// c_fill, MEH-2001's bandwidth shape).
+function r2Width(width) {
   const want = width ?? DEFAULT_MAX_WIDTH;
-  const hit = R2_WIDTHS.find((w) => w >= want);
-  if (hit) return hit;
-  return R2_WIDE_CROPS.has(crop) && want <= R2_WIDE ? R2_WIDE : null;
+  return R2_WIDTHS.find((w) => w >= want) ?? null;
 }
 
 /** @param {string} url @param {{aspectRatio?: string, width?: number}} opts */
@@ -86,7 +85,7 @@ function r2Url(url, opts = {}) {
   const ar = opts.aspectRatio;
   const crop = ar ? R2_CROPS[ar] : "o";
   if (!crop) return null;
-  const width = r2Width(crop, usableWidth(opts.width));
+  const width = r2Width(usableWidth(opts.width));
   return width ? `${R2_IMAGE_HOST}/${crop}/w${width}/${m[1]}` : null;
 }
 

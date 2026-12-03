@@ -32,11 +32,11 @@ const CROPS = {
 const WIDTHS = new Set(["320", "640", "1200", "1920"]);
 // The path after /upload/: a version, then folders and a file name of safe
 // characters only. Nothing else is ever looked up.
-const KEY = /^\/([a-z0-9x]+)\/w(\d+)\/(v\d+\/[A-Za-z0-9_\-/.]+\.(?:jpe?g|png|webp|gif|heic|heif|avif))$/i;
+const KEY = /^\/([a-z0-9]+)\/w(\d+)\/(v\d+\/[A-Za-z0-9_\-/.]+\.(?:[Jj][Pp][Ee]?[Gg]|[Pp][Nn][Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Hh][Ee][Ii][CcFf]|[Aa][Vv][Ii][Ff]))$/;
 
 function parse(pathname) {
   const m = KEY.exec(pathname);
-  if (!m || !(m[1] in CROPS) || !WIDTHS.has(m[2]) || m[3].includes("..") || m[3].includes("//")) return null;
+  if (!m || !Object.hasOwn(CROPS, m[1]) || !WIDTHS.has(m[2]) || m[3].includes("..") || m[3].includes("//")) return null;
   return { crop: m[1], width: m[2], rest: m[3] };
 }
 
@@ -45,7 +45,11 @@ function fallback(k) {
   return new Response(null, {
     status: 302,
     // no-store: once the copy lands, the next request must reach R2.
-    headers: { Location: `${CLOUDINARY}/${tx}/${k.rest}`, "Cache-Control": "no-store" },
+    headers: {
+      Location: `${CLOUDINARY}/${tx}/${k.rest}`,
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+    },
   });
 }
 
@@ -58,7 +62,12 @@ export default {
     if (!k) {
       return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
     }
-    const obj = await env.IMAGES.get(`${k.crop}/w${k.width}/${k.rest}`);
+    let obj;
+    try {
+      obj = await env.IMAGES.get(`${k.crop}/w${k.width}/${k.rest}`);
+    } catch {
+      return fallback(k); // R2 down: Cloudinary still shows the image
+    }
     if (!obj) return fallback(k);
     const headers = new Headers();
     obj.writeHttpMetadata(headers);
