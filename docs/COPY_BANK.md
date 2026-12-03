@@ -1370,8 +1370,8 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 
 | Key | he |
 |---|---|
-| `join.benefits.found_title` | `ימצאו אתכם` |
-| `join.benefits.found_text` | `לקוחות מהאזור מגיעים לעמוד שלכם מהמפה ומהחיפוש באתר.` |
+| `join.benefits.found_title` | `קל למצוא אתכם` (03/12, MEH-4136 follow-up 3) |
+| `join.benefits.found_text` | `העמוד שלכם מופיע במפה ובחיפוש באתר.` (03/12, MEH-4136 follow-up 3) |
 | `join.benefits.direct_title` | `פונים אליכם ישירות` |
 | `join.benefits.direct_text` | `כפתור בעמוד פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם.` |
 | `join.benefits.one_place_title` | `הכול במקום אחד` |
