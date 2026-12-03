@@ -82,16 +82,18 @@ export default function HubShell({ active, eyebrow, title, subtitle, image, onSe
         <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
           <div
             className="kenburns-right absolute bg-[image:var(--hub-hero-phone)] md:bg-[image:var(--hub-hero-wide)]"
-            style={{
+            // A CSS variable per width, so the phone never downloads the wide
+            // file: only the background-image that applies is fetched.
+            // REUSES: app/[locale]/home/HomeHero.jsx:217 (MEH-2850 pattern).
+            // CSS custom properties are not in React's CSSProperties type.
+            style={/** @type {import("react").CSSProperties} */ ({
               inset: "-5%",
-              // A CSS variable per width, so the phone never downloads the
-              // wide file: only the background-image that applies is fetched.
-              ["--hub-hero-phone"]: cssUrl(phoneImage),
-              ["--hub-hero-wide"]: cssUrl(wideImage),
+              "--hub-hero-phone": cssUrl(phoneImage),
+              "--hub-hero-wide": cssUrl(wideImage),
               backgroundSize: "cover",
               backgroundPosition: "center",
               backgroundRepeat: "no-repeat",
-            }}
+            })}
           />
         </div>
         <div className="absolute inset-0" aria-hidden="true" style={{ backgroundImage: HERO_SCRIM }} />
