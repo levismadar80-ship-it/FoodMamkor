@@ -54,12 +54,14 @@ describe("MEH-1934 — diet chip data gate", () => {
         "gluten_free",
         "grass_fed",
         "group_buy",
+        "kosher", // MEH-4237: gated at 1, on kashrut_verified_at
         "lactose_free",
         "no_added_sugar",
         "rescue_today",
         "site_orders", // MEH-4000: gated at 1, on takes_site_orders
         "vegan",
         "vegetarian",
+        "verified", // MEH-4237: gated at 1, on verified_at
       ],
     );
     // MEH-2047: and the withdrawn axis is not gated either — it is GONE. A

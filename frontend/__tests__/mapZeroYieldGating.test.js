@@ -47,6 +47,10 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
       "event",
       "experience",
       "site_orders", // MEH-4000: gated at 1 (gateMin), on takes_site_orders
+      // MEH-4237: a badge switch with no business behind it is gated at 1 too
+      // (prod 03/12: «מאומת» matched 0 businesses).
+      "verified",
+      "kosher",
       // MEH-2677: the 100% pair left the filter, so it is no longer gated.
     ].sort());
     // Every gated key is a real /map chip — a typo here would gate nothing.
@@ -103,7 +107,7 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
   it("STABILITY after a toggle: same snapshot, a non-diet chip flips → same diet set", () => {
     const snap = producers({ vegan: DIET_CHIP_MIN, vegetarian: 2 });
     const before = keys(visibleMapToggleChips({ catalogSnapshot: snap, chipState: {} }));
-    const after = keys(visibleMapToggleChips({ catalogSnapshot: snap, chipState: { kosher: true } }));
+    const after = keys(visibleMapToggleChips({ catalogSnapshot: snap, chipState: { has_delivery: true } }));
     expect(after).toEqual(before);
   });
 
