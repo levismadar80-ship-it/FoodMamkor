@@ -146,8 +146,11 @@ inventory.
    Server-side reads from Vercel share one egress address too: a business
    page on its slug route (`/{slug}`) reads `/events`, `/experiences` and
    `/group-buys` by `producer_id` (MEH-3819) and `/producers/{slug}/recipes`
-   (MEH-3836) on the server, four reads cached 60 s per business. Under a crawl across many slugs these can hit the 120/min limit;
-   the page then falls back to reading the lists in the browser.
+   (MEH-3836) on the server, plus page 1 of `/producers/{id}/reviews` for a
+   business with reviews (the quote under the header, MEH-3950): up to five
+   reads cached 60 s per business. Under a crawl across many slugs these can
+   hit the 120/min limit, and the reviews read its own 60/min first; the page
+   then falls back to reading the lists, or the quote, in the browser.
 4. **Server-rendered pages on Vercel.** Almost every public page renders on
    each request, about 140 ms of CPU each. Traffic raises cost linearly; there
    is no cache to absorb a spike. The exceptions are ISR pages such as `/` and
