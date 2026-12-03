@@ -37,6 +37,23 @@ describe("useCatalogSnapshot", () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
+  // Back to home after the TTL shows the old server props again; they must not
+  // buy an old list a fresh 5 minutes — the browser asks.
+  it("a seed offered again after the TTL is not taken — the browser fetches", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    const seed = { catalog: [ROW], complete: true };
+    const first = renderHook(() => useCatalogSnapshot(seed));
+    await waitFor(() => expect(first.result.current.status).toBe("ready"));
+    expect(get).not.toHaveBeenCalled();
+    first.unmount();
+    now.mockReturnValue(1_000_000 + 6 * 60 * 1000);
+    get.mockResolvedValue({ data: [ROW, { ...ROW, id: "22222222-2222-2222-2222-222222222222", slug: "b" }] });
+    const again = renderHook(() => useCatalogSnapshot(seed));
+    await waitFor(() => expect(again.result.current.catalog).toHaveLength(2));
+    expect(get).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+  });
+
   it("starts pending, then ready with the payload of ONE unfiltered GET /producers", async () => {
     get.mockResolvedValue({ data: [ROW] });
     const { result } = renderHook(() => useCatalogSnapshot());

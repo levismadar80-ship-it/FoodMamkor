@@ -31,6 +31,8 @@ import { ProducersFeedSchema } from "@/lib/schemas";
 const SNAPSHOT_TTL_MS = 5 * 60 * 1000;
 let cached = null;
 let cachedAt = 0;
+// MEH-4088: whether this tab ever filled the snapshot (seed or fetch).
+let filledOnce = false;
 
 /**
  * MEH-4088: the same cached promise, for a caller that is not a hook — the
@@ -41,6 +43,7 @@ let cachedAt = 0;
 export function fetchCatalogSnapshot() {
   if (cached && Date.now() - cachedAt > SNAPSHOT_TTL_MS) cached = null;
   if (!cached) {
+    filledOnce = true;
     cachedAt = Date.now();
     const request = api
       .get("/producers")
@@ -63,7 +66,10 @@ export function fetchCatalogSnapshot() {
 }
 
 /**
- * MEH-4088: hand the snapshot a catalog the server already read — the home
+ * MEH-4088: hand the snapshot a catalog the server already read. That list is
+ * the card list (slimCardList keeps one delivery_areas row per distinct fee),
+ * so no reader of this snapshot may count delivery cities; today every reader
+ * takes flags, hours and locations only. The home
  * page fetches the same unfiltered GET /producers for its first paint
  * (app/[locale]/page.js) — so the browser does not ask for it again. Only a
  * catalog the server called complete, that parses, and only when nothing is
@@ -73,10 +79,13 @@ export function fetchCatalogSnapshot() {
  * @returns {boolean} whether the seed was taken
  */
 function seedCatalogSnapshot(catalog, complete) {
-  if (cached && Date.now() - cachedAt <= SNAPSHOT_TTL_MS) return false;
+  // First fill only: a page shown again on Back keeps its old server props,
+  // and re-seeding them after the TTL would give an old list a fresh 5 minutes.
+  if (filledOnce) return false;
   if (complete !== true || !Array.isArray(catalog)) return false;
   const parsed = ProducersFeedSchema.safeParse(catalog);
   if (!parsed.success) return false;
+  filledOnce = true;
   cachedAt = Date.now();
   cached = Promise.resolve({ catalog: parsed.data, complete: true });
   return true;
@@ -86,6 +95,7 @@ function seedCatalogSnapshot(catalog, complete) {
 export function resetCatalogSnapshotCache() {
   cached = null;
   cachedAt = 0;
+  filledOnce = false;
 }
 
 /**
