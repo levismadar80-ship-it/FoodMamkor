@@ -45,7 +45,7 @@ const CLIENT_KEYS = ["claude", "chatgpt", "other"];
 
 /** @param {import("react").ReactNode} chunks */
 const ltrCode = (chunks) => (
-  <code dir="ltr" className="font-mono text-[0.9em] bg-background-alt rounded px-1 whitespace-nowrap">
+  <code dir="ltr" className="font-mono text-sm bg-background-alt rounded px-1 whitespace-nowrap">
     {chunks}
   </code>
 );
