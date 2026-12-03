@@ -20,6 +20,7 @@ import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
 import HoursText from "@/components/HoursText";
+import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
@@ -384,6 +385,9 @@ function PickupRow({ loc, t, tMap, producer = null }) {
             {phone}
           </a>
         )}
+        {/* MEH-4195: the point's own WhatsApp group (one per point at Petel
+            Israeli), beside its phone. */}
+        <PickupGroupLink href={loc.pickup_group_url} producerId={producer?.id} />
       </div>
       <div className="flex-shrink-0 flex items-center gap-2">
         {/* MEH-2592 C: two 44px logo circles, Waze and Google Maps. Both

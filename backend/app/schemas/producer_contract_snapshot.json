@@ -257,6 +257,7 @@
       "order_cutoff_time",
       "phone",
       "pickup_days",
+      "pickup_group_url",
       "pickup_note",
       "precision",
       "upcoming"
@@ -350,6 +351,7 @@
       "order_cutoff_time",
       "phone",
       "pickup_days",
+      "pickup_group_url",
       "pickup_note",
       "precision",
       "upcoming"

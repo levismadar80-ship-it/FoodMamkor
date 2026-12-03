@@ -24,7 +24,8 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.catalog import ProducerLocation
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import ProducerOrderWindow, ProductOrder
+from app.schemas.schemas import DELIVERY_DAYS
 from app.services.group_buy_pickup_place import location_out
 from app.services.product_order_slots import Slot
 
@@ -89,6 +90,31 @@ def expand_to_points(windows: list[Any], point_ids: list[Any]) -> list[Any]:
                 )
             )
     return out
+
+
+def point_days(db: Session, producer_id: Any) -> dict[Any, list[str]]:
+    """MEH-4198: the days each pickup point is open, read from the order
+    hours (its own windows, else the shared week), Sunday first. A point
+    with no pickup hours is left out, so it keeps the days written on it."""
+    point_ids = [p.id for p in pickup_points(db, producer_id)]
+    if not point_ids:
+        return {}
+    rows = (
+        db.query(ProducerOrderWindow)
+        .filter(
+            ProducerOrderWindow.producer_id == producer_id,
+            ProducerOrderWindow.fulfilment == "pickup",
+        )
+        .all()
+    )
+    weekdays: dict[Any, set[int]] = defaultdict(set)
+    for window in expand_to_points(rows, point_ids):
+        if window.location_id is not None:
+            weekdays[window.location_id].add(window.weekday)
+    return {
+        point_id: [DELIVERY_DAYS[d] for d in sorted(days)]
+        for point_id, days in weekdays.items()
+    }
 
 
 def menu_points(

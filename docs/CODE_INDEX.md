@@ -596,6 +596,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `password-messages.js` | Failure-key → translation lookup for the MEH-306 password policy. |
 | `payment-info.js` | The closed lists behind producers.payment_info and the one serializer the dashboard editor sends, so the dashboard and the public page agree on order and shape. |
 | `pending-action.js` | One-shot "finish what the guest started" intent across the login round-trip (MEH-1334 revision-2 #7): a guest tap on שמירה/מעקב stores the intended action + … |
+| `pickup-note-link.js` | The «הוראות איסוף» text of a pickup point without its WhatsApp invite, which the point shows as its own link instead (PickupGroupLink). |
 | `places.js` | Address-autocomplete provider abstraction for AddressSearch (MEH-1234). Two backends behind one normalized shape so the component stays provider-agnostic: • … |
 | `post-auth-return.js` | Remember the page a customer was on when she signed up by email, so the verification link brings her back to it instead of "/". |
 | `post-login-action.js` | Post-login action queue. Stores one pending action in sessionStorage so a guest tap on "save" can be replayed after authentication. |
@@ -855,6 +856,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `PasswordInput.jsx` | MEH-306 — reusable password input with live policy feedback. |
 | `PasswordStrength.jsx` | — אין כותרת — |
 | `PhoneVerifyCard.jsx` | — אין כותרת — |
+| `PickupGroupLink.jsx` | «קבוצת וואטסאפ» (or «ערוץ וואטסאפ» for a channel) under one pickup point: the point's own WhatsApp group ('location.pickup_group_url', read by the API from … |
 | `PickupSchedule.jsx` | Under a pickup point on the business page: its pickup days («איסוף ביום שלישי»), its own order cutoff («מקבלים הזמנות עד יום רביעי 15:00») and the next pickup … |
 | `PlaceWhenField.jsx` | The «can customers come to you?» part of the fulfilment question, asked the Google Business way: one box for the place, and only when it is ticked, «מתי אפשר … |
 | `PrehydrationInputReplay.jsx` | — אין כותרת — |
@@ -973,6 +975,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/DailyLimitField.jsx` | «כמה ביום» in a product row of the orders tab: how many units of a product (or of one of its sizes or flavours) can be ordered for one pickup day. … |
 | `dashboard/orders/HoursChoice.jsx` | An hours dropdown with «אחר…»: the owner picks a common value, or types any whole number of hours up to the server's cap. |
 | `dashboard/orders/LeadDaysField.jsx` | «כמה זמן מראש צריך להזמין» in a product row of the orders tab (MEH-3932): the product is offered only for pickup days at least that many days off, on the … |
+| `dashboard/orders/ManualOrderAdded.jsx` | Right after the owner adds an order she took by phone or WhatsApp (MEH-4200): «ההזמנה נוספה לרשימה», and the ready message with the order page's link: «שליחה … |
 | `dashboard/orders/OrderActions.jsx` | The buttons an order's status offers the business, and the one dialog a button opens. … |
 | `dashboard/orders/OrderCard.jsx` | One on-site order as the business sees it: who, what, when, how much, and the actions its status allows. |
 | `dashboard/orders/OrderCustomerMessagesCard.jsx` | «מה הלקוחות מקבלים» in the «הזמנות» tab: a closed card that, when opened, lists each message a customer gets about an order (when it goes, on which channel); … |

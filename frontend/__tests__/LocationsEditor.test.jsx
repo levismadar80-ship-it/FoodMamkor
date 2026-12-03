@@ -20,11 +20,12 @@ const LOCATIONS_URL = "/producers/me/locations";
 // Routing by URL also lets the create test count calls to the endpoint it
 // actually means, instead of every GET the tree happens to make.
 const apiMock = vi.hoisted(() => {
-  const state = { locations: [] };
+  const state = { locations: [], windows: [] };
   return {
     state,
     get: vi.fn((url) => {
       if (url === "/cities") return Promise.resolve({ data: [] });
+      if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows: state.windows } });
       return Promise.resolve({ data: state.locations });
     }),
     post: vi.fn(() => Promise.resolve({ data: {} })),
@@ -675,6 +676,60 @@ describe("pickup schedule (MEH-3512)", () => {
         }),
       ),
     );
+  });
+});
+
+// MEH-4198: a business that takes site orders sets a point's days in its
+// order hours, so the point points there instead of offering its own picker.
+describe("pickup days from the order hours (MEH-4198)", () => {
+  const point = { id: 9, kind: "pickup", city: "חדרה", lat: 32.4, lng: 34.9, pickup_days: ["שלישי"] };
+
+  const shared = { weekday: 4, fulfilment: "pickup", location_id: null };
+
+  async function openWith(props, row = point, windows = [shared]) {
+    apiMock.state.locations = [row];
+    apiMock.state.windows = windows;
+    render(<LocationsEditor {...props} />);
+    await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+    fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
+    await waitFor(() => screen.getByTestId("location-form"));
+  }
+
+  it("a pickup point of a business that takes site orders links to the order hours", async () => {
+    await openWith({ daysFromOrders: true });
+    const note = await screen.findByTestId("pickup-days-from-orders");
+    expect(note.textContent).toContain("settings.locations.form.pickup_days_from_orders");
+    expect(note.querySelector("a").getAttribute("href")).toContain("/producer/dashboard/orders#order-windows");
+    expect(screen.queryByTestId("pickup-day-שלישי")).toBeNull();
+    // The cutoff stays the point's own.
+    expect(screen.getByTestId("pickup-schedule")).toBeTruthy();
+  });
+
+  it("a point with its own hours links to them, with no shared week", async () => {
+    await openWith({ daysFromOrders: true }, point, [{ weekday: 0, fulfilment: "pickup", location_id: 9 }]);
+    expect(await screen.findByTestId("pickup-days-from-orders")).toBeTruthy();
+  });
+
+  it("a point with no pickup hours keeps its picker and its days", async () => {
+    await openWith({ daysFromOrders: true }, point, [
+      { weekday: 0, fulfilment: "pickup", location_id: 5 },
+      { weekday: 1, fulfilment: "delivery", location_id: null },
+    ]);
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/producers/me/order-windows"));
+    expect(screen.queryByTestId("pickup-days-from-orders")).toBeNull();
+    expect(screen.getByTestId("pickup-day-שלישי").checked).toBe(true);
+  });
+
+  it("without site orders the day picker stays", async () => {
+    await openWith({});
+    expect(screen.queryByTestId("pickup-days-from-orders")).toBeNull();
+    expect(screen.getByTestId("pickup-day-שלישי").checked).toBe(true);
+  });
+
+  it("a market stand keeps its own days even when the business takes site orders", async () => {
+    await openWith({ daysFromOrders: true }, { ...point, kind: "market_stand" });
+    expect(screen.queryByTestId("pickup-days-from-orders")).toBeNull();
+    expect(screen.getByTestId("pickup-day-שלישי").checked).toBe(true);
   });
 });
 

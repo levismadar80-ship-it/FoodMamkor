@@ -399,6 +399,20 @@ class DeliveryAreaOut(BaseModel):
         return [] if v is None else v
 
 
+# MEH-4195: chat.whatsapp.com/<invite> or whatsapp.com/channel/<id>, https
+# only. Every other URL in a note stays text: only WhatsApp invites are trusted.
+_GROUP_URL_RE = re.compile(
+    r"https://(?:chat\.whatsapp\.com/[A-Za-z0-9]{10,40}"
+    r"|(?:www\.)?whatsapp\.com/channel/[A-Za-z0-9]{10,40})(?![A-Za-z0-9])"
+)
+
+
+def pickup_group_url(note: str | None) -> str | None:
+    """The first WhatsApp group or channel invite in a pickup note, or None."""
+    m = _GROUP_URL_RE.search(note or "")
+    return m.group(0) if m else None
+
+
 class ProducerLocationOut(BaseModel):
     """MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /
     pickup / market_stand) serialized on `ProducerListOut.locations[]`. Read
@@ -444,6 +458,11 @@ class ProducerLocationOut(BaseModel):
     # for an approximate point (below): the note may name the street the
     # point hides (MEH-829).
     pickup_note: str | None = None
+    # MEH-4195: the point's own WhatsApp group or channel invite, found in
+    # pickup_note. Kept for an approximate point too: an invite names no
+    # street, and a business with one group per point (Petel Israeli) shows
+    # its points as approximate.
+    pickup_group_url: str | None = None
     # MEH-4166: a pickup point's coming dates (business page only).
     upcoming: list[UpcomingHandover] | None = None
     # Field name matches the ORM attribute (from_attributes reads it directly);
@@ -460,6 +479,11 @@ class ProducerLocationOut(BaseModel):
 
     @model_validator(mode="after")
     def _hide_note_of_approximate_point(self) -> Self:
+        # MEH-4195: read the invite before an approximate point drops the note.
+        # Only from a note: a re-validated dump of an approximate point has
+        # no note left, and must keep the invite it already carries.
+        if self.pickup_note is not None:
+            self.pickup_group_url = pickup_group_url(self.pickup_note)
         # MEH-3593 review: «הרצל 5, דלת אחורית» would publish the address an
         # approximate point withholds.
         if self.location_precision != "exact":

@@ -426,20 +426,25 @@ def _cutoff(day: Any, time: Any) -> str | None:
     return f"{day} {time}" if day and time else None
 
 
-def facts(
+def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_days
     producer: Any,
     question: str,
     now: datetime | None = None,
     *,
     takes_site_orders: bool = False,
     on_its_page: bool = False,
+    point_days: dict[Any, list[str]] | None = None,
 ) -> dict[str, Any]:
     """Public facts only — the whitelist. Keys a page does not show stay out.
 
     `on_its_page`: the chat was opened from this business's own page
     (MEH-3584), so the answer points at the page's contact button, not at a
-    path."""
+    path.
+
+    `point_days` (MEH-4198): each pickup point's days from the order hours
+    (order_places.point_days), so the chat names the days the page shows."""
     now = now or israel_now()
+    point_days = point_days or {}
     groups = extras.group_names(producer)
     hours = store_hours(producer)
     state, until = _availability(producer)
@@ -481,7 +486,11 @@ def facts(
                 "city": loc.city,
                 "hours": loc.opening_hours,
                 # MEH-3512: the pickup weekdays and this point's own cutoff.
-                "pickup_days": loc.pickup_days or [],
+                "pickup_days": (
+                    point_days.get(loc.id) if loc.kind == "pickup" else None
+                )
+                or loc.pickup_days
+                or [],
                 "order_cutoff": (
                     f"{loc.order_cutoff_day} {loc.order_cutoff_time}"
                     if loc.order_cutoff_day and loc.order_cutoff_time
