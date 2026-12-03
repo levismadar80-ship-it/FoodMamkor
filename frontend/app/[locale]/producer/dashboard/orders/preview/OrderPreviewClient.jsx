@@ -14,6 +14,8 @@
  * History:  MEH-3746 (creation); MEH-3763 a line under the banner when the
  *           form is missing a step (no product, no hours) or did not load;
  *           MEH-3776 the banner is ui/PreviewBanner.
+ *           MEH-4200 `manual`: the same page at /orders/new, where the owner
+ *           adds an order she took by phone or WhatsApp (the sheet sends it).
  */
 
 import { useEffect, useState } from "react";
@@ -90,7 +92,8 @@ function MissingStepLine({ step }) {
   );
 }
 
-export default function OrderPreviewClient() {
+/** @param {{ manual?: boolean }} props */
+export default function OrderPreviewClient({ manual = false }) {
   const t = useTranslations("dashboard.producer.orders");
   const { user, loading } = useAuth();
   const producerId = user?.producer_id;
@@ -100,15 +103,15 @@ export default function OrderPreviewClient() {
   if (loading || !producerId) return null;
 
   return (
-    <div className="max-w-6xl mx-auto" data-testid="order-preview" data-menu-step={step ?? "ready"}>
+    <div className="max-w-6xl mx-auto" data-testid={manual ? "order-manual" : "order-preview"} data-menu-step={step ?? "ready"}>
       <div className="px-4 pt-4">
         <BackLink href="/producer/dashboard/orders" label={t("title")} />
       </div>
       <PreviewBanner data-testid="order-preview-banner" className="mx-4 mt-3">
-        {t("preview_banner")}
+        {t(manual ? "manual_banner" : "preview_banner")}
       </PreviewBanner>
       {step && step !== "loading" && <MissingStepLine step={step} />}
-      <PreviewModeProvider ownerOrderMenu>
+      <PreviewModeProvider ownerOrderMenu manualOrder={manual}>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
         <ProducerDetail fetchPath={`/producers/${producerId}`} hideHistoryBack />
       </PreviewModeProvider>

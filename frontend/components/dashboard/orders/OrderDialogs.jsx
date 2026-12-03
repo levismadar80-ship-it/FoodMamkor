@@ -183,7 +183,8 @@ export function CancelDialog({ order, onClose, onDone }) {
   const submit = () => run({ action: "cancel", body: note.trim() ? { note: note.trim() } : {} });
   return (
     <FormDialog id="order-cancel-dialog" title={t("cancel_title")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
-      <p className="text-sm text-fg-muted">{t("cancel_lead")}</p>
+      {/* MEH-4200: the site sends nothing about an order the business added. */}
+      {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("cancel_lead")}</p>}
       <Textarea label={t("cancel_note")} value={note} maxLength={500} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
     </FormDialog>
   );
@@ -207,7 +208,8 @@ export function NoShowDialog({ order, onClose, onDone }) {
       onClose={onClose}
       onSubmit={() => run({ action: "no-show" })}
     >
-      <p className="text-sm text-fg-muted">{t("no_show_lead")}</p>
+      {/* MEH-4200: an added order never counts against the phone. */}
+      <p className="text-sm text-fg-muted">{t(order.source === "owner" ? "no_show_lead_manual" : "no_show_lead")}</p>
     </FormDialog>
   );
 }

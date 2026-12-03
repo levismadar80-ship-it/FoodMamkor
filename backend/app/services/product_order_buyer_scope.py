@@ -55,6 +55,8 @@ def own_orders_clause(user: User) -> Any:
     A guest order placed to that phone needed a WhatsApp code sent to it
     (product_order_create._phone_proof), so whoever held the phone then made
     it. She held it when she verified; after that, it may have changed hands.
+    An order a business added (MEH-4200, source='owner') proved no phone, so
+    it is never hers by phone: a mistyped number would show a stranger's order.
     """
     mine = ProductOrder.user_id == user.id
     phone = verified_order_phone(user)
@@ -64,6 +66,7 @@ def own_orders_clause(user: User) -> Any:
         mine,
         and_(
             ProductOrder.user_id.is_(None),
+            ProductOrder.source == "site",
             ProductOrder.customer_phone == phone,
             ProductOrder.created_at <= _verified_at_naive_utc(user),
         ),

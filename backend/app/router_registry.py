@@ -64,6 +64,7 @@ from app.routers import (
     page_fill,
     form_fill,
     product_order_business,
+    product_order_owner_add,
     product_order_notes,
     producer_staff,
     product_order_buyer,
@@ -190,6 +191,7 @@ def _register_flagged_features(app: FastAPI) -> None:
     # the business acts on it. Same flag, same 404 while off.
     app.include_router(product_order_buyer.router)
     app.include_router(product_order_business.router)
+    app.include_router(product_order_owner_add.router)  # MEH-4200
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
     # MEH-3526: order staff — invite, accept, remove, leave.
