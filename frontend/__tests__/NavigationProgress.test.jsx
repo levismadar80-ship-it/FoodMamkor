@@ -1,60 +1,74 @@
 /**
- * MEH-2109 — the route loaders are gone, so the top bar is the only sign that
- * a link click worked: it shows on a click to another page of the site and
- * goes away when the new pathname commits. It stays off for a modified click,
- * a new tab, another site and a link to the same pathname.
+ * MEH-2109 — the route loaders are gone, so the top bar is the sign that a
+ * navigation started. It is fed by Next's onRouterTransitionStart
+ * (lib/nav-progress.js): on for a push/replace to another pathname, off when
+ * that pathname commits, and NOT back on when the reader then presses Back
+ * (rule-5a review, 03/12). Off for Back/Forward and query-only changes.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
 
 let pathname = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 import NavigationProgress from "@/components/NavigationProgress";
+import { navigationStarted, navigationSettled } from "@/lib/nav-progress";
 
-function page(href, extra = {}) {
-  return (
-    <>
-      <NavigationProgress />
-      <a href={href} {...extra} onClick={(e) => e.preventDefault()}>go</a>
-    </>
-  );
-}
+const ui = () => (
+  <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+    <NavigationProgress />
+  </NextIntlClientProvider>
+);
+const bar = () => screen.queryByTestId("nav-progress");
 
 beforeEach(() => {
   pathname = "/";
   window.history.replaceState(null, "", "/");
+  navigationSettled();
 });
 
 describe("NavigationProgress", () => {
-  it("shows on a click to another page and hides when it commits", () => {
-    const { rerender } = render(page("/he/some-business"));
-    expect(screen.queryByTestId("nav-progress")).toBeNull();
-    fireEvent.click(screen.getByText("go"));
-    expect(screen.getByTestId("nav-progress")).toBeInTheDocument();
-    pathname = "/he/some-business";
-    rerender(page("/he/some-business"));
-    expect(screen.queryByTestId("nav-progress")).toBeNull();
+  it("shows on a push to another page and hides when it commits", () => {
+    const { rerender } = render(ui());
+    expect(bar()).toBeNull();
+    act(() => navigationStarted("/some-business", "push"));
+    expect(bar()).toBeInTheDocument();
+    expect(bar()).toHaveAttribute("aria-label", he.a11y.loading);
+    pathname = "/some-business";
+    window.history.replaceState(null, "", pathname);
+    rerender(ui());
+    expect(bar()).toBeNull();
+  });
+
+  it("stays off after Back to the page it left", () => {
+    const { rerender } = render(ui());
+    act(() => navigationStarted("/x", "push"));
+    pathname = "/x";
+    rerender(ui());
+    // Back as the browser does it: no push, the pathname just changes back.
+    pathname = "/";
+    rerender(ui());
+    expect(bar()).toBeNull();
   });
 
   it.each([
-    ["a ctrl-click", "/he/x", {}, { ctrlKey: true }],
-    ["a new tab", "/he/x", { target: "_blank" }, {}],
-    ["another site", "https://example.org/x", {}, {}],
-    ["the same pathname with a query", "/?q=1", {}, {}],
-  ])("stays off for %s", (_name, href, attrs, click) => {
-    render(page(href, attrs));
-    fireEvent.click(screen.getByText("go"), click);
-    expect(screen.queryByTestId("nav-progress")).toBeNull();
+    ["Back/Forward", "/x", "traverse"],
+    ["a query-only change", "/?q=1", "push"],
+  ])("stays off for %s", (_n, url, type) => {
+    render(ui());
+    act(() => navigationStarted(url, type));
+    expect(bar()).toBeNull();
   });
 
   it("gives up after 10 s when no page commits", () => {
     vi.useFakeTimers();
     try {
-      render(page("/he/x"));
-      fireEvent.click(screen.getByText("go"));
-      expect(screen.getByTestId("nav-progress")).toBeInTheDocument();
+      render(ui());
+      act(() => navigationStarted("/x", "replace"));
+      expect(bar()).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(10000));
-      expect(screen.queryByTestId("nav-progress")).toBeNull();
+      expect(bar()).toBeNull();
     } finally {
       vi.useRealTimers();
     }
