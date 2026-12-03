@@ -174,7 +174,7 @@ const OWNER_BASE = "/producers/me/locations";
 /** @type {(key: string, dirty: boolean) => void} */
 const noopReport = () => {};
 
-/** @param {{ basePath?: string, onLocationsChange?: any, hoursElsewhere?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
+/** @param {{ basePath?: string, onLocationsChange?: any, hoursElsewhere?: boolean, daysFromOrders?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
 // MEH-3915: `reportDirty("locations", bool)` while the open add / edit form
 // holds typed values not yet saved — the admin edit page holds its
 // «שמרו שינויים» (which leaves the page) until they are saved or cancelled.
@@ -188,6 +188,9 @@ export default function LocationsEditor({
   basePath = OWNER_BASE,
   onLocationsChange,
   hoursElsewhere = false,
+  // MEH-4198: a business that takes site orders sets a pickup point's days
+  // in its order hours; the point shows those instead of its own picker.
+  daysFromOrders = false,
   refreshKey = 0,
   reportDirty = noopReport,
 } = {}) {
@@ -444,6 +447,7 @@ export default function LocationsEditor({
                 siblings={locations.filter((l) => l.id !== loc.id)}
                 initial={toEditForm(loc)}
                 showHours={!hoursElsewhere}
+                daysFromOrders={daysFromOrders}
                 saving={saving}
                 error={saveError}
                 errorCode={saveErrorCode}
@@ -481,6 +485,7 @@ export default function LocationsEditor({
           siblings={locations}
           initial={EMPTY_FORM}
           showHours={!hoursElsewhere}
+          daysFromOrders={daysFromOrders}
           saving={saving}
           error={saveError}
           errorCode={saveErrorCode}
@@ -584,6 +589,7 @@ function LocationForm({
   onCancel,
   siblings = [],
   showHours = true,
+  daysFromOrders = false,
   reportDirty = noopReport,
 }) {
   const t = useTranslations("settings.locations");
@@ -933,6 +939,7 @@ function LocationForm({
           days={form.pickup_days || []}
           cutoffDay={form.order_cutoff_day || ""}
           cutoffTime={form.order_cutoff_time || ""}
+          fromOrders={daysFromOrders && form.kind === "pickup"}
           onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
         />
       )}

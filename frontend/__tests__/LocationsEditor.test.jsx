@@ -678,6 +678,42 @@ describe("pickup schedule (MEH-3512)", () => {
   });
 });
 
+// MEH-4198: a business that takes site orders sets a point's days in its
+// order hours, so the point points there instead of offering its own picker.
+describe("pickup days from the order hours (MEH-4198)", () => {
+  const point = { id: 9, kind: "pickup", city: "חדרה", lat: 32.4, lng: 34.9, pickup_days: ["שלישי"] };
+
+  async function openWith(props, row = point) {
+    apiMock.state.locations = [row];
+    render(<LocationsEditor {...props} />);
+    await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+    fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
+    await waitFor(() => screen.getByTestId("location-form"));
+  }
+
+  it("a pickup point of a business that takes site orders links to the order hours", async () => {
+    await openWith({ daysFromOrders: true });
+    const note = screen.getByTestId("pickup-days-from-orders");
+    expect(note.textContent).toContain("settings.locations.form.pickup_days_from_orders");
+    expect(note.querySelector("a").getAttribute("href")).toContain("/producer/dashboard/orders#order-windows");
+    expect(screen.queryByTestId("pickup-day-שלישי")).toBeNull();
+    // The cutoff stays the point's own.
+    expect(screen.getByTestId("pickup-schedule")).toBeTruthy();
+  });
+
+  it("without site orders the day picker stays", async () => {
+    await openWith({});
+    expect(screen.queryByTestId("pickup-days-from-orders")).toBeNull();
+    expect(screen.getByTestId("pickup-day-שלישי").checked).toBe(true);
+  });
+
+  it("a market stand keeps its own days even when the business takes site orders", async () => {
+    await openWith({ daysFromOrders: true }, { ...point, kind: "market_stand" });
+    expect(screen.queryByTestId("pickup-days-from-orders")).toBeNull();
+    expect(screen.getByTestId("pickup-day-שלישי").checked).toBe(true);
+  });
+});
+
 // MEH-3593: «הוראות איסוף» live on the pickup point, so the bag page, the
 // reservation email and later the order and group-buy pages read one text.
 describe("pickup instructions (MEH-3593)", () => {
