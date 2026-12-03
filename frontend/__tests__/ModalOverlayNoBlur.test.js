@@ -7,9 +7,8 @@
  * expensive composite on a 3G phone (it re-samples the Leaflet layer every
  * frame), and it is the one place the scrims disagreed. Both are now flat.
  *
- * The sticky Header / dashboard bars keep their glass on purpose (ADR-023,
- * MEH-1686) — they are not `fixed inset-0` overlays, so this test does not
- * see them.
+ * MEH-4161: the sticky Header / dashboard bars / bottom nav have no glass
+ * either now; NoBackdropBlurGuard.test.js holds the whole app.
  *
  * Corpus control: the walk must find at least 5 `fixed inset-0` overlays, so
  * a mis-rooted walk cannot pass as clean.
