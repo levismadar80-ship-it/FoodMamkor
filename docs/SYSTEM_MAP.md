@@ -16,6 +16,7 @@ This page links to those and does not repeat their numbers.
    │  HTML, JS             │  server components fetch the API directly
    │                       │  /api/* is rewritten to the backend
    │  images               ▼
+   ├──────────▶ img.mehamakor.co.il (Worker → R2 copy; none yet → 302 Cloudinary, MEH-4190)
    ├──────────▶ Cloudinary        Railway (FastAPI, one process, us-west2)
    │  map tiles                    │            │
    ├──────────▶ OpenStreetMap      │            ├─▶ Anthropic   (moderation, chat, menus, groups, product text)
