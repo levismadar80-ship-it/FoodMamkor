@@ -556,6 +556,10 @@ class ProducerClaimPreviewOut(BaseModel):
     short_description: str | None = None
     image: str | None = None
     category_names: list[str] = []
+    # MEH-3947: true when the page is already on the site (a /c/ link that
+    # outlived publish-with-consent, MEH-3945). The claim page then drops the
+    # draft line «העמוד עוד לא באתר».
+    is_live: bool = False
 
 
 class ProducerClaimPreviewRequest(BaseModel):

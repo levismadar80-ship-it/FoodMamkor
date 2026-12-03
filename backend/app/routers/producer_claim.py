@@ -285,6 +285,9 @@ def preview_claim(
         # the SAME rule registration applies: an agricultural category adds
         # the grower declaration (RegisterProducerClient FARMER_DECLARATION_*).
         category_names=[c.name for c in producer.categories],
+        # MEH-3947: `_claim_link_usable` lets an approved page through only
+        # after publish-with-consent; it stays live after the claim.
+        is_live=producer.status == "approved",
     )
 
 
@@ -338,12 +341,20 @@ def request_new_claim_link(
         if producer_id
         else None
     )
-    # Only a draft that can still be claimed: for a page that already has an
-    # owner there is no link to send.
+    # Only a page the link could still hand over: for a page that already has
+    # an owner there is no link to send. MEH-3947: that includes a page the
+    # admin published with consent while its link was out (`_claim_link_usable`,
+    # MEH-3945) — before, a lapsed link there told nobody. The admin cannot
+    # mint a /c/ link for a live page, so the notice points her at the owner
+    # invite instead.
     # A link that has not expired yet is accepted too: the page only offers the
     # button after the server refused the link, and a notice for a live link
     # costs the admin one message.
-    if producer and _claimable(db, producer) and _new_link_notice_due(producer.id):  # type: ignore[arg-type]
+    if (
+        producer
+        and _claim_link_usable(db, producer)
+        and _new_link_notice_due(producer.id)  # type: ignore[arg-type]
+    ):
         # The cooldown is stamped when the notice is queued, not when it is
         # delivered; this line is the record if the delivery fails.
         logger.info("producer_claim.new_link_requested", producer_id=str(producer.id))
@@ -352,6 +363,7 @@ def request_new_claim_link(
             producer.name,  # type: ignore[arg-type]
             producer.city,  # type: ignore[arg-type]
             test_cause=bool(producer.is_test),
+            live=producer.status == "approved",
         )
     return ProducerClaimNewLinkOut(ok=True)
 

@@ -248,6 +248,7 @@ def _preview(producer: Producer) -> ProducerClaimPreviewOut:
         short_description=producer.short_description,
         image=first_image(producer.images),  # MEH-3894
         category_names=[c.name for c in producer.categories],
+        is_live=producer.status == "approved",  # MEH-3947
     )
 
 

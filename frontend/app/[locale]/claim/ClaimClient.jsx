@@ -284,7 +284,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
     <Shell testid="claim-ready">
       <Preview preview={preview} kicker={t("kicker")} />
       <p className="text-fg-muted mb-6" data-testid="claim-explainer">
-        {t("explainer")}
+        {/* MEH-3947: a link that outlived publish-with-consent opens a live page. */}
+        {t(preview.is_live ? "explainer_live" : "explainer")}
       </p>
 
       {!user && (
