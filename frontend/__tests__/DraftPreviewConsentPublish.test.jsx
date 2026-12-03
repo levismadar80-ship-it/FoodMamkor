@@ -34,8 +34,13 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/app/[locale]/producer/[id]/ProducerDetail", () => ({
-  default: ({ initialProducer }) => (
-    <div data-testid="producer-detail" data-name={initialProducer?.name || ""} />
+  default: ({ initialProducer, initialActivities, activitiesFixed }) => (
+    <div
+      data-testid="producer-detail"
+      data-name={initialProducer?.name || ""}
+      data-events={(initialActivities?.events || []).map((e) => e.id).join(",")}
+      data-fixed={String(Boolean(activitiesFixed))}
+    />
   ),
 }));
 // The edit page's form and sibling panels have their own suites.
@@ -298,6 +303,42 @@ describe("DraftPreviewClient — what the business opens", () => {
     expect(screen.queryByTestId("producer-detail")).not.toBeInTheDocument();
     expect(screen.queryByTestId("draft-preview-banner")).not.toBeInTheDocument();
     expect(screen.queryByTestId("draft-preview-about")).not.toBeInTheDocument();
+  });
+
+  // MEH-4181: the draft's events come from the token route, not /events
+  // (which leaves a draft out), and the page must not refresh them away.
+  const byPath = (events) => (path) =>
+    path.endsWith("/events")
+      ? events
+      : Promise.resolve({ data: { id: "p-1", name: "משק הדוגמה" } });
+
+  it("a draft with one event: the page gets it, from the token's events route, fixed", async () => {
+    api.get.mockImplementation(byPath(Promise.resolve({ data: [{ id: "ev-1" }] })));
+    wrap(<DraftPreviewClient token="code1" />);
+    const page = await screen.findByTestId("producer-detail");
+    expect(page).toHaveAttribute("data-events", "ev-1");
+    expect(page).toHaveAttribute("data-fixed", "true");
+    expect(api.get).toHaveBeenCalledWith("/producer-preview/code1/events");
+  });
+
+  it("a draft with many events: all of them, in the server's order", async () => {
+    api.get.mockImplementation(byPath(Promise.resolve({ data: [{ id: "a" }, { id: "b" }, { id: "c" }] })));
+    wrap(<DraftPreviewClient token="code2" />);
+    expect(await screen.findByTestId("producer-detail")).toHaveAttribute("data-events", "a,b,c");
+  });
+
+  it("a draft with no events: an empty list", async () => {
+    api.get.mockImplementation(byPath(Promise.resolve({ data: [] })));
+    wrap(<DraftPreviewClient token="code3" />);
+    expect(await screen.findByTestId("producer-detail")).toHaveAttribute("data-events", "");
+  });
+
+  it("the events read fails: the page still shows, with no events", async () => {
+    api.get.mockImplementation(byPath(Promise.reject(new Error("network"))));
+    wrap(<DraftPreviewClient token="code4" />);
+    const page = await screen.findByTestId("producer-detail");
+    expect(page).toHaveAttribute("data-name", "משק הדוגמה");
+    expect(page).toHaveAttribute("data-events", "");
   });
 
   it("a 200 with no business in it: treated as dead, never rendered", async () => {

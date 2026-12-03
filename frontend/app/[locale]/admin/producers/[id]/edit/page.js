@@ -313,7 +313,13 @@ export default function EditProducerPage() {
         reportDirty={reportDirty}
       />
       {/* MEH-3873: the business's events, written on its behalf with consent. */}
-      <AdminBusinessEventsPanel producerId={String(id)} />
+      {/* MEH-4181: an ownerless draft's event needs no consent box — the
+          business approves it with the page, at «פרסום העמוד». Same strict
+          `=== false` as the draft panels above. */}
+      <AdminBusinessEventsPanel
+        producerId={String(id)}
+        consentAtPublish={producer.status === "draft" && producer.has_owner === false}
+      />
       {/* MEH-3876: its experiences, same shape; needs an owner account (the host). */}
       <AdminBusinessExperiencesPanel producerId={String(id)} hasOwner={producer.has_owner} />
       {/* MEH-4022: site orders on the business's behalf, with the owner's consent.

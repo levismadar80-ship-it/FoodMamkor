@@ -18,8 +18,9 @@ import BrandLoader from "@/components/BrandLoader";
  * Module:   DraftPreviewClient
  * Purpose:  Show a business the page we prepared for it, from the read-only
  *           link the admin sent (MEH-3377).
- * Touches:  GET /producer-preview/<token>
- *           (backend/app/routers/producer_draft_preview.py).
+ * Touches:  GET /producer-preview/<token> and, MEH-4181, its /events
+ *           (backend/app/routers/producer_draft_preview.py): the draft's
+ *           events, which the public /events leaves out until the page is live.
  * Does NOT: hand the payload to ProducerDetail's own fetch. It fetches here
  *           and passes `initialProducer`, because a dead link has to become
  *           the «לא פעיל» page below and ProducerDetail's own miss renders
@@ -32,18 +33,32 @@ import BrandLoader from "@/components/BrandLoader";
  * Three states: loading → the page (valid link) | the dead-link page (expired,
  * published, claimed, deleted or mistyped — the server answers one 404 for all).
  */
+// A draft has no experiences (they need an owner account) and no group buys.
+const NO_ACTIVITIES = { events: [], experiences: [], groupBuys: [] };
+
 export default function DraftPreviewClient({ token }) {
   const t = useTranslations("draft_preview");
   const tA11y = useTranslations("a11y");
   // undefined = loading, null = dead link, object = the draft.
   const [producer, setProducer] = useState(undefined);
+  const [activities, setActivities] = useState(NO_ACTIVITIES);
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .get(`/producer-preview/${encodeURIComponent(token)}`)
-      .then((r) => {
-        if (!cancelled) setProducer(r.data?.id ? r.data : null);
+    const code = encodeURIComponent(token);
+    // MEH-4181: both before the page paints, so «אירועים» never lands late.
+    // A failed events read is no events — the page itself still shows.
+    Promise.all([
+      api.get(`/producer-preview/${code}`),
+      api
+        .get(`/producer-preview/${code}/events`)
+        .then((r) => (Array.isArray(r.data) ? r.data : []))
+        .catch(() => []),
+    ])
+      .then(([page, events]) => {
+        if (cancelled) return;
+        setActivities({ ...NO_ACTIVITIES, events });
+        setProducer(page.data?.id ? page.data : null);
       })
       .catch(() => {
         if (!cancelled) setProducer(null);
@@ -79,8 +94,8 @@ export default function DraftPreviewClient({ token }) {
         {t("banner")}
       </PreviewBanner>
       <AboutMehamakor />
-      <PreviewModeProvider>
-        <ProducerDetail initialProducer={producer} />
+      <PreviewModeProvider eventLinks={false}>
+        <ProducerDetail initialProducer={producer} initialActivities={activities} activitiesFixed />
       </PreviewModeProvider>
     </div>
   );

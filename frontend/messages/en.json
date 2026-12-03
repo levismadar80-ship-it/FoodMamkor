@@ -514,7 +514,8 @@
       "rescue_no_show_too_early": "You can mark «Didn't come» only once the pickup time is over",
       "rescue_paid_mark_needs_prepay": "A payment can be marked only when the business takes prepayment by link",
       "rescue_paid_mark_wrong_status": "A payment can be marked only on an active reservation or a handed-over bag",
-      "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only."
+      "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only.",
+      "owner_consent_required": "Tick the box confirming the business agreed in writing"
     }
   },
   "home": {
@@ -1844,6 +1845,7 @@
       "add": "Add an event",
       "past": "Date passed",
       "consent_label": "The business approved this event and its details in writing",
+      "consent_at_publish": "This is a draft, so no consent box yet. The business approves the event together with the page, and it goes live when you press «Publish page».",
       "consent_required": "Tick that the business approved in writing before saving",
       "created": "The event was added to the business's page",
       "updated": "Changes saved",

@@ -166,9 +166,10 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   // link — a button inside an <a> is invalid and would follow the link.
   return (
     <div className={`relative${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
-      <Link
+      {/* MEH-4181: no href (a draft's event on its preview) → the same row, not a link. */}
+      <RowShell
         href={entry.href}
-        className={`relative grid ${cols}${fill.link} border-b border-border transition hover:bg-surface-card`}
+        className={`relative grid ${cols}${fill.link} border-b border-border transition${entry.href ? " hover:bg-surface-card" : ""}`}
       >
         {/* species tick — start edge, full height */}
         <span aria-hidden="true" className={`absolute start-0 inset-y-0 w-[3px] ${tickBg}`} />
@@ -252,10 +253,23 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {pictureFace}
           </div>
         )}
-      </Link>
+      </RowShell>
       <div className="absolute top-2 end-2 z-10">
         <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} variant="row" />
       </div>
+    </div>
+  );
+}
+
+/** @param {{ href?: string | null, className: string, children: import("react").ReactNode }} props */
+function RowShell({ href, className, children }) {
+  return href ? (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className} data-testid="event-row-static">
+      {children}
     </div>
   );
 }

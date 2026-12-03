@@ -2,8 +2,9 @@
 """
 Module:   schemas/admin_on_behalf
 Purpose:  Request bodies for an admin writing a business's events and
-          experiences: the owner's own create/update shapes plus one required
-          field, `owner_consent`, that the business agreed in writing.
+          experiences: the owner's own create/update shapes plus `owner_consent`,
+          that the business agreed in writing (an event on an ownerless draft
+          may leave it out, MEH-4181).
 Does NOT: Store the consent anywhere. The route records it on the admin audit
           row (services/admin_audit.note, MEH-3306), which already holds who
           and when.
@@ -12,7 +13,11 @@ Related:  routers/admin_business_content.py, schemas/events.py EventCreate /
 History:  MEH-3873 (creation — Sapir 25/11: «בהסכמת בית העסק», option A on the
           card: a confirmation on every save, no standing consent column);
           MEH-4022 (site orders switched on for the business — Smadar 29/11,
-          the same: a tick on every save, recorded on the audit row).
+          the same: a tick on every save, recorded on the audit row);
+          MEH-4181 (an event on an ownerless DRAFT may be saved without the
+          tick — Sapir 02/12: the business approves page + event together at
+          «פרסום העמוד». The route, not this schema, decides when it may be
+          left out: routers/admin_business_content.py _check_event_consent).
 """
 
 from typing import Any, Literal
@@ -39,11 +44,19 @@ def without_consent(data: BaseModel) -> dict[str, Any]:
     return data.model_dump(exclude_unset=True, exclude={"owner_consent"})
 
 
-class AdminEventCreate(EventCreate, _OwnerConsentMixin):
+class _DraftableConsentMixin(BaseModel):
+    # MEH-4181: may be left out ONLY for an ownerless draft, which the route
+    # checks (it needs the database). False is still refused here.
+    # DO NOT drop the route check — without it an event on a live business
+    # would save with no consent at all.
+    owner_consent: OwnerConsent | None = None
+
+
+class AdminEventCreate(EventCreate, _DraftableConsentMixin):
     pass
 
 
-class AdminEventUpdate(EventUpdate, _OwnerConsentMixin):
+class AdminEventUpdate(EventUpdate, _DraftableConsentMixin):
     pass
 
 
