@@ -19,7 +19,11 @@ Related:  routers/admin_producer_locations.py (the same on-behalf shape for
 History:  MEH-3873 (creation — 25/11, משק פורר: a business built in the admin,
           with no owner account yet, could not get its pick-your-own day or
           its Thursday market on the page); MEH-3876 (GET of the business's
-          experiences, for the admin edit page's experiences panel).
+          experiences, for the admin edit page's experiences panel);
+          MEH-4181 (an ownerless draft's event saves without the consent box:
+          the business approves page + event together at «פרסום העמוד»,
+          producer_draft_preview.publish_draft_with_consent; until then the
+          event is out of every public read, which gates on `approved`).
 """
 
 from typing import Any
@@ -31,6 +35,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.auth import require_admin
 from app.database import get_db
 from app.models import Event, Experience, Producer, User
+from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.routers.events import _serialize_many, create_event_for, update_event_row
 from app.routers.experiences import (
@@ -39,6 +44,7 @@ from app.routers.experiences import (
     submit_experience_for,
     update_experience_row,
 )
+from app.routers.producer_draft_preview import _ownerless_draft
 from app.schemas.admin_on_behalf import (
     AdminEventCreate,
     AdminEventUpdate,
@@ -82,6 +88,34 @@ def _record_consent(admin: User) -> None:
     """The audit row already says who, when, which route and which target;
     this adds that the business agreed (MEH-3306 keeps only bools/codes)."""
     admin_audit.note(admin, after={"owner_consent": True})
+
+
+def _check_event_consent(db: Session, producer: Producer, consent: bool | None) -> None:
+    """MEH-4181: the consent box may be left out only on an ownerless draft
+    (status draft, no owner account). Such a draft is not public, and its
+    events go live with it when the admin publishes it with the business's
+    written consent. Any other business: the box, as before (MEH-3873).
+
+    Without the box the row is re-read FOR UPDATE — the same producers-row
+    lock a claim and publish-with-consent take — so neither can land between
+    this check and the save's commit."""
+    if consent is None:
+        db.refresh(producer, with_for_update=True)
+    if consent is None and not _ownerless_draft(db, producer):
+        raise HTTPException(
+            status_code=422,
+            # MEH-4181: the one refusal the schema no longer gives for an event.
+            detail=api_error_detail(
+                "owner_consent_required", "צריך לסמן שבית העסק אישר בכתב"
+            ),
+        )
+
+
+def _record_event_consent(admin: User, consent: bool | None) -> None:
+    if consent:
+        _record_consent(admin)
+    else:
+        admin_audit.note(admin, after={"draft_pending_consent": True})
 
 
 def _owner_account(db: Session, producer_id: UUID) -> User | None:
@@ -131,7 +165,7 @@ def admin_create_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> EventCreatedOut:
-    _business(db, producer_id)
+    _check_event_consent(db, _business(db, producer_id), data.owner_consent)
     out = create_event_for(
         db,
         producer_id,
@@ -139,7 +173,7 @@ def admin_create_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
         actor=admin,
         background_tasks=background_tasks,
     )
-    _record_consent(admin)
+    _record_event_consent(admin, data.owner_consent)
     return out
 
 
@@ -156,6 +190,7 @@ def admin_update_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
     event = db.query(Event).filter(Event.id == event_id).first()
     if event is None:
         raise HTTPException(status_code=404, detail=_NO_EVENT)
+    _check_event_consent(db, _business(db, event.producer_id), data.owner_consent)  # type: ignore[arg-type]
     out = update_event_row(
         db,
         event,
@@ -163,7 +198,7 @@ def admin_update_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
         actor=admin,
         background_tasks=background_tasks,
     )
-    _record_consent(admin)
+    _record_event_consent(admin, data.owner_consent)
     return out
 
 

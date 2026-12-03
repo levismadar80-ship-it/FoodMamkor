@@ -233,6 +233,7 @@ erDiagram
         uuid id PK
         uuid producer_id FK
         uuid user_id FK "nullable, SET NULL; guest orders have none"
+        string source "MEH-4200: site | owner (added by the business, born confirmed, no messages)"
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"

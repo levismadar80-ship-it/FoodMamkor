@@ -101,6 +101,8 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/edit` | Edit the business page (details, photos, products, locations, delivery, payment methods, hours) |
 | `/producer/dashboard/preview` | See the page before approval |
 | `/producer/dashboard/orders/preview` | «איך זה נראה ללקוחות»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending and the WhatsApp code are off (MEH-3746) |
+| `/producer/dashboard/orders/day` | The day sheet: one order day (`?d=YYYY-MM-DD`) with what to pack, the pickups by place and the deliveries in driving order with Waze and a call button; prints on its own. Entry: «כל ההזמנות של …» under «מה להכין» (MEH-4201) |
+| `/producer/dashboard/orders/new` | «הוספת הזמנה»: the same page and order form, where the owner adds an order she took by phone, WhatsApp or at the stall; it is sent to `POST /producers/me/product-orders/manual` with no code, born confirmed, and the site sends no message about it (MEH-4200) |
 | `/producer/dashboard/insights` | Views, WhatsApp clicks, searches, cities, followers |
 | `/producer/dashboard/orders` | «הזמנות» on-site orders: four lists and every action, each product's «פתוח להזמנה באתר» / «אזל כרגע» switches and «כמה אפשר להזמין ליום» (per size too; daily stock, 27/11), «מה להכין» above the lists for each pickup day of the coming week (confirmed apart from waiting, against the day's limit), «וואטסאפ ללקוח» on each card, ordering settings with one cap per slot, weekly hand-over hours (both folded once ordering is on with a window); a tab with a waiting-count. Exists only while the server has `PRODUCT_ORDERS_ENABLED` (its settings route 404 → no tab, page 404) (MEH-3316) |
 | `/producer/dashboard/whats-new` | «מה חדש» release notes for business owners |
@@ -140,6 +142,7 @@ left in v1" vs "what's planned for v2".
 | `/about/for-businesses/guides/asking-for-reviews` | Guide: asking customers for reviews |
 | `/about/for-businesses/guides/product-pricing` | Guide: pricing a product |
 | `/about/for-businesses/guides/getting-found` | Guide: how customers find you (Google profile, link, QR, insights) |
+| `/about/for-businesses/guides/delivery-days` | Guide: pickup points, delivery zones, hours per point, the day sheet, WhatsApp-only (MEH-4203) |
 | `/about/for-businesses/guides/seasonal-calendar` | Guide: holiday calendar for businesses |
 | `/stories/[slug]` | A story about one business, ending on its card (MEH-3994); only published stories are built |
 | `/contact` | Contact form |

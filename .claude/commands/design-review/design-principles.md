@@ -164,7 +164,7 @@ prior "WhatsApp button green / Share button gray" rule.
 ### Header / BottomNav
 - [ ] Persistent across pages except `/map` full-screen.
 - [ ] BottomNav: 4–5 items max, active state uses primary color + filled icon.
-- [ ] BottomNav pill surface = frosted 'warm glass' (`.nav-pill-glass`, added in implementation; extends MEH-732 pill-glass): translucent cream + backdrop-blur + opaque surface-floating (#FFFEFB) fallback; backdrop-filter never animated.
+- [ ] BottomNav pill surface = solid surface-floating (#FFFEFB) via `.nav-pill-glass` (name kept). No backdrop-blur in any sticky/fixed bar: it glitches on iPhone Safari (WebKit bug 298709, MEH-4161).
 - [ ] Header: brand wordmark on start side; profile/search on end side.
 - [ ] Both icons 24px, tap target 44×44px.
 

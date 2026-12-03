@@ -301,9 +301,16 @@
             "title": "Max Participants"
           },
           "owner_consent": {
-            "const": true,
-            "title": "Owner Consent",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Consent"
           },
           "price": {
             "default": 0,
@@ -353,7 +360,6 @@
           }
         },
         "required": [
-          "owner_consent",
           "title",
           "event_date",
           "city",
@@ -500,9 +506,16 @@
             "title": "Max Participants"
           },
           "owner_consent": {
-            "const": true,
-            "title": "Owner Consent",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Consent"
           },
           "price": {
             "anyOf": [
@@ -556,9 +569,6 @@
             "title": "Title"
           }
         },
-        "required": [
-          "owner_consent"
-        ],
         "title": "AdminEventUpdate",
         "type": "object"
       },
@@ -2384,6 +2394,15 @@
           "slot_start": {
             "format": "date-time",
             "title": "Slot Start",
+            "type": "string"
+          },
+          "source": {
+            "default": "site",
+            "enum": [
+              "site",
+              "owner"
+            ],
+            "title": "Source",
             "type": "string"
           },
           "status": {
@@ -11792,6 +11811,233 @@
           }
         },
         "title": "OwnerNoteIn",
+        "type": "object"
+      },
+      "OwnerOrderCreatedOut": {
+        "description": "MEH-4200: an order the business added. The token is shown once, so\nthe business can send the buyer her order page.",
+        "properties": {
+          "age_declared": {
+            "title": "Age Declared",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "customer_phone": {
+            "title": "Customer Phone",
+            "type": "string"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "delivery_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "delivery_fee_agorot": {
+            "title": "Delivery Fee Agorot",
+            "type": "integer"
+          },
+          "estimated_total_agorot": {
+            "title": "Estimated Total Agorot",
+            "type": "integer"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "final_total_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Total Agorot"
+          },
+          "fulfilment": {
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "has_estimate": {
+            "title": "Has Estimate",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "owed": {
+            "default": false,
+            "title": "Owed",
+            "type": "boolean"
+          },
+          "owner_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Note"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "stopped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat"
+          },
+          "slot_end": {
+            "format": "date-time",
+            "title": "Slot End",
+            "type": "string"
+          },
+          "slot_start": {
+            "format": "date-time",
+            "title": "Slot Start",
+            "type": "string"
+          },
+          "source": {
+            "default": "site",
+            "enum": [
+              "site",
+              "owner"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_token": {
+            "title": "Status Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "producer_id",
+          "status",
+          "fulfilment",
+          "slot_start",
+          "slot_end",
+          "items",
+          "estimated_total_agorot",
+          "final_total_agorot",
+          "delivery_fee_agorot",
+          "delivery_city",
+          "customer_name",
+          "note",
+          "proposal",
+          "created_at",
+          "expires_at",
+          "customer_phone",
+          "delivery_address",
+          "age_declared",
+          "has_estimate",
+          "status_token"
+        ],
+        "title": "OwnerOrderCreatedOut",
         "type": "object"
       },
       "PageDraft": {
@@ -36826,6 +37072,53 @@
         ]
       }
     },
+    "/producer-preview/{token}/events": {
+      "get": {
+        "description": "MEH-4181: the draft's upcoming events, for whoever holds the link —\nthe list the live page will show once the business says yes (active,\ntoday in Israel onward, soonest first; the same rows GET /events?producer_id\nserves for an approved business). /events itself keeps refusing a draft.",
+        "operationId": "read_draft_preview_events_producer_preview__token__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventOut"
+                  },
+                  "title": "Response Read Draft Preview Events Producer Preview  Token  Events Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Draft Preview Events",
+        "tags": [
+          "producer-draft-preview"
+        ]
+      }
+    },
     "/producers": {
       "get": {
         "operationId": "list_producers_producers_get",
@@ -39261,6 +39554,100 @@
           }
         ],
         "summary": "Put Customer Note",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/manual": {
+      "post": {
+        "description": "Write the order as the business: born confirmed, `source` \"owner\".\nA weekly repeat is the buyer's own choice, so it is not started here.",
+        "operationId": "add_owner_order_producers_me_product_orders_manual_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerOrderCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Owner Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/manual/quote": {
+      "post": {
+        "description": "The price before the business adds the order, without the minimum.",
+        "operationId": "quote_owner_order_producers_me_product_orders_manual_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderQuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Quote Owner Order",
         "tags": [
           "product-orders"
         ]

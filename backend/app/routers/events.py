@@ -474,6 +474,10 @@ def create_event_for(
     from app.routers.alerts import AlertContent, fire_alerts
 
     producer_name = event.producer.name if event.producer else ""
+    # MEH-4181: a draft's event (built by the admin before the business said
+    # yes) is not public; its followers hear nothing until the page is live.
+    if event.producer is not None and event.producer.status == "draft":
+        return EventCreatedOut(**_serialize(event).model_dump(), repeat_count=len(rows))
     background_tasks.add_task(
         fire_alerts,
         db,

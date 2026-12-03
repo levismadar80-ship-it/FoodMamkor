@@ -35,6 +35,7 @@ from app.services.product_order_paid import is_owed  # MEH-3962
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services import order_places  # MEH-4205
 
 # A token never expires on its own, so the page behind it stops answering a
 # while after the order closed: it holds a name and a city. Except by id for
@@ -227,9 +228,22 @@ def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
     }
 
 
-def business_view(order: ProductOrder) -> dict[str, Any]:
+def business_view(
+    db: Session, order: ProductOrder, only: dict[str, str] | None = None
+) -> dict[str, Any]:
+    """The owner's view. `only` is order_places.only_places for the order's
+    business; a list passes it once for all its orders."""
+    if only is None:
+        only = order_places.only_places(db, order.producer)
     return {
         **_common(order),
+        # MEH-4205: not the business's one place of that kind, so the order
+        # card and the day sheet name a place only when it tells orders apart.
+        "place_label": (
+            None
+            if order.place_label == only.get(str(order.fulfilment))
+            else order.place_label
+        ),
         "customer_phone": order.customer_phone,
         "delivery_address": order.delivery_address,
         "age_declared": order.age_declared,
@@ -240,4 +254,6 @@ def business_view(order: ProductOrder) -> dict[str, Any]:
         # MEH-3962; the buyer's view omits both
         "paid_at": _aware(order.paid_at),  # type: ignore[arg-type]
         "owed": is_owed(order),
+        # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
+        "source": order.source,
     }

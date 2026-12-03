@@ -726,10 +726,12 @@ describe("pickup days from the order hours (MEH-4198)", () => {
     expect(screen.getByTestId("pickup-day-שלישי").checked).toBe(true);
   });
 
-  it("a market stand keeps its own days even when the business takes site orders", async () => {
+  // MEH-4206: a market stall is an order pickup place too, so its days come
+  // from the order hours like a point's.
+  it("a market stand takes its days from the order hours too", async () => {
     await openWith({ daysFromOrders: true }, { ...point, kind: "market_stand" });
-    expect(screen.queryByTestId("pickup-days-from-orders")).toBeNull();
-    expect(screen.getByTestId("pickup-day-שלישי").checked).toBe(true);
+    expect(screen.getByTestId("pickup-days-from-orders")).toBeTruthy();
+    expect(screen.queryByTestId("pickup-day-שלישי")).toBeNull();
   });
 });
 

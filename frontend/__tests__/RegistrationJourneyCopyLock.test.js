@@ -177,3 +177,29 @@ describe("no public copy promises a call with every business (MEH-2305)", () => 
     expect(hits).toEqual([]);
   });
 });
+
+/*
+ * 03/12/2026 — Sapir: «אל תכתוב שמוצאים דווקא אותם כי זה לא משהו שאני יכולה
+ * להבטיח». The pitch describes what is on the site (a page, search by area and
+ * type of food); it never promises that customers will find the business.
+ * File-wide, like the call promise above.
+ */
+describe("no public copy promises that people find exactly these businesses", () => {
+  const walk = (node, out = []) => {
+    if (typeof node === "string") out.push(node);
+    else if (node && typeof node === "object") Object.values(node).forEach((v) => walk(v, out));
+    return out;
+  };
+
+  it("he.json carries no «מוצאים דווקא» promise", () => {
+    const hits = walk(he).filter((v) => /מוצאים דווקא|דווקא אותם|גוגל ימצא אותו|הם ימצאו אתכם|^ימצאו אתכם$|^לקוחות מהאזור מגיעים/.test(v));
+    expect(hits).toEqual([]);
+  });
+
+  it("en.json carries no «they are the ones people find» promise", () => {
+    const hits = walk(en).filter((v) =>
+      /they are the ones people find|find small businesses in particular|Google finds it|they will find you|^Get found$/i.test(v),
+    );
+    expect(hits).toEqual([]);
+  });
+});

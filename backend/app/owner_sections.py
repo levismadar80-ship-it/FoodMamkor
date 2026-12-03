@@ -116,6 +116,8 @@ NOT_A_SECTION: Final[dict[str, str]] = {
     f"{_D}/events/new": "a form inside «אירועים»",
     f"{_D}/experiences/new": "a form inside «חוויות»",
     f"{_D}/orders/preview": "a preview inside «הזמנות»",
+    f"{_D}/orders/day": "a print view inside «הזמנות» (MEH-4201, one order day)",
+    f"{_D}/orders/new": "a form inside «הזמנות» (MEH-4200, the owner adds an order)",
     f"{_D}/preview": "the owner's own page preview, reached from the tabs",
     f"{_D}/qr-card": "a print view inside «שיתוף העמוד»",
     f"{_D}/rescue/counter-card": "a print view inside «סלי הפתעה»",

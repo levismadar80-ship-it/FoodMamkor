@@ -12,7 +12,8 @@
  *           השבוע»), components/producer/HandoverWeekShareCard.jsx («הימים
  *           הקרובים»).
  * History:  MEH-3931 (inside OrderWeekShareCard); MEH-4157 (moved here when
- *           a second card needed it, rule of two).
+ *           a second card needed it, rule of two); MEH-4200 (`phone`: to one
+ *           customer, after the business added her order).
  */
 
 import { useState } from "react";
@@ -24,8 +25,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { copyOrThrow } from "@/lib/clipboard";
 import { getWhatsAppHref } from "@/lib/utils";
 
-/** @param {{ text: string, testIdPrefix: string }} props */
-export default function ShareMessageActions({ text, testIdPrefix }) {
+/** @param {{ text: string, testIdPrefix: string, phone?: string }} props */
+export default function ShareMessageActions({ text, testIdPrefix, phone = "" }) {
   const t = useTranslations("dashboard.producer.share_message");
   const [note, setNote] = useState(/** @type {"copied" | "copy_failed" | null} */ (null));
   const copy = () =>
@@ -33,7 +34,8 @@ export default function ShareMessageActions({ text, testIdPrefix }) {
       .then(() => setNote("copied"))
       .catch(() => setNote("copy_failed"));
   // A plain wa.me link with no number: WhatsApp asks her who to send it to.
-  const send = () => window.open(getWhatsAppHref("", text), "_blank", "noopener,noreferrer");
+  // MEH-4200: with `phone` (972…), straight to that customer's chat.
+  const send = () => window.open(getWhatsAppHref(phone, text), "_blank", "noopener,noreferrer");
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">

@@ -179,11 +179,12 @@ function validateEventForm(f, t, tReg) {
  * @param {string} [props.cancelHref]  where the cancel link points
  * @param {boolean} [props.emailUnverified]  MEH-2918: show the verify notice up front
  * @param {string|null} [props.adminProducerId]  MEH-3873: an admin writes for this business
+ * @param {boolean} [props.consentAtPublish]  MEH-4181: an ownerless draft — no consent box; the business approves the event with the page
  * @param {() => void} [props.onCancel]  MEH-3873: cancel in place instead of the cancel link
  */
 // MEH-2918: emailUnverified (from the page's useAuth) shows the verify notice
 // up front; a 403 still shows it (and re-mounts it focused) when the prop is stale.
-export default function EventForm({ mode = "create", initial = null, onSuccess, cancelHref = "/producer/dashboard", emailUnverified = false, adminProducerId = null, onCancel = undefined }) {
+export default function EventForm({ mode = "create", initial = null, onSuccess, cancelHref = "/producer/dashboard", emailUnverified = false, adminProducerId = null, consentAtPublish = false, onCancel = undefined }) {
   const t = useTranslations("sweep_tail.event_new");
   const tReg = useTranslations("registration.form");
   const tCat = useTranslations("events.categories");
@@ -305,7 +306,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
     setUnverifiedHits(0);
 
     const errors = validateEventForm(form, t, tReg);
-    if (adminProducerId && !ownerConsent) errors.owner_consent = tAdmin("consent_required");
+    if (adminProducerId && !consentAtPublish && !ownerConsent) errors.owner_consent = tAdmin("consent_required");
     const repeatIssue = !isEdit && repeat ? repeatProblem(form.event_date, repeatUntil) : null;
     if (repeatIssue) {
       errors.repeat_until = repeatIssue === "until_required" ? t("error_date_required") : tRepeat(`error_${repeatIssue}`);
@@ -335,10 +336,13 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           form.registration_method === "external_url" ? form.registration_url.trim() || null : null,
         ...(!isEdit && repeat ? { repeat_weekly_until: repeatUntil } : {}), // MEH-4082
       };
+      // MEH-4181: on an ownerless draft the consent is left out; the server
+      // allows that only there, and the consent is recorded at publish.
+      const adminBody = consentAtPublish ? payload : { ...payload, owner_consent: true };
       const r = adminProducerId
         ? isEdit
-          ? await api.put(`/admin/events/${initial.id}`, { ...payload, owner_consent: true })
-          : await api.post(`/admin/producers/${adminProducerId}/events`, { ...payload, owner_consent: true })
+          ? await api.put(`/admin/events/${initial.id}`, adminBody)
+          : await api.post(`/admin/producers/${adminProducerId}/events`, adminBody)
         : isEdit
           ? await api.put(`/events/${initial.id}`, payload)
           : await api.post("/events", payload);
@@ -671,7 +675,12 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           testId="event-collection-notice"
         />
 
-        {adminProducerId && (
+        {adminProducerId && consentAtPublish && (
+          <p className="text-sm text-fg-muted" data-testid="event-consent-at-publish">
+            {tAdmin("consent_at_publish")}
+          </p>
+        )}
+        {adminProducerId && !consentAtPublish && (
           <div>
             <Checkbox
               id="owner_consent"

@@ -14,7 +14,9 @@
  *           MEH-4033 («היסטוריית ההזמנה» at the foot);
  *           MEH-3971 (the delivery city beside the street);
  *           MEH-4038 («הערה פנימית», OwnerNoteField);
- *           MEH-3962 («לא שולם» badge, OrderPaidControl)
+ *           MEH-4205 (the pickup point or delivery zone under the slot);
+ *           MEH-3962 («לא שולם» badge, OrderPaidControl);
+ *           MEH-4200 («נוספה ידנית» badge)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -91,6 +93,12 @@ function OrderHead({ order }) {
             ...rangeEnds(order.slot_start, order.slot_end),
           })}
         </p>
+        {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
+        {order.place_label && (
+          <p className="text-sm text-fg-muted" data-testid="order-place">
+            {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap gap-1.5">
         <span data-testid="order-status">
@@ -106,6 +114,12 @@ function OrderHead({ order }) {
         {order.repeat && (
           <span data-testid="order-repeat-badge">
             <Badge>{tRepeat(order.repeat === "active" ? "badge" : "badge_stopped")}</Badge>
+          </span>
+        )}
+        {/* MEH-4200: the business added it itself; the site sends it nothing. */}
+        {order.source === "owner" && (
+          <span data-testid="order-manual-badge">
+            <Badge>{t("manual_badge")}</Badge>
           </span>
         )}
       </div>

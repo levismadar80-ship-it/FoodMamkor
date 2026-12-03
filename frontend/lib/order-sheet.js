@@ -5,13 +5,15 @@
  *           getting the order and which slots to offer, the cancel deadline,
  *           the request bodies, and the three calls (phone code, quote, send).
  * Touches:  POST /product-orders/phone-code · POST /product-orders/quote ·
- *           POST /product-orders.
+ *           POST /product-orders. MEH-4200: the business adding an order it
+ *           took by phone: POST /producers/me/product-orders/manual(/quote).
  * Does NOT: price anything — the quote route does, with the order route's own
  *           pricing — and keeps no copy (every string is a
  *           `producer.detail.order_sheet.*` key in the component).
  * Related:  components/public/OrderSheet.jsx (the form), lib/order-cart.js
  *           (the picks), backend/app/routers/product_order_buyer.py
- * History:  MEH-3216 stage 5c (creation)
+ * History:  MEH-3216 stage 5c (creation); MEH-4200 (`manual`: the owner's
+ *           own routes, no code, no minimum)
  */
 
 import { z } from "zod";
@@ -20,6 +22,7 @@ import api from "@/lib/api";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
+import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -205,9 +208,29 @@ export async function askPhoneCode(producerId, phone) {
 }
 
 /** @param {ReturnType<typeof quoteBody>} body */
-export async function quoteOrder(body) {
-  const { data } = await api.post("/product-orders/quote", body);
+export async function quoteOrder(body, manual = false) {
+  // MEH-4200: the business adding an order prices it on its own route,
+  // which does not hold it to its own minimum.
+  const { data } = manual
+    ? await api.post("/producers/me/product-orders/manual/quote", body)
+    : await api.post("/product-orders/quote", body);
   return QuoteOrderRouteProductOrdersQuotePostResponse.parse(data);
+}
+
+const ORDERS_TAB = "/producer/dashboard/orders";
+
+/**
+ * MEH-4200: the business adds an order it took by phone, WhatsApp or at the
+ * stall. Returns the orders tab; the new order's id and status token go to
+ * the tab in memory (lib/added-order.js), so it can offer the WhatsApp
+ * message to the customer.
+ * @param {ReturnType<typeof orderBody>} body
+ */
+export async function addOwnerOrder(body) {
+  const { data } = await api.post("/producers/me/product-orders/manual", body);
+  const added = SentOrder.parse(data);
+  rememberAddedOrder({ id: added.id, token: added.status_token });
+  return ORDERS_TAB;
 }
 
 /**

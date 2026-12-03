@@ -22,14 +22,13 @@ import { WhatsappLogo } from "@phosphor-icons/react";
 import Link from "@/components/ui/Link";
 import ShowMore from "@/components/ui/ShowMore";
 import { getWhatsAppHref } from "@/lib/utils";
+import { replyName } from "@/lib/order-reminder";
 
 /** The replies, in the order a day meets them; each is a key in he.json. */
 export const QUICK_REPLIES = /** @type {const} */ (["ready", "sold_out", "late", "thanks"]);
 
-/** «דנה כהן» → «דנה». A name typed with no space is used whole. */
-export function replyName(/** @type {string | null | undefined} */ full) {
-  return (full || "").trim().split(/\s+/)[0] || "";
-}
+// MEH-4202: replyName lives in lib/order-reminder.js; re-exported for callers here.
+export { replyName };
 
 /** @param {{ order: { customer_phone?: string | null, customer_name?: string | null } }} props */
 export default function OrderQuickReplies({ order }) {
