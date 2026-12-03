@@ -78,6 +78,7 @@ vi.mock("next-intl", () => {
     "admin.producers.table.actions.menu_aria": "פעולות נוספות",
     "admin.producers.table.confirm_delete": 'למחוק את "{name}"? פעולה זו אינה הפיכה.',
     "admin.producers.table.deleting": "מוחקים…",
+    "admin.producers.table.confirm_delete_type_name": "כדי למחוק, הקלידו את שם בית העסק",
     "admin.producers.table.delete_error": "מחיקת בית העסק נכשלה. נסו שוב.",
     "admin.common.delete": "מחקו",
     "admin.common.cancel": "ביטול",
@@ -134,8 +135,46 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
     expect(apiMock.delete).not.toHaveBeenCalled();
   });
 
+  // MEH-4224: the delete button stays locked until the name is typed.
+  const typeName = (dialog, value) =>
+    fireEvent.change(within(dialog).getByLabelText("כדי למחוק, הקלידו את שם בית העסק"), {
+      target: { value },
+    });
+
+  it("the delete button is locked while the field is empty", async () => {
+    const dialog = await openDialog();
+    const del = within(dialog).getByRole("button", { name: "מחקו" });
+    expect(del).toBeDisabled();
+    fireEvent.click(del);
+    expect(apiMock.delete).not.toHaveBeenCalled();
+  });
+
+  it("a wrong name keeps the button locked; the exact name unlocks it", async () => {
+    const dialog = await openDialog();
+    const del = within(dialog).getByRole("button", { name: "מחקו" });
+    typeName(dialog, "שוק הפירות");
+    expect(del).toBeDisabled();
+    typeName(dialog, "  שוק   הירקות ");
+    expect(del).toBeEnabled();
+  });
+
+  it("while the DELETE is in flight both buttons and the field are locked", async () => {
+    let finish;
+    apiMock.delete.mockImplementationOnce(() => new Promise((r) => { finish = r; }));
+    const dialog = await openDialog();
+    typeName(dialog, "שוק הירקות");
+    fireEvent.click(within(dialog).getByRole("button", { name: "מחקו" }));
+    const busy = await within(dialog).findByRole("button", { name: "מוחקים…" });
+    expect(busy).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "ביטול" })).toBeDisabled();
+    expect(within(dialog).getByLabelText("כדי למחוק, הקלידו את שם בית העסק")).toBeDisabled();
+    finish({});
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("confirm fires DELETE with the id, closes, and reloads the list", async () => {
     const dialog = await openDialog();
+    typeName(dialog, "שוק הירקות");
     const getCallsBefore = apiMock.get.mock.calls.length;
     fireEvent.click(within(dialog).getByText("מחקו"));
     await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/admin/producers/9"));
@@ -147,6 +186,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
   it("on DELETE failure shows an error toast and keeps the dialog open", async () => {
     apiMock.delete.mockImplementationOnce(() => Promise.reject(new Error("500")));
     const dialog = await openDialog();
+    typeName(dialog, "שוק הירקות");
     fireEvent.click(within(dialog).getByText("מחקו"));
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("dialog")).toBeInTheDocument(); // stays open on failure
@@ -163,6 +203,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
       expect(table.confirm_delete).toBeTruthy();
       expect(table.delete_error).toBeTruthy();
       expect(table.deleting).toBeTruthy();
+      expect(table.confirm_delete_type_name).toBeTruthy();
     }
   });
 });
