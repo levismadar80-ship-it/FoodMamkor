@@ -40,6 +40,9 @@ REGISTRY = REPO / "docs" / "ci" / "catalog.tsv"
 DOC = REPO / "docs" / "CI_CATALOG.md"
 BEGIN = "<!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->"
 END = "<!-- END GENERATED -->"
+TEST_LAYERS = REPO / "docs" / "ci" / "test-layers.tsv"
+TL_BEGIN = "<!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->"
+TL_END = "<!-- END GENERATED: test-layers -->"
 
 LAYERS = [
     "שער מיזוג",
@@ -51,6 +54,15 @@ LAYERS = [
 ]
 STATES = {"active": "פעיל", "disabled_manually": "כבוי ב-GitHub"}
 REGISTRY_COLUMNS = ["file", "layer", "checks", "on_red", "blocks_merge", "state"]
+
+# MEH-4248: test levels after Microsoft's L0-L3 (what a test may depend on).
+LEVELS = {
+    "L0": "בלי שרת ובלי רשת, שניות",
+    "L1": "עם מסד נתונים של בדיקות",
+    "L2": "דפדפן מול אתר שרץ",
+    "L3": "מול staging או ריצה ארוכה, לא בכל PR",
+}
+TEST_LAYER_COLUMNS = ["level", "layer", "glob", "catches", "job", "when"]
 
 EVENT_HE = {
     "pull_request": "PR",
@@ -348,14 +360,115 @@ def build() -> str:
     return render(workflows(), registry())
 
 
-def generated_block(text: str) -> str:
-    return text[text.index(BEGIN) + len(BEGIN) : text.index(END)].strip("\n")
+def generated_block(text: str, begin: str = BEGIN, end: str = END) -> str:
+    start = text.index(begin) + len(begin)
+    return text[start : text.index(end, start)].strip("\n")
+
+
+def _replace_block(text: str, begin: str, end: str, body: str) -> str:
+    start = text.index(begin) + len(begin)
+    return f"{text[:start]}\n{body}\n{text[text.index(end, start):]}"
 
 
 def write() -> None:
-    current = DOC.read_text(encoding="utf-8")
-    head = current[: current.index(BEGIN) + len(BEGIN)]
-    DOC.write_text(f"{head}\n{build()}\n{current[current.index(END):]}", encoding="utf-8")
+    text = DOC.read_text(encoding="utf-8")
+    text = _replace_block(text, BEGIN, END, build())
+    text = _replace_block(text, TL_BEGIN, TL_END, build_test_layers())
+    DOC.write_text(text, encoding="utf-8")
+
+
+# ── test layers (MEH-4248) ──────────────────────────────────────────────────
+
+
+def layer_rows(path: Path = TEST_LAYERS) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def _jobs_of(row: dict[str, str]) -> list[str]:
+    return [j.strip() for j in row["job"].split("·") if j.strip() not in ("", "—")]
+
+
+def layer_files(row: dict[str, str], repo: Path = REPO) -> int | None:
+    glob = (row.get("glob") or "").strip()
+    if not glob:
+        return None
+    paths = [p for p in repo.glob(glob) if p.is_file()]
+    if "*" not in glob and not glob.endswith(".txt"):  # one tool, not a set of tests
+        return None
+    if glob.endswith(".txt") and len(paths) == 1:  # a list of specs, one per line
+        lines = paths[0].read_text(encoding="utf-8").splitlines()
+        return sum(1 for ln in lines if ln.strip() and not ln.lstrip().startswith("#"))
+    return len(paths)
+
+
+def layer_problems(
+    rows: list[dict[str, str]], repo: Path = REPO, workflows_dir: Path = WORKFLOWS
+) -> list[str]:
+    names = {
+        _unquote(m.group(1).strip())
+        for p in workflows_dir.glob("*.y*ml")
+        for m in re.finditer(r"^\s+name:\s*(.+)$", p.read_text(encoding="utf-8"), re.M)
+    }
+    problems: list[str] = []
+    for row in rows:
+        label = f"docs/ci/test-layers.tsv: {row.get('layer')!r}"
+        if row.get("level") not in LEVELS:
+            problems.append(f"{label} level {row.get('level')!r} not in {list(LEVELS)}")
+        for col in ("layer", "catches", "job", "when"):
+            if not (row.get(col) or "").strip():
+                problems.append(f"{label} has empty {col}")
+        glob = (row.get("glob") or "").strip()
+        if glob and (not any(repo.glob(glob)) or layer_files(row, repo) == 0):
+            problems.append(f"{label} glob {row['glob']!r} matches no file")
+        for job in _jobs_of(row):
+            if not any(n.startswith(job) for n in names):
+                problems.append(f"{label} job {job!r} is in no workflow")
+    return problems
+
+
+def render_test_layers(rows: list[dict[str, str]], repo: Path = REPO) -> str:
+    counts = [layer_files(r, repo) for r in rows]
+    by_level = {lv: 0 for lv in LEVELS}
+    for r, n in zip(rows, counts):
+        by_level[r["level"]] += n or 0
+    total = sum(by_level.values()) or 1
+    out = [
+        "קבצים לפי רמה: "
+        + " · ".join(f"{lv} {n} ({round(100 * n / total)}%)" for lv, n in by_level.items())
+        + ".",
+        "",
+        "| רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for r, n in zip(rows, counts):
+        where = f"`{r['glob']}`" if r["glob"].strip() else "—"
+        jobs = " · ".join(f"`{j}`" for j in _jobs_of(r)) or "—"
+        out.append(
+            f"| {r['level']} | {_cell(r['layer'])} | {_cell(r['catches'])} | {where} | "
+            f"{'—' if n is None else n} | {jobs} | {_cell(r['when'])} |"
+        )
+    return "\n".join(out)
+
+
+def build_test_layers() -> str:
+    return render_test_layers(layer_rows())
+
+
+def mask_counts(block: str) -> str:
+    """The table without its file counts. A PR that adds one test file must
+    not go red for a stale count, so drift is checked on everything but the
+    numbers; a regeneration refreshes them (MEH-4248)."""
+    out = []
+    for line in block.splitlines():
+        if line.startswith("קבצים לפי רמה"):
+            line = "קבצים לפי רמה: #"
+        elif line.startswith("| L"):
+            cells = line.split(" | ")
+            cells[4] = "#"
+            line = " | ".join(cells)
+        out.append(line)
+    return "\n".join(out)
 
 
 def live_state_problems() -> list[str]:
@@ -378,14 +491,17 @@ def live_state_problems() -> list[str]:
 
 def main(argv: list[str]) -> int:
     wfs, rows = workflows(), registry()
-    problems = registry_problems(wfs, rows)
+    problems = registry_problems(wfs, rows) + layer_problems(layer_rows())
     if "--live" in argv:
         problems += live_state_problems()
     if problems:
         print("\n".join(problems))
         return 1
     if "--check" in argv or "--live" in argv:
-        stale = generated_block(DOC.read_text(encoding="utf-8")) != render(wfs, rows)
+        text = DOC.read_text(encoding="utf-8")
+        stale = generated_block(text) != render(wfs, rows) or (
+            mask_counts(generated_block(text, TL_BEGIN, TL_END)) != mask_counts(build_test_layers())
+        )
         if stale:
             print("docs/CI_CATALOG.md is stale: python scripts/ci/ci_catalog.py")
         return int(stale)

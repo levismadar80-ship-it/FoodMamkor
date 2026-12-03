@@ -121,3 +121,57 @@ def test_an_unknown_trigger_shape_is_an_error_not_a_silent_drop(tmp_path: Path) 
 
 def test_job_level_concurrency_is_named() -> None:
     assert cat.parse_workflow(cat.WORKFLOWS / "deploy.yml").cancels_older == "ברמת job"
+
+
+# ── test layers (MEH-4248) ──────────────────────────────────────────────────
+
+
+def test_layer_problems_name_each_gap(tmp_path: Path) -> None:
+    wf = tmp_path / "wf"
+    wf.mkdir()
+    (wf / "a.yml").write_text("jobs:\n  x:\n    name: Unit tests (vitest ${{ matrix.shard }})\n", encoding="utf-8")
+    (tmp_path / "t").mkdir()
+    (tmp_path / "t" / "one.test.js").write_text("", encoding="utf-8")
+    good = {"level": "L0", "layer": "u", "glob": "t/*.test.js", "catches": "c", "job": "Unit tests (vitest", "when": "w"}
+    assert cat.layer_problems([good], tmp_path, wf) == []
+    assert cat.layer_files(good, tmp_path) == 1
+    cases = {
+        "level": {**good, "level": "L9"},
+        "matches no file": {**good, "glob": "t/*.spec.ts"},
+        "is in no workflow": {**good, "job": "Unit tests (jest"},
+        "empty catches": {**good, "catches": ""},
+    }
+    for cue, row in cases.items():
+        problems = cat.layer_problems([row], tmp_path, wf)
+        assert len(problems) == 1 and cue in problems[0], (cue, problems)
+
+
+def test_every_test_layer_row_resolves() -> None:
+    assert cat.layer_problems(cat.layer_rows()) == []
+
+
+def test_test_layer_counts_are_read_from_the_real_tree() -> None:
+    """An empty glob renders 0 and the drift test still passes; these floors
+    were measured on 03/12/2026 (1,237 vitest, 720 pytest, 118 E2E files)."""
+    counts = {r["layer"]: cat.layer_files(r) for r in cat.layer_rows()}
+    vitest = next(n for k, n in counts.items() if "vitest" in k)
+    pytest_ = next(n for k, n in counts.items() if "pytest" in k)
+    assert vitest > 1000 and pytest_ > 500
+
+
+def test_test_layers_doc_matches_the_tree() -> None:
+    """Counts are masked: a PR that adds a test file must not go red here."""
+    current = cat.DOC.read_text(encoding="utf-8")
+    block = cat.generated_block(current, cat.TL_BEGIN, cat.TL_END)
+    assert cat.mask_counts(block) == cat.mask_counts(cat.build_test_layers()), (
+        "the test-layers table in docs/CI_CATALOG.md is out of date. Regenerate with:\n"
+        "  python scripts/ci/ci_catalog.py"
+    )
+
+
+def test_mask_counts_hides_numbers_and_nothing_else() -> None:
+    block = cat.build_test_layers()
+    bumped = block.replace("| 720 |", "| 721 |")
+    assert bumped != block and cat.mask_counts(bumped) == cat.mask_counts(block)
+    renamed = block.replace("Repo guards", "Repo guardz")
+    assert cat.mask_counts(renamed) != cat.mask_counts(block)

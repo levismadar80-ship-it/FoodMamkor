@@ -1,0 +1,10 @@
+level	layer	glob	catches	job	when
+L0	שומרי ריפו	scripts/checks/*.sh	כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR	Repo guards	כל PR, גם מסמכים בלבד
+L0	בדיקה סטטית		שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build	Backend lint (ruff) · Backend mypy (ratchet) · Frontend tsc strict (warn-only) · Frontend Knip (dead-code ratchet) · Frontend build (Next.js)	PR שנוגע בקוד
+L0	יחידה בצד הלקוח (vitest)	frontend/__tests__/**/*.test.*	רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי	Frontend unit tests (vitest	PR שנוגע ב-frontend
+L1	שרת ומסד נתונים (pytest)	tests/test_*.py	נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות	Backend tests (pytest	PR שנוגע ב-backend
+L2	זרימות בדפדפן (Playwright)	frontend/e2e/flows/**/*.spec.ts	מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה	Playwright E2E (Vercel preview)	PR עם run-e2e או שנוגע בקוד, כל push ל-staging, לילה
+L2	השוואת מסכים (VRT)	frontend/e2e/visual/**/*.spec.ts	שינוי ויזואלי לא מכוון מול תמונת בסיס	Playwright E2E (Vercel preview)	יחד עם זרימות הדפדפן
+L2	Safari (WebKit core)	frontend/e2e/webkit-core.txt	באגים שמופיעים רק ב-Safari, ברשימת specs קבועה	Playwright E2E (WebKit core	כל push ל-staging ו-PR עם run-e2e
+L3	מסלולי זהב על staging	frontend/e2e/golden/*.spec.ts	הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים	—	ידני (--project=golden), לפני גרסה
+L3	מוטציות בקוד כסף והרשאות	scripts/mutation/run.sh	טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות	—	ידני, ב-PR שנוגע בקבצים האלה (כשעה)
