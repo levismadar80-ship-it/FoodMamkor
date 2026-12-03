@@ -146,12 +146,31 @@ def signals_of(row: Any) -> SourceSignals:
     )
 
 
-def reasons_in(text: str, source: SourceSignals) -> tuple[str, ...]:
-    """Why `text` seems to name `source` (empty: it does not)."""
+@dataclass(frozen=True)
+class PreparedText:
+    """A text read once (flattened, lowercased, its phones found), then held
+    against every live business: the scan runs every product of every
+    business against all of them (MEH-3977, measured 97 s unprepared at
+    5,000 products × 1,000 businesses)."""
+
+    normed: str
+    raw: str
+    phones: frozenset[str]
+
+
+def prepare(text: str) -> PreparedText | None:
     if not text.strip():
+        return None
+    return PreparedText(_flatten_words(text), text.lower(), frozenset(_phones_in(text)))
+
+
+def reasons_for(
+    prepared: PreparedText | None, source: SourceSignals
+) -> tuple[str, ...]:
+    """Why a prepared text seems to name `source` (empty: it does not)."""
+    if prepared is None:
         return ()
-    normed = _flatten_words(text)
-    raw = text.lower()
+    normed, raw = prepared.normed, prepared.raw
     reasons: list[str] = []
     # A substring test first: most businesses are not in most texts.
     if source.name_re and any(p in normed for p in source.phrases):
@@ -163,9 +182,14 @@ def reasons_in(text: str, source: SourceSignals) -> tuple[str, ...]:
     if source.website_re and source.website and source.website in raw:
         if source.website_re.search(raw):
             reasons.append(WEBSITE)
-    if source.phones & _phones_in(text):
+    if source.phones & prepared.phones:
         reasons.append(PHONE)
     return tuple(reasons)
+
+
+def reasons_in(text: str, source: SourceSignals) -> tuple[str, ...]:
+    """Why `text` seems to name `source` (empty: it does not)."""
+    return reasons_for(prepare(text), source)
 
 
 def product_text(product: Any) -> str:
@@ -200,11 +224,13 @@ def match_products(
     for product in products:
         if product.source_producer_id is not None:
             continue
-        text = product_text(product)
+        prepared = prepare(product_text(product))
+        if prepared is None:
+            continue
         for source in sources:
             if source.producer_id == product.producer_id:
                 continue
-            reasons = reasons_in(text, source)
+            reasons = reasons_for(prepared, source)
             if reasons:
                 out.append(
                     SourceSuggestion(
