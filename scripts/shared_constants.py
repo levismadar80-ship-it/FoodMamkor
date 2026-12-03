@@ -46,13 +46,16 @@ def build() -> dict[str, object]:
         payment_link,
         product_order_buy,
         recipes_outreach,
+        site,
     )
     from app.schemas import schemas
     from app.services import (
+        delivery_validation,
         password_policy,
         product_order_outbox,
         product_order_paid,
         share_links,
+        submission_gate,
     )
     from app.slug_utils import LATIN_SLUG_MAX
 
@@ -85,6 +88,26 @@ def build() -> dict[str, object]:
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
         "current_price_list_version": pricing.CURRENT_PRICE_LIST_VERSION,
         "billing_phase": pricing.BILLING_PHASE,
+        # Delivery 422s the dashboard resolves to its own copy: code → the
+        # server's Hebrew sentence (he.json carries it word for word).
+        "delivery_errors": {
+            d["code"]: d["message"]
+            for d in (
+                delivery_validation.EXCLUDED_REQUIRES_NATIONWIDE_DETAIL,
+                delivery_validation.NATIONWIDE_REQUIRES_DELIVERY_DETAIL,
+                delivery_validation.LOCATION_MODE_DETAIL,
+            )
+        },
+        # Contact-form topics, in picker order.
+        "contact_topics": list(site.CONTACT_TOPIC_LABELS),
+        # The submit gate: what a business / an organizer still needs.
+        "submission_requirements": list(submission_gate.SUBMISSION_REQUIREMENTS),
+        "organizer_submission_requirements": list(
+            submission_gate.ORGANIZER_SUBMISSION_REQUIREMENTS
+        ),
+        "default_producer_descriptions": sorted(
+            submission_gate.DEFAULT_PRODUCER_DESCRIPTIONS, reverse=True
+        ),
         # Password policy: the floor and the failure codes the server answers.
         "password_min_length": password_policy.MIN_LENGTH,
         "password_failure_codes": list(get_args(password_policy.PolicyFailure)),

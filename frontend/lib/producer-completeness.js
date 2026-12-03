@@ -19,6 +19,7 @@ import { producerPoints } from "./producer-points.js";
 // alone here would mark every business whose hours live on her primary
 // location row as permanently missing them.
 import { resolveStoreHours } from "./hours.js";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-831: the field ids this heuristic emits in `missing`; ProfileCompletenessCard
 // and the admin badge import them rather than restating them.
@@ -40,13 +41,10 @@ export const COMPLETENESS_FIELDS = {
 // localized i18n value `auth.register.producer.default_description` (he + en,
 // RegisterProducerClient.jsx). A description still equal to the seed is a
 // placeholder, not a real description — so it counts as MISSING here and in the
-// edit-tab summary. Duplicated from messages/{he,en}.json by necessity: this
-// module is React-free (unit-tested without next-intl) and cannot call t().
-// Keep in sync if the registration default copy changes.
-export const DEFAULT_PRODUCER_DESCRIPTIONS = [
-  "בית עסק מקומי. עוד פרטים בקרוב.",
-  "Local business. More details coming soon.",
-];
+// edit-tab summary. This module is React-free and cannot call t(), so it reads
+// the server gate's DEFAULT_PRODUCER_DESCRIPTIONS (services/submission_gate.py)
+// from the generated server-constants.json — one list for both gates.
+export const DEFAULT_PRODUCER_DESCRIPTIONS = SHARED.default_producer_descriptions;
 
 export function isDefaultDescription(text) {
   return DEFAULT_PRODUCER_DESCRIPTIONS.includes((text || "").trim());

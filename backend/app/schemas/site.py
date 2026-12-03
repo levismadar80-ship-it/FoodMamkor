@@ -348,9 +348,11 @@ class PageFreshnessConfirmOut(BaseModel):
 # router's label mapping (marketing.py imports this) — avoids the two-parallel-
 # mechanisms drift (workflow Smell #1). No DB column: topic is prepended to the
 # stored message + the email subject. "general" is the missing/None default.
+# The order is the order of the form's topic picker: the frontend reads these
+# keys from frontend/lib/server-constants.json (03/12/2026).
 CONTACT_TOPIC_LABELS = {
-    "business": "פנייה של בית עסק",
     "general": "שאלה כללית",
+    "business": "פנייה של בית עסק",
     "correction": "תיקון מידע באתר",
     "order": "בעיה בהזמנה",  # MEH-4118: from the order page
     "other": "אחר",
