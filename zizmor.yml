@@ -1,0 +1,13 @@
+# zizmor config (MEH-4250). Each ignore names why the finding does not apply here.
+# Audit the workflows locally:  pipx run zizmor==1.33.1 --offline --min-severity high .github/workflows
+rules:
+  dangerous-triggers:
+    ignore:
+      # workflow_run: the job checks out `ref: staging` explicitly and never the
+      # PR head, so no PR code runs with this workflow's token.
+      - staging-health.yml
+  excessive-permissions:
+    ignore:
+      # pull-requests: write at workflow level, for the QA report comment
+      # (MEH-1074). Moving it to the one job that comments is tracked in MEH-4252.
+      - e2e.yml
