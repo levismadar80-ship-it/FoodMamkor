@@ -54,6 +54,7 @@ from app.schemas.product_order_buy import (
     OrderQuoteIn,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.services import order_places  # MEH-4180
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services import product_variants  # MEH-3617
@@ -166,6 +167,9 @@ def _check_phone_standing(
         db.query(func.count(ProductOrder.id))
         .filter(
             ProductOrder.customer_phone == phone,
+            # MEH-4200 review: an order a business added carries a phone
+            # nobody proved, so it never counts against that phone.
+            ProductOrder.source == "site",
             ProductOrder.status == "no_show",
             ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
         )
@@ -183,6 +187,7 @@ def _check_phone_standing(
         db.query(func.count(ProductOrder.id))
         .filter(
             ProductOrder.customer_phone == phone,
+            ProductOrder.source == "site",  # MEH-4200 review
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
             ProductOrder.repeat_id.is_(None),
         )
@@ -274,11 +279,18 @@ def order_lines(
     return lines
 
 
-def _slot(slots: list[Slot], body: OrderCreateIn) -> Slot:
-    for slot in slots:
-        if slot.start == body.slot_start and slot.fulfilment == body.fulfilment:
-            return slot
-    raise _conflict(SLOT_GONE_DETAIL)
+def _slot(slots: list[Slot], body: OrderCreateIn) -> tuple[Slot, bool]:
+    """The asked slot, and whether its place is known (order_places)."""
+    slot, known = order_places.choose_slot(
+        slots,
+        body.slot_start,
+        body.fulfilment,
+        body.pickup_location_id,
+        body.delivery_zone_name,
+    )
+    if slot is None:
+        raise _conflict(SLOT_GONE_DETAIL)
+    return slot, known
 
 
 def _offered_slot(
@@ -287,7 +299,7 @@ def _offered_slot(
     row: ProducerOrderSettings,
     now: datetime,
     body: OrderCreateIn,
-) -> Slot:
+) -> tuple[Slot, bool]:
     if body.fulfilment == "delivery" and not delivery.can_price_some_city(db, producer):
         # MEH-3970: the menu offers no such slot; say why, not «slot gone» —
         # a weekly repeat's skip notice prints this detail.
@@ -316,16 +328,17 @@ def _may_auto_confirm(
     under it, and a total that is already final."""
     if not row.auto_confirm or row.auto_confirm_slot_cap is None or has_estimate:
         return False
-    taken = (
-        db.query(func.count(ProductOrder.id))
-        .filter(
-            ProductOrder.producer_id == order.producer_id,
-            ProductOrder.slot_start == order.slot_start,
-            ProductOrder.status.in_(PRODUCT_ORDER_CODE_STATUSES),
-        )
-        .scalar()
+    # MEH-4196: counted at the order's own place, as the menu counts it.
+    load = order_places.load_between(
+        db,
+        order.producer_id,
+        PRODUCT_ORDER_CODE_STATUSES,
+        order.slot_start,  # type: ignore[arg-type]
+        order.slot_start,  # type: ignore[arg-type]
     )
-    return int(taken or 0) < int(row.auto_confirm_slot_cap)
+    place = order_places.place_key(order.pickup_location_id, order.delivery_zone_name)
+    taken = load.taken(order.slot_start, order.fulfilment, place)  # type: ignore[arg-type]
+    return taken < int(row.auto_confirm_slot_cap)
 
 
 def _locked_business(
@@ -372,7 +385,11 @@ def _codeless_orders_left(db: Session, phone: str) -> bool:
     since = utc_now() - timedelta(hours=1)
     count = (
         db.query(func.count(ProductOrder.id))
-        .filter(ProductOrder.customer_phone == phone, ProductOrder.created_at >= since)
+        .filter(
+            ProductOrder.customer_phone == phone,
+            ProductOrder.source == "site",  # MEH-4200 review
+            ProductOrder.created_at >= since,
+        )
         .scalar()
     )
     return int(count or 0) < phone_codes.CODES_PER_PHONE_PER_HOUR
@@ -409,6 +426,36 @@ def _start_repeat_if_asked(
     start_repeat(db, order, body)
 
 
+def _check_alcohol(
+    body: OrderCreateIn, lines: list[ProductOrderItem], slot: Slot
+) -> bool:
+    """Whether the order holds alcohol; refused without the age declaration,
+    or on a slot that may not carry it."""
+    has_alcohol = any(line.contains_alcohol for line in lines)
+    if has_alcohol and not body.age_declared:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=AGE_DETAIL
+        )
+    if has_alcohol and not slot.alcohol_ok:
+        raise _conflict(ALCOHOL_SLOT_DETAIL)
+    return has_alcohol
+
+
+def _below_minimum(
+    row: ProducerOrderSettings, subtotal: int, owner: Actor | None
+) -> bool:
+    """MEH-4200: the business's own minimum binds its buyers, not itself."""
+    minimum = row.min_order_agorot
+    return owner is None and minimum is not None and subtotal < int(minimum)
+
+
+def _creator(user: User | None, repeat_id: Any) -> Actor:
+    """Who the birth row names: the repeat job, or the buyer."""
+    if repeat_id is not None:
+        return SYSTEM
+    return Actor("customer", user.id if user else None)  # type: ignore[arg-type]
+
+
 def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
     """MEH-3691: a business buys from others like any customer, never from
     itself. A guest is not checked: nothing ties a phone to a business."""
@@ -418,16 +465,57 @@ def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
         )
 
 
-def create_order(
-    db: Session, body: OrderCreateIn, user: User | None, repeat_id: Any = None
+def _check_buyer(
+    db: Session, body: OrderCreateIn, user: User | None, phone: str, repeat_id: Any
+) -> ProductOrderPhoneCode | None:
+    """What only a buyer's own order is checked for: the phone proof, then
+    the phone's standing (no-shows, open orders). MEH-4200: an order the
+    business adds itself skips both — the business chose to take it."""
+    code_row = _phone_proof(db, body, user, phone, repeat_id)
+    _check_phone_standing(db, phone, utc_now(), repeat_id)
+    return code_row
+
+
+def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
+    db: Session,
+    row: ProducerOrderSettings,
+    order: ProductOrder,
+    lines: list[ProductOrderItem],
+    subtotal: int,
+    owner: Actor | None,
+) -> None:
+    """Confirm the order when it is born confirmed: always for an order the
+    business added itself (MEH-4200), else when automatic confirmation may."""
+    has_estimate = any(line.price_is_estimate for line in lines)
+    if owner is None and not _may_auto_confirm(db, row, order, has_estimate):
+        return
+    apply_transition(db, order, "confirmed", owner or SYSTEM)
+    order.final_total_agorot = subtotal  # type: ignore[assignment]
+    assign_pickup_code(db, order)
+
+
+def create_order(  # noqa: PLR0913 — who writes it decides which checks run
+    db: Session,
+    body: OrderCreateIn,
+    user: User | None,
+    repeat_id: Any = None,
+    owner: Actor | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
     MEH-3933: `repeat_id` is the weekly-repeat job making this week's order.
     The phone was proved when the buyer asked for the repeat, so no code is
-    asked; every other check runs as for a buyer who sends it herself."""
-    # Checked first, so a refused owner spends no phone code.
-    _refuse_own_business(body, user)
+    asked; every other check runs as for a buyer who sends it herself.
+
+    MEH-4200: `owner` is the business adding an order it took by phone,
+    WhatsApp or at the stall (`user` is then the owner or staff member). No
+    own-business refusal, no phone code, no phone standing, no minimum order:
+    the business decided to take it. The slot, the places, the products and
+    the day's stock are checked as for any order. It is born confirmed, with
+    no account (`user_id` NULL) and `source` "owner"."""
+    if owner is None:
+        # Checked first, so a refused owner spends no phone code.
+        _refuse_own_business(body, user)
     phone = phone_codes.canonical_phone(body.phone)
     key = str(body.idempotency_key)
     token = status_token_for(key)
@@ -439,7 +527,7 @@ def create_order(
     # Nothing is written before this line: a wrong code commits its own try.
     # MEH-3680: a logged-in buyer ordering to her own verified phone already
     # proved it; everyone else proves it with a code, as before.
-    code_row = _phone_proof(db, body, user, phone, repeat_id)
+    code_row = None if owner else _check_buyer(db, body, user, phone, repeat_id)
 
     producer, row = _locked_business(db, body.producer_id)
     now = utc_now()
@@ -447,10 +535,9 @@ def create_order(
     # not even for a slot after it.
     if row.shabbat_observant and rest_end_if_inside(now) is not None:
         raise _conflict(RESTING_DETAIL)
-    _check_phone_standing(db, phone, now, repeat_id)
     _check_business_room(db, producer.id)
 
-    slot = _offered_slot(db, producer, row, now, body)
+    slot, place_known = _offered_slot(db, producer, row, now, body)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
     # MEH-3618: a product made only on some days, on the slot's Israel day.
     product_weekdays.refuse_closed_day(db, [ln.product_id for ln in lines], slot.start)
@@ -461,28 +548,23 @@ def create_order(
     # Daily stock: not past a product's or variant's limit for the slot's day.
     # Counted under the business row lock taken above.
     product_daily_stock.refuse_over_limit(db, producer.id, lines, slot.start)
-    has_alcohol = any(line.contains_alcohol for line in lines)
-    if has_alcohol and not body.age_declared:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=AGE_DETAIL
-        )
-    if has_alcohol and not slot.alcohol_ok:
-        raise _conflict(ALCOHOL_SLOT_DETAIL)
+    has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _conflict(TOO_LARGE_DETAIL)
-    if row.min_order_agorot is not None and subtotal < int(row.min_order_agorot):
+    if _below_minimum(row, subtotal, owner):
         raise _conflict(BELOW_MINIMUM_DETAIL)
     fee, city, address = _delivery_fee(db, producer, body, subtotal)
 
     order = ProductOrder(
         producer_id=producer.id,
-        user_id=user.id if user is not None else None,
+        user_id=user.id if user is not None and owner is None else None,
         customer_name=body.customer_name,
         customer_phone=phone,
         fulfilment=body.fulfilment,
         delivery_city=city,
         delivery_address=address,
+        **order_places.order_place(db, producer.id, slot, place_known),
         slot_start=slot.start,
         slot_end=slot.end,
         note=body.note,
@@ -498,6 +580,7 @@ def create_order(
         idempotency_key=key,
         items=lines,
         repeat_id=repeat_id,
+        source="owner" if owner else "site",
     )
     db.add(order)
     try:
@@ -507,18 +590,10 @@ def create_order(
         # another phone number's lock got there first. This one wrote nothing.
         db.rollback()
         raise _conflict(KEY_REUSED_DETAIL) from clash
-    by = (
-        SYSTEM
-        if repeat_id is not None
-        else Actor("customer", user.id if user else None)  # type: ignore[arg-type]
-    )
-    record_created(db, order, by)
-    _start_repeat_if_asked(db, order, body, repeat_id)
-    has_estimate = any(line.price_is_estimate for line in lines)
-    if _may_auto_confirm(db, row, order, has_estimate):
-        apply_transition(db, order, "confirmed", SYSTEM)
-        order.final_total_agorot = subtotal  # type: ignore[assignment]
-        assign_pickup_code(db, order)
+    record_created(db, order, owner or _creator(user, repeat_id))
+    if owner is None:
+        _start_repeat_if_asked(db, order, body, repeat_id)
+    _settle_born_order(db, row, order, lines, subtotal, owner)
     if code_row is not None and not phone_codes.consume(db, code_row):
         db.rollback()
         raise HTTPException(

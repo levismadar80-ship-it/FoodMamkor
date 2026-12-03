@@ -435,18 +435,25 @@ describe("Header", () => {
       vi.stubGlobal("cancelAnimationFrame", () => {});
     });
 
-    it("homepage at rest → at-rest glass (bg-background/85)", () => {
+    // MEH-4161: the home pill is solid like inner pages. A backdrop-filter
+    // inside the sticky header made iOS Safari drop the pill's content for a
+    // few frames on Back while the blur kept painting (WebKit bug 298709).
+    it("homepage at rest → solid cream pill, no backdrop blur (MEH-4161)", () => {
       pathnameRef.current = "/";
       const { container } = render(<Header />);
-      expect(container.querySelector("nav").className).toMatch(/bg-background\/85/);
+      const nav = container.querySelector("nav");
+      expect(nav.className).toMatch(/\bbg-background\b(?!\/)/);
+      expect(nav.className).not.toMatch(/backdrop-blur|bg-background\/\d/);
     });
 
-    it("homepage scrolled past 60px → lighter scrolled glass (bg-background/60)", () => {
+    it("homepage scrolled past 60px → solid cream pill, no backdrop blur (MEH-4161)", () => {
       pathnameRef.current = "/";
       const { container } = render(<Header />);
       setScrollY(120);
       fireEvent.scroll(window);
-      expect(container.querySelector("nav").className).toMatch(/bg-background\/60/);
+      const nav = container.querySelector("nav");
+      expect(nav.className).toMatch(/\bbg-background\b(?!\/)/);
+      expect(nav.className).not.toMatch(/backdrop-blur|bg-background\/\d/);
     });
 
     // MEH-2414: the sticky SHELL (the <header>, not the pill) — transparent

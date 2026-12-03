@@ -5,13 +5,15 @@
  *           getting the order and which slots to offer, the cancel deadline,
  *           the request bodies, and the three calls (phone code, quote, send).
  * Touches:  POST /product-orders/phone-code · POST /product-orders/quote ·
- *           POST /product-orders.
+ *           POST /product-orders. MEH-4200: the business adding an order it
+ *           took by phone: POST /producers/me/product-orders/manual(/quote).
  * Does NOT: price anything — the quote route does, with the order route's own
  *           pricing — and keeps no copy (every string is a
  *           `producer.detail.order_sheet.*` key in the component).
  * Related:  components/public/OrderSheet.jsx (the form), lib/order-cart.js
  *           (the picks), backend/app/routers/product_order_buyer.py
- * History:  MEH-3216 stage 5c (creation)
+ * History:  MEH-3216 stage 5c (creation); MEH-4200 (`manual`: the owner's
+ *           own routes, no code, no minimum)
  */
 
 import { z } from "zod";
@@ -20,6 +22,7 @@ import api from "@/lib/api";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
+import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -124,6 +127,32 @@ export function quoteBody({ producerId, picks, fulfilment, city }) {
 }
 
 /**
+ * MEH-4191: the pickup points she chooses among — those that have one of the
+ * offered slots, in the business's order. Fewer than two: no choice, [].
+ * A pickup slot with no point cannot sit beside points: the server copies a
+ * placeless window to every point (order_places.expand_to_points, MEH-4187).
+ * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
+ * @param {OrderMenu["pickup_points"] | undefined} points
+ * @returns {{ id: string, text: string }[]}
+ */
+export function pickupPlaces(slots, points) {
+  const used = new Set(slots.map((slot) => slot.location_id).filter(Boolean));
+  if (used.size < 2) return [];
+  return (points ?? [])
+    .filter((point) => used.has(point.id))
+    .map((point) => {
+      const name = (point.label || point.address || point.city || "").trim();
+      const city = (point.city ?? "").trim();
+      return { id: point.id, address: (point.address ?? "").trim(), text: city && city !== name ? `${name}, ${city}` : name };
+    })
+    // Two points that read the same are told apart by the street.
+    .map((point, _at, all) => ({
+      id: point.id,
+      text: point.address && all.filter((other) => other.text === point.text).length > 1 ? `${point.text} (${point.address})` : point.text,
+    }));
+}
+
+/**
  * The order request. The idempotency key is made once per sheet, so a double
  * tap or a retry after a lost answer is one order on the server.
  * @param {{
@@ -131,6 +160,7 @@ export function quoteBody({ producerId, picks, fulfilment, city }) {
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
+ *   pickupLocationId?: string,
  * }} f
  */
 export function orderBody(f) {
@@ -145,6 +175,9 @@ export function orderBody(f) {
     // MEH-3680: no code for a buyer ordering to her own verified phone.
     ...(f.code.trim() ? { code: f.code.trim() } : {}),
     ...(delivery ? { delivery_city: f.city.trim(), delivery_address: f.address.trim() } : {}),
+    // MEH-4191: the point she picked, so two points open at one hour are not
+    // one ambiguous slot on the server.
+    ...(!delivery && f.pickupLocationId ? { pickup_location_id: f.pickupLocationId } : {}),
     ...(f.note.trim() ? { note: f.note.trim() } : {}),
     age_declared: f.ageDeclared,
     // MEH-3933: «להזמין את זה שוב כל שבוע».
@@ -175,9 +208,29 @@ export async function askPhoneCode(producerId, phone) {
 }
 
 /** @param {ReturnType<typeof quoteBody>} body */
-export async function quoteOrder(body) {
-  const { data } = await api.post("/product-orders/quote", body);
+export async function quoteOrder(body, manual = false) {
+  // MEH-4200: the business adding an order prices it on its own route,
+  // which does not hold it to its own minimum.
+  const { data } = manual
+    ? await api.post("/producers/me/product-orders/manual/quote", body)
+    : await api.post("/product-orders/quote", body);
   return QuoteOrderRouteProductOrdersQuotePostResponse.parse(data);
+}
+
+const ORDERS_TAB = "/producer/dashboard/orders";
+
+/**
+ * MEH-4200: the business adds an order it took by phone, WhatsApp or at the
+ * stall. Returns the orders tab; the new order's id and status token go to
+ * the tab in memory (lib/added-order.js), so it can offer the WhatsApp
+ * message to the customer.
+ * @param {ReturnType<typeof orderBody>} body
+ */
+export async function addOwnerOrder(body) {
+  const { data } = await api.post("/producers/me/product-orders/manual", body);
+  const added = SentOrder.parse(data);
+  rememberAddedOrder({ id: added.id, token: added.status_token });
+  return ORDERS_TAB;
 }
 
 /**

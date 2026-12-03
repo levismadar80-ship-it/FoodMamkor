@@ -685,7 +685,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     batch the edits. Since MEH-4173 a label or body event reuses the code run
     of the same commit when staging has not moved since it (testing.md
     «Required status checks»): about 7 light jobs instead of 24. After staging
-    moves, a late edit still re-runs everything.
+    moves, a late edit still re-runs everything. A run that started while the
+    PR was a draft copies the ready run's verdict instead of posting a red
+    over it (MEH-4178).
 
 ---
 

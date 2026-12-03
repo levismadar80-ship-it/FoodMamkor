@@ -23,7 +23,11 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "u1", role: "producer" }, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => ({ useAuth: () => ({ user: { id: "u1", role: "producer" }, loading: false }) }))();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
+});
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
 
 import ExperienceDetailClient from "@/app/[locale]/experiences/[id]/ExperienceDetailClient";

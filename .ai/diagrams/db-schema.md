@@ -233,11 +233,13 @@ erDiagram
         uuid id PK
         uuid producer_id FK
         uuid user_id FK "nullable, SET NULL; guest orders have none"
+        string source "MEH-4200: site | owner (added by the business, born confirmed, no messages)"
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"
         uuid pickup_location_id FK "nullable, SET NULL; pickup point (MEH-4157)"
         string delivery_zone_name "nullable; delivery zone (MEH-4157)"
+        string place_label "nullable; point or zone text kept on the order (MEH-4180)"
         string delivery_address "nullable"
         timestamp slot_start
         timestamp slot_end
@@ -654,6 +656,9 @@ erDiagram
         string status "open|resolved|dismissed (MEH-1266)"
         timestamp resolved_at "MEH-1266"
         uuid resolved_by FK "users, ON DELETE SET NULL (MEH-1266)"
+        string target_kind "MEH-4182: business | recipe | experience | event | group_buy"
+        string target_title "MEH-4182: item title at report time"
+        uuid recipe_id FK "MEH-4182: one of four item FKs, ON DELETE SET NULL"
         timestamp created_at
     }
 
@@ -672,8 +677,11 @@ erDiagram
 ```
 
 > **MEH-773 integrity constraints (migration `382128b23383` + Chunk B ORM):**
-> `reports` has `UNIQUE(reporter_id, producer_id)` (`uq_report_reporter_producer`)
-> — one report per (reporter, producer). (`referral_clicks` and its
+> `reports` had `UNIQUE(reporter_id, producer_id)` (`uq_report_reporter_producer`)
+> — one report per (reporter, producer). MEH-4182 (migration `e5b7c3d9a1f4`)
+> replaced it with one partial unique index per `target_kind`
+> (`uq_report_business` and `uq_report_<kind>`), so a reporter can report the
+> business and each of its items once. (`referral_clicks` and its
 > `uq_referral_one_per_referee` were dropped in MEH-2393, and `producer_followers`
 > in MEH-2392 — migration `e5b2d8f4a913`.)
 > `users.producer_id` is `ON DELETE SET NULL`. `phone_otp_tokens` and

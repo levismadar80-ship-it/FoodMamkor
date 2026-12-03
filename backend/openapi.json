@@ -2345,6 +2345,17 @@
             ],
             "title": "Paid At"
           },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -2383,6 +2394,15 @@
           "slot_start": {
             "format": "date-time",
             "title": "Slot Start",
+            "type": "string"
+          },
+          "source": {
+            "default": "site",
+            "enum": [
+              "site",
+              "owner"
+            ],
+            "title": "Source",
             "type": "string"
           },
           "status": {
@@ -2679,6 +2699,39 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
+          "prepay_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Link"
+          },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
           },
           "producer_id": {
             "format": "uuid",
@@ -3928,6 +3981,18 @@
               }
             ],
             "title": "Order Cutoff Time"
+          },
+          "previous_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Name"
           }
         },
         "required": [
@@ -9423,6 +9488,18 @@
             ],
             "title": "Delivery City"
           },
+          "delivery_zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Zone Name"
+          },
           "fulfilment": {
             "enum": [
               "pickup",
@@ -9462,6 +9539,18 @@
             "minLength": 9,
             "title": "Phone",
             "type": "string"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
           },
           "producer_id": {
             "format": "uuid",
@@ -9611,6 +9700,39 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
+          "prepay_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Link"
+          },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
           },
           "producer_id": {
             "format": "uuid",
@@ -9932,6 +10054,14 @@
             ],
             "title": "Min Order Agorot"
           },
+          "pickup_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderMenuPointOut"
+            },
+            "title": "Pickup Points",
+            "type": "array"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -9970,6 +10100,54 @@
           "slots"
         ],
         "title": "OrderMenuOut",
+        "type": "object"
+      },
+      "OrderMenuPointOut": {
+        "description": "A pickup point some offered slot belongs to (MEH-4180).",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OrderMenuPointOut",
         "type": "object"
       },
       "OrderMenuProductOut": {
@@ -10090,10 +10268,33 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "start": {
             "format": "date-time",
             "title": "Start",
             "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
           }
         },
         "required": [
@@ -10371,6 +10572,42 @@
         "title": "OrderWindowOut",
         "type": "object"
       },
+      "OrderWindowPointOut": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OrderWindowPointOut",
+        "type": "object"
+      },
       "OrderWindowsIn": {
         "additionalProperties": false,
         "description": "The whole week. PUT replaces every window of the business.",
@@ -10396,6 +10633,14 @@
             "default": true,
             "title": "Delivery Priced",
             "type": "boolean"
+          },
+          "pickup_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderWindowPointOut"
+            },
+            "title": "Pickup Points",
+            "type": "array"
           },
           "windows": {
             "items": {
@@ -11566,6 +11811,233 @@
           }
         },
         "title": "OwnerNoteIn",
+        "type": "object"
+      },
+      "OwnerOrderCreatedOut": {
+        "description": "MEH-4200: an order the business added. The token is shown once, so\nthe business can send the buyer her order page.",
+        "properties": {
+          "age_declared": {
+            "title": "Age Declared",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "customer_phone": {
+            "title": "Customer Phone",
+            "type": "string"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "delivery_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "delivery_fee_agorot": {
+            "title": "Delivery Fee Agorot",
+            "type": "integer"
+          },
+          "estimated_total_agorot": {
+            "title": "Estimated Total Agorot",
+            "type": "integer"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "final_total_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Total Agorot"
+          },
+          "fulfilment": {
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "has_estimate": {
+            "title": "Has Estimate",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "owed": {
+            "default": false,
+            "title": "Owed",
+            "type": "boolean"
+          },
+          "owner_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Note"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "stopped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat"
+          },
+          "slot_end": {
+            "format": "date-time",
+            "title": "Slot End",
+            "type": "string"
+          },
+          "slot_start": {
+            "format": "date-time",
+            "title": "Slot Start",
+            "type": "string"
+          },
+          "source": {
+            "default": "site",
+            "enum": [
+              "site",
+              "owner"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_token": {
+            "title": "Status Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "producer_id",
+          "status",
+          "fulfilment",
+          "slot_start",
+          "slot_end",
+          "items",
+          "estimated_total_agorot",
+          "final_total_agorot",
+          "delivery_fee_agorot",
+          "delivery_city",
+          "customer_name",
+          "note",
+          "proposal",
+          "created_at",
+          "expires_at",
+          "customer_phone",
+          "delivery_address",
+          "age_declared",
+          "has_estimate",
+          "status_token"
+        ],
+        "title": "OwnerOrderCreatedOut",
         "type": "object"
       },
       "PageDraft": {
@@ -16644,6 +17116,17 @@
               }
             ],
             "title": "Pickup Days"
+          },
+          "pickup_group_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Group Url"
           },
           "pickup_note": {
             "anyOf": [
@@ -39076,6 +39559,100 @@
         ]
       }
     },
+    "/producers/me/product-orders/manual": {
+      "post": {
+        "description": "Write the order as the business: born confirmed, `source` \"owner\".\nA weekly repeat is the buyer's own choice, so it is not started here.",
+        "operationId": "add_owner_order_producers_me_product_orders_manual_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerOrderCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Owner Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/manual/quote": {
+      "post": {
+        "description": "The price before the business adds the order, without the minimum.",
+        "operationId": "quote_owner_order_producers_me_product_orders_manual_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderQuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Quote Owner Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/{order_id}/cancel": {
       "post": {
         "operationId": "cancel_order_producers_me_product_orders__order_id__cancel_post",
@@ -42529,6 +43106,78 @@
           }
         ],
         "summary": "Report Review",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/{kind}/{item_id}": {
+      "post": {
+        "description": "MEH-4182: report one public item. Only an item a stranger can see is\nreportable — a hidden one answers the page's own 404, so the route does\nnot reveal that a hidden id exists. The business is derived here, never\ntaken from the body.",
+        "operationId": "report_item_reports__kind___item_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "recipe",
+                "experience",
+                "event",
+                "group_buy"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Item",
         "tags": [
           "reports"
         ]

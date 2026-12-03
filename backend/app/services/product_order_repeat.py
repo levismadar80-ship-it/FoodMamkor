@@ -142,6 +142,9 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
             for line in body.items
         ],
         last_slot_start=order.slot_start,
+        # MEH-4180: every week at the same point or zone.
+        pickup_location_id=order.pickup_location_id,
+        delivery_zone_name=order.delivery_zone_name,
     )
     db.add(repeat)
     db.flush()
@@ -327,6 +330,8 @@ def _week_body(repeat: ProductOrderRepeat, start: datetime) -> OrderCreateIn:
         delivery_address=repeat.delivery_address,
         note=repeat.note,
         idempotency_key=week_key(repeat.id, start),
+        pickup_location_id=repeat.pickup_location_id,
+        delivery_zone_name=repeat.delivery_zone_name,
     )
 
 

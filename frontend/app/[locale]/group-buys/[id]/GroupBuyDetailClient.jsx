@@ -40,6 +40,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import WhereSection from "@/components/offer-detail/WhereSection";
 import HowSteps from "@/components/offer-detail/HowSteps";
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
+import ReportButton from "@/components/ReportButton"; // MEH-4182
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597 · MEH-3610
 import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButton"; // MEH-3597
@@ -677,6 +678,9 @@ export default function GroupBuyDetailClient({ id }) {
                 </OwnerRow>
               </div>
             )}
+
+            {/* MEH-4182: last, small and grey, after the business row. */}
+            <ReportButton kind="group_buy" itemId={gb.id} className="mt-6 block" />
           </div>
         </div>
       </div>

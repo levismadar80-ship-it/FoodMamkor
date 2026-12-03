@@ -13,7 +13,10 @@ Does NOT: boot the simulator (the workflow does), swipe Back (it uses
 Related:  scripts/ios-sim/flash_detect.py, docs/ci/ios-safari-check.patch.md,
           frontend/e2e/flows/58-back-keeps-the-list.spec.ts (the same path,
           DOM only).
-History:  MEH-4167 (creation).
+History:  MEH-4167 (creation). 03/12 run 3: the card is clicked from the
+          page (JS), the WebDriver click did not navigate. 02/12 run 2: STEP + describe_page name the
+          failing step in the log. 02/12: open_session warms Safari up and
+          retries (first run: the session timed out finding Safari).
 """
 import argparse
 import json
@@ -21,6 +24,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +41,38 @@ AFTER_BACK_S = 2.5   # how long after Back a flash counts
 BEFORE_BACK_S = 0.5  # clock slack between this script and the video (unmeasured until the first run)
 ROUNDS = [("/producers", "producers-grid"), ("/producers", "producers-grid"),
           ("/producers", "producers-grid"), ("/", "home-producers-grid")]
+
+
+SESSION_TRIES = 3    # the first session after a cold boot often cannot find Safari
+
+
+def open_session(udid, opts, tries=SESSION_TRIES, run=subprocess.run, make=None):
+    """Start the WebDriver session, launching Safari first and retrying.
+
+    First run (02/12, run 46954206698): "The session timed out while
+    connecting to a Safari instance" on a freshly booted simulator. Other
+    projects on GitHub's macOS runners report the same first-session miss and
+    work around it by launching Safari first and retrying, so this does both.
+    Unverified until the next run proves it (the search found reports, not a
+    documented cause).
+    """
+    if tries < 1:
+        raise ValueError("tries must be at least 1")
+    make = make or (lambda: webdriver.Safari(options=opts))
+    last = None
+    for attempt in range(1, tries + 1):
+        run(["xcrun", "simctl", "launch", udid, "com.apple.mobilesafari"], check=False)
+        time.sleep(5)
+        try:
+            return make()
+        except Exception as exc:
+            last = exc
+            print(f"back_check: session attempt {attempt}/{tries} failed — {exc}", file=sys.stderr)
+            # a failed session may leave its safaridriver service running
+            run(["pkill", "-x", "safaridriver"], check=False)
+            run(["xcrun", "simctl", "terminate", udid, "com.apple.mobilesafari"], check=False)
+            time.sleep(5)
+    raise last
 
 
 def start_recording(udid, path, log_path):
@@ -69,27 +105,67 @@ def stop_recording(proc):
         proc.wait(timeout=10)
 
 
+PAGE_READ_S = 15
+STEP = {"name": "open the session"}  # the step a failure happened in, for the log (the artifact is not readable from every place)
+
+
 def one_round(driver, base, path, grid, scroll_y, t0):
     wait = WebDriverWait(driver, 30)
+    STEP["name"] = f"{path}: load the list"  # also covers the visible-cards count below
     driver.get(base + path)
     cards = f'[data-testid="{grid}"] [data-testid="producer-card"] a'
     wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, cards)))
     time.sleep(2)
     driver.execute_script("window.scrollTo(0, arguments[0])", scroll_y)
     time.sleep(1)
-    links = [e for e in driver.find_elements(By.CSS_SELECTOR, cards) if e.is_displayed()]
+    links, seen = [], set()
+    for e in driver.find_elements(By.CSS_SELECTOR, cards):  # a card has 2 links (image, name) to one page
+        href = e.get_attribute("href")
+        if e.is_displayed() and href not in seen:
+            seen.add(href)
+            links.append(e)
     if len(links) < 3:
         raise RuntimeError(f"{path}: {len(links)} visible cards, need 3")
     start_url = driver.current_url
-    links[2].click()
+    STEP["name"] = f"{path}: open the 3rd card"
+    # MEH-4167 run 3: a safaridriver click on the card did not navigate in the
+    # simulator (list loaded, 23 cards, URL unchanged 30 s); click from the page
+    driver.execute_script("arguments[0].click()", links[2])
     wait.until(lambda d: d.current_url != start_url)
+    STEP["name"] = f"{path}: business page h1"
     wait.until(EC.visibility_of_element_located((By.TAG_NAME, "h1")))
     time.sleep(2)
     t_back = time.monotonic() - t0
+    STEP["name"] = f"{path}: Back to the list"
     driver.back()
     wait.until(lambda d: d.current_url == start_url)
     time.sleep(AFTER_BACK_S + 0.5)
     return t_back
+
+
+def describe_page(driver):
+    """Print where the browser was when a step failed (MEH-4167 run 2 died on an empty TimeoutException)."""
+    if not driver:
+        return
+    box = {}
+    reader = threading.Thread(target=_read_page, args=(driver, box), daemon=True)
+    reader.start()
+    reader.join(PAGE_READ_S)  # a wedged session would block for the client's ~120 s
+    if "info" in box:
+        print(f"back_check: page at failure — {json.dumps(box['info'], ensure_ascii=False, default=str)}", file=sys.stderr)
+    else:
+        print(f"back_check: could not read the page — {box.get('error', f'no answer in {PAGE_READ_S} s')}", file=sys.stderr)
+
+
+def _read_page(driver, box):
+    try:
+        box["info"] = driver.execute_script(
+            "return {url: location.href, title: document.title, ready: document.readyState,"
+            " grids: document.querySelectorAll('[data-testid$=producers-grid]').length,"
+            " cards: document.querySelectorAll('[data-testid=producer-card]').length,"
+            " h1: document.querySelectorAll('h1').length}")
+    except Exception as exc:
+        box["error"] = exc
 
 
 def main():
@@ -107,12 +183,15 @@ def main():
     opts.set_capability("safari:deviceUDID", args.udid)
     backs, proc, driver = [], None, None
     try:
-        driver = webdriver.Safari(options=opts)
+        STEP["name"] = "open the session"
+        driver = open_session(args.udid, opts)
+        STEP["name"] = "start the recording"
         proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
         for i, (path, grid) in enumerate(ROUNDS):
             backs.append({"path": path, "t": round(one_round(driver, args.base, path, grid, 900 + 300 * i, t0), 2)})
     except Exception as exc:  # any step that failed means the run proved nothing
-        print(f"back_check: the run stopped early — {exc}", file=sys.stderr)
+        print(f"back_check: the run stopped early at step «{STEP['name']}» — {type(exc).__name__}: {exc}", file=sys.stderr)
+        describe_page(driver)
         try:
             if driver:
                 driver.save_screenshot(os.path.join(args.out, "stopped.png"))

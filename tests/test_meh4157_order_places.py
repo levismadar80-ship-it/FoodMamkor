@@ -136,12 +136,13 @@ def test_another_business_point_is_refused(client, db, flag_on):
     assert db.query(ProducerOrderWindow).count() == 0
 
 
-def test_a_branch_is_not_a_pickup_point(client, db, flag_on):
+def test_a_window_at_her_branch_is_dropped_not_refused(client, db, flag_on):
+    # MEH-4187: a point she turned into a branch must not block her next save.
     user, producer = _owner(db)
     branch = _point(db, producer, kind="branch")
-    res = _put(client, user, _window(location_id=str(branch.id)))
-    assert res.status_code == 422
-    assert res.json()["detail"]["code"] == UNKNOWN_POINT
+    res = _put(client, user, _window(location_id=str(branch.id)), _window(day=2))
+    assert res.status_code == 200, res.text
+    assert [w["location_id"] for w in res.json()["windows"]] == [None]
 
 
 def test_a_zone_window_names_one_of_her_zones(client, db, flag_on):
@@ -254,7 +255,7 @@ def test_two_business_wide_delivery_windows_that_overlap_are_still_refused(
     assert WINDOWS_OVERLAP_DETAIL in res.text
 
 
-def test_two_points_at_one_hour_offer_that_slot_once():
+def test_two_windows_without_a_place_at_one_hour_offer_that_slot_once():
     rules = SlotRules(slot_minutes=60, lead_time_hours=0, shabbat_observant=False)
     one_hour = {"weekday": 1, "start_time": time(16), "end_time": time(17)}
     north = SimpleNamespace(fulfilment="pickup", **one_hour)

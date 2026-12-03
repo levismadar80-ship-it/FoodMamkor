@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 875 columns.
+73 tables, 883 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -74,12 +74,12 @@
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 35 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 37 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 32 | producers |
 | `registrations` | 17 | events, experiences |
-| `reports` | 8 | producers, users |
+| `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
 | `rescue_offers` | 15 | producer_locations |
 | `rescue_orders` | 12 | rescue_offers, users |
@@ -1396,6 +1396,7 @@
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
 | `delivery_address` | `TEXT` | yes |  |  | orders |
+| `place_label` | `VARCHAR(255)` | yes |  |  | orders |
 | `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
@@ -1420,6 +1421,7 @@
 | `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
 | `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
@@ -1439,6 +1441,7 @@
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
 - `product_orders_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
 - `product_orders_slot_check`: `slot_end > slot_start`
+- `product_orders_source_check`: `source IN ('site', 'owner')`
 - `product_orders_status_check`: `status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`
 
 **Indexes**
@@ -1588,15 +1591,30 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | ugc |
 | `reporter_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | ugc |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | ugc |
+| `target_kind` | `VARCHAR(16)` | NOT NULL | server: `'business'`<br>app: `'business'` |  | not-personal |
+| `target_title` | `TEXT` | yes |  |  | ugc |
+| `recipe_id` | `UUID` | yes |  | FK → `producer_recipes.id` ON DELETE SET NULL | ugc |
+| `experience_id` | `UUID` | yes |  | FK → `experiences.id` ON DELETE SET NULL | ugc |
+| `event_id` | `UUID` | yes |  | FK → `events.id` ON DELETE SET NULL | ugc |
+| `group_buy_id` | `UUID` | yes |  | FK → `group_buys.id` ON DELETE SET NULL | ugc |
 | `reason` | `TEXT` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 | `status` | `VARCHAR` | NOT NULL | server: `'open'`<br>app: `'open'` |  | ugc |
 | `resolved_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
 | `resolved_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | ugc |
 
-**UNIQUE**
+**CHECK**
 
-- `uq_report_reporter_producer`: (reporter_id, producer_id)
+- `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
+- `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'event', 'group_buy')`
+
+**Indexes**
+
+- `uq_report_business` UNIQUE (reporter_id, producer_id) WHERE `target_kind = 'business'`
+- `uq_report_event` UNIQUE (event_id, reporter_id) WHERE `event_id IS NOT NULL`
+- `uq_report_experience` UNIQUE (experience_id, reporter_id) WHERE `experience_id IS NOT NULL`
+- `uq_report_group_buy` UNIQUE (group_buy_id, reporter_id) WHERE `group_buy_id IS NOT NULL`
+- `uq_report_recipe` UNIQUE (recipe_id, reporter_id) WHERE `recipe_id IS NOT NULL`
 
 ### `rescue_no_show_tombstones`
 

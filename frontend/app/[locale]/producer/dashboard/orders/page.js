@@ -24,14 +24,16 @@
  *           setup, the answer her category suggests fills them)
  *           · MEH-3526 (order staff: the orders board alone; the settings,
  *           windows, products and customers routes are the owner's)
+ *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Eye, Question } from "@phosphor-icons/react";
+import { Eye, Plus, Question } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
+import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded"; // MEH-4200
 import FormFillBox from "@/components/FormFillBox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonList } from "@/components/Skeleton";
@@ -52,6 +54,7 @@ import { Link } from "@/i18n/navigation";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
+import { prepayLink } from "@/lib/payment-info"; // MEH-4199
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -64,7 +67,7 @@ async function loadStaff() {
 async function loadAll() {
   const settings = await loadSettings();
   if (settings === null) return { settings: null };
-  const [{ windows, deliveryPriced }, orders, me] = await Promise.all([
+  const [{ windows, deliveryPriced, pickupPoints }, orders, me] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
@@ -74,7 +77,9 @@ async function loadAll() {
   const business = me ? { name: me.name, slug: me.slug, id: me.id } : null;
   // MEH-4011: before setup, the answer her category suggests fills the cards.
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
-  return { settings, windows, deliveryPriced, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested };
+  // MEH-4199: her prepay link, for the payment reminder on each order card.
+  const payLink = prepayLink(me?.payment_info);
+  return { settings, windows, deliveryPriced, pickupPoints, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink };
 }
 
 export default function OrdersPage() {
@@ -149,7 +154,7 @@ export default function OrdersPage() {
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
       <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
     </>
   );
 
@@ -186,6 +191,19 @@ export default function OrdersPage() {
         </div>
       )}
       {!data && !failed && <Skeleton count={3} testId="orders-loading" />}
+      {/* MEH-4200: an order she took by phone, WhatsApp or at the stall goes
+          on the same list. Once ordering is set up: before that the form has
+          no slot to offer. The owner's, as the order form reads her menu. */}
+      {setUp && !staffOf && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-order-entry">
+          <Link href="/producer/dashboard/orders/new" className={buttonLook("primary", "md")} data-testid="manual-order-add">
+            <Plus size={18} aria-hidden="true" />
+            {t("manual_add")}
+          </Link>
+          <span className="text-sm text-fg-muted">{t("manual_add_hint")}</span>
+        </div>
+      )}
+      <ManualOrderAdded orders={data?.orders} />
       {/* Daily stock (27/11): the week's «מה להכין», above the lists — what she
           bakes from, staff included. */}
       {data && !failed && <OrderPrepList orders={data.orders} />}
@@ -198,7 +216,7 @@ export default function OrdersPage() {
             orderableCount={products?.orderable ?? null}
             hasProducts={Boolean(products?.total)}
           />
-          <OrdersBoard orders={data.orders} onChanged={replace} />
+          <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} />
           {/* MEH-3216 gaps: the products' two daily switches sit right under
               the orders — «אזל כרגע» is flipped mid-day, the settings are not. */}
           <OrderProductsCard setUp={setUp} onChange={countProducts} onError={noProducts} draft={draft} />

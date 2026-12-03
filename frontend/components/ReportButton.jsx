@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations } from "next-intl";
-import { useAuth } from "@/lib/auth-context";
+import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
@@ -12,9 +12,17 @@ import Button from "@/components/ui/Button";
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
 // underlined link as its neighbours, led by a « · » separator. The red trigger
 // stood out as the loudest thing in the page's fine print.
-export default function ReportButton({ producerId, quiet = false }) {
+// MEH-4182: `kind` + `itemId` report one item of the business (recipe,
+// experience, event, group_buy) instead of the business: POST
+// /reports/{kind}/{itemId}, its own trigger label, always the quiet look and
+// no separator (it stands alone at the end of the item's page, as Airbnb's
+// and Eventbrite's «report this listing / event» do).
+/**
+ * @param {{ producerId?: string, quiet?: boolean, kind?: "recipe" | "experience" | "event" | "group_buy", itemId?: string, className?: string }} props
+ */
+export default function ReportButton({ producerId, quiet = false, kind, itemId, className = "" }) {
   const t = useTranslations("report");
-  const { user } = useAuth();
+  const user = useOptionalAuth()?.user;
   const [showModal, setShowModal] = useState(false);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -27,7 +35,8 @@ export default function ReportButton({ producerId, quiet = false }) {
     e.preventDefault();
     if (!reason.trim()) return;
     try {
-      await api.post(`/producers/${producerId}/report`, { reason });
+      if (kind) await api.post(`/reports/${kind}/${itemId}`, { reason });
+      else await api.post(`/producers/${producerId}/report`, { reason });
       setSubmitted(true);
     } catch (err) {
       // MEH-959: detailToMessage collapses a 422 array detail to one string
@@ -36,19 +45,23 @@ export default function ReportButton({ producerId, quiet = false }) {
     }
   };
 
+  const label = kind ? t(`trigger_${kind}`) : t("trigger");
+  const isQuiet = quiet || Boolean(kind);
+
   return (
     <>
-      {quiet && <span aria-hidden="true" className="me-2">·</span>}
+      {quiet && !kind && <span aria-hidden="true" className="me-2">·</span>}
       <button
         type="button"
         onClick={() => setShowModal(true)}
-        className={
-          quiet
+        data-testid={kind ? `report-${kind}` : undefined}
+        className={`${
+          isQuiet
             ? "text-xs text-fg-muted underline hover:text-text transition"
             : "text-sm text-error hover:text-danger-700 transition flex items-center gap-1"
-        }
+        } ${className}`.trim()}
       >
-        {t("trigger")}
+        {label}
       </button>
 
       {showModal && (
@@ -66,7 +79,7 @@ export default function ReportButton({ producerId, quiet = false }) {
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
-                <h3 id="report-dialog-title" className="text-lg font-semibold mb-4">{t("form_heading")}</h3>
+                <h3 id="report-dialog-title" className="text-lg font-semibold mb-4">{kind ? label : t("form_heading")}</h3>
                 <textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}

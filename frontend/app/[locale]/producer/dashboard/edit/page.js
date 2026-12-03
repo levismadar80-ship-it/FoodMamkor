@@ -1057,7 +1057,7 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
-          <LocationsEditor onLocationsChange={setLiveLocations} hoursElsewhere refreshKey={locationsRefresh} />
+          <LocationsEditor onLocationsChange={setLiveLocations} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
         {/* MEH-1242 PR5 — location-mode + delivery editor (owner now writes

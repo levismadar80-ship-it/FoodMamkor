@@ -140,6 +140,31 @@ describe("what each status shows", () => {
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
   });
 
+  // MEH-4199: the server sends the link only while the order is owed for at
+  // its final amount; the page shows it with the code to write in the note.
+  it("a prepay link: «לתשלום» to the business's own page, with the pickup code", () => {
+    const link = "https://www.bitpay.co.il/app/me/ABC";
+    show(order({ status: "confirmed", pickup_code: "4821", final_total_agorot: 5600, prepay_link: link }));
+    const box = screen.getByTestId("order-prepay");
+    expect(box.querySelector("a").getAttribute("href")).toBe(link);
+    expect(box.textContent).toContain(he.prepay.cta);
+    expect(box.textContent).toContain("4821");
+    expect(box.textContent).toContain("bitpay.co.il");
+  });
+
+  it("a deposit business: the button asks for a deposit, not the full sum", () => {
+    const link = "https://www.bitpay.co.il/app/me/ABC";
+    show(order({ status: "confirmed", pickup_code: "4821", final_total_agorot: 5600, prepay_link: link, prepay_timing: "deposit" }));
+    const box = screen.getByTestId("order-prepay");
+    expect(box.textContent).toContain(he.prepay.ask_deposit);
+    expect(box.textContent).not.toContain(he.prepay.ask_advance);
+  });
+
+  it("no prepay link from the server: no pay button", () => {
+    show(order({ status: "confirmed", pickup_code: "4821", final_total_agorot: 5600, prepay_link: null }));
+    expect(screen.queryByTestId("order-prepay")).toBeNull();
+  });
+
   it("confirmed pickup without a public address: the line ends at the time", () => {
     show(order({ status: "confirmed", pickup_code: "4821" }));
     expect(screen.getByTestId("order-when").textContent).not.toContain("·");

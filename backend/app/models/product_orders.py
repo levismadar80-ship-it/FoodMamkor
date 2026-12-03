@@ -74,6 +74,10 @@ PRODUCT_ORDER_STATUSES = (
 )
 PRODUCT_ORDER_FULFILMENTS = ("pickup", "delivery")
 PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
+# MEH-4200: who wrote the order — the buyer on the site, or the business itself
+# (an order it took by phone, WhatsApp or at the stall). An owner order is
+# born confirmed and owes the buyer no message (product_order_outbox).
+PRODUCT_ORDER_SOURCES = ("site", "owner")
 PRODUCT_ORDER_ACTORS = ("customer", "business", "admin", "system")
 PRODUCT_ORDER_MAX_QTY_PER_ITEM = 99
 LINE_NOTE_MAX = 140  # MEH-4073: «בלי כוסברה», one short line
@@ -368,6 +372,10 @@ class ProductOrder(OrderBuyerColumns, Base):
         ),
         CheckConstraint("slot_end > slot_start", name="product_orders_slot_check"),
         CheckConstraint(
+            _check_in("source", PRODUCT_ORDER_SOURCES),
+            name="product_orders_source_check",
+        ),
+        CheckConstraint(
             "pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'",
             name="product_orders_pickup_code_check",
         ),
@@ -403,6 +411,9 @@ class ProductOrder(OrderBuyerColumns, Base):
     # id, producer_id, user_id, customer_name, customer_phone, fulfilment:
     # OrderBuyerColumns.
     delivery_address = Column(Text, nullable=True)
+    # MEH-4180: the place as it read when the order was made («label,
+    # address, city», or the zone's name), kept when the point is removed.
+    place_label = Column(String(255), nullable=True)
     slot_start = Column(DateTime, nullable=False)
     slot_end = Column(DateTime, nullable=False)
     note = Column(Text, nullable=True)
@@ -458,6 +469,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     # the buyer to the business directly (`payment_status`, ADR-042 §5).
     # Written only by services/product_order_paid.py.
     paid_at = Column(DateTime, nullable=True)
+    # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
+    # order it took elsewhere). Written once, by product_order_create.
+    source = Column(
+        String(10), default="site", nullable=False, server_default=text("'site'")
+    )
     created_at = Column(DateTime, default=utc_now, nullable=False)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 

@@ -18,6 +18,7 @@ History:  MEH-3263 (creation: lifted out of routers/product_order_offer.py so
 """
 
 from datetime import date, datetime
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
@@ -30,10 +31,10 @@ from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
     ProducerOrderSettings,
     ProducerOrderWindow,
-    ProductOrder,
 )
-from app.services import indexnow
+from app.services import indexnow, order_places
 from app.services import product_order_delivery as delivery
+from app.services.delivery_zones import zone_names  # MEH-4197
 from app.services.product_order_slots import (
     ClosedDays,
     Slot,
@@ -43,8 +44,11 @@ from app.services.product_order_slots import (
 )
 
 
-def windows(db: Session, producer_id: Any) -> list[ProducerOrderWindow]:
-    return (
+def windows(db: Session, producer_id: Any) -> list[Any]:
+    """The business's week. A window that names a delivery zone the business
+    no longer has reads as a business-wide delivery window (MEH-4197), so the
+    menu never offers a dead zone and the owner's next save passes."""
+    rows = (
         db.query(ProducerOrderWindow)
         .filter(ProducerOrderWindow.producer_id == producer_id)
         .order_by(
@@ -53,6 +57,25 @@ def windows(db: Session, producer_id: Any) -> list[ProducerOrderWindow]:
             ProducerOrderWindow.fulfilment,
         )
         .all()
+    )
+    if not any(w.zone_name for w in rows):
+        return rows
+    producer = db.query(Producer).filter(Producer.id == producer_id).one()
+    known = zone_names(producer)
+    return [
+        w if not w.zone_name or w.zone_name in known else _without_zone(w) for w in rows
+    ]
+
+
+def _without_zone(window: ProducerOrderWindow) -> SimpleNamespace:
+    # A copy, not the row: an edited row would be written on the next flush.
+    return SimpleNamespace(
+        weekday=window.weekday,
+        start_time=window.start_time,
+        end_time=window.end_time,
+        fulfilment=window.fulfilment,
+        location_id=window.location_id,
+        zone_name=None,
     )
 
 
@@ -233,8 +256,9 @@ def offered_slots(
         lead_time_hours=0 if as_business else int(row.lead_time_hours),
         shabbat_observant=bool(row.shabbat_observant),
     )
+    point_ids = [p.id for p in order_places.pickup_points(db, producer.id)]
     slots = compute_slots(
-        list(windows(db, producer.id)),  # type: ignore[arg-type]
+        order_places.expand_to_points(list(windows(db, producer.id)), point_ids),
         rules,
         now_utc,
         closed_days(producer),
@@ -253,14 +277,19 @@ def offered_slots(
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:
         return slots
-    full = _full_slot_starts(db, producer.id, int(cap), slots)
-    return [slot for slot in slots if slot.start not in full]
+    load = _slot_load(db, producer.id, slots)
+    return [
+        slot
+        for slot in slots
+        if load.taken(slot.start, slot.fulfilment, slot.place()) < int(cap)
+    ]
 
 
-def _full_slot_starts(
-    db: Session, producer_id: Any, cap: int, slots: list[Slot]
-) -> set[datetime]:
-    """Slot starts that already hold `cap` open orders. A request still
+def _slot_load(
+    db: Session, producer_id: Any, slots: list[Slot]
+) -> order_places.SlotLoad:
+    """Open orders per start and place over the menu's span; a slot is full
+    when its place holds `cap` of them (MEH-4196: per point, not per hour). A request still
     waiting for her answer counts: otherwise a business that confirms by
     hand would find ten requests in a slot she capped at three.
 
@@ -275,15 +304,10 @@ def _full_slot_starts(
     start; the buyer accepting moves it to the time the business chose,
     even into a full slot — her choice, like her own proposal.
     """
-    rows = (
-        db.query(ProductOrder.slot_start, func.count(ProductOrder.id))
-        .filter(
-            ProductOrder.producer_id == producer_id,
-            ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
-            ProductOrder.slot_start >= slots[0].start,
-            ProductOrder.slot_start <= slots[-1].start,
-        )
-        .group_by(ProductOrder.slot_start)
-        .all()
+    return order_places.load_between(
+        db,
+        producer_id,
+        PRODUCT_ORDER_OPEN_STATUSES,
+        min(slot.start for slot in slots),
+        max(slot.start for slot in slots),
     )
-    return {start for start, taken in rows if int(taken) >= cap}

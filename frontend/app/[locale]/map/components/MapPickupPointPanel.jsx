@@ -30,6 +30,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import PickupSchedule from "@/components/PickupSchedule";
+import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
+import { pickupNoteText } from "@/lib/pickup-note-link";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 import { coordsNavLinks } from "@/lib/nav-links";
 import { producerPath } from "@/lib/producer-path";
@@ -67,15 +69,18 @@ export default function MapPickupPointPanel({ producer, location }) {
   const navLinks = exact ? coordsNavLinks(point.lat, point.lng) : null;
   const path = producerPath(producer);
   const hours = pickup ? location.opening_hours || "" : "";
+  // MEH-4195: the invite shows as its own link, not inside the note's text.
+  const note = pickup ? pickupNoteText(location.pickup_note, location.pickup_group_url) : "";
   if (!navLinks && !path) return null;
   return (
     <div className="border-t border-border pt-3" data-testid="map-pickup-panel">
       {pickup && (
         <div className="px-4 pb-2 space-y-1">
           <PickupSchedule loc={location} producer={producer} hours={hours || null} hoursText={hours} />
-          {location.pickup_note && (
-            <p className="text-xs text-fg-muted" data-testid="map-pickup-note">{location.pickup_note}</p>
+          {note && (
+            <p className="text-xs text-fg-muted" data-testid="map-pickup-note">{note}</p>
           )}
+          <PickupGroupLink href={location.pickup_group_url} producerId={producer?.id} />
         </div>
       )}
       {navLinks && <AddressNavLinks links={navLinks} testId="map-pickup-nav" />}

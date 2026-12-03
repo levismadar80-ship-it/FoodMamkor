@@ -23,12 +23,15 @@
 * `frontend/components/EventForm.jsx` · `backend/app/data/form_maps/event.json` · `frontend/lib/event-draft.js` — «יש לכם מודעה על האירוע?» (MEH-3751): בטופס אירוע חדש מדביקים פוסט או הודעה ומקבלים טיוטה של הטופס, בלי שמירה. אותו מנוע ואותו route כמו במתכונים (`backend/app/services/form_filler.py`, `POST /producers/me/ai-fill/event`): קטגוריה רק מהארבע, תאריך רק מהיום ועד שנה, עיר רק מהרשימה ורק אם היא כתובה בטקסט, מחיר ומספר מקומות רק כשהמספר כתוב ליד היחידה שלו («20 ש״ח», «40 משתתפים», «בחינם» הוא 0). כתובת מהטיוטה מנקה את הנעיצה ומעבירה נקודה שמורה שנבחרה ל«כתובת אחרת». לכל שדה «?» עם ההסבר מ-`events.form.help`. הטסטים: `tests/test_meh3751_event_fill.py` · `frontend/__tests__/EventFormAiFill.test.jsx`.
 * `frontend/lib/use-duplicate-source.js` — «שכפול» ברשימת האירועים פותח את `new?from=<id>` עם כל השדות מלאים חוץ מהתאריך. השורה נמצאת ברשימה של העסק עצמו, `/events/mine` (MEH-3438). הטסט `frontend/__tests__/MEH3438LessTyping.test.jsx`.
 
+* `backend/app/services/approved_edit_moderation.py` — בדיקת AI לטקסט של אירוע בעסק מאושר, ביצירה ובעריכה של בעלת העסק (MEH-4184). REJECTED מחזיר 422, FLAGGED מוסיף שורה לסיכום הבוקר. מסלול האדמין לא נבדק.
 * `backend/app/routers/admin_business_content.py` · `frontend/components/admin/AdminBusinessEventsPanel.jsx` — האדמין מוסיפה ועורכת אירועים (וחוויות, דרך ה-API) בשם בית עסק, מתוך עמוד העריכה של העסק באדמין (MEH-3873). אותו `EventForm` (`adminProducerId`), עם תיבה חובה שבית העסק אישר בכתב; ההסכמה נרשמת ביומן פעולות האדמין. עובד גם לעסק שעוד אין לו חשבון בעלים; חוויה צריכה חשבון בעלים. הטסט `tests/test_meh3873_admin_business_content.py`.
 * `backend/app/routers/producer_draft_preview.py` · `frontend/app/[locale]/draft-preview/[token]/DraftPreviewClient.jsx` — אירועים בטיוטה (MEH-4181): בטיוטה בלי בעלים האדמין שומרת אירוע בלי התיבה, כי בית העסק מאשר את העמוד ואת האירוע יחד ב«פרסום העמוד». התצוגה המקדימה `/v/<code>` מציגה את האירועים מ-`GET /producer-preview/{token}/events` (שורה בלי קישור, כי לאירוע עוד אין עמוד ציבורי). עד הפרסום האירוע לא מופיע בשום מקום ציבורי. הטסט `tests/test_meh4181_draft_events.py`.
+* `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על האירוע» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
 
 **Flags.** אין.
 
 **טסטים**
+* `tests/test_meh4184_event_groupbuy_moderation.py` — בדיקת ה-AI באירוע ובקבוצת רכישה.
 * `tests/test_events.py` · `tests/test_event_end_time.py` · `tests/test_events_cross_owner.py` · `tests/test_events_mine.py`
 * `tests/test_meh2763_registrations.py` · `tests/test_meh3373_registration_recipient_limit.py` · `tests/test_meh1161_event_producer_gate.py` · `tests/test_meh3314_registration_waitlist.py` · `tests/test_meh3315_party_size_attendance.py`
 * `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts` · `frontend/e2e/flows/08-calendar-view.spec.ts`

@@ -56,6 +56,7 @@ from app.schemas.product_order_offer import (
     ProductOrderingIn,
     ProductOrderingOut,
 )
+from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_variants  # MEH-3617
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
@@ -131,7 +132,7 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().one()
     )
-    _check_places(db, producer, body)
+    body = _check_places(db, producer, body)
     db.query(ProducerOrderWindow).filter(
         ProducerOrderWindow.producer_id == producer_id
     ).delete(synchronize_session=False)
@@ -139,27 +140,39 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
 
 
-def _check_places(db: Session, producer: Producer, body: OrderWindowsIn) -> None:
+def _check_places(
+    db: Session, producer: Producer, body: OrderWindowsIn
+) -> OrderWindowsIn:
     """MEH-4157: a window names only this business's own pickup points and
     delivery zones (IDOR: a point id of another business is refused, with the
-    same words as an unknown id, so nothing tells whether it exists)."""
+    same words as an unknown id, so nothing tells whether it exists).
+
+    MEH-4187: a window at her own location that is no longer a pickup point
+    (turned into a branch) is dropped, not refused, so a save she did not
+    cause cannot block her week."""
     wanted_points = {w.location_id for w in body.windows if w.location_id}
     if wanted_points:
-        own = {
-            row.id
-            for row in db.query(ProducerLocation.id).filter(
+        kinds = {
+            row.id: row.kind
+            for row in db.query(ProducerLocation.id, ProducerLocation.kind).filter(
                 ProducerLocation.producer_id == producer.id,
-                ProducerLocation.kind == "pickup",
                 ProducerLocation.id.in_(wanted_points),
             )
         }
-        if wanted_points - own:
+        if wanted_points - set(kinds):
             raise HTTPException(
                 status_code=422,
                 detail=api_error_detail(
                     "order_window_unknown_point",
                     "נקודת האיסוף לא נמצאה אצל בית העסק",
                 ),
+            )
+        stale = {pid for pid, kind in kinds.items() if kind != "pickup"}
+        if stale:
+            body = body.model_copy(
+                update={
+                    "windows": [w for w in body.windows if w.location_id not in stale]
+                }
             )
     wanted_zones = {w.zone_name for w in body.windows if w.zone_name}
     if wanted_zones - zone_names(producer):
@@ -169,6 +182,7 @@ def _check_places(db: Session, producer: Producer, body: OrderWindowsIn) -> None
                 "order_window_unknown_zone", "אזור המשלוח לא נמצא אצל בית העסק"
             ),
         )
+    return body
 
 
 def _week(db: Session, producer_id: Any) -> dict[str, Any]:
@@ -176,6 +190,10 @@ def _week(db: Session, producer_id: Any) -> dict[str, Any]:
     return {
         "windows": windows(db, producer_id),
         "delivery_priced": delivery.can_price_some_city(db, producer),
+        "pickup_points": [
+            {"id": p.id, "label": p.label, "city": p.city}
+            for p in order_places.pickup_points(db, producer_id)
+        ],
     }
 
 
@@ -368,9 +386,12 @@ def _menu_body(
                 "end": slot.end.replace(tzinfo=UTC),
                 "fulfilment": slot.fulfilment,
                 "alcohol_ok": slot.alcohol_ok,
+                "location_id": slot.location_id,
+                "zone_name": slot.zone_name,
             }
             for slot in slots
         ],
+        "pickup_points": order_places.menu_points(db, producer.id, slots),
     }
 
 

@@ -1166,6 +1166,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import product_order_repeat_job
 
     product_order_repeat_job.register_order_repeats(followup_scheduler)
+    # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
+    from app.services import cloudinary_usage_alert
+
+    cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
     # MEH-3296: on-site orders, flag-gated (PRODUCT_ORDERS_ENABLED), and
     # MEH-3535: the email queue — both here unless the worker service owns them.
     _register_outbox_jobs(followup_scheduler)
