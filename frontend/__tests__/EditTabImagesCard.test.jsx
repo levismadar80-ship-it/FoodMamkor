@@ -177,6 +177,14 @@ describe("Edit-tab ImagesCard (isolation)", () => {
 const urls = (n) => Array.from({ length: n }, (_, i) => `https://cdn/${i}.jpg`);
 
 describe("ImagesCard gallery cap UI (MEH-4229)", () => {
+  it("a multi-pick past the cap uploads only what fits (18 + 5 → 2)", async () => {
+    const { container } = renderCard(urls(GALLERY_MAX - 2));
+    const files = Array.from({ length: 5 }, (_, i) => new File(["x"], `n${i}.png`, { type: "image/png" }));
+    fireEvent.change(container.querySelector('input[type="file"]'), { target: { files } });
+    await waitFor(() => expect(screen.getByTestId("images-cap-counter").textContent).toContain(`${GALLERY_MAX}/${GALLERY_MAX}`));
+    expect(api.post).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the X/20 counter", () => {
     renderCard(urls(1));
     expect(screen.getByTestId("images-cap-counter").textContent).toContain(`1/${GALLERY_MAX}`);

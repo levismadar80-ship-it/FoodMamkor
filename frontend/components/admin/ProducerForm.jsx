@@ -9,6 +9,7 @@ import AdminPhotoGrid from "@/components/admin/AdminPhotoGrid";
 import AdminLogoField from "@/components/admin/AdminLogoField";
 import AdminOwnerStoryFields from "@/components/admin/AdminOwnerStoryFields";
 import AdminDescriptionFields from "@/components/admin/AdminDescriptionFields";
+import { GALLERY_MAX } from "@/lib/business-text-limits";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
@@ -557,7 +558,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = ""; // the same file can be picked again after a failure
-    gallery.upload(files);
+    gallery.upload(files.slice(0, Math.max(0, GALLERY_MAX - (form.images?.length ?? 0)))); // MEH-4229
   };
 
   const removeImage = (url) => {
@@ -1344,7 +1345,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           multiple
           aria-label={t("producers.form.sections.images")}
           onChange={handleImageUpload}
-          disabled={gallery.busy}
+          disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
           className="text-sm w-full max-w-full"
         />
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}

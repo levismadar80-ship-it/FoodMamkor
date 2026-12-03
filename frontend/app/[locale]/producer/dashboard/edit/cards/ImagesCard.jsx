@@ -3,7 +3,7 @@
 
 /**
  * Module:   producer/dashboard/edit/cards/ImagesCard
- * Purpose:  Owner-facing gallery images editor (upload, remove, reorder, free-plan cap).
+ * Purpose:  Owner-facing gallery images editor (upload, remove, the gallery cap of GALLERY_MAX).
  * Does NOT: enforce the image cap: the schema's MAX_GALLERY_IMAGES on save does.
  * Related:  ../cards.jsx (re-exports this, so existing imports keep working);
  *           ../page.js (renders the cards).
@@ -99,7 +99,10 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // MEH-1099: shared upload path — the file input's onChange and the
   // dropzone's onDrop both feed here, so drag-drop reuses the exact
   // POST /upload/image + Cloudinary flow (no parallel mechanism).
-  const uploadFiles = async (files) => {
+  const uploadFiles = async (picked) => {
+    // MEH-4229: a multi-pick past the cap uploads only what fits, so no photo
+    // reaches Cloudinary just to be refused on save.
+    const files = picked.slice(0, Math.max(0, GALLERY_MAX - images.length));
     if (!files.length) return;
     setSaved(false);
     setErrorMsg(null);

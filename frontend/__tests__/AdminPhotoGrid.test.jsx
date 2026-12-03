@@ -12,6 +12,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import AdminPhotoGrid, { promoteToMain } from "@/components/admin/AdminPhotoGrid";
+import { GALLERY_MAX } from "@/lib/business-text-limits";
 
 const P = he.admin.producers.form.photos;
 
@@ -63,5 +64,13 @@ describe("AdminPhotoGrid", () => {
     const { onRemove } = renderGrid(["https://x/a.jpg", "https://x/b.jpg"]);
     fireEvent.click(screen.getAllByRole("button", { name: he.admin.common.delete })[1]);
     expect(onRemove).toHaveBeenCalledWith("https://x/b.jpg");
+  });
+});
+
+// MEH-4229: the admin sees the owner's counter for the same cap.
+describe("AdminPhotoGrid counter (MEH-4229)", () => {
+  it("shows n/GALLERY_MAX", () => {
+    renderGrid(["a", "b", "c", "d"]);
+    expect(screen.getByTestId("admin-images-count").textContent).toContain(`4/${GALLERY_MAX}`);
   });
 });
