@@ -13,7 +13,8 @@ Does NOT: boot the simulator (the workflow does), swipe Back (it uses
 Related:  scripts/ios-sim/flash_detect.py, docs/ci/ios-safari-check.patch.md,
           frontend/e2e/flows/58-back-keeps-the-list.spec.ts (the same path,
           DOM only).
-History:  MEH-4167 (creation). 02/12 run 2: STEP + describe_page name the
+History:  MEH-4167 (creation). 03/12 run 3: the card is clicked from the
+          page (JS), the WebDriver click did not navigate. 02/12 run 2: STEP + describe_page name the
           failing step in the log. 02/12: open_session warms Safari up and
           retries (first run: the session timed out finding Safari).
 """
@@ -122,7 +123,9 @@ def one_round(driver, base, path, grid, scroll_y, t0):
         raise RuntimeError(f"{path}: {len(links)} visible cards, need 3")
     start_url = driver.current_url
     STEP["name"] = f"{path}: open the 3rd card"
-    links[2].click()
+    # MEH-4167 run 3: a safaridriver click on the card did not navigate in the
+    # simulator (list loaded, 23 cards, URL unchanged 30 s); click from the page
+    driver.execute_script("arguments[0].click()", links[2])
     wait.until(lambda d: d.current_url != start_url)
     STEP["name"] = f"{path}: business page h1"
     wait.until(EC.visibility_of_element_located((By.TAG_NAME, "h1")))
