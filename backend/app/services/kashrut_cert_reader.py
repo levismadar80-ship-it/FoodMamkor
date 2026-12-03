@@ -44,6 +44,7 @@ logger = logging.getLogger(__name__)
 # else (HEIC from an iPhone) when asked for f_jpg, so every read asks for it.
 _VISION_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "image/gif"})
 _TEXT_MAX = 120
+_CLOUDINARY_ORIGIN = "https://res.cloudinary.com"
 NAME_MATCH = ("match", "mismatch", "unclear")
 
 _SCHEMA: dict[str, object] = {
@@ -119,11 +120,16 @@ def fetch_cert_image(cert_url: str) -> tuple[str, bytes] | None:
 
     The same SSRF rules as the public proxy (kashrut_cert_proxy): Cloudinary
     only, no redirects, a size cap enforced while streaming."""
-    if urlparse(cert_url).hostname not in ALLOWED_CERT_HOSTS:
+    parsed = urlparse(cert_url)
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_CERT_HOSTS:
         return None
+    # MEH-4238 (CodeQL py/full-ssrf): the request URL is built from a constant
+    # origin plus the path only, so no part of the host, port, userinfo or
+    # query the admin sent can reach the request.
+    safe_url = _CLOUDINARY_ORIGIN + urlparse(as_jpeg_url(cert_url)).path
     try:
         with httpx.stream(
-            "GET", as_jpeg_url(cert_url), timeout=15.0, follow_redirects=False
+            "GET", safe_url, timeout=15.0, follow_redirects=False
         ) as upstream:
             if upstream.status_code != 200:
                 return None

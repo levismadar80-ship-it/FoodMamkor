@@ -154,6 +154,22 @@ def test_fetch_refuses_a_host_that_is_not_cloudinary():
     assert reader.fetch_cert_image("https://evil.example.com/cert.jpg") is None
 
 
+def test_fetch_refuses_plain_http():
+    assert reader.fetch_cert_image(CERT.replace("https://", "http://")) is None
+
+
+def test_fetch_sends_only_the_path_to_the_fixed_origin(monkeypatch):
+    """CodeQL py/full-ssrf: userinfo, port and query never reach the request."""
+    seen = []
+    _stream(monkeypatch, _Upstream(), seen)
+    reader.fetch_cert_image(
+        "https://user:pw@res.cloudinary.com:8443/demo/image/upload/v1/c.jpg?x=1"
+    )
+    assert seen[0][0] == (
+        "https://res.cloudinary.com/demo/image/upload/f_jpg,q_auto,w_2000,c_limit/v1/c.jpg"
+    )
+
+
 def test_the_fetch_asks_cloudinary_for_a_jpeg():
     assert reader.as_jpeg_url(CERT) == (
         "https://res.cloudinary.com/demo/image/upload/f_jpg,q_auto,w_2000,c_limit/v1/kashrut/cert.heic"
