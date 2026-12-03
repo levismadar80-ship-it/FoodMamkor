@@ -261,7 +261,7 @@ _PLACES_FILE = Path(__file__).resolve().parent / "data" / "place_names_en.json"
 
 
 @lru_cache(maxsize=1)
-def _places() -> dict[tuple[str, ...], str]:
+def _place_slugs() -> dict[tuple[str, ...], str]:
     """Hebrew place name (as a word tuple) → Latin slug. Read once."""
     try:
         raw = json.loads(_PLACES_FILE.read_text(encoding="utf-8"))["places"]
@@ -339,7 +339,7 @@ def _latin_slug_from_text(text: str) -> str:
     s = re.sub(r"[\"'׳״]", "", s)
     s = re.sub(r"[\s_\-־]+", " ", s)
     words = s.split()
-    places = _places()
+    places = _place_slugs()
     parts: list[str] = []
     i = 0
     while i < len(words):
