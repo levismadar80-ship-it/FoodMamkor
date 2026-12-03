@@ -262,7 +262,9 @@ describe("HomepageMiniMap — MEH-604 deferral + mount (MEH-2281)", () => {
       [32.96, 35.5],
       [31.77, 35.21],
     ]);
-    expect(map.fitBoundsCalls[0].opts).toEqual({ padding: [40, 40], maxZoom: 11 });
+    // MEH-4194: unanimated, or Leaflet's zoom-end timer can run after the map is
+    // removed on Back and read its removed pane («e._leaflet_pos»).
+    expect(map.fitBoundsCalls[0].opts).toEqual({ padding: [40, 40], maxZoom: 11, animate: false });
     expect(map.listeners.click).toHaveLength(1);
     act(() => {
       map.listeners.click[0]();
