@@ -18,6 +18,6 @@
 **Flags.** אין.
 
 **טסטים**
-* `tests/test_meh2109_server_card.py` — הכרטיס מצביע על השרת שעונה, עם הגרסאות שלו.
+* `tests/test_meh2109_agent_site.py` — הכרטיס מצביע על השרת שעונה, הכלי בדפדפן תת-קבוצה של כלי השרת, ‏`pricing` שמור.
 * `frontend/__tests__/WebMcpTools.test.jsx` — רישום, ביטול ברישום, קריאה לשרת.
 * `tests/test_meh2109_mcp_server.py` — הפרוטוקול, רק בתי עסק מאושרים, מגבלה של 60 בדקה.

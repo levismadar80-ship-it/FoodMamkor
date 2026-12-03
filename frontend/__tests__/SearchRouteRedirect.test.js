@@ -8,6 +8,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { isSlugShaped } from "@/lib/slug";
 
 describe("/search → /producers redirect (MEH-819)", () => {
   // next.config.js cannot be require()d under the jsdom suite (jiti needs a
@@ -42,6 +43,8 @@ describe("/search → /producers redirect (MEH-819)", () => {
     expect(rule("/pricing")).toMatch(/destination:\s*"\/join\/pricing"/);
     expect(rule("/pricing")).toMatch(/permanent:\s*true/);
     expect(rule("/:locale(he|en)/pricing")).toMatch(/destination:\s*"\/:locale\/join\/pricing"/);
+    // A business slug "pricing" would be redirected away from its own page.
+    expect(isSlugShaped("pricing")).toBe(false);
   });
 
   it("control: the reader finds a rule that predates this change", () => {

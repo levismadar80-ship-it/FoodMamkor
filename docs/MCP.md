@@ -87,6 +87,6 @@ streaming or MCP Apps, switch to the SDK then.
   `frontend/app/[locale]/layout.js`.
 - **Server card.** `https://mehamakor.co.il/.well-known/mcp/server-card.json`
   (SEP-2127) names the server, its URL and protocol versions.
-  `tests/test_meh2109_server_card.py` initializes the server from the card, so
+  `tests/test_meh2109_agent_site.py` initializes the server from the card, so
   the card cannot drift from the route.
 - **`/llms.txt`** lists the server among the pages.

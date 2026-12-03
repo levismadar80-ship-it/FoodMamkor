@@ -8,33 +8,21 @@
  * Touches:  POST /api/mcp only when an agent calls the tool.
  * Does NOT: render anything, run in a browser without WebMCP (no
  *           document.modelContext / navigator.modelContext → nothing happens),
- *           or expose any write. The tool's schema lives in the backend
- *           (backend/app/services/mcp_protocol.py); this file mirrors it.
+ *           or expose any write. The tool's schema is a subset of the
+ *           backend's (services/mcp_protocol.py), held by a pytest. The server's
+ *           tool result is passed to the agent as is: the page never reads it,
+ *           so rule 19 (Zod before consuming) has nothing to validate here.
  * Related:  docs/MCP.md · https://webmachinelearning.github.io/webmcp/
  */
 "use client";
 
 import { useEffect } from "react";
+import SEARCH_TOOL from "@/lib/webmcp-search-tool.json";
 
-export const WEBMCP_TOOL = {
-  name: "search_businesses",
-  description:
-    "Find approved local food businesses in Israel on Mehamakor. All filters are optional. " +
-    "Returns at most 20, each with its page URL. Text is Hebrew.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      query: { type: "string", description: "Free text in Hebrew, e.g. sourdough bread or cheese." },
-      category: { type: "string", description: "A category name in Hebrew." },
-      city: { type: "string", description: "Hebrew city name." },
-      region: { type: "string", description: "Hebrew region word (north, Sharon, Negev, Gush Dan)." },
-      kosher: { type: "boolean", description: "Only businesses with a kashrut certificate." },
-      limit: { type: "integer", minimum: 1, maximum: 20 },
-    },
-    additionalProperties: false,
-  },
-  annotations: { readOnlyHint: true },
-};
+// The tool definition is data shared with a backend test
+// (tests/test_meh2109_agent_site.py), which checks every argument here against
+// the server's own schema, so the two cannot drift.
+export const WEBMCP_TOOL = SEARCH_TOOL;
 
 /** @param {Record<string, unknown>} args */
 export async function callSearch(args) {
