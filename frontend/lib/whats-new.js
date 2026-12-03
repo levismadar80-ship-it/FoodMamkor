@@ -38,6 +38,12 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.33 (03/12): delivery days (day sheet, phone orders, WhatsApp reminder,
+  // market stall as a pickup place, hours that reach the buyer's city, behind
+  // PRODUCT_ORDERS_ENABLED), draft events go live with the page (MEH-4181), the
+  // solid header and bottom bars (MEH-4161); the pending list is empty, so
+  // items: 0.
+  { version: "1.5.33", key: "v1_5_33", date: "2026-12-03", items: 0 },
   // 1.5.32 (03/12): delivery days stages 2b (pickup points, behind
   // PRODUCT_ORDERS_ENABLED, MEH-4180/4187/4191), AI text check on events and
   // group buys (MEH-4184), admin digest and Cloudinary-credit emails; nothing
