@@ -63,6 +63,8 @@ erDiagram
         boolean coverage_cta_enabled "NOT NULL, server_default true — MEH-1677; the business's opt-out for the coverage-request CTA. No toggle UI ships with it (MEH-1676)"
         string slug UK "nullable"
         string google_place_id "nullable — MEH-1490 admin map; only Google datum stored"
+        string video_provider "nullable — MEH-339 youtube|instagram|facebook; with video_id = the approved video"
+        string video_status "NOT NULL default unchecked — MEH-339 nightly liveness (ok|broken hides it)"
         uuid top_product_id FK "nullable — MEH-2137, FK products.id ON DELETE SET NULL; featured-product vote by IDENTITY. NULL when the legacy top_product_name matched two products or none — deliberately not guessed"
         string description
         string city

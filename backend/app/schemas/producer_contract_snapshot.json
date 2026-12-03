@@ -205,6 +205,7 @@
     "verification_doc_type",
     "verification_tier",
     "verified_at",
+    "video",
     "website",
     "whatsapp_group"
   ],
@@ -303,6 +304,12 @@
       "price_agorot",
       "qty_left",
       "value_min_agorot"
+    ],
+    "ProducerDetailOut.video": [
+      "id",
+      "plays_in_page",
+      "provider",
+      "url"
     ],
     "ProducerListOut.active_offer": [
       "expires_at",

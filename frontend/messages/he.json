@@ -518,7 +518,9 @@
       "order_slot_not_for_city": "במועד שנבחר אין משלוח לעיר הזו. צריך לבחור מועד אחר",
       "owner_consent_required": "צריך לסמן שבית העסק אישר בכתב",
       "product_source_self": "המוצר כבר של בית העסק הזה",
-      "product_source_not_live": "בית העסק שבחרתם לא מופיע באתר"
+      "product_source_not_live": "בית העסק שבחרתם לא מופיע באתר",
+      "video_link_unsupported": "הקישור לא נראה כמו סרטון מיוטיוב, מאינסטגרם או מפייסבוק. צריך להדביק קישור לסרטון אחד.",
+      "video_nothing_pending": "אין סרטון שממתין לאישור."
     }
   },
   "home": {

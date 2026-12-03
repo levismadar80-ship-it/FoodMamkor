@@ -1,0 +1,229 @@
+"""
+Module:   test_meh339_producer_video
+Purpose:  The business video (MEH-339): link parsing, the owner -> admin
+          review loop, and that the public page never shows an unreviewed or
+          broken video.
+"""
+
+import pytest
+
+from app.services.producer_video import canonical_url, parse_video_url
+from tests.conftest import auth_header, make_producer, make_user
+
+# ---------- parser: every link shape named after the input it covers ----------
+
+ACCEPTED = [
+    ("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "youtube", "dQw4w9WgXcQ"),
+    ("https://youtu.be/dQw4w9WgXcQ?si=abc", "youtube", "dQw4w9WgXcQ"),
+    ("youtube.com/shorts/dQw4w9WgXcQ", "youtube", "dQw4w9WgXcQ"),
+    ("https://m.youtube.com/watch?v=dQw4w9WgXcQ&t=10s", "youtube", "dQw4w9WgXcQ"),
+    ("https://www.youtube.com/embed/dQw4w9WgXcQ", "youtube", "dQw4w9WgXcQ"),
+    ("https://www.youtube.com/live/dQw4w9WgXcQ", "youtube", "dQw4w9WgXcQ"),
+    (
+        "https://www.instagram.com/reel/C1a2B3c4D5e/?igsh=xyz",
+        "instagram",
+        "reel/C1a2B3c4D5e",
+    ),
+    ("https://instagram.com/reels/C1a2B3c4D5e", "instagram", "reel/C1a2B3c4D5e"),
+    ("https://www.instagram.com/p/C1a2B3c4D5e/", "instagram", "p/C1a2B3c4D5e"),
+    (
+        "https://www.instagram.com/bakery.il/reel/C1a2B3c4D5e/",
+        "instagram",
+        "reel/C1a2B3c4D5e",
+    ),
+    (
+        "https://www.instagram.com/share/reel/BAabc123XY",
+        "instagram",
+        "share/reel/BAabc123XY",
+    ),
+    ("https://www.facebook.com/reel/1234567890123", "facebook", "v/1234567890123"),
+    ("https://www.facebook.com/watch/?v=1234567890123", "facebook", "v/1234567890123"),
+    (
+        "https://www.facebook.com/bakery/videos/1234567890123/",
+        "facebook",
+        "v/1234567890123",
+    ),
+    ("https://fb.watch/abCD12ef/", "facebook", "fbw/abCD12ef"),
+    ("https://www.facebook.com/share/v/1AbCdEfGh/", "facebook", "share/v/1AbCdEfGh"),
+    ("https://www.facebook.com/share/r/1AbCdEfGh/", "facebook", "share/r/1AbCdEfGh"),
+]
+
+REJECTED = [
+    "",
+    "   ",
+    "not a link",
+    "https://www.youtube.com/@bakery",  # a channel, not a video
+    "https://www.youtube.com/playlist?list=PL123",
+    "https://www.youtube.com/watch?v=short",  # id shape
+    "https://www.instagram.com/bakery.il/",  # a profile
+    "https://www.facebook.com/bakery",  # a page
+    "https://evil.example/youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ",
+    "https://user@www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://www.youtube.com:8443/watch?v=dQw4w9WgXcQ",
+    "javascript:alert(1)//youtube.com/watch?v=dQw4w9WgXcQ",
+    "ftp://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://vimeo.com/123456",
+    "https://www.tiktok.com/@a/video/1234567890",
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ" + "&x=" + "a" * 500,
+]
+
+
+@pytest.mark.parametrize("raw,provider,key", ACCEPTED)
+def test_parse_accepts(raw, provider, key):
+    parsed = parse_video_url(raw)
+    assert parsed is not None, raw
+    assert (parsed.provider, parsed.key) == (provider, key)
+
+
+@pytest.mark.parametrize("raw", REJECTED)
+def test_parse_rejects(raw):
+    assert parse_video_url(raw) is None
+
+
+@pytest.mark.parametrize("raw,provider,key", ACCEPTED)
+def test_canonical_url_parses_back_to_itself(raw, provider, key):
+    """The stored URL is a fixed point: parsing it gives the same video."""
+    again = parse_video_url(canonical_url(provider, key))
+    assert again is not None and (again.provider, again.key) == (provider, key)
+
+
+# ---------- the owner -> admin loop ----------
+
+YT = "https://youtu.be/dQw4w9WgXcQ"
+YT2 = "https://www.youtube.com/watch?v=aaaaaaaaaaa"
+IG = "https://www.instagram.com/reel/C1a2B3c4D5e/"
+
+
+def _owner(db):
+    p = make_producer(db)
+    u = make_user(db, role="producer")
+    u.producer_id = p.id
+    db.commit()
+    return p, u
+
+
+def _public_video(client, p):
+    r = client.get(f"/producers/{p.id}")
+    assert r.status_code == 200, r.text
+    return r.json()["video"]
+
+
+def test_owner_link_waits_for_admin_and_is_not_public(client, db):
+    p, u = _owner(db)
+    r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["live"] is None
+    assert body["pending"]["provider"] == "youtube"
+    assert body["pending"]["url"] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    assert _public_video(client, p) is None
+
+
+def test_unsupported_link_is_422_with_code(client, db):
+    _, u = _owner(db)
+    r = client.put(
+        "/producers/me/video",
+        json={"url": "https://vimeo.com/1"},
+        headers=auth_header(u),
+    )
+    assert r.status_code == 422
+    assert r.json()["detail"]["code"] == "video_link_unsupported"
+
+
+def test_admin_approve_makes_it_public(client, db):
+    p, u = _owner(db)
+    admin = make_user(db, role="admin")
+    client.put("/producers/me/video", json={"url": IG}, headers=auth_header(u))
+    queue = client.get("/admin/videos/pending", headers=auth_header(admin)).json()
+    assert [row["producer_id"] for row in queue] == [str(p.id)]
+    r = client.post(
+        f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin)
+    )
+    assert r.status_code == 200, r.text
+    video = _public_video(client, p)
+    assert video == {
+        "provider": "instagram",
+        "id": "reel/C1a2B3c4D5e",
+        "url": "https://www.instagram.com/reel/C1a2B3c4D5e/",
+        "plays_in_page": False,
+    }
+    assert client.get("/admin/videos/pending", headers=auth_header(admin)).json() == []
+
+
+def test_live_video_stays_while_new_link_waits(client, db):
+    p, u = _owner(db)
+    admin = make_user(db, role="admin")
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    client.post(f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin))
+    client.put("/producers/me/video", json={"url": YT2}, headers=auth_header(u))
+    assert _public_video(client, p)["id"] == "dQw4w9WgXcQ"
+    r = client.post(
+        f"/admin/producers/{p.id}/video/reject",
+        json={"reason": "הסרטון לא של בית העסק"},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 200
+    assert r.json()["rejection_reason"] == "הסרטון לא של בית העסק"
+    assert r.json()["pending"] is None
+    assert _public_video(client, p)["id"] == "dQw4w9WgXcQ"
+
+
+def test_resubmitting_the_live_link_clears_pending(client, db):
+    p, u = _owner(db)
+    admin = make_user(db, role="admin")
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    client.post(f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin))
+    r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert r.json()["pending"] is None
+    assert r.json()["live"]["id"] == "dQw4w9WgXcQ"
+
+
+def test_owner_remove_takes_it_off_at_once(client, db):
+    p, u = _owner(db)
+    admin = make_user(db, role="admin")
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    client.post(f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin))
+    r = client.delete("/producers/me/video", headers=auth_header(u))
+    assert r.status_code == 200
+    assert _public_video(client, p) is None
+
+
+def test_broken_video_is_hidden(client, db):
+    p, u = _owner(db)
+    admin = make_user(db, role="admin")
+    client.put(
+        f"/admin/producers/{p.id}/video", json={"url": YT}, headers=auth_header(admin)
+    )
+    assert _public_video(client, p)["plays_in_page"] is True
+    db.refresh(p)
+    p.video_status = "broken"
+    db.commit()
+    assert _public_video(client, p) is None
+
+
+def test_approve_with_nothing_pending_is_409(client, db):
+    p, _ = _owner(db)
+    admin = make_user(db, role="admin")
+    r = client.post(
+        f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin)
+    )
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "video_nothing_pending"
+
+
+def test_owner_cannot_use_admin_routes(client, db):
+    p, u = _owner(db)
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    r = client.post(f"/admin/producers/{p.id}/video/approve", headers=auth_header(u))
+    assert r.status_code == 403
+    r = client.put(
+        f"/admin/producers/{p.id}/video", json={"url": YT}, headers=auth_header(u)
+    )
+    assert r.status_code == 403
+
+
+def test_consumer_cannot_set_a_video(client, db):
+    u = make_user(db, role="consumer")
+    r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert r.status_code == 403

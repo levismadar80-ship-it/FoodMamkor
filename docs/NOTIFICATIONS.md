@@ -54,6 +54,8 @@
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_video_approved` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_video_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_owner_new_review` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_changes_requested` | מייל | בעלת העסק |

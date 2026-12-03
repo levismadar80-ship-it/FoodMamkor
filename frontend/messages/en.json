@@ -518,7 +518,9 @@
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
-      "product_source_not_live": "The business you picked is not on the site"
+      "product_source_not_live": "The business you picked is not on the site",
+      "video_link_unsupported": "This link doesn't look like a YouTube, Instagram or Facebook video. Paste a link to one video.",
+      "video_nothing_pending": "There is no video waiting for approval."
     }
   },
   "home": {

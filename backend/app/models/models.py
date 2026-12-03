@@ -11,6 +11,7 @@ Does NOT:  Hold the rest. Catalog, engagement, home products, events,
 """
 
 import uuid
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -37,6 +38,9 @@ from sqlalchemy.orm import relationship, validates
 from app.services.category_slug import _column_default as _category_slug_default
 
 from app.data.cities import canonical_city
+
+# MEH-339: pure functions, no app imports — no cycle.
+from app.services.producer_video import video_dict
 from app.database import Base
 
 # MEH-1823: Producer.active_offer applies the expiry rule in Israel time, the
@@ -271,6 +275,29 @@ class Producer(Base):
     # not a DB CHECK — mirrors the availability_state app-layer-validation
     # precedent. Paired migration: e4a9c1f7b2d3.
     established_year = Column(Integer, nullable=True)
+    # MEH-339: one video per business, a LINK (YouTube / Instagram / Facebook),
+    # never a file. `video_provider` + `video_id` = the live, admin-approved
+    # video (services/producer_video.py builds the URL from them; no URL column,
+    # so a stored link cannot drift from its id). `video_pending_*` = the
+    # owner's new link waiting for the admin; the live one stays on the page
+    # until then. `video_status` is the nightly liveness verdict
+    # (unchecked | ok | broken); `broken` hides the video. Expand-only, no
+    # backfill (ADR-007). Paired migration: d8b2f4a6c1e9.
+    # DO NOT read video_pending_* on a public path — it is unreviewed.
+    video_provider = Column(String(20), nullable=True)
+    video_id = Column(String(100), nullable=True)
+    video_verified_at = Column(DateTime(timezone=True), nullable=True)
+    video_pending_provider = Column(String(20), nullable=True)
+    video_pending_id = Column(String(100), nullable=True)
+    video_pending_at = Column(DateTime(timezone=True), nullable=True)
+    video_rejection_reason = Column(Text, nullable=True)
+    video_status = Column(
+        String(20),
+        nullable=False,
+        server_default=text("'unchecked'"),
+        default="unchecked",
+    )
+    video_checked_at = Column(DateTime(timezone=True), nullable=True)
     plan = Column(String(20), default="free")  # free | premium
     slug = Column(String(100), unique=True, nullable=True)  # custom URL: /[slug]
     # MEH-1490: admin-mapped Google Maps Place ID. The ONLY Google datum we
@@ -841,6 +868,17 @@ class Producer(Base):
         `from_attributes`, so every builder of a detail answer gets it right
         without setting it by hand. True only for a seeded test row."""
         return bool(self.is_test)
+
+    @property
+    def video(self) -> "dict[str, Any] | None":
+        """MEH-339: the video the public page shows, or None.
+
+        What `ProducerDetailOut.video` serializes: only an approved video
+        whose last liveness check did not find it gone. Never the pending one.
+        """
+        if self.video_verified_at is None or self.video_status == "broken":
+            return None
+        return video_dict(self.video_provider, self.video_id)  # type: ignore[arg-type]
 
     @property
     def active_offer(self) -> "ProducerOffer | None":

@@ -53,6 +53,7 @@ from app.routers import (
     producer_access_request,
     producer_identity_check,
     producer_name_requests,
+    producer_video,
     producer_owner_invite,
     producer_owner_invite_existing,
     producer_owner_detach,
@@ -308,6 +309,8 @@ def register_routers(app: FastAPI) -> None:
     # MEH-1872: the re-moderated name-change route. Deliberately NOT part of
     # producer_me — that router's writable-field set is what MEH-1851 closed.
     app.include_router(producer_name_requests.router)
+    # MEH-339: the business video (owner + admin).
+    app.include_router(producer_video.router)
     app.include_router(group_buys.router)
     app.include_router(group_buys.admin_router)
     # MEH-2437: GET /producers/me/group-buys.

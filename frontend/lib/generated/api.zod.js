@@ -1430,6 +1430,12 @@ export const ListProducersAdminProducersGetResponseItem = /*#__PURE__*/ zod.obje
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -1787,6 +1793,12 @@ export const AdminCreateProducerAdminProducersPostResponse = /*#__PURE__*/ zod.o
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -2141,6 +2153,12 @@ export const PendingProducersAdminProducersPendingGetResponseItem = /*#__PURE__*
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -2568,6 +2586,12 @@ export const AdminGetProducerAdminProducersProducerIdGetResponse = /*#__PURE__*/
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -2922,6 +2946,12 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -4040,6 +4070,103 @@ export const ToggleProducerStatusAdminProducersProducerIdToggleStatusPostRespons
 
 
 /**
+ * @summary Admin Remove Video
+ */
+export const adminRemoveVideoAdminProducersProducerIdVideoDeleteResponseStatusDefault = `unchecked`;
+
+export const AdminRemoveVideoAdminProducersProducerIdVideoDeleteResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminRemoveVideoAdminProducersProducerIdVideoDeleteResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * An admin's link is approved as it is saved (the admin is the reviewer).
+ * @summary Admin Set Video
+ */
+export const adminSetVideoAdminProducersProducerIdVideoPutResponseStatusDefault = `unchecked`;
+
+export const AdminSetVideoAdminProducersProducerIdVideoPutResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminSetVideoAdminProducersProducerIdVideoPutResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * @summary Approve Video
+ */
+export const approveVideoAdminProducersProducerIdVideoApprovePostResponseStatusDefault = `unchecked`;
+
+export const ApproveVideoAdminProducersProducerIdVideoApprovePostResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), approveVideoAdminProducersProducerIdVideoApprovePostResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * @summary Reject Video
+ */
+export const rejectVideoAdminProducersProducerIdVideoRejectPostResponseStatusDefault = `unchecked`;
+
+export const RejectVideoAdminProducersProducerIdVideoRejectPostResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), rejectVideoAdminProducersProducerIdVideoRejectPostResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
  * REUSES: admin_experiences.py:37-50 — same status filter shape.
  * Default (no filter) returns all moderation states; `all` is the
  * explicit equivalent. Newest first so fresh submissions are at the
@@ -4444,6 +4571,30 @@ export const UserFavoritesAdminUsersUserIdFavoritesGetResponse = /*#__PURE__*/ z
  * @summary Update User Role
  */
 export const UpdateUserRoleAdminUsersUserIdRolePutResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary List Pending Videos
+ */
+export const ListPendingVideosAdminVideosPendingGetResponseItem = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "producer_id": /*#__PURE__*/ zod.string(),
+  "producer_name": /*#__PURE__*/ zod.string(),
+  "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+})
+export const ListPendingVideosAdminVideosPendingGetResponse = /*#__PURE__*/ zod.array(ListPendingVideosAdminVideosPendingGetResponseItem)
 
 
 /**
@@ -6574,6 +6725,12 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -7116,6 +7273,12 @@ export const GetProducerBySlugProducersBySlugSlugGetResponse = /*#__PURE__*/ zod
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -7444,6 +7607,12 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -7760,6 +7929,12 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -10110,6 +10285,80 @@ export const ConfirmPhoneOtpProducersMeVerifyPhoneConfirmPostResponse = /*#__PUR
 
 
 /**
+ * Removing needs no review: it can only take content off the page.
+ * @summary Remove My Video
+ */
+export const removeMyVideoProducersMeVideoDeleteResponseStatusDefault = `unchecked`;
+
+export const RemoveMyVideoProducersMeVideoDeleteResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), removeMyVideoProducersMeVideoDeleteResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * @summary Get My Video
+ */
+export const getMyVideoProducersMeVideoGetResponseStatusDefault = `unchecked`;
+
+export const GetMyVideoProducersMeVideoGetResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getMyVideoProducersMeVideoGetResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * The owner's new link waits for the admin; the live one stays meanwhile.
+ * @summary Set My Video
+ */
+export const setMyVideoProducersMeVideoPutResponseStatusDefault = `unchecked`;
+
+export const SetMyVideoProducersMeVideoPutResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), setMyVideoProducersMeVideoPutResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
  * @summary Get Weekly Summary Setting
  */
 export const GetWeeklySummarySettingProducersMeWeeklySummaryGetResponse = /*#__PURE__*/ zod.object({
@@ -10431,6 +10680,12 @@ export const GetProducerProducersProducerIdGetResponse = /*#__PURE__*/ zod.objec
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })

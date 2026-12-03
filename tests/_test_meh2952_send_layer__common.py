@@ -941,6 +941,16 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param ← producer.is_test",
     ),
+    ("services/content_notifications.py", "notify_video_approved", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
+    ("services/content_notifications.py", "notify_video_rejected", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
     ("services/content_notifications.py", "notify_owner_new_review", "send_email"): (
         1,
         OWN,

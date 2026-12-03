@@ -1525,6 +1525,61 @@
         "title": "AdminReviewOut",
         "type": "object"
       },
+      "AdminVideoRow": {
+        "properties": {
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending": {
+            "$ref": "#/components/schemas/VideoOut"
+          },
+          "pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending At"
+          },
+          "producer_id": {
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "producer_id",
+          "producer_name",
+          "pending"
+        ],
+        "title": "AdminVideoRow",
+        "type": "object"
+      },
       "AlertPrefsIn": {
         "properties": {
           "notify_delivery_area": {
@@ -12062,6 +12117,61 @@
         "title": "OwnerOrderCreatedOut",
         "type": "object"
       },
+      "OwnerVideoOut": {
+        "description": "What the owner's «עריכה» card needs: live, waiting, rejected, broken.",
+        "properties": {
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending At"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "status": {
+            "default": "unchecked",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "OwnerVideoOut",
+        "type": "object"
+      },
       "PageDraft": {
         "description": "Every field is optional: what the text does not say stays None.",
         "properties": {
@@ -14168,6 +14278,16 @@
             ],
             "title": "Verified At"
           },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "website": {
             "anyOf": [
               {
@@ -16049,6 +16169,16 @@
               }
             ],
             "title": "Verified At"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "website": {
             "anyOf": [
@@ -19013,6 +19143,16 @@
               }
             ],
             "title": "Verified At"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "website": {
             "anyOf": [
@@ -26673,6 +26813,64 @@
         "title": "VariantLimitOut",
         "type": "object"
       },
+      "VideoLinkIn": {
+        "properties": {
+          "url": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "VideoLinkIn",
+        "type": "object"
+      },
+      "VideoOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "plays_in_page": {
+            "title": "Plays In Page",
+            "type": "boolean"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "id",
+          "url",
+          "plays_in_page"
+        ],
+        "title": "VideoOut",
+        "type": "object"
+      },
+      "VideoRejectIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "VideoRejectIn",
+        "type": "object"
+      },
       "WeeklySummarySettingIn": {
         "properties": {
           "enabled": {
@@ -31871,6 +32069,217 @@
         ]
       }
     },
+    "/admin/producers/{producer_id}/video": {
+      "delete": {
+        "operationId": "admin_remove_video_admin_producers__producer_id__video_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Remove Video",
+        "tags": [
+          "producer-video"
+        ]
+      },
+      "put": {
+        "description": "An admin's link is approved as it is saved (the admin is the reviewer).",
+        "operationId": "admin_set_video_admin_producers__producer_id__video_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Video",
+        "tags": [
+          "producer-video"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/video/approve": {
+      "post": {
+        "operationId": "approve_video_admin_producers__producer_id__video_approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Approve Video",
+        "tags": [
+          "producer-video"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/video/reject": {
+      "post": {
+        "operationId": "reject_video_admin_producers__producer_id__video_reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoRejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reject Video",
+        "tags": [
+          "producer-video"
+        ]
+      }
+    },
     "/admin/recipes": {
       "get": {
         "description": "REUSES: admin_experiences.py:37-50 — same status filter shape.\nDefault (no filter) returns all moderation states; `all` is the\nexplicit equivalent. Newest first so fresh submissions are at the\ntop of the admin queue.",
@@ -33176,6 +33585,36 @@
         "summary": "Update User Role",
         "tags": [
           "admin-extra"
+        ]
+      }
+    },
+    "/admin/videos/pending": {
+      "get": {
+        "operationId": "list_pending_videos_admin_videos_pending_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminVideoRow"
+                  },
+                  "title": "Response List Pending Videos Admin Videos Pending Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Pending Videos",
+        "tags": [
+          "producer-video"
         ]
       }
     },
@@ -41789,6 +42228,102 @@
         "summary": "Confirm Phone Otp",
         "tags": [
           "producer-management"
+        ]
+      }
+    },
+    "/producers/me/video": {
+      "delete": {
+        "description": "Removing needs no review: it can only take content off the page.",
+        "operationId": "remove_my_video_producers_me_video_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove My Video",
+        "tags": [
+          "producer-video"
+        ]
+      },
+      "get": {
+        "operationId": "get_my_video_producers_me_video_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Video",
+        "tags": [
+          "producer-video"
+        ]
+      },
+      "put": {
+        "description": "The owner's new link waits for the admin; the live one stays meanwhile.",
+        "operationId": "set_my_video_producers_me_video_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set My Video",
+        "tags": [
+          "producer-video"
         ]
       }
     },

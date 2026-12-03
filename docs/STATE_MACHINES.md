@@ -255,6 +255,7 @@ section above when it has transitions worth drawing.
 | `producer_name_change_requests.status` | pending → approved / rejected, admin only (`routers/producer_name_requests.py`) |
 | `reports.status` | open → resolved / dismissed, admin only (`routers/reports.py`). The reports page resolves a business's open reports after «השהה עסק», only when toggle-status answered `inactive` (MEH-3524) |
 | `outreach_leads.status` | admin's own pipeline label (`routers/admin_outreach.py`); → `registered` automatically when the owner signs up through the lead's prefill link (`services/outreach_lead_registration.py`, MEH-3026), which also burns the link (MEH-4105) |
+| `producers.video_status` | liveness of the approved video only: `unchecked` (set on every approve, admin set or remove) → `ok` / `broken` by the nightly liveness job; `broken` hides the video (`Producer.video`, models.py). The review loop is not a status column: `video_pending_*` set by the owner (`PUT /producers/me/video`) → copied to `video_provider`/`video_id` on approve, or cleared with `video_rejection_reason` on reject (`routers/producer_video.py`, MEH-339). The live video stays until a new one is approved |
 
 ## Combinations that are still open
 
