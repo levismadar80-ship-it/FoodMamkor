@@ -2,8 +2,9 @@
 
 Mehamakor answers AI assistants directly: an assistant that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io/) can search the
-approved businesses and read one business, and every answer carries the page
-URL on mehamakor.co.il. Read-only, no login, no personal data beyond what the
+approved businesses, read one business, and find their upcoming events,
+experiences, open group buys, rescue bags and recipes. Every answer carries the
+page URL on mehamakor.co.il. Read-only, no login, no personal data beyond what the
 business page already shows. Card: MEH-2109.
 
 ## Connecting
@@ -28,6 +29,14 @@ business page already shows. Card: MEH-2109.
 | `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / on site, rating, verification) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), up to 30 products with price and allergens |
 | `list_categories` | — | every category's name and slug |
+| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price, places left, the business and its page |
+| `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, places left, the business |
+| `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
+| `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
+| `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
+
+Every search answers `total`, `returned`, `results[]` and `more_results_url`
+(the site's own list page). `limit` is at most 20; the default is 10.
 
 An argument the caller can fix (an unknown category, a weekday not in the
 Hebrew list, an unknown slug) comes back as a tool result with `isError: true`
@@ -53,6 +62,11 @@ curl -s https://mehamakor.co.il/api/mcp \
 
 ## What it shows, and what it never shows
 
+- The activity tools start from the query the site's own public list uses, and
+  only add filters to it: `events.public_event_feed_query`,
+  `experiences._public_listing_query`, `group_buys._status_tab_query(db, "open")`,
+  `rescue_reads.public_offers`, and recipes = `is_business()` + published +
+  approved. So a tool can show less than the list, never more.
 - Only live businesses: `producer_listing.is_business()` (approved, a business
   and not an organizer, not a test row). `get_business` checks a loaded row with
   `is_business_row()`, because the page's by-slug lookup serves a test row.
@@ -67,8 +81,10 @@ curl -s https://mehamakor.co.il/api/mcp \
 |---|---|
 | `backend/app/routers/mcp.py` | `POST /mcp` (+ `GET` → 405), rate limit |
 | `backend/app/services/mcp_protocol.py` | JSON-RPC: initialize, ping, tools/list, tools/call; tool schemas |
-| `backend/app/services/mcp_directory.py` | the three tools |
+| `backend/app/services/mcp_directory.py` | the three business tools |
+| `backend/app/services/mcp_activities.py` | the five activity tools |
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
+| `tests/test_meh2109_mcp_activities.py` | the activity tools: only what the public list shows, page URLs |
 
 **Why not the official `mcp` SDK.** Its HTTP app needs its own lifespan task
 group, which means editing `main.py` (a central component), and it cannot carry

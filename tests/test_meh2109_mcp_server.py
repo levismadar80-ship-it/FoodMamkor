@@ -54,12 +54,18 @@ def test_initialize_with_an_unknown_version_answers_the_newest(client):
     assert reply["result"]["protocolVersion"] == "2025-11-25"
 
 
-def test_tools_list_names_exactly_the_three_read_only_tools(client):
+def test_tools_list_names_exactly_the_read_only_tools(client):
     tools = _rpc(client, "tools/list")["result"]["tools"]
     assert sorted(t["name"] for t in tools) == [
         "get_business",
         "list_categories",
         "search_businesses",
+        # MEH-2109 (03/12): the activity tools, tests/test_meh2109_mcp_activities.py
+        "search_events",
+        "search_experiences",
+        "search_group_buys",
+        "search_recipes",
+        "search_rescue_bags",
     ]
     assert all(t["annotations"]["readOnlyHint"] is True for t in tools)
 
