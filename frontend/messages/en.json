@@ -6449,7 +6449,7 @@
         "revert_cta": "Discard changes",
         "summary_empty": "Not set",
         "link_label": "Prepayment link (optional)",
-        "link_help": "A link from Bit, PayBox or your own clearing. Customers see it after they reserve a surprise bag, and in a group buy only once the group has reached its minimum. The money comes straight to you, and customers write their pickup code in the payment note."
+        "link_help": "A link from Bit, PayBox or your own clearing. Customers see it on a site order once you have confirmed it and the total is final, on a surprise bag once they reserve it, and in a group buy only once the group has reached its minimum. The money comes straight to you, and customers write their pickup code in the payment note."
       },
       "custom_questions": {
         "heading": "Questions that appear on your page",
@@ -6911,7 +6911,7 @@
           "intro": "For example: “Order by Thursday evening, pick up Friday morning.” We'll draft your settings from it, and nothing is saved without your approval."
         },
         "help": {
-          "slot_cap": "How many orders you can prepare for the same slot.",
+          "slot_cap": "How many orders you can prepare for the same slot. With several pickup points or delivery zones, it counts for each one separately.",
           "cancel_cutoff_hours": "Up to how long before the slot customers can cancel on their own.",
           "min_order": "The lowest amount an order can be.",
           "slot_minutes": "How long each pickup or delivery window lasts.",
