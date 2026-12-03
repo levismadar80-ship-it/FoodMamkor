@@ -344,9 +344,14 @@ export default function AdminKashrutPage() {
             {/* MEH-4238: the AI reads the certificate and fills the date she would type. */}
             {approveRow && (
               <KashrutCertReading
+                key={approveRow.id}
                 producerId={approveRow.producer_id}
                 certUrl={approveRow.cert_url}
-                onExpiry={(iso) => setApproveDate((cur) => cur || iso)}
+                onExpiry={(iso) => {
+                  if (approveDate) return false;
+                  setApproveDate(iso);
+                  return true;
+                }}
               />
             )}
             <label htmlFor="kashrut-expires-on" className="text-sm font-medium block mb-1.5">

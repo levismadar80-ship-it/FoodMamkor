@@ -2211,7 +2211,8 @@ POST   /admin/kashrut/read-cert                admin, 20/minute — MEH-4238: bo
                                                is_certificate, issuer, level, business_name, expires_on, expiry_uncertain,
                                                name_match (match|mismatch|unclear), plus expired / expiry_in_range (the
                                                approve window). Advisory, stores nothing. 404 business · 422 image cannot
-                                               be fetched · 503 no key / budget / refusal (the admin types the date).
+                                               be fetched · 503 no key / budget / refusal (the admin types the date). Counts on the
+                                               «menu» AI budget tier (ai_budget.py, 200/day, shared with the menu reader).
 POST   /admin/kashrut/{id}/revoke              admin — MEH-2518: body {notes?}. 409 unless approved. Marks every approved
                                                request for that badge code "revoked", drops the code from kashrut_badges[];
                                                no badge left → kashrut_verified_at/expires_at cleared.

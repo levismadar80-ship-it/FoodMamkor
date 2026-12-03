@@ -15,15 +15,15 @@
  * expired, not a certificate, no date, uncertain date) · failed (the server's
  * Hebrew detail; the admin types the date as before). No cert_url → nothing.
  *
- * Does NOT: approve, or overwrite a date the admin already typed (the dialog
- * decides that in onExpiry).
+ * Does NOT: approve, or overwrite a date the admin typed: onExpiry decides and
+ * returns whether it applied the date, and «התאריך מולא» shows only then.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { KashrutCertReadingSchema } from "@/lib/api-responses";
-import { detailToMessage } from "@/lib/errors";
+import { defaultCodeResolver, detailToMessage } from "@/lib/errors";
 import InlineMessage from "@/components/ui/InlineMessage";
 
 /** @param {Record<string, any>} r */
@@ -33,6 +33,7 @@ function warningKeys(r) {
   if (r.name_match === "mismatch") keys.push("name_mismatch");
   if (r.name_match === "unclear") keys.push("name_unclear");
   if (r.expired) keys.push("expired");
+  else if (r.expires_on && !r.expiry_in_range) keys.push("out_of_range");
   if (!r.expires_on) keys.push("no_date");
   else if (r.expiry_uncertain) keys.push("date_uncertain");
   return keys;
@@ -48,10 +49,15 @@ function Row({ label, value }) {
   );
 }
 
-/** @param {{ producerId: string, certUrl?: string | null, onExpiry: (iso: string) => void }} props */
+/** @param {{ producerId: string, certUrl?: string | null, onExpiry: (iso: string) => boolean }} props */
 export default function KashrutCertReading({ producerId, certUrl, onExpiry }) {
   const t = useTranslations("admin.kashrut.cert_reading");
-  const [state, setState] = useState(/** @type {{ status: string, data?: any, error?: string }} */ ({ status: "reading" }));
+  const tErr = useTranslations("error");
+  const [state, setState] = useState(/** @type {{ status: string, data?: any, error?: string, filled?: boolean }} */ ({ status: "reading" }));
+  // The reading arrives seconds later: call the caller's LATEST onExpiry, so
+  // it sees a date she typed meanwhile (and keeps it).
+  const onExpiryRef = useRef(onExpiry);
+  useEffect(() => { onExpiryRef.current = onExpiry; });
 
   useEffect(() => {
     if (!certUrl) return undefined;
@@ -65,14 +71,18 @@ export default function KashrutCertReading({ producerId, certUrl, onExpiry }) {
           setState({ status: "failed", error: t("failed") });
           return;
         }
-        setState({ status: "read", data: parsed.data });
-        if (parsed.data.expiry_in_range && parsed.data.expires_on) onExpiry(parsed.data.expires_on);
+        const filled = Boolean(parsed.data.expiry_in_range && parsed.data.expires_on)
+          && onExpiryRef.current(/** @type {string} */ (parsed.data.expires_on));
+        setState({ status: "read", data: parsed.data, filled });
       })
-      .catch((e) => {
-        if (live) setState({ status: "failed", error: detailToMessage(e.response?.data?.detail) || t("failed") });
+      .catch((error) => {
+        if (!live) return;
+        // The route's own coded sentence (error.api.kashrut_cert_*), else ours.
+        const said = detailToMessage(error?.response?.data?.detail, defaultCodeResolver(tErr));
+        setState({ status: "failed", error: said || t("failed") });
       });
     return () => { live = false; };
-    // onExpiry is a fresh closure each render; the read runs once per cert.
+    // t is stable for the page; the read runs once per certificate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, certUrl]);
 
@@ -103,7 +113,7 @@ export default function KashrutCertReading({ producerId, certUrl, onExpiry }) {
           ))}
         </ul>
       )}
-      {r.expiry_in_range && <p className="mt-2 text-xs text-fg-muted">{t("filled")}</p>}
+      {state.filled && <p className="mt-2 text-xs text-fg-muted">{t("filled")}</p>}
     </div>
   );
 }

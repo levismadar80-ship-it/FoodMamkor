@@ -84,6 +84,16 @@ function useGrantForm(producerId, t, tOwner, setState) {
   const [code, setCode] = useState("");
   const [certUrl, setCertUrl] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
+  // MEH-4238: true while the date on screen came from the AI reading, so a
+  // new photo replaces it and a typed date is never overwritten.
+  const [dateFromCert, setDateFromCert] = useState(false);
+  const typeDate = (/** @type {string} */ v) => { setExpiresOn(v); setDateFromCert(false); };
+  const fillFromCert = (/** @type {string} */ iso) => {
+    if (expiresOn && !dateFromCert) return false;
+    setExpiresOn(iso);
+    setDateFromCert(true);
+    return true;
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [done, setDone] = useState(false);
@@ -98,6 +108,8 @@ function useGrantForm(producerId, t, tOwner, setState) {
       const fd = new FormData();
       fd.append("file", file);
       const r = await api.post("/upload/kashrut-cert", fd);
+      // A date the previous photo's reading filled belongs to that photo.
+      if (dateFromCert) typeDate("");
       setCertUrl(r.data.url);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tOwner("upload_error"));
@@ -121,7 +133,7 @@ function useGrantForm(producerId, t, tOwner, setState) {
       setState(await readBack(producerId, granted.data.badge_code));
       setCode("");
       setCertUrl("");
-      setExpiresOn("");
+      typeDate("");
       setDone(true);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("error"));
@@ -131,7 +143,7 @@ function useGrantForm(producerId, t, tOwner, setState) {
   };
 
   const ready = Boolean(code && certUrl && expiresOn) && !busy;
-  return { code, setCode, certUrl, expiresOn, setExpiresOn, busy, error, done, upload, submit, ready };
+  return { code, setCode, certUrl, expiresOn, setExpiresOn: typeDate, fillFromCert, busy, error, done, upload, submit, ready };
 }
 
 /**
@@ -160,7 +172,7 @@ function GrantForm({ form, t, tOwner, tBadges, producerId }) {
           key={form.certUrl}
           producerId={producerId}
           certUrl={form.certUrl}
-          onExpiry={(iso) => form.setExpiresOn((cur) => cur || iso)}
+          onExpiry={form.fillFromCert}
         />
       )}
       <Input

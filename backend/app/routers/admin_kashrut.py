@@ -94,6 +94,10 @@ def read_kashrut_cert(
                 "kashrut_cert_business_missing", "לא מצאנו את בית העסק"
             ),
         )
+    business_name = str(producer.name or "")
+    # The fetch (15 s) and the read (45 s) need no database: give the pooled
+    # connection back before them.
+    db.close()
     image = fetch_cert_image(body.cert_url)
     if image is None:
         raise HTTPException(
@@ -102,7 +106,7 @@ def read_kashrut_cert(
                 "kashrut_cert_image_unreadable", "לא הצלחנו לפתוח את התמונה של התעודה"
             ),
         )
-    reading = read_certificate(image, str(producer.name or ""))
+    reading = read_certificate(image, business_name)
     if reading is None:
         raise HTTPException(
             status_code=503,

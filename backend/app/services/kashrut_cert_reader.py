@@ -96,13 +96,19 @@ def _reader_client() -> Any:
 def as_jpeg_url(cert_url: str) -> str:
     """Ask Cloudinary for a JPEG no wider than 2000 px.
 
-    Only a plain `/image/upload/` delivery URL is rewritten; anything else is
-    returned as it was and the type check in fetch_cert_image decides."""
-    marker = "/image/upload/"
-    if marker not in cert_url:
+    Only the path of a plain `/<cloud>/image/upload/` delivery URL is
+    rewritten. A signed URL (an `s--…--` segment) would no longer match its
+    signature, and anything else is returned as it was; the type check in
+    fetch_cert_image decides those."""
+    parsed = urlparse(cert_url)
+    parts = parsed.path.split("/")
+    # ['', cloud, 'image', 'upload', ...rest]
+    if len(parts) < 5 or parts[2:4] != ["image", "upload"]:
         return cert_url
-    head, tail = cert_url.split(marker, 1)
-    return f"{head}{marker}f_jpg,q_auto,w_2000,c_limit/{tail}"
+    if any(p.startswith("s--") for p in parts[4:]):
+        return cert_url
+    path = "/".join([*parts[:4], "f_jpg,q_auto,w_2000,c_limit", *parts[4:]])
+    return parsed._replace(path=path).geturl()
 
 
 def fetch_cert_image(cert_url: str) -> tuple[str, bytes] | None:
@@ -150,6 +156,11 @@ def _iso_day(raw: object) -> date | None:
         return None
 
 
+def _tag_safe(name: str) -> str:
+    """The business name inside its data tag, unable to close the tag."""
+    return name.replace("<", "").replace(">", "")[:_TEXT_MAX]
+
+
 def to_reading(data: dict[str, Any]) -> dict[str, Any]:
     """The model's JSON → the fields the route returns. Never trusts a type."""
     match = data.get("name_match")
@@ -169,7 +180,9 @@ def read_certificate(
 ) -> dict[str, Any] | None:
     """What is printed on the certificate. None = could not read."""
     client = _reader_client()
-    if client is None or not ai_budget.allow("menu"):  # MEH-3498 budget
+    # MEH-3498: shares the 200/day Opus tier with the menu reader on purpose;
+    # an admin reads a handful of certificates a day.
+    if client is None or not ai_budget.allow("menu"):
         return None
     media_type, data = image
     content: list[dict[str, Any]] = [
@@ -183,7 +196,7 @@ def read_certificate(
         },
         {
             "type": "text",
-            "text": f"{_PROMPT}\n\n<business_name>{business_name[:_TEXT_MAX]}</business_name>",
+            "text": f"{_PROMPT}\n\n<business_name>{_tag_safe(business_name)}</business_name>",
         },
     ]
     try:

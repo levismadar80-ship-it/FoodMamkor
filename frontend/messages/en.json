@@ -2880,7 +2880,8 @@
           "name_unclear": "It is not clear the certificate belongs to this business.",
           "expired": "The certificate has expired.",
           "no_date": "No expiry date found, please type it.",
-          "date_uncertain": "The date is uncertain, check it against the certificate."
+          "date_uncertain": "The date is uncertain, check it against the certificate.",
+          "out_of_range": "The date read is too far out, check it against the certificate."
         }
       }
     },
