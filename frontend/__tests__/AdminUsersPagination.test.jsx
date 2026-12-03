@@ -130,6 +130,21 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     expect(rowCount()).toBe(50);
   });
 
+  // MEH-4168: a reload keeps the rows on screen until the answer replaces
+  // them. Swapping them for a 5-row skeleton shrank the table and moved the
+  // footer and the pager twice (CLS 0.25, load guard).
+  it("keeps the rows while a filter reloads them, and shows no skeleton", async () => {
+    await renderPage();
+    let answer;
+    apiMock.get.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    fireEvent.change(screen.getByDisplayValue("כל התפקידים"), { target: { value: "consumer" } });
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
+    expect(rowCount()).toBe(25);
+    expect(screen.queryByText("בטעינה…")).not.toBeInTheDocument();
+    answer({ data: USERS.slice(0, 3) });
+    await waitFor(() => expect(rowCount()).toBe(3));
+  });
+
   it("role filter change refetches and resets to page 1", async () => {
     await renderPage();
     fireEvent.click(screen.getByText("הבא")); // page 2
