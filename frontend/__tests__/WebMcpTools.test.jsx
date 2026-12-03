@@ -21,20 +21,19 @@ describe("WebMcpTools (MEH-2109)", () => {
     expect(registerTool).toHaveBeenCalledTimes(1);
     const [tool, options] = registerTool.mock.calls[0];
     expect(tool.name).toBe("search_businesses");
-    expect(tool.annotations.readOnlyHint).toBe(true);
+    expect(tool.annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true });
     expect(typeof tool.execute).toBe("function");
     expect(options.signal.aborted).toBe(false);
     unmount();
     expect(options.signal.aborted).toBe(true);
   });
 
-  it("falls back to navigator.modelContext and calls the handle's unregister", () => {
-    const unregister = vi.fn();
-    navigator.modelContext = { registerTool: vi.fn(() => ({ unregister })) };
+  it("falls back to navigator.modelContext, and a rejected registration stays quiet", async () => {
+    navigator.modelContext = { registerTool: vi.fn(() => Promise.reject(new Error("dup"))) };
     const { unmount } = render(<WebMcpTools />);
     expect(navigator.modelContext.registerTool).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
     unmount();
-    expect(unregister).toHaveBeenCalledTimes(1);
   });
 
   it("does nothing, and does not throw, in a browser without WebMCP or when register throws", () => {
@@ -43,11 +42,11 @@ describe("WebMcpTools (MEH-2109)", () => {
     expect(() => render(<WebMcpTools />)).not.toThrow();
   });
 
-  it("execute posts a tools/call to /api/mcp and returns the server's tool result", async () => {
-    const result = { content: [{ type: "text", text: "{}" }], isError: false };
+  it("execute posts a tools/call to /api/mcp and returns the server's JSON text", async () => {
+    const result = { content: [{ type: "text", text: '{"total":0}' }], isError: false };
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result })));
     vi.stubGlobal("fetch", fetchMock);
-    await expect(callSearch({ query: "גבינות" })).resolves.toEqual(result);
+    await expect(callSearch({ query: "גבינות" })).resolves.toBe('{"total":0}');
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/mcp");
     const body = JSON.parse(init.body);
@@ -55,10 +54,11 @@ describe("WebMcpTools (MEH-2109)", () => {
     expect(body.params).toEqual({ name: WEBMCP_TOOL.name, arguments: { query: "גבינות" } });
   });
 
-  it("execute turns a server or network error into an isError result", async () => {
+  it("execute throws on a tool error, a server error or a network status", async () => {
+    const toolError = { content: [{ type: "text", text: "Unknown category" }], isError: true };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: toolError }))));
+    await expect(callSearch({ category: "x" })).rejects.toThrow("Unknown category");
     vi.stubGlobal("fetch", vi.fn(async () => new Response("busy", { status: 429 })));
-    const out = await callSearch({});
-    expect(out.isError).toBe(true);
-    expect(out.content[0].text).toBe("HTTP 429");
+    await expect(callSearch({})).rejects.toThrow("HTTP 429");
   });
 });

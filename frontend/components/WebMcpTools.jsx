@@ -12,7 +12,9 @@
  *           backend's (services/mcp_protocol.py), held by a pytest. The server's
  *           tool result is passed to the agent as is: the page never reads it,
  *           so rule 19 (Zod before consuming) has nothing to validate here.
- * Related:  docs/MCP.md · https://webmachinelearning.github.io/webmcp/
+ * Related:  docs/MCP.md · https://developer.chrome.com/docs/ai/webmcp/imperative-api
+ *           (API shape checked 03/12/2026: document.modelContext, { signal },
+ *           execute returns a string, annotations incl. untrustedContentHint)
  */
 "use client";
 
@@ -24,7 +26,13 @@ import SEARCH_TOOL from "@/lib/webmcp-search-tool.json";
 // the server's own schema, so the two cannot drift.
 export const WEBMCP_TOOL = SEARCH_TOOL;
 
-/** @param {Record<string, unknown>} args */
+/**
+ * The tool's execute: one tools/call to the public MCP server. Chrome's WebMCP
+ * docs return a string, so the answer is the server's JSON text; a failure
+ * throws, which the browser reports to the agent as a failed call.
+ * @param {Record<string, unknown>} args
+ * @returns {Promise<string>}
+ */
 export async function callSearch(args) {
   const res = await fetch("/api/mcp", {
     method: "POST",
@@ -37,14 +45,14 @@ export async function callSearch(args) {
     }),
   });
   const reply = await res.json().catch(() => null);
-  if (!res.ok || !reply?.result) {
-    const message = reply?.error?.message ?? `HTTP ${res.status}`;
-    return { content: [{ type: "text", text: message }], isError: true };
+  const text = reply?.result?.content?.[0]?.text;
+  if (!res.ok || typeof text !== "string" || reply.result.isError) {
+    throw new Error(text ?? reply?.error?.message ?? `HTTP ${res.status}`);
   }
-  return reply.result;
+  return text;
 }
 
-/** The WebMCP entry point: the current name first, the early-preview one second. */
+/** document.modelContext; navigator.modelContext is the name Chrome removed in 152. */
 function modelContext() {
   const g = /** @type {any} */ (globalThis);
   return g.document?.modelContext ?? g.navigator?.modelContext ?? null;
@@ -55,20 +63,16 @@ export default function WebMcpTools() {
     const context = modelContext();
     if (typeof context?.registerTool !== "function") return undefined;
     const controller = new AbortController();
-    let handle = null;
     try {
-      handle = context.registerTool(
-        { ...WEBMCP_TOOL, execute: callSearch },
-        { signal: controller.signal },
-      );
+      // Unregistered by aborting the signal (Chrome 148+). registerTool returns
+      // a promise from Chrome 151; an early build returns nothing.
+      Promise.resolve(
+        context.registerTool({ ...WEBMCP_TOOL, execute: callSearch }, { signal: controller.signal }),
+      ).catch(() => {});
     } catch {
       // An agent API in flux must never break the page.
-      return undefined;
     }
-    return () => {
-      controller.abort();
-      handle?.unregister?.();
-    };
+    return () => controller.abort();
   }, []);
   return null;
 }

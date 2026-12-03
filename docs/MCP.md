@@ -81,7 +81,8 @@ streaming or MCP Apps, switch to the SDK then.
 - **WebMCP.** Every page registers one tool, `search_businesses`, on
   `document.modelContext` (or the early-preview `navigator.modelContext`), so
   an agent running in the visitor's browser can search without scraping. It
-  calls this server (`/api/mcp`) and returns the server's own tool result.
+  calls this server (`/api/mcp`) and returns the server's JSON text (Chrome's
+  documented return is a string); a tool error throws.
   A browser without WebMCP does nothing. Code:
   `frontend/components/WebMcpTools.jsx`, mounted once in
   `frontend/app/[locale]/layout.js`.
