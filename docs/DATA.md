@@ -1769,7 +1769,10 @@ GET    /producers/by-slug/{slug}                  public
                                                query kept, only a-z0-9- slugs followed). Every old slug points at the
                                                business, so renames chain. A renamed business that is no longer
                                                public → plain 404. Slugs are minted Latin (a-z0-9-, ≤40): Instagram
-                                               handle, else the name transliterated; collision → town appended
+                                               handle, else the name transliterated (place names from
+                                               `backend/app/data/place_names_en.json`, then common words, then letter
+                                               rules with added vowels: «משק דביר כפר נטר» → meshek-dvir-kfar-netter,
+                                               03/12/2026); collision → town appended
                                                (`-2` only as the last resort); a typed slug must be Latin (422
                                                `slug_not_latin`), checked only when the slug CHANGES so a legacy
                                                Hebrew slug stays editable. A name that transliterates to nothing
