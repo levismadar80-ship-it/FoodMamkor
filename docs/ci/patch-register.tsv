@@ -96,3 +96,4 @@ meh-4173-meta-event-ci	applied	.github/workflows/pr-checks.yml	EVENT_ACTION: ${{
 meh-4178-stale-draft-gate	applied	.github/workflows/pr-checks.yml	name: Stale draft run	2026-12-02	committed 02/12 via the web editor (Claude in Chrome), 226ad2357, sha256 matched the prepared file
 ios-safari-check	applied	.github/workflows/ios-safari-check.yml	name: iOS Safari check (simulator)	2026-12-02	new workflow; paste docs/ci/ios-safari-check.yml via the web editor
 meh-4175-staging-health-pull-request	applied	.github/workflows/staging-health.yml	pull_request:	2026-12-02	committed 02/12 via the web editor (Claude in Chrome), bed73e0ee, sha256 matched the prepared file
+meh-4249-vrt-app-token	applied	.github/workflows/vrt-update.yml	Mint push token (GitHub App)	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 8a84b0d9f, sha256 matched the prepared file; secrets by Sapir
