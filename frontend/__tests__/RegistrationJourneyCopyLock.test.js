@@ -192,13 +192,13 @@ describe("no public copy promises that people find exactly these businesses", ()
   };
 
   it("he.json carries no «מוצאים דווקא» promise", () => {
-    const hits = walk(he).filter((v) => /מוצאים דווקא|דווקא אותם|גוגל ימצא אותו/.test(v));
+    const hits = walk(he).filter((v) => /מוצאים דווקא|דווקא אותם|גוגל ימצא אותו|הם ימצאו אתכם|^ימצאו אתכם$|^לקוחות מהאזור מגיעים/.test(v));
     expect(hits).toEqual([]);
   });
 
   it("en.json carries no «they are the ones people find» promise", () => {
     const hits = walk(en).filter((v) =>
-      /they are the ones people find|find small businesses in particular|Google finds it/i.test(v),
+      /they are the ones people find|find small businesses in particular|Google finds it|they will find you|^Get found$/i.test(v),
     );
     expect(hits).toEqual([]);
   });
