@@ -185,22 +185,28 @@ def place_key(location_id: Any, zone_name: Any) -> tuple[str, str]:
 
 
 class SlotLoad:
-    """Open orders per start and place, for the business's cap per slot
+    """Open orders per start, kind and place, for the business's cap per slot
     (MEH-4196: the cap is per pickup point / delivery zone, not per hour).
 
-    Built from (slot_start, pickup_location_id, delivery_zone_name, count)
-    rows. An order with no place (before MEH-4180) counts at every place of
-    its hour, so the cap is never passed; a slot with no place counts every
-    order of its hour, as before MEH-4196."""
+    Built from (slot_start, fulfilment, pickup_location_id,
+    delivery_zone_name, count) rows. An order of a kind with no place (before
+    MEH-4180, or two places at one hour) counts at every place of that kind
+    at its hour, so the cap is never passed; a delivery with no zone does not
+    fill a pickup point. A slot with no place counts every order of its hour,
+    as before MEH-4196."""
 
     def __init__(self, rows: Any) -> None:
-        self._at: dict[tuple[datetime, tuple[str, str]], int] = defaultdict(int)
+        self._at: dict[tuple[datetime, str, tuple[str, str]], int] = defaultdict(int)
         self._hour: dict[datetime, int] = defaultdict(int)
-        for start, location_id, zone_name, count in rows:
-            self._at[(start, place_key(location_id, zone_name))] += int(count)
+        for start, fulfilment, location_id, zone_name, count in rows:
+            key = (start, fulfilment, place_key(location_id, zone_name))
+            self._at[key] += int(count)
             self._hour[start] += int(count)
 
-    def taken(self, start: datetime, place: tuple[str, str]) -> int:
+    def taken(self, start: datetime, fulfilment: str, place: tuple[str, str]) -> int:
         if place == NO_PLACE:
             return self._hour[start]
-        return self._at[(start, place)] + self._at[(start, NO_PLACE)]
+        return (
+            self._at[(start, fulfilment, place)]
+            + self._at[(start, fulfilment, NO_PLACE)]
+        )

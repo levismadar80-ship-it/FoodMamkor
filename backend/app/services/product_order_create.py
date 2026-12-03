@@ -328,6 +328,7 @@ def _may_auto_confirm(
     rows = (
         db.query(
             ProductOrder.slot_start,
+            ProductOrder.fulfilment,
             ProductOrder.pickup_location_id,
             ProductOrder.delivery_zone_name,
             func.count(ProductOrder.id),
@@ -339,13 +340,14 @@ def _may_auto_confirm(
         )
         .group_by(
             ProductOrder.slot_start,
+            ProductOrder.fulfilment,
             ProductOrder.pickup_location_id,
             ProductOrder.delivery_zone_name,
         )
         .all()
     )
     place = order_places.place_key(order.pickup_location_id, order.delivery_zone_name)
-    taken = order_places.SlotLoad(rows).taken(order.slot_start, place)  # type: ignore[arg-type]
+    taken = order_places.SlotLoad(rows).taken(order.slot_start, order.fulfilment, place)  # type: ignore[arg-type]
     return taken < int(row.auto_confirm_slot_cap)
 
 

@@ -136,6 +136,7 @@ def _loads(
         db.query(
             ProductOrder.producer_id,
             ProductOrder.slot_start,
+            ProductOrder.fulfilment,
             ProductOrder.pickup_location_id,
             ProductOrder.delivery_zone_name,
             func.count(),
@@ -149,6 +150,7 @@ def _loads(
         .group_by(
             ProductOrder.producer_id,
             ProductOrder.slot_start,
+            ProductOrder.fulfilment,
             ProductOrder.pickup_location_id,
             ProductOrder.delivery_zone_name,
         )
@@ -245,7 +247,10 @@ def producer_ids_open_on(
         pid
         for pid, slots in day_slots.items()
         if pid not in caps
-        or any(loads[pid].taken(slot.start, slot.place()) < caps[pid] for slot in slots)
+        or any(
+            loads[pid].taken(slot.start, slot.fulfilment, slot.place()) < caps[pid]
+            for slot in slots
+        )
     }
 
 

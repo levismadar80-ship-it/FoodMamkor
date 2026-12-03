@@ -255,7 +255,11 @@ def offered_slots(
     if as_business or cap is None or not slots:
         return slots
     load = _slot_load(db, producer.id, slots)
-    return [slot for slot in slots if load.taken(slot.start, slot.place()) < int(cap)]
+    return [
+        slot
+        for slot in slots
+        if load.taken(slot.start, slot.fulfilment, slot.place()) < int(cap)
+    ]
 
 
 def _slot_load(
@@ -280,6 +284,7 @@ def _slot_load(
     rows = (
         db.query(
             ProductOrder.slot_start,
+            ProductOrder.fulfilment,
             ProductOrder.pickup_location_id,
             ProductOrder.delivery_zone_name,
             func.count(ProductOrder.id),
@@ -292,6 +297,7 @@ def _slot_load(
         )
         .group_by(
             ProductOrder.slot_start,
+            ProductOrder.fulfilment,
             ProductOrder.pickup_location_id,
             ProductOrder.delivery_zone_name,
         )
