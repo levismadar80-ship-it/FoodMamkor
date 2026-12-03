@@ -182,9 +182,15 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     ),
     "backend/app/routers/organizers.py": (1, "adds not_test_producer()"),
     "backend/app/routers/producer_claim.py": (
-        2,
+        4,
         "MEH-3945: whether a /c/ link may hand over a consent-published page, "
-        "and which mail the claim sends; not a public read",
+        "and which mail the claim sends; MEH-3947: the preview's is_live line "
+        "and the admin's new-link notice; not a public read",
+    ),
+    "backend/app/routers/producer_owner_invite.py": (
+        1,
+        "MEH-3947: the owner-invite preview's is_live line, shown only to the "
+        "holder of the invite token; not a public read",
     ),
     "backend/app/routers/saved_items.py": (1, "saved events; adds not_test_producer()"),
     "backend/app/services/rescue_writes.py": (
