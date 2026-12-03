@@ -88,7 +88,10 @@ IMAGES_GAP = (
     "MEH-4242: no AI looks at an uploaded image yet — magic bytes only "
     "(routers/upload.py). Deferred by Sapir 03/12."
 )
-PERSON_NAME = "a person's own name; reviews print the first name only"
+PERSON_NAME = (
+    "a person's own name — known and accepted, not AI-checked: it prints "
+    "publicly (reviews show the first name only)"
+)
 CITY_ETC = "a city from the list, a URL or a fixed value — not prose"
 ORDER_NOTE = "an order note, seen only by the buyer and the business"
 SUGGEST = "the AI writes a suggestion; the owner's save is checked separately"
@@ -124,7 +127,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "logo_url owner_photo_url website instagram facebook whatsapp_group "
             "external_order_form producer_license_number contact_name",
             "fixed values, cities, times, URLs (a swapped link pings the admin: "
-            "SENSITIVE_FIELDS) and the owner's own name; image files are "
+            "SENSITIVE_FIELDS) and the owner's own name (prints on her page — known "
+            "and accepted, not AI-checked, like PERSON_NAME); image files are "
             "declared at the upload routes",
         ),
         d(

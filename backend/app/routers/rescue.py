@@ -790,7 +790,7 @@ def set_typical_items(
         typical_items(db, producer_id=current_user.producer_id)["items"],
         body.items,
         "rescue_items",
-        bool(producer is not None and producer.is_test),
+        bool(current_user.is_test or (producer is not None and producer.is_test)),
     )
     return save_typical_items(
         db,

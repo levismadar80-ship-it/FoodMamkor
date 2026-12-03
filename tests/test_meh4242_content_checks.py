@@ -104,12 +104,14 @@ def text_fields(model, prefix: str = "", seen=None) -> set[str]:
 
 def _route_fields(dependant) -> set[str]:
     out: set[str] = set()
-    for bp in dependant.body_params:
+    # MEH-4242 review: a query string param prints as easily as a body one,
+    # and `str | None` / `list[str]` are as free as a bare `str`.
+    for bp in [*dependant.body_params, *dependant.query_params]:
         ann = bp.field_info.annotation
         if "UploadFile" in str(ann):
             out.add(FILE_FIELD)
             continue
-        if ann is str and bp.name not in cc.NOT_CONTENT_FIELDS:
+        if not _models_in(ann) and _holds_free_str(ann) and bp.name not in cc.NOT_CONTENT_FIELDS:
             out.add(bp.name)
         for m in _models_in(ann):
             out |= text_fields(m)
