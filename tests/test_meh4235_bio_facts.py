@@ -22,6 +22,7 @@ def test_endpoint_hands_the_business_facts_to_the_generator(client, db, monkeypa
     producer = make_producer(db, name="מאפיית הגליל", city="כרמיאל")
     producer.categories = [make_category(db, name="מאפים", emoji="🥖")]
     producer.established_year = 2012
+    producer.short_description = "לחם שאור מהגליל"
     db.add_all(
         [
             Product(producer_id=producer.id, name="חלה", position=0),
@@ -49,6 +50,51 @@ def test_endpoint_hands_the_business_facts_to_the_generator(client, db, monkeypa
     assert facts.categories == ["מאפים"]
     assert facts.products == ["חלה", "לחם שאור"]  # the draft stays out
     assert facts.established_year == 2012
+    assert facts.tagline == "לחם שאור מהגליל"
+
+
+def test_the_instagram_handle_never_reaches_the_model(client, db, monkeypatch):
+    producer = make_producer(db)
+    sent = {}
+
+    class _Msgs:
+        def create(self, **kwargs):
+            sent["text"] = kwargs["system"] + kwargs["messages"][0]["content"]
+            raise RuntimeError("stop here")
+
+    class _Client:
+        messages = _Msgs()
+
+    monkeypatch.setattr(bg, "_get_client", lambda: _Client())
+    client.post(
+        "/producers/me/bio/generate",
+        json={"sells": "לחם", "instagram": "@bakery_handle"},
+        headers=auth_header(_owner(db, producer)),
+    )
+    assert "לחם" in sent["text"]
+    assert "bakery_handle" not in sent["text"]
+
+
+def test_claim_products_and_tagline_stay_out_of_the_facts(db):
+    producer = make_producer(db)
+    producer.short_description = "מאפייה כשרה למהדרין"
+    db.add_all(
+        [
+            Product(producer_id=producer.id, name="טחינה אורגנית", position=0),
+            Product(producer_id=producer.id, name="חלה", position=1),
+        ]
+    )
+    db.commit()
+    facts = bg.facts_for(db, producer.id)
+    assert facts.products == ["חלה"]
+    assert facts.tagline is None
+
+
+def test_an_organizer_gets_no_facts(db):
+    producer = make_producer(db, name="סדנאות בגליל")
+    producer.kind = "organizer"
+    db.commit()
+    assert bg.facts_for(db, producer.id) == bg.BusinessFacts()
 
 
 def test_product_names_are_capped(client, db):

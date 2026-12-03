@@ -1,18 +1,11 @@
 /**
- * MEH-1261 F5 — the DescriptionCard instagram field persists on save.
+ * MEH-4235 — the DescriptionCard no longer edits or saves `instagram`.
  *
- * Before the fix, the instagram input (inside the AI-assist form) was seeded
- * from `profile.instagram` and editable, but `save()` sent only
- * {description, short_description} — the edit fed the generate payload and was
- * silently dropped on save (the one rendered field whose edit did not persist).
- * The backend owner whitelist already accepts `instagram`
- * (producer_me.py _PRODUCER_WRITABLE_FIELDS).
- *
- * Locked behavior under test:
- *   - editing ONLY instagram makes the card dirty (save button enables) and
- *     save PUTs {description, short_description, instagram}
- *   - onSave reports the new instagram so the parent profile stays in sync
- *   - clearing the field saves instagram as null
+ * MEH-1261 F5 had added it to this card's save so an edit in the AI-assist
+ * form was not lost. The handle has one editor, the contact card
+ * (ContactChannelsCard.jsx), and the description writer no longer sends it to
+ * the model. While both cards saved it, this card sent the copy it read at
+ * mount, so its next save undid an Instagram change made in the contact card.
  *
  * REUSES: __tests__/EditTabDescriptionCard.test.jsx harness (real
  * NextIntlClientProvider + he.json, api/toast mocked).
@@ -50,62 +43,42 @@ function renderCard(profile = {}) {
 
 const openAssist = () =>
   fireEvent.click(screen.getByRole("button", { name: D.assist_cta }));
-// MEH-1608: the placeholder is now the i18n handle-shaped example — the old
-// hardcoded "https://instagram.com/…" instructed the exact value that broke
-// the public link (the client still SENDS whatever was typed; the server
-// normalizes URL/@ forms to a bare handle on save).
-const instagramInput = () => screen.getByPlaceholderText("your_business");
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("DescriptionCard — instagram persists on save (MEH-1261 F5)", () => {
-  it("an instagram-only edit enables save and lands in the PUT payload + onSave", async () => {
+describe("DescriptionCard — instagram is the contact card's (MEH-4235)", () => {
+  it("a save after the contact card changed the handle leaves instagram alone", async () => {
+    // Red before MEH-4235: the PUT carried instagram "old_handle", the
+    // mount-time copy, and reverted the contact card's newer value.
     api.put.mockResolvedValueOnce({});
-    const { onSave } = renderCard({ description: "תיאור קיים" });
-
-    // Untouched card → save disabled (not dirty).
-    expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
-
-    openAssist();
-    fireEvent.change(instagramInput(), {
-      target: { value: "https://instagram.com/mehamakor" },
+    const onSave = vi.fn();
+    const ui = (profile) => (
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <DescriptionCard profile={profile} onSave={onSave} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(ui({ description: "תיאור", instagram: "old_handle" }));
+    rerender(ui({ description: "תיאור", instagram: "new_handle" }));
+    fireEvent.change(screen.getByPlaceholderText(D.desc_placeholder), {
+      target: { value: "תיאור חדש" },
     });
-
-    const saveBtn = screen.getByRole("button", { name: D.save_cta });
-    expect(saveBtn).toBeEnabled();
-    fireEvent.click(saveBtn);
-    await screen.findByRole("button", { name: D.saved });
-
-    expect(api.put).toHaveBeenCalledWith("/producers/me", {
-      description: "תיאור קיים",
-      short_description: null,
-      instagram: "https://instagram.com/mehamakor",
-    });
-    expect(onSave).toHaveBeenCalledWith({
-      description: "תיאור קיים",
-      short_description: null,
-      instagram: "https://instagram.com/mehamakor",
-    });
-  });
-
-  it("clearing a seeded instagram saves null", async () => {
-    api.put.mockResolvedValueOnce({});
-    renderCard({
-      description: "תיאור קיים",
-      instagram: "https://instagram.com/old",
-    });
-
-    openAssist();
-    fireEvent.change(instagramInput(), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
     await screen.findByRole("button", { name: D.saved });
-
     expect(api.put).toHaveBeenCalledWith("/producers/me", {
-      description: "תיאור קיים",
+      description: "תיאור חדש",
       short_description: null,
-      instagram: null,
     });
+    expect(onSave).toHaveBeenCalledWith({ description: "תיאור חדש", short_description: null });
+  });
+
+  it("the assist form adds only its three questions", () => {
+    // Red before MEH-4235: a fourth field (the Instagram handle) opened with it.
+    renderCard({ description: "תיאור" });
+    const before = screen.getAllByRole("textbox").length;
+    openAssist();
+    expect(screen.getByText(D.q_sell_label)).toBeInTheDocument();
+    expect(screen.getAllByRole("textbox")).toHaveLength(before + 3);
   });
 });

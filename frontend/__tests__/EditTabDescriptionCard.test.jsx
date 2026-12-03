@@ -5,7 +5,7 @@
  * under the REAL NextIntlClientProvider + he.json, mirroring the
  * EditTabCategoriesCard harness. Covers:
  *   • disabled generate button + visible reason line (q_sell empty)
- *   • structured {sells, area, special, instagram} payload
+ *   • structured {sells, area, special} payload (MEH-4235: no instagram)
  *   • success → hero filled + toast + assist closed
  *   • empty fail-open result NEVER wipes existing text (MEH-1163)
  *   • single save → PUT {description, short_description} (both fields)
@@ -68,7 +68,7 @@ describe("DescriptionCard — assist gating (MEH-1173)", () => {
     expect(screen.queryByText(D.generate_hint_disabled)).not.toBeInTheDocument();
   });
 
-  it("sends the structured payload (sells + optional area/special/instagram)", async () => {
+  it("sends the structured payload (sells + optional area/special)", async () => {
     api.post.mockResolvedValueOnce({ data: { bio: "תיאור" } });
     renderCard({ profile: { instagram: "https://instagram.com/jam" } });
     openAssist();
@@ -85,7 +85,6 @@ describe("DescriptionCard — assist gating (MEH-1173)", () => {
       sells: "ריבות ביתיות",
       area: "הגליל",
       special: "מתכון סבתא",
-      instagram: "https://instagram.com/jam",
     });
   });
 });
@@ -130,13 +129,10 @@ describe("DescriptionCard — single save (MEH-1173 / MEH-1002)", () => {
     expect(api.put).toHaveBeenCalledWith("/producers/me", {
       description: "תיאור מלא של העסק",
       short_description: "ריבות בוטיק מהגליל",
-      // MEH-1261 F5: instagram joined the save payload (untouched here → null).
-      instagram: null,
     });
     expect(onSave).toHaveBeenCalledWith({
       description: "תיאור מלא של העסק",
       short_description: "ריבות בוטיק מהגליל",
-      instagram: null,
     });
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -152,8 +148,6 @@ describe("DescriptionCard — single save (MEH-1173 / MEH-1002)", () => {
     expect(api.put).toHaveBeenCalledWith("/producers/me", {
       description: "רק תיאור, בלי משפט תדמית",
       short_description: null,
-      // MEH-1261 F5: instagram joined the save payload (untouched here → null).
-      instagram: null,
     });
   });
 });

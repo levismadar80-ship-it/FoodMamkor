@@ -56,7 +56,7 @@ const HIGHLIGHT_MS = 2500;
 function AssistForm({ t, assist }) {
   const {
     sells, setSells, area, setArea, special, setSpecial,
-    instagram, setInstagram, generate, close, loading, error,
+    generate, close, loading, error,
   } = assist;
   const canGenerate = !!sells.trim();
 
@@ -94,27 +94,6 @@ function AssistForm({ t, assist }) {
         placeholder={t("q_special_placeholder")}
         optional={t("optional")}
       />
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-medium">{t("instagram_label")}</label>
-          <span className="text-2xs text-fg-muted border border-border rounded-full px-2 py-px">
-            {t("optional")}
-          </span>
-        </div>
-        {/* MEH-1608: handle-shaped placeholder via i18n — the old hardcoded
-            "https://instagram.com/…" told owners to type the exact value
-            that broke their public link (ContactCard composes the URL). */}
-        <Input inline size="sm"
-          type="text"
-          value={instagram}
-          onChange={(e) => setInstagram(e.target.value.slice(0, 200))}
-          placeholder={t("instagram_placeholder")}
-          className="w-full"
-          dir="ltr"
-          maxLength={200}
-        />
-        <p className="text-2xs text-fg-muted">{t("instagram_hint")}</p>
-      </div>
 
       <button
         type="button"
@@ -176,12 +155,10 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const [sells, setSells] = useState("");
   const [area, setArea] = useState("");
   const [special, setSpecial] = useState("");
-  const [instagram, setInstagram] = useState(profile.instagram || "");
-  // MEH-1261 F5: the instagram edit used to feed ONLY the AI-generate payload
-  // and was silently dropped on save — the one rendered field whose edit did
-  // not persist. It now joins the card's save contract (the backend owner
-  // whitelist already accepts `instagram` — producer_me.py _PRODUCER_WRITABLE_FIELDS).
-  const [savedInstagram, setSavedInstagram] = useState(profile.instagram || "");
+  // MEH-4235: the instagram field left this card. The contact card
+  // (ContactChannelsCard.jsx) is its one editor, and the description writer no
+  // longer sends the handle to the model. Saving it here too sent this card's
+  // mount-time copy, which undid a newer edit made in the contact card.
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -191,8 +168,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   // Dirty covers ALL saved fields — the single save button owns them together.
   const dirty =
     description !== savedDescription ||
-    tagline !== savedTagline ||
-    instagram !== savedInstagram;
+    tagline !== savedTagline;
   useEffect(() => {
     reportDirty("bio", dirty);
     return () => reportDirty("bio", false);
@@ -215,7 +191,6 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
         sells: sells.trim(),
         area: area.trim() || null,
         special: special.trim() || null,
-        instagram: instagram.trim() || null,
       });
       // MEH-1157: fail-open backend returns 200 {"bio":""} when AI is down —
       // say so. MEH-1163: an empty result must NEVER wipe existing text.
@@ -242,18 +217,14 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
     setSaving(true);
     setError("");
     const short_description = tagline.trim() ? tagline : null;
-    // MEH-1261 F5: persist the instagram edit too (trimmed; empty clears).
-    const instagramValue = instagram.trim() || null;
     try {
       await api.put("/producers/me", {
         description,
         short_description,
-        instagram: instagramValue,
       });
-      onSave({ description, short_description, instagram: instagramValue });
+      onSave({ description, short_description });
       setSavedDescription(description);
       setSavedTagline(tagline);
-      setSavedInstagram(instagram);
       setSaved(true);
     } catch (err) {
       // MEH-3261: an approved business's text refused by the AI check (422)
@@ -304,10 +275,6 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           t={t}
           assist={{
             sells, setSells, area, setArea, special, setSpecial,
-            // MEH-1261 F5: instagram edits are saved fields now — editing one
-            // drops the "נשמר" label like the description/tagline inputs do.
-            instagram,
-            setInstagram: (v) => { setInstagram(v); setSaved(false); },
             generate, close: () => setAssistOpen(false),
             loading, error,
           }}

@@ -67,7 +67,7 @@ class TestComposePrompt:
         )
         p = mod._compose_prompt("ריבות", None, None, facts)
         assert "שם בית העסק: ריבות הגליל" in p
-        assert "עיר: כרמיאל" in p
+        assert "עיר הבסיס: כרמיאל" in p
         assert "קטגוריות: ריבות ושימורים" in p
         assert "מוצרים באתר: ריבת תות, ריבת משמש" in p
         assert "שנת הקמה: 2015" in p
@@ -126,6 +126,8 @@ class TestGenerateBio:
         assert mod.generate_bio("   ") == ""
 
     def test_system_prompt_carries_the_claim_rules(self, monkeypatch):
+        # Reads the prompt text on purpose (MEH-3531): no model runs in CI, so
+        # the rules sent are the only behaviour there is to check.
         fake = _FakeClient([_FakeBlock("ok")])
         monkeypatch.setattr(mod, "_get_client", lambda: fake)
         mod.generate_bio("ריבות")
@@ -144,6 +146,33 @@ class TestGenerateBio:
         assert (
             mod.generate_bio("לחם") == "אנחנו אופים לחם בכרמיאל. בואו לבחור מהמוצרים."
         )
+
+    @pytest.mark.parametrize("claim", ['בד"ץ העדה.', "באישור הרבנות.", "גלאט למהדרין."])
+    def test_kashrut_wording_without_the_word_kosher_is_dropped(
+        self, monkeypatch, claim
+    ):
+        text = f"אנחנו מעשנים בשר. {claim}"
+        monkeypatch.setattr(mod, "_get_client", lambda: _FakeClient([_FakeBlock(text)]))
+        assert mod.generate_bio("בשר") == "אנחנו מעשנים בשר."
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "מאפיית «הכשרון» בכרמיאל. לחם.",
+            "שפים מוכשרים מכינים לנו את הבצק.",
+            'חבילות של 2.5 ק"ג.\nבאתר shop.co.il שלנו... ועוד.',
+        ],
+    )
+    def test_text_without_a_claim_is_returned_untouched(self, monkeypatch, text):
+        # Review of MEH-4235: the first splitter cut «2.5» to «2.» and
+        # «shop.co.il» to «shop. co.», and «כשרון» counted as a claim.
+        monkeypatch.setattr(mod, "_get_client", lambda: _FakeClient([_FakeBlock(text)]))
+        assert mod.generate_bio("לחם") == text
+
+    def test_decimal_survives_next_to_a_dropped_sentence(self, monkeypatch):
+        text = 'חבילות של 2.5 ק"ג. הכל כשר. טעים.'
+        monkeypatch.setattr(mod, "_get_client", lambda: _FakeClient([_FakeBlock(text)]))
+        assert mod.generate_bio("לחם") == 'חבילות של 2.5 ק"ג. טעים.'
 
     def test_only_claims_gives_empty(self, monkeypatch):
         monkeypatch.setattr(
