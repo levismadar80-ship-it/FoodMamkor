@@ -14,7 +14,8 @@
  *           MEH-4033 («היסטוריית ההזמנה» at the foot);
  *           MEH-3971 (the delivery city beside the street);
  *           MEH-4038 («הערה פנימית», OwnerNoteField);
- *           MEH-3962 («לא שולם» badge, OrderPaidControl)
+ *           MEH-3962 («לא שולם» badge, OrderPaidControl);
+ *           MEH-4200 («נוספה ידנית» badge)
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -106,6 +107,12 @@ function OrderHead({ order }) {
         {order.repeat && (
           <span data-testid="order-repeat-badge">
             <Badge>{tRepeat(order.repeat === "active" ? "badge" : "badge_stopped")}</Badge>
+          </span>
+        )}
+        {/* MEH-4200: the business added it itself; the site sends it nothing. */}
+        {order.source === "owner" && (
+          <span data-testid="order-manual-badge">
+            <Badge>{t("manual_badge")}</Badge>
           </span>
         )}
       </div>

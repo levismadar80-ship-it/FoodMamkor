@@ -240,4 +240,6 @@ def business_view(order: ProductOrder) -> dict[str, Any]:
         # MEH-3962; the buyer's view omits both
         "paid_at": _aware(order.paid_at),  # type: ignore[arg-type]
         "owed": is_owed(order),
+        # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
+        "source": order.source,
     }

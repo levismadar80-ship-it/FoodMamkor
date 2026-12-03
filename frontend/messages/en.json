@@ -1135,7 +1135,11 @@
         "where": "Where do you pick up?",
         "more_days": "More days",
         "other_time": "Need a different time?",
-        "other_time_note": "I'd like to arrange a different time: "
+        "other_time_note": "I'd like to arrange a different time: ",
+        "manual_send": "Add the order",
+        "manual_send_total": "Add the order · ₪{total}",
+        "manual_send_total_estimate": "Add the order · up to ₪{total}",
+        "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it."
       }
     },
     "card": {
@@ -6762,6 +6766,7 @@
           "cancel_note": "Note to the customer (optional)",
           "no_show_title": "The customer didn't come?",
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
+          "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
           "failed": "That did not work. Please try again."
         },
@@ -6913,7 +6918,13 @@
           "reminder_text": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can send it the way we agreed. Thank you!",
           "reminder_text_no_total": "Hi {name}, thank you for your order. The payment for it has not reached us yet. You can send it the way we agreed. Thank you!",
           "reminder_text_link": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can pay here:\n{link}\nThank you!"
-        }
+        },
+        "manual_add": "Add an order",
+        "manual_add_hint": "An order you took by phone, on WhatsApp or at your stall",
+        "manual_banner": "Add an order you took by phone, on WhatsApp or at your stall. Pick the products as on a site order, and it goes on your list as confirmed.",
+        "manual_added": "The order was added to your list.",
+        "manual_link_text": "Hi {name}, we've noted your order. All the details are here:\n{link}",
+        "manual_badge": "Added by you"
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",
