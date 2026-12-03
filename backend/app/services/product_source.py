@@ -1,4 +1,3 @@
-# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3977 PR)
 """
 Module:   product_source
 Purpose:  «מבית» — what a product's page may say about the business that

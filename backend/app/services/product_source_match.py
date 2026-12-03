@@ -1,4 +1,3 @@
-# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3977 PR)
 """
 Module:   product_source_match
 Purpose:  Find products that look like another business's: the product's
