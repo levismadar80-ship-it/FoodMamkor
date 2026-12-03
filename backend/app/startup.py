@@ -393,6 +393,17 @@ def _run_identity_scan_job() -> None:
         db.rollback()
         capture_background_exception(exc, task="identity_scan")
         log.error("[IDENTITY-SCAN] nightly run crashed", exc_info=True)
+    # MEH-3977: the same night, the products and pages that seem to sell
+    # another business's goods. Its own try: one crash never skips the other.
+    try:
+        from app.services.product_source_scan import run_product_source_scan
+
+        queued = run_product_source_scan(db)
+        log.info("[PRODUCT-SOURCE-SCAN] nightly run complete new_cases=%s", queued)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="product_source_scan")
+        log.error("[PRODUCT-SOURCE-SCAN] nightly run crashed", exc_info=True)
     finally:
         db.close()
 
