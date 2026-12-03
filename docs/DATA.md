@@ -2624,6 +2624,36 @@ Public URL: `https://mehamakor.co.il/api/mcp` (the Next.js `/api` rewrite). The 
 compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or_raise`
 + `is_business_row`), so they show exactly what the site shows. Details: `docs/MCP.md`.
 
+### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
+
+A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grants`
+(one row per owner × business × AI app; codes and tokens stored as SHA-256 only).
+
+```
+POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
+                                             same JSON-RPC protocol as /mcp. No/invalid token →
+                                             401 + WWW-Authenticate: Bearer resource_metadata=…
+                                             Tools: get_my_business. 120/minute per IP
+GET  /mcp/owner                              405, Allow: POST
+GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
+GET  /.well-known/oauth-protected-resource/api/mcp/owner
+GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
+POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
+                                             client_id; redirect URIs only on claude.ai,
+                                             claude.com, chatgpt.com. 20/hour
+POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
+                                             client_host, scopes, redirect_to?}. 60/minute
+POST /oauth/authorize/approve                require_producer — creates the grant, returns
+                                             {redirect_to} with code + state + iss. 20/hour
+POST /oauth/authorize/deny                   public — {redirect_to} with error=access_denied
+POST /oauth/token                            form — authorization_code (+PKCE S256) or
+                                             refresh_token (rotates both tokens). 60/minute
+POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
+```
+
+The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
+Details: `docs/MCP.md` «The owner server».
+
 ### Chat widget (`app/routers/chat.py`)
 
 ```

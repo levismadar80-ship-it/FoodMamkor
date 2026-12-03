@@ -550,6 +550,26 @@ registration / owner-invite / account-delete route) exactly as before.
 - **10/minute per IP** (`@limiter.limit`), the same as `/auth/google`.
 - Without the secret the route answers 503 with a Hebrew message.
 
+### ✅ 8b-3. Owner MCP: OAuth 2.1 for AI apps (December 2026)
+
+A business owner can connect Claude or ChatGPT to her own page
+(`/api/mcp/owner`). The site's own JWT is never given to an AI app: it is bound
+to a browser cookie (8b) that a server-side app does not have. The app gets its
+own opaque token instead (`backend/app/services/oauth_server.py`):
+
+- PKCE S256 only, public clients only; exact redirect URIs on claude.ai,
+  claude.com and chatgpt.com only; a CIMD document is fetched only from those
+  hosts (and openai.com), with no redirects, a 5 s timeout and a 16 KB cap (SSRF).
+- An error before the redirect URI is verified is shown on our page, never
+  redirected (no open redirect).
+- Code, access and refresh tokens stored as SHA-256 only; a reused code or a
+  replayed rotated refresh token ends the connection.
+- Every call re-checks the owner: blocked, password changed, signed out
+  everywhere, or no longer the owner → 401 and the row is deleted.
+- Tools take no business id; the business comes from the connection.
+
+Details: [MCP.md «The owner server»](./MCP.md).
+
 ### ✅ 8c. Dependency audits + Dependabot (MEH-330 → MEH-336, April–May 2026)
 
 Supply-chain CVE gate — pip-audit (backend) + npm audit (frontend) run
