@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import he from "../messages/he.json";
 
@@ -50,6 +50,10 @@ const apiGet = vi.fn();
 const apiPut = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a), put: (...a) => apiPut(...a) } }));
 
+// «אולי מבית» suggestions: one shared read per page (MEH-3977).
+let suggestions;
+vi.mock("@/lib/use-api", () => ({ useUserApi: () => ({ data: suggestions }) }));
+
 vi.mock("@/lib/contact-tracking", () => ({
   pingWhatsAppBeacon: vi.fn(),
   markWhatsAppClickedLocal: vi.fn(),
@@ -88,6 +92,10 @@ const product = (source) => ({
 });
 
 describe("AdminProductSourcePicker (MEH-3977)", () => {
+  beforeEach(() => {
+    suggestions = [];
+  });
+
   it("search with 0 hits says so; the business itself is never offered", async () => {
     apiGet.mockResolvedValueOnce({ data: { producers: [hit(SHOP, "פרי טבע", null)], products: [], cities: [], categories: [] } });
     render(<AdminProductSourcePicker producerId={SHOP} productId={PRODUCT} />);
@@ -119,5 +127,35 @@ describe("AdminProductSourcePicker (MEH-3977)", () => {
       `/admin/producers/${SHOP}/products/${PRODUCT}/source`,
       { source_producer_id: null },
     );
+  });
+
+  const suggestion = (productId) => ({
+    product_id: productId, source_id: SOURCE_ID, source_name: SOURCE.name, source_slug: SOURCE.slug, reasons: ["name"],
+  });
+
+  it("0 suggestions for this product → no «אולי מבית» row", () => {
+    suggestions = [suggestion("00000000-0000-4000-8000-000000000099")];
+    render(<AdminProductSourcePicker producerId={SHOP} productId={PRODUCT} />);
+    expect(screen.queryByTestId("admin-product-source-suggested")).toBeNull();
+  });
+
+  it("a malformed suggestions read shows none", () => {
+    suggestions = [{ product_id: PRODUCT }];
+    render(<AdminProductSourcePicker producerId={SHOP} productId={PRODUCT} />);
+    expect(screen.queryByTestId("admin-product-source-suggested")).toBeNull();
+  });
+
+  it("a suggestion → one tap links it", async () => {
+    suggestions = [suggestion(PRODUCT)];
+    apiPut.mockResolvedValueOnce({ data: product(SOURCE) });
+    render(<AdminProductSourcePicker producerId={SHOP} productId={PRODUCT} />);
+    expect(screen.getByTestId("admin-product-source-suggested")).toHaveTextContent("אולי מבית:");
+    fireEvent.click(screen.getByRole("button", { name: SOURCE.name }));
+    await waitFor(() => expect(screen.getByTestId("admin-product-source-name")).toHaveTextContent(SOURCE.name));
+    expect(apiPut).toHaveBeenLastCalledWith(
+      `/admin/producers/${SHOP}/products/${PRODUCT}/source`,
+      { source_producer_id: SOURCE_ID },
+    );
+    expect(screen.queryByTestId("admin-product-source-suggested")).toBeNull();
   });
 });

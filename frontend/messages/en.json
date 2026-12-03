@@ -7455,7 +7455,8 @@
         "label": "Made by another business on the site",
         "placeholder": "e.g. Borochov farm",
         "clear": "Remove link",
-        "none": "No business on the site by that name"
+        "none": "No business on the site by that name",
+        "suggested": "Maybe made by:"
       }
     },
     "locations": {

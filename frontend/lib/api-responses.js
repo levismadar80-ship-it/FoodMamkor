@@ -76,6 +76,7 @@ import {
   GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
   SmartSearchSearchGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
+  AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
 } from "@/lib/generated/api.zod";
 
 /** @param {unknown} value */
@@ -239,3 +240,6 @@ export const SiteSearchSchema = SmartSearchSearchGetResponse;
 /** The product after the admin set or cleared its source. */
 export const AdminProductSourceSchema =
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse;
+/** Products that name a live business on the site: «אולי מבית» suggestions. */
+export const AdminProductSourceSuggestionsSchema =
+  AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse;
