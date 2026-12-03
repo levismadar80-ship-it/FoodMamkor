@@ -11,7 +11,7 @@
  *           there), render with 0 products (nothing to put a photo on — the
  *           catalog import above is where products come from), or add, edit
  *           or delete a product (that is the owner's dashboard).
- * History:  MEH-3456 (creation). MEH-3977: «מתוצרת» picker per row
+ * History:  MEH-3456 (creation). MEH-3977: «מבית» picker per row
  *           (AdminProductSourcePicker).
  */
 

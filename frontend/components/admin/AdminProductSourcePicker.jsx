@@ -3,14 +3,14 @@
 
 /**
  * Module:   AdminProductSourcePicker
- * Purpose:  «מתוצרת בית עסק אחר באתר» on one product row of the admin edit
+ * Purpose:  «מבית עסק אחר באתר» on one product row of the admin edit
  *           page: the admin picks the business on the site that makes the
  *           product (Pri Teva's eggs → Ilan Halulan), or removes the link.
  *           The product sheet then links to that business.
  * Touches:  GET /search (businesses by name), PUT
  *           /admin/producers/{id}/products/{product_id}/source, GET
  *           /admin/producers/{id}/product-source-suggestions (the «אולי
- *           מתוצרת» chips: the product's text names a business on the site;
+ *           מבית» chips: the product's text names a business on the site;
  *           one request per page, shared by every row through the API cache).
  * Does NOT: accept free text (a source is always a business on the site),
  *           decide who may be a source (services/product_source.py does:
@@ -187,7 +187,7 @@ function useBusinessHits(query, excludeId) {
 }
 
 /**
- * The «אולי מתוצרת» suggestions for one product: 0 → nothing shown, 1 or
+ * The «אולי מבית» suggestions for one product: 0 → nothing shown, 1 or
  * many → one button each. A failed or malformed read shows none.
  * @param {string} producerId
  * @param {string} productId

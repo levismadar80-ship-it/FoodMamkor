@@ -304,6 +304,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/ops_alert.py` | Send a technical alert (a job that stopped running, pages nobody confirmed) to Sentry as one tagged warning, where the daily Claude check reads it, instead of … |
 | `services/order_access.py` | Who may handle a business's orders: its owner, or a staff member with an active 'producer_staff' row on a business that still has an owner. … |
 | `services/order_date_filter.py` | «למתי?» on the businesses list (MEH-4074): which businesses a buyer can really order from for one Israel date — they take orders on the site and the slot … |
+| `services/order_delivery_days.py` | MEH-4207: which delivery slots reach the buyer's city. A city in a zone with hours of its own gets only those; … |
 | `services/order_places.py` | The place of an order slot (MEH-4180): which pickup point or delivery zone a slot and an order belong to, the points the order menu lists, and the text kept … |
 | `services/outbound_guard.py` | Outside production, no message reaches a real person. Every channel that can reach a person asks this module first, so the protection comes from the … |
 | `services/outreach_lead_registration.py` | Mark an outreach lead «registered» when its owner signs up through the lead's prefill link (MEH-3026 F11) — until now the pipeline status never moved, so the … |
@@ -361,7 +362,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_views.py` | Turn an order row into what its two readers may see: the buyer (opened with a token: phone masked, no street address, the pickup code only while it is usable) … |
 | `services/product_organize.py` | One implementation of product groups and product order for a business, shared by the owner's routes (/producers/me/...) and the admin's … |
 | `services/product_restock.py` | «לעדכן אותי» (MEH-4000 follow-up, Sapir 29/11): who may ask to hear when a product is back, how many wait for each product, and the one email each of them … |
-| `services/product_source.py` | «מתוצרת» — what a product's page may say about the business that makes it: that business's name and slug, only while it is a live business (approved, not an … |
+| `services/product_source.py` | «מבית» — what a product's page may say about the business that makes it: that business's name and slug, only while it is a live business (approved, not an … |
 | `services/product_source_match.py` | Find products that look like another business's: the product's name, description or ingredients name a live business on the site by its name, Instagram, … |
 | `services/product_variants.py` | The rules every surface shares about a product's sizes or flavours: which variants can be ordered, what one unit of each costs, and which variant an order … |
 | `services/product_weekdays.py` | Refuses an order whose slot falls, on the Israel clock, on a day one of its products is not made ('products.available_weekdays', the bitmask of … |
@@ -577,6 +578,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `order-customers.js` | «הלקוחות שלכם» — read the business's customers and turn them into a CSV the business can open in Excel or Google Sheets. |
 | `order-date.js` | The dates «למתי?» offers on the businesses list (MEH-4074): today, tomorrow, and the last day a buyer may pick, as 'YYYY-MM-DD' on the Israel clock — the form … |
 | `order-day.js` | The owner's day sheet, as data: which days have accepted orders, the orders of one day, and how they split into pickup places and delivery zones, the … |
+| `order-delivery-days.js` | MEH-4207: the delivery slots that reach the buyer's city. A city in a zone with hours of its own gets only those; … |
 | `order-paid.js` | MEH-3962 — the business's «שולם» mark on an on-site order: which orders can carry it, which are still owed for, and the call that sets or clears it. |
 | `order-reminder.js` | The ready reminder a business sends a customer of an order she added herself (MEH-4202, MEH-4200): which day (today, tomorrow or a dated weekday), the slot, … |
 | `order-repeat.js` | A buyer's weekly repeat of an order (MEH-3933): the weekday and time it repeats on, on the Israel clock, and the two ways to stop it — the buyer from her … |
@@ -935,7 +937,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminProductImageButton.jsx` | Next to one product on the admin edit page: its current photo (if any) and «העלאת תמונה» / «החלפת תמונה». … |
 | `admin/AdminProductImagesPanel.jsx` | On the admin edit page of a page that is NOT a draft (live, pending, hidden), list its products with the photo button, so the admin can add the photos the … |
 | `admin/AdminProductImport.jsx` | The admin imports a business's catalog from its existing store as DRAFTS, reviews them, and approves (in the owner's place, Sapir 16.11) or deletes them. … |
-| `admin/AdminProductSourcePicker.jsx` | «מתוצרת בית עסק אחר באתר» on one product row of the admin edit page: the admin picks the business on the site that makes the product (Pri Teva's eggs → Ilan … |
+| `admin/AdminProductSourcePicker.jsx` | «מבית עסק אחר באתר» on one product row of the admin edit page: the admin picks the business on the site that makes the product (Pri Teva's eggs → Ilan … |
 | `admin/AdminRescueMetrics.jsx` | On /admin/analytics, the rescue-bag pilot's numbers for the last 30 days: bags offered and reserved, no-shows, repeat buyers. |
 | `admin/AdminReviewReply.jsx` | On /admin/reviews, show the business owner's reply under a review, its AI flag, and a «הסירי תגובה» action with a confirm. |
 | `admin/AdminRowMenu.jsx` | — אין כותרת — |

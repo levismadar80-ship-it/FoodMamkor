@@ -3693,7 +3693,7 @@ export const AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceS
   "source_id": /*#__PURE__*/ zod.uuid(),
   "source_name": /*#__PURE__*/ zod.string(),
   "source_slug": /*#__PURE__*/ zod.string()
-}).check(/*#__PURE__*/ zod.describe('MEH-3977: a product whose text names a live business on the site (by\nname, instagram, website or phone) — a suggestion for «מתוצרת».'))
+}).check(/*#__PURE__*/ zod.describe('MEH-3977: a product whose text names a live business on the site (by\nname, instagram, website or phone) — a suggestion for «מבית».'))
 export const AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse = /*#__PURE__*/ zod.array(AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponseItem)
 
 

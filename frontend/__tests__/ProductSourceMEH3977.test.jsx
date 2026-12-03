@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import he from "../messages/he.json";
 
 /**
- * MEH-3977 — «מתוצרת …»: a shop's product made by another business on the
+ * MEH-3977 — «מבית …»: a shop's product made by another business on the
  * site. The sheet links to that business; the admin picks it per product.
  * Keys resolve from the real he.json, so a missing key renders raw and fails.
  * Cells — sheet: (no source / source). Picker: (no source → search 0 hits /
@@ -50,7 +50,7 @@ const apiGet = vi.fn();
 const apiPut = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a), put: (...a) => apiPut(...a) } }));
 
-// «אולי מתוצרת» suggestions: one shared read per page (MEH-3977).
+// «אולי מבית» suggestions: one shared read per page (MEH-3977).
 let suggestions;
 vi.mock("@/lib/use-api", () => ({ useUserApi: () => ({ data: suggestions }) }));
 
@@ -72,16 +72,16 @@ const PRODUCT = "00000000-0000-4000-8000-000000000002";
 const SOURCE_ID = "00000000-0000-4000-8000-000000000003";
 const SOURCE = { name: "משק בורוכוב – אילן הלולן", slug: "ilanhalulan" };
 
-describe("ProductSheet — «מתוצרת» (MEH-3977)", () => {
+describe("ProductSheet — «מבית» (MEH-3977)", () => {
   it("no source: no line", () => {
     renderSheet({});
     expect(screen.queryByTestId("product-sheet-made-by")).toBeNull();
   });
 
-  it("a source: «מתוצרת» and a link to that business page", () => {
+  it("a source: «מבית» and a link to that business page", () => {
     renderSheet({ source_producer: SOURCE });
     const line = screen.getByTestId("product-sheet-made-by");
-    expect(line).toHaveTextContent("מתוצרת משק בורוכוב – אילן הלולן");
+    expect(line).toHaveTextContent("מבית משק בורוכוב – אילן הלולן");
     expect(screen.getByRole("link", { name: SOURCE.name })).toHaveAttribute("href", "/ilanhalulan");
   });
 });
@@ -133,7 +133,7 @@ describe("AdminProductSourcePicker (MEH-3977)", () => {
     product_id: productId, source_id: SOURCE_ID, source_name: SOURCE.name, source_slug: SOURCE.slug, reasons: ["name"],
   });
 
-  it("0 suggestions for this product → no «אולי מתוצרת» row", () => {
+  it("0 suggestions for this product → no «אולי מבית» row", () => {
     suggestions = [suggestion("00000000-0000-4000-8000-000000000099")];
     render(<AdminProductSourcePicker producerId={SHOP} productId={PRODUCT} />);
     expect(screen.queryByTestId("admin-product-source-suggested")).toBeNull();
@@ -149,7 +149,7 @@ describe("AdminProductSourcePicker (MEH-3977)", () => {
     suggestions = [suggestion(PRODUCT)];
     apiPut.mockResolvedValueOnce({ data: product(SOURCE) });
     render(<AdminProductSourcePicker producerId={SHOP} productId={PRODUCT} />);
-    expect(screen.getByTestId("admin-product-source-suggested")).toHaveTextContent("אולי מתוצרת:");
+    expect(screen.getByTestId("admin-product-source-suggested")).toHaveTextContent("אולי מבית:");
     fireEvent.click(screen.getByRole("button", { name: SOURCE.name }));
     await waitFor(() => expect(screen.getByTestId("admin-product-source-name")).toHaveTextContent(SOURCE.name));
     expect(apiPut).toHaveBeenLastCalledWith(

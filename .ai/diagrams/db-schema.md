@@ -163,7 +163,7 @@ erDiagram
         decimal price_max "MEH-295: NUMERIC(10,2) NULL"
         boolean is_draft "MEH-2312: admin-imported, waiting for approval; hidden from every public read"
         text source_image_url "MEH-2312: source store image URL, stored only (MEH-1184)"
-        uuid source_producer_id FK "MEH-3977: «מתוצרת», SET NULL on delete"
+        uuid source_producer_id FK "MEH-3977: «מבית», SET NULL on delete"
         boolean is_gluten_free "MEH-293/MEH-479: single source of truth"
         boolean is_vegan "MEH-293/MEH-479: single source of truth"
         boolean is_vegetarian "MEH-1438: 4th dietary axis; ?vegetarian matches is_vegetarian OR is_vegan"

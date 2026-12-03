@@ -13,7 +13,7 @@ Related:  routers/admin_producer_locations.py:52 (same admin route shape);
           routers/admin_product_import.py:38 (_require_producer_row).
 History:  MEH-3472 (creation). MEH-3942: the admin sets or clears a
           product's price on any business (an approved page with no owner
-          account had no way to drop its prices). MEH-3977: «מתוצרת», the
+          account had no way to drop its prices). MEH-3977: «מבית», the
           business on the site a product comes from, and the suggestions
           for it (services/product_source_match.py).
 """
@@ -168,7 +168,7 @@ def admin_set_product_price(  # noqa: PLR0913 — FastAPI-injected parameters
     return product
 
 
-# MEH-3977: «מתוצרת» — the admin links a product (drafts included) to the
+# MEH-3977: «מבית» — the admin links a product (drafts included) to the
 # business on the site that makes it, or clears it with null. The source must
 # be a live business other than this one (services/product_source.py).
 @router.put("/{producer_id}/products/{product_id}/source", response_model=ProductOut)
@@ -189,7 +189,7 @@ def admin_set_product_source(  # noqa: PLR0913 — FastAPI-injected parameters
 
 
 # MEH-3977: products of this business (drafts included) whose text names a
-# live business on the site — the «אולי מתוצרת» chips on the edit page.
+# live business on the site — the «אולי מבית» chips on the edit page.
 @router.get(
     "/{producer_id}/product-source-suggestions",
     response_model=list[ProductSourceSuggestionOut],

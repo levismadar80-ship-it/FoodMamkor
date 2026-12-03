@@ -4,7 +4,7 @@ Module:   product_source_match
 Purpose:  Find products that look like another business's: the product's
           name, description or ingredients name a live business on the site
           by its name, Instagram, website or phone. Each hit is a suggestion
-          for «מתוצרת», never a link made on its own.
+          for «מבית», never a link made on its own.
 Touches:  reads producers and products only.
 Does NOT: write anything (the admin links through
           routers/admin_product_organize.py; the nightly scan reports);

@@ -1,4 +1,4 @@
-"""MEH-3977 — «אולי מתוצרת»: catch a shop's product that names another
+"""MEH-3977 — «אולי מבית»: catch a shop's product that names another
 business on the site (by name, Instagram, website or phone) before the page
 goes live, not by chance (Sapir 03/12/2026).
 
