@@ -38,6 +38,7 @@ import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-308
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
 import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
+import AdminIdentityMatchesPanel from "@/components/admin/AdminIdentityMatchesPanel"; // MEH-3885
 
 export default function EditProducerPage() {
   const { user, loading } = useAuth();
@@ -186,6 +187,14 @@ export default function EditProducerPage() {
           carries no owner id, so a draft she has already claimed still shows
           the panel — the server answers that one with 409, shown verbatim. */}
       {producer.status === "draft" && <ClaimLinkPanel producerId={id} />}
+      {/* MEH-3885: another page of the same business (same phone, email,
+          website, Instagram or Facebook) — listed on demand, and a
+          never-published one with its own owner merged into this page. */}
+      <AdminIdentityMatchesPanel
+        producerId={String(id)}
+        status={producer.status}
+        onMerged={() => setReloadKey((k) => k + 1)}
+      />
       {/* MEH-3377: the two steps for a business that says yes on WhatsApp
           without opening an account — show it the page (read-only link), then
           publish with its written consent. Only an OWNERLESS draft: once she
