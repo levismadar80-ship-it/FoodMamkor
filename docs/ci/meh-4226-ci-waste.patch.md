@@ -10,7 +10,7 @@
 |---|---|---|---|
 | A new push to the same PR cancels the older run (`cancel-in-progress`) | 51 E2E + 29 PR Checks | ≈ 975 | No. This is the standard setting (GitHub docs, every large repo): the old commit's result is worthless once a newer one is pushed. Fewer pushes per PR is the only lever. |
 | E2E runs on a **draft** PR, then the next push or the `run-e2e` label cancels it | 53 E2E | ≈ 156 | **Yes, part A** |
-| A label or body edit lands while the code run of the same commit is still going; the reuse step (MEH-4173) finds nothing finished, so the edit's run starts all ~20 jobs beside the code run, and the next edit cancels it | 54 extra full `PR Checks` runs on an already-running commit (cancelled or not) | ≈ 1,400 job-minutes of heavy legs | **Yes, part B** |
+| A label or body edit lands while the code run of the same commit is still going; the reuse step (MEH-4173) finds nothing finished, so the edit's run starts all ~20 jobs beside the code run, and the next edit cancels it | 130 extra `PR Checks` runs that ran the heavy legs on a commit already tested or being tested (cancelled or not; some were needed because staging had moved) | ≈ 3,500 job-minutes of heavy legs | **Yes, part B** |
 | A push to staging while an E2E staging run is queued: the queued one is replaced | 26 | 0 (never started) | No: intended coalescing (MEH-2779). |
 
 ## Part A — `e2e.yml`: no E2E on a draft PR; marking it ready starts the one full run
@@ -24,10 +24,13 @@
 
 In the `reuse` step of `Paths filter` (MEH-4173), on `labeled` / `unlabeled` / `edited` only:
 
-- If a leg is missing, wait (every 30 s, at most 35 minutes) until every **earlier-created** run of `pr-checks.yml` on the same head commit has finished, then look again. Only earlier runs, so two waiting runs never wait for each other.
-- If the PR head moves while it waits, the run stops red on that old commit (the newer push's run is the one that counts; nothing merges an old head).
-- A lookup error, or 35 minutes with no end → every leg runs here, exactly as before.
-- `Paths filter` timeout 5 → 45 minutes. New env `PR_NUMBER`.
+- If a leg is missing, wait (every 60 s, at most 35 minutes) for the runs of `pr-checks.yml` on the same head commit that were created **before** this one; each time one of them ends, look again and stop as soon as every leg has a result. Only earlier runs, so two waiting runs never wait for each other.
+- If the PR head moves while it waits (checked every third poll), the run stops red on that old commit: the newer push's run is the one that counts, and nothing merges an old head.
+- **Private mode never waits**: its one self-hosted runner would be held by the waiting job while the run it waits for needs the same runner.
+- A lookup error, or 35 minutes with no end → every leg runs here, exactly as before, now with a `::warning::` so the fallback is visible.
+- `cancel-in-progress` is off for the `labeled` / `unlabeled` / `edited` buckets. A waiting run that a second label cancelled would post a red `CI gate` on the live head; now the second run waits in the queue, and a third replaces the second while it is still pending (a pending run never started and posts nothing). Code runs still cancel their older run.
+- `Paths filter` timeout 5 → 45 minutes. New env `PR_NUMBER`, `PRIVATE_MODE`.
+- API budget: one call per minute while waiting, plus the PR head every third minute (≈ 80 calls an hour per waiting run).
 
 No gate is loosened (rule 32): a leg is still taken from another run only when that run tested the same head on the same base; in every other case it runs here.
 
@@ -38,18 +41,23 @@ No gate is loosened (rule 32): a leg is still taken from another run only when t
 
 | Case | Result |
 |---|---|
-| `edited`, code run of the commit finishes after 3 polls, backend legs present | waited, `reuse=true` |
+| `edited`, code run of the commit finishes after 3 polls, backend legs present | waited, re-read when it ended, `reuse=true` |
 | `labeled`, code run already finished | no wait, `reuse=true` |
-| `edited`, frontend also touched, finished run has no frontend legs | waited, `reuse=false` (all legs run) |
+| `edited`, frontend also touched, finished run has no frontend legs | waited, `reuse=false` + warning (all legs run) |
 | `edited`, PR head moves while waiting | exit 1, error names the newer push |
-| `edited`, earlier run never finishes | 70 polls, then `reuse=false` |
+| `edited`, earlier run never finishes | 35 polls, then `reuse=false` + warning |
+| `edited`, private mode | no wait, `reuse=false` |
 | `synchronize` | `reuse=false` at once (code event) |
 | a LATER run of the same commit still in progress | ignored (no mutual wait) |
 
-**Expected sha256 after applying:**
+Reviewed by a fresh reviewer subagent on Fable (03/12). Its findings and what changed: private-mode deadlock (fixed: no wait), API budget (poll 60 s), waiting for runs that cannot help (re-read on every finish), silent fallback (warning), a second label cancelling a waiter into a red gate (cancel-in-progress off for those buckets), one register row for two targets (now two rows).
 
-- `.github/workflows/e2e.yml`: `a451be0d33ee5befd7fda8f357ee0c4979a211b09a7e5392fcefbe3dbe83cea2`
-- `.github/workflows/pr-checks.yml`: `bd556aa21cdb00daf86d7796ecc5c22b93b3d624f345ddca5871ffcefde35c88`
+Before pasting, check that each live file still has the sha256 it had when this was prepared (below); if not, rebuild the copy on the new file instead of pasting, or an interim change is reverted.
+
+**sha256 — before (live, prepared against) → after (expected once applied):**
+
+- `.github/workflows/e2e.yml`: `fecb25d413dc0410824658c41376ca78cc60bd0a1c6fcbf07faa8b54ca8ffbe0` → `a451be0d33ee5befd7fda8f357ee0c4979a211b09a7e5392fcefbe3dbe83cea2`
+- `.github/workflows/pr-checks.yml`: `648e97dfa91b75d28e72ec49cd3e7f288f4d1772df8a4d99fc8d7300d7369bf3` → `fd79cb23f7f15e0b1e5851a5a290fbfd31dad7006443b9ca678e04b6406eb918`
 
 Prepared on staging `b3cb52052`.
 
@@ -98,7 +106,23 @@ Prepared on staging `b3cb52052`.
      # change), publish no gate status at all instead of a fresh `success` on
 --- a/.github/workflows/pr-checks.yml
 +++ b/.github/workflows/pr-checks.yml
-@@ -225,7 +225,9 @@
+@@ -59,7 +59,14 @@
+   # Each action class cancels only its own kind, so a label toggle can never
+   # cancel a synchronize run (cancelled maps to FAIL in the aggregator).
+   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
+-  cancel-in-progress: true
++  # MEH-4226: a label or body run no longer cancels the one before it. Such a
++  # run may now wait (up to 35 min) for the code run of its commit, and a
++  # cancelled waiter posts a red CI gate on the live head. With
++  # cancel-in-progress off, GitHub keeps one running + one pending per bucket
++  # and a newer pending run replaces the older pending one, which never started
++  # and so posts nothing. Code runs (the `code` and `ready_for_review` buckets)
++  # still cancel their older run, as before.
++  cancel-in-progress: ${{ !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
+ 
+ jobs:
+   branch-name-gate:
+@@ -225,7 +232,9 @@
    changes:
      name: Paths filter
      runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
@@ -109,15 +133,16 @@ Prepared on staging `b3cb52052`.
      outputs:
        frontend: ${{ steps.filter.outputs.frontend }}
        backend: ${{ steps.filter.outputs.backend }}
-@@ -299,6 +301,7 @@
+@@ -299,6 +308,8 @@
            HEAD_SHA: ${{ github.event.pull_request.head.sha }}
            MERGE_SHA: ${{ github.sha }}
            THIS_RUN_ID: ${{ github.run_id }}
 +          PR_NUMBER: ${{ github.event.pull_request.number }}
++          PRIVATE_MODE: ${{ vars.CI_MODE == 'private' || github.event.repository.private }}
            GH_TOKEN: ${{ github.token }}
            GH_REPO: ${{ github.repository }}
          run: |
-@@ -333,15 +336,52 @@
+@@ -333,15 +344,63 @@
                  R_FRONTEND_VITEST: leg("Frontend unit tests (vitest)"),
                  R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)") }' <<<"$jobs"
            }
@@ -136,42 +161,53 @@ Prepared on staging `b3cb52052`.
 +            done
 +          }
 +          # MEH-4226: a label or body edit usually lands while the code run of
-+          # the same commit is still going (measured 02–03/12: those runs found
-+          # nothing to reuse, ran all ~20 jobs beside the code run, and the next
-+          # edit cancelled them). So wait for every EARLIER run of this commit
-+          # to finish, then look again. Only earlier runs (created before this
-+          # one), so two waiting runs never wait for each other. If the PR head
-+          # moves meanwhile, this run tests a commit nobody will merge: it stops
-+          # red on that old commit and the new push's run decides. A lookup
-+          # error or 35 minutes without an end → every leg runs, as before.
-+          wait_for_earlier() {
-+            local mine busy head_now
++          # the same commit is still going (measured 02–03/12: 130 such runs found
++          # nothing to reuse and ran every heavy leg beside the code run). So wait
++          # for the EARLIER runs of this commit (created before this one, so two
++          # waiting runs never wait for each other), re-reading the results each
++          # time one of them ends, and stop as soon as every leg has one. If the
++          # PR head moves meanwhile, this run tests a commit nobody will merge: it
++          # stops red on that old commit and the new push's run decides. Private
++          # mode never waits: its one self-hosted runner would be held by this
++          # job while the run it waits for needs that same runner. A lookup
++          # error or 35 minutes → every leg runs here, as before.
++          wait_and_relookup() {
++            local mine busy last=-1 polls=0 head_now
 +            mine=$(gh api "repos/$GH_REPO/actions/runs/$THIS_RUN_ID" --jq '.created_at | fromdate') || return 1
-+            for _ in $(seq 1 70); do
++            while [ "$polls" -lt 35 ]; do
 +              busy=$(gh api "repos/$GH_REPO/actions/workflows/pr-checks.yml/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
 +                --jq "[.workflow_runs[] | select(.id != $THIS_RUN_ID and .status != \"completed\" and (.created_at | fromdate) < $mine)] | length") || return 1
++              if [ "$busy" != "$last" ] && [ "$last" != "-1" ]; then
++                prior=$(lookup) || return 1
++                [ -z "$(first_missing)" ] && return 0
++              fi
 +              [ "$busy" = "0" ] && return 0
-+              head_now=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha') || return 1
-+              [ "$head_now" != "$HEAD_SHA" ] && return 2
++              last=$busy
++              if [ $((polls % 3)) = 0 ]; then
++                head_now=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha') || return 1
++                [ "$head_now" != "$HEAD_SHA" ] && return 2
++              fi
 +              echo "Waiting for $busy earlier run(s) of $HEAD_SHA…"
-+              sleep 30
++              polls=$((polls + 1))
++              sleep 60
 +            done
 +            return 1
 +          }
 +          prior=$(lookup) || no_reuse "::warning::Reuse lookup failed — running every leg here."
 +          echo "Earlier results for $HEAD_SHA on this base: $prior"
 +          if [ -n "$(first_missing)" ]; then
-+            wait_for_earlier; rc=$?
++            [ "$PRIVATE_MODE" = "true" ] && no_reuse "Private mode: no wait (one runner) — running every leg here."
++            wait_and_relookup; rc=$?
 +            if [ "$rc" = "2" ]; then
 +              echo "::error::The PR head moved past $HEAD_SHA while this run waited; the newer push's run is the one that counts."
 +              exit 1
 +            fi
-+            [ "$rc" = "0" ] || no_reuse "Earlier run did not finish in time (or lookup error) — running every leg here."
++            [ "$rc" = "0" ] || no_reuse "::warning::Earlier run did not finish in 35 minutes (or a lookup error) — running every leg here."
 +            prior=$(lookup) || no_reuse "::warning::Reuse lookup failed — running every leg here."
 +            echo "Earlier results after waiting: $prior"
 +          fi
 +          k=$(first_missing)
-+          [ -n "$k" ] && no_reuse "No earlier result for $k on this commit and base — running every leg here."
++          [ -n "$k" ] && no_reuse "::warning::No earlier result for $k on this commit and base — running every leg here."
            echo "reuse=true" >> "$GITHUB_OUTPUT"
            echo "prior=$prior" >> "$GITHUB_OUTPUT"
  

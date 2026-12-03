@@ -24,6 +24,11 @@ python scripts/ci/ci_catalog.py
   בריפו, ולכן אינו בטבלה.
 * תזמונים של משימות בשרת (APScheduler): [JOBS.md](./JOBS.md).
 
+«ריצה חדשה מבטלת ישנה»: **כן** = push חדש (או אירוע מאותו סוג) עוצר את הריצה
+הקודמת של אותו PR; **רק ריצת קוד** = רק ריצה של push או «מוכן לסקירה» עוצרת
+ריצה קודמת, ותווית או עריכת תיאור מחכות בתור; **ברמת job** = התור מוגדר לכל
+job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיים.
+
 השכבות, מהמוקדם למאוחר: **שער מיזוג** (חובה לפני מיזוג) · **בדיקה ב-PR**
 (רצה על PR, לא חוסמת לבד) · **אחרי מיזוג** · **ניטור מתוזמן** · **תחזוקה** ·
 **כלי ידני** (רץ רק כשמישהי לוחצת).
@@ -35,7 +40,7 @@ python scripts/ci/ci_catalog.py
 
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
-| `deploy.yml` | Deploy | ב-PR: בדיקת חוזה ה-API ומוכנות הפריסה, מסוכמת ב-«Deploy gate». אחרי מיזוג: פריסה מחדש של ה-backend ב-Railway. | push → main/staging<br>PR → main/staging (opened, synchronize, reopened, ready_for_review)<br>ידני | 7 | — | כן (Deploy gate, ב-staging וב-main) | ה-thread שפתח את ה-PR; אחרי מיזוג, קפטן המיזוג | פעיל |
+| `deploy.yml` | Deploy | ב-PR: בדיקת חוזה ה-API ומוכנות הפריסה, מסוכמת ב-«Deploy gate». אחרי מיזוג: פריסה מחדש של ה-backend ב-Railway. | push → main/staging<br>PR → main/staging (opened, synchronize, reopened, ready_for_review)<br>ידני | 7 | ברמת job | כן (Deploy gate, ב-staging וב-main) | ה-thread שפתח את ה-PR; אחרי מיזוג, קפטן המיזוג | פעיל |
 | `pr-checks.yml` | PR Checks | כל הבדיקות של הקוד ב-PR: build, pytest, vitest, ruff, mypy, knip, tsc, guards של הריפו, pip-audit. מסוכמות ב-«CI gate». | ידני<br>PR → staging/main (opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited) | 20 | כן | כן (CI gate, ב-staging וב-main) | ה-thread שפתח את ה-PR | פעיל |
 | `staging-health.yml` | Staging health | האם staging אדום לפי ריצת ה-E2E האחרונה שבאמת רצה (כלל 41). מפרסם status על כל PR. | PR → staging (opened, synchronize, reopened, labeled, unlabeled)<br>אחרי workflow אחר → staging (completed) אחרי E2E Tests | 1 | כן | כן (Staging health, ב-staging) | קפטן המיזוג | פעיל |
 
@@ -48,7 +53,7 @@ python scripts/ci/ci_catalog.py
 | `e2e.yml` | E2E Tests | כל בדיקות Playwright בדפדפן: ב-PR עם תווית run-e2e או שינוי בקוד, בכל push ל-staging, ובלילה (Chromium + WebKit). | PR → staging/main (opened, synchronize, reopened, labeled)<br>push → staging<br>ידני<br>תזמון `30 1 * * *`, `30 2 * * 0` UTC | 6 | רק ב-PR | לא ישירות: «E2E gate» לא ב-ruleset, נאכף ע״י כללים 39–41 וע״י Staging health | ה-thread שפתח את ה-PR; ריצת לילה אדומה, ה-thread של בדיקות לא יציבות | פעיל |
 | `i18n-icu-parity.yml` | ICU plural parity (he ↔ en) | צורות רבים זהות בעברית ובאנגלית בקבצי התרגום. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
 | `skills-audit.yml` | Skills Supply Chain Audit | שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
-| `vrt-update.yml` | VRT baseline update | מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים תווית vrt-* ל-PR או ידנית. | ידני<br>PR (labeled) | 1 | כן | לא | ה-thread שביקש | פעיל |
+| `vrt-update.yml` | VRT baseline update | מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית. | ידני<br>PR (labeled) | 1 | כן | לא | ה-thread שביקש | פעיל |
 
 ### אחרי מיזוג
 

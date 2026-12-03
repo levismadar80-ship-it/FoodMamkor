@@ -141,8 +141,19 @@ def _top_block(lines: list[str], key: str) -> list[str]:
     return out
 
 
+class UnknownShape(ValueError):
+    """A trigger written in a shape this parser does not read. Raised, not
+    skipped: a silently dropped trigger would leave the page wrong and the
+    drift test green, because both sides come from this parser."""
+
+
+KNOWN_SUBKEYS = {"branches", "types", "paths", "paths-ignore", "workflows", "inputs"}
+
+
 def _events(block: list[str]) -> list[Event]:
     if len(block) == 1 and _indent(block[0]) == 1:  # `on: push` / `on: [push, pull_request]`
+        if block[0].strip().startswith("{"):
+            raise UnknownShape(f"flow mapping under on: {block[0].strip()}")
         return [Event(e) for e in _inline_list(block[0])]
     events: list[Event] = []
     current: Event | None = None
@@ -156,10 +167,14 @@ def _events(block: list[str]) -> list[Event]:
             sub = None
             continue
         if current is None:
-            continue
+            raise UnknownShape(f"indent {ind} before the first event: {text}")
         if ind == 4 and not text.startswith("- "):
             key, _, rest = text.partition(":")
             sub = key.strip()
+            if sub not in KNOWN_SUBKEYS:
+                raise UnknownShape(f"{current.name}: {sub}")
+            if rest.strip().startswith("[") and not rest.strip().endswith("]"):
+                raise UnknownShape(f"{current.name}: multi-line list under {sub}")
             if sub in ("paths", "paths-ignore"):
                 current.paths = True
             if rest.strip():
@@ -171,6 +186,8 @@ def _events(block: list[str]) -> list[Event]:
                 elif sub == "workflows":
                     current.workflows += values
             continue
+        if ind not in (2, 4) and sub != "inputs" and not text.startswith("- "):
+            raise UnknownShape(f"{current.name}: indent {ind}: {text}")
         if ind >= 4 and text.startswith("- "):
             item = text[2:].strip()
             if item.startswith("cron:"):
@@ -195,6 +212,9 @@ def _jobs(lines: list[str]) -> int:
 def _cancels_older(lines: list[str]) -> str:
     block = _top_block(lines, "concurrency")
     if not block:
+        jobs = _top_block(lines, "jobs")
+        if any(_indent(line) == 4 and line.strip() == "concurrency:" for line in jobs):
+            return "ברמת job"
         return "—"
     for line in block:
         text = line.strip()
@@ -202,6 +222,8 @@ def _cancels_older(lines: list[str]) -> str:
             value = text.split(":", 1)[1].strip()
             if value == "true":
                 return "כן"
+            if "labeled" in value:
+                return "רק ריצת קוד"
             if value == "false":
                 return "לא"
             if "pull_request" in value:

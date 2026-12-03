@@ -6,7 +6,7 @@ e2e.yml	בדיקה ב-PR	כל בדיקות Playwright בדפדפן: ב-PR עם �
 dependency-audit.yml	בדיקה ב-PR	חולשות ידועות (CVE) בחבילות Python ו-npm, כשקבצי התלויות משתנים ופעם בשבוע.	ה-thread שפתח את ה-PR; ריצה שבועית, thread תחזוקה	לא (לא ב-ruleset)	active
 i18n-icu-parity.yml	בדיקה ב-PR	צורות רבים זהות בעברית ובאנגלית בקבצי התרגום.	ה-thread שפתח את ה-PR	לא (לא ב-ruleset)	active
 skills-audit.yml	בדיקה ב-PR	שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם.	ה-thread שפתח את ה-PR	לא (לא ב-ruleset)	active
-vrt-update.yml	בדיקה ב-PR	מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים תווית vrt-* ל-PR או ידנית.	ה-thread שביקש	לא	active
+vrt-update.yml	בדיקה ב-PR	מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית.	ה-thread שביקש	לא	active
 claude-review.yml	בדיקה ב-PR	סקירת קוד אוטומטית של Claude על PR. כבויה מ-08/11 עד MEH-569; הסוקר הוא subagent טרי (כלל 5a).	—	לא	disabled_manually
 post-deploy-checks.yml	אחרי מיזוג	אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי.	קפטן המיזוג	לא (אחרי מיזוג)	active
 post-merge-lock-check.yml	אחרי מיזוג	uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging.	קפטן המיזוג	לא (אחרי מיזוג)	active

@@ -99,3 +99,25 @@ def test_catalog_doc_matches_the_workflows() -> None:
         "docs/CI_CATALOG.md is out of date: a workflow or docs/ci/catalog.tsv "
         "changed. Regenerate with:\n  python scripts/ci/ci_catalog.py"
     )
+
+
+def test_an_unknown_trigger_shape_is_an_error_not_a_silent_drop(tmp_path: Path) -> None:
+    """Both sides of the drift test come from this parser, so a shape it skips
+    would leave the page wrong and the test green. It must raise instead."""
+    import pytest
+
+    shapes = {
+        "flow.yml": "on: {push: {branches: [staging]}}\njobs: {}\n",
+        "tags.yml": "on:\n  push:\n    tags: ['v*']\njobs: {}\n",
+        "multiline.yml": "on:\n  push:\n    branches: [\n      staging]\njobs: {}\n",
+        "indent.yml": "on:\n    push:\n        branches: [staging]\njobs: {}\n",
+    }
+    for name, text in shapes.items():
+        path = tmp_path / name
+        path.write_text(text, encoding="utf-8")
+        with pytest.raises(cat.UnknownShape):
+            cat.parse_workflow(path)
+
+
+def test_job_level_concurrency_is_named() -> None:
+    assert cat.parse_workflow(cat.WORKFLOWS / "deploy.yml").cancels_older == "ברמת job"

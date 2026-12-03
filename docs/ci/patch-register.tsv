@@ -96,4 +96,5 @@ meh-4173-meta-event-ci	applied	.github/workflows/pr-checks.yml	EVENT_ACTION: ${{
 meh-4178-stale-draft-gate	applied	.github/workflows/pr-checks.yml	name: Stale draft run	2026-12-02	committed 02/12 via the web editor (Claude in Chrome), 226ad2357, sha256 matched the prepared file
 ios-safari-check	applied	.github/workflows/ios-safari-check.yml	name: iOS Safari check (simulator)	2026-12-02	new workflow; paste docs/ci/ios-safari-check.yml via the web editor
 meh-4175-staging-health-pull-request	applied	.github/workflows/staging-health.yml	pull_request:	2026-12-02	committed 02/12 via the web editor (Claude in Chrome), bed73e0ee, sha256 matched the prepared file
-meh-4226-ci-waste	pending	.github/workflows/e2e.yml	ready_for_review]	2026-12-03	draft skip + ready_for_review; pr-checks reuse waits for the code run; apply via the web editor, sha256 in the doc
+meh-4226-ci-waste-e2e	pending	.github/workflows/e2e.yml	ready_for_review]	2026-12-03	E2E skips on draft PRs, starts on ready_for_review; apply via the web editor, sha256 in docs/ci/meh-4226-ci-waste.patch.md
+meh-4226-ci-waste	pending	.github/workflows/pr-checks.yml	wait_and_relookup()	2026-12-03	label/body runs wait for the code run of the commit; apply via the web editor, sha256 in docs/ci/meh-4226-ci-waste.patch.md
