@@ -176,6 +176,8 @@ files = [
     "app/data/regions.py",  # MEH-4095
     "app/models/product_restock.py",  # MEH-4000 follow-up
     "app/services/product_restock.py",
+    "app/services/product_source.py",  # MEH-3977
+    "app/services/product_source_match.py",  # MEH-3977
     "app/services/order_date_filter.py",  # MEH-4074
     "app/routers/product_restock.py",
     "app/schemas/product_restock.py",
