@@ -120,8 +120,8 @@ function OrderHead({ order }) {
   );
 }
 
-/** @param {{ order: any, onChanged: (order: any) => void }} props */
-export default function OrderCard({ order, onChanged }) {
+/** @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null }} props */
+export default function OrderCard({ order, onChanged, payLink = null }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
   return (
@@ -175,7 +175,7 @@ export default function OrderCard({ order, onChanged }) {
         }}
       />
       <OrderRepeatControl order={order} onChanged={onChanged} />
-      <OrderPaidControl order={order} onChanged={onChanged} />
+      <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
       <OrderActions order={order} onChanged={onChanged} />
       <OrderHistory orderId={order.id} />
     </li>

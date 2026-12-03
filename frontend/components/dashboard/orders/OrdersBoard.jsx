@@ -72,12 +72,12 @@ function ListTabs({ lists, current, onPick }) {
   );
 }
 
-/** @param {{ orders: any[], onChanged: (order: any) => void }} props */
-function OrderList({ orders, onChanged }) {
+/** @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null }} props */
+function OrderList({ orders, onChanged, payLink = null }) {
   return (
     <ul className="space-y-3">
       {orders.map((order) => (
-        <OrderCard key={order.id} order={order} onChanged={onChanged} />
+        <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} />
       ))}
     </ul>
   );
@@ -114,8 +114,12 @@ function useOpenAddedOrder(lists, setCurrent) {
   setCurrent(key);
 }
 
-/** @param {{ orders: any[], onChanged: (order: any) => void }} props */
-export default function OrdersBoard({ orders, onChanged }) {
+/**
+ * MEH-4199: `payLink` — the business's prepay link, for each card's payment
+ * reminder (null = none, or a staff view that doesn't read the business).
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null }} props
+ */
+export default function OrdersBoard({ orders, onChanged, payLink = null }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   const owed = owedOrders(orders);
@@ -134,7 +138,7 @@ export default function OrdersBoard({ orders, onChanged }) {
       <OwedFilter count={owed.length} on={filtering} onToggle={() => setOwedOnly(!filtering)} />
       {filtering ? (
         <div data-testid="orders-owed-list">
-          <OrderList orders={owed} onChanged={onChanged} />
+          <OrderList orders={owed} onChanged={onChanged} payLink={payLink} />
         </div>
       ) : (
         <>
@@ -143,7 +147,7 @@ export default function OrdersBoard({ orders, onChanged }) {
             {shown.length === 0 ? (
               <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
             ) : (
-              <OrderList orders={shown} onChanged={onChanged} />
+              <OrderList orders={shown} onChanged={onChanged} payLink={payLink} />
             )}
           </div>
         </>
