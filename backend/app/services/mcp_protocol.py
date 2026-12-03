@@ -122,7 +122,7 @@ TOOLS: list[dict[str, Any]] = [
 _HANDLERS: dict[str, Callable[[Session, dict[str, Any]], dict[str, Any]]] = {
     "search_businesses": mcp_directory.search_businesses,
     "get_business": mcp_directory.get_business,
-    "list_categories": mcp_directory.list_categories,
+    "list_categories": mcp_directory.all_categories,
 }
 
 

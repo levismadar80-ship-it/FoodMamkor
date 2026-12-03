@@ -169,7 +169,7 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _product(p: Any) -> dict[str, Any]:
+def _product_summary(p: Any) -> dict[str, Any]:
     price = None
     if p.price_min is not None:
         low, high = float(p.price_min), float(p.price_max or p.price_min)
@@ -182,7 +182,7 @@ def _product(p: Any) -> dict[str, Any]:
     }
 
 
-def _delivery(detail: Any) -> dict[str, Any]:
+def _delivery_summary(detail: Any) -> dict[str, Any]:
     return {
         "delivers": detail.delivers,
         "nationwide": detail.delivery_nationwide,
@@ -211,19 +211,19 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     return {
         **summary,
         "opening_hours": detail.opening_hours,
-        "delivery": _delivery(detail),
+        "delivery": _delivery_summary(detail),
         "contact": {
             "page": summary["url"],
             "phone": detail.phone,
             "website": detail.website,
             "instagram": detail.instagram,
         },
-        "products": [_product(p) for p in detail.products[:PRODUCTS_MAX]],
+        "products": [_product_summary(p) for p in detail.products[:PRODUCTS_MAX]],
         "products_total": len(detail.products),
     }
 
 
-def list_categories(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+def all_categories(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Every category, with the name to pass to search_businesses."""
     rows = db.query(Category).order_by(Category.id).all()
     return {"categories": [{"name": c.name, "slug": c.slug} for c in rows]}
