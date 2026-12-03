@@ -471,7 +471,10 @@ class ProducerLocationOut(BaseModel):
     @model_validator(mode="after")
     def _hide_note_of_approximate_point(self) -> Self:
         # MEH-4195: read the invite before an approximate point drops the note.
-        self.pickup_group_url = pickup_group_url(self.pickup_note)
+        # Only from a note: a re-validated dump of an approximate point has
+        # no note left, and must keep the invite it already carries.
+        if self.pickup_note is not None:
+            self.pickup_group_url = pickup_group_url(self.pickup_note)
         # MEH-3593 review: «הרצל 5, דלת אחורית» would publish the address an
         # approximate point withholds.
         if self.location_precision != "exact":

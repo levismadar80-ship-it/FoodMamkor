@@ -3,7 +3,7 @@
 
 /**
  * Module:   PickupGroupLink
- * Purpose:  «קבוצת וואטסאפ» under one pickup point: the point's own WhatsApp
+ * Purpose:  «קבוצת וואטסאפ» (or «ערוץ וואטסאפ» for a channel) under one pickup point: the point's own WhatsApp
  *           group (`location.pickup_group_url`, read by the API from the
  *           point's «הוראות איסוף»).
  * Touches:  contact-tracking — one contact-click beacon, method
@@ -37,7 +37,7 @@ export default function PickupGroupLink({ href, producerId = null }) {
       className="inline-flex items-center gap-1 min-h-touch text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded"
     >
       <WhatsappLogo size={14} weight="fill" className="text-whatsapp shrink-0" aria-hidden="true" />
-      {tr("whatsapp_group_chat")}
+      {tr(href.includes("/channel/") ? "whatsapp_channel" : "whatsapp_group_chat")}
     </a>
   );
 }

@@ -7,7 +7,7 @@
  * Rendered with the real he.json.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -20,6 +20,9 @@ vi.mock("@/components/DeliveryChecker", () => ({ default: () => null }));
 import DeliveryBlock from "@/components/DeliveryBlock";
 import MapPickupPointPanel from "@/app/[locale]/map/components/MapPickupPointPanel";
 import { pickupNoteText } from "@/lib/pickup-note-link";
+import { trackContactClick } from "@/lib/contact-tracking";
+
+vi.mock("@/lib/contact-tracking", () => ({ trackContactClick: vi.fn() }));
 
 const GROUP = "https://chat.whatsapp.com/G9vHskqzSJFEL66GlMrryN";
 const producer = { id: "7e57a6f0-0000-4000-8000-000000000007", slug: "petel", name: "פטל ישראלי" };
@@ -65,7 +68,15 @@ describe("DeliveryBlock pickup rows", () => {
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe(GROUP);
     expect(links[0].getAttribute("target")).toBe("_blank");
+    expect(links[0].getAttribute("rel")).toContain("noopener");
     expect(links[0].textContent).toBe(he.producer.detail.contact_card.aria.whatsapp_group_chat);
+    fireEvent.click(links[0]);
+    expect(trackContactClick).toHaveBeenCalledWith(producer.id, "whatsapp_group");
+  });
+
+  it("a channel reads «ערוץ וואטסאפ», not «קבוצה»", () => {
+    rows([point({ pickup_note: null, pickup_group_url: "https://whatsapp.com/channel/0029VaABCDEFGHIJ1234" })]);
+    expect(screen.getByTestId("pickup-group-link").textContent).toBe(he.producer.detail.contact_card.aria.whatsapp_channel);
   });
 
   it("an approximate point (its note withheld) still links its group", () => {

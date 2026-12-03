@@ -214,3 +214,23 @@ def test_only_a_whatsapp_invite_becomes_a_group_link():
     assert pickup_group_url("https://chat.whatsapp.com.evil.example/G9vHskqzSJFEL66GlMrryN") is None
     assert pickup_group_url("https://example.com/chat.whatsapp.com/G9vHskqzSJFEL66GlMrryN") is None
     assert pickup_group_url(None) is None
+    # The code must end where the invite ends: 41 characters is not an invite.
+    assert pickup_group_url("https://chat.whatsapp.com/" + "A" * 41) is None
+    assert pickup_group_url("https://chat.whatsapp.com/" + "A" * 9) is None
+    # The first invite wins; a query string is not part of the link.
+    other = "https://chat.whatsapp.com/ZZZZZZZZZZZZZZZZZZZZZZ"
+    assert pickup_group_url(f"{GROUP}?x=1 {other}") == GROUP
+
+
+def test_a_revalidated_approximate_point_keeps_its_group():
+    # Review MEH-4195: a dump of an approximate point has no note left, and
+    # validating it again must not drop the invite.
+    from app.schemas.catalog import ProducerLocationOut
+
+    first = ProducerLocationOut(
+        kind="pickup", city="חיפה", lat=32.8, lng=35.0, is_primary=False,
+        location_precision="approximate", pickup_note=f"קבוצה {GROUP}",
+    )
+    again = ProducerLocationOut.model_validate(first.model_dump())
+    assert (first.pickup_note, first.pickup_group_url) == (None, GROUP)
+    assert (again.pickup_note, again.pickup_group_url) == (None, GROUP)
