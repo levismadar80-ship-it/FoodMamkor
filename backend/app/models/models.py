@@ -280,8 +280,8 @@ class Producer(Base):
     # video (services/producer_video.py builds the URL from them; no URL column,
     # so a stored link cannot drift from its id). `video_pending_*` = the
     # owner's new link waiting for the admin; the live one stays on the page
-    # until then. `video_status` is the nightly liveness verdict
-    # (unchecked | ok | broken); `broken` hides the video. Expand-only, no
+    # until then. `video_status` is a liveness verdict for
+    # phase 2 (not built yet; unchecked | ok | broken); `broken` hides it. Expand-only, no
     # backfill (ADR-007). Paired migration: d8b2f4a6c1e9.
     # DO NOT read video_pending_* on a public path — it is unreviewed.
     video_provider = Column(String(20), nullable=True)

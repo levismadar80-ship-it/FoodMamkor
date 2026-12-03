@@ -8,11 +8,14 @@ MEH-339 (Sapir 03/12/2026): a business can show one video on its page, as a
 link to YouTube, Instagram or Facebook. The admin approves it first; the
 approved video stays live while a new link waits.
 
-Expand-only per ADR-007: nine nullable columns plus one NOT NULL column with a
+Expand-only per ADR-007: eight nullable columns plus one NOT NULL column with a
 server default ('unchecked'), which Postgres 11+ adds without a table rewrite.
-Old code never names any of them.
+Old code never names any of them. Each ADD COLUMN takes a brief ACCESS
+EXCLUSIVE lock on `producers`, the busiest table; `lock_timeout` 5s makes the
+revision fail fast instead of queueing every request behind a long read (the
+same guard as e5b7c3d9a1f4).
 
-Downgrade drops the ten columns; every business loses its video.
+Downgrade drops the nine columns; every business loses its video.
 """
 
 from typing import Sequence, Union
@@ -39,6 +42,7 @@ _NULLABLE = (
 
 
 def upgrade() -> None:
+    op.execute("SET LOCAL lock_timeout = '5s'")
     for name, type_ in _NULLABLE:
         op.add_column("producers", sa.Column(name, type_, nullable=True))
     op.add_column(
@@ -50,9 +54,12 @@ def upgrade() -> None:
             server_default=sa.text("'unchecked'"),
         ),
     )
+    op.execute("SET LOCAL lock_timeout TO DEFAULT")
 
 
 def downgrade() -> None:
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.drop_column("producers", "video_status")
     for name, _ in reversed(_NULLABLE):
         op.drop_column("producers", name)
+    op.execute("SET LOCAL lock_timeout TO DEFAULT")

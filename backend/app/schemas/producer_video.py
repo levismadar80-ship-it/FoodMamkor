@@ -40,7 +40,16 @@ class OwnerVideoOut(BaseModel):
     status: str = "unchecked"
 
 
-class VideoRejectIn(BaseModel):
+class VideoReviewIn(BaseModel):
+    """The video the admin looked at. MEH-4251 review: approve/reject act only
+    if it is still the one waiting, so a link swapped in meanwhile is never
+    published unseen."""
+
+    provider: str = Field(min_length=1, max_length=20)
+    id: str = Field(min_length=1, max_length=100)
+
+
+class VideoRejectIn(VideoReviewIn):
     reason: str = Field(min_length=3, max_length=REJECT_REASON_MAX)
 
 

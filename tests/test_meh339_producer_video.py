@@ -138,7 +138,9 @@ def test_admin_approve_makes_it_public(client, db):
     queue = client.get("/admin/videos/pending", headers=auth_header(admin)).json()
     assert [row["producer_id"] for row in queue] == [str(p.id)]
     r = client.post(
-        f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin)
+        f"/admin/producers/{p.id}/video/approve",
+        json=_rev(IG),
+        headers=auth_header(admin),
     )
     assert r.status_code == 200, r.text
     video = _public_video(client, p)
@@ -155,12 +157,16 @@ def test_live_video_stays_while_new_link_waits(client, db):
     p, u = _owner(db)
     admin = make_user(db, role="admin")
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    client.post(f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin))
+    client.post(
+        f"/admin/producers/{p.id}/video/approve",
+        json=_rev(YT),
+        headers=auth_header(admin),
+    )
     client.put("/producers/me/video", json={"url": YT2}, headers=auth_header(u))
     assert _public_video(client, p)["id"] == "dQw4w9WgXcQ"
     r = client.post(
         f"/admin/producers/{p.id}/video/reject",
-        json={"reason": "הסרטון לא של בית העסק"},
+        json={**_rev(YT2), "reason": "הסרטון לא של בית העסק"},
         headers=auth_header(admin),
     )
     assert r.status_code == 200
@@ -173,7 +179,11 @@ def test_resubmitting_the_live_link_clears_pending(client, db):
     p, u = _owner(db)
     admin = make_user(db, role="admin")
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    client.post(f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin))
+    client.post(
+        f"/admin/producers/{p.id}/video/approve",
+        json=_rev(YT),
+        headers=auth_header(admin),
+    )
     r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
     assert r.json()["pending"] is None
     assert r.json()["live"]["id"] == "dQw4w9WgXcQ"
@@ -183,7 +193,11 @@ def test_owner_remove_takes_it_off_at_once(client, db):
     p, u = _owner(db)
     admin = make_user(db, role="admin")
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    client.post(f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin))
+    client.post(
+        f"/admin/producers/{p.id}/video/approve",
+        json=_rev(YT),
+        headers=auth_header(admin),
+    )
     r = client.delete("/producers/me/video", headers=auth_header(u))
     assert r.status_code == 200
     assert _public_video(client, p) is None
@@ -206,7 +220,9 @@ def test_approve_with_nothing_pending_is_409(client, db):
     p, _ = _owner(db)
     admin = make_user(db, role="admin")
     r = client.post(
-        f"/admin/producers/{p.id}/video/approve", headers=auth_header(admin)
+        f"/admin/producers/{p.id}/video/approve",
+        json=_rev(YT),
+        headers=auth_header(admin),
     )
     assert r.status_code == 409
     assert r.json()["detail"]["code"] == "video_nothing_pending"
@@ -215,7 +231,9 @@ def test_approve_with_nothing_pending_is_409(client, db):
 def test_owner_cannot_use_admin_routes(client, db):
     p, u = _owner(db)
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    r = client.post(f"/admin/producers/{p.id}/video/approve", headers=auth_header(u))
+    r = client.post(
+        f"/admin/producers/{p.id}/video/approve", json=_rev(YT), headers=auth_header(u)
+    )
     assert r.status_code == 403
     r = client.put(
         f"/admin/producers/{p.id}/video", json={"url": YT}, headers=auth_header(u)
@@ -233,7 +251,71 @@ def test_admin_dashboard_counts_pending_videos(client, db):
     """The «סרטונים» queue shows in the admin sidebar only while this is > 0."""
     _, u = _owner(db)
     admin = make_user(db, role="admin")
-    stats = lambda: client.get("/admin/dashboard", headers=auth_header(admin)).json()["stats"]  # noqa: E731
+    stats = lambda: client.get("/admin/dashboard", headers=auth_header(admin)).json()[
+        "stats"
+    ]  # noqa: E731
     before = stats()["pending_videos"]
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
     assert stats()["pending_videos"] == before + 1
+
+
+def _rev(url):
+    """The body the admin queue sends: the video she reviewed."""
+    parsed = parse_video_url(url)
+    return {"provider": parsed.provider, "id": parsed.key}
+
+
+def test_approve_refuses_a_link_swapped_after_review(client, db):
+    """MEH-4251 review: the owner swaps A for B while the admin looks at A."""
+    p, u = _owner(db)
+    admin = make_user(db, role="admin")
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    client.put("/producers/me/video", json={"url": YT2}, headers=auth_header(u))
+    r = client.post(
+        f"/admin/producers/{p.id}/video/approve",
+        json=_rev(YT),
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "video_pending_changed"
+    assert _public_video(client, p) is None
+    r = client.post(
+        f"/admin/producers/{p.id}/video/reject",
+        json={**_rev(YT), "reason": "לא מתאים"},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "video_pending_changed"
+
+
+def test_resending_the_waiting_link_keeps_its_place(client, db):
+    _, u = _owner(db)
+    first = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    again = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert first.json()["pending_at"] is not None
+    assert again.json()["pending_at"] == first.json()["pending_at"]
+
+
+def test_admin_remove_clears_a_rejection(client, db):
+    p, u = _owner(db)
+    admin = make_user(db, role="admin")
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    r = client.post(
+        f"/admin/producers/{p.id}/video/reject",
+        json={**_rev(YT), "reason": "לא מתאים"},
+        headers=auth_header(admin),
+    )
+    assert r.json()["rejection_reason"] == "לא מתאים"
+    r = client.delete(f"/admin/producers/{p.id}/video", headers=auth_header(admin))
+    assert r.json()["rejection_reason"] is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.instagram.com/reels/audio/1234567890/",
+        "https://www.instagram.com/tv/reels/",
+    ],
+)
+def test_instagram_non_video_paths_are_rejected(url):
+    assert parse_video_url(url) is None

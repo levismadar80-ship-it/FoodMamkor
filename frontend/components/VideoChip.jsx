@@ -8,7 +8,7 @@
  *           Facebook video opens in its own app or a new tab.
  * Touches:  youtube-nocookie.com — ONLY after the visitor taps the chip. The
  *           page before the tap loads nothing from YouTube or Meta (the cover
- *           photo is our own), held by e2e/flows/producer-video.spec.ts.
+ *           photo is our own), held by e2e/flows/62-producer-video.spec.ts.
  * Does NOT: decide which video is public (backend Producer.video), or load
  *           any Meta script (phase 2, a separate sub-domain, MEH-339).
  * Related:  components/ImageGallery.jsx (where it sits), next.config.js
@@ -21,18 +21,19 @@ import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Play, X } from "@phosphor-icons/react";
 import Dialog from "./ui/Dialog";
 import IconButton from "./ui/IconButton";
+import Heading from "./ui/Heading";
 import { trackEvent } from "@/lib/analytics";
 
 const CHIP =
-  "inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-sm font-label-md text-white shadow-lg hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white";
+  "tap-area inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-sm font-label-md text-white shadow-lg hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark";
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 
-/** @param {string} id */
-export function youtubeEmbedSrc(id) {
+/** @param {string} id @param {{ autoplay?: boolean }} [opts] */
+export function youtubeEmbedSrc(id, { autoplay = true } = {}) {
   // youtube-nocookie = YouTube's privacy-enhanced mode; rel=0 keeps the end
   // screen on this channel's videos. autoplay: the tap was the visitor's.
-  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=${autoplay ? 1 : 0}&rel=0&playsinline=1`;
 }
 
 /**
@@ -90,9 +91,9 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
       {open && (
         <Dialog onClose={() => setOpen(false)} labelledBy={titleId} size="lg" className="!p-0 !max-w-3xl overflow-hidden" testId="video-dialog">
           <div className="flex items-center justify-between gap-3 p-3">
-            <h2 id={titleId} className="text-base font-bold text-text">
+            <Heading level={2} variant="sans" size={4} id={titleId}>
               {t("video_dialog_title", { name: producerName })}
-            </h2>
+            </Heading>
             <IconButton
               label={t("video_close")}
               onClick={() => setOpen(false)}

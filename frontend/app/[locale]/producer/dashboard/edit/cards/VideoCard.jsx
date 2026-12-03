@@ -50,16 +50,20 @@ function VideoLine({ video, label }) {
 
 export function VideoCard() {
   const t = useTranslations("dashboard.producer.video");
-  const { data, mutate, error: loadError } = useUserApi("/producers/me/video", { transform: parseVideo, view: "owner-video-card" });
+  const { data, mutate, error: loadError, isLoading } = useUserApi("/producers/me/video", { transform: parseVideo, view: "owner-video-card" });
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
+  // MEH-4251: removing takes an approved video off the page and a new one
+  // needs review again, so it asks once more before it acts.
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   /** @param {() => Promise<any>} call @param {string} okText */
   const run = async (call, okText) => {
     setError("");
     setSaved("");
+    setConfirmRemove(false);
     setBusy(true);
     try {
       const res = await call();
@@ -91,6 +95,7 @@ export function VideoCard() {
         <span className="text-2xs text-fg-muted">{t("where")}</span>
       </div>
 
+      {isLoading && <div className="h-5" aria-hidden="true" data-testid="video-loading" />}
       {loadError && <InlineMessage size="xs">{t("load_error")}</InlineMessage>}
 
       {live && !broken && <VideoLine video={live} label={t("live_label")} />}
@@ -102,7 +107,7 @@ export function VideoCard() {
       {pending && (
         <div data-testid="video-pending">
           <VideoLine video={pending} label={t("pending_label")} />
-          <p className="text-xs text-fg-muted">{live ? t("pending_hint_with_live") : t("pending_hint")}</p>
+          <p className="text-xs text-fg-muted">{live && !broken ? t("pending_hint_with_live") : t("pending_hint")}</p>
         </div>
       )}
       {data?.rejection_reason && !pending && (
@@ -128,10 +133,21 @@ export function VideoCard() {
           <Button type="submit" size="sm" loading={busy} disabled={!url.trim()} data-testid="video-submit">
             {t("submit")}
           </Button>
-          {(live || pending) && (
-            <Button variant="ghost" size="sm" onClick={remove} disabled={busy} data-testid="video-remove">
+          {(live || pending) && !confirmRemove && (
+            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid="video-remove">
               {t("remove")}
             </Button>
+          )}
+          {confirmRemove && (
+            <>
+              <span className="text-xs">{live ? t("remove_confirm_live") : t("remove_confirm")}</span>
+              <Button variant="danger" size="sm" onClick={remove} loading={busy} data-testid="video-remove-confirm">
+                {t("remove_yes")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
+                {t("remove_cancel")}
+              </Button>
+            </>
           )}
         </div>
       </form>

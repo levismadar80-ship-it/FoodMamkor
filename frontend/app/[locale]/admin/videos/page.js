@@ -10,7 +10,7 @@
  *           and /reject. A YouTube video plays here from youtube-nocookie;
  *           Instagram and Facebook open in a new tab.
  * Does NOT: set a video directly (PUT /admin/producers/{id}/video, from the
- *           business's edit page — not wired yet), or check liveness.
+ *           business's edit page — not wired yet), or check liveness (phase 2, not built).
  * Related:  app/[locale]/admin/name-change-requests/page.js (the queue idiom),
  *           backend/app/routers/producer_video.py.
  * History:  MEH-339 (creation, 04/12/2026).
@@ -23,6 +23,7 @@ import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { PendingVideosSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
+import { detailToMessage } from "@/lib/errors";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
@@ -40,9 +41,11 @@ function VideoPreview({ video, title }) {
     return (
       <div className="aspect-video w-full max-w-md bg-black rounded-md overflow-hidden">
         <iframe
-          src={youtubeEmbedSrc(video.id).replace("autoplay=1", "autoplay=0")}
+          src={youtubeEmbedSrc(video.id, { autoplay: false })}
           title={title}
           className="w-full h-full"
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
           allow="encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
         />
@@ -68,13 +71,16 @@ function VideoRow({ row, onDone }) {
   const act = async (action) => {
     setBusy(true);
     try {
+      // MEH-4251: name the video that was reviewed; the server answers 409
+      // if the business swapped the link meanwhile.
+      const reviewed = { provider: row.pending.provider, id: row.pending.id };
       await (action === "approve"
-        ? api.post(`/admin/producers/${row.producer_id}/video/approve`)
-        : api.post(`/admin/producers/${row.producer_id}/video/reject`, { reason: reason.trim() }));
+        ? api.post(`/admin/producers/${row.producer_id}/video/approve`, reviewed)
+        : api.post(`/admin/producers/${row.producer_id}/video/reject`, { ...reviewed, reason: reason.trim() }));
       showToast.success(action === "approve" ? t("approved_toast") : t("rejected_toast"));
       onDone(row.producer_id);
-    } catch {
-      showToast.error(t("update_error"));
+    } catch (error_) {
+      showToast.error(detailToMessage(error_?.response?.data?.detail) || t("update_error"));
     } finally {
       setBusy(false);
     }

@@ -31,6 +31,7 @@ from app.schemas.producer_video import (
     VideoLinkIn,
     VideoOut,
     VideoRejectIn,
+    VideoReviewIn,
 )
 from app.services import admin_digest
 from app.services.content_notifications import (
@@ -100,6 +101,30 @@ def _clear_pending(p: Producer) -> None:
     p.video_pending_at = None  # type: ignore[assignment]
 
 
+def _require_reviewed_pending(p: Producer, body: VideoReviewIn) -> None:
+    """409 unless the video the admin reviewed is still the one waiting."""
+    if not (p.video_pending_provider and p.video_pending_id):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "video_nothing_pending", "אין סרטון שממתין לאישור."
+            ),
+        )
+    # MEH-4251 review: the owner may have swapped the link after the admin
+    # opened the queue; never publish (or reject) a video she did not see.
+    if (str(p.video_pending_provider), str(p.video_pending_id)) != (
+        body.provider,
+        body.id,
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "video_pending_changed",
+                "בית העסק החליף את הקישור בינתיים. צריך לרענן ולבדוק את הסרטון החדש.",
+            ),
+        )
+
+
 def _owner_email(db: Session, p: Producer) -> str | None:
     owner = db.query(User).filter(User.producer_id == p.id).first()
     return str(owner.email) if owner and owner.email else None
@@ -145,14 +170,20 @@ def set_my_video(
         and str(p.video_provider) == parsed.provider
         and str(p.video_id) == parsed.key
     )
+    # MEH-4251 review: re-sending the link that already waits keeps its place
+    # in the queue and adds no second digest line.
+    same_as_pending = (
+        str(p.video_pending_provider) == parsed.provider
+        and str(p.video_pending_id) == parsed.key
+    )
     if same_as_live:
         _clear_pending(p)
-    else:
+    elif not same_as_pending:
         p.video_pending_provider = parsed.provider  # type: ignore[assignment]
         p.video_pending_id = parsed.key  # type: ignore[assignment]
         p.video_pending_at = utc_now()  # type: ignore[assignment]
     db.commit()
-    if not same_as_live and not p.is_test:
+    if not same_as_live and not same_as_pending and not p.is_test:
         try:
             admin_digest.defer(admin_digest.APPROVE, f"סרטון חדש לאישור: {p.name}")
         except Exception as e:  # noqa: BLE001 — fire-and-forget, logged
@@ -215,24 +246,17 @@ def list_pending_videos(
     "/admin/producers/{producer_id}/video/approve", response_model=OwnerVideoOut
 )
 @limiter.limit("60/minute")
-def approve_video(
+def approve_video(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     producer_id: UUID,
+    body: VideoReviewIn,
     background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
     p = _locked_producer(db, producer_id)
-    parsed = None
-    if p.video_pending_provider and p.video_pending_id:
-        parsed = ParsedVideo(str(p.video_pending_provider), str(p.video_pending_id))
-    if parsed is None:
-        raise HTTPException(
-            status_code=409,
-            detail=api_error_detail(
-                "video_nothing_pending", "אין סרטון שממתין לאישור."
-            ),
-        )
+    _require_reviewed_pending(p, body)
+    parsed = ParsedVideo(str(p.video_pending_provider), str(p.video_pending_id))
     _set_live(p, parsed)
     _clear_pending(p)
     p.video_rejection_reason = None  # type: ignore[assignment]
@@ -263,13 +287,7 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
     p = _locked_producer(db, producer_id)
-    if not p.video_pending_id:
-        raise HTTPException(
-            status_code=409,
-            detail=api_error_detail(
-                "video_nothing_pending", "אין סרטון שממתין לאישור."
-            ),
-        )
+    _require_reviewed_pending(p, body)
     _clear_pending(p)
     p.video_rejection_reason = body.reason.strip()  # type: ignore[assignment]
     db.commit()
@@ -317,6 +335,7 @@ def admin_remove_video(
     p = _locked_producer(db, producer_id)
     _set_live(p, None)
     _clear_pending(p)
+    p.video_rejection_reason = None  # type: ignore[assignment]
     db.commit()
     log.info("[VIDEO] admin removed video for %s by %s", p.id, user.id)
     return _owner_view(p)

@@ -927,6 +927,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `TrustBadge.jsx` | — אין כותרת — |
 | `UnverifiedEmailNotice.jsx` | Inline notice shown in a producer create form when the API rejects the publish with the verified-email 403 — the gate message plus a "שלחו שוב" resend CTA, so … |
 | `VerifyBanner.jsx` | — אין כותרת — |
+| `VideoChip.jsx` | The «סרטון» chip on a business page's cover (MEH-339). A YouTube video opens in a dialog and plays in the page; … |
 | `WebMcpTools.jsx` | MEH-2109 — offers the site's search to an AI agent running in the visitor's browser (WebMCP): one read-only tool, search_businesses, that answers through the … |
 | `WhatsAppQuestionChips.jsx` | — אין כותרת — |
 | `WhatsAppShareButton.jsx` | — אין כותרת — |
@@ -1283,6 +1284,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producer/dashboard/edit/cards/OffersCard.jsx` | Owner-facing offer (deal) editor. |
 | `[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx` | Owner story editor: bio text and owner photo. |
 | `[locale]/producer/dashboard/edit/cards/PricingCard.jsx` | Price editor for the top product. |
+| `[locale]/producer/dashboard/edit/cards/VideoCard.jsx` | The business's one video (MEH-339): paste a YouTube, Instagram or Facebook link, see whether it waits for review, is live, was not approved, or stopped … |
 | `[locale]/producer/dashboard/edit/cards/ViewOnPageLink.jsx` | The «view on page» back-link shown inside an expanded edit card. |
 | `[locale]/producer/dashboard/orders/day/DaySheetClient.jsx` | The day sheet's screen: reads the accepted orders and the week's pack counts, picks the day from '?d=', and lets the owner switch between days that have … |
 | `[locale]/producer/dashboard/orders/preview/OrderPreviewClient.jsx` | The owner's business page inside the dashboard, in preview mode, with her own order menu: she picks products and opens the order form to see what a buyer sees. |

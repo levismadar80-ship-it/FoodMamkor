@@ -161,6 +161,7 @@ duplicate	2	יש להזין מספר שלם
 duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור עסקים אוהבים — היכנסו
 duplicate	2	כל הכלים לבתי עסק
+duplicate	2	כן, להסיר
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
@@ -346,7 +347,7 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	23	ביטול
+duplicate	24	ביטול
 duplicate	3	FAQ לבתי עסק
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין

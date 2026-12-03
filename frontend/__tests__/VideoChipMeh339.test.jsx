@@ -122,4 +122,22 @@ describe("VideoCard", () => {
     expect(api.put).toHaveBeenCalledWith("/producers/me/video", { url: IG.url });
     expect(screen.getByTestId("video-pending")).toBeTruthy();
   });
+
+  it("remove asks once more, and only the confirm deletes", async () => {
+    await renderCard(owner({ live: YT }));
+    api.delete.mockResolvedValue({ data: owner() });
+    fireEvent.click(await screen.findByTestId("video-remove"));
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(screen.getByText(V.remove_confirm_live)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("video-remove-confirm"));
+    await screen.findByText(V.removed);
+    expect(api.delete).toHaveBeenCalledWith("/producers/me/video");
+  });
+
+  it("broken + a new link waiting → the plain hint, not 'the previous one stays'", async () => {
+    await renderCard(owner({ live: YT, pending: IG, status: "broken" }));
+    await screen.findByTestId("video-pending");
+    expect(screen.getByText(V.pending_hint)).toBeTruthy();
+    expect(screen.queryByText(V.pending_hint_with_live)).toBeNull();
+  });
 });

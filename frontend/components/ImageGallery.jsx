@@ -444,11 +444,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         )}
       </div>
     )}
-    {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
-        ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
-        corner is free on both layouts: the photo counter is top-start, the
-        circles top-end, «כל התמונות» bottom-end. pointer-events-none so a tap
-        there still opens the photo. */}
     {/* MEH-339: «סרטון» on the cover. Phone: bottom-end (logo bottom-start,
         circles top-end). md+: top-start of the hero, the one free corner
         there («כל התמונות» is bottom-end, the counter is phone-only). */}
@@ -457,6 +452,11 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       producerName={producerName}
       className="absolute bottom-4 end-4 md:bottom-auto md:end-auto md:top-5 md:start-5 z-20"
     />
+    {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
+        ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
+        corner is free on both layouts: the photo counter is top-start, the
+        circles top-end, «כל התמונות» bottom-end. pointer-events-none so a tap
+        there still opens the photo. */}
     <BusinessLogo
       url={logoUrl}
       size={72}

@@ -521,7 +521,8 @@
       "product_source_not_live": "The business you picked is not on the site",
       "video_link_unsupported": "This link doesn't look like a YouTube, Instagram or Facebook video. Paste a link to one video.",
       "video_nothing_pending": "There is no video waiting for approval.",
-      "video_business_not_found": "Business not found"
+      "video_business_not_found": "Business not found",
+      "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video."
     }
   },
   "home": {
@@ -7163,7 +7164,11 @@
         "sent": "The link was sent for approval.",
         "removed": "The video was removed from your page.",
         "save_error": "Saving failed. Try again.",
-        "load_error": "We couldn't load your video details. Try refreshing."
+        "load_error": "We couldn't load your video details. Try refreshing.",
+        "remove_confirm_live": "The video will come off the page, and a new one will need approval again.",
+        "remove_confirm": "The link waiting for approval will be deleted.",
+        "remove_yes": "Yes, remove",
+        "remove_cancel": "Cancel"
       }
     },
     "page_preview": {

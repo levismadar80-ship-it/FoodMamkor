@@ -4,9 +4,9 @@ Purpose:  Turn a pasted video link into (provider, key) and back into the one
           canonical URL the site links or embeds, and decide which video a
           business page shows.
 Touches:  nothing — pure functions; no network call, no DB write.
-Does NOT: fetch anything from YouTube or Meta (the nightly liveness check is
-          its own job), store anything (routers/producer_video.py), or render
-          (frontend VideoPoster).
+Does NOT: fetch anything from YouTube or Meta (a liveness check is phase 2,
+          not built), store anything (routers/producer_video.py), or render
+          (frontend components/VideoChip.jsx).
 Related:  backend/app/routers/producer_video.py (owner + admin routes),
           backend/app/models/models.py Producer.video_* columns,
           docs/STATE_MACHINES.md «Business video».
@@ -49,6 +49,9 @@ _FB_HOSTS = {
 _FB_SHORT_HOSTS = {"fb.watch", "www.fb.watch"}
 
 _IG_KINDS = {"reel": "reel", "reels": "reel", "p": "p", "tv": "tv"}
+# Path words that look like a code but are not one (/reels/audio/<id> is a
+# sound page, /tv/reels/… a listing) — MEH-4251 review.
+_IG_NOT_CODE = {"audio", "reel", "reels", "p", "tv", "explore", "stories"}
 
 
 @dataclass(frozen=True)
@@ -83,7 +86,12 @@ def _instagram(path: str) -> str | None:
     # /reel/CODE, /p/CODE, /tv/CODE, /<user>/reel/CODE, /share/reel/CODE
     for i, seg in enumerate(segs[:3]):
         kind = _IG_KINDS.get(seg)
-        if kind and i + 1 < len(segs) and _IG_CODE.match(segs[i + 1]):
+        if (
+            kind
+            and i + 1 < len(segs)
+            and segs[i + 1].lower() not in _IG_NOT_CODE
+            and _IG_CODE.match(segs[i + 1])
+        ):
             if i == 1 and segs[0] == "share":
                 return f"share/{kind}/{segs[i + 1]}"
             if i <= 1:
@@ -113,7 +121,7 @@ def _facebook(host: str, path: str, query: str) -> str | None:
 def parse_video_url(raw: str | None) -> ParsedVideo | None:
     """Return the video a link points at, or None for anything else.
 
-    https only, a closed host list, a strict id shape per provider. A link
+    https (or http, rebuilt as https), a closed host list, a strict id shape per provider. A link
     to a profile, a channel or a playlist is None: the page shows one video.
     """
     if not raw:

@@ -7,6 +7,7 @@
 **Routes**
 * `frontend/app/[locale]/admin/` ועוד שלוש-עשרה תת-לשוניות, בהן `frontend/app/[locale]/admin/producers/`, `frontend/app/[locale]/admin/recipes/`, `frontend/app/[locale]/admin/reviews/`, `frontend/app/[locale]/admin/reports/`, `frontend/app/[locale]/admin/kashrut/`, `frontend/app/[locale]/admin/outreach/`, `frontend/app/[locale]/admin/settings/`, `frontend/app/[locale]/admin/analytics/`, `frontend/app/[locale]/admin/billing/`.
 * `frontend/app/[locale]/admin/producers/new/` · `frontend/app/[locale]/admin/producers/[id]/edit/`
+* `frontend/app/[locale]/admin/videos/` — «סרטונים לאישור» (MEH-339): הקישור החדש של בית העסק לצד זה שבדף, נגן יוטיוב, רשימת בדיקה, אישור או דחייה עם סיבה. האישור והדחייה שולחים את הסרטון שנבדק, והשרת מסרב (409) אם הקישור הוחלף בינתיים. השרת `backend/app/routers/producer_video.py`, הטסט `tests/test_meh339_producer_video.py`.
 * `frontend/app/[locale]/admin/audit-log/` — מסך יומן הפעולות (MEH-3306), לקריאה בלבד.
 * `frontend/app/[locale]/admin/copy/` — «טקסטים באתר» (MEH-3672), לקריאה בלבד: כל טקסט ב-`frontend/messages/he.json` לפי קבוצה, עם המסכים שקוראים אותה. הרשימה נבנית ב-`frontend/scripts/build-copy-screens.mjs` אל lib/copy-screens.json בכל `npm install`, `npm run dev` ו-`npm run build`; הקובץ לא נשמר בריפו (MEH-3693).
 

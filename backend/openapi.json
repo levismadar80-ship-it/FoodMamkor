@@ -26858,6 +26858,18 @@
       },
       "VideoRejectIn": {
         "properties": {
+          "id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
           "reason": {
             "maxLength": 300,
             "minLength": 3,
@@ -26866,9 +26878,34 @@
           }
         },
         "required": [
+          "provider",
+          "id",
           "reason"
         ],
         "title": "VideoRejectIn",
+        "type": "object"
+      },
+      "VideoReviewIn": {
+        "description": "The video the admin looked at. MEH-4251 review: approve/reject act only\nif it is still the one waiting, so a link swapped in meanwhile is never\npublished unseen.",
+        "properties": {
+          "id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "id"
+        ],
+        "title": "VideoReviewIn",
         "type": "object"
       },
       "WeeklySummarySettingIn": {
@@ -32189,6 +32226,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

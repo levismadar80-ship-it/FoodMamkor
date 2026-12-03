@@ -372,7 +372,8 @@ npx playwright test             # E2E
   ב-API אבל אין לו צרכן בממשק.
 - **כל תור** נושא את המונה שלו (`admin/queues.js`): דיווחים `open_reports` ·
   כשרות `pending_kashrut_requests` · בקשות קטגוריה `pending_category_requests` ·
-  שינוי שם `pending_name_change_requests` · הודעות שלא נמסרו
+  שינוי שם `pending_name_change_requests` · סרטונים `pending_videos`
+  (`/admin/videos`, MEH-339) · הודעות שלא נמסרו
   `undelivered_whatsapp_7d` · חוויות `experiences_awaiting_review` · מתכונים
   `recipes_awaiting_review`. שני האחרונים סופרים רק `status == "pending"`
   (תור האדמין); `pending_experiences` / `pending_recipes` סופרים גם את תור
