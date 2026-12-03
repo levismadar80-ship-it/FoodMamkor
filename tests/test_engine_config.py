@@ -72,7 +72,10 @@ def test_engine_kwargs_postgres_applies_pool():
     assert kw["max_overflow"] == DB_MAX_OVERFLOW
     assert kw["pool_timeout"] == DB_POOL_TIMEOUT
     assert kw["pool_recycle"] == DB_POOL_RECYCLE
-    assert kw["connect_args"] == {"connect_timeout": 10}
+    assert kw["connect_args"] == {
+        "connect_timeout": 10,
+        "options": "-c statement_timeout=15000",
+    }
 
 
 def test_engine_kwargs_postgres_short_scheme():
@@ -86,3 +89,30 @@ def test_engine_kwargs_sqlite_skips_pool():
     # raise. Only pool_pre_ping (safe on both) is set.
     kw = _engine_kwargs_for("sqlite:///./test.db")
     assert kw == {"pool_pre_ping": True}
+
+
+# MEH-4223: the cap reaches a real Postgres session through the engine the
+# app builds, and cancels a statement that runs past it.
+def test_statement_timeout_cancels_a_long_statement(monkeypatch):
+    import os
+
+    import pytest
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.exc import OperationalError
+
+    import app.database as database
+
+    url = os.environ.get(
+        "TEST_DATABASE_URL",
+        "postgresql://postgres:postgres@localhost:5432/mehamakor_test",
+    )
+    monkeypatch.setattr(database, "STATEMENT_TIMEOUT_MS", 300)
+    eng = create_engine(url, **database._engine_kwargs_for(url))
+    try:
+        with eng.connect() as conn:
+            assert conn.execute(text("SHOW statement_timeout")).scalar_one() == "300ms"
+            assert conn.execute(text("SELECT pg_sleep(0.05), 1")).one()[1] == 1
+            with pytest.raises(OperationalError, match="statement timeout"):
+                conn.execute(text("SELECT pg_sleep(2)"))
+    finally:
+        eng.dispose()
