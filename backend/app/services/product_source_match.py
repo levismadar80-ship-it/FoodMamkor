@@ -44,9 +44,10 @@ MIN_NAME_LETTERS = 5
 _NAME_SPLIT = re.compile(r"\s[-–—|·]\s|[()\[\],/]")
 _NON_WORD = re.compile(r"[^\w֐-׿]+")
 _LETTER = re.compile(r"[a-zא-ת]")
-# Digits written with spaces or dashes between them are one number.
-_DIGIT_GAP = re.compile(r"(?<=\d)[\s.-](?=\d)")
-_DIGIT_RUN = re.compile(r"\+?\d{8,14}")
+# An Israeli number as people write it: 0 or +972, then 8-9 digits with an
+# optional space, dot or dash between them. It starts at a number's own
+# start, so «תבנית 12 050-111-2233» still finds the phone (review, MEH-3977).
+_PHONE = re.compile(r"(?<![\d+])(?:\+?972[\s.-]?|0)(?:\d[\s.-]?){7,8}\d(?!\d)")
 # Hebrew glues up to two prefix letters to a name: «מאילן הלולן», «ובמשק».
 _HE_PREFIX = "[והבכלמש]{0,2}"
 # Hebrew geresh / gershayim and their ASCII stand-ins vanish before matching,
@@ -65,6 +66,11 @@ class SourceSignals:
     instagram: str | None
     website: str | None
     phones: frozenset[str]
+    # Compiled once per business: the route runs every product against every
+    # live business, and re's own cache holds 512 patterns.
+    name_re: re.Pattern[str] | None = None
+    instagram_re: re.Pattern[str] | None = None
+    website_re: re.Pattern[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -95,20 +101,49 @@ def name_phrases(name: str | None) -> tuple[str, ...]:
 
 
 def _phones_in(text: str) -> set[str]:
-    joined = _DIGIT_GAP.sub("", text)
-    return {k for k in (real_phone(m) for m in _DIGIT_RUN.findall(joined)) if k}
+    return {k for k in (real_phone(m) for m in _PHONE.findall(text)) if k}
+
+
+def _name_re(phrases: tuple[str, ...]) -> re.Pattern[str] | None:
+    if not phrases:
+        return None
+    return re.compile(f" {_HE_PREFIX}(?:{'|'.join(re.escape(p) for p in phrases)}) ")
+
+
+def _instagram_re(handle: str | None) -> re.Pattern[str] | None:
+    """A handle counts only as one: «@handle» or «instagram.com/handle». A
+    bare word would match every business named «organic» or «eggs»."""
+    if not handle:
+        return None
+    return re.compile(
+        rf"(?:(?<![\w.])@|instagram\.com/){re.escape(handle)}(?![\w]|\.\w)"
+    )
+
+
+def _website_re(site: str | None) -> re.Pattern[str] | None:
+    """The host (or platform path) as a whole: «milan-eggs.co.il» and
+    «mypips.app/sandraperot» are not «ilan-eggs.co.il» or «mypips.app/sandra»."""
+    if not site:
+        return None
+    return re.compile(rf"(?<![\w.-])(?:www\.)?{re.escape(site)}(?![\w-]|\.\w)")
 
 
 def signals_of(row: Any) -> SourceSignals:
     phones = {real_phone(row.phone), real_phone(getattr(row, "secondary_phone", None))}
+    phrases = name_phrases(row.name)
+    instagram = instagram_key(row.instagram)
+    website = website_key(row.website)
     return SourceSignals(
         producer_id=row.id,
         name=str(row.name or ""),
         slug=str(row.slug or ""),
-        phrases=name_phrases(row.name),
-        instagram=instagram_key(row.instagram),
-        website=website_key(row.website),
+        phrases=phrases,
+        instagram=instagram,
+        website=website,
         phones=frozenset(p for p in phones if p),
+        name_re=_name_re(phrases),
+        instagram_re=_instagram_re(instagram),
+        website_re=_website_re(website),
     )
 
 
@@ -119,14 +154,16 @@ def reasons_in(text: str, source: SourceSignals) -> tuple[str, ...]:
     normed = _flatten_words(text)
     raw = text.lower()
     reasons: list[str] = []
-    if any(re.search(rf" {_HE_PREFIX}{re.escape(p)} ", normed) for p in source.phrases):
-        reasons.append(NAME)
-    if source.instagram and re.search(
-        rf"(?<![\w.]){re.escape(source.instagram)}(?![\w])", raw
-    ):
-        reasons.append(INSTAGRAM)
-    if source.website and source.website in raw:
-        reasons.append(WEBSITE)
+    # A substring test first: most businesses are not in most texts.
+    if source.name_re and any(p in normed for p in source.phrases):
+        if source.name_re.search(normed):
+            reasons.append(NAME)
+    if source.instagram_re and source.instagram and source.instagram in raw:
+        if source.instagram_re.search(raw):
+            reasons.append(INSTAGRAM)
+    if source.website_re and source.website and source.website in raw:
+        if source.website_re.search(raw):
+            reasons.append(WEBSITE)
     if source.phones & _phones_in(text):
         reasons.append(PHONE)
     return tuple(reasons)
@@ -140,7 +177,19 @@ def product_text(product: Any) -> str:
 
 def live_sources(db: Session) -> list[SourceSignals]:
     """Every business a product may link to (the rule of product_source)."""
-    rows = db.query(Producer).filter(is_business()).filter(Producer.slug.isnot(None))
+    rows = (
+        db.query(
+            Producer.id,
+            Producer.name,
+            Producer.slug,
+            Producer.phone,
+            Producer.secondary_phone,
+            Producer.instagram,
+            Producer.website,
+        )
+        .filter(is_business())
+        .filter(Producer.slug.isnot(None), Producer.slug != "")
+    )
     return [signals_of(r) for r in rows]
 
 

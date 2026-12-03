@@ -70,6 +70,24 @@ def test_near_misses_do_not_match():
     assert reasons_in("", src) == ()
 
 
+def test_review_near_misses_and_written_forms():
+    src = _source()
+    # Website: a longer host, a host inside another domain, www. and a path.
+    assert reasons_in("milan-eggs.co.il", src) == ()
+    assert reasons_in("ilan-eggs.co.il.evil.com", src) == ()
+    assert reasons_in("https://www.ilan-eggs.co.il/shop", src) == (WEBSITE,)
+    tenant = _source(website="https://mypips.app/sandra", phone=None, instagram=None)
+    assert reasons_in("mypips.app/sandraperot", tenant) == ()
+    assert reasons_in("mypips.app/sandra/menu", tenant) == (WEBSITE,)
+    # Instagram: a handle is a handle only with @ or the profile URL.
+    bio = _source(instagram="@organic", name="ש", phone=None, website=None)
+    assert reasons_in("ביצים organic מהמשק", bio) == ()
+    assert reasons_in("instagram.com/organic", bio) == (INSTAGRAM,)
+    assert reasons_in("ilan.halulan@example.com", src) == ()
+    # Phone after a quantity.
+    assert reasons_in("תבנית 12 050-111-2233", src) == (PHONE,)
+
+
 def test_match_skips_linked_products_and_the_business_itself():
     src = _source()
     shop = uuid.uuid4()
