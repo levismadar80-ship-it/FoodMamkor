@@ -1,0 +1,34 @@
+{
+  "name": "co.il.mehamakor/directory",
+  "title": "מהמקור",
+  "version": "1.0.0",
+  "description": "Read-only search over Mehamakor, a hand-curated Hebrew directory of approved local food businesses in Israel. Every result links to the business page on mehamakor.co.il.",
+  "icons": [
+    {
+      "src": "https://mehamakor.co.il/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    },
+    {
+      "src": "https://mehamakor.co.il/icon-192.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "192x192"
+      ]
+    }
+  ],
+  "websiteUrl": "https://mehamakor.co.il",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mehamakor.co.il/api/mcp",
+      "supportedProtocolVersions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26"
+      ]
+    }
+  ]
+}

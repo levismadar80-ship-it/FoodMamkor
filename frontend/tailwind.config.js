@@ -92,6 +92,7 @@ const Z_INDEX = {
   autocomplete: "1010", // address / city suggestion lists
   header: "1050", // global sticky header
   "chat-launcher-mobile": "1050", // ChatWidget launcher below lg (inline style)
+  "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)
   "product-sheet": "1060", // public product sheet
   "cookie-banner": "1100", // cookie banner
   "alerts-sheet": "1150", // /favorites + business-page alerts sheet and scrim
