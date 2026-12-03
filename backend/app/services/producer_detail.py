@@ -123,7 +123,7 @@ def _days_from_order_hours(db: Session, result: Any, producer: Producer) -> None
     if not days or len(producer.locations) != len(result.locations):
         return
     for row, loc in zip(producer.locations, result.locations, strict=True):
-        if loc.kind == "pickup" and row.id in days:
+        if loc.kind in order_places.ORDER_POINT_KINDS and row.id in days:
             loc.pickup_days = days[row.id]
 
 

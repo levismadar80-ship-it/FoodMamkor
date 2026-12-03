@@ -113,7 +113,7 @@ def test_admin_typed_retired_slug_is_suffixed_on_update(client, db):
     )
     assert resp.status_code == 200, resp.text
     # MEH-3336: a collision appends the business's town, not "-2".
-    assert resp.json()["slug"] == f"{SLUG}-tl-abib-ypv"  # taker.city → canonical «תל אביב-יפו»
+    assert resp.json()["slug"] == f"{SLUG}-tel-aviv-yafo"  # taker.city → canonical «תל אביב-יפו»
 
 
 # ---------- rename ----------

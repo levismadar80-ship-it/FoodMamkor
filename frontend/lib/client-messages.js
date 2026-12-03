@@ -101,6 +101,7 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/asking-for-reviews": ["google_profile", "settings"],
   "about/for-businesses/guides/business-story": ["google_profile", "settings"],
   "about/for-businesses/guides/customer-messages": ["google_profile", "settings"],
+  "about/for-businesses/guides/delivery-days": ["google_profile", "settings"],
   "about/for-businesses/guides/getting-found": ["google_profile", "settings"],
   "about/for-businesses/guides/product-photography": ["google_profile", "settings"],
   "about/for-businesses/guides/product-pricing": ["google_profile", "settings"],

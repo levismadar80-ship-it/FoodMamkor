@@ -36,6 +36,7 @@ from app.data.cities import CITY_ALIASES, ISRAEL_CITIES, canonical_city, city_ke
 from app.models import Producer
 from app.schemas.catalog import ProductOut
 from app.services import chat_business_extras as extras
+from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
 from app.services.producer_listing import is_business
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
@@ -487,7 +488,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
                 "hours": loc.opening_hours,
                 # MEH-3512: the pickup weekdays and this point's own cutoff.
                 "pickup_days": (
-                    point_days.get(loc.id) if loc.kind == "pickup" else None
+                    point_days.get(loc.id) if loc.kind in ORDER_POINT_KINDS else None
                 )
                 or loc.pickup_days
                 or [],

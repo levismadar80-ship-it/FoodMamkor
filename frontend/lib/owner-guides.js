@@ -29,6 +29,8 @@ export const BUSINESS_GUIDES = Object.freeze([
   { slug: "product-pricing", nsKey: "product_pricing", readMinutes: 3, cardKey: "product_pricing.preview" },
   { slug: "getting-found", nsKey: "getting_found", readMinutes: 3, cardKey: "getting_found.preview" },
   { slug: "seasonal-calendar", nsKey: "seasonal_calendar", readMinutes: 3, cardKey: "seasonal_calendar.preview" },
+  // MEH-4203: pickup points, delivery zones and handover day (delivery days stage 3e).
+  { slug: "delivery-days", nsKey: "delivery_days", readMinutes: 5, cardKey: "delivery_days.preview" },
 ]);
 
 /** @param {string} slug */
@@ -39,7 +41,8 @@ export const REVIEWS_GUIDE_PATH = guidePath("asking-for-reviews");
 
 /**
  * The rows of the dashboard «מדריכים» group, in the order an owner meets the
- * tasks: photos, story, orders, messages, reviews, then pricing, getting
+ * tasks: photos, story, orders, pickup points and delivery days (MEH-4203),
+ * messages, reviews, then pricing, getting
  * found and the holiday calendar (1/12/2026; not for organizers). The orders guide is a
  * /join page, not an article, and organizers take no orders.
  * @param {{ isOrganizer?: boolean }} [opts]
@@ -54,7 +57,13 @@ export function dashboardGuideRows({ isOrganizer = false } = {}) {
   return [
     article("product_photography"),
     article("business_story"),
-    ...(isOrganizer ? [] : [{ key: "orders", href: ORDERS_GUIDE_PATH, readMinutes: 3 }]),
+    ...(isOrganizer
+      ? []
+      : [
+          { key: "orders", href: ORDERS_GUIDE_PATH, readMinutes: 3 },
+          // MEH-4203: right after the orders guide it builds on; organizers take no orders.
+          article("delivery_days"),
+        ]),
     article("customer_messages"),
     article("asking_for_reviews"),
     // An organizer sells no products and has neither the «שיתוף» / Google
