@@ -73,6 +73,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/about/for-businesses/guides/product-pricing": _ABOUT,
     "/about/for-businesses/guides/getting-found": _ABOUT,
     "/about/for-businesses/guides/seasonal-calendar": _ABOUT,
+    "/about/for-businesses/guides/delivery-days": _ABOUT,
     "/about/process": _ABOUT,
     "/about/why-local": _ABOUT,
     "/account-deleted": _FLOW,

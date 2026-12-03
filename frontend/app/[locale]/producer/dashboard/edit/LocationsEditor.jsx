@@ -968,7 +968,7 @@ function LocationForm({
           days={form.pickup_days || []}
           cutoffDay={form.order_cutoff_day || ""}
           cutoffTime={form.order_cutoff_time || ""}
-          fromOrders={daysFromOrders && form.kind === "pickup"}
+          fromOrders={daysFromOrders && (form.kind === "pickup" || form.kind === "market_stand")}
           onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
         />
       )}

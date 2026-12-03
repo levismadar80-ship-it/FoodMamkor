@@ -60,7 +60,7 @@
 .duration-slow { transition-duration: 640ms; }
 .ease-quart { transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
 
-/* ── MEH-789 (chunk 3) — `.nav-pill-glass`: frosted "warm glass" surface for
+/* ── HISTORY (pre-MEH-4161, see the note below) — MEH-789 (chunk 3) — `.nav-pill-glass`: frosted "warm glass" surface for
    the floating BottomNav pill (ADR-023 / MEH-842 design-principles note;
    extends the MEH-732 desktop pill-glass). Lives in the utility layer, not a
    DESIGN.md token: the @google/design.md exporter drops rgba + backdrop-filter
@@ -69,28 +69,14 @@
    Cascade order matters: base (opaque fallback) → @supports (translucent +
    blur) → @media reduced-transparency (forces opaque again, must come LAST so
    it overrides @supports at equal specificity). ─────────────────────────── */
+/* MEH-4161 (03/12): the pill is SOLID now — the @supports blur and the
+   reduced-transparency override are gone. A backdrop-filter inside sticky or
+   fixed chrome glitches on iOS Safari (WebKit bug 298709: the content vanishes
+   while the blur stays), and Airbnb-style solid bars are Sapir's call. The
+   class name is kept to avoid churn; NoBackdropBlurGuard.test.js holds it. */
 .nav-pill-glass {
   background: theme("colors.surface-floating");
   border: 1px solid #E9E3D6;
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .nav-pill-glass {
-    /* MEH-3191: was 0.62 — the active label measured 2.9:1 over /rescue
-       content scrolling under it (axe, 390px). 0.9 keeps the frost and
-       holds ≥4.5:1 over any content (worst case: black under the pill). */
-    background: rgba(255, 254, 251, 0.9);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    backdrop-filter: blur(16px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .nav-pill-glass {
-    background: theme("colors.surface-floating");
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border: 1px solid #E9E3D6;
-  }
 }
 
 /* ── MEH-788 S14 — texture primitives (CSS utility layer; the hex-token set

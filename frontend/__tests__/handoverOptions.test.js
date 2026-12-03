@@ -26,9 +26,10 @@ describe("handoverOptions — count", () => {
     expect(handoverOptions({ locations: [], delivery_areas: [] }, { now: NOW })).toEqual([]);
   });
 
-  it("a branch or a market stand is not a pickup option", () => {
+  // MEH-4206: a market stall is a pickup place, like a point; a branch is not.
+  it("a branch is not a pickup option, a market stand is", () => {
     const p = { locations: [point({ kind: "branch" }), point({ kind: "market_stand", id: "m" })] };
-    expect(handoverOptions(p, { now: NOW })).toEqual([]);
+    expect(handoverOptions(p, { now: NOW }).map((o) => o.key)).toEqual(["pickup:m"]);
   });
 
   it("one pickup point: one option with its next date", () => {

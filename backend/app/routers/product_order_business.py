@@ -47,6 +47,7 @@ from app.schemas.product_order_buy import (
     PaidIn,
     ProposeChangeIn,
 )
+from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
 from app.services.product_order_customer_messages import customer_messages
 from app.services.product_order_customers import list_customers
@@ -97,7 +98,7 @@ def _own_order_id(db: Session, order_id: UUID, access: OrderAccess) -> Any:
 def _done(db: Session, response: Response, order: ProductOrder) -> dict[str, Any]:
     db.commit()
     response.headers["Cache-Control"] = "no-store"
-    return business_view(order)
+    return business_view(db, order)
 
 
 @router.get("", response_model=BusinessOrdersOut)
@@ -126,7 +127,14 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
         .all()
     )
     response.headers["Cache-Control"] = "no-store"
-    return {"orders": [business_view(order) for order in orders], "total": total}
+    # MEH-4205: each business's single places, read once, not once per order.
+    only: dict[Any, dict[str, str]] = {}
+    views = []
+    for order in orders:
+        if order.producer_id not in only:
+            only[order.producer_id] = order_places.only_places(db, order.producer)
+        views.append(business_view(db, order, only[order.producer_id]))
+    return {"orders": views, "total": total}
 
 
 @router.get("/customers", response_model=BusinessCustomersOut)

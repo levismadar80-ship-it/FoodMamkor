@@ -93,6 +93,13 @@ function orderedForSurface(surface, state, order) {
  * the translucent header as it scrolls underneath (reported on the producer-
  * registration wizard — headings + the short_description counter looked clipped).
  *
+ * MEH-4161 (03/12): the homepage pill is solid too now. The glass described
+ * below (/85 at rest, /60 scrolled, backdrop-blur) is history: on iOS Safari a
+ * backdrop-filter inside the sticky header dropped the pill's content for a
+ * few frames on Back while the blur kept painting (WebKit bug 298709). Only
+ * the <header> band still differs (transparent over the hero at rest).
+ *
+ * HISTORY (pre-MEH-4161, kept for context — not current behaviour):
  * Two surface states (reuse MEH-29 scroll machinery verbatim). MEH-890 chunk 2
  * gave the at-rest pill its own glass surface + dark ink (no scrim), so the two
  * states now differ only in glass opacity / padding, not ink:
@@ -122,9 +129,9 @@ function orderedForSurface(surface, state, order) {
  *
  * LOCKs: no shadow-lift on hover (MEH-638 — hover = color/bg shift only);
  * active link = MEH-896 chunk 2 soft green-tint chip (was the MEH-643 gold
- * underline). MEH-732 SUPERSEDES the MEH-638 "no glass" lock for the pill
- * (pill-only glass, never a full-width band). Transition never animates
- * backdrop-filter (background + shadow only).
+ * underline). MEH-732 had superseded the MEH-638 "no glass" lock for the
+ * pill; MEH-4161 restores it — no glass anywhere in the header. Transition
+ * never animates backdrop-filter (background + shadow only).
  *
  * MEH-789 PR-B: the mobile hamburger + drawer were RETIRED — BottomNav
  * (PR-A) owns mobile navigation; its AccountSheet carries favorites /
@@ -403,8 +410,7 @@ export default function Header() {
         // confirmed: a WebKit sticky-repaint bug like WebKit 263004 (that one
         // is a programmatic scroll, not Back). No geometry change, no
         // fixed-position descendant (a transform would re-anchor one), and a
-        // transform is not a backdrop root, so the home pill's blur still
-        // samples the page.
+        // transform is not a backdrop root (the pill has no blur since 03/12).
         className={`sticky top-0 z-header pointer-events-none transform-gpu${transparent ? "" : " bg-background"}`}
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
@@ -457,12 +463,12 @@ export default function Header() {
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
             "transition-[background-color,border-color,box-shadow,color] duration-base ease-quart motion-reduce:transition-none",
-            // The SURFACE branch (transparent vs solid glass) is keyed off
-            // `transparent` — that's homepage-hero specific — and snaps on the
-            // scrollY>=60 threshold. MEH-1072: the WIDTH (gap/px) no longer
+            // Pre-MEH-4161 the SURFACE branched on `transparent` (homepage hero,
+            // scrollY>=60); now there is one surface. MEH-1072: the WIDTH (gap/px) no longer
             // switches on scroll (it was keyed off `!scrolled` pre-MEH-1072);
             // it is now FIXED — see the geometry note below.
-            // MEH-947: surface is now THREE-way. The homepage keeps its
+            // MEH-4161: superseded — one solid surface for every page (see the
+            // note below). MEH-947 history: surface was THREE-way. The homepage kept its
             // float-over-hero glass verbatim (at-rest /85, scrolled /60) — that
             // translucency is intentional there. INNER pages (!isHomepage) get a
             // SOLID cream pill instead: their content scrolls *under* the sticky
@@ -471,22 +477,23 @@ export default function Header() {
             // were the reported victims — they read as "clipped behind the
             // header"). Opaque bg-background blocks the bleed-through; backdrop-
             // blur is dropped on this branch since nothing shows through to blur.
-            // MEH-1103: py-0.5 → py-1.5 on all three surface branches — grows
+            // MEH-1103: py-0.5 → py-1.5 on the pill surface — grows
             // the pill toward the ~58px reach target. Padding is NOT animated
             // (stays out of the transition allowlist — MEH-732 guardrail).
-            !isHomepage
-              ? "bg-background border-border shadow-lg py-1.5"
-              : transparent
-                ? "bg-background supports-[backdrop-filter]:bg-background/85 supports-[backdrop-filter]:backdrop-blur-md border-border shadow-lg py-1.5"
-                : "bg-background supports-[backdrop-filter]:bg-background/60 supports-[backdrop-filter]:backdrop-blur-md border-border shadow-lg py-1.5",
+            // MEH-4161: the homepage pill is now solid too (was /85 and /60
+            // glass with backdrop-blur-md). On iOS Safari a backdrop-filter
+            // inside this sticky header dropped the pill's logo, search and
+            // tint for ~3 frames on Back while the blur kept painting (WebKit
+            // bug 298709, seen in Sapir's 03/12 video). One surface for all.
+            "bg-background border-border shadow-lg py-1.5",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
             // gap-8/px-4 at y=60) is retired; the pill reads at one consistent
             // compact size on every page, at rest and scrolled. Still NOT
             // animated — gap/px stay out of the transition allowlist above
-            // (MEH-732 guardrail upheld). Surface still varies on scroll
-            // (MEH-890/896/947 branch above) — only the geometry is frozen.
+            // (MEH-732 guardrail upheld). The surface is fixed too since
+            // MEH-4161 (one solid pill on every page).
             // MEH-1103: end-cap padding px-4 → px-6 (still FIXED geometry, not
             // animated — the MEH-1072 frozen-geometry lock is preserved).
             "gap-8 px-6",

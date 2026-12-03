@@ -167,7 +167,11 @@ def _check_places(
                     "נקודת האיסוף לא נמצאה אצל בית העסק",
                 ),
             )
-        stale = {pid for pid, kind in kinds.items() if kind != "pickup"}
+        stale = {
+            pid
+            for pid, kind in kinds.items()
+            if kind not in order_places.ORDER_POINT_KINDS
+        }
         if stale:
             body = body.model_copy(
                 update={
