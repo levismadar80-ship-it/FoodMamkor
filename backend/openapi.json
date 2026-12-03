@@ -36744,6 +36744,44 @@
         "summary": "Get Holiday Mode"
       }
     },
+    "/mcp": {
+      "get": {
+        "description": "No server-sent stream here; the spec's answer for that is 405.",
+        "operationId": "mcp_get_mcp_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Get",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "description": "One JSON-RPC message per POST; the answer is plain JSON (no SSE).",
+        "operationId": "mcp_post_mcp_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Post",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
     "/newsletter": {
       "post": {
         "description": "MEH-3300 (D13): double opt-in. Nothing is written here.\n\nA new address gets a confirmation email; the row, the Resend sync and the\nwelcome email wait for POST /newsletter/confirm. An address already on the\nlist gets no email (grandfathered) and the same answer, so the response\nnever reveals who is subscribed.",

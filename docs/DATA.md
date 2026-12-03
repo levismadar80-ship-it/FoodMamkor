@@ -2607,6 +2607,23 @@ stays empty rather than answering from another city); an unknown spelling, a typ
 English city name is read as a plain word and can be dropped. `GET /producers?q=` does not drop
 words: it has no field to say so, and a silent swap would misreport the page.
 
+### Public MCP server (`app/routers/mcp.py` — MEH-2109)
+
+```
+POST /mcp               public — one JSON-RPC 2.0 message (Model Context Protocol,
+                                 Streamable HTTP answered as plain JSON, stateless).
+                                 Methods: initialize · ping · tools/list · tools/call.
+                                 Tools: search_businesses · get_business · list_categories
+                                 (read-only, approved non-test businesses only).
+                                 Notification → 202, malformed JSON / batch → 400.
+                                 rate-limited 60/minute per IP
+GET  /mcp               public — 405, Allow: POST (no server-sent stream)
+```
+
+Public URL: `https://mehamakor.co.il/api/mcp` (the Next.js `/api` rewrite). The tools
+compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or_raise`
++ `is_business_row`), so they show exactly what the site shows. Details: `docs/MCP.md`.
+
 ### Chat widget (`app/routers/chat.py`)
 
 ```
