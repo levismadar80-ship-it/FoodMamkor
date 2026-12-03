@@ -138,7 +138,7 @@ function DashboardChromeSkeleton({ label }) {
       <span className="sr-only">{label}</span>
       {/* Mirrors the real <nav> below: same sticky/blur/border and the same
           max-w-5xl px-4 container, so the tab row does not shift on swap. */}
-      <div className="sticky top-[var(--chrome-top,82px)] z-10 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border">
         <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
           {TABS.map((tab) => (
             <div key={tab.key} className="flex-1 sm:flex-none flex justify-center px-1 sm:px-4 py-3">
@@ -281,8 +281,9 @@ export default function ProducerDashboardLayout({ children }) {
         // (z-[1050]) covered the whole bar once the page scrolled, so on a
         // phone the tabs simply vanished. --chrome-top is the header's live
         // height, published by Header.jsx (MEH-1202); /admin's strip already
-        // sticks to it (AdminLayoutClient.jsx).
-        className="sticky top-[var(--chrome-top,82px)] z-10 bg-background/95 backdrop-blur border-b border-border"
+        // sticks to it (AdminLayoutClient.jsx). MEH-4161: solid, no blur
+        // (WebKit bug 298709 — a blur in sticky chrome glitches on iPhone).
+        className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border"
       >
         {/* MEH-2429: at 375 the old scrolling row (MEH-964 1B) clipped the 4th
             tab and pushed "צפייה בדף" fully off-screen — measured on staging

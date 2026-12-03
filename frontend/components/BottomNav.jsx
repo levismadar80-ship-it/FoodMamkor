@@ -533,8 +533,9 @@ export default function BottomNav() {
         // on the way down before the focused control is a collapsed label.
         onFocusCapture={expandOnFocus}
       >
-        {/* MEH-789 (chunk 3): frosted warm-glass surface (.nav-pill-glass in
-            globals.css) replaces the opaque bg-background + border; shadow kept.
+        {/* MEH-4161: .nav-pill-glass is a SOLID surface now (no blur — WebKit
+            bug 298709 glitches a blur inside fixed/sticky chrome on iPhone).
+            History: MEH-789 (chunk 3) made it frosted warm glass; shadow kept.
             backdrop-filter is never animated — MEH-1014 minimize transitions
             height only. MEH-852 size tune: wide pill (w-full, ~14px side margins
             from the shell px); rounded-full = radius height/2. Tabs flex-1.
