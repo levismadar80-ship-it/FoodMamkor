@@ -1,0 +1,55 @@
+// @ts-check
+/**
+ * Module:   order-reminder
+ * Purpose:  The ready reminder a business sends a customer the evening before
+ *           (MEH-4202): which day (today, tomorrow or a dated weekday), the
+ *           slot, and for a pickup the place. The text is a he.json message;
+ *           this module picks the message and fills it.
+ * Touches:  nothing — the row turns it into a wa.me link (lib/utils.js).
+ * Does NOT: send anything (the site sends buyers no reminder for an order,
+ *           backend/app/services/product_order_outbox.py) or format a slot
+ *           for the screen (lib/product-orders.js rangeEnds, which adds bidi
+ *           marks a WhatsApp text should not carry).
+ * History:  MEH-4202 (creation; delivery days stage 3d)
+ */
+
+import { dayLabel, hhmm, israelDay } from "@/lib/product-orders";
+
+/** «דנה כהן» → «דנה». A name typed with no space is used whole (MEH-4035). */
+export function replyName(/** @type {string | null | undefined} */ full) {
+  return (full || "").trim().split(/\s+/)[0] || "";
+}
+
+/**
+ * "today" / "tomorrow" / "other", on the Israel calendar.
+ * @param {string} day "YYYY-MM-DD"
+ * @param {string} today "YYYY-MM-DD"
+ */
+export function dayKind(day, today) {
+  if (day === today) return "today";
+  const [year, month, date] = today.split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, date + 1));
+  const pad = (/** @type {number} */ n) => String(n).padStart(2, "0");
+  const tomorrow = `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
+  return day === tomorrow ? "tomorrow" : "other";
+}
+
+/**
+ * The filled reminder for one order.
+ * @param {any} order an accepted order
+ * @param {{ today: string, locale: string, t: (key: string, values?: Record<string, string>) => string }} ctx
+ * @returns {string}
+ */
+export function reminderText(order, { today, locale, t }) {
+  const day = israelDay(order.slot_start) ?? "";
+  const values = {
+    name: replyName(order.customer_name),
+    when: dayKind(day, today),
+    date: dayLabel(order.slot_start, locale),
+    from: hhmm(order.slot_start),
+    until: hhmm(order.slot_end),
+    place: (order.place_label ?? "").trim(),
+  };
+  if (order.fulfilment === "delivery") return t("delivery", values);
+  return t(values.place ? "pickup_place" : "pickup", values);
+}

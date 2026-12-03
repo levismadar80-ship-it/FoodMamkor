@@ -6801,7 +6801,13 @@
           "deliveries": "הזמנות למשלוח",
           "group": "{label} ({count})",
           "empty": "אין הזמנות מאושרות ליום הזה.",
-          "load_error": "לא הצלחנו לטעון את ההזמנות של היום הזה."
+          "load_error": "לא הצלחנו לטעון את ההזמנות של היום הזה.",
+          "reminder": {
+            "label": "תזכורת בוואטסאפ",
+            "pickup": "שלום {name}, תזכורת: ההזמנה שלכם מחכה לאיסוף {when, select, today {היום} tomorrow {מחר} other {ב{date}}} בין {from} ל-{until}.",
+            "pickup_place": "שלום {name}, תזכורת: ההזמנה שלכם מחכה לאיסוף {when, select, today {היום} tomorrow {מחר} other {ב{date}}} בין {from} ל-{until}. מקום האיסוף: {place}.",
+            "delivery": "שלום {name}, תזכורת: ההזמנה שלכם תגיע אליכם {when, select, today {היום} tomorrow {מחר} other {ב{date}}} בין {from} ל-{until}."
+          }
         },
         "intro": {
           "title": "חדש: הזמנות מראש מהעמוד שלכם",

@@ -6805,7 +6805,13 @@
           "deliveries": "Delivery orders",
           "group": "{label} ({count})",
           "empty": "No confirmed orders for this day.",
-          "load_error": "We couldn't load this day's orders."
+          "load_error": "We couldn't load this day's orders.",
+          "reminder": {
+            "label": "WhatsApp reminder",
+            "pickup": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}.",
+            "pickup_place": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}. Pickup at: {place}.",
+            "delivery": "Hi {name}, a reminder: your order will reach you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}."
+          }
         },
         "intro": {
           "title": "New: pre-orders from your page",
