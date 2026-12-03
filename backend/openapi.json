@@ -2335,6 +2335,17 @@
             ],
             "title": "Paid At"
           },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -2669,6 +2680,39 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
+          "prepay_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Link"
+          },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
           },
           "producer_id": {
             "format": "uuid",
@@ -3918,6 +3962,18 @@
               }
             ],
             "title": "Order Cutoff Time"
+          },
+          "previous_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Name"
           }
         },
         "required": [
@@ -9413,6 +9469,18 @@
             ],
             "title": "Delivery City"
           },
+          "delivery_zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Zone Name"
+          },
           "fulfilment": {
             "enum": [
               "pickup",
@@ -9452,6 +9520,18 @@
             "minLength": 9,
             "title": "Phone",
             "type": "string"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
           },
           "producer_id": {
             "format": "uuid",
@@ -9601,6 +9681,39 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          },
+          "prepay_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Link"
+          },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
           },
           "producer_id": {
             "format": "uuid",
@@ -9922,6 +10035,14 @@
             ],
             "title": "Min Order Agorot"
           },
+          "pickup_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderMenuPointOut"
+            },
+            "title": "Pickup Points",
+            "type": "array"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -9960,6 +10081,54 @@
           "slots"
         ],
         "title": "OrderMenuOut",
+        "type": "object"
+      },
+      "OrderMenuPointOut": {
+        "description": "A pickup point some offered slot belongs to (MEH-4180).",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OrderMenuPointOut",
         "type": "object"
       },
       "OrderMenuProductOut": {
@@ -10080,10 +10249,33 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "start": {
             "format": "date-time",
             "title": "Start",
             "type": "string"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
           }
         },
         "required": [
@@ -10361,6 +10553,42 @@
         "title": "OrderWindowOut",
         "type": "object"
       },
+      "OrderWindowPointOut": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "OrderWindowPointOut",
+        "type": "object"
+      },
       "OrderWindowsIn": {
         "additionalProperties": false,
         "description": "The whole week. PUT replaces every window of the business.",
@@ -10386,6 +10614,14 @@
             "default": true,
             "title": "Delivery Priced",
             "type": "boolean"
+          },
+          "pickup_points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderWindowPointOut"
+            },
+            "title": "Pickup Points",
+            "type": "array"
           },
           "windows": {
             "items": {
@@ -16634,6 +16870,17 @@
               }
             ],
             "title": "Pickup Days"
+          },
+          "pickup_group_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Group Url"
           },
           "pickup_note": {
             "anyOf": [
@@ -42472,6 +42719,78 @@
           }
         ],
         "summary": "Report Review",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/{kind}/{item_id}": {
+      "post": {
+        "description": "MEH-4182: report one public item. Only an item a stranger can see is\nreportable — a hidden one answers the page's own 404, so the route does\nnot reveal that a hidden id exists. The business is derived here, never\ntaken from the body.",
+        "operationId": "report_item_reports__kind___item_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "recipe",
+                "experience",
+                "event",
+                "group_buy"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Item",
         "tags": [
           "reports"
         ]

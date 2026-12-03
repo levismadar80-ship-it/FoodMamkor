@@ -1,4 +1,20 @@
-from typing import Any
+"""
+Module:   reports
+Purpose:  A signed-in visitor reports a business (MEH-1266) or one of its
+          items — a recipe, an experience, an event or a group buy
+          (MEH-4182) — and the admin works the open reports at /admin/reports.
+Touches:  reports table; Resend via report_notifications (admin email).
+Does NOT: report a review or wrong details — those are email-only, no row
+          (routers/report_info.py, MEH-3260 / MEH-1443).
+Related:  models/engagement.py Report + REPORT_TARGETS; the public gates
+          reused per kind: saved_items._visible_recipes / _visible_events,
+          experiences._publicly_visible_query, group_buys._public_group_buys.
+History:  MEH-1266; MEH-773 (409 + race backstop); MEH-3223 (admin email);
+          MEH-4182 (item reports).
+"""
+
+from collections.abc import Callable
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -6,10 +22,15 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.database import get_db
-from app.models import Producer, Report, User
+from app.models import Event, Experience, Producer, ProducerRecipe, Report, User
+from app.models.models import GroupBuy
 from app.rate_limit import limiter
+from app.routers.experiences import _publicly_visible_query
+from app.routers.group_buys import _public_group_buys
+from app.routers.saved_items import _visible_events, _visible_recipes
 from app.schemas.schemas import ReportCreate
 from app.services.report_notifications import notify_admin_new_report
 from app.utils.clock import utc_now
@@ -43,6 +64,7 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
         .filter(
             Report.reporter_id == user.id,
             Report.producer_id == producer_id,
+            Report.target_kind == "business",  # MEH-4182: item reports apart
         )
         .first()
     )
@@ -57,7 +79,8 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
         reason=data.reason,
     )
     db.add(report)
-    # MEH-773: uq_report_reporter_producer backstops the check-then-act
+    # MEH-773: the unique index backstops the check-then-act (MEH-4182: now
+    # uq_report_business, partial on target_kind = 'business')
     # race above — a concurrent duplicate raises IntegrityError instead of
     # inserting a second row; convert it to the same 409 the pre-check uses.
     try:
@@ -66,17 +89,8 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
         db.rollback()
         raise HTTPException(status_code=409, detail="כבר דיווחת על בית עסק זה")
 
-    # Check if 3+ OPEN reports — auto-flag (MEH-1266: closed reports no
-    # longer inflate the flag).
-    count = (
-        db.query(func.count(Report.id))
-        .filter(
-            Report.producer_id == producer_id,
-            Report.status == OPEN_STATUS,
-        )
-        .scalar()
-    )
-    flagged = count >= AUTO_FLAG_THRESHOLD
+    flagged = _open_reporters(db, producer_id) >= AUTO_FLAG_THRESHOLD
+    count = _open_rows(db, producer_id)
     # MEH-3223 (D12): the admin hears about every report, by email. Queued only
     # here, after the commit — a duplicate (409) above never reaches it. Plain
     # values only: the task runs after the Session closes.
@@ -88,6 +102,135 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
         test_cause=bool(producer.is_test),  # MEH-2952
     )
 
+    return {"detail": "Report submitted", "flagged_for_review": flagged}
+
+
+def _open_reporters(db: Session, producer_id: Any) -> int:
+    """How many people have an OPEN report on this business or its items
+    (MEH-1266: closed reports drop out). MEH-4182: people, not rows — one
+    visitor reporting four items must not reach the 3+ flag alone."""
+    return int(
+        db.query(func.count(func.distinct(Report.reporter_id)))
+        .filter(Report.producer_id == producer_id, Report.status == OPEN_STATUS)
+        .scalar()
+        or 0
+    )
+
+
+def _open_rows(db: Session, producer_id: Any) -> int:
+    """Open report rows on the business and its items (the admin email's
+    «דיווחים פתוחים» count)."""
+    return int(
+        db.query(func.count(Report.id))
+        .filter(Report.producer_id == producer_id, Report.status == OPEN_STATUS)
+        .scalar()
+        or 0
+    )
+
+
+# MEH-4182: what a visitor may report besides the business itself.
+ItemKind = Literal["recipe", "experience", "event", "group_buy"]
+
+# kind → (the ONE public query of that kind, its model, Hebrew noun).
+_ITEM_KINDS: dict[str, tuple[Callable[[Session], Any], Any, str]] = {
+    "recipe": (_visible_recipes, ProducerRecipe, "מתכון"),
+    "experience": (_publicly_visible_query, Experience, "חוויה"),
+    "event": (_visible_events, Event, "אירוע"),
+    "group_buy": (_public_group_buys, GroupBuy, "קבוצת רכישה"),
+}
+
+# MEH-1943 coded errors; the same words live in he.json error.api.<code>.
+# Approved 02/12 (Sapir: «מאשרת הכל»); «קבוצת רכישה» is the locked term
+# (docs/features/group-buys.md).
+_DUPLICATE = {
+    "recipe": api_error_detail("report_duplicate_recipe", "כבר דיווחת על המתכון הזה"),
+    "experience": api_error_detail(
+        "report_duplicate_experience", "כבר דיווחת על החוויה הזו"
+    ),
+    "event": api_error_detail("report_duplicate_event", "כבר דיווחת על האירוע הזה"),
+    "group_buy": api_error_detail(
+        "report_duplicate_group_buy", "כבר דיווחת על קבוצת הרכישה הזו"
+    ),
+}
+_NOT_FOUND = api_error_detail("report_item_not_found", "לא מצאנו את הפריט הזה")
+
+
+def _item_owner(kind: str, item: Any) -> Producer | None:
+    if kind == "experience":  # keyed on the host User (models/events.py:97)
+        host = item.host
+        return host.producer if host is not None else None
+    return item.producer  # type: ignore[no-any-return]
+
+
+def item_path(kind: str, item_id: Any, producer: Producer | None) -> str | None:
+    """The item's public page, for the admin list (frontend routes)."""
+    if kind == "recipe":
+        # The recipe page is slug-keyed; a slug-less business has no
+        # addressable recipe page, so no link (same rule as
+        # services/content_publish.py:_recipe_path).
+        if producer is None or not producer.slug:
+            return None
+        return f"/{producer.slug}/recipes/{item_id}"
+    return {
+        "experience": f"/experiences/{item_id}",
+        "event": f"/events/{item_id}",
+        "group_buy": f"/group-buys/{item_id}",
+    }[kind]
+
+
+@router.post("/reports/{kind}/{item_id}", status_code=201, response_model=None)
+@limiter.limit("5/hour")
+def report_item(  # noqa: PLR0913 — all args are FastAPI-injected
+    request: Request,
+    kind: ItemKind,
+    item_id: UUID,
+    data: ReportCreate,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-4182: report one public item. Only an item a stranger can see is
+    reportable — a hidden one answers the page's own 404, so the route does
+    not reveal that a hidden id exists. The business is derived here, never
+    taken from the body."""
+    build, model, noun = _ITEM_KINDS[kind]
+    item = build(db).filter(model.id == item_id).first()
+    producer = _item_owner(kind, item) if item is not None else None
+    if item is None or producer is None:
+        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    column = f"{kind}_id"
+    if (
+        db.query(Report.id)
+        .filter(Report.reporter_id == user.id, getattr(Report, column) == item_id)
+        .first()
+    ):
+        raise HTTPException(status_code=409, detail=_DUPLICATE[kind])
+    title = str(getattr(item, "title", "") or "")
+    db.add(
+        Report(
+            reporter_id=user.id,
+            producer_id=producer.id,
+            reason=data.reason,
+            target_kind=kind,
+            target_title=title,
+            **{column: item_id},
+        )
+    )
+    try:  # uq_report_<kind> backstops the race, same as MEH-773
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=_DUPLICATE[kind])
+    flagged = _open_reporters(db, producer.id) >= AUTO_FLAG_THRESHOLD
+    count = _open_rows(db, producer.id)
+    background_tasks.add_task(
+        notify_admin_new_report,
+        str(producer.name or ""),
+        str(data.reason),
+        count,
+        test_cause=bool(producer.is_test),  # MEH-2952
+        item=f"{noun} «{title}»",
+    )
     return {"detail": "Report submitted", "flagged_for_review": flagged}
 
 
@@ -132,18 +275,28 @@ def get_flagged_producers(
                 # the click would put it back on the site.
                 "producer_status": producer.status if producer else None,
                 "report_count": report_count,
-                "auto_flagged": report_count >= AUTO_FLAG_THRESHOLD,
-                "reports": [
-                    {
-                        "id": str(r.id),
-                        "reason": r.reason,
-                        "created_at": r.created_at.isoformat(),
-                    }
-                    for r in reports
-                ],
+                # MEH-4182: people, not rows (see _open_reporters).
+                "auto_flagged": _open_reporters(db, producer_id) >= AUTO_FLAG_THRESHOLD,
+                "reports": [_admin_row(r, producer) for r in reports],
             }
         )
     return flagged
+
+
+def _admin_row(r: Report, producer: Producer | None) -> dict[str, Any]:
+    """One open report for the admin list. MEH-4182: an item report says
+    what it is about; `target_path` is None once the item was deleted (the
+    FK went NULL, the title stays)."""
+    kind = str(r.target_kind or "business")
+    item_id = getattr(r, f"{kind}_id", None) if kind != "business" else None
+    return {
+        "id": str(r.id),
+        "reason": r.reason,
+        "created_at": r.created_at.isoformat(),
+        "target_kind": kind,
+        "target_title": r.target_title,
+        "target_path": item_path(kind, item_id, producer) if item_id else None,
+    }
 
 
 def _close_report(

@@ -48,6 +48,7 @@ import { formatPriceRange, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
+import ReportButton from "@/components/ReportButton"; // MEH-4182
 import IconButton from "@/components/ui/IconButton";
 
 const LINK_FOCUS =
@@ -412,6 +413,9 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
             </section>
 
             <BackLink href={`/${producer.slug}`} label={t("back_to_producer")} className="mt-8" />
+
+            {/* MEH-4182: last, small and grey. Signed-in only. */}
+            <ReportButton kind="recipe" itemId={recipe.id} className="mt-6 block" />
           </div>
         </div>
       </div>

@@ -2,11 +2,12 @@ name: Staging health
 
 # Rule 41 — see docs/ci/staging-health.patch.md. Logic: scripts/ci/staging_health.py
 on:
-  # pull_request_target, not pull_request: Dependabot (and fork) PRs get a
-  # read-only token under pull_request, so the required status would never be
-  # posted and they would hang. Safe here because no PR code is checked out or
-  # run — the job checks out staging and only reads the PR's sha and labels.
-  pull_request_target:
+  # pull_request, not pull_request_target (MEH-4175): GitHub blocks
+  # pull_request_target by default in public repos since 02/12/2026, and the
+  # run ended in startup_failure with no jobs. Under pull_request a Dependabot
+  # or fork PR gets a read-only token, so this job skips there; such a PR gets
+  # its status from the post-all below, after the next staging E2E run.
+  pull_request:
     branches: [staging]
     types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_run:
@@ -26,6 +27,8 @@ concurrency:
 
 jobs:
   health:
+    # A read-only token cannot post the status (see the trigger note above).
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
@@ -38,7 +41,7 @@ jobs:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request_target" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
             python3 scripts/ci/staging_health.py post --sha "$SHA" --labels "$LABELS"
           else
             python3 scripts/ci/staging_health.py post-all

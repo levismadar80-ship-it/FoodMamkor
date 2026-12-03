@@ -31,7 +31,7 @@
   ההתנהגות במצב פרטי (E2E רק עם `run-e2e`, shard אחד ל-pytest/vitest, WebKit
   שבועי) מתוארת ב-[DEPLOYMENT.md](../DEPLOYMENT.md) «Two CI modes».
 - **PRs מ-fork.** בריפו פרטי אין forks זרים, וזה דווקא מקטין סיכון ל-runner
-  במחשב. `staging-health.yml` (`pull_request_target`) ו-`vrt-update.yml` (בדיקת
+  במחשב. `staging-health.yml` (`pull_request`, דילוג על PR מ-fork או מ-Dependabot) ו-`vrt-update.yml` (בדיקת
   `head.repo.full_name`) לא משתנים.
 - **`GITHUB_TOKEN`.** ה-`permissions:` המוצהרים ב-workflows לא תלויים בנראות.
 - **Railway, Claude, Dependabot** — כולם GitHub Apps עם התקנה על הריפו; הנראות

@@ -145,6 +145,18 @@ function buildPayload(form) {
   };
 }
 
+/**
+ * MEH-4198: does this pickup point take its days from the order hours? Yes
+ * when it has pickup windows of its own, or when the business has a shared
+ * pickup week (which covers every point without its own). `id` null = a new
+ * point. Mirrors order_places.point_days on the server.
+ * @param {any[] | null} week @param {any} id
+ */
+function hasOrderDays(week, id) {
+  const pickup = (week || []).filter((w) => w.fulfilment === "pickup");
+  return pickup.some((w) => (w.location_id ?? null) === null || w.location_id === id);
+}
+
 function toEditForm(loc) {
   return {
     kind: loc.kind || "branch",
@@ -174,7 +186,7 @@ const OWNER_BASE = "/producers/me/locations";
 /** @type {(key: string, dirty: boolean) => void} */
 const noopReport = () => {};
 
-/** @param {{ basePath?: string, onLocationsChange?: any, hoursElsewhere?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
+/** @param {{ basePath?: string, onLocationsChange?: any, hoursElsewhere?: boolean, daysFromOrders?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
 // MEH-3915: `reportDirty("locations", bool)` while the open add / edit form
 // holds typed values not yet saved — the admin edit page holds its
 // «שמרו שינויים» (which leaves the page) until they are saved or cancelled.
@@ -188,6 +200,10 @@ export default function LocationsEditor({
   basePath = OWNER_BASE,
   onLocationsChange,
   hoursElsewhere = false,
+  // MEH-4198: a business that takes site orders sets a pickup point's days
+  // in its order hours; a point with hours there shows a link to them instead
+  // of its own picker (a point with none keeps the picker, and its days).
+  daysFromOrders = false,
   refreshKey = 0,
   reportDirty = noopReport,
 } = {}) {
@@ -210,6 +226,22 @@ export default function LocationsEditor({
   // Scope: FORM submissions only. Row actions (delete, set-primary) keep the
   // toast — there is no open form to put their message in.
   const [saveError, setSaveError] = useState(null);
+  // MEH-4198: the pickup windows, read once, to tell which points take their
+  // days from the order hours (the server rule: order_places.point_days).
+  const [orderWeek, setOrderWeek] = useState(/** @type {any[] | null} */ (null));
+  useEffect(() => {
+    if (!daysFromOrders) return;
+    let live = true;
+    api.get("/producers/me/order-windows").then(
+      (r) => live && setOrderWeek(r.data?.windows || []),
+      () => live && setOrderWeek(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [daysFromOrders, refreshKey]);
+  /** @param {any} id */
+  const daysFromOrdersFor = (id) => daysFromOrders && hasOrderDays(orderWeek, id);
   // MEH-2144: the same message, plus WHICH error it was. The rendered string is
   // localized prose and matching on it would be a locale-dependent guess; the
   // backend's `code` is the stable, locale-independent discriminator (the whole
@@ -444,6 +476,7 @@ export default function LocationsEditor({
                 siblings={locations.filter((l) => l.id !== loc.id)}
                 initial={toEditForm(loc)}
                 showHours={!hoursElsewhere}
+                daysFromOrders={daysFromOrdersFor(loc.id)}
                 saving={saving}
                 error={saveError}
                 errorCode={saveErrorCode}
@@ -481,6 +514,7 @@ export default function LocationsEditor({
           siblings={locations}
           initial={EMPTY_FORM}
           showHours={!hoursElsewhere}
+          daysFromOrders={daysFromOrdersFor(null)}
           saving={saving}
           error={saveError}
           errorCode={saveErrorCode}
@@ -584,6 +618,7 @@ function LocationForm({
   onCancel,
   siblings = [],
   showHours = true,
+  daysFromOrders = false,
   reportDirty = noopReport,
 }) {
   const t = useTranslations("settings.locations");
@@ -933,6 +968,7 @@ function LocationForm({
           days={form.pickup_days || []}
           cutoffDay={form.order_cutoff_day || ""}
           cutoffTime={form.order_cutoff_time || ""}
+          fromOrders={daysFromOrders && form.kind === "pickup"}
           onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
         />
       )}

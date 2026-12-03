@@ -101,6 +101,15 @@ describe("content.js — the button's menu", () => {
     expect(opened).toEqual([]);
   });
 
+  // MEH-3611: a live business without a logo is offered for its logo only.
+  it("a live business without a logo is named «הוספת לוגו», and opens its edit page", async () => {
+    drafts = [{ id: ID_A, name: "דבש הרמה", instagram: "", origin: PROD, at: 1, live: true }];
+    await click(button());
+    expect(items()).toEqual(["טיוטה חדשה", "הוספת לוגו: דבש הרמה"]);
+    await click(menu().querySelectorAll("button")[1]);
+    expect(opened.at(-1)).toMatch(new RegExp(`^${PROD}/admin/producers/${ID_A}/edit#import=`));
+  });
+
   it("«טיוטה חדשה» in the menu opens a new form", async () => {
     drafts = [{ id: ID_A, name: "מיכליש", instagram: "", origin: PROD, at: 1 }];
     await click(button());
@@ -150,6 +159,14 @@ describe("background.js — remembered drafts", () => {
     await send({ type: "remember-draft", id: id(3), name: "p3" }, { origin: PROD });
     const list = /** @type {any[]} */ (await send({ type: "list-drafts" }, {}));
     expect(list.filter((d) => d.origin === PROD).map((d) => d.name)).toEqual(["p3", "p7", "p6", "p5", "p4", "p2"]);
+  });
+
+  it("remembers whether the page was a live business (logo only); anything but true is a draft", async () => {
+    await send({ type: "remember-draft", id: id(40), name: "live", live: true }, { origin: PROD });
+    await send({ type: "remember-draft", id: id(41), name: "draft", live: "yes" }, { origin: PROD });
+    const list = /** @type {any[]} */ (await send({ type: "list-drafts" }, {}));
+    expect(list.find((d) => d.name === "live")?.live).toBe(true);
+    expect(list.find((d) => d.name === "draft")?.live).toBe(false);
   });
 
   it("another site, or an id that is not a UUID, is not remembered", async () => {

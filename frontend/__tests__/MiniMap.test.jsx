@@ -55,10 +55,16 @@ vi.mock("react-leaflet", async () => {
   };
 
   const makeMapStub = () => ({
-    setView: () => {},
+    // MEH-4194: the options of every programmatic frame, so a test can read
+    // whether it asked Leaflet for an animation.
+    frameOpts: [],
+    setView(center, zoom, opts) {
+      this.frameOpts.push(opts);
+    },
     fitBoundsCalls: 0,
-    fitBounds() {
+    fitBounds(bounds, opts) {
       this.fitBoundsCalls += 1;
+      this.frameOpts.push(opts);
     },
     // MEH-3509: counted, so a test can prove the overlay map is re-measured
     // when the visible box it sits in changes.
@@ -1025,5 +1031,27 @@ describe("MEH-3509 — the fullscreen overlay covers what is on screen", () => {
     } finally {
       restore();
     }
+  });
+});
+
+// MEH-4194: RemountWhenShown removes the map when its page is hidden (Back).
+// Leaflet 1.9.4 ends an animated zoom from a 250 ms timer that reads the
+// removed map pane, so an animated first frame threw «e._leaflet_pos» on
+// WebKit (flows/58). Every frame the component asks for is unanimated.
+describe("MEH-4194 — the map frames its points without an animation", () => {
+  beforeEach(() => {
+    leafletStubs.maps.length = 0;
+  });
+
+  const point = (id, lat, isPrimary) => ({ id, kind: "branch", label: id, lat, lng: 34.8, is_primary: isPrimary });
+
+  it.each([
+    ["one point (setView)", [point("a", 32.08, true)]],
+    ["two points (fitBounds)", [point("a", 32.08, true), point("b", 32.32, false)]],
+  ])("%s: every frame passes animate:false", (_label, locations) => {
+    render(<MiniMap lat={32.08} lng={34.8} name="השיקוי" locations={locations} />);
+    const frames = leafletStubs.maps.flatMap((m) => m.frameOpts);
+    expect(frames.length).toBeGreaterThan(0);
+    for (const opts of frames) expect(opts).toMatchObject({ animate: false });
   });
 });

@@ -659,6 +659,7 @@ product_orders.final_total_agorot	orders	an order from a business
 product_orders.fulfilment	orders	an order from a business
 product_orders.pickup_location_id	orders	which pickup point an order is for
 product_orders.delivery_zone_name	orders	which delivery zone an order is for
+product_orders.place_label	orders	the pickup point or zone text kept on an order (MEH-4180); the street only for an exact point
 product_orders.handed_at	orders	an order from a business
 product_orders.id	orders	an order from a business
 product_orders.idempotency_key	orders	an order from a business
@@ -733,13 +734,19 @@ registrations.session_time	registrations	a sign-up for an event or workshop
 registrations.status	registrations	a sign-up for an event or workshop
 registrations.waitlist_offered_at	registrations	a sign-up for an event or workshop
 reports.created_at	ugc	a user's report about a business
+reports.event_id	ugc	a user's report about one event of a business (MEH-4182)
+reports.experience_id	ugc	a user's report about one experience of a business (MEH-4182)
+reports.group_buy_id	ugc	a user's report about one group buy of a business (MEH-4182)
 reports.id	ugc	a user's report about a business
 reports.producer_id	ugc	a user's report about a business
 reports.reason	ugc	a user's report about a business
+reports.recipe_id	ugc	a user's report about one recipe of a business (MEH-4182)
 reports.reporter_id	ugc	a user's report about a business
 reports.resolved_at	ugc	a user's report about a business
 reports.resolved_by	ugc	a user's report about a business
 reports.status	ugc	a user's report about a business
+reports.target_kind	not-personal	what a report is about: the business or one kind of item (MEH-4182)
+reports.target_title	ugc	title of the reported item, kept after the item is deleted (MEH-4182)
 rescue_no_show_tombstones.created_at	orders	hashed email and no-show dates, kept 30 days (retention section)
 rescue_no_show_tombstones.email_hash	orders	hashed email and no-show dates, kept 30 days (retention section)
 rescue_no_show_tombstones.id	orders	hashed email and no-show dates, kept 30 days (retention section)

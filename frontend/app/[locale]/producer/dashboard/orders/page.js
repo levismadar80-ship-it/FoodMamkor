@@ -52,6 +52,7 @@ import { Link } from "@/i18n/navigation";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
+import { prepayLink } from "@/lib/payment-info"; // MEH-4199
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -64,7 +65,7 @@ async function loadStaff() {
 async function loadAll() {
   const settings = await loadSettings();
   if (settings === null) return { settings: null };
-  const [{ windows, deliveryPriced }, orders, me] = await Promise.all([
+  const [{ windows, deliveryPriced, pickupPoints }, orders, me] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
@@ -74,7 +75,9 @@ async function loadAll() {
   const business = me ? { name: me.name, slug: me.slug, id: me.id } : null;
   // MEH-4011: before setup, the answer her category suggests fills the cards.
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
-  return { settings, windows, deliveryPriced, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested };
+  // MEH-4199: her prepay link, for the payment reminder on each order card.
+  const payLink = prepayLink(me?.payment_info);
+  return { settings, windows, deliveryPriced, pickupPoints, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink };
 }
 
 export default function OrdersPage() {
@@ -149,7 +152,7 @@ export default function OrdersPage() {
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
       <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
     </>
   );
 
@@ -198,7 +201,7 @@ export default function OrdersPage() {
             orderableCount={products?.orderable ?? null}
             hasProducts={Boolean(products?.total)}
           />
-          <OrdersBoard orders={data.orders} onChanged={replace} />
+          <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} />
           {/* MEH-3216 gaps: the products' two daily switches sit right under
               the orders — «אזל כרגע» is flipped mid-day, the settings are not. */}
           <OrderProductsCard setUp={setUp} onChange={countProducts} onError={noProducts} draft={draft} />

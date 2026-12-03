@@ -21,7 +21,11 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
 const auth = { user: null };
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: auth.user, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  // MEH-4182: ReportButton reads useOptionalAuth.
+  const mod = (() => ({ useAuth: () => ({ user: auth.user, loading: false }) }))();
+  return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
+});
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
   useTranslations: (ns) => (key) => `${ns}.${key}`,

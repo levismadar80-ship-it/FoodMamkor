@@ -403,6 +403,9 @@ class ProductOrder(OrderBuyerColumns, Base):
     # id, producer_id, user_id, customer_name, customer_phone, fulfilment:
     # OrderBuyerColumns.
     delivery_address = Column(Text, nullable=True)
+    # MEH-4180: the place as it read when the order was made («label,
+    # address, city», or the zone's name), kept when the point is removed.
+    place_label = Column(String(255), nullable=True)
     slot_start = Column(DateTime, nullable=False)
     slot_end = Column(DateTime, nullable=False)
     note = Column(Text, nullable=True)
