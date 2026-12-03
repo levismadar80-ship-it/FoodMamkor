@@ -94,7 +94,12 @@ function Proposal({ order, busy, onAccept, onCancel }) {
   const kind = order.fulfilment === "delivery" ? "when_delivery" : "when_pickup";
   return (
     <div className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid="order-proposal">
-      {p.slot_start && <WhenLine start={p.slot_start} end={p.slot_end} kind={kind} />}
+      {/* MEH-4012: a day order's proposal carries the hour it is agreed for. */}
+      {order.time_coordinated && order.handover_start ? (
+        <WhenLine start={order.handover_start} end={order.handover_end} kind={kind} />
+      ) : (
+        p.slot_start && <WhenLine start={p.slot_start} end={p.slot_end} kind={kind} />
+      )}
       {p.total_agorot !== null && (
         <p>{t("to_pay", { total: shekelsText(p.total_agorot + (order.delivery_fee_agorot ?? 0)) })}</p>
       )}

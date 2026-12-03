@@ -22586,6 +22586,30 @@
       "ProposeChangeIn": {
         "additionalProperties": false,
         "properties": {
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
+          },
+          "handover_to": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover To"
+          },
           "note": {
             "maxLength": 500,
             "title": "Note",

@@ -128,6 +128,34 @@ def test_day_mode_lead_time_goes_by_the_span_start():
     ).date() == date(2026, 12, 15)
 
 
+def test_two_windows_of_one_day_are_one_day_to_pick():
+    windows = [W(MON, time(9), time(13)), W(MON, time(16), time(18))]
+    slots = compute_slots(windows, day_rules(), NOW, horizon=7)
+    assert [(_israel(s.start).time(), _israel(s.end).time()) for s in slots] == [
+        (time(9), time(18))
+    ]
+    # Hour mode keeps cutting both windows into hours (control).
+    hourly = SlotRules(slot_minutes=60, lead_time_hours=0, shabbat_observant=False)
+    assert len(compute_slots(windows, hourly, NOW, horizon=7)) == 6
+
+
+def test_a_day_business_with_only_delivery_windows_still_offers_pickup():
+    windows = [W(MON, time(16), time(18), "delivery")]
+    slots = compute_slots(windows, day_rules(), NOW, horizon=7)
+    assert [s.fulfilment for s in slots].count("delivery") == 1
+    assert [s.fulfilment for s in slots].count("pickup") == 7
+
+
+def test_a_day_span_that_touches_the_night_still_takes_alcohol():
+    # The agreed hour is what is checked against 23:00–07:00 (set_handover).
+    windows = [W(MON, time(5), time(9))]
+    hourly = SlotRules(slot_minutes=60, lead_time_hours=0, shabbat_observant=False)
+    assert not all(s.alcohol_ok for s in compute_slots(windows, hourly, NOW, horizon=7))
+    assert all(
+        s.alcohol_ok for s in compute_slots(windows, day_rules(), NOW, horizon=7)
+    )
+
+
 # --- horizon ------------------------------------------------------------------
 
 
@@ -217,6 +245,7 @@ def test_the_menu_of_a_day_business_says_so_and_offers_days(client, db, flag_on)
     pickups = [s for s in menu["slots"] if s["fulfilment"] == "pickup"]
     assert len(pickups) == len(pickup_days)
     assert max(pickup_days) >= israel_today() + timedelta(days=28)
+    assert max(pickup_days) <= israel_today() + timedelta(days=30)
 
 
 def test_a_day_order_waits_for_an_hour_even_with_auto_confirm(
@@ -313,12 +342,67 @@ def test_an_alcohol_day_order_is_not_handed_over_at_night(db):
     assert order.handover_start is not None
 
 
-def test_an_observant_business_cannot_agree_a_shabbat_hour():
-    # Friday 18/12/2026 at 16:00 is inside the 14:00 eve margin.
+def test_an_observant_business_cannot_agree_a_shabbat_hour(monkeypatch):
+    # Friday 18/12/2026 at 16:00 is inside the 14:00 eve margin. The clock is
+    # frozen before it, or the "passed" check answers first from that day on.
+    monkeypatch.setattr(handover_service, "utc_now", lambda: NOW)
     order = _order(date(2026, 12, 18))
     with pytest.raises(Exception) as rest:
         handover_service.set_handover(order, time(16), None, True)
     assert "order_handover_rest" in str(rest.value.detail)
+
+
+def test_a_day_order_can_be_agreed_until_its_span_ends(monkeypatch):
+    from app.services import product_order_actions as actions
+
+    order = _order(date(2026, 12, 15))
+    # 10:00 Israel: after the 08:00 span start, before its 20:00 end.
+    monkeypatch.setattr(actions, "utc_now", lambda: datetime(2026, 12, 15, 8, 0))
+    actions._check_confirmable(order, False, None)  # noqa: SLF001
+    hourly = _order(date(2026, 12, 15), time_coordinated=False)
+    with pytest.raises(Exception) as late:
+        actions._check_confirmable(hourly, False, None)  # noqa: SLF001
+    assert late.value.status_code == 409
+
+
+def test_the_cancel_cutoff_and_no_show_follow_the_agreed_hour():
+    from app.services import product_order_actions as actions
+
+    order = _order(date(2026, 12, 15), status="confirmed")
+    order.handover_start = datetime(2026, 12, 15, 16, 0)  # 18:00 Israel
+    order.handover_end = datetime(2026, 12, 15, 17, 0)
+    # 15:00 Israel, cutoff 2 hours: still before 16:00.
+    assert actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 13, 0))
+    assert not actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 14, 30))
+    assert handover_service.agreed_end(order) == datetime(2026, 12, 15, 17, 0)
+    order.handover_start = order.handover_end = None
+    # With no hour, the span (08:00) is the cutoff's start (control).
+    assert not actions.buyer_can_cancel(order, 2, datetime(2026, 12, 15, 13, 0))
+
+
+def test_a_day_order_proposal_carries_the_hour_it_is_confirmed_for(
+    client, db, flag_on, sent
+):
+    shop = _day_shop(db)
+    created = send(client, shop, sent).json()
+    ref = {"token": created["status_token"]}
+    url = f"/producers/me/product-orders/{created['id']}/propose-change"
+    blind = client.post(
+        url, json={"total_agorot": 100, "note": "חסר במלאי"}, headers=shop.headers
+    )
+    assert blind.status_code == 422
+    assert "order_handover_needed" in blind.text
+    res = client.post(
+        url,
+        json={"total_agorot": 100, "note": "חסר במלאי", "handover_from": "17:00"},
+        headers=shop.headers,
+    )
+    assert res.status_code == 200, res.text
+    done = client.post("/product-orders/status/accept-change", json=ref).json()
+    assert done["status"] == "confirmed"
+    starts = datetime.fromisoformat(done["handover_start"]).astimezone(ISRAEL_TZ)
+    slot = datetime.fromisoformat(done["slot_start"]).astimezone(ISRAEL_TZ)
+    assert (starts.time(), starts.date()) == (time(17), slot.date())
 
 
 # --- messages -----------------------------------------------------------------

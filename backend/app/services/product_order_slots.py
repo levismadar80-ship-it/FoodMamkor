@@ -208,12 +208,15 @@ def _day_slots(
 
 def windows_for(rules: SlotRules, windows: list[Any]) -> list[Any]:
     """MEH-4012: the windows slots are cut from. A day-mode business with no
-    windows at all hands over by pickup on any day (DAY_SPAN, no place), so
-    order_places.expand_to_points can still spread it over her pickup points.
-    Delivery always needs a window: its zone and price are set per window."""
-    if windows or rules.time_mode != TIME_MODE_DAY:
+    pickup window hands over by pickup on any day (DAY_SPAN, no place), so
+    order_places.expand_to_points can still spread it over her pickup points;
+    her delivery windows, if any, stay as they are. Delivery always needs a
+    window: its zone and price are set per window."""
+    if rules.time_mode != TIME_MODE_DAY or any(
+        w.fulfilment == "pickup" for w in windows
+    ):
         return windows
-    return [
+    return list(windows) + [
         SimpleNamespace(
             weekday=weekday,
             start_time=DAY_SPAN_STARTS,
@@ -237,28 +240,43 @@ def _day_order_slots(
     (answer deadline, «מחר» reminder, cancel cutoff) keeps working."""
     if rules.shabbat_observant and is_rest_day(day):
         return []
-    spans = [
-        (w.start_time, w.end_time, w.fulfilment, w)
-        for w in windows_for(rules, windows)
-        if w.weekday == israel_weekday(day)
-    ]
+    # One span per kind and place: two windows of one weekday at the same
+    # place are one day to pick, not two (the hour is agreed later).
+    spans: dict[tuple[str, Any, Any], tuple[time, time]] = {}
+    for w in windows_for(rules, windows):
+        if w.weekday != israel_weekday(day) or w.end_time <= w.start_time:
+            continue
+        key = (
+            w.fulfilment,
+            getattr(w, "location_id", None),
+            getattr(w, "zone_name", None),
+        )
+        known = spans.get(key)
+        spans[key] = (
+            (w.start_time, w.end_time)
+            if known is None
+            else (min(known[0], w.start_time), max(known[1], w.end_time))
+        )
     slots: list[Slot] = []
-    for starts, ends, fulfilment, window in spans:
+    for (fulfilment, location_id, zone_name), (starts, ends) in spans.items():
         local_start = datetime.combine(day, starts, tzinfo=ISRAEL_TZ)
         local_end = datetime.combine(day, ends, tzinfo=ISRAEL_TZ)
         start_utc, end_utc = _to_naive_utc(local_start), _to_naive_utc(local_end)
-        if end_utc <= start_utc or start_utc < earliest:
+        if start_utc < earliest:
             continue
         slots.append(
             Slot(
                 start=start_utc,
                 end=end_utc,
                 fulfilment=fulfilment,
-                alcohol_ok=not _touches_alcohol_night(local_start, local_end),
-                location_id=getattr(window, "location_id", None),
-                zone_name=getattr(window, "zone_name", None),
+                # The agreed hour is checked against the alcohol night when
+                # it is set (product_order_handover.set_handover).
+                alcohol_ok=True,
+                location_id=location_id,
+                zone_name=zone_name,
             )
         )
+    slots.sort(key=lambda slot: (slot.start, slot.fulfilment))
     return slots
 
 

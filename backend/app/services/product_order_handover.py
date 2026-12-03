@@ -9,7 +9,9 @@ Does NOT: move slot_start/slot_end — the per-day cap, daily stock and repeats
           NOT confirm the order (product_order_actions.business_confirm).
 Related:  app/services/product_order_slots.py (is_rest_time, the alcohol
           night), app/services/product_order_create.py (time_coordinated).
-History:  MEH-4012 (creation).
+History:  MEH-4012 (creation; review: the hour can come with a proposal,
+          and the answer deadline, cancel cutoff and no-show read the agreed
+          hour through `answer_by` / `agreed_start` / `agreed_end`).
 """
 
 from datetime import UTC, datetime, time, timedelta
@@ -52,20 +54,40 @@ def _refuse(detail: dict[str, object]) -> HTTPException:
     )
 
 
-def set_handover(
+def answer_by(order: ProductOrder) -> datetime:
+    """The latest moment a request can still be agreed (naive UTC). An hour
+    order: its slot's start. A day order: the end of its day's span, since
+    the hour is still open and may be late in the day."""
+    return order.slot_end if order.time_coordinated else order.slot_start  # type: ignore[return-value]
+
+
+def agreed_start(order: ProductOrder) -> datetime:
+    """When the hand-over begins: the agreed hour, else the slot."""
+    return order.handover_start or order.slot_start  # type: ignore[return-value]
+
+
+def agreed_end(order: ProductOrder) -> datetime:
+    """When the hand-over ends: the agreed hour, else the slot."""
+    return order.handover_end or order.slot_end  # type: ignore[return-value]
+
+
+def set_handover(  # noqa: PLR0913 — the hour, its day, and the business's rule
     order: ProductOrder,
     starts: time | None,
     ends: time | None,
     shabbat_observant: bool,
+    on_slot: datetime | None = None,
 ) -> None:
-    """Store the agreed hour on the order's own Israel day. Required for a day
-    order the business confirms from «pending»; ignored for an hour order,
-    whose slot already is the hour."""
+    """Store the agreed hour on the order's own Israel day (or, for a
+    proposal, on the day of the proposed slot `on_slot`). Required for a day
+    order the business confirms or proposes a change to; ignored for an hour
+    order, whose slot already is the hour."""
     if not order.time_coordinated:
         return
     if starts is None:
         raise _refuse(HANDOVER_NEEDED_DETAIL)
-    day = order.slot_start.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
+    slot = on_slot or order.slot_start
+    day = slot.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
     local_start = datetime.combine(day, starts, tzinfo=ISRAEL_TZ)
     local_end = (
         datetime.combine(day, ends, tzinfo=ISRAEL_TZ)

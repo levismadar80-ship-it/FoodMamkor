@@ -22,7 +22,7 @@ import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
 import { buttonsFor } from "@/components/dashboard/orders/OrderActions";
-import { ConfirmWeighedDialog } from "@/components/dashboard/orders/OrderDialogs";
+import { ConfirmWeighedDialog, ProposeDialog } from "@/components/dashboard/orders/OrderDialogs";
 import { handoverOf, isSetUp } from "@/lib/product-orders";
 
 const S = he.dashboard.producer.orders.settings;
@@ -165,5 +165,36 @@ describe("an order's time", () => {
     const [url, body] = api.post.mock.calls[0];
     expect(url).toMatch(/\/confirm$/);
     expect(body).toEqual({ handover_from: "10:00" });
+  });
+});
+
+describe("after the review (MEH-4012)", () => {
+  it("a proposal for a day order asks for the hour, lists days only, and sends it", async () => {
+    api.post.mockResolvedValue({ data: { ...ORDER, status: "change_proposed" } });
+    wrap(<ProposeDialog order={ORDER} slots={DAY_SLOTS.map((s) => ({ ...s, fulfilment: "pickup" }))} onClose={() => {}} onDone={() => {}} />);
+    const hour = screen.getByTestId("order-propose-handover-time");
+    const options = [...document.querySelectorAll("option")].map((o) => o.textContent);
+    expect(options.some((text) => text.includes("08:00"))).toBe(false);
+    fireEvent.change(hour.querySelectorAll("select")[0], { target: { value: "17" } });
+    fireEvent.change(screen.getByLabelText(he.dashboard.producer.orders.actions.propose_total), { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(he.dashboard.producer.orders.actions.propose_note)), { target: { value: "חסר במלאי" } });
+    fireEvent.submit(hour.closest("form"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const [url, body] = api.post.mock.calls[0];
+    expect(url).toMatch(/\/propose-change$/);
+    expect(body).toMatchObject({ handover_from: "17:00", total_agorot: 4000 });
+  });
+
+  it("no-show waits for the agreed hour's end, not the day's", () => {
+    const confirmed = {
+      ...ORDER,
+      status: "confirmed",
+      handover_start: "2026-12-15T08:00:00Z",
+      handover_end: "2026-12-15T09:00:00Z",
+    };
+    const keys = (now) => buttonsFor(confirmed, new Date(now)).map((b) => b.key);
+    // 12:00 Israel: past the agreed 10:00–11:00, before the 20:00 span end.
+    expect(keys("2026-12-15T10:00:00Z")).toContain("no_show");
+    expect(keys("2026-12-15T08:30:00Z")).not.toContain("no_show");
   });
 });

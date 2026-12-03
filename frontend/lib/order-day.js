@@ -14,7 +14,7 @@
  * History:  MEH-4201 (creation; delivery days stage 3b)
  */
 
-import { israelDay } from "@/lib/product-orders";
+import { handoverOf, israelDay } from "@/lib/product-orders";
 
 /**
  * The Israel days that have an accepted order, from `today` on, soonest first.
@@ -39,9 +39,11 @@ function byText(a, b) {
   return (a ?? "").localeCompare(b ?? "", "he", { numeric: true });
 }
 
-/** Soonest slot first, then by name, so the list reads like the day goes. */
+/** Soonest slot first (a day order: its agreed hour, MEH-4012), then by name,
+ * so the list reads like the day goes. */
 function bySlot(a, b) {
-  return Date.parse(a.slot_start) - Date.parse(b.slot_start) || byText(a.customer_name, b.customer_name);
+  const at = (/** @type {any} */ order) => Date.parse(handoverOf(order).start);
+  return at(a) - at(b) || byText(a.customer_name, b.customer_name);
 }
 
 /** The order a driver goes in: city, then street, then the slot. */

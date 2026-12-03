@@ -404,6 +404,10 @@ class ProposeChangeIn(BaseModel):
     slot_start: datetime | None = None
     total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
     note: str = Field(..., max_length=500)
+    # MEH-4012: a day order's proposal carries the hour (Israel clock) it is
+    # confirmed for when the buyer accepts; required for a day order.
+    handover_from: time | None = None
+    handover_to: time | None = None
 
     @field_validator("slot_start")
     @classmethod

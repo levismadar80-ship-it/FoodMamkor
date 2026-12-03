@@ -36,7 +36,12 @@ from app.models.product_orders import (
 )
 from app.services import order_places, product_daily_stock
 from app.services.product_order_clock import answer_deadline
-from app.services.product_order_handover import set_handover
+from app.services.product_order_handover import (
+    agreed_end,
+    agreed_start,
+    answer_by,
+    set_handover,
+)
 from app.services.product_order_menu import offered_slots
 from app.services.product_order_state import (
     Actor,
@@ -164,7 +169,8 @@ def buyer_can_cancel(order: ProductOrder, cutoff: int, now: datetime) -> bool:
     if order.status in ("pending", "change_proposed"):
         return True
     if order.status == "confirmed":
-        return bool(now <= order.slot_start - timedelta(hours=cutoff))
+        # MEH-4012: a day order's cutoff runs from the agreed hour.
+        return bool(now <= agreed_start(order) - timedelta(hours=cutoff))
     return False
 
 
@@ -192,8 +198,13 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
     order = lock_order(db, order.id)
     # MEH-3263: an order confirmed after its slot could be reported as a
     # no-show at once, for a hand-over nobody was ever told to come to.
-    agreed_start = order.proposed_slot_start or order.slot_start
-    if order.status == "change_proposed" and utc_now() >= agreed_start:
+    # MEH-4012: a day order's proposal carries its hour (handover_start).
+    deadline = (
+        order.handover_start
+        if order.time_coordinated and order.handover_start is not None
+        else order.proposed_slot_start or order.slot_start
+    )
+    if order.status == "change_proposed" and utc_now() >= deadline:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=PROPOSAL_PASSED_DETAIL
         )
@@ -232,7 +243,8 @@ def _check_confirmable(
     told to come). The final total is hers to set only where the buyer was
     shown an estimate, and only up to the figure shown; anything above it, or
     any change to a fixed price, needs the buyer's yes — propose-change."""
-    if utc_now() >= order.slot_start:
+    # MEH-4012: a day order can be agreed until its day's span ends.
+    if utc_now() >= answer_by(order):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=SLOT_PASSED_DETAIL
         )
@@ -292,6 +304,7 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
     slot_start: datetime | None,
     total_agorot: int | None,
     note: str,
+    handover: tuple[time | None, time | None] = (None, None),
 ) -> ProductOrder:
     producer_id = (
         db.query(ProductOrder.producer_id).filter(ProductOrder.id == order_id).scalar()
@@ -332,12 +345,25 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
         )
         order.proposed_slot_start = slot.start  # type: ignore[assignment]
         order.proposed_slot_end = slot.end  # type: ignore[assignment]
+    # MEH-4012: a buyer's yes confirms the order, so a day order's proposal
+    # carries the hour it is confirmed for, on the proposed day.
+    set_handover(
+        order,
+        *handover,
+        _observant(db, order.producer_id),
+        on_slot=order.proposed_slot_start or order.slot_start,  # type: ignore[arg-type]
+    )
     _move(db, order, "change_proposed", actor, note)
     order.proposed_total_agorot = total_agorot  # type: ignore[assignment]
     order.proposal_note = note  # type: ignore[assignment]
-    # MEH-3956: the buyer's answer is due before the slot she would agree to.
+    # MEH-3956: the buyer's answer is due before the slot she would agree to
+    # (MEH-4012: a day order's, before the hour it carries).
     # Legacy untyped model: read the column as a plain value.
-    agreed_slot: datetime = order.proposed_slot_start or order.slot_start  # type: ignore[assignment]
+    agreed_slot: datetime = (
+        order.handover_start  # type: ignore[assignment]
+        if order.time_coordinated
+        else order.proposed_slot_start or order.slot_start
+    )
     order.expires_at = answer_deadline(  # type: ignore[assignment]
         now, PROPOSAL_ANSWER_WINDOW.total_seconds() / 3600, agreed_slot
     )
@@ -360,7 +386,7 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
     """Two of these close ordering to the buyer's phone for ninety days, so
     it can only be said once the slot has actually passed."""
     order = lock_order(db, order_id)
-    if utc_now() < order.slot_end:
+    if utc_now() < agreed_end(order):  # MEH-4012: the agreed hour, if any
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
         )

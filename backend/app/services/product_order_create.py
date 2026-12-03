@@ -605,7 +605,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         # MEH-3296: 24 hours counted outside Shabbat and the festivals.
         # MEH-3956: and never after the slot starts.
         expires_at=answer_deadline(
-            now, ANSWER_WINDOW.total_seconds() / 3600, slot.start
+            now,
+            ANSWER_WINDOW.total_seconds() / 3600,
+            # MEH-4012: a day order can be agreed until its day's span ends.
+            slot.end if row.time_mode == "day" else slot.start,
         ),
         status_token_hash=token_hash(token),
         idempotency_key=key,
