@@ -87,7 +87,16 @@ streaming or MCP Apps, switch to the SDK then.
   `frontend/components/WebMcpTools.jsx`, mounted once in
   `frontend/app/[locale]/layout.js`.
 - **Server card.** `https://mehamakor.co.il/.well-known/mcp/server-card.json`
-  (SEP-2127) names the server, its URL and protocol versions.
+  (SEP-2127) names the server, its URL and protocol versions, with a title,
+  description and icons (`frontend/public/icon-512.png`, `icon-192.png`).
   `tests/test_meh2109_agent_site.py` initializes the server from the card, so
   the card cannot drift from the route.
-- **`/llms.txt`** lists the server among the pages.
+- **`/llms.txt`** lists the server among the pages, and its «מתי להשתמש
+  במהמקור» section tells an agent which jobs the site fits and how to call it.
+- **Agent catalogs.** `/.well-known/ard.json` (Agentic Resource Discovery) and
+  its alias `/.well-known/ai-catalog.json` list three entries: this server's
+  card (`application/mcp-server-card+json`), `/llms.txt`, and the home page.
+  Static files in `frontend/public/.well-known/`. The same pytest checks every
+  entry (`urn:air:mehamakor.co.il:…` id, displayName, type, exactly one of
+  url/data), that the MCP entry points at the card this repo serves, and that
+  its capabilities are the server's tools.

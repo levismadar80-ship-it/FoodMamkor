@@ -60,3 +60,45 @@ def test_webmcp_tool_is_a_subset_of_the_server_tool():
         assert name in server_props, name
         assert prop["type"] == server_props[name]["type"], name
     assert web["annotations"]["readOnlyHint"] is True
+
+
+PUBLIC = CARD.parents[2]
+SITE = "https://mehamakor.co.il"
+
+
+def _public_file(url):
+    """The file in frontend/public that a site URL is served from."""
+    assert url.startswith(SITE + "/"), url
+    return PUBLIC / url[len(SITE) + 1 :]
+
+
+def test_server_card_is_branded_with_icons_that_exist():
+    card = json.loads(CARD.read_text(encoding="utf-8"))
+    assert card["title"] and card["description"]
+    assert card["icons"]
+    for icon in card["icons"]:
+        assert _public_file(icon["src"]).is_file(), icon["src"]
+
+
+def test_agent_catalogs_list_valid_entries_that_resolve():
+    """ARD (/.well-known/ard.json) and the AI Catalog alias: every entry has a
+    domain-anchored urn:air id, a displayName, a type and exactly one of
+    url/data, and the MCP entry points at the card this repo serves."""
+    for name in ("ard.json", "ai-catalog.json"):
+        doc = json.loads((PUBLIC / ".well-known" / name).read_text(encoding="utf-8"))
+        assert doc["specVersion"] == "1.0", name
+        ids = [e["identifier"] for e in doc["entries"]]
+        assert len(ids) == len(set(ids)), name
+        for entry in doc["entries"]:
+            assert entry["identifier"].startswith("urn:air:mehamakor.co.il:"), entry
+            assert entry["displayName"] and entry["type"], entry
+            assert ("url" in entry) != ("data" in entry), entry
+        [mcp] = [
+            e
+            for e in doc["entries"]
+            if e["type"] == "application/mcp-server-card+json"
+        ]
+        assert _public_file(mcp["url"]) == CARD, name
+        from app.services.mcp_protocol import TOOLS
+
+        assert set(mcp["capabilities"]) == {t["name"] for t in TOOLS}, name

@@ -29,6 +29,14 @@ describe("buildLlmsTxt (MEH-3953)", () => {
     expect(buildLlmsTxt(null)).toBe(txt);
   });
 
+  it("says when to use the site, after the pages and before the businesses (MEH-2109)", () => {
+    const txt = buildLlmsTxt([tasty]);
+    const at = (s) => txt.indexOf(s);
+    expect(at("## מתי להשתמש במהמקור")).toBeGreaterThan(at("## עמודים"));
+    expect(at("## בתי עסק")).toBeGreaterThan(at("## מתי להשתמש במהמקור"));
+    expect(txt).toContain("`search_businesses`");
+  });
+
   it("1 business → one line: name, slug URL, description on one line, city", () => {
     const rows = buildLlmsTxt([tasty]).split("\n").filter((l) => l.startsWith("- [ליקה"));
     expect(rows).toEqual([
