@@ -8,6 +8,7 @@ import { detailToMessage } from "@/lib/errors";
 import { DraftProductSchema } from "@/lib/api-responses";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
+import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
@@ -152,6 +153,11 @@ export default function DraftProductsPanel({ producerId, initialProducts = [] })
                 onUploaded={(url) =>
                   setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, image_url: url } : x)))
                 }
+              />
+              <AdminProductSourcePicker
+                producerId={producerId}
+                productId={p.id}
+                initialSource={p.source_producer ?? null}
               />
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">

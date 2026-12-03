@@ -715,6 +715,7 @@ products.price_range	business	a product a business lists
 products.price_unit	business	a product a business lists
 products.producer_id	business	a product a business lists
 products.source_image_url	business	a product a business lists
+products.source_producer_id	business	a product a business lists: the business on the site it comes from
 products.storage_info	business	a product a business lists
 registrations.attendance	registrations	a sign-up for an event or workshop
 registrations.cancel_token	registrations	a sign-up for an event or workshop

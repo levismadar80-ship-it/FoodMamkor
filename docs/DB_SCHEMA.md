@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 883 columns.
+73 tables, 884 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -77,7 +77,7 @@
 | `product_orders` | 37 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
-| `products` | 32 | producers |
+| `products` | 33 | producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -1531,6 +1531,7 @@
 | `lead_days` | `SMALLINT` | yes |  |  | business |
 | `is_draft` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `source_image_url` | `TEXT` | yes |  |  | business |
+| `source_producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
 
 **CHECK**
 
@@ -1542,6 +1543,7 @@
 **Indexes**
 
 - `idx_products_dietary` (producer_id) WHERE `is_gluten_free OR is_vegan OR is_vegetarian OR is_lactose_free OR is_no_added_sugar OR is_low_carb`
+- `ix_products_source_producer_id` (source_producer_id)
 
 ### `registrations`
 

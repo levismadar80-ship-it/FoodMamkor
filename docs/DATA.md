@@ -363,6 +363,7 @@ products       (id, producer_id FK, name, description,
                 price_unit String(10) NOT NULL DEFAULT 'unit',   -- MEH-3218: unit | kg | 100g; MEH-2936: + bottle | box; MEH-3474: + pack (CHECK products_price_unit_check). The price itself stays price_min/price_max; min == max is an exact price
                 is_draft Boolean NOT NULL DEFAULT false,         -- MEH-2312 (b1d19ee0e8c1): an admin-imported product waiting for approval. Invisible to every public read: the Producer.products relationship filters it (page, list, ?q=, diet/pickup .any(), favorites) and search.py / producer_listing.py has_product filter it too; the owner's own list / edit / reorder / featured / recipe-link skip it
                 source_image_url Text NULL,                      -- MEH-2312: the source store's image URL, stored only (MEH-1184 pending); never on a public schema, never uploaded
+                source_producer_id UUID NULL FK producers(id) ON DELETE SET NULL, -- MEH-3977: «מבית», the business on the site that makes it; public only while that business is live
                 is_orderable Boolean NOT NULL DEFAULT TRUE,      -- MEH-3218: the opt-in is per BUSINESS (producer_order_settings.enabled); the owner can take a single product out
                 in_stock Boolean NOT NULL DEFAULT TRUE,          -- MEH-3218
                 contains_alcohol Boolean NOT NULL DEFAULT FALSE, -- MEH-3218
@@ -2344,6 +2345,7 @@ POST   /admin/producers/{producer_id}/product-groups/suggest  admin — MEH-3478
 GET    /admin/producers/{producer_id}/product-groups          admin — MEH-3472: the business's groups [{id, name}]
 PUT    /admin/producers/{producer_id}/products/{product_id}/price  admin — MEH-3942: {price_min, price_max, price_unit?}; null clears the price
                                                                («מחיר בפנייה», MEH-3973), any business incl. approved with no owner; 120/hour
+PUT    /admin/producers/{producer_id}/products/{product_id}/source admin — MEH-3977: {source_producer_id}; «מבית», a live business other than this one; null clears
 PUT    /admin/producers/{producer_id}/product-order           admin — MEH-3472: `product_ids` = every product of the business, published AND
                                                                draft, each once (else 409). The owner's route stays published-only.
                                                                One `products.position` column serves both: an owner reorder numbers

@@ -13,7 +13,8 @@ Related:  routers/admin_producer_locations.py:52 (same admin route shape);
           routers/admin_product_import.py:38 (_require_producer_row).
 History:  MEH-3472 (creation). MEH-3942: the admin sets or clears a
           product's price on any business (an approved page with no owner
-          account had no way to drop its prices).
+          account had no way to drop its prices). MEH-3977: «מבית», the
+          business on the site a product comes from.
 """
 
 from uuid import UUID
@@ -32,9 +33,11 @@ from app.schemas.product_organize import (
     ProductGroupsIn,
     ProductOrderIn,
 )
+from app.schemas.catalog import AdminProductSourceIn
 from app.schemas.schemas import AdminProductPriceIn, ProductGroupOut, ProductOut
 from app.services.owner_products import apply_product_update
 from app.services import product_organize as svc
+from app.services.product_source import set_product_source
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-organize"])
 
@@ -44,6 +47,19 @@ def _producer(db: Session, producer_id: UUID) -> Producer:
     if producer is None:
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
     return producer
+
+
+def _scoped_product(db: Session, producer_id: UUID, product_id: UUID) -> Product:
+    _producer(db, producer_id)
+    # IDOR: scoped to the business in the PATH — another business's product is a 404.
+    product = (
+        db.query(Product)
+        .filter(Product.id == product_id, Product.producer_id == producer_id)
+        .first()
+    )
+    if product is None:
+        raise HTTPException(status_code=404, detail="מוצר לא נמצא")
+    return product
 
 
 @router.get("/{producer_id}/product-groups", response_model=list[ProductGroupOut])
@@ -142,17 +158,29 @@ def admin_set_product_price(  # noqa: PLR0913 — FastAPI-injected parameters
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Product:
-    _producer(db, producer_id)
-    # IDOR: scoped to the business in the PATH — another business's product is a 404.
-    product = (
-        db.query(Product)
-        .filter(Product.id == product_id, Product.producer_id == producer_id)
-        .first()
-    )
-    if product is None:
-        raise HTTPException(status_code=404, detail="מוצר לא נמצא")
+    product = _scoped_product(db, producer_id, product_id)
     payload = body.model_dump(exclude_unset=True)
     apply_product_update(product, payload)
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+# MEH-3977: «מבית» — the admin links a product (drafts included) to the
+# business on the site that makes it, or clears it with null. The source must
+# be a live business other than this one (services/product_source.py).
+@router.put("/{producer_id}/products/{product_id}/source", response_model=ProductOut)
+@limiter.limit("120/hour")  # MEH-3022
+def admin_set_product_source(  # noqa: PLR0913 — FastAPI-injected parameters
+    request: Request,  # required by slowapi
+    producer_id: UUID,
+    product_id: UUID,
+    body: AdminProductSourceIn,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Product:
+    product = _scoped_product(db, producer_id, product_id)
+    set_product_source(db, product, body.source_producer_id)
     db.commit()
     db.refresh(product)
     return product

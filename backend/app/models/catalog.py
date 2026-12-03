@@ -162,11 +162,28 @@ class Product(Base):
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
     # DO NOT expose this in a public schema — it points at a third-party host.
     source_image_url = Column(Text, nullable=True)
+    # MEH-3977: «מבית» — the business on the site that makes this product,
+    # when a shop sells someone else's (Pri Teva's eggs come from Ilan
+    # Halulan). Picked from businesses, never free text. NULL = the business
+    # makes it itself, or nobody said. SET NULL: the source leaving the site
+    # never takes the shop's product with it. Shown only while the source is
+    # a live business (services/product_source.py).
+    source_producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     # MEH-2137: the other half of the same disambiguation — see the comment on
     # Producer.products. Without it this side raises the same error.
     producer = relationship(
         "Producer", back_populates="products", foreign_keys="Product.producer_id"
+    )
+    # MEH-3977: selectin — the business page reads every product's source in
+    # one IN query. No back-ref: nothing lists a business's resellers yet.
+    source_producer = relationship(
+        "Producer", foreign_keys="Product.source_producer_id", lazy="selectin"
     )
     # MEH-3617: sizes or flavours, each with its own optional price. Empty =
     # the product as before. selectin: the business page reads every

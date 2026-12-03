@@ -13,6 +13,8 @@ import { useLocale, useTranslations } from "next-intl";
 
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import ProductFacts from "@/components/public/ProductFacts";
+import Link from "@/components/ui/Link"; // MEH-3977
+import { producerPath } from "@/lib/producer-path"; // MEH-3977
 import ShareButton from "@/components/ShareButton";
 import { usePreviewMode } from "@/lib/preview-mode";
 
@@ -610,6 +612,16 @@ export default function ProductSheet({
                 data-testid="product-sheet-description"
               >
                 {product.description}
+              </p>
+            )}
+
+            {/* MEH-3977: «מבית …» — a shop's product made by another
+                business on the site links to that business (the API sends it
+                only while that business is live). */}
+            {product.source_producer?.slug && (
+              <p className="text-sm text-fg-muted" data-testid="product-sheet-made-by">
+                {t("producer.detail.sections.products.made_by")}{" "}
+                <Link href={producerPath(product.source_producer)}>{product.source_producer.name}</Link>
               </p>
             )}
 
