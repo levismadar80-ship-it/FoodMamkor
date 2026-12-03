@@ -35,6 +35,8 @@ RESERVED_SLUGS: frozenset[str] = frozenset(
         "owner-invite",
         # MEH-3526: order-staff invite landing page (/staff-invite/<token>).
         "staff-invite",
+        # Owner MCP (refs MEH-2109): the AI-app consent page /oauth/authorize.
+        "oauth",
         # MEH-3393: page-freshness confirm page (/freshness/confirm).
         "freshness",
         # User/producer account routes
