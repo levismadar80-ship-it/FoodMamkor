@@ -108,20 +108,17 @@ self-test is `flows/00-load-guard-selftest.spec.ts`.
 
 ### Slow-phone navigation — `flows/manual/nav-throttled.spec.ts` (MEH-3810)
 
-CI's network is fast, so the route loader is on screen for a frame and what goes
-wrong around it is never seen. This spec throttles Chromium (CDP: 400 ms RTT,
-1.6 Mbps, CPU x4) and, on home, /producers, /events, /experiences and
-/group-buys (one test each, mobile project only): scrolls to the last card,
-opens it, and checks in every animation frame that the footer is never in view
-under the loader; then Back must return to the same offset (±100 px, including
-a list too short to scroll, which must come back to the top). The click
-waits until Next has prefetched the card's detail route: the loader can paint
-only if that prefetch finished first, so without the wait it was a race (on
-/experiences 0 frames on a click made at once, 21–26 on one made 8 s later,
-MEH-3877). Control, per list: where the loader appears (home, /producers,
-/events, /experiences) it must paint, or the throttle did not take effect;
-where it never appeared when measured (/group-buys), 0 loader frames is
-asserted, so a change there turns the row red.
+CI's network is fast, so the step from a list to a detail page is over in a
+frame and what goes wrong around it is never seen. This spec throttles Chromium
+(CDP: 400 ms RTT, 1.6 Mbps, CPU x4) and, on home, /producers, /events,
+/experiences and /group-buys (one test each, mobile project only): scrolls to
+the last card, opens it, and checks in every animation frame after the URL left
+the list that the footer is not in view (the detail page opens at its top);
+then Back must return to the same offset (±100 px, including a list too short
+to scroll, which must come back to the top). The click waits until Next has
+prefetched the card's detail route. Controls: that prefetch was throttled, and
+at least one sampled frame was on the detail page. Until MEH-2109 removed the
+route `loading.js` files, it sampled the loader instead.
 
 ### Golden path — the `golden` project (MEH-2897, anchor plan §C.2)
 
