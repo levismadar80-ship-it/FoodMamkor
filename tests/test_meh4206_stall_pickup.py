@@ -6,7 +6,7 @@ its save, the date filter, the chat and the days on the business page. A
 branch is still never a pickup place.
 """
 
-from datetime import time
+from datetime import date, time
 
 import pytest
 
@@ -137,4 +137,28 @@ def test_the_business_page_shows_a_stalls_days_from_its_hours(client, db, monkey
     assert res.status_code == 200, res.text
     [row] = [loc for loc in res.json()["locations"] if loc["label"] == "בשוק"]
     assert row["pickup_days"] == ["שישי"]
+    # «האיסוף הבא» (next_handover) is computed for the stall, Fridays only.
     assert row["upcoming"]
+    assert {date.fromisoformat(u["date"]).isoweekday() for u in row["upcoming"]} == {5}
+
+
+def test_the_chat_reads_a_stalls_days_from_its_hours(db):
+    from app.services import chat_business_context, order_places
+
+    shop = Shop(db)
+    db.query(ProducerOrderWindow).filter_by(
+        producer_id=shop.producer.id, fulfilment="pickup"
+    ).delete()
+    stall = _place(db, shop, "בשוק", "market_stand")
+    stall.pickup_days = ["שלישי"]
+    _week(db, shop, weekdays=[5])  # Friday only
+    db.commit()
+    db.refresh(shop.producer)
+    data = chat_business_context.facts(
+        shop.producer,
+        "מתי אפשר לאסוף?",
+        takes_site_orders=True,
+        point_days=order_places.point_days(db, shop.producer.id),
+    )
+    [row] = [p for p in data["pickup_points"] if p["label"] == "בשוק"]
+    assert row["pickup_days"] == ["שישי"]

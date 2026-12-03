@@ -11,7 +11,8 @@
  *           slots (services/product_order_slots.py owns those).
  * Related:  components/PickupSchedule.jsx and components/NextDeliveryLine.jsx
  *           (the same date on the page), lib/delivery-groups.js (zone_name).
- * History:  delivery days and pickup points, stage 1 (02/12/2026).
+ * History:  delivery days and pickup points, stage 1 (02/12/2026);
+ *           MEH-4206 (a market stall is a pickup option, 03/12/2026).
  */
 
 import { nextDeliveryDate, daysOfRow, cutoffOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
@@ -42,7 +43,8 @@ function pointName(loc) {
  */
 function pickupOptions(producer, ctx) {
   return (producer?.locations || [])
-    .filter((loc) => loc?.kind === "pickup")
+    // MEH-4206: a market stall is a pickup place too; a branch is not.
+    .filter((loc) => loc?.kind === "pickup" || loc?.kind === "market_stand")
     .map((loc) => {
       const cutoff = cutoffOfRow(loc);
       const days = (loc.pickup_days || []).filter(Boolean);
