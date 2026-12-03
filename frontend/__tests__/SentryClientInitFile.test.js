@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -7,6 +7,11 @@ import path from "node:path";
 // and the javascript-nextjs project held CSP reports and server errors only.
 // The browser init must live in instrumentation-client.js, which Next itself
 // runs on the client under either bundler.
+// MEH-2109: the navigation hook is called, not read as text (MEH-3531) —
+// it now also starts the top progress bar, so both receivers are asserted.
+vi.mock("@sentry/nextjs", () => ({ init: vi.fn(), captureRouterTransitionStart: vi.fn() }));
+vi.mock("../lib/nav-progress", () => ({ navigationStarted: vi.fn() }));
+
 const root = path.resolve(__dirname, "..");
 const read = (f) => readFileSync(path.join(root, f), "utf8");
 
@@ -23,10 +28,13 @@ describe("browser Sentry init file (MEH-2536)", () => {
     expect(src).toMatch(/beforeSendTransaction: \(event\) =>[^;}]*scrubClaimTokens\(event\)/);
   });
 
-  it("exports the App Router navigation hook", () => {
-    expect(read("instrumentation-client.js")).toMatch(
-      /export const onRouterTransitionStart = Sentry\.captureRouterTransitionStart/,
-    );
+  it("the App Router navigation hook reaches Sentry and the progress bar", async () => {
+    const Sentry = await import("@sentry/nextjs");
+    const { navigationStarted } = await import("../lib/nav-progress");
+    const { onRouterTransitionStart } = await import("../instrumentation-client.js");
+    onRouterTransitionStart("/he/events", "push");
+    expect(Sentry.captureRouterTransitionStart).toHaveBeenCalledWith("/he/events", "push");
+    expect(navigationStarted).toHaveBeenCalledWith("/he/events", "push");
   });
 
   it("no webpack-only sentry.client.config.* is left to be mistaken for the live one", () => {
