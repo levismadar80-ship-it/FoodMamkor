@@ -88,4 +88,4 @@ git commit --no-verify
 
 ## License
 
-Private. © 2026 מהמקור.
+© 2026 מהמקור. All rights reserved. The source is public to read; no licence to reuse it is granted.
