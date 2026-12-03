@@ -55,6 +55,7 @@ This page links to those and does not repeat their numbers.
 | Backend | Resend | every email, including the monthly page-freshness email (`services/page_freshness.py`) and its Sunday admin digest (`services/page_freshness_digest.py`, sent to Sentry as `ops_alert` instead when Sentry is active, MEH-3705), off until `PAGE_FRESHNESS_ENABLED`) | verification and reset emails stop |
 | Backend | WhatsApp Cloud API | codes, alerts, digests | message not delivered, logged |
 | Backend | Cloudinary | upload signature, deletes; daily usage read (MEH-4189) | upload fails with a message; no usage alert that day |
+| Backend | Cloudflare R2 (bucket `mehamakor-images`) | after each upload, and nightly at 03:30 Israel (production only), a WebP copy of the stored image in widths 320/640/1200 (`services/image_mirror.py`, MEH-4190). Needs the four `R2_*` variables | no copy: the image keeps loading from Cloudinary |
 | Backend | Google OAuth token endpoint | swaps the one-time code from our own Google button for an ID token (`POST /auth/google/code`, MEH-3690); needs `GOOGLE_CLIENT_SECRET` | Google sign-in fails with a message (502, or 503 without the secret); email and Apple sign-in are unaffected |
 | Backend | Google Places | a business's Google rating | the rating line disappears |
 | Backend | Google Places | the owner's «הפרופיל שלכם בגוגל» tool (MEH-3641): search, link check, live comparison; only the place_id is stored; 10/hour per route | the tool says «לא זמין» (503); nothing else depends on it |
@@ -86,7 +87,7 @@ This page links to those and does not repeat their numbers.
 | «אולי מבית» cases already put in the admin's morning digest (a product, a business description or a «נמכר גם דרך» list that names another live business) | Postgres, `admin_settings` key `product_source_scan_reported` (a JSON list of `seller:maker` keys) | written by each run, in the same commit as its digest lines: the cases named tonight plus the earlier ones still current, so a case only counted under «ועוד» is named on a later night (`services/product_source_scan.py`, MEH-3977); bounded by tonight's cases |
 | Who asked an owner for access to her page this week, and today's count | Postgres, `admin_settings` key `access_request:<producer id>` (`{day, count, asked: {email: day}}`) | written on each sent «בקשת גישה» by `services/access_request.py` (MEH-4096); only this week's askers are kept, one row per business |
 | Last successful run of each background job, and the day its overdue email went out | Postgres, `admin_settings` keys `job_ok:<slug>` / `job_stale_alerted:<slug>` | written by `@heartbeat` and `services/job_staleness.py`, production only (MEH-3332); bounded by the number of jobs |
-| Images | Cloudinary | Postgres holds the URL only |
+| Images | Cloudinary (the original); Cloudflare R2 `mehamakor-images` (WebP copies by width, key `w<width>/<path after /upload/>`, MEH-4190) | Postgres holds the Cloudinary URL only; the R2 key is derived from it |
 | Screenshot of a business's written consent (MEH-3377, optional) | Cloudinary; URL in `producers.consent_screenshot_url` | shown to admins only; the image is reachable by anyone who holds its unguessable URL |
 | Spent passkey sign-in tickets (MEH-3305) | backend process memory | a ticket is single-use for its 5 minutes; a restart forgets the set, so a ticket issued just before a deploy could be used once more within those minutes. The ticket itself, while the login page waits for a recovery code, lives in React state only (no browser storage) |
 | Rate-limit counters | backend process memory | reset on every deploy, not shared between processes |
@@ -206,6 +207,8 @@ inventory.
    reads the Admin API usage report and emails the admin at 75% of the
    credits (MEH-4189, `backend/app/services/cloudinary_usage_alert.py`).
    Measured 02/12/2026: Free plan, 62.9% of 25, about 1.3–1.5 credits a day.
+   Cloudinary's AUP §4.2 forbids a cache or CDN in front of it on this plan,
+   so the fix is copies in R2 (MEH-4190), not a proxy.
    **Google Places, the rating on a business page.** Each view is one billed
    call. A daily cap of 25 (MEH-4061, `routers/google_rating.py`) keeps it in
    the free tier: past it the rating does not show until the next Israel day.

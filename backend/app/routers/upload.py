@@ -25,6 +25,7 @@ from app.database import get_db
 from app.models import Producer, Product, User
 from app.rate_limit import get_real_client_ip, limiter
 from app.services.image_ownership import owner_key  # MEH-3247
+from app.services.image_mirror import schedule_mirror  # MEH-4190
 
 log = logging.getLogger("app.upload")
 
@@ -183,7 +184,9 @@ async def _upload_to_own_folder(contents: bytes, user: User) -> str:
             resource_type="image",
             transformation=[{"width": 1200, "crop": "limit"}],
         )
-        return str(result["secure_url"])
+        url = str(result["secure_url"])
+        schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
+        return url
     except HTTPException:
         raise
     except Exception as e:
@@ -244,6 +247,7 @@ async def upload_avatar(
         url = result["secure_url"]
         user.avatar_url = url
         db.commit()
+        schedule_mirror(url)  # MEH-4190
         return {"url": url}
     except HTTPException:
         raise
@@ -344,6 +348,7 @@ async def _store_owner_photo(
         url = result["secure_url"]
         producer.owner_photo_url = url
         db.commit()
+        schedule_mirror(url)  # MEH-4190
         return {"url": url}
     except HTTPException:
         raise

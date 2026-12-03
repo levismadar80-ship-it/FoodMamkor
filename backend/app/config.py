@@ -47,6 +47,14 @@ class Settings(BaseSettings):
     cloudinary_api_key: str = ""
     cloudinary_api_secret: str = ""
 
+    # MEH-4190: Cloudflare R2 holds a copy of every uploaded image in fixed
+    # widths, served from img.mehamakor.co.il, so Cloudinary stops serving
+    # (and billing) each view. Any one unset → the copy is skipped.
+    r2_account_id: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = ""
+
     # Google OAuth
     google_client_id: str = ""
     # MEH-3690: our own Google button sends an authorization code; the server

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_admin
 from app.utils.clock import israel_today
 from app.config import settings
+from app.services.image_mirror import schedule_mirror  # MEH-4190
 from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
     delist_business,
     hide_business,  # MEH-2871
@@ -503,6 +504,7 @@ def upload_story_card(
         url = result["secure_url"]
         producer.story_card_url = url
         db.commit()
+        schedule_mirror(url)  # MEH-4190
         return {"url": url, "saved": True}
     except Exception:
         # MEH-2375: Cloudinary's error text stays in the log, never in the response.

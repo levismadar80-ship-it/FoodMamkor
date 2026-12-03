@@ -35,6 +35,7 @@ import time
 import uuid
 
 from app.config import settings
+from app.services.image_mirror import schedule_mirror  # MEH-4190
 
 if TYPE_CHECKING:
     from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
@@ -97,7 +98,9 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
                 {"width": 400, "height": 400, "crop": "fill", "gravity": "face"}
             ],
         )
-        return cast(str | None, result["secure_url"])
+        url = cast(str | None, result["secure_url"])
+        schedule_mirror(url)  # MEH-4190
+        return url
     except Exception:
         logger.exception(
             "Failed to re-host Google avatar from %s — login continues without avatar",
