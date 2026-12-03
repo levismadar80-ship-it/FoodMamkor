@@ -180,6 +180,12 @@ def business_note(db: Session, order: ProductOrder) -> str | None:
     return note or None
 
 
+def prepay_timing(info: Any) -> str | None:
+    """The stored timing ("advance" / "deposit") that goes with a prepay link."""
+    timing = info.get("timing") if isinstance(info, dict) else None
+    return timing if isinstance(timing, str) else None
+
+
 def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
     """MEH-4199: the business's prepay link on this order, or None. Shown only
     when the business takes payment ahead (payment_link.prepay_link), the
@@ -197,6 +203,7 @@ def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
 def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == order.producer_id).first()
     name = producer.name if producer is not None else None
+    link = order_prepay_link(producer, order)  # MEH-4199
     usable = order.status in PRODUCT_ORDER_CODE_STATUSES
     return {
         **_common(order),
@@ -213,7 +220,10 @@ def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
         "business_note": business_note(db, order),
         # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
         "seller_id_number": seller_id_number(db, order.producer_id),
-        "prepay_link": order_prepay_link(producer, order),  # MEH-4199
+        "prepay_link": link,  # MEH-4199
+        "prepay_timing": prepay_timing(producer.payment_info)
+        if link and producer
+        else None,
     }
 
 

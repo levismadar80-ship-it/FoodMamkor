@@ -271,7 +271,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {/* MEH-4199: the business's own prepay link, while the order is owed for
           at its final amount (the server decides: product_order_views.order_prepay_link). */}
       {order.prepay_link && (
-        <PrepayButton link={order.prepay_link} code={order.pickup_code} testId="order-prepay" />
+        <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} testId="order-prepay" />
       )}
       {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
       <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_address : null} />

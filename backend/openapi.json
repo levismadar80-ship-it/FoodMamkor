@@ -2703,6 +2703,17 @@
             ],
             "title": "Prepay Link"
           },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -9692,6 +9703,17 @@
               }
             ],
             "title": "Prepay Link"
+          },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
           },
           "producer_id": {
             "format": "uuid",

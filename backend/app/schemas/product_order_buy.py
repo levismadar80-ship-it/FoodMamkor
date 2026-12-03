@@ -271,6 +271,8 @@ class BuyerOrderOut(_OrderOut):
     # MEH-4199: the business's prepay link while this order is owed for at
     # its final amount (product_order_views.order_prepay_link); None otherwise.
     prepay_link: str | None = None
+    # "advance" or "deposit" with a link (the button's «מראש» / «מקדמה»).
+    prepay_timing: str | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):

@@ -152,6 +152,14 @@ describe("what each status shows", () => {
     expect(box.textContent).toContain("bitpay.co.il");
   });
 
+  it("a deposit business: the button asks for a deposit, not the full sum", () => {
+    const link = "https://www.bitpay.co.il/app/me/ABC";
+    show(order({ status: "confirmed", pickup_code: "4821", final_total_agorot: 5600, prepay_link: link, prepay_timing: "deposit" }));
+    const box = screen.getByTestId("order-prepay");
+    expect(box.textContent).toContain(he.prepay.ask_deposit);
+    expect(box.textContent).not.toContain(he.prepay.ask_advance);
+  });
+
   it("no prepay link from the server: no pay button", () => {
     show(order({ status: "confirmed", pickup_code: "4821", final_total_agorot: 5600, prepay_link: null }));
     expect(screen.queryByTestId("order-prepay")).toBeNull();

@@ -53,7 +53,9 @@ def _line(db, order, estimate=False):
 def test_a_confirmed_unpaid_order_shows_the_link(db, flag_on, timing):
     shop = _shop(db, timing)
     order = stored_order(db, shop, "confirmed")
-    assert buyer_view(db, order)["prepay_link"] == LINK
+    view = buyer_view(db, order)
+    assert view["prepay_link"] == LINK
+    assert view["prepay_timing"] == timing
 
 
 @pytest.mark.parametrize(
