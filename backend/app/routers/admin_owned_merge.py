@@ -168,7 +168,9 @@ def _refusal(db: Session, keep: Producer, other: Producer, *, lock: bool) -> str
     decided here, before the first write; the list and the merge share it."""
     checks: tuple[Callable[[], str | None], ...] = (
         lambda: _identity_refusal(keep, other),
-        lambda: None if _owner_accounts(db, keep.id, lock=lock) else "merge_keep_no_owner",  # type: ignore[arg-type]
+        lambda: (
+            None if _owner_accounts(db, keep.id, lock=lock) else "merge_keep_no_owner"
+        ),  # type: ignore[arg-type]
         lambda: _other_owner_refusal(_owner_accounts(db, other.id, lock=lock)),  # type: ignore[arg-type]
         lambda: "merge_open_orders" if has_open_orders(db, other.id) else None,
         lambda: "merge_other_was_live" if _was_live(db, other) else None,
@@ -284,7 +286,9 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
         pickup = policy.takes_pickup(db, keep, other)
         policy.copy_owned_fields(keep, other, delivery=delivery, pickup=pickup)
         db.flush()
-        moved = policy.move_owned_rows(db, keep, other, delivery=delivery, pickup=pickup)
+        moved = policy.move_owned_rows(
+            db, keep, other, delivery=delivery, pickup=pickup
+        )
     policy.repoint_sources(db, keep_id, other_id)
     # Unlink the other page's accounts HERE, before the delete: with them still
     # linked, delist_business mails each one «your business was deleted»
