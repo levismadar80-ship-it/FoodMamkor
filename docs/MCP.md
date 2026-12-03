@@ -99,4 +99,15 @@ streaming or MCP Apps, switch to the SDK then.
   Static files in `frontend/public/.well-known/`. The same pytest checks every
   entry (`urn:air:mehamakor.co.il:…` id, displayName, type, exactly one of
   url/data), that the MCP entry points at the card this repo serves, and that
-  its capabilities are the server's tools.
+  its capabilities are the server's tools. `robots.txt` names the ARD catalog
+  on an `Agentmap:` line.
+- **Markdown for agents.** `/index.md` and `/llms.md` serve the `/llms.txt`
+  text as `text/markdown` (one cached builder, `frontend/lib/llms-text.js`).
+  `/pricing.md` is the business price list built from the same
+  `pricing.page` messages and `frontend/lib/pricing.js` numbers as
+  `/join/pricing` (`frontend/lib/pricing-md.js`).
+- **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
+  `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
+  `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points
+  at this server's card. `frontend/__tests__/AgentDiscovery.test.js` fails when
+  an advertised target is not served.

@@ -1,0 +1,84 @@
+// @ts-check
+/**
+ * Module:   pricing-md
+ * Purpose:  The text of /pricing.md: the public price list for businesses in
+ *           plain Markdown, so an AI agent can read the tiers, fees and limits
+ *           without scraping the HTML page (MEH-2109, Ora `pricing-md`).
+ * Touches:  nothing — pure. The route (app/pricing.md/route.js) passes the
+ *           Hebrew `pricing.page` translator and the rescue-bag flag.
+ * Does NOT: hold a word or a number. The words are the same `pricing.page.*`
+ *           messages the page at /join/pricing renders, and the numbers are
+ *           the ICU values of lib/pricing.js, so the two cannot disagree.
+ *           The order follows the page.
+ * Related:  app/[locale]/join/pricing/page.js · lib/pricing.js · ADR-042.
+ * History:  MEH-2109 (creation).
+ */
+import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
+import { SITE_URL } from "@/lib/env";
+
+const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
+const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_bag", "fee_item_free"];
+const BAG_ONLY_ITEMS = ["fee_item_bag"];
+// Same order as the NOTES list on the page.
+const NOTES = ["counted", "notice", "money", "early", "dispute", "change", "trial", "cancel", "unpaid"];
+
+/**
+ * @param {(key: string, values?: Record<string, string>) => string} t a translator for `pricing.page`
+ * @param {boolean} bagsOn whether rescue bags are on (the page hides their prices when off)
+ * @returns {string}
+ */
+export function buildPricingMd(t, bagsOn) {
+  const v = pricingCopyValues();
+  const say = (/** @type {string} */ key) => t(pricingCopyKey(key, bagsOn), v);
+  const list = (/** @type {string[]} */ keys) => keys.map((k) => `- ${say(k)}`);
+  const feeItems = FEE_ITEMS.filter((k) => bagsOn || !BAG_ONLY_ITEMS.includes(k));
+  const lines = [
+    `# ${say("eyebrow")}: ${say("h1")}`,
+    "",
+    say("lead"),
+    "",
+    say("as_of"),
+    "",
+    `## ${say("launch_title")}`,
+    "",
+    say("launch_body"),
+    "",
+    `## ${say("free_title")}`,
+    "",
+    say("free_lead"),
+    "",
+    ...list(FREE_ITEMS),
+    "",
+    `## ${say("results_title")}`,
+    "",
+    say("results_lead"),
+    "",
+    `### ${say("sub_title")}: ${say("sub_price")}`,
+    "",
+    `${say("sub_note")} ${say("sub_fee")}`,
+    "",
+    `${say("sub_fit")} ${say("sub_example")}`,
+    "",
+    `### ${say("fee_title")}: ${say("fee_price")}`,
+    "",
+    ...list(feeItems),
+    "",
+    `${say("fee_note")} ${say("fee_example")} ${say("fee_fit")}`,
+    "",
+    `### ${say("stay_title")}: ${say("stay_price")}`,
+    "",
+    say("stay_body"),
+    "",
+    ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", say(`${k}_body`), ""]),
+    `## ${say("never_title")}`,
+    "",
+    say("never_body"),
+    "",
+    say("compare_body"),
+    "",
+    say("vat"),
+    "",
+    `[${SITE_URL}${PRICING_PATH}](${SITE_URL}${PRICING_PATH})`,
+  ];
+  return `${lines.join("\n")}\n`;
+}

@@ -148,6 +148,10 @@ if (cspReportUri) {
 }
 
 /** @type {import('next').NextConfig} */
+// MEH-2109: the API catalog's type (lib/agent-links.cjs; the home page's Link
+// header is set in middleware.js, where next-intl's own Link would replace it).
+const { API_CATALOG_TYPE } = require("./lib/agent-links.cjs");
+
 const nextConfig = {
   cacheComponents: true,
   // MEH-3987: stated so the choice is explicit. `false` keeps what a <Link>
@@ -179,6 +183,11 @@ const nextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      // MEH-2109 · RFC 9727: the API catalog is a file without an extension, so its type is set here.
+      {
+        source: "/.well-known/api-catalog",
+        headers: [{ key: "Content-Type", value: API_CATALOG_TYPE }],
       },
     ];
   },
