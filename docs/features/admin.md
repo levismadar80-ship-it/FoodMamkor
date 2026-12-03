@@ -50,7 +50,8 @@
 **Flags.** אין. ‏`SUPER_ADMIN_EMAIL` הוא הגדרת סביבה, לא flag.
 
 **טסטים**
-* `tests/test_admin_approval_transitions.py` · `tests/test_admin_queue_sla_aging.py` · `tests/test_admin_producer_delete_cascade.py` · `tests/test_admin_error_no_leak.py`
+* `tests/test_admin_approval_transitions.py` · `tests/test_admin_queue_sla_aging.py` · `tests/test_admin_error_no_leak.py`
+* `tests/test_admin_producer_delete_cascade.py` — **השומר** של מחיקת בית עסק (MEH-4224): תמונות בית העסק נשארות ב-Cloudinary, רק תמונת הבעלים נמחקת; `frontend/__tests__/AdminProducerDelete.test.jsx` — הדיאלוג (`frontend/app/[locale]/admin/producers/DeleteProducerDialog.jsx`): הכפתור נעול עד שמוקלד שם בית העסק.
 * `frontend/__tests__/CopyScreensFresh.test.js` — **השומר** של «טקסטים באתר»: הרשימה השמורה שווה לבנייה טרייה מהקוד; `frontend/__tests__/AdminCopyScreen.test.jsx` — המסך (0 / 1 / רבים × סגור / פתוח, סינון לפי מסך).
 * `tests/test_meh3306_admin_audit_log.py` — **השומר** של יומן הפעולות; `frontend/__tests__/AdminAuditLogPage.test.jsx` — המסך (0 / 1 / עמוד מלא + דפדוף).
 * `tests/test_meh3375_block_impact.py` — **השומר** של אישור החסימה: הספירה שווה למה שהחסימה מבטלת; `frontend/__tests__/BlockUserConfirm.test.jsx` — החלון (בלי עסק / 0 / 1 / רבים / קריאה שנכשלה).
