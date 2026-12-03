@@ -26,6 +26,8 @@ const PAGES = [
   ["product-pricing", "product_pricing"],
   ["getting-found", "getting_found"],
   ["seasonal-calendar", "seasonal_calendar"],
+  // MEH-4203: pickup points and delivery days.
+  ["delivery-days", "delivery_days"],
 ];
 
 /** Number of strings under body: a plain key is 1, a list is its item count. */

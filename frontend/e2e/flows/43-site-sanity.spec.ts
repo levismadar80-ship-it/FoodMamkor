@@ -57,6 +57,7 @@ const ROUTES = [
   "/about/for-businesses/guides/product-pricing",
   "/about/for-businesses/guides/getting-found",
   "/about/for-businesses/guides/seasonal-calendar",
+  "/about/for-businesses/guides/delivery-days",
   "/accessibility",
   "/privacy",
   "/terms",

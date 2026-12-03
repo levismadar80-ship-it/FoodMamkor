@@ -14,7 +14,8 @@
  * Related:  lib/daily-stock-owner.js (the read), OrderProductsCard.jsx (the limits)
  * History:  MEH-3216 gaps (creation: today, confirmed, summed in the browser);
  *           daily stock (27/11/2026: a week of days from the server, waiting
- *           requests apart, limits, sizes)
+ *           requests apart, limits, sizes); MEH-4201 (a link to the day's
+ *           whole sheet, orders/day)
  */
 
 import { useEffect, useState } from "react";
@@ -26,6 +27,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";  // MEH-3978
+import { Link } from "@/i18n/navigation";  // MEH-4201
 
 /** @param {{ line: any }} props */
 function PrepLine({ line }) {
@@ -112,6 +114,14 @@ export default function OrderPrepList({ orders }) {
           <PrepLine key={`${line.product_id}-${line.variant_id}-${line.name}`} line={line} />
         ))}
       </ul>
+      {/* MEH-4201: the whole day — by place, the deliveries, to print. */}
+      <Link
+        href={`/producer/dashboard/orders/day?d=${day.day}`}
+        className="inline-flex items-center min-h-touch text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm"
+        data-testid="orders-prep-day-link"
+      >
+        {t("day_link", { day: prepDayName(day.day, locale, tOrders) })}
+      </Link>
     </details>
   );
 }

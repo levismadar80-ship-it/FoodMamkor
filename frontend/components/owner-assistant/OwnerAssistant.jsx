@@ -108,8 +108,8 @@ export default function OwnerAssistant({ className = "" }) {
         <Sparkle size={20} aria-hidden="true" />
         <span>{t("button")}</span>
       </Button>
-      {/* Portalled: the tab row is sticky with a backdrop blur, which would
-          make `fixed` relative to the row instead of the screen. */}
+      {/* Portalled: the tab row is sticky (it had a backdrop blur until
+          MEH-4161, which made `fixed` relative to the row); keep it portalled. */}
       {mounted && open && createPortal(
         <OwnerAssistantPanel
           messages={messages}

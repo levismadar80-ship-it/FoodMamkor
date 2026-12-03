@@ -60,6 +60,14 @@ describe("MEH-3526 the dashboard for order staff", () => {
     await waitFor(() => expect(screen.getByTestId("dashboard-orders-count")).toBeInTheDocument());
   });
 
+  it("lets staff open the day sheet linked from «מה להכין» (MEH-4201)", () => {
+    authState.user = STAFF;
+    nav.pathname = "/producer/dashboard/orders/day";
+    render(<DashboardLayout><div data-testid="child" /></DashboardLayout>);
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByTestId("child")).toBeInTheDocument();
+  });
+
   for (const path of ["/producer/dashboard", "/producer/dashboard/edit", "/producer/dashboard/tools", "/producer/dashboard/orders/preview"]) {
     it(`sends staff from ${path} to the orders, rendering nothing there`, () => {
       authState.user = STAFF;
