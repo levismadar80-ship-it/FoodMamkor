@@ -36,8 +36,9 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** A real calendar day ("2026-13-45" is not). */
 function isDay(/** @type {string} */ value) {
   if (!DAY_RE.test(value)) return false;
-  const date = new Date(`${value}T12:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  const [year, month, dayOfMonth] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, dayOfMonth));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === dayOfMonth;
 }
 
 /** Both reads; the pack counts may fail on their own without hiding the orders. */

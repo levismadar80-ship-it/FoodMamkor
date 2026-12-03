@@ -48,7 +48,7 @@ function PackList({ lines, failed }) {
 }
 
 /** @param {{ id: string, title: string, groups: { label: string, orders: any[] }[] }} props */
-function Section({ id, title, groups }) {
+function PlaceSection({ id, title, groups }) {
   const t = useTranslations("dashboard.producer.orders.day");
   if (groups.length === 0) return null;
   // One place (one pickup point or one zone) is one plain list, even with a name.
@@ -83,8 +83,8 @@ export default function OrderDaySheet({ groups, packLines, packFailed }) {
   return (
     <div className="space-y-6" data-testid="order-day-sheet">
       <PackList lines={packLines} failed={packFailed} />
-      <Section id="order-day-pickups" title={t("pickups")} groups={groups.pickups} />
-      <Section id="order-day-deliveries" title={t("deliveries")} groups={groups.deliveries} />
+      <PlaceSection id="order-day-pickups" title={t("pickups")} groups={groups.pickups} />
+      <PlaceSection id="order-day-deliveries" title={t("deliveries")} groups={groups.deliveries} />
     </div>
   );
 }
