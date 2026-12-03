@@ -42,6 +42,7 @@ from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.product_tags import sync_owner_tags  # MEH-4237
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
@@ -392,6 +393,7 @@ def create_my_product(
         bool(producer and _test_cause(producer, user)),
     )
     product = Product(producer_id=user.producer_id, **data.model_dump())
+    sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
     db.add(product)
     db.commit()
     db.refresh(product)
@@ -440,6 +442,7 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
         bool(producer and _test_cause(producer, user)),
     )
     apply_product_update(product, payload)  # MEH-3569
+    sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
     db.commit()
     db.refresh(product)
     return product

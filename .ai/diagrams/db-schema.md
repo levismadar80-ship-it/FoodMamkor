@@ -380,6 +380,15 @@ erDiagram
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
     }
 
+    product_tags {
+        uuid id PK "MEH-4237"
+        uuid product_id FK "CASCADE"
+        string code "app/diet_tags.py, unique per product"
+        string source "owner, team, suggested, unknown"
+        uuid confirmed_by FK "users, SET NULL"
+        timestamptz confirmed_at "nullable"
+    }
+
     product_variants {
         uuid id PK "MEH-3617"
         uuid product_id FK "CASCADE"
@@ -864,6 +873,7 @@ erDiagram
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
+    products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"
     product_variants |o--o{ product_order_items : "SET NULL on delete; name copied"
 
     rescue_offers {

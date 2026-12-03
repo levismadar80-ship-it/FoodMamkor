@@ -404,6 +404,7 @@ EXEMPT_TABLES = {
     "product_order_items": "MEH-3218 on-site ordering — lines of a visitor's order, runtime only",
     "product_order_events": "MEH-3218 on-site ordering — status log of an order, runtime only",
     "product_order_phone_codes": "MEH-3263 on-site ordering — one-time phone codes, ten minutes each, runtime only",
+    "product_tags": "MEH-4237 who set each diet tag — written by the owner's product save and the migration backfill; nothing reads it yet (part A)",
     "product_variants": "MEH-3617 sizes or flavours — optional per product, set by an owner at runtime; a demo product with none reads as before",
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",

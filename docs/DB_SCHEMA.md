@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 884 columns.
+74 tables, 891 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -76,6 +76,7 @@
 | `product_order_repeats` | 18 | producer_locations, producers, users |
 | `product_orders` | 37 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
+| `product_tags` | 7 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 33 | producers |
 | `registrations` | 17 | events, experiences |
@@ -1473,6 +1474,31 @@
 **Indexes**
 
 - `ix_product_restock_requests_product_id` (product_id)
+
+### `product_tags`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `product_id` | `UUID` | NOT NULL |  | FK → `products.id` ON DELETE CASCADE | business |
+| `code` | `TEXT` | NOT NULL |  |  | business |
+| `source` | `TEXT` | NOT NULL |  |  | business |
+| `confirmed_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | business |
+| `confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+
+**CHECK**
+
+- `product_tags_source_check`: `source IN ('owner', 'team', 'suggested', 'unknown')`
+
+**UNIQUE**
+
+- `uq_product_tags_product_code`: (product_id, code)
+
+**Indexes**
+
+- `ix_product_tags_code` (code)
+- `ix_product_tags_confirmed_by` (confirmed_by)
 
 ### `product_variants`
 

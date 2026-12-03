@@ -941,6 +941,14 @@ product_order_items    (id uuid PK, order_id uuid FK→product_orders CASCADE,
                         variant_id uuid FK→product_variants SET NULL nullable,
                         variant_name varchar(40) nullable,            -- MEH-3617: copied at order time
                         note varchar(140) nullable)                   -- MEH-4073: the buyer's note on this dish
+product_tags           (id uuid PK, product_id uuid FK→products CASCADE,
+                        code text (app/diet_tags.py DIET_TAGS; no CHECK — a new tag is code, not a migration),
+                        source text CHECK owner|team|suggested|unknown,
+                        confirmed_by uuid FK→users SET NULL nullable, confirmed_at timestamptz nullable,
+                        created_at timestamptz default now();
+                        UNIQUE (product_id, code), INDEX (code), INDEX (confirmed_by))  -- MEH-4237 §6 part A:
+                        written by the owner's POST/PUT /producers/me/products next to products.is_*
+                        (services/product_tags.py), backfilled as 'unknown'; nothing reads it yet
 product_variants       (id uuid PK, product_id uuid FK→products CASCADE,
                         name varchar(40), price_agorot int nullable (NULL = the product's price; CHECK 0..),
                         in_stock bool default true, position int default 0,
