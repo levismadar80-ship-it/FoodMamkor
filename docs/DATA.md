@@ -2639,15 +2639,17 @@ GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/
 GET  /.well-known/oauth-protected-resource/api/mcp/owner
 GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
 POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
-                                             client_id; redirect URIs only on claude.ai,
-                                             claude.com, chatgpt.com. 20/hour
+                                             client_id; redirect URIs only the published
+                                             callbacks of claude.ai, claude.com,
+                                             chatgpt.com. 300/hour per IP
 POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
                                              client_host, scopes, redirect_to?}. 60/minute
 POST /oauth/authorize/approve                require_producer — creates the grant, returns
                                              {redirect_to} with code + state + iss. 20/hour
 POST /oauth/authorize/deny                   public — {redirect_to} with error=access_denied
 POST /oauth/token                            form — authorization_code (+PKCE S256) or
-                                             refresh_token (rotates both tokens). 60/minute
+                                             refresh_token (rotates both tokens). 600/minute
+                                             per IP (all owners share the vendor's IPs)
 POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
 ```
 

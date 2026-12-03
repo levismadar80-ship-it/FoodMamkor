@@ -10,7 +10,7 @@ Purpose:  Who may ask a business owner for a connection: the AI apps (Claude,
             * Dynamic Client Registration (RFC 7591): POST /oauth/register
               returns a client_id that carries the name and redirect URIs
               itself, signed with our secret — nothing is stored.
-          Either way, every redirect URI must be on REDIRECT_ORIGINS.
+          Either way, every redirect URI must be one of REDIRECT_URIS.
 Touches:  outbound HTTPS GET to an allowlisted CIMD host (no DB).
 Does NOT: issue codes or tokens (services/oauth_server.py), or decide which
           owner may connect (the consent route).
@@ -23,7 +23,7 @@ Why an allowlist and not any client: Square's remote MCP server accepts only
 clients on its allowlist (developer.squareup.com/docs/mcp), and the OWASP MCP
 cheat sheet lists a rogue client that phishes a consent as a top risk. A
 business owner connects from claude.ai or chatgpt.com; anything else is one
-line in REDIRECT_ORIGINS, added on purpose.
+line in REDIRECT_URIS, added on purpose.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import re
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -49,6 +50,20 @@ from app.services.admin_passkey import _b64, _unb64
 # (Security Considerations, CIMD). A desktop client is a separate decision.
 REDIRECT_ORIGINS = frozenset(
     {"https://claude.ai", "https://claude.com", "https://chatgpt.com"}
+)
+# The exact callbacks the two apps publish, so an open redirect or a user page
+# elsewhere on those origins can never receive a code (rule-5a review).
+# Claude: claude.com/docs/connectors/building/authentication (claude.com twin
+# per Zuora's list); ChatGPT: developers.openai.com/apps-sdk/build/auth.
+REDIRECT_URIS = frozenset(
+    {
+        "https://claude.ai/api/mcp/auth_callback",
+        "https://claude.com/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+    }
+)
+_CHATGPT_CALLBACK_RE = re.compile(
+    r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]{1,128}"
 )
 CIMD_HOSTS = frozenset({"claude.ai", "claude.com", "chatgpt.com", "openai.com"})
 
@@ -85,15 +100,10 @@ def redirect_allowed(uri: Any) -> bool:
     fragment. The authorize step then compares it byte for byte."""
     if not isinstance(uri, str) or not uri or len(uri) > MAX_URI_LENGTH:
         return False
-    parts = urlsplit(uri)
-    if parts.scheme != "https" or parts.fragment or "@" in parts.netloc:
+    # urlsplit drops tabs, newlines and leading spaces; refuse them first.
+    if any(ord(ch) <= 0x20 or ord(ch) == 0x7F for ch in uri):
         return False
-    if parts.port is not None:
-        return False
-    return (
-        f"https://{parts.hostname}" in REDIRECT_ORIGINS
-        and parts.netloc == parts.hostname
-    )
+    return uri in REDIRECT_URIS or _CHATGPT_CALLBACK_RE.fullmatch(uri) is not None
 
 
 def _clean_name(value: Any) -> str:
@@ -112,7 +122,7 @@ def _redirects(value: Any) -> tuple[str, ...]:
     if not all(redirect_allowed(u) for u in value):
         raise ClientError(
             "invalid_redirect_uri",
-            "every redirect_uri must be https on "
+            "every redirect_uri must be one of the published callbacks of "
             + ", ".join(sorted(REDIRECT_ORIGINS)),
         )
     return tuple(value)
@@ -159,9 +169,15 @@ def _dcr_client(client_id: str) -> Client:
         payload, sig = client_id[len(DCR_PREFIX) :].split(".")
     except ValueError:
         raise ClientError("invalid_client", "unknown client_id")
-    if not hmac.compare_digest(sig, _sign(payload)):
+    # Bytes, not str: compare_digest raises TypeError on non-ASCII str.
+    if not hmac.compare_digest(sig.encode(), _sign(payload).encode()):
         raise ClientError("invalid_client", "unknown client_id")
-    data = json.loads(_unb64(payload))
+    try:
+        data = json.loads(_unb64(payload))
+    except (ValueError, UnicodeDecodeError):
+        raise ClientError("invalid_client", "unknown client_id")
+    if not isinstance(data, dict):
+        raise ClientError("invalid_client", "unknown client_id")
     # Re-checked against today's allowlist: removing an origin ends it.
     return Client(client_id, _clean_name(data.get("n")), _redirects(data.get("r")))
 

@@ -9508,7 +9508,7 @@
     "invalid_body": "Start the connection again from Claude or ChatGPT.",
     "title": "{app} wants to connect to your business page",
     "login_body": "To approve, sign in to your business account on Mehamakor.",
-    "login_cta": "Sign in with the business account",
+    "login_cta": "Sign in to the business",
     "can_heading": "What the connection allows",
     "scope_read": "Read your page details and products",
     "scope_write": "Update your page and products for you. Every change goes through the same check as in the dashboard.",

@@ -33,11 +33,15 @@ from datetime import timedelta, timezone
 from typing import Any
 from urllib.parse import urlencode, urlsplit
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Producer, User
 from app.models.oauth import OAuthGrant
+
+# REUSES: backend/app/services/product_order_create.py:136 — sha256 hex of a token.
+from app.services.product_order_create import token_hash
 from app.services.oauth_clients import Client, ClientError, resolve_client
 from app.utils.clock import utc_now
 
@@ -49,6 +53,8 @@ CODE_TTL = timedelta(minutes=5)
 # only a replay after this window is treated as theft (ends the connection).
 REFRESH_REPLAY_GRACE = timedelta(seconds=60)
 LAST_USED_THROTTLE = timedelta(minutes=5)
+# Connected apps per business; the least recently used goes past it.
+MAX_CONNECTIONS = 10
 ACCESS_PREFIX = "mhk_at_"
 REFRESH_PREFIX = "mhk_rt_"
 _VERIFIER_RE = re.compile(r"^[A-Za-z0-9\-._~]{43,128}$")
@@ -113,10 +119,6 @@ def authorization_server_metadata() -> dict[str, Any]:
         "client_id_metadata_document_supported": True,
         "authorization_response_iss_parameter_supported": True,
     }
-
-
-def _token_hash(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _same_resource(value: Any) -> bool:
@@ -202,14 +204,31 @@ def check_authorize(params: dict[str, Any]) -> AuthorizeRequest:
     return AuthorizeRequest(client, redirect_uri, state, challenge, scope)
 
 
+def _make_room(db: Session, producer_id: int) -> None:
+    """At most MAX_CONNECTIONS per business: the least recently used goes.
+    A DCR client_id is self-minted, so the number of apps is not bounded by
+    the allowlist alone (rule-5a review)."""
+    grants = (
+        db.query(OAuthGrant)
+        .filter(OAuthGrant.producer_id == producer_id)
+        .order_by(func.coalesce(OAuthGrant.last_used_at, OAuthGrant.created_at).desc())
+        .all()
+    )
+    for grant in grants[MAX_CONNECTIONS - 1 :]:
+        db.delete(grant)
+
+
 def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
     """The owner said yes: one connection per (owner, business, app) — a new
     approval replaces the old one. Returns the redirect URL with the code."""
+    # Serialize approvals of one owner, so two tabs cannot leave two rows.
+    db.query(User).filter(User.id == user.id).with_for_update().one()
     db.query(OAuthGrant).filter(
         OAuthGrant.user_id == user.id,
         OAuthGrant.producer_id == user.producer_id,
         OAuthGrant.client_id == req.client.client_id,
     ).delete(synchronize_session=False)
+    _make_room(db, user.producer_id)
     code = secrets.token_urlsafe(32)
     now = utc_now()
     db.add(
@@ -221,7 +240,7 @@ def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
             scope=req.scope,
             token_version=user.token_version or 0,
             created_at=now,
-            code_hash=_token_hash(code),
+            code_hash=token_hash(code),
             code_expires_at=now + CODE_TTL,
             code_challenge=req.code_challenge,
             redirect_uri=req.redirect_uri,
@@ -247,10 +266,10 @@ def _issue_tokens(grant: OAuthGrant) -> dict[str, Any]:
     access = ACCESS_PREFIX + secrets.token_urlsafe(32)
     refresh = REFRESH_PREFIX + secrets.token_urlsafe(32)
     now = utc_now()
-    grant.access_token_hash = _token_hash(access)
+    grant.access_token_hash = token_hash(access)
     grant.access_expires_at = now + ACCESS_TTL
     grant.previous_refresh_hash = grant.refresh_token_hash
-    grant.refresh_token_hash = _token_hash(refresh)
+    grant.refresh_token_hash = token_hash(refresh)
     grant.refresh_expires_at = now + REFRESH_TTL
     grant.refreshed_at = now
     return {
@@ -277,17 +296,15 @@ def _verify_pkce(verifier: Any, challenge: str | None) -> bool:
 def exchange_code(db: Session, form: dict[str, str]) -> dict[str, Any]:
     code = form.get("code") or ""
     grant = (
-        db.query(OAuthGrant).filter(OAuthGrant.code_hash == _token_hash(code)).first()
+        db.query(OAuthGrant)
+        .filter(OAuthGrant.code_hash == token_hash(code))
+        .with_for_update()  # two exchanges of one code run one after the other
+        .first()
         if code
         else None
     )
     if grant is None:
         raise OAuthError("invalid_grant", "unknown or expired code")
-    if grant.code_used_at is not None:
-        # RFC 6749 §4.1.2: a code used twice ends what it produced.
-        db.delete(grant)
-        db.commit()
-        raise OAuthError("invalid_grant", "code already used")
     if grant.code_expires_at is None or grant.code_expires_at < utc_now():
         raise OAuthError("invalid_grant", "unknown or expired code")
     if form.get("client_id") != grant.client_id:
@@ -298,6 +315,13 @@ def exchange_code(db: Session, form: dict[str, str]) -> dict[str, Any]:
         raise OAuthError("invalid_grant", "PKCE verification failed")
     if not _same_resource(form.get("resource")):
         raise OAuthError("invalid_target", "resource must be " + resource_url())
+    if grant.code_used_at is not None:
+        # RFC 6749 §4.1.2: a code used twice ends what it produced. Checked
+        # only after the caller proved it holds the client and the verifier,
+        # so an old callback URL alone cannot end a connection.
+        db.delete(grant)
+        db.commit()
+        raise OAuthError("invalid_grant", "code already used")
     grant.code_used_at = utc_now()
     tokens = _issue_tokens(grant)
     db.commit()
@@ -308,8 +332,13 @@ def refresh_tokens(db: Session, form: dict[str, str]) -> dict[str, Any]:
     token = form.get("refresh_token") or ""
     if not token.startswith(REFRESH_PREFIX):
         raise OAuthError("invalid_grant", "unknown refresh token")
-    hashed = _token_hash(token)
-    grant = db.query(OAuthGrant).filter(OAuthGrant.refresh_token_hash == hashed).first()
+    hashed = token_hash(token)
+    grant = (
+        db.query(OAuthGrant)
+        .filter(OAuthGrant.refresh_token_hash == hashed)
+        .with_for_update()
+        .first()
+    )
     if grant is None:
         replayed = (
             db.query(OAuthGrant)
@@ -342,7 +371,7 @@ def revoke(db: Session, token: str) -> None:
     are not an error (§2.2)."""
     if not token:
         return
-    hashed = _token_hash(token)
+    hashed = token_hash(token)
     grant = (
         db.query(OAuthGrant)
         .filter(
@@ -395,7 +424,7 @@ def owner_session_for_token(db: Session, token: str | None) -> OwnerSession | No
         return None
     grant = (
         db.query(OAuthGrant)
-        .filter(OAuthGrant.access_token_hash == _token_hash(token))
+        .filter(OAuthGrant.access_token_hash == token_hash(token))
         .first()
     )
     now = utc_now()

@@ -107,8 +107,11 @@ Checked on every call, so a stolen token dies with its cause:
 - her account is blocked or deleted, she changes her password, or she signs out
   of every device (`token_version`);
 - she no longer owns that business (`users.producer_id` changed);
-- a code is used twice, or a rotated refresh token is replayed more than 60 s
-  after its rotation (a race inside 60 s only loses, it does not end anything).
+- a code is used twice (checked only once the caller proved the client and the
+  PKCE verifier), or a rotated refresh token is replayed more than 60 s after
+  its rotation (a race inside 60 s only loses, it does not end anything);
+- the business connects an 11th app: the least recently used connection goes
+  (`MAX_CONNECTIONS`).
 
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
@@ -122,8 +125,13 @@ never exchanged.
 - **An allowlist of apps**, like Square's remote MCP server
   ([docs](https://developer.squareup.com/docs/mcp)). A consent screen for any
   app on the internet is a phishing surface (OWASP MCP cheat sheet). Another
-  app is one line in `REDIRECT_ORIGINS` / `CIMD_HOSTS`
-  (`backend/app/services/oauth_clients.py`).
+  app is one line in `REDIRECT_URIS` / `CIMD_HOSTS`
+  (`backend/app/services/oauth_clients.py`). The allowlist is by exact
+  callback URI, not by origin: an open redirect anywhere else on claude.ai or
+  chatgpt.com must not be able to receive a code.
+- **Rate limit per connection.** `POST /mcp/owner` is 120/min keyed on the
+  token's hash: every owner's calls arrive from the same few egress IPs of
+  Claude or ChatGPT, so a per-IP limit would be one limit shared by all.
 - **No localhost redirect.** The spec warns that a localhost redirect lets any
   program on the machine pose as the client. Desktop clients that need one are
   a separate decision.

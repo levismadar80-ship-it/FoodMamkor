@@ -143,7 +143,12 @@ def test_a_made_up_token_is_invalid_token(client):
 
 
 def test_registration_accepts_claude_and_chatgpt_redirects(client):
-    for uri in (REDIRECT, "https://chatgpt.com/connector_platform_oauth_redirect"):
+    for uri in (
+        REDIRECT,
+        "https://claude.com/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "https://chatgpt.com/connector/oauth/cb_Abc-123",
+    ):
         r = _register(client, redirect=uri)
         assert r.status_code == 201, r.text
         assert r.json()["redirect_uris"] == [uri]
@@ -159,6 +164,15 @@ def test_registration_refuses_any_other_redirect(client):
         "https://user@claude.ai/cb",
         "https://claude.ai:8443/cb",
         "https://claude.ai/cb#frag",
+        # Any other path on an allowed origin: an open redirect there must
+        # never receive a code (rule-5a review).
+        "https://claude.ai/some/open/redirect",
+        "https://chatgpt.com/share/abc",
+        "https://chatgpt.com/connector/oauth/../../evil",
+        # Characters urlsplit would silently strip.
+        "https://claude.ai/api/mcp/auth_callback\t",
+        " https://claude.ai/api/mcp/auth_callback",
+        "https://claude.ai/api/mcp/auth_call\nback",
     ):
         r = _register(client, redirect=uri)
         assert r.status_code == 400, uri
@@ -403,6 +417,47 @@ def test_a_code_used_twice_ends_the_connection(client, db):
     assert _call(client, first["access_token"]).status_code == 401
 
 
+def test_a_used_code_without_the_verifier_does_not_end_the_connection(client, db):
+    # Someone who only saw the old callback URL (history, a log) holds the
+    # code but not the verifier: that must not end her connection.
+    user, _ = _owner(db)
+    client_id = _register(client).json()["client_id"]
+    verifier, challenge = _pkce()
+    code = _code(client, user, client_id, challenge)
+    first = _exchange(client, client_id, code, verifier).json()
+    other_verifier, _ = _pkce()
+    replay = _exchange(client, client_id, code, other_verifier)
+    assert replay.json()["error"] == "invalid_grant"
+    assert _call(client, first["access_token"]).status_code == 200
+
+
+def test_a_non_ascii_client_id_is_refused_not_a_crash(client):
+    for client_id in ("mhk.abc.\u00e9", "mhk.\u00e9.abc", "mhk.!!!." + "a" * 43):
+        r = client.post(
+            "/oauth/authorize/check",
+            json=_authorize_params(client_id, "x" * 43),
+        )
+        assert r.status_code == 200, client_id
+        assert r.json() == {
+            "ok": False,
+            "client_name": None,
+            "client_host": None,
+            "scopes": [],
+            "redirect_to": None,
+        }
+
+
+def test_a_forged_but_signed_payload_that_is_not_an_object_is_refused():
+    payload = oauth_clients._b64(b"[1, 2]")
+    client_id = f"mhk.{payload}.{oauth_clients._sign(payload)}"
+    try:
+        oauth_clients.resolve_client(client_id)
+    except oauth_clients.ClientError as exc:
+        assert exc.error == "invalid_client"
+    else:
+        raise AssertionError("a non-object payload was accepted")
+
+
 def test_an_expired_code_is_refused(client, db):
     user, _ = _owner(db)
     client_id = _register(client).json()["client_id"]
@@ -490,6 +545,35 @@ def test_approving_again_replaces_the_old_connection(client, db):
     second = _exchange(client, client_id, code, verifier).json()
     assert db.query(OAuthGrant).count() == 1
     assert _call(client, first["access_token"]).status_code == 401
+    assert _call(client, second["access_token"]).status_code == 200
+
+
+def test_an_eleventh_app_replaces_the_least_recently_used(client, db):
+    user, producer = _owner(db)
+    tokens = []
+    for i in range(oauth_server.MAX_CONNECTIONS + 1):
+        client_id = _register(client, name=f"App {i}").json()["client_id"]
+        verifier, challenge = _pkce()
+        code = _code(client, user, client_id, challenge)
+        tokens.append(_exchange(client, client_id, code, verifier).json())
+    count = db.query(OAuthGrant).filter(OAuthGrant.producer_id == producer.id).count()
+    assert count == oauth_server.MAX_CONNECTIONS
+    assert _call(client, tokens[0]["access_token"]).status_code == 401
+    assert _call(client, tokens[-1]["access_token"]).status_code == 200
+
+
+def test_the_mcp_limit_is_per_connection_not_per_ip(client, db, monkeypatch):
+    from app.rate_limit import limiter
+
+    monkeypatch.setattr(limiter, "enabled", True)
+    a, _ = _owner(db)
+    b, _ = _owner(db)
+    _, first = _connect(client, a)
+    _, second = _connect(client, b)
+    for _ in range(120):
+        assert _call(client, first["access_token"]).status_code == 200
+    assert _call(client, first["access_token"]).status_code == 429
+    # Same IP (the test client), another owner: not limited.
     assert _call(client, second["access_token"]).status_code == 200
 
 

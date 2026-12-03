@@ -93,8 +93,9 @@ def authorization_server(request: Request) -> JSONResponse:
 
 
 @router.post("/oauth/register", response_model=None)
-# Stateless (nothing is stored), so the limit guards CPU only.
-@limiter.limit("20/hour")
+# Stateless (nothing is stored), so the limit guards CPU only. Generous:
+# every owner's app registers from the same few vendor IPs.
+@limiter.limit("300/hour")
 async def oauth_register(request: Request) -> JSONResponse:
     raw = await request.body()
     try:
@@ -186,7 +187,8 @@ def authorize_deny(request: Request, body: AuthorizeParams) -> AuthorizeDecision
 
 
 @router.post("/oauth/token", response_model=None)
-@limiter.limit("60/minute")
+# Per IP, and all owners' refreshes share the vendor's IPs.
+@limiter.limit("600/minute")
 async def oauth_token(request: Request, db: Session = Depends(get_db)) -> Response:
     try:
         form = await _read_form(request)

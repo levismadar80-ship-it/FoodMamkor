@@ -128,8 +128,6 @@ _HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
 }
 
 
-
-
 @dataclass(frozen=True)
 class McpServer:
     """One MCP server's face: its tools, their handlers and its instructions.

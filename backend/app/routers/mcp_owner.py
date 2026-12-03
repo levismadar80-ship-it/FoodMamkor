@@ -24,10 +24,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.rate_limit import limiter
+from app.rate_limit import get_real_client_ip, limiter
 from app.services import oauth_server
 from app.services.mcp_owner_tools import OWNER_SERVER, OwnerContext
 from app.services.mcp_protocol import PARSE_ERROR, handle_message
+from app.services.product_order_create import token_hash
 
 router = APIRouter(tags=["mcp"])
 
@@ -59,6 +60,16 @@ def _bearer(request: Request) -> str | None:
     return token.strip()
 
 
+def _connection_key(request: Request) -> str:
+    """Rate-limit per connection, not per IP: every owner's calls come from
+    the few egress IPs of Claude or ChatGPT (rule-5a review). The key is a
+    hash, never the token; no token falls back to the IP."""
+    token = _bearer(request)
+    if token is None:
+        return get_real_client_ip(request)
+    return "mcp-owner:" + token_hash(token)
+
+
 def _parse_error() -> JSONResponse:
     return JSONResponse(
         {
@@ -71,7 +82,7 @@ def _parse_error() -> JSONResponse:
 
 
 @router.post("/mcp/owner", response_model=None)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=_connection_key)
 async def mcp_owner_post(request: Request, db: Session = Depends(get_db)) -> Response:
     token = _bearer(request)
     if token is None:
