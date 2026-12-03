@@ -10,7 +10,12 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
-import { suggestZoneName, pickCities } from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor";
+import {
+  suggestZoneName,
+  pickCities,
+  zonesFromProfile,
+  zonesForSave,
+} from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
@@ -226,5 +231,46 @@ describe("nationwide zones, clearer (MEH-4056)", () => {
     renderCard({ ...nationwide, delivery_zones: [] });
     fireEvent.click(screen.getByTestId("delivery-zone-add"));
     expect(screen.getByTestId("delivery-zone-0-name").getAttribute("placeholder")).toBe(D.zone_name_placeholder_nationwide);
+  });
+});
+
+describe("a renamed zone says its old name (MEH-4197)", () => {
+  const stored = [
+    { name: "השרון", cities: ["נתניה"], delivery_days: ["שלישי"] },
+    { name: "הגליל", cities: ["כרמיאל"], delivery_days: ["שני"] },
+  ];
+
+  it("an unchanged zone sends no previous_name", () => {
+    const body = zonesForSave(zonesFromProfile(stored), null);
+    expect(body.map((z) => z.previous_name)).toEqual([undefined, undefined]);
+  });
+
+  it("a renamed zone sends the name it was stored with; the others do not", () => {
+    const form = zonesFromProfile(stored);
+    form[0] = { ...form[0], name: "  שרון וחוף " };
+    const body = zonesForSave(form, null);
+    expect(body[0]).toMatchObject({ name: "שרון וחוף", previous_name: "השרון" });
+    expect("previous_name" in body[1]).toBe(false);
+  });
+
+  it("a zone added in the editor has no previous name", () => {
+    const form = [...zonesFromProfile([]), { key: "n1", name: "העמק", cities: [], days: [], min: "", fee: "", free: "", dmin: "", dmax: "", cutDay: "", cutTime: "" }];
+    expect("previous_name" in zonesForSave(form, null)[0]).toBe(false);
+  });
+});
+
+describe("two renames in one visit (MEH-4197 review)", () => {
+  it("the second save names the zone as the first save stored it", async () => {
+    renderCard(base);
+    const name = () => screen.getByTestId("delivery-zone-0-name");
+    fireEvent.change(name(), { target: { value: "קריות וחיפה" } });
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(sent().delivery_zones[0]).toMatchObject({ name: "קריות וחיפה", previous_name: "קריות" });
+    await waitFor(() => expect(name()).toHaveValue("קריות וחיפה"));
+    fireEvent.change(name(), { target: { value: "המפרץ" } });
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+    expect(sent().delivery_zones[0]).toMatchObject({ name: "המפרץ", previous_name: "קריות וחיפה" });
   });
 });
