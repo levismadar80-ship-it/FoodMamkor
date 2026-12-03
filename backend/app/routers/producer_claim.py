@@ -364,7 +364,7 @@ def request_new_claim_link(
             producer.name,  # type: ignore[arg-type]
             producer.city,  # type: ignore[arg-type]
             test_cause=bool(producer.is_test),
-            live=producer.status == "approved",
+            live=bool(producer.status == "approved"),
         )
     return ProducerClaimNewLinkOut(ok=True)
 
