@@ -37,3 +37,19 @@ def test_docs_page_lists_every_live_tool_and_no_other(client, locale):
 def test_mcp_is_reserved_as_a_slug():
     """/[locale]/mcp is a static page; a business there would be unreachable."""
     assert "mcp" in RESERVED_SLUGS
+
+
+@pytest.mark.parametrize("locale", ["he", "en"])
+def test_docs_page_states_the_servers_result_cap(client, locale):
+    """The limits line names the same per-search cap the tool schemas enforce."""
+    reply = client.post(
+        "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    )
+    caps = {
+        tool["inputSchema"]["properties"]["limit"]["maximum"]
+        for tool in reply.json()["result"]["tools"]
+        if "limit" in tool["inputSchema"].get("properties", {})
+    }
+    assert len(caps) == 1
+    copy = json.loads((MESSAGES / f"{locale}.json").read_text(encoding="utf-8"))
+    assert str(caps.pop()) in copy["mcp_docs"]["sections"]["limits"]["body"]

@@ -45,27 +45,34 @@ const CLIENT_KEYS = ["claude", "chatgpt", "other"];
 
 /** @param {import("react").ReactNode} chunks */
 const ltrCode = (chunks) => (
-  <code dir="ltr" className="font-mono text-[0.9em] bg-bg rounded px-1 break-all">
+  <code dir="ltr" className="font-mono text-[0.9em] bg-background-alt rounded px-1 whitespace-nowrap">
     {chunks}
   </code>
+);
+
+/** An English UI label inside Hebrew text, kept in one LTR run. @param {import("react").ReactNode} chunks */
+const ltrLabel = (chunks) => (
+  <bdi dir="ltr" className="font-medium">
+    {chunks}
+  </bdi>
 );
 
 /** @typedef {Awaited<ReturnType<typeof getTranslations>>} T */
 /** @type {{ id: string, renderBody: (tr: T) => import("react").ReactNode }[]} */
 const SECTIONS = [
-  { id: "about", renderBody: (tr) => tr("sections.about.body") },
+  { id: "about", renderBody: (tr) => tr.rich("sections.about.body", { ui: ltrLabel }) },
   {
     id: "address",
     renderBody: (tr) => (
       <>
         <p
           dir="ltr"
-          className="font-mono text-base bg-bg border border-border rounded-md px-4 py-3 mb-3 break-all select-all"
+          className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 mb-3 break-all select-all"
           data-testid="mcp-url"
         >
           {MCP_URL}
         </p>
-        <p>{tr("sections.address.body")}</p>
+        <p>{tr.rich("sections.address.body", { ui: ltrLabel })}</p>
       </>
     ),
   },
@@ -74,7 +81,7 @@ const SECTIONS = [
     renderBody: (tr) => (
       <ul className="list-disc ps-6 space-y-2">
         {CLIENT_KEYS.map((key) => (
-          <li key={key}>{tr.rich(`sections.connect.item_${key}`, { code: ltrCode })}</li>
+          <li key={key}>{tr.rich(`sections.connect.item_${key}`, { code: ltrCode, ui: ltrLabel })}</li>
         ))}
       </ul>
     ),
@@ -84,10 +91,11 @@ const SECTIONS = [
     renderBody: (tr) => (
       <>
         <p className="mb-3">{tr("sections.tools.intro")}</p>
-        <ul className="space-y-2" data-testid="mcp-tools">
+        <ul className="space-y-3" data-testid="mcp-tools">
           {TOOL_NAMES.map((name) => (
-            <li key={name}>
-              {ltrCode(name)}: {tr(`sections.tools.item_${name}`)}
+            <li key={name} className="flex flex-col">
+              <span>{ltrCode(name)}</span>
+              <span>{tr(`sections.tools.item_${name}`)}</span>
             </li>
           ))}
         </ul>
@@ -109,7 +117,7 @@ const SECTIONS = [
         {tr("sections.contact.body")}
         <br />
         <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
-        {/* whitespace-nowrap, not break-all: break-all split the address at 390 (Sapir 22/11). */}
+        {/* whitespace-nowrap, not break-all: break-all splits the address mid-word on a phone. */}
         <Link href={`mailto:${CONTACT_EMAIL}`} className="whitespace-nowrap" dir="ltr">
           {CONTACT_EMAIL}
         </Link>

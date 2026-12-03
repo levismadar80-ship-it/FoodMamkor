@@ -29,5 +29,8 @@ for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const
     const documented = Object.keys(copy.sections.tools).filter((k) => k.startsWith("item_"));
     expect(documented.length).toBeGreaterThan(0);
     await expect(main.getByTestId("mcp-tools").locator("li")).toHaveCount(documented.length);
+    // A renamed tool on the page (or in the copy) is caught by name, not only by count.
+    const shown = await main.getByTestId("mcp-tools").locator("code").allTextContents();
+    expect(shown.sort()).toEqual(documented.map((k) => k.slice("item_".length)).sort());
   });
 }
