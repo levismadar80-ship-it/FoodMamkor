@@ -4735,7 +4735,7 @@
   "join": {
     "eyebrow": "For local businesses",
     "h1": "People nearby are looking for food like yours. Here they will find you.",
-    "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor, they are the ones people find: a page with your photos and story, and customers contact you directly, on the channel you choose. Free.",
+    "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor you get a page with your photos and story, and people search the site by area and by type of food. Customers contact you directly, on the channel you choose. Free.",
     "cta": "Join",
     "trust_hint": "Free to join",
     "how": {
@@ -4767,7 +4767,7 @@
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
       "q_updates": "Is this one more place I need to keep updated?",
-      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food and find small businesses in particular, and every page is built so Google finds it too. You can put the link to your page in your Instagram bio.",
+      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. There is no stock to keep up to date on the site, so when something runs out, customers just ask you. You only update when something permanent changes.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
@@ -7832,7 +7832,7 @@
     "banner": "This is a preview of the page we prepared for you on Mehamakor. It is not on the site yet, and only people with this link can see it.",
     "about": {
       "title": "What is Mehamakor?",
-      "body": "A new site that helps people find food from small local businesses, by area. On Google, small businesses get buried under the big ones; here, they are the ones people find. Your page is free, and customers contact you directly.",
+      "body": "A new site that helps people find food from small local businesses, by area and by type of food. Every business has a page with its photos and story. Your page is free, and customers contact you directly.",
       "built": "We built the page from what you have already published. You can correct it, or ask us to delete it, at any point.",
       "approve": "To put it on the site, reply to the message you received and tell us you approve.",
       "who": "Who we are"
