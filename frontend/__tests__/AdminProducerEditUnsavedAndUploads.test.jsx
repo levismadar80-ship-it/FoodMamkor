@@ -161,6 +161,16 @@ describe("unsaved sections hold «שמרו שינויים» (MEH-3915)", () => {
     submit();
     await screen.findByTestId("unsaved-sections-error");
     expect(leave()).toBe(false);
+    // …and a link click out of the page opens no window.confirm either.
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const a = document.createElement("a");
+    a.href = "/he/admin/producers";
+    a.addEventListener("click", (e) => e.preventDefault());
+    document.body.appendChild(a);
+    fireEvent.click(a);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    a.remove();
+    confirmSpy.mockRestore();
   });
 });
 
