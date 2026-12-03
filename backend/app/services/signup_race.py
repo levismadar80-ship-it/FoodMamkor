@@ -1,8 +1,8 @@
 """
 Module:   signup_race
-Purpose:  Commit a brand-new signup, and tell the caller when a parallel
-          signup with the same email committed first, so both signup routes
-          answer with the same anti-enumeration ack instead of a 500.
+Purpose:  Commit a brand-new account (email signup or first Google / Apple
+          login) and, when a parallel request with the same email committed
+          first, answer from the account that won instead of a 500.
 Touches:  The caller's DB session: commit, or rollback on the lost race.
 Does NOT: decide what to answer — routers/auth.py `register` and
           routers/auth_register_producer.py `register_producer` return
@@ -10,10 +10,12 @@ Does NOT: decide what to answer — routers/auth.py `register` and
           the rival signup already mailed the address it registered.
 Related:  backend/app/models/models.py `User.email` (unique=True), the
           constraint that a lost race hits.
-History:  MEH-4104 (creation).
+History:  MEH-4104 (creation). MEH-4227 (MEH-3883 audit): commit_new_oauth_user,
+          the same race at the three OAuth first-login sites.
 """
 
 import logging
+from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -44,3 +46,41 @@ def commit_new_signup(db: Session, email: str) -> bool:
         logger.info("signup lost a same-email race; answering with the ack")
         return False
     return True
+
+
+def commit_new_oauth_user(
+    db: Session, email: str, provider_col: Any, provider_id: str
+) -> User | None:
+    """Commit a first Google / Apple login. None = this request created the
+    account; otherwise the account a parallel request committed first.
+
+    The race (MEH-3883 audit, comment on the card 01/12): a password signup,
+    or a second tab of the same OAuth login, inserts the same email (or the
+    same provider id) between this request's lookup and its insert, and the
+    commit hits the unique constraint → 500. An OAuth answer is a session, not
+    an ack, so the caller re-runs its «already registered» branch on the row
+    returned here: the same provider id signs in, anything else is the usual
+    409. An IntegrityError with no such row is re-raised (as commit_new_signup).
+    """
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # The same identity first: a second tab of this login signs in.
+        winner = db.query(User).filter(provider_col == provider_id).first()
+        if winner is None:
+            winner = db.query(User).filter(User.email == email).first()
+        if winner is None:
+            raise
+        logger.info("oauth first login lost a race; using the committed account")
+        return winner
+    return None
+
+
+def drop_orphan_avatar(url: str | None, db: Session) -> None:
+    """The Google avatar uploaded for an account that lost the race above is
+    nobody's: destroy it (fail-open, as every destroy_image call)."""
+    if url:
+        from app.cloudinary_utils import destroy_image
+
+        destroy_image(url, context="signup_race.drop_orphan_avatar", db=db)
