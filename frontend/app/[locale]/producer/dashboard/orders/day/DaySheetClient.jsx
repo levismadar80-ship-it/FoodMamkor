@@ -1,0 +1,123 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   DaySheetClient
+ * Purpose:  The day sheet's screen: reads the accepted orders and the week's
+ *           pack counts, picks the day from `?d=`, and lets the owner switch
+ *           between days that have orders and print the page.
+ * Touches:  GET /producers/me/product-orders (confirmed, ready — via
+ *           loadAcceptedOrders) · GET /producers/me/orders/prep.
+ * Does NOT: group or sort the orders (lib/order-day.js) or draw them
+ *           (components/dashboard/orders/OrderDaySheet.jsx).
+ * History:  MEH-4201 (creation; delivery days stage 3b)
+ */
+
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { Printer } from "@phosphor-icons/react";
+
+import BackLink from "@/components/ui/BackLink";
+import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+import { SkeletonList } from "@/components/Skeleton";
+import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
+import { useRouter } from "@/i18n/navigation";
+import { loadAcceptedOrders } from "@/lib/product-orders";
+import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
+import { groupDay, orderDays } from "@/lib/order-day";
+import useIsraelToday from "@/lib/use-israel-today";
+
+const ORDERS_PATH = "/producer/dashboard/orders";
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Both reads; the pack counts may fail on their own without hiding the orders. */
+function useDayData() {
+  const [state, setState] = useState(/** @type {{ orders: any[] | null, prep: any[] | null, failed: boolean, prepFailed: boolean }} */ ({ orders: null, prep: null, failed: false, prepFailed: false }));
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    Promise.allSettled([loadAcceptedOrders(), loadPrepList()]).then(([orders, prep]) => {
+      if (!live) return;
+      setState({
+        orders: orders.status === "fulfilled" ? orders.value : null,
+        prep: prep.status === "fulfilled" ? prep.value : null,
+        failed: orders.status === "rejected",
+        prepFailed: prep.status === "rejected",
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+  return { ...state, retry: () => setAttempt((n) => n + 1) };
+}
+
+/** @param {{ days: string[], day: string }} props */
+function DayChips({ days, day }) {
+  const t = useTranslations("dashboard.producer.orders");
+  const locale = useLocale();
+  const router = useRouter();
+  if (days.length < 2) return null;
+  return (
+    <div role="group" aria-label={t("prep.days")} className="flex flex-wrap gap-2 print:hidden">
+      {days.map((d) => (
+        <Button
+          key={d}
+          size="sm"
+          variant={d === day ? "primary" : "outlined"}
+          aria-pressed={d === day}
+          onClick={() => router.replace(`${ORDERS_PATH}/day?d=${d}`, { scroll: false })}
+          data-testid="order-day-chip"
+        >
+          {prepDayName(d, locale, t)}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+export default function DaySheetClient() {
+  const t = useTranslations("dashboard.producer.orders");
+  const locale = useLocale();
+  const today = useIsraelToday();
+  const asked = useSearchParams().get("d") ?? "";
+  const { orders, prep, failed, prepFailed, retry } = useDayData();
+  const days = orders ? orderDays(orders, today) : [];
+  const day = DAY_RE.test(asked) ? asked : (days[0] ?? today);
+  const groups = orders ? groupDay(orders, day) : null;
+  const packLines = prep ? (prep.find((d) => d.day === day)?.lines ?? []) : null;
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4" data-testid="order-day-page">
+      <div className="print:hidden">
+        <BackLink href={ORDERS_PATH} label={t("day.back")} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Heading level={1} variant="sans" className="font-bold text-2xl text-text">
+            {t("day.title", { day: prepDayName(day, locale, t) })}
+          </Heading>
+          {groups && groups.count > 0 && <p className="text-sm text-fg-muted" data-testid="order-day-count">{t("day.count", { count: groups.count })}</p>}
+        </div>
+        {groups && groups.count > 0 && (
+          <Button variant="outlined" size="sm" className="print:hidden" onClick={() => window.print()} data-testid="order-day-print">
+            <Printer size={18} aria-hidden="true" />
+            {t("day.print")}
+          </Button>
+        )}
+      </div>
+      <DayChips days={days} day={day} />
+      {!orders && !failed && <SkeletonList />}
+      {failed && (
+        <div className="space-y-2" data-testid="order-day-failed">
+          <InlineMessage tone="error">{t("day.load_error")}</InlineMessage>
+          <Button type="button" variant="outlined" size="sm" onClick={retry}>{t("retry")}</Button>
+        </div>
+      )}
+      {groups && groups.count === 0 && <p className="text-fg-muted" data-testid="order-day-empty">{t("day.empty")}</p>}
+      {groups && groups.count > 0 && <OrderDaySheet groups={groups} packLines={packLines} packFailed={prepFailed} />}
+    </div>
+  );
+}

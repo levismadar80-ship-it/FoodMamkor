@@ -572,6 +572,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `order-cart.js` | What a buyer has picked on a business page before she sends an order request: the menu read, and the pure sums over her picks. |
 | `order-customers.js` | «הלקוחות שלכם» — read the business's customers and turn them into a CSV the business can open in Excel or Google Sheets. |
 | `order-date.js` | The dates «למתי?» offers on the businesses list (MEH-4074): today, tomorrow, and the last day a buyer may pick, as 'YYYY-MM-DD' on the Israel clock — the form … |
+| `order-day.js` | The owner's day sheet, as data: which days have accepted orders, the orders of one day, and how they split into pickup places and delivery zones, the … |
 | `order-paid.js` | MEH-3962 — the business's «שולם» mark on an on-site order: which orders can carry it, which are still owed for, and the call that sets or clears it. |
 | `order-repeat.js` | A buyer's weekly repeat of an order (MEH-3933): the weekday and time it repeats on, on the Israel clock, and the two ways to stop it — the buyer from her … |
 | `order-setup-draft.js` | Put a «ספרו לנו איך אתם מקבלים הזמנות» draft (MEH-3752) into the three order-setup cards: the settings numbers, the weekly hand-over windows and the products … |
@@ -978,6 +979,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrderCard.jsx` | One on-site order as the business sees it: who, what, when, how much, and the actions its status allows. |
 | `dashboard/orders/OrderCustomerMessagesCard.jsx` | «מה הלקוחות מקבלים» in the «הזמנות» tab: a closed card that, when opened, lists each message a customer gets about an order (when it goes, on which channel); … |
 | `dashboard/orders/OrderCustomersCard.jsx` | «הלקוחות שלכם» in the «הזמנות» tab: who ordered through the site, how many times and when last, «לקוח חוזר» from two orders, and a CSV download so the … |
+| `dashboard/orders/OrderDayRow.jsx` | One order on the day sheet: who, when, what to hand over, and for a delivery where to drive, with a call button and Waze / Google. |
+| `dashboard/orders/OrderDaySheet.jsx` | One order day on one page, to pack from and to drive with: what to pack (the day's confirmed counts), the pickups by place, and the deliveries in driving … |
 | `dashboard/orders/OrderDialogs.jsx` | The four forms an order action may need: a final price after weighing, a decline reason, a proposed change, a hand-over code, and a cancel note. … |
 | `dashboard/orders/OrderHistory.jsx` | «היסטוריית ההזמנה» — a closed disclosure at the foot of the order card; opening it reads who moved the order and when. |
 | `dashboard/orders/OrderPaidControl.jsx` | On the business's order card (MEH-3962): «סמנו כשולם», or, once marked, «✓ שולם» with an undo; … |
@@ -1259,6 +1262,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx` | Owner story editor: bio text and owner photo. |
 | `[locale]/producer/dashboard/edit/cards/PricingCard.jsx` | Price editor for the top product. |
 | `[locale]/producer/dashboard/edit/cards/ViewOnPageLink.jsx` | The «view on page» back-link shown inside an expanded edit card. |
+| `[locale]/producer/dashboard/orders/day/DaySheetClient.jsx` | The day sheet's screen: reads the accepted orders and the week's pack counts, picks the day from '?d=', and lets the owner switch between days that have … |
 | `[locale]/producer/dashboard/orders/preview/OrderPreviewClient.jsx` | The owner's business page inside the dashboard, in preview mode, with her own order menu: she picks products and opens the order form to see what a buyer sees. |
 | `[locale]/producer/dashboard/preview/PreviewClient.jsx` | — אין כותרת — |
 | `[locale]/recommend/RecommendClient.jsx` | The public form a visitor uses to recommend a business that is not on Mehamakor yet. … |

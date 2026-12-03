@@ -6787,7 +6787,20 @@
           "waiting": "{count, plural, one {# awaiting your answer} other {# awaiting your answer}}",
           "of_limit": "of {limit} a day",
           "load_error": "We couldn't load «what to prepare».",
-          "all_kinds": "all kinds together"
+          "all_kinds": "all kinds together",
+          "day_link": "All orders for {day}"
+        },
+        "day": {
+          "title": "Orders for {day}",
+          "count": "{count, plural, one {One confirmed order} other {# confirmed orders}}",
+          "print": "Print",
+          "back": "Back to orders",
+          "pack": "What to pack",
+          "pickups": "Pickup orders",
+          "deliveries": "Delivery orders",
+          "group": "{label} ({count})",
+          "empty": "No confirmed orders for this day.",
+          "load_error": "We couldn't load this day's orders."
         },
         "intro": {
           "title": "New: pre-orders from your page",

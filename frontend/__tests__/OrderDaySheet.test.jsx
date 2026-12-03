@@ -1,0 +1,156 @@
+// MEH-4201 — the day sheet: one order day, by place, the deliveries in
+// driving order, from the orders tab's «מה להכין».
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "@/messages/he.json";
+
+const replace = vi.fn();
+let search = "d=2026-12-04";
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ replace, push: vi.fn() }),
+  Link: ({ children, href, ...rest }) => <a href={String(href)} {...rest}>{children}</a>,
+}));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
+vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-03" }));
+const accepted = vi.fn();
+const prep = vi.fn();
+vi.mock("@/lib/product-orders", async (orig) => ({ ...(await orig()), loadAcceptedOrders: () => accepted() }));
+vi.mock("@/lib/daily-stock-owner", async (orig) => ({ ...(await orig()), loadPrepList: () => prep() }));
+
+import { groupDay, orderDays } from "@/lib/order-day";
+import DaySheetClient from "@/app/[locale]/producer/dashboard/orders/day/DaySheetClient";
+
+const t = he.dashboard.producer.orders;
+let n = 0;
+/** An accepted order; Friday 4.12 09:00 Israel unless `start` says otherwise. */
+function order(over = {}) {
+  n += 1;
+  return {
+    id: `0d000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    status: "confirmed", fulfilment: "pickup",
+    slot_start: "2026-12-04T07:00:00Z", slot_end: "2026-12-04T08:00:00Z",
+    items: [{ name: "חלה", qty: 2, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }],
+    customer_name: `לקוחה ${n}`, customer_phone: "972501234567",
+    delivery_city: null, delivery_address: null, place_label: null, note: null, owed: false,
+    ...over,
+  };
+}
+const delivery = (city, address, over = {}) => order({ fulfilment: "delivery", delivery_city: city, delivery_address: address, ...over });
+
+describe("groupDay", () => {
+  it("a day with no order is empty", () => {
+    expect(groupDay([order()], "2026-12-05")).toEqual({ count: 0, pickups: [], deliveries: [] });
+  });
+
+  it("one place: one group with no heading", () => {
+    const day = groupDay([order(), order()], "2026-12-04");
+    expect(day.pickups).toHaveLength(1);
+    expect(day.pickups[0].label).toBe("");
+    expect(day.pickups[0].orders).toHaveLength(2);
+  });
+
+  it("many places: a group each, deliveries in driving order", () => {
+    const a = order({ place_label: "שוק הנמל" });
+    const b = order({ place_label: "החנות בכפר", slot_start: "2026-12-04T09:00:00Z" });
+    const c = order({ place_label: "החנות בכפר" });
+    const late = delivery("תל אביב", "הרצל 9");
+    const early = delivery("חיפה", "הנביאים 3");
+    const near = delivery("חיפה", "אלנבי 1");
+    const day = groupDay([a, b, c, late, early, near, order({ slot_start: "2026-12-05T07:00:00Z" })], "2026-12-04");
+    expect(day.count).toBe(6);
+    expect(day.pickups.map((g) => g.label)).toEqual(["החנות בכפר", "שוק הנמל"]);
+    expect(day.pickups[0].orders.map((o) => o.id)).toEqual([c.id, b.id]);
+    expect(day.deliveries[0].orders.map((o) => o.id)).toEqual([near.id, early.id, late.id]);
+  });
+
+  it("orderDays: the days from today on, soonest first, once each", () => {
+    const orders = [order({ slot_start: "2026-12-06T07:00:00Z" }), order(), order(), order({ slot_start: "2026-12-01T07:00:00Z" })];
+    expect(orderDays(orders, "2026-12-03")).toEqual(["2026-12-04", "2026-12-06"]);
+  });
+
+  it("an order at 23:30 Israel time belongs to that Israel day", () => {
+    const night = order({ slot_start: "2026-12-04T21:30:00Z", slot_end: "2026-12-04T22:00:00Z" });
+    expect(groupDay([night], "2026-12-04").count).toBe(1);
+    expect(groupDay([night], "2026-12-05").count).toBe(0);
+  });
+});
+
+function show() {
+  return render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <DaySheetClient />
+    </NextIntlClientProvider>,
+  );
+}
+
+describe("DaySheetClient", () => {
+  afterEach(() => vi.useRealTimers());
+  // The day names read the clock: Thursday 3.12, so Friday 4.12 is «מחר».
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-03T10:00:00Z"));
+    search = "d=2026-12-04";
+    accepted.mockReset();
+    prep.mockReset();
+    prep.mockResolvedValue([{ day: "2026-12-04", lines: [{ product_id: "p1", variant_id: null, name: "חלה", variant_name: null, confirmed: 6, waiting: 1, limit: null }] }]);
+  });
+
+  it("shows what to pack, the places, and a delivery with Waze and a call", async () => {
+    accepted.mockResolvedValue([
+      order({ place_label: "שוק הנמל" }),
+      order({ place_label: "החנות בכפר", owed: true }),
+      delivery("חיפה", "הנביאים 3"),
+      order({ slot_start: "2026-12-06T07:00:00Z" }),
+    ]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("ההזמנות של מחר");
+    expect(screen.getByTestId("order-day-count")).toHaveTextContent("3 הזמנות מאושרות");
+    expect(screen.getByTestId("order-day-pack")).toHaveTextContent(/6 × \u2068?חלה/);
+    const pickups = screen.getByTestId("order-day-pickups");
+    expect(within(pickups).getAllByTestId("order-day-group")).toHaveLength(2);
+    expect(within(pickups).getByText(/החנות בכפר\u2069? \(1\)/)).toBeInTheDocument();
+    expect(within(pickups).getAllByTestId("order-day-owed")).toHaveLength(1);
+    const deliveries = screen.getByTestId("order-day-deliveries");
+    expect(within(deliveries).getByTestId("order-day-address")).toHaveTextContent("הנביאים 3");
+    expect(within(deliveries).getByTestId("order-day-nav").querySelector("a").getAttribute("href")).toContain("waze.com/ul?q=");
+    expect(within(deliveries).getByTestId("order-day-call")).toHaveAttribute("href", "tel:+972501234567");
+    // Two days have orders: she can switch.
+    expect(screen.getAllByTestId("order-day-chip")).toHaveLength(2);
+  });
+
+  it("a business with one place sees one plain list, no place headings", async () => {
+    accepted.mockResolvedValue([order(), order()]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+    expect(screen.queryByTestId("order-day-deliveries")).toBeNull();
+    expect(screen.queryByTestId("order-day-chip")).toBeNull();
+    expect(screen.getAllByTestId("order-day-row")).toHaveLength(2);
+  });
+
+  it("a day with nothing confirmed says so, and offers no print", async () => {
+    search = "d=2026-12-09";
+    accepted.mockResolvedValue([order()]);
+    show();
+    expect(await screen.findByTestId("order-day-empty")).toHaveTextContent(t.day.empty);
+    expect(screen.queryByTestId("order-day-print")).toBeNull();
+  });
+
+  it("a failed read says so instead of an empty day", async () => {
+    accepted.mockRejectedValue(new Error("down"));
+    show();
+    expect(await screen.findByTestId("order-day-failed")).toHaveTextContent(t.day.load_error);
+    expect(screen.queryByTestId("order-day-empty")).toBeNull();
+  });
+
+  it("the pack counts failing still shows the orders", async () => {
+    accepted.mockResolvedValue([order()]);
+    prep.mockRejectedValue(new Error("down"));
+    show();
+    await waitFor(() => expect(screen.getByTestId("order-day-pack")).toHaveTextContent(t.prep.load_error));
+    expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
+  });
+});

@@ -193,6 +193,7 @@ export const DASHBOARD_SUBPAGES = {
   // MEH-3746: the order form as a buyer sees it — a view of the orders tab,
   // reached from the link beside its title.
   "/producer/dashboard/orders/preview": "/producer/dashboard/orders",
+  "/producer/dashboard/orders/day": "/producer/dashboard/orders", // MEH-4201: the day sheet
   // MEH-3200: the «מה חדש» release archive — not a tool, a page about the
   // site itself. Reached from the home's top card and fixed row (1 tap).
   "/producer/dashboard/whats-new": "/producer/dashboard",
