@@ -6712,6 +6712,8 @@
         "retry": "Try again",
         "card": {
           "slot": "{kind} on {day} {from}–{until}",
+          "place_pickup": "Pickup point: {place}",
+          "place_delivery": "Delivery zone: {place}",
           "line": "{qty} × {name}",
           "estimate": "Estimated price, set after weighing",
           "estimate_range": "Estimated price, set on confirming",
