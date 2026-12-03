@@ -670,8 +670,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   because `muted` drops to 4.33:1 on its tint]. The
   page's ONLY order status is that coloured tag on the status line — «פתוח
   להזמנות · עד {שעה}»=`primary`, closed / «ההזמנות סגורות עכשיו · נפתחות
-  …»=`muted`; a business that takes orders on the site gets «אפשר להזמין
-  מראש · שעות ההזמנות נפתחות ב…»=`muted` instead of «ההזמנות סגורות»
+  …»=`muted`; a business that takes orders on the site gets «הזמנה מראש ·
+  שעות ההזמנות מ…»=`muted` instead of «ההזמנות סגורות»
   (`status-preorder`, MEH-3961). **The line renders only when it says something (MEH-4052, Sapir
   30/11):** a business with no order window that is not on vacation shows no
   status line at all (the old always-open «מקבל הזמנות» told the customer
