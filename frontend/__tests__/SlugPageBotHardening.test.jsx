@@ -137,7 +137,16 @@ describe("ProducerSlugPage fast-404 (no backend fetch on probes)", () => {
       .mockResolvedValueOnce(list([]))
       .mockResolvedValueOnce(list([{ id: "g1" }]))
       .mockResolvedValueOnce(list([{ id: "r1" }]));
-    const detail = (jsx) => jsx.props.children.find((c) => c?.props?.initialProducer);
+    // MEH-4088: ProducerDetail sits inside the page's own message provider.
+    const detail = (jsx) => {
+      const seek = (node) => {
+        if (!node || typeof node !== "object") return null;
+        if (Array.isArray(node)) return node.map(seek).find(Boolean) ?? null;
+        if (node.props?.initialProducer) return node;
+        return seek(node.props?.children);
+      };
+      return seek(jsx);
+    };
     const page = await ProducerSlugPage({ params: { slug: "meshek-tamar", locale: "he" } });
     expect(detail(page).props.initialActivities).toEqual({
       events: [{ id: "e1" }],
