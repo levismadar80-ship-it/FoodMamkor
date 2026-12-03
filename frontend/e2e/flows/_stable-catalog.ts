@@ -20,14 +20,15 @@
  *           (backend/scripts/seed_order_journey_demo.py), which belongs to
  *           flows/57-order-journey: its page leads with «להזמנה» instead of the
  *           contact button, which a spec picking "a business with WhatsApp"
- *           does not expect.
+ *           does not expect. MEH-4186: the two delivery-days businesses
+ *           (backend/scripts/seed_delivery_days_demo.py), for the same reason.
  */
 
 /** The tags the self-cleaning specs write into the business name. */
 const RUN_FIXTURE_NAME = /\bE2E-MEH\d+-\d+\b|\be2e-[0-9a-z]{6,}-[0-9a-z]{3,}\b/;
 
 /** Businesses seeded for one spec only (slug), kept out of every "any business" pick. */
-export const SPEC_ONLY_SLUGS: readonly string[] = ["order-journey-demo"];
+export const SPEC_ONLY_SLUGS: readonly string[] = ["order-journey-demo", "delivery-days-demo", "delivery-one-point-demo"];
 
 /** The catalog without other runs' temporary businesses and spec-only ones. */
 export function stableCatalog<T extends object>(list: T[]): T[] {

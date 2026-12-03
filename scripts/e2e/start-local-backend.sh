@@ -58,7 +58,7 @@ export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-e2e-placeholder-not-a-real-
 # numbers stand in for the WhatsApp code there (MEH-2231; honoured only on a
 # local DB host, and never with ENV=production).
 export PRODUCT_ORDERS_ENABLED="${PRODUCT_ORDERS_ENABLED:-true}"
-export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092}"
+export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092,0500000093}"
 export OTP_TEST_CODE="${OTP_TEST_CODE:-246810}"
 
 PY=.venv/bin/python
@@ -70,6 +70,7 @@ PY=.venv/bin/python
 "$PY" scripts/seed_demo_business.py --golden
 "$PY" scripts/seed_organizer_demo.py
 "$PY" scripts/seed_order_journey_demo.py
+"$PY" scripts/seed_delivery_days_demo.py
 
 LOG="${BACKEND_LOG:-/tmp/backend.log}"
 nohup "$PY" -u -m uvicorn app.main:app --host 127.0.0.1 --port 8080 > "$LOG" 2>&1 &

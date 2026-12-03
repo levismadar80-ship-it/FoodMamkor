@@ -13,7 +13,7 @@ Does NOT: run anywhere but a local database or Railway staging — see
           and `alembic_version` is kept, so the revision stays where it was.
           Does NOT delete Cloudinary images (`cleanup_cloudinary_orphans.py`).
           Does NOT write anything without --confirm.
-Related:  scripts/e2e/start-local-backend.sh:66-72 (SEED_CHAIN is that list) ·
+Related:  scripts/e2e/start-local-backend.sh:66-73 (SEED_CHAIN is that list) ·
           backend/scripts/seed_demo_business.py:163 (the guard this tightens) ·
           docs/DEPLOYMENT.md «Resetting staging data».
 History:  MEH-3631 (creation, part of MEH-3630).
@@ -51,7 +51,7 @@ KEEP_TABLES = frozenset(
     }
 )
 
-# Same order as scripts/e2e/start-local-backend.sh:66-72, so staging and every
+# Same order as scripts/e2e/start-local-backend.sh:66-73, so staging and every
 # PR's E2E backend are built from one recipe.
 SEED_CHAIN = (
     ("seed_data.py",),
@@ -62,6 +62,8 @@ SEED_CHAIN = (
     ("scripts/seed_organizer_demo.py",),
     # MEH-4084: writes on a local DB only; on staging it prints a skip.
     ("scripts/seed_order_journey_demo.py",),
+    # MEH-4186: writes on a local DB only; on staging it prints a skip.
+    ("scripts/seed_delivery_days_demo.py",),
 )
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1")
