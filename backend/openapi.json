@@ -3940,6 +3940,18 @@
               }
             ],
             "title": "Order Cutoff Time"
+          },
+          "previous_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Name"
           }
         },
         "required": [

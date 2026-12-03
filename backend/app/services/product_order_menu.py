@@ -18,6 +18,7 @@ History:  MEH-3263 (creation: lifted out of routers/product_order_offer.py so
 """
 
 from datetime import date, datetime
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
@@ -33,6 +34,7 @@ from app.models.product_orders import (
 )
 from app.services import indexnow, order_places
 from app.services import product_order_delivery as delivery
+from app.services.delivery_zones import zone_names  # MEH-4197
 from app.services.product_order_slots import (
     ClosedDays,
     Slot,
@@ -42,8 +44,11 @@ from app.services.product_order_slots import (
 )
 
 
-def windows(db: Session, producer_id: Any) -> list[ProducerOrderWindow]:
-    return (
+def windows(db: Session, producer_id: Any) -> list[Any]:
+    """The business's week. A window that names a delivery zone the business
+    no longer has reads as a business-wide delivery window (MEH-4197), so the
+    menu never offers a dead zone and the owner's next save passes."""
+    rows = (
         db.query(ProducerOrderWindow)
         .filter(ProducerOrderWindow.producer_id == producer_id)
         .order_by(
@@ -52,6 +57,25 @@ def windows(db: Session, producer_id: Any) -> list[ProducerOrderWindow]:
             ProducerOrderWindow.fulfilment,
         )
         .all()
+    )
+    if not any(w.zone_name for w in rows):
+        return rows
+    producer = db.query(Producer).filter(Producer.id == producer_id).one()
+    known = zone_names(producer)
+    return [
+        w if not w.zone_name or w.zone_name in known else _without_zone(w) for w in rows
+    ]
+
+
+def _without_zone(window: ProducerOrderWindow) -> SimpleNamespace:
+    # A copy, not the row: an edited row would be written on the next flush.
+    return SimpleNamespace(
+        weekday=window.weekday,
+        start_time=window.start_time,
+        end_time=window.end_time,
+        fulfilment=window.fulfilment,
+        location_id=window.location_id,
+        zone_name=None,
     )
 
 
