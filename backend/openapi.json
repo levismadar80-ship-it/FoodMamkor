@@ -16815,6 +16815,17 @@
             ],
             "title": "Pickup Days"
           },
+          "pickup_group_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Group Url"
+          },
           "pickup_note": {
             "anyOf": [
               {

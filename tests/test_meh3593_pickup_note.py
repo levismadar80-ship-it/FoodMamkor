@@ -184,3 +184,33 @@ def test_the_public_business_payload_carries_the_note_but_not_for_an_approximate
     body = client.get(f"/producers/{shop['producer'].id}").json()
     notes = sorted((loc["precision"], loc.get("pickup_note")) for loc in body["locations"])
     assert notes == [("approximate", None), ("exact", NOTE)]
+
+
+GROUP = "https://chat.whatsapp.com/G9vHskqzSJFEL66GlMrryN"
+
+
+def test_a_points_whatsapp_group_is_sent_also_for_an_approximate_point(
+    client, db, rescue_on, shop
+):
+    # MEH-4195: the invite names no street, so an approximate point (whose
+    # note is withheld) still sends it. Petel Israeli: ~40 approximate points,
+    # one group each.
+    _second_point(db, shop, location_precision="approximate", pickup_note=f"קבוצה: {GROUP}")
+    body = client.get(f"/producers/{shop['producer'].id}").json()
+    rows = {loc["precision"]: loc for loc in body["locations"]}
+    assert rows["approximate"]["pickup_note"] is None
+    assert rows["approximate"]["pickup_group_url"] == GROUP
+    assert rows["exact"]["pickup_group_url"] is None
+
+
+def test_only_a_whatsapp_invite_becomes_a_group_link():
+    from app.schemas.catalog import pickup_group_url
+
+    assert pickup_group_url(f"איסוף בחניה {GROUP}.") == GROUP
+    assert pickup_group_url("https://whatsapp.com/channel/0029VaABCDEFGHIJ1234") == (
+        "https://whatsapp.com/channel/0029VaABCDEFGHIJ1234"
+    )
+    assert pickup_group_url("http://chat.whatsapp.com/G9vHskqzSJFEL66GlMrryN") is None
+    assert pickup_group_url("https://chat.whatsapp.com.evil.example/G9vHskqzSJFEL66GlMrryN") is None
+    assert pickup_group_url("https://example.com/chat.whatsapp.com/G9vHskqzSJFEL66GlMrryN") is None
+    assert pickup_group_url(None) is None

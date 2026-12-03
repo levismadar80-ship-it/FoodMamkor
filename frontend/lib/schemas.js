@@ -219,6 +219,8 @@ export const ProducerListSchema = z.object({
     order_cutoff_time: z.string().nullable().optional(),
     // MEH-3593: «הוראות איסוף» — declared so the parse does not strip it.
     pickup_note: z.string().nullable().optional(),
+    // MEH-4195: the point's WhatsApp group, also for an approximate point.
+    pickup_group_url: z.string().nullable().optional(),
     // MEH-4166: see delivery_areas[].upcoming above.
     upcoming: UpcomingDatesSchema,
   })).optional().default([]),
