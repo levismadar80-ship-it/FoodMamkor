@@ -1,4 +1,4 @@
-"""MEH-3977 — «מגיע מ»: a shop's product names the business on the site that
+"""MEH-3977 — «מתוצרת»: a shop's product names the business on the site that
 makes it, and the business page links there (Sapir 03/12/2026: Pri Teva's
 eggs come from Ilan Halulan).
 
@@ -138,3 +138,36 @@ def test_deleting_the_source_keeps_the_shop_product(client, db):
     db.expire_all()
     row = db.get(Product, product_id)
     assert row is not None and row.source_producer_id is None
+
+
+def test_refuses_an_organizer_and_a_test_row_and_hides_them_on_the_page(client, db):
+    shop, source, product = _shop_and_source(db)
+    admin = _admin(db)
+    for flip in ("kind", "is_test"):
+        source.kind, source.is_test = (
+            ("organizer", False) if flip == "kind" else ("producer", True)
+        )
+        db.commit()
+        r = client.put(
+            _url(shop.id, product.id),
+            json={"source_producer_id": str(source.id)},
+            headers=auth_header(admin),
+        )
+        assert r.status_code == 422, (flip, r.text)
+        product.source_producer_id = source.id
+        db.commit()
+        assert _page_product(client, shop)["source_producer"] is None, flip
+        product.source_producer_id = None
+        db.commit()
+
+
+def test_refuses_a_source_with_no_page(client, db):
+    shop, source, product = _shop_and_source(db)
+    source.slug = None
+    db.commit()
+    r = client.put(
+        _url(shop.id, product.id),
+        json={"source_producer_id": str(source.id)},
+        headers=auth_header(_admin(db)),
+    )
+    assert r.status_code == 422, r.text

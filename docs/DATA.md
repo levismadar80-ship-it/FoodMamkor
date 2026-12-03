@@ -2342,8 +2342,8 @@ PUT    /admin/producers/{producer_id}/product-groups/assign   admin — MEH-3477
 POST   /admin/producers/{producer_id}/product-groups/suggest  admin — MEH-3478: same as POST /producers/me/product-groups/suggest, drafts included; 30/hour
 GET    /admin/producers/{producer_id}/product-groups          admin — MEH-3472: the business's groups [{id, name}]
 PUT    /admin/producers/{producer_id}/products/{product_id}/price  admin — MEH-3942: {price_min, price_max, price_unit?}; null clears the price
-PUT    /admin/producers/{producer_id}/products/{product_id}/source admin — MEH-3977: {source_producer_id}; «מתוצרת», a live business other than this one; null clears
                                                                («מחיר בפנייה», MEH-3973), any business incl. approved with no owner; 120/hour
+PUT    /admin/producers/{producer_id}/products/{product_id}/source admin — MEH-3977: {source_producer_id}; «מתוצרת», a live business other than this one; null clears
 PUT    /admin/producers/{producer_id}/product-order           admin — MEH-3472: `product_ids` = every product of the business, published AND
                                                                draft, each once (else 409). The owner's route stays published-only.
                                                                One `products.position` column serves both: an owner reorder numbers

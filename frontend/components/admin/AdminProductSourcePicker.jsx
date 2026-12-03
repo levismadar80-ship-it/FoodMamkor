@@ -19,7 +19,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { errorMessage } from "@/lib/errors";
 import { AdminProductSourceSchema, SiteSearchSchema } from "@/lib/api-responses";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -35,6 +35,7 @@ const MAX_HITS = 6;
  */
 export default function AdminProductSourcePicker({ producerId, productId, initialSource = null }) {
   const t = useTranslations("settings.products.source");
+  const tError = useTranslations("error");
   const inputId = useId();
   const [source, setSource] = useState(/** @type {Source} */ (initialSource));
   const [query, setQuery] = useState("");
@@ -51,10 +52,13 @@ export default function AdminProductSourcePicker({ producerId, productId, initia
         source_producer_id: id,
       });
       const parsed = AdminProductSourceSchema.safeParse(r.data);
-      setSource(parsed.success ? parsed.data.source_producer : null);
+      // A 200 that fails the schema still saved: show what was asked for
+      // being cleared or not, rather than contradict the database.
+      if (parsed.success) setSource(parsed.data.source_producer);
+      else if (id === null) setSource(null);
       setQuery("");
     } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("none"));
+      setError(errorMessage(err, tError));
     } finally {
       setSaving(false);
     }
@@ -149,7 +153,8 @@ function useBusinessHits(query, excludeId) {
         const parsed = SiteSearchSchema.safeParse(r.data);
         if (live) setAnswer({ q, hits: parsed.success ? parsed.data.producers.filter((p) => p.id !== excludeId) : [] });
       } catch {
-        if (live) setAnswer({ q, hits: [] });
+        // A failed search is not «no business by that name»: show nothing.
+        if (live) setAnswer(null);
       }
     }, DEBOUNCE_MS);
     return () => {

@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3977 PR)
 """
 Module:   product_source
-Purpose:  «מגיע מ» — what a product's page may say about the business that
+Purpose:  «מתוצרת» — what a product's page may say about the business that
           makes it: that business's name and slug, only while it is a live
           business (approved, not an organizer, not a test row).
 Touches:  products.source_producer_id (set_product_source).
@@ -34,8 +34,9 @@ def public_source(source: Any) -> dict[str, str] | None:
 
 
 def set_product_source(db: Session, product: Product, source_id: UUID | None) -> None:
-    """Set or clear the source. The source must be a live business and not
-    the product's own business (a business is never its own «מגיע מ»)."""
+    """Set or clear the source. The source must be a live business with a
+    page (a slug: public_source links nothing without one) and not the
+    product's own business (a business is never its own «מתוצרת»)."""
     if source_id is None:
         product.source_producer_id = None  # type: ignore[assignment]
         return
@@ -45,7 +46,7 @@ def set_product_source(db: Session, product: Product, source_id: UUID | None) ->
             detail=api_error_detail("product_source_self", "המוצר כבר של בית העסק הזה"),
         )
     source = db.query(Producer).filter(Producer.id == source_id).first()
-    if source is None or not is_business_row(source):
+    if source is None or not is_business_row(source) or not source.slug:
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(

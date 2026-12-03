@@ -1,4 +1,4 @@
-"""product source («מגיע מ»)
+"""product source («מתוצרת»)
 
 Revision ID: c7e3a9d1f5b2
 Revises: a4c2e8f1b6d3
@@ -13,7 +13,7 @@ without a table rewrite; a FK to producers with ON DELETE SET NULL (the source
 leaving the site never removes the shop's product); an index for the FK, so
 deleting a business does not scan products. Old code never names the column.
 
-Downgrade drops the index, the FK and the column; every «מגיע מ» link is lost.
+Downgrade drops the index, the FK and the column; every «מתוצרת» link is lost.
 """
 
 from typing import Sequence, Union
