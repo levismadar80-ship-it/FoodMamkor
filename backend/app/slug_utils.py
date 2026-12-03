@@ -15,6 +15,7 @@ RESERVED_SLUGS: frozenset[str] = frozenset(
         "events",
         "neighbor",
         "search",
+        "pricing",  # MEH-2109: /pricing 308s to /join/pricing (next.config.js)
         "categories",
         "category",
         # Auth routes

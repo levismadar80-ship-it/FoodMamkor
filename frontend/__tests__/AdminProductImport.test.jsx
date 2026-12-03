@@ -97,6 +97,10 @@ describe("AdminProductImport (MEH-2312)", () => {
     const lines = await screen.findAllByTestId("draft-group");
     expect(lines).toHaveLength(1);
     expect(lines[0]).toHaveTextContent("קבוצה: פירות");
-    expect(onDraftsChange).toHaveBeenLastCalledWith([expect.objectContaining({ group_id: "g1" }), expect.objectContaining({ name: "אננס" })]);
+    // The drafts reach the parent from a passive effect, which can run after
+    // the DOM read above resolved (CI 03/12, run 47166504929: «undefined»).
+    await waitFor(() =>
+      expect(onDraftsChange).toHaveBeenLastCalledWith([expect.objectContaining({ group_id: "g1" }), expect.objectContaining({ name: "אננס" })]),
+    );
   });
 });

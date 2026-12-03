@@ -42,7 +42,7 @@ Numbered workflow rules + Bug Protocol + Commit discipline + PR approval/DoD + R
 - **baseline של טסט VRT חדש הוא candidate, לא אמת.** חובה **לפתוח את ה-PNG ולסקור ויזואלית** לפני merge — bot שמייצר baseline מקבע כל מצב שהיה בקוד, כולל באג. תקדים: baseline של [MEH-1552](https://linear.app/mehamakor/issue/MEH-1552) קיבע את התא השבור ונמזג. (תעשייה: BrowserStack baseline-drift · TestInspector candidate-baseline.)
 
 ## Documentation map
-Every doc and what is in it: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «Linkouts». Two owner-dashboard standards to know before a UI task: [dashboard-field-guidance-audit.md](./docs/audits/dashboard-field-guidance-audit.md) (every new field: label + where it appears + example placeholder, prefer select over free text, MEH-1539) and [2026-08-business-shape-matrix.md](./docs/audits/2026-08-business-shape-matrix.md) (16 business shapes × 6 surfaces, MEH-1822).
+Every doc and what is in it: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «Linkouts». Sapir's standing working rules (shared by every Claude account; project memory is per account): [docs/STANDING_RULES.md](./docs/STANDING_RULES.md). Two owner-dashboard standards to know before a UI task: [dashboard-field-guidance-audit.md](./docs/audits/dashboard-field-guidance-audit.md) (every new field: label + where it appears + example placeholder, prefer select over free text, MEH-1539) and [2026-08-business-shape-matrix.md](./docs/audits/2026-08-business-shape-matrix.md) (16 business shapes × 6 surfaces, MEH-1822).
 
 ## Known Bug Patterns / Gotchas
 

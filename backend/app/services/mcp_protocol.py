@@ -1,0 +1,202 @@
+"""
+Module:   mcp_protocol
+Purpose:  A stateless Model Context Protocol server over JSON-RPC 2.0, the
+          "Streamable HTTP" transport answered with plain JSON: initialize,
+          ping, tools/list and tools/call for the three directory tools.
+Touches:  nothing itself; tools/call runs services/mcp_directory.py.
+Does NOT: hold sessions, stream (SSE), accept batches (removed from the spec
+          in 2025-06-18), or expose any write. Routing + rate limit live in
+          routers/mcp.py.
+Related:  https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
+History:  MEH-2109 (creation). The official `mcp` SDK was checked and
+          declined: its HTTP app needs its own lifespan task group in
+          main.py (a central component) and cannot carry slowapi's per-route
+          limit; the stateless JSON subset the spec allows is this file.
+"""
+
+import json
+from collections.abc import Callable
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.schemas.schemas import DELIVERY_DAYS
+from app.services import mcp_directory
+from app.services.mcp_directory import ToolInputError
+
+SUPPORTED_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
+SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.0.0"}
+INSTRUCTIONS = (
+    "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
+    "food businesses in Israel: farms, bakeries, home kitchens with a licence, "
+    "cheese makers, honey, olive oil and more. Every business was approved by "
+    "a person. Search in Hebrew for best results (e.g. query 'גבינות', city "
+    "'חיפה'). Always give the user the business page URL from the result; "
+    "orders and contact happen with the business itself."
+)
+
+PARSE_ERROR = -32700
+INVALID_REQUEST = -32600
+METHOD_NOT_FOUND = -32601
+INVALID_PARAMS = -32602
+
+_READ_ONLY = {"readOnlyHint": True, "openWorldHint": False, "idempotentHint": True}
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "search_businesses",
+        "title": "Search local food businesses",
+        "description": (
+            "Find approved local food businesses in Israel. All filters are "
+            "optional and combine with AND. Returns at most 20, each with its "
+            "page URL. Text is Hebrew."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Free text over name, description and products, e.g. 'לחם מחמצת'.",
+                },
+                "category": {
+                    "type": "string",
+                    "description": "A category name or slug from list_categories.",
+                },
+                "city": {
+                    "type": "string",
+                    "description": "Hebrew city name. Businesses located there or delivering there.",
+                },
+                "region": {
+                    "type": "string",
+                    "description": "Hebrew region word, e.g. 'הצפון', 'השרון', 'הנגב', 'גוש דן'. Businesses located in its towns.",
+                },
+                "kosher": {
+                    "type": "boolean",
+                    "description": "Only businesses with a kashrut certificate on file.",
+                },
+                "delivery_day": {
+                    "type": "string",
+                    "enum": list(DELIVERY_DAYS),
+                    "description": "Only businesses that deliver on this weekday.",
+                },
+                "limit": {"type": "integer", "minimum": 1, "maximum": 20},
+            },
+            "additionalProperties": False,
+        },
+        "annotations": _READ_ONLY,
+    },
+    {
+        "name": "get_business",
+        "title": "Read one business",
+        "description": (
+            "Full public details of one business: products and prices, "
+            "delivery areas, opening hours, contact links, page URL."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "slug": {
+                    "type": "string",
+                    "description": "The slug from search_businesses (the last part of the page URL).",
+                }
+            },
+            "required": ["slug"],
+            "additionalProperties": False,
+        },
+        "annotations": _READ_ONLY,
+    },
+    {
+        "name": "list_categories",
+        "title": "List categories",
+        "description": "Every business category, for the category filter of search_businesses.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+        "annotations": _READ_ONLY,
+    },
+]
+
+_HANDLERS: dict[str, Callable[[Session, dict[str, Any]], dict[str, Any]]] = {
+    "search_businesses": mcp_directory.search_businesses,
+    "get_business": mcp_directory.get_business,
+    "list_categories": mcp_directory.all_categories,
+}
+
+
+_SIMPLE_METHODS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    "initialize": lambda params: _initialize(params),
+    "ping": lambda params: {},
+    "tools/list": lambda params: {"tools": TOOLS},
+}
+
+
+def _error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
+
+
+def _result(msg_id: Any, result: dict[str, Any]) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": msg_id, "result": result}
+
+
+def _initialize(params: dict[str, Any]) -> dict[str, Any]:
+    asked = params.get("protocolVersion")
+    version = asked if asked in SUPPORTED_VERSIONS else SUPPORTED_VERSIONS[0]
+    return {
+        "protocolVersion": version,
+        "capabilities": {"tools": {"listChanged": False}},
+        "serverInfo": SERVER_INFO,
+        "instructions": INSTRUCTIONS,
+    }
+
+
+def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
+    text = json.dumps(payload, ensure_ascii=False)
+    result: dict[str, Any] = {
+        "content": [{"type": "text", "text": text}],
+        "isError": is_error,
+    }
+    if not is_error:
+        result["structuredContent"] = payload
+    return result
+
+
+def _call_tool(db: Session, msg_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+    name = params.get("name")
+    handler = _HANDLERS.get(name) if isinstance(name, str) else None
+    if handler is None:
+        return _error(msg_id, INVALID_PARAMS, f"Unknown tool: {name!r}")
+    arguments = params.get("arguments") or {}
+    if not isinstance(arguments, dict):
+        return _error(msg_id, INVALID_PARAMS, "arguments must be an object")
+    try:
+        payload = handler(db, arguments)
+    except ToolInputError as exc:
+        # A tool-level error the model can read and correct (spec: isError).
+        return _result(msg_id, _tool_result({"error": str(exc)}, is_error=True))
+    return _result(msg_id, _tool_result(payload, is_error=False))
+
+
+def handle_message(db: Session, message: Any) -> dict[str, Any] | None:
+    """One JSON-RPC message in, its response out (None for a notification)."""
+    if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
+        return _error(None, INVALID_REQUEST, "Expected one JSON-RPC 2.0 object")
+    method = message.get("method")
+    if "id" not in message or "method" not in message:
+        # A notification (e.g. notifications/initialized), or the client's
+        # response to a request we never send: both get 202 and no body.
+        return None
+    msg_id = message["id"]
+    params = message.get("params") or {}
+    if not isinstance(method, str) or not isinstance(params, dict):
+        return _error(
+            msg_id, INVALID_REQUEST, "method must be a string, params an object"
+        )
+    if method == "tools/call":
+        return _call_tool(db, msg_id, params)
+    simple = _SIMPLE_METHODS.get(method)
+    if simple is None:
+        return _error(msg_id, METHOD_NOT_FOUND, f"Method not found: {method}")
+    return _result(msg_id, simple(params))

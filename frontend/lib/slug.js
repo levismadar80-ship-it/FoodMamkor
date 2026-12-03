@@ -56,6 +56,9 @@ const RESERVED = new Set([
   "draft-preview",
   // MEH-3896: the short preview (/v/<code>) and claim (/c/<code>) links.
   "v", "c",
+  // MEH-2109: /pricing redirects to /join/pricing (next.config.js), so a
+  // business slug "pricing" would never be reachable.
+  "pricing",
   // MEH-2461: public organizer pages (/organizers/{slug}).
   "organizers",
   // MEH-3994: the stories (/stories/{slug}) — a business slug "stories"

@@ -17,6 +17,7 @@ import CookieBanner from "@/components/CookieBanner";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import IosViewportPin from "@/components/IosViewportPin";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
+import NavigationProgress from "@/components/NavigationProgress";
 import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
@@ -24,6 +25,7 @@ import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
+import WebMcpTools from "@/components/WebMcpTools";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
 import { israelToday } from "@/lib/israel-date";
@@ -331,6 +333,8 @@ export default async function LocaleLayout({ children, params }) {
                     (hover transitions, marquee, kenburns) is covered by the
                     global @media block in globals.css. */}
                 <MotionConfig reducedMotion="user">
+                {/* MEH-2109: no route loading.js any more, so this bar is the sign a click worked. */}
+                <NavigationProgress />
                 <Header />
                 {/* MEH-731: verify banner relocated out of the sticky <header>
                     to the top of <main> so the floating navbar pill stays pure
@@ -366,6 +370,8 @@ export default async function LocaleLayout({ children, params }) {
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}
         <SpeedInsightsRedacted />
+        {/* MEH-2109: the site search as a WebMCP tool for in-browser agents. */}
+        <WebMcpTools />
       </body>
     </html>
   );

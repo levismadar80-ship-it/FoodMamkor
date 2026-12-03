@@ -8,11 +8,12 @@
  * Does NOT: decide what to update (lib/auth-context.js does), or wait for
  *           hydration itself: a revealed, not-yet-hydrated boundary is handled
  *           by React (a transition update waits for it, react.dev/errors/421).
- * Related:  lib/auth-context.js (loadSession) · app/[locale]/loading.js (the
- *           route boundary whose content arrives outlined)
+ * Related:  lib/auth-context.js (loadSession) · any Suspense boundary whose
+ *           content arrives outlined (the route loading.js until MEH-2109)
  * History:  MEH-3718 (creation)
  *
- * Why: every page under app/[locale] streams inside the loading.js boundary.
+ * Why: every page under app/[locale] streamed inside the loading.js boundary
+ * (removed in MEH-2109; nested client Suspense boundaries still outline).
  * A page bigger than React's progressive chunk (12,800 bytes) arrives as a
  * hidden segment, and React 19 reveals it no sooner than 300 ms after the
  * first paint, marking the boundary `$~` (queued) until then. A context update

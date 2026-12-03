@@ -1,0 +1,21 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://mehamakor.co.il/api/mcp",
+      "service-desc": [
+        {
+          "href": "https://mehamakor.co.il/.well-known/mcp/server-card.json",
+          "type": "application/json",
+          "title": "MCP server card: read-only search over the approved businesses"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://mehamakor.co.il/llms.txt",
+          "type": "text/plain",
+          "title": "When to use Mehamakor and how to call the server"
+        }
+      ]
+    }
+  ]
+}
