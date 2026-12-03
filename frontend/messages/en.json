@@ -518,7 +518,10 @@
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
-      "product_source_not_live": "The business you picked is not on the site"
+      "product_source_not_live": "The business you picked is not on the site",
+      "kashrut_cert_image_unreadable": "We could not open the certificate image",
+      "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
+      "kashrut_cert_business_missing": "We could not find the business"
     }
   },
   "home": {
@@ -2852,7 +2855,8 @@
         "date_label": "Certificate expiry (as printed on it)",
         "hint": "After this date the badge leaves the site on its own.",
         "submit": "Approve",
-        "submitting": "Approving…"
+        "submitting": "Approving…",
+        "no_date": "No date picked yet."
       },
       "revoke_modal": {
         "title": "Revoke kashrut badge",
@@ -2860,6 +2864,24 @@
         "placeholder": "Reason (e.g. the certificate was withdrawn)",
         "submit": "Revoke badge",
         "submitting": "Revoking…"
+      },
+      "cert_reading": {
+        "reading": "AI is reading the certificate…",
+        "title": "What the certificate says (per AI, please check)",
+        "issuer": "Issued by",
+        "level": "Level",
+        "business_name": "Name on certificate",
+        "expires_on": "Expiry date",
+        "filled": "The date was filled in from the certificate.",
+        "failed": "We could not read the certificate, you can type the date.",
+        "warn": {
+          "not_cert": "This does not look like a certificate.",
+          "name_mismatch": "The name on the certificate does not match the business.",
+          "name_unclear": "It is not clear the certificate belongs to this business.",
+          "expired": "The certificate has expired.",
+          "no_date": "No expiry date found, please type it.",
+          "date_uncertain": "The date is uncertain, check it against the certificate."
+        }
       }
     },
     "reports": {

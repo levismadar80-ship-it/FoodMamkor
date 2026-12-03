@@ -77,6 +77,7 @@ import {
   SmartSearchSearchGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
+  ReadKashrutCertAdminKashrutReadCertPostResponse,
 } from "@/lib/generated/api.zod";
 
 /** @param {unknown} value */
@@ -243,3 +244,5 @@ export const AdminProductSourceSchema =
 /** Products that name a live business on the site: «אולי מבית» suggestions. */
 export const AdminProductSourceSuggestionsSchema =
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse;
+/** MEH-4238: what the AI read on a kashrut certificate (approval dialog). */
+export const KashrutCertReadingSchema = ReadKashrutCertAdminKashrutReadCertPostResponse;

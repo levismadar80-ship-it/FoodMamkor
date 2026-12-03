@@ -17,6 +17,7 @@
  */
 
 import { useState } from "react";
+import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import { useTranslations } from "next-intl";
 import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -68,7 +69,7 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
       ) : (
         <p className="text-sm mb-4" data-testid="kashrut-grant-none">{t("none")}</p>
       )}
-      <GrantForm form={form} t={t} tOwner={tOwner} tBadges={tBadges} />
+      <GrantForm form={form} t={t} tOwner={tOwner} tBadges={tBadges} producerId={producerId} />
     </section>
   );
 }
@@ -134,9 +135,9 @@ function useGrantForm(producerId, t, tOwner, setState) {
 }
 
 /**
- * @param {{ form: ReturnType<typeof useGrantForm>, t: (k: string) => string, tOwner: (k: string) => string, tBadges: (k: string) => string }} props
+ * @param {{ form: ReturnType<typeof useGrantForm>, t: (k: string) => string, tOwner: (k: string) => string, tBadges: (k: string) => string, producerId: string }} props
  */
-function GrantForm({ form, t, tOwner, tBadges }) {
+function GrantForm({ form, t, tOwner, tBadges, producerId }) {
   return (
     <div className="mt-4 space-y-3 border-t border-border pt-4">
       <Select
@@ -153,6 +154,15 @@ function GrantForm({ form, t, tOwner, tBadges }) {
         ))}
       </Select>
       <CertUpload form={form} t={t} tOwner={tOwner} />
+      {/* MEH-4238: the AI reads the photo she just uploaded and fills the date. */}
+      {form.certUrl && (
+        <KashrutCertReading
+          key={form.certUrl}
+          producerId={producerId}
+          certUrl={form.certUrl}
+          onExpiry={(iso) => form.setExpiresOn((cur) => cur || iso)}
+        />
+      )}
       <Input
         type="date"
         label={t("expires_label")}

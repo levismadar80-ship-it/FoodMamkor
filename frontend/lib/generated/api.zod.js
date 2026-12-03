@@ -751,6 +751,33 @@ export const KashrutExpiryRemindersAdminKashrutExpiryRemindersPostResponse = /*#
 
 
 /**
+ * MEH-4238: what the AI reads on a certificate, for the approval dialog.
+ *
+ * Advisory only: nothing is stored and no badge moves. 404 when the
+ * business is gone, 422 when the image cannot be fetched (not Cloudinary,
+ * not an image), 503 when the AI cannot read it (fail-open: the admin
+ * types the date herself).
+ * @summary Read Kashrut Cert
+ */
+export const readKashrutCertAdminKashrutReadCertPostResponseExpiredDefault = false;
+export const readKashrutCertAdminKashrutReadCertPostResponseExpiryInRangeDefault = false;
+export const readKashrutCertAdminKashrutReadCertPostResponseExpiryUncertainDefault = false;
+export const readKashrutCertAdminKashrutReadCertPostResponseNameMatchDefault = `unclear`;
+
+export const ReadKashrutCertAdminKashrutReadCertPostResponse = /*#__PURE__*/ zod.object({
+  "business_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "expired": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readKashrutCertAdminKashrutReadCertPostResponseExpiredDefault),
+  "expires_on": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "expiry_in_range": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readKashrutCertAdminKashrutReadCertPostResponseExpiryInRangeDefault),
+  "expiry_uncertain": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readKashrutCertAdminKashrutReadCertPostResponseExpiryUncertainDefault),
+  "is_certificate": /*#__PURE__*/ zod.boolean(),
+  "issuer": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "level": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "name_match": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), readKashrutCertAdminKashrutReadCertPostResponseNameMatchDefault)
+})
+
+
+/**
  * @summary Approve Kashrut Request
  */
 export const ApproveKashrutRequestAdminKashrutRequestIdApprovePostResponse = /*#__PURE__*/ zod.unknown()
