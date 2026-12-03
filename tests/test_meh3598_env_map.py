@@ -1,9 +1,17 @@
 """MEH-3598 — docs/ENVIRONMENT.md is the map of environment variables, made from code.
 
-Three sources, one row per variable:
+Five sources, one row per variable:
   1. `Settings` in backend/app/config.py (pydantic-settings: field name → ENV NAME);
-  2. direct `os.getenv` / `os.environ` reads anywhere in backend/app;
-  3. `process.env.NAME` reads in frontend/ (site code and tooling, kept apart).
+  2. direct `os.getenv` / `os.environ` reads anywhere in backend/app, plus
+     names read through a helper (`_int_env("DB_POOL_SIZE")`) or kept in an
+     *ENV* constant (`REQUIRED_ENV_VARS = [...]`) — MEH-4234;
+  3. `process.env.NAME` reads in frontend/ (site code and tooling, kept apart);
+  4. the same Python reads in ops scripts (`scripts/`, `backend/scripts/`) —
+     the backup cron lives there (MEH-4234);
+  5. `secrets.X` / `vars.X` in .github/workflows (MEH-4234).
+
+What each variable is FOR, who owns it and where it is set lives in
+docs/env-registry.toml, checked by tests/test_meh4234_env_registry.py.
 
 A variable added, removed or renamed without regenerating the map goes red
 here, with the command below — so regression rule 8 («no new env var without
@@ -110,21 +118,121 @@ def _env_read(node: ast.AST) -> ast.expr | None:
     return None
 
 
-def backend_reads(app_dir: Path = APP_DIR) -> tuple[dict[str, list[str]], list[str]]:
-    """({ENV NAME: [files]}, [files that read a name only known at runtime])."""
+_ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*[A-Z0-9]$")
+# A helper that wraps the read (`_int_env("DB_POOL_SIZE", 10)`,
+# `_env_first("GIT_SHA", "RAILWAY_GIT_COMMIT_SHA")`): a call whose function
+# name says «env» and whose string arguments look like variable names.
+_ENV_HELPER = re.compile(r"env", re.IGNORECASE)
+# A constant that lists names read later in a loop
+# (`REQUIRED_ENV_VARS = [...]`, `_WORKER_COUNT_ENV_VARS = (...)`), or one
+# name kept in a constant (`PASSWORD_ENV = "DEMO_OWNER_PASSWORD"`).
+_ENV_LIST = re.compile(r"ENV", re.IGNORECASE)
+
+
+def _literal_names(nodes) -> set[str]:
+    return {
+        n.value
+        for n in nodes
+        if isinstance(n, ast.Constant)
+        and isinstance(n.value, str)
+        and _ENV_NAME.match(n.value)
+    }
+
+
+def _helper_names(node: ast.AST) -> set[str]:
+    """Names read through a helper call or listed in an *ENV* constant."""
+    if isinstance(node, ast.Call) and _env_read(node) is None:
+        f = node.func
+        fname = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+        if _ENV_HELPER.search(fname) and not fname.startswith("os"):
+            return _literal_names(node.args)
+    if isinstance(node, (ast.Assign, ast.AnnAssign)):
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        if any(
+            isinstance(t, ast.Name) and _ENV_LIST.search(t.id) and t.id.isupper()
+            for t in targets
+        ):
+            if isinstance(node.value, (ast.List, ast.Tuple, ast.Set)):
+                return _literal_names(node.value.elts)
+            return _literal_names([node.value])
+    return set()
+
+
+def python_reads(
+    root: Path, files: list[Path] | None = None
+) -> tuple[dict[str, list[str]], list[str]]:
+    """({ENV NAME: [files]}, [files whose reads are not all literal names]).
+
+    A file with a runtime-named read counts as dynamic only when no helper
+    or *ENV* constant in it accounts for the names (the loop over
+    `REQUIRED_ENV_VARS` is not dynamic: the list is right there)."""
     literal: dict[str, set[str]] = defaultdict(set)
     dynamic: set[str] = set()
-    for path in sorted(app_dir.rglob("*.py")):
-        rel = path.relative_to(app_dir).as_posix()
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+    for path in files if files is not None else sorted(root.rglob("*.py")):
+        rel = path.relative_to(root).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        saw_dynamic = False
+        helper: set[str] = set()
+        for node in ast.walk(tree):
+            helper |= _helper_names(node)
             arg = _env_read(node)
             if arg is None:
                 continue
             if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
                 literal[arg.value].add(rel)
             else:
-                dynamic.add(rel)
+                saw_dynamic = True
+        for name in helper:
+            literal[name].add(rel)
+        if saw_dynamic and not helper:
+            dynamic.add(rel)
     return {k: sorted(v) for k, v in sorted(literal.items())}, sorted(dynamic)
+
+
+def backend_reads(app_dir: Path = APP_DIR) -> tuple[dict[str, list[str]], list[str]]:
+    """({ENV NAME: [files]}, [files that read a name only known at runtime])."""
+    return python_reads(app_dir)
+
+
+# Ops scripts that run against a real environment (the backup cron, restore,
+# seeds, smoke checks). The guards in scripts/checks read knobs for themselves
+# and are tooling, like tests/.
+_OPS_ROOTS = ("scripts", "backend/scripts")
+_OPS_SKIP = ("scripts/checks/",)
+
+
+def ops_files(repo: Path = REPO) -> list[Path]:
+    out = []
+    for root in _OPS_ROOTS:
+        for path in sorted((repo / root).rglob("*.py")):
+            rel = path.relative_to(repo).as_posix()
+            if not rel.startswith(_OPS_SKIP):
+                out.append(path)
+    return out
+
+
+def ops_reads(repo: Path = REPO) -> tuple[dict[str, list[str]], list[str]]:
+    return python_reads(repo, ops_files(repo))
+
+
+# --- 2b. GitHub Actions secrets and variables --------------------------------
+
+_GH_REF = re.compile(r"\$\{\{[^}]*?\b(secrets|vars)\.([A-Z][A-Z0-9_]*)")
+
+
+def workflow_reads(
+    wf_dir: Path = REPO / ".github" / "workflows",
+) -> dict[str, list[str]]:
+    """{`secrets.X` / `vars.X`: [workflow files]}. GITHUB_TOKEN is the runner's."""
+    found: dict[str, set[str]] = defaultdict(set)
+    for path in sorted(wf_dir.glob("*.y*ml")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            for kind, name in _GH_REF.findall(line):
+                if name != "GITHUB_TOKEN":
+                    found[f"{kind}.{name}"].add(path.name)
+    return {k: sorted(v) for k, v in sorted(found.items())}
 
 
 # --- 3. frontend process.env reads -------------------------------------------
@@ -187,15 +295,21 @@ def render(
     settings: list[tuple[str, ...]],
     literal: dict[str, list[str]],
     dynamic: list[str],
-    site: dict[str, list[str]],
-    tooling: dict[str, list[str]],
+    by_source: dict[str, dict[str, list[str]]],
 ) -> str:
+    """`by_source` keys: site, tooling, ops, workflows (a missing one is empty)."""
+    site = by_source.get("site", {})
+    tooling = by_source.get("tooling", {})
+    ops = by_source.get("ops", {})
+    workflows = by_source.get("workflows", {})
+
     def names(d: dict[str, list[str]]) -> list[tuple[str, ...]]:
         return [(f"`{k}`", _files(v)) for k, v in d.items()]
 
     parts = [
         f"{len(settings)} Settings fields · {len(literal)} direct backend reads · "
-        f"{len(site)} frontend (site) · {len(tooling)} frontend (tests and tooling).",
+        f"{len(site)} frontend (site) · {len(tooling)} frontend (tests and tooling) · "
+        f"{len(ops)} ops scripts · {len(workflows)} GitHub Actions.",
         "",
         "### שרת: שדות `Settings` (`backend/app/config.py`)",
         "",
@@ -218,6 +332,14 @@ def render(
         "### אתר: `process.env` בבדיקות ובכלים (`e2e/`, `__tests__/`, `scripts/`, `qa-*`, קובצי config)",
         "",
         *_table(("משתנה", "קבצים (`frontend/`)"), names(tooling)),
+        "",
+        "### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)",
+        "",
+        *_table(("משתנה", "קבצים"), names(ops)),
+        "",
+        "### GitHub Actions: `secrets.*` ו-`vars.*` (`.github/workflows/`)",
+        "",
+        *_table(("משתנה", "workflows"), names(workflows)),
     ]
     return "\n".join(parts)
 
@@ -225,7 +347,13 @@ def render(
 def build() -> str:
     literal, dynamic = backend_reads()
     site, tooling = frontend_reads()
-    return render(settings_rows(), literal, dynamic, site, tooling)
+    ops, _ops_dynamic = ops_reads()
+    return render(
+        settings_rows(),
+        literal,
+        dynamic,
+        {"site": site, "tooling": tooling, "ops": ops, "workflows": workflow_reads()},
+    )
 
 
 def _doc_block() -> str:
@@ -258,6 +386,17 @@ def test_scanners_see_what_they_claim_to_see(tmp_path: Path) -> None:
         "    return os.getenv(name)\n",
         encoding="utf-8",
     )
+    (app / "helpers.py").write_text(
+        "import os\n"
+        "def _int_env(name, d):\n"
+        "    return int(os.getenv(name) or d)\n"
+        "POOL = _int_env('POOL_SIZE', 5)\n"
+        "REQUIRED_ENV_VARS = ['BUCKET_KEY', 'BUCKET_SECRET']\n"
+        "PASSWORD_ENV = 'DEMO_PW'\n"
+        "NOT_A_LIST = ['IGNORED_NAME']\n"
+        "label = describe('NOT_READ')\n",
+        encoding="utf-8",
+    )
     front = tmp_path / "frontend"
     (front / "lib").mkdir(parents=True)
     (front / "e2e").mkdir()
@@ -283,9 +422,28 @@ def test_scanners_see_what_they_claim_to_see(tmp_path: Path) -> None:
     assert literal == {
         "ALPHA": ["reads.py"],
         "BETA": ["reads.py"],
+        "BUCKET_KEY": ["helpers.py"],
+        "BUCKET_SECRET": ["helpers.py"],
+        "DEMO_PW": ["helpers.py"],
         "GAMMA": ["reads.py"],
+        "POOL_SIZE": ["helpers.py"],
     }
+    # helpers.py reads `os.getenv(name)` too, but every name is accounted for.
     assert dynamic == ["reads.py"]
+    wf = tmp_path / "wf"
+    wf.mkdir()
+    (wf / "ci.yml").write_text(
+        "env:\n"
+        "  A: ${{ secrets.DEPLOY_TOKEN }}\n"
+        "  B: ${{ vars.CI_MODE || 'public' }}\n"
+        "  C: ${{ secrets.GITHUB_TOKEN }}\n"
+        "  # D: ${{ secrets.ONLY_IN_A_COMMENT }}\n",
+        encoding="utf-8",
+    )
+    assert workflow_reads(wf) == {
+        "secrets.DEPLOY_TOKEN": ["ci.yml"],
+        "vars.CI_MODE": ["ci.yml"],
+    }
     site, tooling = frontend_reads(front)
     assert site == {"NEXT_PUBLIC_API_URL": ["lib/api.js"], "OTHER": ["lib/api.js"]}
     assert tooling == {
@@ -305,6 +463,14 @@ def test_scanners_are_anchored_on_the_real_tree() -> None:
     # next.config.js runs in the site; a «config» in the name is not tooling.
     assert "next.config.js" in site["BACKEND_URL"]
     assert "playwright.config.ts" in {f for files in tooling.values() for f in files}
+    # MEH-4234: the two blind spots that let a backup key look unused.
+    assert "database.py" in literal["DB_POOL_SIZE"]
+    ops, _ = ops_reads()
+    assert "scripts/backup_production_db.py" in ops["R2_ACCESS_KEY_ID"]
+    assert (
+        "backup-restore-verify.yml"
+        in workflow_reads()["secrets.STAGING_DATABASE_URL_READONLY"]
+    )
 
 
 def test_the_map_never_prints_a_default_value() -> None:
@@ -312,11 +478,11 @@ def test_the_map_never_prints_a_default_value() -> None:
 
 
 def test_an_empty_section_says_so_instead_of_an_empty_table() -> None:
-    empty = render([], {}, [], {}, {})
-    assert empty.count(NONE) == 5
+    empty = render([], {}, [], {})
+    assert empty.count(NONE) == 7
     assert "|---|" not in empty
-    one = render([("A", "str", "ריק", "")], {}, [], {}, {})
-    assert one.count(NONE) == 4
+    one = render([("A", "str", "ריק", "")], {}, [], {})
+    assert one.count(NONE) == 6
     assert "| `A` | `str` | ריק | — |" in one
 
 
