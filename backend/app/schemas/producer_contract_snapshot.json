@@ -291,6 +291,7 @@
       "price_min",
       "price_range",
       "price_unit",
+      "source_producer",
       "storage_info",
       "variants"
     ],
