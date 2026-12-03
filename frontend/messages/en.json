@@ -5584,6 +5584,65 @@
         "b6": "A holiday event or workshop too",
         "b7": "A Hanukkah workshop, a Shavuot cheese tasting or an orchard tour before Rosh Hashanah shows on the site under events and experiences. Add them from the «Tools» tab in your dashboard."
       }
+    },
+    "delivery_days": {
+      "title": "Pickup points and delivery days",
+      "subtitle": "For a business that hands over orders in more than one place, delivers to several towns on different days, or takes orders on WhatsApp and wants customers to know when and where.",
+      "preview": "How to set up pickup points and delivery zones, what customers see, and how to get organised on handover day.",
+      "body": {
+        "b0": "Who this guide is for",
+        "b1": {
+          "i0": "**One pickup place?** Nothing to set up. The address you already entered is the pickup place, and customers are not asked where to pick up.",
+          "i1": "**Two pickup places or more**, for example the farm and a market stall: sections 1, 2 and 4.",
+          "i2": "**You deliver to several towns**, and each zone gets deliveries on a different day: section 3.",
+          "i3": "**Customers order from you only on WhatsApp:** sections 1 and 5.",
+          "i4": "**You are on a business's team and pack or hand over orders:** section 6."
+        },
+        "b2": "1. Pickup points",
+        "b3": {
+          "i0": "In your dashboard, in the «Edit» tab, open «Locations» and tap «Add location».",
+          "i1": "Under «Type» choose «Pickup point». A market stall where customers collect orders is also added as a «Pickup point», with the market's address.",
+          "i2": "Under «Pickup instructions» write what customers need to know when they arrive, for example «the boxes are in the fridge by the door» or «the third stall from the entrance»."
+        },
+        "b4": "Your business page shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order.",
+        "b5": "2. Days and hours for each point",
+        "b6": "Handover days and hours are set in one place: in the «Orders» tab, on the «When orders are handed over» card. Each row is a day, «Pickup» or «Delivery», and from what time to what time.",
+        "b7": "The «Pickup» hours apply to every pickup point. A point open on other days or hours, like a stall open only on Tuesday? Below the rows, under «Hours by pickup point», tick «Other hours for this point» and give it hours of its own. This part shows once you have two pickup points or more.",
+        "b8": "3. Delivery zones",
+        "b9": "Delivering to many towns on the same terms? Group them into a zone, so you don't set up each town on its own.",
+        "b10": {
+          "i0": "In the «Edit» tab, on the «Delivery & pickup» card, scroll to «Delivery zones».",
+          "i1": "Name the zone (for example «North») and pick its towns.",
+          "i2": "Set the zone's delivery days, minimum order in shekels and delivery fee."
+        },
+        "b11": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, the delivery days customers can pick come from «When orders are handed over», and they are the same for every town. So add a «Delivery» row there for each day you deliver to any zone. A customer in the north picked a day of the centre? «Propose a change» on the order moves it to the right day.",
+        "b12": "4. What customers see",
+        "b13": {
+          "i0": "**On your business page:** each point with its days, when orders close, and when the next pickup is.",
+          "i1": "**In the order form:** with more than one point, customers first choose «Where do you pick up?», then a day and time from that point's slots. For delivery they type a town and address and see the delivery fee for their town.",
+          "i2": "**After you confirm:** the order page shows the point's address. The day before handover, the site sends customers a WhatsApp reminder with the day, the time and a link to the order page.",
+          "i3": "**Want to see it yourself?** «How customers see it» in the «Orders» tab opens the order form the way customers see it. You can't send an order from there."
+        },
+        "b14": "5. Orders on WhatsApp only",
+        "b15": "Even without site orders it is worth setting up points and days, so customers know when and where to pick up.",
+        "b16": {
+          "i0": "For each pickup point, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
+          "i1": "Your business page will show the next pickup at each point. With more than one point, customers can choose a point and a day before they tap WhatsApp, and the message reaches you with the details, for example «I'd like to order for pickup at “Port market” on Tuesday 8.12».",
+          "i2": "In the «Tools» tab, on the «Share» tile, there is «Share the coming days»: a ready message with this week's days and places. Send it to a group or post it as a status."
+        },
+        "b17": "6. On handover day",
+        "b18": {
+          "i0": "**The day sheet:** in the «Orders» tab, under «What to prepare», tap «All orders for» the day you need. One page opens: what to pack, the pickups by point, and the deliveries in driving order, with a Waze button and a call button. You can print it and take it to the stall or the car.",
+          "i1": "**Your team:** business owners invite team members in the «Tools» tab, under «Order team». Team members see the orders and the day sheet, not the business's settings.",
+          "i2": "**An order by phone or at the stall:** «Add an order» in the «Orders» tab puts it on the same list, with the point and the day.",
+          "i3": "**A reminder for such an order:** the site sends no messages to customers who ordered by phone or at the stall, so the day sheet shows «WhatsApp reminder» next to them: a ready message you send with one tap."
+        },
+        "b19": "7. Paying in advance, and how many orders you can handle",
+        "b20": {
+          "i0": "**Paying in advance:** in the «Edit» tab, under «How do customers pay you?», choose «In advance» or «Deposit» and paste a «Prepayment link» from Bit, PayBox or your own card payments. Customers see it on the order page once the total is final.",
+          "i1": "**Order limit:** on the «Orders on the site» card, under «Advanced settings», you can set «Up to how many orders per slot». It counts each point and each zone on its own: set 10 and each point takes up to 10 orders for the same hour."
+        }
+      }
     }
   },
   "dashboard": {
@@ -6975,7 +7034,8 @@
           "asking_for_reviews": "How to ask for reviews",
           "product_pricing": "Pricing a product",
           "getting_found": "How people find you",
-          "seasonal_calendar": "What to prepare for each holiday"
+          "seasonal_calendar": "What to prepare for each holiday",
+          "delivery_days": "How to set up pickup points and delivery"
         },
         "minutes": "About {minutes} min read"
       },

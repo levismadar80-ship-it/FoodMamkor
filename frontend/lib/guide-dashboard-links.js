@@ -34,6 +34,15 @@ export const DASHBOARD_PLACES = Object.freeze({
   images: { href: "/producer/dashboard/edit#images", labelKey: "dashboard.producer.images.heading", image: `${SHOTS}/edit-images.webp`, width: 748, height: 1272 },
   contact: { href: "/producer/dashboard/edit#contact-channels", labelKey: "dashboard.producer.contact_channels.heading", image: `${SHOTS}/edit-contact.webp`, width: 748, height: 1272 },
   events: { href: "/producer/dashboard/events", labelKey: "dashboard.producer.manage_events.heading", image: `${SHOTS}/events.webp`, width: 780, height: 792 },
+  // MEH-4203: the delivery days guide. Shot 3/12/2026 on staging as the demo
+  // owner; the order form with two staged pickup points (a route stub of the
+  // preview menu) and «מה להכין» from the MEH-4201 preview with staged orders.
+  locations: { href: "/producer/dashboard/edit#locations", labelKey: "settings.locations.section_heading", image: `${SHOTS}/edit-locations.webp`, width: 716, height: 1120 },
+  order_windows: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.title", image: `${SHOTS}/order-windows.webp`, width: 716, height: 1120 },
+  order_points: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.points_title", image: `${SHOTS}/order-points.webp`, width: 716, height: 840 },
+  order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-place.webp`, width: 716, height: 660 },
+  orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep.webp`, width: 740, height: 500 },
+  delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones.webp`, width: 716, height: 440 },
 });
 
 /**
@@ -58,6 +67,14 @@ export const GUIDE_DASHBOARD_LINKS = Object.freeze({
     { after: "b5", place: "qr_card" },
     { after: "b7", place: "events" },
   ],
+  "delivery-days": [
+    { after: "b3", place: "locations" },
+    { after: "b6", place: "order_windows" },
+    { after: "b7", place: "order_points" },
+    { after: "b10", place: "delivery_zones" },
+    { after: "b13", place: "order_preview" },
+    { after: "b18", place: "orders_prep" },
+  ],
 });
 
 /**
@@ -73,6 +90,7 @@ export const RELATED_GUIDES = Object.freeze({
   "product-pricing": ["product-photography", "seasonal-calendar", "getting-found"],
   "getting-found": ["asking-for-reviews", "business-story", "seasonal-calendar"],
   "seasonal-calendar": ["product-pricing", "getting-found", "product-photography"],
+  "delivery-days": ["customer-messages", "product-pricing", "getting-found"],
 });
 
 /**
