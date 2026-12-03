@@ -9432,6 +9432,20 @@
     "nudge": {
       "body": "{count, plural, one {One thing is left} other {# things are left}} before you send your page for review. The assistant can help with that, right here.",
       "cta": "Finish with the assistant"
+    },
+    "photo": {
+      "attach": "Attach a product photo",
+      "sent": "{count, plural, one {I attached a product photo} other {I attached # product photos}}",
+      "reading": "Looking at the photo…",
+      "ready": "{count, plural, one {I've prepared a suggestion from the photo. Check the name and description, add a price and tap Add.} other {I've prepared a suggestion from each photo. Check the names and descriptions, add prices and tap Add.}}",
+      "failed": "{count, plural, one {The photo is saved, but I couldn't suggest a name for it.} other {The photos are saved, but I couldn't suggest a name for all of them.}} Write a name and a price and tap Add.",
+      "offline": "Suggesting a name from a photo isn't available right now. {count, plural, one {The photo is saved,} other {The photos are saved,}} so write a name and a price and tap Add.",
+      "limit": "I've prepared all the suggestions I can for today. {count, plural, one {The photo is saved,} other {The photos are saved,}} so write a name and a price and tap Add.",
+      "menu": "This looks like a menu or price list. Upload it here and I'll show you all the products to check.",
+      "upload_failed": "I couldn't upload the photo. Try again, or choose another photo.",
+      "too_many": "You can attach up to {max} photos at a time. I took the first {max}.",
+      "add": "Add",
+      "alt": "Product photo"
     }
   },
   "order_repeat": {

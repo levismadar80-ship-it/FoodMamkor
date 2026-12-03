@@ -9,7 +9,8 @@ Does NOT: validate the draft as a write — the fields she ticks go through
           PUT /producers/me (ProducerUpdate), like «ספרו לנו על העסק».
 Related:  app/routers/chat_owner.py · app/schemas/site.py ChatMessage (the
           same per-message caps) · app/schemas/page_fill.py PageDraft
-History:  owner assistant (26/11); actions, locale, unanswered (26/11, MEH-3902).
+History:  owner assistant (26/11); actions, locale, unanswered (26/11, MEH-3902);
+          OwnerPhotoOut, a product photo attached in the chat (MEH-4013).
 """
 
 from typing import Literal
@@ -45,3 +46,20 @@ class OwnerChatResponse(BaseModel):
     # A question the assistant could not answer: the screen it was about (a
     # key from app/owner_sections.py) or "other". Never her words.
     unanswered: str | None = None
+
+
+# MEH-4013: what a product photo attached in the chat comes back as. The photo
+# is already stored (the owner's own upload folder); nothing else is saved.
+# status: ok = the model looked at it; failed = it could not (an error, a
+# refusal, a HEIC it cannot read); offline = no AI key; limit = today's
+# suggestions for this business are spent. Every status still has image_url.
+OwnerPhotoStatus = Literal["ok", "failed", "offline", "limit"]
+
+
+class OwnerPhotoOut(BaseModel):
+    image_url: str
+    status: OwnerPhotoStatus
+    # "menu" → the chat offers the menu upload instead of a product card.
+    kind: Literal["product", "menu", "other"] | None = None
+    name: str | None = None
+    description: str | None = None

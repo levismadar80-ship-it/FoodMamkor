@@ -2688,6 +2688,20 @@ POST /chat/owner                 👤 owner (require_producer) — MEH-3902, the
                                  Limits 20/min · 120/h per IP, 150/day per business, and
                                  20/day per business for a fill or a product read (each is a
                                  second, larger model call; over it → the heavy_limit line).
+POST /chat/owner/product-photo   👤 owner (require_producer) — MEH-4013, a product photo
+                                 attached in the dashboard assistant
+                                 (routers/chat_owner_photo.py). Multipart {file, locale he|en}.
+                                 The file goes through upload.py's read_validated_image (size
+                                 cap + magic bytes) and _upload_to_own_folder (her own folder,
+                                 MEH-3247) before anything else. Then the fast model
+                                 (services/product_photo_reader.py) suggests {kind
+                                 product|menu|other, name, description} — never a price or
+                                 allergens. Answer {image_url, status ok|failed|offline|limit,
+                                 kind, name, description}; every status carries the stored
+                                 image_url (a HEIC is stored, not read). Saves no product: the
+                                 card posts to POST /producers/me/products after «הוספה».
+                                 Limits 20/hour per IP (UPLOAD_IMAGE_LIMIT) and the same
+                                 20/day per business count as a fill or a product read.
                                  ai_budget "fast" (+ "menu" for products) is the global ceiling;
                                  the public site chat's anonymous cap does not apply. No key →
                                  offline line.
