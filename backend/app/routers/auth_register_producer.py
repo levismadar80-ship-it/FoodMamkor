@@ -43,6 +43,7 @@ from app.services.auth_notifications import (
     notify_producer_registered,
 )
 from app.services.signup_race import commit_new_signup  # MEH-4104
+from app.services import one_time_secret  # stored tokens are hashes
 from app.services.verify_session import set_signup_marker
 from app.services.producer_risk import score_producer
 from app.services.business_identity import (  # MEH-3884
@@ -616,7 +617,7 @@ async def register_producer(
             ),
             terms_version=TERMS_VERSION if data.terms_accepted else None,
             email_verified=False,
-            email_verify_token=verify_token,
+            email_verify_token=one_time_secret.token_hash(verify_token),
             email_verify_expires=verify_expires,
         )
         db.add(user)

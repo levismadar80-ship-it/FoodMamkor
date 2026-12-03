@@ -9,7 +9,6 @@ MEH-460 Pkg 2: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 
 import asyncio
 from typing import cast
-import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import (
@@ -50,7 +49,7 @@ from app.schemas.schemas import (
     UserOut,
     UserPhoneOtpConfirmIn,
 )
-from app.services import user_phone_verify
+from app.services import one_time_secret, user_phone_verify
 from app.services.business_identity import (  # MEH-4077
     alert_after_edit,
     snapshot_before_edit,
@@ -69,8 +68,10 @@ router = APIRouter(prefix="/users/me", tags=["users"])
 
 def _change_email(
     db: Session, user: User, new_email: str, current_password: str | None
-) -> bool:
-    """Move the account to `new_email`. True when the address really changed.
+) -> str | None:
+    """Move the account to `new_email`. Returns the raw verify token to mail
+    when the address really changed, None when it did not. Only the token's
+    hash is stored (one_time_secret), so the caller cannot read it back.
 
     MEH-3095: `email_verified` vouches for the address, not for the account.
     Keeping it across a change let a verified account move to an address nobody
@@ -78,7 +79,7 @@ def _change_email(
     still pending for the old address.
     """
     if new_email == user.email:
-        return False
+        return None
     # An account that signs in with Google or Apple keeps the provider's
     # address (the settings page already says so). The OAuth sign-in falls back
     # to matching by email, so an OAuth account parked on someone else's
@@ -111,7 +112,8 @@ def _change_email(
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
     user.email = new_email  # type: ignore[assignment]
     user.email_verified = False  # type: ignore[assignment]
-    user.email_verify_token = secrets.token_urlsafe(32)  # type: ignore[assignment]
+    raw_token, stored = one_time_secret.new_token()
+    user.email_verify_token = stored  # type: ignore[assignment]
     user.email_verify_expires = utc_now() + timedelta(hours=24)  # type: ignore[assignment]
     # MEH-3104: a reset link mailed to the old address must not outlive it.
     user.reset_token = None  # type: ignore[assignment]
@@ -119,11 +121,11 @@ def _change_email(
     # MEH-3425: sign every other device out, as logout-all does. The caller's
     # device gets fresh cookies in update_profile and recovers via refresh.
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
-    return True
+    return raw_token
 
 
 def _queue_email_change_mails(
-    background_tasks: BackgroundTasks, user: User, old_email: str
+    background_tasks: BackgroundTasks, user: User, old_email: str, verify_token: str
 ) -> None:
     """After the commit, off the request path.
 
@@ -144,7 +146,7 @@ def _queue_email_change_mails(
             send_verify_email,
             user.email,  # type: ignore[arg-type]
             user.name,  # type: ignore[arg-type]
-            user.email_verify_token,  # type: ignore[arg-type]
+            verify_token,
             test_cause=test_cause,
         )
 
@@ -196,7 +198,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     # a value that sanitizes away, so `name: "   "` is a 422 from the schema —
     # louder than the old handler-side check, and it can no longer be swallowed.
     sent = data.model_fields_set
-    email_changed = False
+    email_changed: str | None = None  # the raw verify token when it changed
     from app.services.image_ownership import assert_own_new_images  # MEH-3247
 
     assert_own_new_images(user, data.avatar_url, old_avatar)
@@ -246,7 +248,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     )
 
     if email_changed:
-        _queue_email_change_mails(background_tasks, user, old_email)
+        _queue_email_change_mails(background_tasks, user, old_email, email_changed)
         # MEH-3425: token_version moved, so re-arm THIS device only (the
         # change_password / logout-all pattern); other devices get 401.
         _set_refresh_cookie(response, user)

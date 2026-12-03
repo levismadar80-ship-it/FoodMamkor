@@ -46,6 +46,7 @@ from app.services.account_guards import (  # MEH-3248
 )
 from app.services.user_deletion import delete_user_and_data  # MEH-2585
 from app.services import resend_verify_cap  # MEH-2906
+from app.services import one_time_secret  # stored tokens are hashes
 from app.services import admin_passkey as admin_passkey_service  # MEH-3305
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
 from app.schemas.producer_staff import StaffOfOut  # MEH-3526
@@ -332,7 +333,7 @@ async def register(
             ),
             terms_version=TERMS_VERSION if data.terms_accepted else None,
             email_verified=False,
-            email_verify_token=verify_token,
+            email_verify_token=one_time_secret.token_hash(verify_token),
             email_verify_expires=verify_expires,
         )
         db.add(user)
@@ -787,7 +788,8 @@ def forgot_password(
     user = db.query(User).filter(User.email == data.email).first()
     if user:
         token = secrets.token_urlsafe(32)
-        user.reset_token = token  # type: ignore[assignment]
+        # Only the hash is stored (one_time_secret); the raw token is in the mail.
+        user.reset_token = one_time_secret.token_hash(token)  # type: ignore[assignment]
         user.reset_token_expires_at = utc_now() + timedelta(hours=1)  # type: ignore[assignment]
         db.commit()
         logger.info(
@@ -820,7 +822,11 @@ async def reset_password(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Consume a reset token and update the password. Token is single-use, expires 1 hour."""
-    user = db.query(User).filter(User.reset_token == data.token).first()
+    user = (
+        db.query(User)
+        .filter(User.reset_token == one_time_secret.token_hash(data.token))
+        .first()
+    )
     if not user:
         logger.warning("[RESET] token_not_found token_prefix=%s", data.token[:8])
         raise HTTPException(status_code=404, detail="הקישור לא תקין")
@@ -872,7 +878,7 @@ def verify_email(
     # Row lock: two requests with one link must not both pass (MEH-3087).
     user = (
         db.query(User)
-        .filter(User.email_verify_token == token)
+        .filter(User.email_verify_token == one_time_secret.token_hash(token))
         .with_for_update()
         .first()
     )
@@ -916,7 +922,7 @@ def resend_verify(
     resend_verify_cap.enforce_per_account_cap(str(user.id))  # MEH-2906
     token = secrets.token_urlsafe(32)
     expires = utc_now() + timedelta(hours=24)
-    user.email_verify_token = token  # type: ignore[assignment]
+    user.email_verify_token = one_time_secret.token_hash(token)  # type: ignore[assignment]
     user.email_verify_expires = expires  # type: ignore[assignment]
     db.commit()
     _send_verify_email(

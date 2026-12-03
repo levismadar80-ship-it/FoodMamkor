@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 884 columns.
+73 tables, 887 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -51,7 +51,7 @@
 | `newsletter_subscribers` | 3 | — |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 19 | — |
-| `phone_otp_tokens` | 7 | producers |
+| `phone_otp_tokens` | 9 | producers |
 | `producer_analytics_daily` | 6 | producers |
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
@@ -90,7 +90,7 @@
 | `search_queries` | 4 | — |
 | `share_links` | 7 | producers, users |
 | `static_pages` | 4 | — |
-| `user_phone_otp_tokens` | 8 | users |
+| `user_phone_otp_tokens` | 9 | users |
 | `users` | 30 | producers |
 
 ### `admin_audit_log`
@@ -757,7 +757,9 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
 | `phone` | `VARCHAR(30)` | NOT NULL |  |  | technical |
-| `code` | `VARCHAR(6)` | NOT NULL |  |  | technical |
+| `code` | `VARCHAR(6)` | yes |  |  | technical |
+| `code_hash` | `VARCHAR(64)` | yes |  |  | technical |
+| `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | technical |
 | `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | technical |
 | `used` | `BOOLEAN` | NOT NULL | app: `False` |  | technical |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
@@ -1814,7 +1816,8 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
 | `phone` | `VARCHAR(30)` | NOT NULL |  |  | technical |
-| `code` | `VARCHAR(6)` | NOT NULL |  |  | technical |
+| `code` | `VARCHAR(6)` | yes |  |  | technical |
+| `code_hash` | `VARCHAR(64)` | yes |  |  | technical |
 | `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | technical |
 | `used` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | technical |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | technical |

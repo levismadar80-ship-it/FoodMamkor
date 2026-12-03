@@ -997,3 +997,10 @@ erDiagram
 - **IPs are always hashed.** `producer_page_views.viewer_ip_hash` is SHA-256 of `ip + settings.secret_key[:32]` — never raw IP, per Privacy Law amendment 13 (2025) and `docs/SECURITY.md` §8a.
 - **Cached rating aggregates.** `producers.avg_rating` + `producers.reviews_count` are cached from `producer_reviews` to avoid a JOIN on every producer detail request. Update them transactionally when writing/deleting a review. MEH-3258: they also exclude conflict-of-interest reviews, so they are recomputed when an author starts or stops owning a business (claim, registration upgrade, admin delete) and when a business's categories change or it is approved — `services/review_conflicts.py`.
 - **Experience vs Event moderation are different flows.** Events: direct admin approval. Experiences: Claude Haiku pre-check → admin queue → approval. Don't conflate them (see `docs/MODERATION.md`).
+
+> **One-time secrets stored as hashes (03/12/2026, migration `f2a8c4e6b9d1`):**
+> `users.reset_token` and `users.email_verify_token` hold sha256 of the token
+> (same columns, hashed in place). `phone_otp_tokens` and `user_phone_otp_tokens`
+> gain `code_hash` (HMAC of phone:code); their `code` is NULL and waits for its
+> drop; `phone_otp_tokens` gains `attempts`. One module:
+> `backend/app/services/one_time_secret.py`.

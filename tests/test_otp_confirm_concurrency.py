@@ -72,6 +72,7 @@ budget standing in for a synchronization point converts a guard into a coin
 flip, and prints the same failure either way.
 """
 
+from app.services import one_time_secret
 import itertools
 import threading
 from datetime import timedelta
@@ -140,7 +141,7 @@ def _setup(db):
         PhoneOtpToken(
             producer_id=producer.id,
             phone=producer.phone,
-            code=CODE,
+            code_hash=one_time_secret.code_hash(str(producer.phone), CODE),
             expires_at=utc_now() + timedelta(minutes=10),
         )
     )

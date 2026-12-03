@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock, patch
 from joserfc import jwt as jose_jwt
 from joserfc.jwk import OctKey
 
+from app.services import one_time_secret
 from app.config import settings
 from app.services import password_policy
 from app.utils.clock import utc_now
@@ -109,7 +110,7 @@ class TestSignupPolicy:
 class TestResetPasswordPolicy:
     def _seed_token(self, db, user, ttl_minutes=30):
         token = secrets.token_urlsafe(32)
-        user.reset_token = token
+        user.reset_token = one_time_secret.token_hash(token)
         user.reset_token_expires_at = utc_now() + timedelta(minutes=ttl_minutes)
         db.commit()
         return token

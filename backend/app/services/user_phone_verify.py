@@ -18,8 +18,6 @@ Does NOT: send alerts (routers/alerts.py fire_alerts reads `can_get_whatsapp`).
 from __future__ import annotations
 
 import logging
-import secrets
-import string
 from dataclasses import dataclass
 from typing import cast
 from datetime import datetime, timedelta, timezone
@@ -27,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from app.models import InboundMessage, User, UserPhoneOtpToken
+from app.services import one_time_secret
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 
@@ -114,7 +113,7 @@ def prepare_send(
     if is_opted_out(db, canonical):
         return SendDecision("opted_out")
 
-    code = fixed_code or "".join(secrets.choice(string.digits) for _ in range(6))
+    code = one_time_secret.new_code(fixed_code)
     # One live code per user: earlier unused ones die.
     db.query(UserPhoneOtpToken).filter(
         UserPhoneOtpToken.user_id == user.id,
@@ -124,7 +123,8 @@ def prepare_send(
         UserPhoneOtpToken(
             user_id=user.id,
             phone=canonical,
-            code=code,
+            # Only the HMAC is stored; the code goes out on WhatsApp.
+            code_hash=one_time_secret.code_hash(canonical, code),
             expires_at=utc_now() + CODE_TTL,
         )
     )
@@ -162,7 +162,11 @@ def confirm(db: Session, user: User, code: str) -> bool:
     )
     if token is None:
         return False
-    if not secrets.compare_digest(str(token.code), code):
+    if not one_time_secret.code_matches(
+        token.code_hash,  # type: ignore[arg-type]
+        canonical,
+        code,
+    ):
         token.attempts = int(token.attempts or 0) + 1  # type: ignore[assignment]
         if token.attempts >= MAX_ATTEMPTS:
             token.used = True  # type: ignore[assignment]

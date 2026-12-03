@@ -10,32 +10,28 @@ Does NOT: store a code. Only HMAC-SHA256(server secret, phone:code) is
           kept, so reading the table does not reveal a live code and a code
           for one phone is worth nothing on another.
           Does NOT verify the business owner's phone — that is
-          routers/producer_me.py (`phone_otp_tokens`, per business).
+          routers/producer_me_review.py (`phone_otp_tokens`, per business).
+          The code and its HMAC come from services/one_time_secret.
 Related:  app/routers/product_order_buyer.py (the two callers),
           app/utils/phone.py::canonical_il_msisdn (the one phone form),
           tests/test_meh3263_order_route.py
 History:  MEH-3263 (creation; stage 2b of MEH-3216)
 """
 
-import hashlib
-import hmac
 import logging
-import secrets
-import string
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.product_orders import ProductOrderPhoneCode
+from app.services import one_time_secret
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 
 log = logging.getLogger(__name__)
 
-CODE_DIGITS = 6
 CODE_TTL = timedelta(minutes=10)
 MAX_WRONG_TRIES = 5
 # A WhatsApp authentication message costs money and lands on a stranger's
@@ -72,9 +68,8 @@ def lock_phone(db: Session, phone: str) -> None:
 
 
 def _code_hash(phone: str, code: str) -> str:
-    return hmac.new(
-        settings.secret_key.encode(), f"{phone}:{code}".encode(), hashlib.sha256
-    ).hexdigest()
+    # REUSES: services/one_time_secret.code_hash — the one HMAC for phone codes.
+    return one_time_secret.code_hash(phone, code)
 
 
 def _count_since(db: Session, since: datetime, phone: str | None = None) -> int:
@@ -110,9 +105,7 @@ def issue_code(db: Session, phone: str, fixed_code: str | None = None) -> str:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=CODES_UNAVAILABLE_DETAIL,
         )
-    code = fixed_code or "".join(
-        secrets.choice(string.digits) for _ in range(CODE_DIGITS)
-    )
+    code = one_time_secret.new_code(fixed_code)
     db.add(
         ProductOrderPhoneCode(
             phone=phone,
@@ -150,7 +143,7 @@ def check_code(db: Session, phone: str, code: str) -> ProductOrderPhoneCode:
         or int(row.attempts) >= MAX_WRONG_TRIES
     ):
         raise wrong
-    if not hmac.compare_digest(str(row.code_hash), _code_hash(phone, code)):
+    if not one_time_secret.code_matches(str(row.code_hash), phone, code):
         row.attempts = int(row.attempts) + 1
         db.commit()
         raise wrong

@@ -15,6 +15,7 @@ from datetime import date, datetime, timedelta
 
 from conftest import make_producer
 
+from app.services import one_time_secret
 from app.models.models import PhoneOtpToken
 from app.services.retention_purge import OTP_RETENTION_AFTER_EXPIRY, run_purge
 
@@ -27,7 +28,7 @@ def _otp(db, pid, expires_at, *, used=False):
         PhoneOtpToken(
             producer_id=pid,
             phone="0501234567",
-            code="123456",
+            code_hash=one_time_secret.code_hash(str("0501234567"), "123456"),
             expires_at=expires_at,
             used=used,
             created_at=expires_at - timedelta(minutes=10),

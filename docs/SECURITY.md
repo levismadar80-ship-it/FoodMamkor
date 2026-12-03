@@ -1083,6 +1083,22 @@ A successful `PATCH /users/me/password` or `POST /auth/reset-password` queues on
 
 The group-buy join confirmation (same PR) goes only to a **verified** address: without that, join/leave in a loop on an account registered with someone else's unverified address would mail that address from our domain.
 
+## 17f. One-time secrets are stored as hashes (03/12/2026)
+
+Every link token and phone code goes through `backend/app/services/one_time_secret.py`.
+A long token (password reset, email verification, owner invite) is stored as its
+sha256; a six-digit code (a phone code, or the owner-invite email code bound to the
+business id) as HMAC(server secret, subject:code), because a plain
+hash of a million values is reversed from a dump at once. A read of the database
+or a backup therefore gives no working link or code. Each phone code dies after 5
+wrong guesses (the business-phone code had no cap until then). Migration
+`f2a8c4e6b9d1` hashed the stored tokens in place, so links already mailed keep
+working, and retired the phone codes in flight. `tests/test_one_time_secrets.py`
+lists every column named like a token or code with how it is stored; a new one
+fails until it is listed. Readable on purpose: `registrations.cancel_token` and
+`outreach_leads.prefill_token` (rebuilt into links later), pickup codes (shown to
+both sides).
+
 ## 18. Skills supply chain (MEH-397)
 
 Mehamakor loads 83 third-party skills via Claude Code's skill ingestion

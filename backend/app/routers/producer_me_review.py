@@ -24,9 +24,8 @@ from app.services.whatsapp_templates import OtpCodeV1
 from app.utils.clock import utc_now
 from app.models import Producer, User
 import logging
-import secrets
-import string
 from app.models.models import PhoneOtpToken, KashrutBadgeRequest
+from app.services import one_time_secret
 from app.schemas.schemas import (
     KashrutRequestCreate,
     KashrutRequestOut,
@@ -51,6 +50,8 @@ from app.routers.producer_me import (
 )
 
 log = logging.getLogger(__name__)
+# Wrong guesses one phone code survives (same as the user and buyer codes).
+OTP_MAX_ATTEMPTS = 5
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 
@@ -159,7 +160,7 @@ def send_phone_otp(
     # MEH-2231: a TEST number gets the fixed code and NO WhatsApp send; every
     # other number takes exactly the path it took before this line existed.
     test_code = _otp_test_code_for(producer.phone)  # type: ignore[arg-type]
-    code = test_code or "".join(secrets.choice(string.digits) for _ in range(6))
+    code = one_time_secret.new_code(test_code)
     expires = utc_now() + timedelta(minutes=10)
 
     # Invalidate any previous unused tokens for this producer
@@ -172,7 +173,8 @@ def send_phone_otp(
         PhoneOtpToken(
             producer_id=producer.id,
             phone=producer.phone,
-            code=code,
+            # Only the HMAC is stored; the code itself goes out on WhatsApp.
+            code_hash=one_time_secret.code_hash(str(producer.phone), code),
             expires_at=expires,
         )
     )
@@ -245,21 +247,56 @@ def confirm_phone_otp(
     # deliberate: from the caller's side a lost race and a stale code are the
     # same event — this token is no longer usable — and inventing a new status
     # or Hebrew string would leak concurrency internals into the API surface.
-    claimed = (
+    #
+    # One-time secrets (03/12/2026): the row holds only an HMAC of the code,
+    # so the code can no longer sit in the UPDATE's WHERE. The live token is
+    # read WITHOUT a lock, checked in Python, and only then claimed with the
+    # same conditional UPDATE, so the claim stays the one atomic step (the
+    # reasons above for not using FOR UPDATE still hold). A wrong guess is
+    # counted by an atomic `attempts = attempts + 1` in SQL, so two parallel
+    # guesses both count; the one that reaches the cap marks the token used.
+    wrong = HTTPException(status_code=400, detail="קוד שגוי או פג תוקף")
+    token = (
         db.query(PhoneOtpToken)
         .filter(
             PhoneOtpToken.producer_id == producer.id,
-            PhoneOtpToken.code == body.code,
             PhoneOtpToken.used.is_(False),
             PhoneOtpToken.expires_at > utc_now(),
             # Grill B8: a code sent to an earlier number never verifies the
             # current one (a send racing a PUT can leave such a token unused).
             PhoneOtpToken.phone == producer.phone,
         )
+        .order_by(PhoneOtpToken.created_at.desc())
+        .first()
+    )
+    if token is None:
+        raise wrong
+    if not one_time_secret.code_matches(
+        token.code_hash,  # type: ignore[arg-type]
+        str(token.phone),
+        body.code,
+    ):
+        # A six-digit code is guessable without a cap per code; the per-IP
+        # rate limit alone let a rotating client keep trying (03/12/2026).
+        live = db.query(PhoneOtpToken).filter(
+            PhoneOtpToken.id == token.id, PhoneOtpToken.used.is_(False)
+        )
+        live.update(
+            {PhoneOtpToken.attempts: PhoneOtpToken.attempts + 1},
+            synchronize_session=False,
+        )
+        live.filter(PhoneOtpToken.attempts >= OTP_MAX_ATTEMPTS).update(
+            {PhoneOtpToken.used: True}, synchronize_session=False
+        )
+        db.commit()
+        raise wrong
+    claimed = (
+        db.query(PhoneOtpToken)
+        .filter(PhoneOtpToken.id == token.id, PhoneOtpToken.used.is_(False))
         .update({PhoneOtpToken.used: True}, synchronize_session=False)
     )
     if not claimed:
-        raise HTTPException(status_code=400, detail="קוד שגוי או פג תוקף")
+        raise wrong
 
     # MEH-2125: this handler is now a pure `phone_verified` writer, and three
     # things were removed from between the claim above and the commit below —

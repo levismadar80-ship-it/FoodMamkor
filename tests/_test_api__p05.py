@@ -6,6 +6,7 @@ their node ids stay `tests/test_api.py::...`. Run them with
 `pytest tests/test_api.py` (add `-k <ClassName>` to narrow).
 """
 
+from app.services import one_time_secret
 from app.models.models import ContactClick
 from app.models.models import Producer
 from app.models.models import User
@@ -717,7 +718,7 @@ class TestResetPasswordFlow:
         from datetime import timedelta
         user = make_user(db, password="OldPass1!")  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
         token = secrets.token_urlsafe(32)
-        user.reset_token = token
+        user.reset_token = one_time_secret.token_hash(token)
         user.reset_token_expires_at = utc_now() + timedelta(hours=1)
         db.commit()
 
@@ -743,7 +744,7 @@ class TestResetPasswordFlow:
         from datetime import timedelta
         user = make_user(db)
         token = secrets.token_urlsafe(32)
-        user.reset_token = token
+        user.reset_token = one_time_secret.token_hash(token)
         user.reset_token_expires_at = utc_now() - timedelta(seconds=1)
         db.commit()
 
@@ -759,7 +760,7 @@ class TestResetPasswordFlow:
         from datetime import timedelta
         user = make_user(db)
         token = secrets.token_urlsafe(32)
-        user.reset_token = token
+        user.reset_token = one_time_secret.token_hash(token)
         user.reset_token_expires_at = utc_now() + timedelta(hours=1)
         db.commit()
         res = client.post("/auth/reset-password", json={"token": token, "new_password": "short"})
