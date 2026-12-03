@@ -267,9 +267,9 @@ export default function FilterSheet({
 
   // One diet pill — shared by the any-product grid and the 100% grid
   // (MEH-1508 chunk 3ב-2 split the group in two; the pill itself is the
-  // MEH-2169 form, unchanged). `extraClass` lets the 100% cell give the pill
-  // flex-1 beside its ⓘ.
-  const renderDietPill = (chip, extraClass = "") => {
+  // MEH-2169 form, unchanged). `extraClass` sizes the pill in the 100% cell;
+  // `describedBy` points it at the explanation line printed under it (MEH-4237).
+  const renderDietPill = (chip, extraClass = "", describedBy = undefined) => {
     const active = !!chipState[chip.key];
     const icon = chipIcon(chip.key);
     return (
@@ -278,6 +278,7 @@ export default function FilterSheet({
         type="button"
         role="switch"
         aria-checked={active}
+        aria-describedby={describedBy}
         data-testid={`chip-${chip.key}`}
         onClick={() => onToggleChip(chip.key)}
         // whitespace-nowrap: the card requires single-line pills at
@@ -447,9 +448,10 @@ export default function FilterSheet({
                       const subtext = chipSubtext(chip, withBadgeCopy);
                       return (
                         <div key={chip.key} className="flex min-w-0 flex-col">
-                          {renderDietPill(chip, "min-w-0")}
+                          {renderDietPill(chip, "min-w-0", subtext ? `chip-subtext-${chip.key}` : undefined)}
                           {subtext && (
                             <span
+                              id={`chip-subtext-${chip.key}`}
                               data-testid={`chip-subtext-${chip.key}`}
                               className="text-xs text-fg-muted text-center"
                             >

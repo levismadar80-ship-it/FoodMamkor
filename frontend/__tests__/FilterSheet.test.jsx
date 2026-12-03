@@ -194,6 +194,17 @@ describe("FilterSheet (MEH-1075)", () => {
       expect(screen.queryByRole("button", { name: "לפי הצהרת בית העסק" })).not.toBeInTheDocument();
     });
 
+    // MEH-4237: a business-scope diet pill (none ships today, MEH-2677) prints
+    // its evidence under the pill and is described by it.
+    it("describes a business-scope diet pill by the line printed under it", () => {
+      renderSheet({
+        chips: [{ key: "vegan_all", group: "diet", scope: "business", label: "טבעוני", subtext: "לפי הצהרת בית העסק" }],
+      });
+      const pill = screen.getByRole("switch", { name: "טבעוני" });
+      expect(pill).toHaveAccessibleDescription("לפי הצהרת בית העסק");
+      expect(screen.getByTestId("chip-subtext-vegan_all")).toHaveTextContent("לפי הצהרת בית העסק");
+    });
+
     it("gives has_delivery no explanation line — it has nothing to disclose", () => {
       renderSheet();
       expect(screen.getByRole("switch", { name: "משלוח" })).toBeInTheDocument();
@@ -207,6 +218,28 @@ describe("FilterSheet (MEH-1075)", () => {
       const row = screen.getByRole("switch", { name: "מאומת" });
       expect(row.querySelector("button")).toBeNull();
       expect(screen.getByRole("switch", { name: "כשרות מאומתת" })).toBeInTheDocument();
+    });
+  });
+
+  // MEH-4237 (5-state rule): the merged offers group, by what it holds.
+  describe("offers heading (events share it)", () => {
+    const row = (key, group) => ({ key, group, scope: "business", label: key });
+    it("renders the offers heading over events alone", () => {
+      renderSheet({ chips: [row("event", "happenings"), row("experience", "happenings")] });
+      expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+        "filters.sheet.group_offers",
+      ]);
+      expect(screen.getAllByRole("switch")).toHaveLength(2);
+    });
+    it("renders one heading for offers and events together", () => {
+      renderSheet({ chips: [row("rescue_today", "offers"), row("event", "happenings")] });
+      expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
+      expect(screen.getAllByRole("switch")).toHaveLength(2);
+    });
+    it("renders no offers heading when neither is offered (/producers)", () => {
+      renderSheet({ chips: [row("has_delivery", "service")] });
+      expect(screen.queryByText("filters.sheet.group_offers")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
     });
   });
 
