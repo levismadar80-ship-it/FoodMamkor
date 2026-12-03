@@ -193,18 +193,22 @@ describe("DaySheetClient", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("ההזמנות של מחר");
   });
 
-  it("each row carries a WhatsApp reminder with the day, the time and the place (MEH-4202)", async () => {
+  it("an order the owner added carries a WhatsApp reminder with the day, the time and the place (MEH-4202)", async () => {
     accepted.mockResolvedValue([
+      order({ source: "owner", place_label: "שוק הנמל" }),
+      order({ source: "owner", place_label: "החנות בכפר" }),
+      delivery("חיפה", "הנביאים 3", { source: "owner" }),
+      order({ source: "owner", customer_phone: null, place_label: "שוק הנמל" }),
+      // A site order: the site sends its own day-before WhatsApp, so no second one.
+      order({ source: "site", place_label: "שוק הנמל" }),
       order({ place_label: "שוק הנמל" }),
-      order({ place_label: "החנות בכפר" }),
-      delivery("חיפה", "הנביאים 3"),
-      order({ customer_phone: null, place_label: "שוק הנמל" }),
     ]);
     show();
     await screen.findByTestId("order-day-sheet");
     const links = screen.getAllByTestId("order-day-reminder");
-    // The order with no phone gets none.
+    // Three owner orders with a phone; the phoneless one and both site orders get none.
     expect(links).toHaveLength(3);
+    expect(screen.getAllByTestId("order-day-call")).toHaveLength(5);
     const texts = links.map((a) => new URL(a.getAttribute("href")).searchParams.get("text"));
     expect(texts.some((x) => x.includes("מחכה לאיסוף מחר בין 09:00 ל-10:00") && x.includes("מקום האיסוף: שוק הנמל"))).toBe(true);
     expect(texts.some((x) => x.includes("תגיע אליכם מחר בין 09:00 ל-10:00"))).toBe(true);
@@ -214,8 +218,8 @@ describe("DaySheetClient", () => {
   it("a reminder for a later day names the weekday and date, and a delivery names no place", async () => {
     search = "d=2026-12-06";
     accepted.mockResolvedValue([
-      order({ slot_start: "2026-12-06T07:00:00Z", slot_end: "2026-12-06T08:00:00Z" }),
-      delivery("חיפה", "הנביאים 3", { slot_start: "2026-12-06T07:00:00Z", slot_end: "2026-12-06T08:00:00Z", place_label: "צפון" }),
+      order({ source: "owner", slot_start: "2026-12-06T07:00:00Z", slot_end: "2026-12-06T08:00:00Z" }),
+      delivery("חיפה", "הנביאים 3", { source: "owner", slot_start: "2026-12-06T07:00:00Z", slot_end: "2026-12-06T08:00:00Z", place_label: "צפון" }),
     ]);
     show();
     await screen.findByTestId("order-day-sheet");

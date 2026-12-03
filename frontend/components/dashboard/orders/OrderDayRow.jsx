@@ -7,7 +7,9 @@
  *           a delivery where to drive, with a call button and Waze / Google.
  * Does NOT: change the order (no status, no «נמסר» — the board does that,
  *           OrderCard.jsx) or send a message itself: the reminder is a
- *           wa.me link she sends (lib/order-reminder.js).
+ *           wa.me link she sends (lib/order-reminder.js), shown only for an
+ *           order she added herself: the site already reminds the buyer of a
+ *           site order the day before (product_order_outbox.py, day_before).
  * Related:  OrderDaySheet.jsx (the groups), lib/nav-links.js, lib/contact-method.js
  * History:  MEH-4201 (creation; delivery days stage 3b); MEH-4202 (the
  *           WhatsApp reminder)
@@ -116,7 +118,7 @@ export default function OrderDayRow({ order }) {
             <Phone size={16} aria-hidden="true" />
             {t("phone")}
           </a>
-          <ReminderLink order={order} />
+          {order.source === "owner" && <ReminderLink order={order} />}
         </div>
       )}
     </li>

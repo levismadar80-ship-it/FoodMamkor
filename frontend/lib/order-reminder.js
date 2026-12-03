@@ -1,13 +1,16 @@
 // @ts-check
 /**
  * Module:   order-reminder
- * Purpose:  The ready reminder a business sends a customer the evening before
- *           (MEH-4202): which day (today, tomorrow or a dated weekday), the
+ * Purpose:  The ready reminder a business sends a customer of an order she
+ *           added herself (MEH-4202, MEH-4200): which day (today, tomorrow or a dated weekday), the
  *           slot, and for a pickup the place. The text is a he.json message;
  *           this module picks the message and fills it.
  * Touches:  nothing — the row turns it into a wa.me link (lib/utils.js).
- * Does NOT: send anything (the site sends buyers no reminder for an order,
- *           backend/app/services/product_order_outbox.py) or format a slot
+ * Does NOT: send anything, or cover a site order: the site sends that buyer
+ *           its own day-before WhatsApp (backend/app/services/
+ *           product_order_outbox.py, day_before) and nothing for an order the
+ *           owner added, which is why only those rows offer it. Nor does it
+ *           format a slot
  *           for the screen (lib/product-orders.js rangeEnds, which adds bidi
  *           marks a WhatsApp text should not carry).
  * History:  MEH-4202 (creation; delivery days stage 3d)
