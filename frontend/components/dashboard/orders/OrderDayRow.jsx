@@ -6,18 +6,23 @@
  * Purpose:  One order on the day sheet: who, when, what to hand over, and for
  *           a delivery where to drive, with a call button and Waze / Google.
  * Does NOT: change the order (no status, no «נמסר» — the board does that,
- *           OrderCard.jsx) or send a message to the customer.
+ *           OrderCard.jsx) or send a message itself: the reminder is a
+ *           wa.me link she sends (lib/order-reminder.js), shown only for an
+ *           order she added herself: the site already reminds the buyer of a
+ *           site order the day before (product_order_outbox.py, day_before).
  * Related:  OrderDaySheet.jsx (the groups), lib/nav-links.js, lib/contact-method.js
- * History:  MEH-4201 (creation; delivery days stage 3b)
+ * History:  MEH-4201 (creation; delivery days stage 3b); MEH-4202 (the
+ *           WhatsApp reminder)
  *
  * Links are `print:hidden`: globals.css prints every href after its link, so a
  * printed sheet shows the phone and address as text instead.
  */
 
-import { useTranslations } from "next-intl";
-import { Phone } from "@phosphor-icons/react";
+import { useLocale, useTranslations } from "next-intl";
+import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
+import Link from "@/components/ui/Link";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
@@ -26,6 +31,9 @@ import { isOwed } from "@/lib/order-paid";
 import { localPhone, rangeEnds } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";
+import { reminderText } from "@/lib/order-reminder";
+import useIsraelToday from "@/lib/use-israel-today";
+import { getWhatsAppHref } from "@/lib/utils";
 
 /** @param {{ order: any }} props */
 function DeliveryWhere({ order }) {
@@ -49,6 +57,26 @@ function DeliveryWhere({ order }) {
 function slotText(/** @type {any} */ order) {
   const { from, until } = rangeEnds(order.slot_start, order.slot_end);
   return `${from}–${until}`;
+}
+
+/** «תזכורת בוואטסאפ»: wa.me to her number with the ready text (MEH-4202). */
+function ReminderLink(/** @type {{ order: any }} */ { order }) {
+  const t = useTranslations("dashboard.producer.orders.day.reminder");
+  const locale = useLocale();
+  const today = useIsraelToday();
+  const text = reminderText(order, { today, locale, t: (key, values) => t(key, values) });
+  return (
+    <Link
+      href={getWhatsAppHref(order.customer_phone, text)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1.5 min-h-touch text-sm font-semibold no-underline"
+      data-testid="order-day-reminder"
+    >
+      <WhatsappLogo size={16} aria-hidden="true" />
+      {t("label")}
+    </Link>
+  );
 }
 
 /** @param {{ order: any }} props */
@@ -81,14 +109,17 @@ export default function OrderDayRow({ order }) {
       {order.note && <p className="text-sm text-fg-muted">{t("note", { note: isolate(order.note) })}</p>}
       {order.fulfilment === "delivery" && <DeliveryWhere order={order} />}
       {call && (
-        <a
-          href={call}
-          className="print:hidden inline-flex items-center gap-1.5 min-h-touch text-sm font-semibold text-primary focus-ring rounded-sm"
-          data-testid="order-day-call"
-        >
-          <Phone size={16} aria-hidden="true" />
-          {t("phone")}
-        </a>
+        <div className="print:hidden flex flex-wrap gap-x-4">
+          <a
+            href={call}
+            className="print:hidden inline-flex items-center gap-1.5 min-h-touch text-sm font-semibold text-primary focus-ring rounded-sm"
+            data-testid="order-day-call"
+          >
+            <Phone size={16} aria-hidden="true" />
+            {t("phone")}
+          </a>
+          {order.source === "owner" && <ReminderLink order={order} />}
+        </div>
       )}
     </li>
   );
