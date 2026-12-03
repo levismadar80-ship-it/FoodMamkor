@@ -13,6 +13,8 @@
  *           page, not just skips a fetch).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 // Reserved root paths that must NOT be treated as a slug.
 // Next.js static routes already win at routing, but this guards
 // fetch attempts in case of edge cases / direct calls.
@@ -24,7 +26,7 @@
 // missing (measured, not assumed) — every one added below. The drift test in
 // __tests__/ProducerRouteGate.test.jsx reads the directory listing and fails on
 // the next one, so this list cannot silently fall behind the router again.
-import SHARED from "@/lib/server-constants.json";
+
 const RESERVED = new Set([
   "about", "admin", "favorites", "login", "map",
   "p", "producer", "rate", "register", "settings", "terms",

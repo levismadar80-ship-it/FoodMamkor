@@ -15,8 +15,9 @@
  * This lib is purely a UX nudge, never a security check. Since MEH-3026 a
  * missing number blocks no owner or admin save; it only withholds «מאומת».
  */
-import SHARED from "@/lib/server-constants.json";
 // Generated from backend/app/constants.py LICENSE_REQUIRED_CATEGORIES (scripts/shared_constants.py).
+import SHARED from "@/lib/server-constants.json";
+
 export const LICENSE_REQUIRED_CATEGORIES = SHARED.license_required_categories;
 
 // MEH-530: client mirror of PRODUCER_LICENSE_REGEX. Used for the inline

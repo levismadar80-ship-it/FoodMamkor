@@ -24,9 +24,10 @@ import { useTranslations } from "next-intl";
 
 import PillChoice from "@/components/ui/PillChoice";
 import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-constants.json";
 
-// The note's cap, the same as the server's (product_order_buy.py max_length=500).
-export const NOTE_MAX = 500;
+// The note's cap: backend ORDER_NOTE_MAX (schemas/product_order_buy.py), via lib/server-constants.json.
+export const NOTE_MAX = SHARED.order_note_max;
 
 /** @param {{ ways: string[], value: string, onChange: (v: string) => void }} props */
 export function WayChoice({ ways, value, onChange }) {

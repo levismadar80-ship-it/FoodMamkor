@@ -119,7 +119,7 @@ const REST_DESC_SLUGS = new Set([
 const HOME_CARE_SLUGS = ["care", "cosmetics", "candles"];
 
 // MEH-1297: a producer may pick at most MAX_CATEGORIES categories (Yelp model);
-// MEH-2925 raised it 3 → 5, mirroring schemas.MAX_PRODUCER_CATEGORIES. The first
+// MEH-2925 raised it 3 → 5, read from schemas.MAX_PRODUCER_CATEGORIES via lib/server-constants.json. The first
 // selected is the primary — it drives categories[0] on the card/map pin. The
 // selection ORDER is owned by the parent (form.category_ids append-on-select),
 // so selectedIds[0] is the primary here; this component only reflects it.

@@ -13,6 +13,7 @@
  */
 
 import SHARED from "@/lib/server-constants.json";
+
 export const MIN_SERVINGS = 1;
 export const MAX_SERVINGS = SHARED.recipe_max_servings;
 

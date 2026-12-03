@@ -26,7 +26,7 @@ import { showToast } from "@/lib/toast";
 import { isolate } from "@/lib/bidi";
 import SHARED from "@/lib/server-constants.json";
 
-// The server's cap (backend/app/models/product_order_notes.py OWNER_NOTE_MAX).
+// The server's cap (backend OWNER_NOTE_MAX, schemas/product_order_notes.py), via lib/server-constants.json.
 const OWNER_NOTE_MAX = SHARED.order_owner_note_max;
 
 /**

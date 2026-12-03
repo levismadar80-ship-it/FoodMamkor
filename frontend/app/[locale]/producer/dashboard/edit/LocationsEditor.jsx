@@ -51,6 +51,7 @@ import {
 
 import api from "@/lib/api";
 import { detailToMessage, sameCityLabelParams } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch"]);
@@ -70,7 +71,6 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
 // for the same component in the same confirmation role.
 const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
-import SHARED from "@/lib/server-constants.json";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a

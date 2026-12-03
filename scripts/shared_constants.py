@@ -36,7 +36,13 @@ def build() -> dict[str, object]:
     from app import constants, limits
     from app.models import product_order_notes, product_orders, rescue
     from app.routers import google_rating
-    from app.schemas import catalog, cities_match, delivery_time, recipes_outreach
+    from app.schemas import (
+        catalog,
+        cities_match,
+        delivery_time,
+        product_order_buy,
+        recipes_outreach,
+    )
     from app.schemas import schemas
     from app.services import product_order_outbox, product_order_paid, share_links
     from app.slug_utils import LATIN_SLUG_MAX
@@ -51,6 +57,7 @@ def build() -> dict[str, object]:
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
         "order_line_note_max": product_orders.LINE_NOTE_MAX,
         "order_owner_note_max": product_order_notes.OWNER_NOTE_MAX,
+        "order_note_max": product_order_buy.ORDER_NOTE_MAX,
         "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
@@ -70,8 +77,10 @@ def build() -> dict[str, object]:
         "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
         "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
-        "max_order_ranges_per_day": schemas._MAX_ORDER_RANGES_PER_DAY,
-        "max_special_dates": schemas._MAX_SPECIAL_DATES,
+        "max_city_name": cities_match.MAX_CITY_NAME,
+        "zone_name_max": catalog.ZONE_NAME_MAX,
+        "max_order_ranges_per_day": schemas.MAX_ORDER_RANGES_PER_DAY,
+        "max_special_dates": schemas.MAX_SPECIAL_DATES,
         "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
         "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,
         "claim_code_length": share_links.CODE_LENGTH,

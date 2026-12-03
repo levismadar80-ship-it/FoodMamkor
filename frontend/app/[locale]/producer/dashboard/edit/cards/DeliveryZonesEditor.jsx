@@ -28,10 +28,11 @@ import DeliveryTimeFields from "./DeliveryTimeFields";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
 
-// Mirrors backend MAX_DELIVERY_MONEY / MAX_DELIVERY_ZONES (app/limits.py).
+// Backend MAX_DELIVERY_MONEY (schemas.py) / MAX_DELIVERY_ZONES (limits.py) / ZONE_NAME_MAX
+// (schemas/catalog.py), via lib/server-constants.json.
 const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
 const MAX_DELIVERY_ZONES = SHARED.max_delivery_zones;
-const ZONE_NAME_MAX = 40;
+const ZONE_NAME_MAX = SHARED.zone_name_max;
 
 /**
  * @typedef {{ key: string, name: string, cities: string[], days: string[],

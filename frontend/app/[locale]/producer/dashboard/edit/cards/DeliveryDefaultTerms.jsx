@@ -17,7 +17,7 @@ import Input from "@/components/ui/Input";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import SHARED from "@/lib/server-constants.json";
 
-// Mirrors backend MAX_DELIVERY_MONEY (app/limits.py).
+// Backend schemas.py MAX_DELIVERY_MONEY, via lib/server-constants.json.
 const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
 
 /**

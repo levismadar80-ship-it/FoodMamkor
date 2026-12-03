@@ -15,11 +15,13 @@
  * History:  MEH-1544 — dashboard order-window editor (chunk 2/3).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 // Storage keys, index-aligned with lib/hours.js DAY_KEYS (sun…sat) so a row
 // index means the same weekday on both axes. The backend accepts any subset of
 // these seven; a day absent = orders closed that day.
 // REUSES: backend/app/schemas/schemas.py:22 (_ORDER_WINDOW_DAYS) — same order.
-import SHARED from "@/lib/server-constants.json";
+
 export const ORDER_WINDOW_DAYS = [
   "sunday",
   "monday",
@@ -41,7 +43,7 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 /**
  * MEH-1869: a day carries a LIST of ranges (morning + evening — the lunch
  * break, and Friday/מוצ"ש). Capped so the editor stays a form, not a
- * scheduler. Mirrors `_MAX_ORDER_RANGES_PER_DAY` in the backend validator.
+ * scheduler. MAX_ORDER_RANGES_PER_DAY in backend schemas.py, via lib/server-constants.json.
  */
 export const MAX_ORDER_RANGES_PER_DAY = SHARED.max_order_ranges_per_day;
 

@@ -24,7 +24,7 @@ import { canAddOrderRange, emptyOrderRange, orderDayIssues } from "@/lib/order-w
 import SHARED from "@/lib/server-constants.json";
 
 export const MAX_SPECIAL_NOTE_LENGTH = SHARED.special_note_max;
-// Mirrors `_MAX_SPECIAL_DATES` in the backend validator.
+// MAX_SPECIAL_DATES / SPECIAL_NOTE_MAX_LENGTH in backend schemas.py, via lib/server-constants.json.
 export const MAX_SPECIAL_DATES = SHARED.max_special_dates;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;

@@ -43,7 +43,7 @@ import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
-// primary (drives categories[0] on the card/map pin). Mirrors the backend cap
+// primary (drives categories[0] on the card/map pin). Reads the backend cap
 // (schemas.MAX_PRODUCER_CATEGORIES) and the register CategorySelector.
 const MAX_CATEGORIES = SHARED.max_producer_categories;
 
