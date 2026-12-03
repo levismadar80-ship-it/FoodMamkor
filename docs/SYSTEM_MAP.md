@@ -55,7 +55,7 @@ This page links to those and does not repeat their numbers.
 | Backend | Resend | every email, including the monthly page-freshness email (`services/page_freshness.py`) and its Sunday admin digest (`services/page_freshness_digest.py`, sent to Sentry as `ops_alert` instead when Sentry is active, MEH-3705), off until `PAGE_FRESHNESS_ENABLED`) | verification and reset emails stop |
 | Backend | WhatsApp Cloud API | codes, alerts, digests | message not delivered, logged |
 | Backend | Cloudinary | upload signature, deletes; daily usage read (MEH-4189) | upload fails with a message; no usage alert that day |
-| Backend | Cloudflare R2 (bucket `mehamakor-images`) | after each upload, and nightly at 03:30 Israel (production only), WebP copies of the stored image: uncropped and centred 4:3, 16:10, 1:1, 16:9 crops, each at widths 320/640/1200 (`services/image_mirror.py`, MEH-4190); the nightly run also emails the admin past 8GB (free tier is 10GB). Needs the four `R2_*` variables | no copy: the image keeps loading from Cloudinary |
+| Backend | Cloudflare R2 (bucket `mehamakor-images`) | after each upload, and nightly at 03:30 Israel (production only), WebP copies of the stored image: uncropped and centred 4:3, 16:10, 1:1, 16:9 crops, each at widths 320/640/1200, plus 1920 for the wide shapes of a wider source (`services/image_mirror.py`, MEH-4190). A copy is deleted with its original (`cloudinary_utils.destroy_image`) and by the nightly run when the original is gone; the nightly run copies at most 400 missing images and emails the admin past 8GB (free tier is 10GB). Needs the four `R2_*` variables | no copy: the image keeps loading from Cloudinary |
 | Backend | Google OAuth token endpoint | swaps the one-time code from our own Google button for an ID token (`POST /auth/google/code`, MEH-3690); needs `GOOGLE_CLIENT_SECRET` | Google sign-in fails with a message (502, or 503 without the secret); email and Apple sign-in are unaffected |
 | Backend | Google Places | a business's Google rating | the rating line disappears |
 | Backend | Google Places | the owner's «הפרופיל שלכם בגוגל» tool (MEH-3641): search, link check, live comparison; only the place_id is stored; 10/hour per route | the tool says «לא זמין» (503); nothing else depends on it |
@@ -230,6 +230,11 @@ inventory.
    5,000 products × 1,000 businesses (measured 03/12, each text read once),
    growing with products × businesses. Its own advisory lock and its own
    `try`, so a crash in one scan never skips the other.
+   Image copies to R2 (MEH-4190) also run here, on one thread of their own
+   (not the pool the uploads use): about 1 s of CPU per image, ~15 MB of
+   memory for a 1200-wide upload and up to ~160 MB for the largest source it
+   accepts (40 MP). A burst of uploads queues copies behind
+   each other, never uploads behind copies.
 9. **The Postgres volume.** 0.5 GB. Far from full today; the analytics tables
    are what grow.
 10. **CI in private mode.** With the repo private (or `CI_MODE=private`), every

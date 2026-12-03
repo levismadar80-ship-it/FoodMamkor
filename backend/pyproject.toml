@@ -563,6 +563,8 @@ module = [
     # MEH-4190: boto3 ships no stubs.
     "boto3",
     "boto3.*",
+    "botocore",
+    "botocore.*",
     "anthropic",
     "anthropic.*",
     "slowapi",

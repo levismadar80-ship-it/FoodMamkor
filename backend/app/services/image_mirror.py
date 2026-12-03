@@ -9,21 +9,24 @@ Does NOT: upload to Cloudinary (routers/upload.py does), decide which URL the
           site shows (frontend/lib/cloudinary.js does), or serve images
           (infra/cloudflare/image-cache/worker.js does, falling back to a
           redirect to Cloudinary when a copy is missing).
-Related:  backend/app/config.py (r2_* settings), backend/scripts/mirror_images_to_r2.py
-          (one-off copy of the existing images).
+Related:  backend/app/config.py (r2_* settings), backend/app/cloudinary_utils.py
+          (destroy_image also drops the copies).
 History:  MEH-4190 (creation): Cloudinary's AUP §4.2 forbids a cache in front
           of it on the Free plan, so images are copied out once instead.
+          MEH-4190 review: own one-thread pool, timeouts, a done marker, a
+          per-night cap, deletion of copies whose original is gone.
 """
 
-import asyncio
 import io
 import logging
 import re
 import threading
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import httpx
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.config import settings
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
@@ -39,7 +42,7 @@ MIRROR_RATIOS: dict[str, tuple[int, int] | None] = {
     "16x10": (16, 10),
     "1x1": (1, 1),
     "16x9": (16, 9),
-    "o": None,  # written last: its widest copy marks a finished image
+    "o": None,
 }
 MIRROR_WIDTHS: tuple[int, ...] = (320, 640, 1200)
 # Uploads are capped at 1200 (routers/upload.py `crop: limit`); only a wider
@@ -51,17 +54,33 @@ WEBP_QUALITY = 80
 # gets a new key and a cached old copy can never be shown in its place.
 IMMUTABLE = "public, max-age=31536000, immutable"
 DOWNLOAD_TIMEOUT_S = 20
+# A finished image gets this key last (also for one that cannot be rendered,
+# so the sweep does not download it again every night). Bump the version when
+# a crop or width is added, and the sweep backfills the new layout.
+DONE_PREFIX = "done/v1"
+# Pillow's own bomb limit is ~179MP; nothing on the site is near 40MP, and a
+# full-size bitmap is held in the one web process while it is rendered.
+MAX_SOURCE_PIXELS = 40_000_000
+MAX_WEBP_SIDE = 16383  # libwebp's limit on either side
+MIN_SOURCE_SIDE = 8
 
 # Only our own cloud, plain stored images (no transformation in the path).
 _PLAIN_UPLOAD = re.compile(
     r"^https://res\.cloudinary\.com/(?P<cloud>[a-z0-9_-]+)/image/upload/"
-    r"(?P<rest>v\d+/[^?#]+\.(?:jpe?g|png|webp|gif|heic|heif|avif))$",
+    r"(?P<rest>v\d+/[A-Za-z0-9_./-]+\.(?:jpe?g|png|webp|gif|heic|heif|avif))$",
     re.IGNORECASE,
 )
 
-# Strong references to running fire-and-forget copies, so the event loop does
-# not garbage-collect one half way (asyncio docs, create_task).
-_pending: set["asyncio.Task[Any]"] = set()
+# DO NOT use asyncio.to_thread here — the default pool is the one the
+# Cloudinary uploads run on; a burst of copies would queue the uploads behind
+# them. One thread: copies wait for each other, never for an upload.
+_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="r2-mirror")
+_client_lock = threading.Lock()
+_client_cache: Any = None
+
+
+class Unrenderable(Exception):
+    """The source cannot become WebP (too big, too small, not an image)."""
 
 
 def r2_configured() -> bool:
@@ -87,6 +106,8 @@ def mirror_path(url: str) -> str | None:
     if not m or m.group("cloud") != settings.cloudinary_cloud_name:
         return None
     rest = m.group("rest")
+    if ".." in rest or "//" in rest:
+        return None
     # DO NOT copy kashrut certificates — they are shown only through
     # services/kashrut_cert_proxy.py (MEH-3247), never as public images.
     if "/mehamakor/kashrut/" in f"/{rest}":
@@ -98,8 +119,18 @@ def mirror_key(ratio: str, width: int, path: str) -> str:
     return f"{ratio}/w{width}/{path}"
 
 
-DONE_KEY_RATIO = "o"
-DONE_KEY_WIDTH = MIRROR_WIDTHS[-1]
+def done_key(path: str) -> str:
+    return f"{DONE_PREFIX}/{path}"
+
+
+def all_keys(path: str) -> list[str]:
+    """Every key one image can have, the done marker included."""
+    keys = [
+        mirror_key(name, width, path)
+        for name in MIRROR_RATIOS
+        for width in (*MIRROR_WIDTHS, WIDE_WIDTH)
+    ]
+    return [*keys, done_key(path)]
 
 
 def _source_url(url: str, path: str) -> str:
@@ -134,101 +165,189 @@ def _widths_for(name: str, source_width: int) -> tuple[int, ...]:
 def _webp(img: Image.Image, width: int) -> bytes:
     copy = img.copy()
     if copy.width > width:  # never upscale: the browser stretches a small one
-        copy.thumbnail((width, 10 * width), Image.Resampling.LANCZOS)
+        copy.thumbnail((width, MAX_WEBP_SIDE), Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     copy.save(buf, "WEBP", quality=WEBP_QUALITY, method=4)
     return buf.getvalue()
 
 
+def _to_rgb(img: Image.Image) -> Image.Image:
+    if img.mode in ("I", "I;16", "I;16B", "I;16L"):
+        # convert("RGB") clips 16-bit values: mid-grey came out white.
+        img = img.convert("I").point(lambda v: v * (1 / 256)).convert("L")
+    return img.convert("RGBA" if img.mode in ("RGBA", "LA", "P", "PA") else "RGB")
+
+
+def _open(source: bytes) -> Image.Image:
+    try:
+        opened = Image.open(io.BytesIO(source))
+    except (UnidentifiedImageError, Image.DecompressionBombError) as exc:
+        raise Unrenderable(str(exc)) from exc
+    w, h = opened.size  # header only, nothing decoded yet
+    if w * h > MAX_SOURCE_PIXELS or min(w, h) < MIN_SOURCE_SIDE:
+        raise Unrenderable(f"{w}x{h}")
+    return opened
+
+
 def render_variants(source: bytes) -> dict[tuple[str, int], bytes]:
-    """One WebP per (crop, width), in MIRROR_RATIOS order ("o" last)."""
-    with Image.open(io.BytesIO(source)) as opened:
-        img = ImageOps.exif_transpose(opened)
-        img = img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB")
-        out: dict[tuple[str, int], bytes] = {}
-        for name, ratio in MIRROR_RATIOS.items():
-            cropped = _crop_to(img, ratio)
-            for width in _widths_for(name, img.width):
-                out[(name, width)] = _webp(cropped, width)
-        return out
+    """One WebP per (crop, width). Raises Unrenderable for a source that can
+    never be copied, so the caller marks it done instead of retrying."""
+    with _open(source) as opened:
+        img = _to_rgb(ImageOps.exif_transpose(opened))
+    source_width = img.width
+    # One downscale up front: every crop is then taken from at most 1920 wide,
+    # not from the full original 17 times over.
+    img.thumbnail((WIDE_WIDTH, MAX_WEBP_SIDE), Image.Resampling.LANCZOS)
+    out: dict[tuple[str, int], bytes] = {}
+    for name, ratio in MIRROR_RATIOS.items():
+        cropped = _crop_to(img, ratio)
+        for width in _widths_for(name, source_width):
+            out[(name, width)] = _webp(cropped, width)
+    return out
 
 
 def _client() -> Any:
-    import boto3  # imported lazily: only a configured server pays for it
+    """One S3 client for the process (clients are thread-safe, creating one is
+    not), with timeouts so a slow R2 cannot hold the copy thread for minutes."""
+    global _client_cache
+    with _client_lock:
+        if _client_cache is None:
+            import boto3  # imported lazily: only a configured server pays for it
+            from botocore.config import Config
 
-    return boto3.client(
-        "s3",
-        endpoint_url=f"https://{settings.r2_account_id}.r2.cloudflarestorage.com",
-        aws_access_key_id=settings.r2_access_key_id,
-        aws_secret_access_key=settings.r2_secret_access_key,
-        region_name="auto",
-    )
+            _client_cache = boto3.client(
+                "s3",
+                endpoint_url=f"https://{settings.r2_account_id}.r2.cloudflarestorage.com",
+                aws_access_key_id=settings.r2_access_key_id,
+                aws_secret_access_key=settings.r2_secret_access_key,
+                region_name="auto",
+                config=Config(
+                    connect_timeout=5,
+                    read_timeout=20,
+                    retries={"max_attempts": 2, "mode": "standard"},
+                ),
+            )
+        return _client_cache
 
 
-def _already_mirrored(client: Any, path: str) -> bool:
+def _is_done(client: Any, path: str) -> bool:
+    """True when the done marker exists. Only a 404 means "not yet": any other
+    error (a revoked token, an R2 outage) raises, so the sweep stops instead of
+    downloading every image from Cloudinary for nothing."""
     try:
-        client.head_object(
-            Bucket=settings.r2_bucket,
-            Key=mirror_key(DONE_KEY_RATIO, DONE_KEY_WIDTH, path),
-        )
+        client.head_object(Bucket=settings.r2_bucket, Key=done_key(path))
         return True
-    except Exception:
-        return False
+    except Exception as exc:
+        status = (
+            getattr(exc, "response", {})
+            .get("ResponseMetadata", {})
+            .get("HTTPStatusCode")
+        )
+        if status == 404:
+            return False
+        raise
 
 
-def mirror_image(url: str, client: Any = None, skip_existing: bool = False) -> bool:
+def _copy(url: str, path: str, client: Any) -> bool:
+    """Download, render, upload, then the done marker. Raises on a transient
+    failure (download, R2); True when variants were written, False when the
+    source can never be rendered (marked done, so it is not retried)."""
+    resp = httpx.get(_source_url(url, path), timeout=DOWNLOAD_TIMEOUT_S)
+    resp.raise_for_status()
+    try:
+        variants = render_variants(resp.content)
+    except Unrenderable as exc:
+        log.warning("[R2-MIRROR] %s cannot be copied: %s", path, exc)
+        variants = {}
+    for (ratio, width), body in variants.items():
+        client.put_object(
+            Bucket=settings.r2_bucket,
+            Key=mirror_key(ratio, width, path),
+            Body=body,
+            ContentType="image/webp",
+            CacheControl=IMMUTABLE,
+        )
+    client.put_object(
+        Bucket=settings.r2_bucket,
+        Key=done_key(path),
+        Body=b"ok" if variants else b"unrenderable",
+        ContentType="text/plain",
+    )
+    return bool(variants)
+
+
+def mirror_image(url: str, client: Any = None) -> bool:
     """Copy one image to R2. True when every width was written.
 
     Never raises: a failed copy only means the Worker redirects that image to
-    Cloudinary, as it did before (fail-open, like the AI features).
+    Cloudinary, as it did before (fail-open, like the AI features). The nightly
+    sweep retries it.
     """
     path = mirror_path(url)
     if path is None or not r2_configured():
         return False
     try:
-        client = client or _client()
-        if skip_existing and _already_mirrored(client, path):
-            return True
-        resp = httpx.get(_source_url(url, path), timeout=DOWNLOAD_TIMEOUT_S)
-        resp.raise_for_status()
-        for (ratio, width), body in render_variants(resp.content).items():
-            client.put_object(
-                Bucket=settings.r2_bucket,
-                Key=mirror_key(ratio, width, path),
-                Body=body,
-                ContentType="image/webp",
-                CacheControl=IMMUTABLE,
-            )
-        return True
+        return _copy(url, path, client or _client())
     except Exception:
-        log.exception("R2 mirror failed for %s", path)
+        log.exception("[R2-MIRROR] copy failed for %s", path)
         return False
 
 
 def schedule_mirror(url: str | None) -> None:
-    """Fire-and-forget copy after an upload; the response does not wait."""
-    if not url or mirror_path(url) is None or not r2_configured():
-        return
+    """Fire-and-forget copy after an upload. Never raises and never waits: the
+    upload already succeeded, and a copy that does not happen now is made by
+    the nightly sweep."""
     try:
-        loop = asyncio.get_running_loop()
-    except RuntimeError:
-        # Called from sync code (a threadpool route): a daemon thread, so the
-        # caller (e.g. a Google sign-in) does not wait for the copy.
-        threading.Thread(target=mirror_image, args=(url,), daemon=True).start()
-        return
-    task = loop.create_task(asyncio.to_thread(mirror_image, url))
-    _pending.add(task)
-    task.add_done_callback(_pending.discard)
+        if not url or mirror_path(url) is None or not r2_configured():
+            return
+        _executor.submit(mirror_image, url)
+    except Exception:
+        log.exception("[R2-MIRROR] could not schedule a copy")
 
 
-# MEH-4190: nightly sweep. Copies every stored image that has no copy yet:
-# the first run is the one-off copy of the existing images, later runs catch
-# an upload whose fire-and-forget copy failed. A HEAD per image (R2 class B,
-# 10M a month free) decides; only missing images are downloaded.
+def _delete_keys(client: Any, keys: list[str]) -> None:
+    for i in range(0, len(keys), 1000):  # the S3 DeleteObjects cap
+        client.delete_objects(
+            Bucket=settings.r2_bucket,
+            Delete={"Objects": [{"Key": k} for k in keys[i : i + 1000]], "Quiet": True},
+        )
+
+
+def _drop_copies(path: str) -> None:
+    try:
+        _delete_keys(_client(), all_keys(path))
+    except Exception:
+        log.exception("[R2-MIRROR] could not delete the copies of %s", path)
+
+
+def drop_copies(url: str | None) -> None:
+    """After the original is destroyed at Cloudinary: delete its copies too, so
+    a removed photo is not served from img.mehamakor.co.il. Never raises; the
+    nightly sweep deletes any copy whose original is gone."""
+    try:
+        path = mirror_path(url) if url else None
+        if path is None or not r2_configured():
+            return
+        _executor.submit(_drop_copies, path)
+    except Exception:
+        log.exception("[R2-MIRROR] could not schedule a delete")
+
+
+# MEH-4190: nightly sweep. Copies stored images that have no copy yet (the
+# first nights are the copy of the existing images, later nights catch an
+# upload whose copy failed) and deletes copies whose original is gone. A HEAD
+# per image (R2 class B, 10M a month free) decides; only missing images are
+# downloaded.
 SWEEP_JOB_ID = "meh_4190_image_mirror_sweep"
 SWEEP_CRON = "30 3 * * *"
 SWEEP_TZ = "Asia/Jerusalem"
 _LIST_PAGE = 500
+# A copy takes about 1-2 s; 400 a night stays inside the heartbeat's 30
+# minutes (job_heartbeat._MAX_RUNTIME_MIN), so the backfill spreads over a
+# few nights instead of timing out on the first.
+SWEEP_MAX_COPIES = 400
+# This many failures in a row means R2 or Cloudinary is down, not one image.
+SWEEP_MAX_CONSECUTIVE_FAILURES = 3
 
 
 def _stored_image_urls() -> list[str]:
@@ -255,20 +374,87 @@ def _stored_image_urls() -> list[str]:
             return urls
 
 
+def _report(message: str) -> None:
+    from app.sentry import capture_background_exception
+
+    log.error("[R2-MIRROR] %s", message)
+    capture_background_exception(RuntimeError(message), task=SWEEP_JOB_ID)
+
+
+def _copy_missing(client: Any, urls: Iterable[str]) -> tuple[int, int]:
+    copied = failed = in_a_row = 0
+    for url in urls:
+        if copied + failed >= SWEEP_MAX_COPIES:
+            break
+        path = mirror_path(url)
+        if path is None:
+            continue
+        try:
+            if _is_done(client, path):
+                continue
+            _copy(url, path, client)
+        except Exception:
+            log.exception("[R2-MIRROR] copy failed for %s", path)
+            failed += 1
+            in_a_row += 1
+            if in_a_row >= SWEEP_MAX_CONSECUTIVE_FAILURES:
+                break
+            continue
+        copied += 1
+        in_a_row = 0
+    return copied, failed
+
+
+def list_bucket(client: Any) -> dict[str, int]:
+    """Every key in the bucket with its size."""
+    out: dict[str, int] = {}
+    kwargs: dict[str, Any] = {"Bucket": settings.r2_bucket}
+    while True:
+        page = client.list_objects_v2(**kwargs)
+        out.update({o["Key"]: int(o.get("Size", 0)) for o in page.get("Contents", [])})
+        if not page.get("IsTruncated"):
+            return out
+        kwargs["ContinuationToken"] = page["NextContinuationToken"]
+
+
+def _key_path(key: str) -> str | None:
+    if key.startswith(f"{DONE_PREFIX}/"):
+        return key[len(DONE_PREFIX) + 1 :]
+    parts = key.split("/", 2)
+    return parts[2] if len(parts) == 3 else None
+
+
+def orphan_keys(keys: Iterable[str], live_paths: set[str]) -> list[str]:
+    """Keys whose original is no longer stored at Cloudinary (deleted, or an
+    older version of a re-uploaded avatar)."""
+    return [k for k in keys if _key_path(k) not in live_paths]
+
+
 def sweep_missing() -> tuple[int, int]:
-    """(copied or already there, failed). Never raises."""
+    """(copied, failed) this run. Never raises; problems go to Sentry."""
     if not r2_configured() or not settings.cloudinary_cloud_name:
         return (0, 0)
     try:
-        urls = [u for u in _stored_image_urls() if mirror_path(u)]
+        urls = _stored_image_urls()
         client = _client()
-    except Exception:
-        log.exception("[R2-MIRROR] listing failed")
+    except Exception as exc:
+        _report(f"listing failed: {type(exc).__name__}")
         return (0, 0)
-    ok = sum(mirror_image(u, client=client, skip_existing=True) for u in urls)
-    log.info("[R2-MIRROR] %d of %d images in R2", ok, len(urls))
-    check_bucket_size(client)
-    return (ok, len(urls) - ok)
+    copied, failed = _copy_missing(client, urls)
+    log.info("[R2-MIRROR] copied %d, failed %d", copied, failed)
+    if failed:
+        _report(f"{failed} image copies failed tonight")
+    live = {p for p in map(mirror_path, urls) if p}
+    try:
+        keys = list_bucket(client)
+        # An empty listing would read as "every copy is an orphan".
+        stale = set(orphan_keys(keys, live)) if live else set()
+        _delete_keys(client, sorted(stale))
+        log.info("[R2-MIRROR] deleted %d orphan copies", len(stale))
+        check_bucket_size(sum(v for k, v in keys.items() if k not in stale))
+    except Exception as exc:
+        _report(f"bucket cleanup failed: {type(exc).__name__}")
+    return (copied, failed)
 
 
 # MEH-4190: R2 is free up to 10GB a month, then $0.015 per GB (Sapir asked to
@@ -277,26 +463,10 @@ def sweep_missing() -> tuple[int, int]:
 SIZE_ALERT_BYTES = 8 * 1024**3
 
 
-def bucket_bytes(client: Any) -> int:
-    total = 0
-    kwargs: dict[str, Any] = {"Bucket": settings.r2_bucket}
-    while True:
-        page = client.list_objects_v2(**kwargs)
-        total += sum(int(o.get("Size", 0)) for o in page.get("Contents", []))
-        if not page.get("IsTruncated"):
-            return total
-        kwargs["ContinuationToken"] = page["NextContinuationToken"]
-
-
-def check_bucket_size(client: Any) -> int | None:
-    """Email the admin when the bucket passes 8GB. Never raises."""
+def check_bucket_size(size: int) -> None:
+    """Email the admin when the bucket passes 8GB."""
     from app.services.email import send_email
 
-    try:
-        size = bucket_bytes(client)
-    except Exception:
-        log.exception("[R2-MIRROR] size read failed")
-        return None
     gb = size / 1024**3
     log.info("[R2-MIRROR] bucket holds %.2f GB", gb)
     if size >= SIZE_ALERT_BYTES and settings.admin_email:
@@ -308,12 +478,11 @@ def check_bucket_size(client: Any) -> int | None:
             "כלומר כ-15 סנט לכל 10GB נוספים.\n"
             "המייל הזה נשלח פעם בלילה, כל עוד הדלי מעל 8GB.",
         )
-    return size
 
 
 @heartbeat("image-mirror-nightly", cron_monitor_config(SWEEP_CRON, timezone=SWEEP_TZ))
 def run_image_mirror_sweep() -> None:
-    """The nightly job."""
+    """Copy up to 400 missing images to R2, delete orphan copies, check size."""
     sweep_missing()
 
 

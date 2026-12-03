@@ -276,6 +276,11 @@ def destroy_image(
     outcome = result.get("result") if isinstance(result, dict) else None
     if outcome in ("ok", "not found"):
         log.info("Cloudinary destroy %s: %s", public_id, outcome)
+        # MEH-4190: the R2 copies go with the original, or img.mehamakor.co.il
+        # would keep serving a photo the owner removed.
+        from app.services.image_mirror import drop_copies
+
+        drop_copies(url)
         return True
     log.error(
         "Cloudinary destroy [%s] %s returned unexpected: %r",
