@@ -79,7 +79,8 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         <div>
           <PillChoice
             label={t("day")}
-            value={day.key}
+            // MEH-4012: with no time row a day reads as chosen only once it is.
+            value={dayOnly ? (valueDay ?? picked ?? "") : day.key}
             options={shownDays.map((d) => ({ value: d.key, label: name(d.slots[0]) }))}
             onChange={pickDay}
             testId="order-sheet-day"

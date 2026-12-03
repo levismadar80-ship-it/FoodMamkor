@@ -107,6 +107,15 @@ describe("order sheet", () => {
     expect(screen.queryByTestId("order-sheet-other-time")).toBeNull();
   });
 
+  it("in day mode no day reads as chosen before she picks one", () => {
+    const onChange = vi.fn();
+    wrap(<SlotChoice slots={DAY_SLOTS} value="" onChange={onChange} onOtherTime={() => {}} dayOnly />);
+    const radios = screen.getByTestId("order-sheet-day").querySelectorAll('[role="radio"]');
+    expect([...radios].filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(0);
+    fireEvent.click(radios[1]);
+    expect(onChange).toHaveBeenCalledWith(DAY_SLOTS[1].start);
+  });
+
   it("one day in day mode still shows the day to pick", () => {
     wrap(<SlotChoice slots={DAY_SLOTS.slice(0, 1)} value="" onChange={() => {}} onOtherTime={() => {}} dayOnly />);
     expect(screen.getByText(SHEET.day)).toBeInTheDocument();
