@@ -2223,6 +2223,20 @@ POST   /admin/producers/{producer_id}/kashrut  admin — MEH-3081: body {badge_c
                                                business → 404; organizer → 409 (the proxy never serves its cert,
                                                ADR-036). 201 + the row.
                                                POST /upload/kashrut-cert accepts an admin with no business (her folder).
+GET    /admin/product-stamps                   admin — MEH-4254: product package stamps waiting for review
+                                               (packaging_stamp_status='pending', drafts excluded, ≤200):
+                                               [{product_id, product_name, producer_id, producer_name, supervisor,
+                                               stamp_url, status}]. 60/minute. routers/admin_product_stamps.py.
+POST   /admin/product-stamps/{id}/approve      admin — body {supervisor?} (optional correction, ≤120, bleached).
+                                               pending → approved; anything else → 404 product_stamp_not_pending.
+                                               Never touches kashrut_badges / kashrut_verified_at (ADR-022). 120/hour.
+POST   /admin/product-stamps/{id}/reject       admin — pending → rejected; else 404. 120/hour.
+                                               Owner side: POST/PUT /producers/me/products take packaging_supervisor
+                                               (≤120) + packaging_stamp_url (own upload); a change to either resets
+                                               the status to pending (both set) or NULL (services/packaging_stamp.py).
+                                               Owner routes answer OwnerProductOut (raw 3 fields); every public product
+                                               read carries only packaging_stamp {supervisor, stamp_url}, set when
+                                               approved — «על האריזה: בהשגחת X», never «כשר».
 GET    /admin/producers/rejection-presets      admin — MEH-226: the 5 canonical rejection reasons as [{key,label}].
                                                Backend is the single owner of the Hebrew labels; the admin reject
                                                modal renders this list rather than carrying its own copy, so the

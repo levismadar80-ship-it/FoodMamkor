@@ -9,6 +9,7 @@ every name is still importable from app.models.models.
 """
 
 import uuid
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -132,6 +133,14 @@ class Product(Base):
     packaging_supervisor = Column(Text, nullable=True)
     packaging_stamp_url = Column(Text, nullable=True)
     packaging_stamp_status = Column(String(10), nullable=True)
+
+    @property
+    def public_packaging_stamp(self) -> Any:
+        """MEH-4254: the approved stamp for ProductOut, or None (schemas/packaging_stamp.py)."""
+        from app.schemas.packaging_stamp import public_packaging_stamp  # noqa: PLC0415 — models must not import schemas at load
+
+        return public_packaging_stamp(self)
+
     # MEH-3218: on-site ordering (parent MEH-3216). The PRICE stays where it
     # is: `price_min == price_max` is an exact price, a real range means the
     # final price is set at confirmation. No second price column, so one owner

@@ -190,7 +190,7 @@ class TestPrefixDefaultPostFill:
 
 
 class TestSourceConstants:
-    """Lock the source list (12 since MEH-3247). Drift in either tuple = silent miss in cleanup."""
+    """Lock the source list (12 since MEH-3247, 13 since MEH-4254). Drift in either tuple = silent miss in cleanup."""
 
     def test_scalar_sources_is_the_shared_registry(self):
         # Compare on InstrumentedAttribute identity via .key attribute, which
@@ -202,6 +202,7 @@ class TestSourceConstants:
             ("User", "avatar_url"),
             ("Producer", "story_card_url"),
             ("Product", "image_url"),
+            ("Product", "packaging_stamp_url"),  # MEH-4254: the package-stamp photo
             ("HomeProduct", "photo"),
             ("Event", "image_url"),
             ("Experience", "image_url"),
