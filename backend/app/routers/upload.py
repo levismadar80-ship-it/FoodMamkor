@@ -96,7 +96,9 @@ async def read_validated_image(file: UploadFile) -> bytes:
 # they share one IP and hit the 20/hour per-IP limit (429). The admin gets her
 # own bucket on this same route, keyed per admin user; everyone else keeps
 # 20/hour per IP. Admin uploads are exempt from the per-IP bucket only.
-UPLOAD_IMAGE_LIMIT = "20/hour"
+# MEH-4229: 20 → 40. The gallery cap went from 3 to 20, and this bucket is
+# shared with product photos, so 20/hour could not fill one gallery.
+UPLOAD_IMAGE_LIMIT = "40/hour"
 ADMIN_UPLOAD_IMAGE_LIMIT = "200/hour"
 
 
@@ -136,16 +138,16 @@ async def upload_image(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Upload image to Cloudinary. Validates size and real content type.
-    The free-plan gallery cap is NOT here (MEH-3220, services/gallery_cap.py).
+    The gallery cap is NOT here: it is MAX_GALLERY_IMAGES on PUT /producers/me.
     """
     contents = await read_validated_image(
         file
     )  # MEH-3456: shared with every image route
 
-    # MEH-3220: no plan cap here. This endpoint also serves product photos,
-    # event covers, recipes and workshops; the free-plan 3-photo cap is a
-    # GALLERY cap (MEH-1335) and lives in services/gallery_cap.py, called
-    # from PUT /producers/me.
+    # MEH-3220: no gallery cap here. This endpoint also serves product photos,
+    # event covers, recipes and workshops. The gallery cap is the schema's
+    # MAX_GALLERY_IMAGES on PUT /producers/me (MEH-4229: one cap for the
+    # owner and the admin; the free-plan cap of 3 is gone).
 
     return {"url": await _upload_to_own_folder(contents, user)}
 

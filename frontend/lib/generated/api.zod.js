@@ -7838,7 +7838,7 @@ export const MyBillingSummaryProducersMeBillingSummaryGetResponse = /*#__PURE__*
 
 
 /**
- * Generate a Hebrew ≤150-char business description via Claude Haiku.
+ * Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.
  *
  * MEH-1173: accepts structured input (sells + optional area/special/
  * instagram) — the Instagram scrape is gone. Fail-open: returns
@@ -11657,7 +11657,7 @@ export const UploadAvatarUploadAvatarPostResponse = /*#__PURE__*/ zod.unknown()
 
 /**
  * Upload image to Cloudinary. Validates size and real content type.
- * The free-plan gallery cap is NOT here (MEH-3220, services/gallery_cap.py).
+ * The gallery cap is NOT here: it is MAX_GALLERY_IMAGES on PUT /producers/me.
  * @summary Upload Image
  */
 export const UploadImageUploadImagePostResponse = /*#__PURE__*/ zod.unknown()

@@ -338,16 +338,19 @@ def generate_bio_endpoint(
     request: Request,
     body: BioGenerateIn,
     user: User = Depends(_mark_bio),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Generate a Hebrew ≤150-char business description via Claude Haiku.
+    """Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.
 
     MEH-1173: accepts structured input (sells + optional area/special/
-    instagram) — the Instagram scrape is gone. Fail-open: returns
-    {"bio": ""} when AI is unavailable.
+    instagram) — the Instagram scrape is gone. MEH-4235: adds what the site
+    already knows about the business; `instagram` is accepted and not sent
+    to the model. Fail-open: returns {"bio": ""} when AI is unavailable.
     """
-    from app.services.bio_generator import generate_bio
+    from app.services.bio_generator import bio_facts, generate_bio
 
-    bio = generate_bio(body.sells, body.area, body.special, body.instagram)
+    facts = bio_facts(db, user.producer_id)
+    bio = generate_bio(body.sells, body.area, body.special, facts)
     return {"bio": bio}
 
 

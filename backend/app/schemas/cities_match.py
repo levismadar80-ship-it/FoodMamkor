@@ -15,13 +15,14 @@ from pydantic import BaseModel, Field
 # A business's delivery list is the longest list anyone pastes (82 for חוות
 # הפרא, 25/11). 300 leaves room for a whole district without letting one
 # request carry an unbounded list (MEH-3022).
+MAX_CITY_NAME = 100
 MAX_PASTED_CITIES = 300
 
 
 class CitiesMatchIn(BaseModel):
     """The names as pasted, already split by the client."""
 
-    names: list[Annotated[str, Field(max_length=100)]] = Field(
+    names: list[Annotated[str, Field(max_length=MAX_CITY_NAME)]] = Field(
         max_length=MAX_PASTED_CITIES
     )
 

@@ -379,7 +379,6 @@ files = [
     "app/services/experience_interest.py",  # MEH-4019
     "app/services/experience_notifications.py",
     "app/services/farmer_declaration.py",
-    "app/services/gallery_cap.py",
     "app/services/group_buy_capacity.py",
     "app/services/group_buy_pickup_text.py",
     "app/routers/group_buy_mine.py",

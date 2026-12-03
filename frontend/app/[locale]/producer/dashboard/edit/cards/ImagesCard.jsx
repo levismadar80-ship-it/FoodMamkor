@@ -3,8 +3,8 @@
 
 /**
  * Module:   producer/dashboard/edit/cards/ImagesCard
- * Purpose:  Owner-facing gallery images editor (upload, remove, reorder, free-plan cap).
- * Does NOT: enforce the image cap: the 403 on save (backend gallery_cap.py) does.
+ * Purpose:  Owner-facing gallery images editor (upload, remove, the gallery cap of GALLERY_MAX).
+ * Does NOT: enforce the image cap: the schema's MAX_GALLERY_IMAGES on save does.
  * Related:  ../cards.jsx (re-exports this, so existing imports keep working);
  *           ../page.js (renders the cards).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
@@ -23,6 +23,7 @@ import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { Link } from "@/i18n/navigation";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
+import { GALLERY_MAX } from "@/lib/business-text-limits";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -34,10 +35,9 @@ import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 // REUSES: components/admin/ProducerForm.jsx:219-243,630-662.
 // ============================================================
 
-// MEH-1352: free-plan image cap surfaced in the UI. Single source for the
-// magic number in JSX — the authoritative enforcement is the 403 on
-// PUT /producers/me (backend/app/services/gallery_cap.py, MEH-3220); keep in sync.
-const FREE_IMAGE_CAP = 3;
+// MEH-1352: the gallery cap surfaced in the UI. MEH-4229: one cap for every
+// plan and for the admin (GALLERY_MAX = MAX_GALLERY_IMAGES, 20; the free-plan
+// cap of 3 is gone). The server enforces it; length-cap-sync-guard.sh pins it.
 
 // MEH-2911: statuses whose gallery may not be emptied. Mirrors
 // `LAST_PHOTO_GUARDED_STATUSES` in backend/app/routers/producer_me.py, and
@@ -82,10 +82,9 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // and reds if the two drift.
   const isGalleryLocked = LAST_PHOTO_GUARDED_STATUSES.has(profile?.status);
 
-  // MEH-1352: cap applies to the free plan only (mirrors the gallery_cap.py
-  // 403 on save, MEH-3220). atCap disables the picker; the backend 403 stays as safety net.
-  const capApplies = (profile?.plan ?? "free") === "free";
-  const atCap = capApplies && images.length >= FREE_IMAGE_CAP;
+  // MEH-4229: the same cap on every plan. atCap disables the picker; the
+  // server's 422 stays as the safety net.
+  const atCap = images.length >= GALLERY_MAX;
 
   // Dirty when the list differs from the seeded set (order-sensitive: a reorder
   // would count as dirty, but this editor has no reorder — add/remove only).
@@ -100,7 +99,10 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // MEH-1099: shared upload path — the file input's onChange and the
   // dropzone's onDrop both feed here, so drag-drop reuses the exact
   // POST /upload/image + Cloudinary flow (no parallel mechanism).
-  const uploadFiles = async (files) => {
+  const uploadFiles = async (picked) => {
+    // MEH-4229: a multi-pick past the cap uploads only what fits, so no photo
+    // reaches Cloudinary just to be refused on save.
+    const files = picked.slice(0, Math.max(0, GALLERY_MAX - images.length));
     if (!files.length) return;
     setSaved(false);
     setErrorMsg(null);
@@ -221,18 +223,15 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       {/* MEH-1306: back-link to the public gallery section. */}
       <ViewOnPageLink producerId={profile?.id} status={profile?.status} anchor="section-images" />
 
-      {/* MEH-1352: the free-plan cap was invisible until the 403 on the 4th
-          upload. Show X/cap upfront; numeric span is dir="ltr" so the bidi
-          algorithm can't flip "1/3" in the RTL sentence. */}
-      {capApplies && (
-        <p className="text-xs text-fg-muted mb-2" data-testid="images-cap-counter">
-          {t.rich("counter", {
-            num: () => (
-              <span dir="ltr" className="numeric">{`${images.length}/${FREE_IMAGE_CAP}`}</span>
-            ),
-          })}
-        </p>
-      )}
+      {/* MEH-1352: show X/cap upfront; numeric span is dir="ltr" so the bidi
+          algorithm can't flip "1/20" in the RTL sentence. */}
+      <p className="text-xs text-fg-muted mb-2" data-testid="images-cap-counter">
+        {t.rich("counter", {
+          num: () => (
+            <span dir="ltr" className="numeric">{`${images.length}/${GALLERY_MAX}`}</span>
+          ),
+        })}
+      </p>
 
       <label
         data-testid="images-dropzone"
