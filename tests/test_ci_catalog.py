@@ -129,16 +129,21 @@ def test_job_level_concurrency_is_named() -> None:
 def test_layer_problems_name_each_gap(tmp_path: Path) -> None:
     wf = tmp_path / "wf"
     wf.mkdir()
-    (wf / "a.yml").write_text("jobs:\n  x:\n    name: Unit tests (vitest ${{ matrix.shard }})\n", encoding="utf-8")
+    (wf / "a.yml").write_text(
+        "jobs:\n  x:\n    name: Unit tests (vitest ${{ matrix.shard }}/${{ 3 }})\n"
+        "    steps:\n      - name: Repo guards\n",
+        encoding="utf-8",
+    )
     (tmp_path / "t").mkdir()
     (tmp_path / "t" / "one.test.js").write_text("", encoding="utf-8")
-    good = {"level": "L0", "layer": "u", "glob": "t/*.test.js", "catches": "c", "job": "Unit tests (vitest", "when": "w"}
+    good = {"level": "L0", "layer": "u", "glob": "t/*.test.js", "catches": "c", "job": "Unit tests (vitest)", "when": "w"}
     assert cat.layer_problems([good], tmp_path, wf) == []
     assert cat.layer_files(good, tmp_path) == 1
     cases = {
         "level": {**good, "level": "L9"},
         "matches no file": {**good, "glob": "t/*.spec.ts"},
-        "is in no workflow": {**good, "job": "Unit tests (jest"},
+        "is in no workflow": {**good, "job": "Unit tests (jest)"},
+        "in no workflow": {**good, "job": "Repo guards"},  # a step name, not a job
         "empty catches": {**good, "catches": ""},
     }
     for cue, row in cases.items():
@@ -171,7 +176,10 @@ def test_test_layers_doc_matches_the_tree() -> None:
 
 def test_mask_counts_hides_numbers_and_nothing_else() -> None:
     block = cat.build_test_layers()
-    bumped = block.replace("| 720 |", "| 721 |")
+    n = next(c for c in map(cat.layer_files, cat.layer_rows()) if c)
+    bumped = block.replace(f"| {n} |", f"| {n + 1} |", 1)
     assert bumped != block and cat.mask_counts(bumped) == cat.mask_counts(block)
     renamed = block.replace("Repo guards", "Repo guardz")
     assert cat.mask_counts(renamed) != cat.mask_counts(block)
+    dashed = block.replace(f"| {n} |", "| — |", 1)
+    assert cat.mask_counts(dashed) != cat.mask_counts(block)  # a count becoming «—» is drift

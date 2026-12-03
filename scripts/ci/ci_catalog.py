@@ -402,14 +402,22 @@ def layer_files(row: dict[str, str], repo: Path = REPO) -> int | None:
     return len(paths)
 
 
+def job_names(workflows_dir: Path = WORKFLOWS) -> set[str]:
+    """Job display names (indent 4 under `jobs:`), with `${{ … }}` shard
+    suffixes dropped: «Backend tests (pytest ${{ a }}/${{ b }})» → «Backend
+    tests (pytest)». Step and artifact names sit deeper and are not read."""
+    names = set()
+    for p in workflows_dir.glob("*.y*ml"):
+        for m in re.finditer(r"^    name:\s*(.+)$", p.read_text(encoding="utf-8"), re.M):
+            raw = _unquote(_strip_comment(m.group(1)).strip())
+            names.add(re.sub(r"\s*\$\{\{.*?\}\}(/\$\{\{.*?\}\})?", "", raw).strip())
+    return names
+
+
 def layer_problems(
     rows: list[dict[str, str]], repo: Path = REPO, workflows_dir: Path = WORKFLOWS
 ) -> list[str]:
-    names = {
-        _unquote(m.group(1).strip())
-        for p in workflows_dir.glob("*.y*ml")
-        for m in re.finditer(r"^\s+name:\s*(.+)$", p.read_text(encoding="utf-8"), re.M)
-    }
+    names = job_names(workflows_dir)
     problems: list[str] = []
     for row in rows:
         label = f"docs/ci/test-layers.tsv: {row.get('layer')!r}"
@@ -422,7 +430,7 @@ def layer_problems(
         if glob and (not any(repo.glob(glob)) or layer_files(row, repo) == 0):
             problems.append(f"{label} glob {row['glob']!r} matches no file")
         for job in _jobs_of(row):
-            if not any(n.startswith(job) for n in names):
+            if job not in names:
                 problems.append(f"{label} job {job!r} is in no workflow")
     return problems
 
@@ -462,10 +470,10 @@ def mask_counts(block: str) -> str:
     out = []
     for line in block.splitlines():
         if line.startswith("קבצים לפי רמה"):
-            line = "קבצים לפי רמה: #"
+            line = re.sub(r"\d+", "#", line)
         elif line.startswith("| L"):
             cells = line.split(" | ")
-            cells[4] = "#"
+            cells[4] = re.sub(r"^\d+$", "#", cells[4])  # «—» stays: a glob losing its * is drift
             line = " | ".join(cells)
         out.append(line)
     return "\n".join(out)
