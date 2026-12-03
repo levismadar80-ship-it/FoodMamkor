@@ -37,6 +37,8 @@ from app.schemas.schemas import (
 # an owner re-saving such a row is not refused for a value she never chose.
 # The same table, in this order, is the form's options and the filter chips:
 # the frontend reads it from frontend/lib/server-constants.json (03/12/2026).
+# DO NOT add a second English alias for a value already here: the site would
+# show two chips for it (frontend/__tests__/ServerCodesHaveCopy.test.js fails).
 _EXPERIENCE_CATEGORY_KEYS = {
     "cooking": "בישול",
     "nutrition": "תזונה",
