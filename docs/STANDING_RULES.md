@@ -55,7 +55,8 @@ of project memory (03/12/2026) and read by any session on any account.
 ## Messages to businesses
 
 The approved wordings, banned phrases, fact sheet and channels are in
-`.agents/skills/mehamakor-daily-outreach/SKILL.md`; it wins over this list.
+`.agents/skills/mehamakor-daily-outreach/references/messages.md` (the skill's
+`SKILL.md` holds the workflow); they win over this list.
 These are the cross-cutting rules:
 
 - **No «פרסומת» anywhere, no «פרסומת · מהמקור» header (02/12, 03/12).** The
