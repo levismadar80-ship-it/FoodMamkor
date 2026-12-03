@@ -23,6 +23,8 @@ python scripts/ci/ci_catalog.py
 * **CodeQL** רץ ב-default setup של GitHub (סריקת אבטחה על כל PR), בלי קובץ
   בריפו, ולכן אינו בטבלה.
 * תזמונים של משימות בשרת (APScheduler): [JOBS.md](./JOBS.md).
+* **שכבות הבדיקה בקוד** (vitest, pytest, Playwright, שומרים): הטבלה בסוף הדף,
+  מ-`docs/ci/test-layers.tsv`. איך כותבים ומריצים כל סוג: [TESTING.md](./TESTING.md).
 
 «ריצה חדשה מבטלת ישנה»: **כן** = push חדש (או אירוע מאותו סוג) עוצר את הריצה
 הקודמת של אותו PR; **רק ריצת קוד** = רק ריצה של push או «מוכן לסקירה» עוצרת
@@ -87,3 +89,40 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `load-test.yml` | Load test (manual) | בדיקת עומס מול staging. | ידני | 1 | לא | לא | מי שהריצה | פעיל |
 | `staging-smoke.yml` | Staging smoke | הרשמת בית עסק מקצה לקצה מול staging. ידני בלבד. | ידני | 1 | לא | לא | מי שהריצה | פעיל |
 <!-- END GENERATED -->
+
+## שכבות הבדיקה בקוד (MEH-4248)
+
+הטבלה למעלה היא **מתי** בדיקות רצות. הטבלה הזאת היא **מה** הן: שורה לכל
+שכבה, ולא שורה לכל טסט. רשימה של אלפי קבצים מתיישנת ואף אחת לא קוראת אותה;
+טסט נמצא לפי התיקייה של השכבה שלו. כך עושות גם Google
+([Test sizes](https://testing.googleblog.com/2010/12/test-sizes.html)) ו-Microsoft
+([L0–L3](https://learn.microsoft.com/devops/develop/shift-left-make-testing-fast-reliable)):
+הרמה קובעת במה טסט מותר לו להיות תלוי, ורוב הבדיקות צריכות להיות ברמות
+הנמוכות, המהירות
+([פירמידת הבדיקות](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html)).
+
+הרמות: **L0** בלי שרת ובלי רשת, שניות · **L1** עם מסד נתונים של בדיקות ·
+**L2** דפדפן מול אתר שרץ · **L3** מול staging או ריצה ארוכה, לא בכל PR.
+
+**איפה לשים טסט חדש:** ברמה הנמוכה ביותר שיכולה לתפוס את הבאג. פונקציה או
+רכיב → L0. נתיב API או הרשאה → L1. מסלול שעובר בין כמה מסכים → L2.
+
+מספר הקבצים נספר מהעץ בכל הרצה של הסקריפט, ולכן הוא נכון ליום הרצתו האחרונה; טסט חדש לא מכשיל PR בגלל מספר ישן. ההסבר, ה-glob וה-job נכתבים ביד ב-`docs/ci/test-layers.tsv`.
+‏`tests/test_ci_catalog.py` נכשל כש-glob לא מוצא אף קובץ, כש-job ששורה מצביעה
+עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
+
+<!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
+קבצים לפי רמה: L0 1317 (61%) · L1 720 (33%) · L2 132 (6%) · L3 7 (0%).
+
+| רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
+|---|---|---|---|---|---|---|
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 80 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (warn-only)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1237 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 720 | `Backend tests (pytest)` | PR שנוגע ב-backend |
+| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 118 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
+| L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 4 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
+| L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 10 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
+| L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 7 | — | ידני (--project=golden), לפני גרסה |
+| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | — | ידני, ב-PR שנוגע בקבצים האלה (כשעה) |
+<!-- END GENERATED: test-layers -->
