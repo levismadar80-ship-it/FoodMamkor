@@ -129,10 +129,16 @@ describe("static fixes", () => {
     expect(src).toMatch(/data-testid="home-category-image"[\s\S]{0,80}alt=""/);
     expect(src).not.toContain("alt={card.name}");
   });
-  it("bottom-nav glass: background alpha ≥ 0.88 so the label keeps 4.5:1 over dark content", () => {
-    const m = read("app/globals.css").match(/\.nav-pill-glass[\s\S]*?rgba\(255,\s*254,\s*251,\s*([0-9.]+)\)/);
-    expect(m).toBeTruthy();
-    expect(Number(m[1])).toBeGreaterThanOrEqual(0.88);
+  // MEH-4161: the pill is opaque now (no glass), so the label's contrast no
+  // longer depends on what scrolls under it. Every .nav-pill-glass rule must
+  // keep an opaque background (no rgba/alpha that would let content through).
+  it("bottom-nav pill: opaque background, so the label keeps 4.5:1 over any content", () => {
+    const rules = [...read("app/globals.css").matchAll(/\.nav-pill-glass\s*\{([^}]*)\}/g)].map((m) => m[1]);
+    expect(rules.length).toBeGreaterThanOrEqual(1);
+    for (const body of rules) {
+      expect(body).toMatch(/background:\s*theme\("colors\.surface-floating"\)/);
+      expect(body).not.toMatch(/rgba|hsla|\/\s*0?\.\d/);
+    }
   });
   it("dashboard group-buy description textarea has a label", () => {
     const src = read("app/[locale]/producer/dashboard/group-buys/page.js");
