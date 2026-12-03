@@ -18,7 +18,8 @@
  *           tools/page.js (Tools).
  * History:  MEH-964 (creation, chunk 1A); MEH-964 1B (Insights tab added);
  *           MEH-3526 (order staff: the «הזמנות» tab alone, every other path
- *           sent to it — the server refuses them anyway, order_access.py).
+ *           sent to it — the server refuses them anyway, order_access.py);
+ *           MEH-4201 (staff may also open the day sheet, orders/day).
  *
  * RTL: logical properties only (.claude/rules/rtl.md). Phosphor glyphs only.
  */
@@ -99,6 +100,8 @@ function tabIsActive(tab, pathname) {
 // MEH-3316: «הזמנות», second, only while the server has on-site ordering
 // (its settings route answers 404 otherwise). Placement approved 14/11.
 const ORDERS_TAB = { key: "orders", href: "/producer/dashboard/orders", Icon: Basket };
+// MEH-4201: the day sheet, linked from «מה להכין», is part of their screen.
+const STAFF_PATHS = [ORDERS_TAB.href, "/producer/dashboard/orders/day"];
 
 /** MEH-3526: order staff of a business (`/auth/me` staff_of), not its owner. */
 function isOrderStaff(user) {
@@ -219,7 +222,7 @@ export default function ProducerDashboardLayout({ children }) {
   const isUnauthenticated = !authLoading && !user && !authUnreachable;
   const isDenied = !authLoading && !!user && user.role !== "producer" && !staff;
   // MEH-3526: staff have one screen; any other dashboard path goes there.
-  const staffElsewhere = staff && pathname !== ORDERS_TAB.href;
+  const staffElsewhere = staff && !STAFF_PATHS.includes(pathname);
 
   // The single UX gate for the whole dashboard subtree. Real auth is enforced
   // server-side (require_producer); this only keeps non-producers off the UI.
@@ -385,7 +388,7 @@ export default function ProducerDashboardLayout({ children }) {
       {/* MEH-3526: staff never see «סקירה», so theirs sits under the orders. */}
       {(pathname === "/producer/dashboard" || staff) && (
         // MEH-4112: data-after-page — hidden while the page under it still loads (globals.css).
-        <div className="md:hidden flex justify-center px-4 pt-2 pb-6" data-after-page="">
+        <div className="md:hidden print:hidden flex justify-center px-4 pt-2 pb-6" data-after-page="">
           <button
             type="button"
             data-testid="dashboard-mobile-logout"

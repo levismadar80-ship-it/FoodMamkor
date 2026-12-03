@@ -36,7 +36,7 @@ export function orderDays(orders, today) {
  * @param {string | null | undefined} b
  */
 function byText(a, b) {
-  return (a ?? "").localeCompare(b ?? "", "he");
+  return (a ?? "").localeCompare(b ?? "", "he", { numeric: true });
 }
 
 /** Soonest slot first, then by name, so the list reads like the day goes. */
@@ -72,7 +72,7 @@ function groupBy(orders, keyOf, sort) {
 
 /**
  * One day's accepted orders, split for the sheet: pickups by place, then
- * deliveries by zone (or by city when the business has no zones).
+ * deliveries by zone. Both group by the order's place_label.
  * @param {any[]} orders every accepted order
  * @param {string} day "YYYY-MM-DD" on the Israel clock
  * @returns {{ count: number, pickups: { label: string, orders: any[] }[], deliveries: { label: string, orders: any[] }[] }}

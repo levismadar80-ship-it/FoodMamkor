@@ -33,6 +33,13 @@ import useIsraelToday from "@/lib/use-israel-today";
 const ORDERS_PATH = "/producer/dashboard/orders";
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** A real calendar day ("2026-13-45" is not). */
+function isDay(/** @type {string} */ value) {
+  if (!DAY_RE.test(value)) return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 /** Both reads; the pack counts may fail on their own without hiding the orders. */
 function useDayData() {
   const [state, setState] = useState(/** @type {{ orders: any[] | null, prep: any[] | null, failed: boolean, prepFailed: boolean }} */ ({ orders: null, prep: null, failed: false, prepFailed: false }));
@@ -86,7 +93,7 @@ export default function DaySheetClient() {
   const asked = useSearchParams().get("d") ?? "";
   const { orders, prep, failed, prepFailed, retry } = useDayData();
   const days = orders ? orderDays(orders, today) : [];
-  const day = DAY_RE.test(asked) ? asked : (days[0] ?? today);
+  const day = isDay(asked) ? asked : (days[0] ?? today);
   const groups = orders ? groupDay(orders, day) : null;
   const packLines = prep ? (prep.find((d) => d.day === day)?.lines ?? []) : null;
   return (

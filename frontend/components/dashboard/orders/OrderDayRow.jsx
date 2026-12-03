@@ -62,7 +62,7 @@ export default function OrderDayRow({ order }) {
     <li className="py-3 space-y-1 break-inside-avoid" data-testid="order-day-row">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-semibold text-text">{order.customer_name}</span>
-        <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>
+        {order.customer_phone && <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>}
       </div>
       <p className="text-xs text-fg-muted">
         {slotText(order)}

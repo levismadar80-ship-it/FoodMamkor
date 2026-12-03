@@ -7,8 +7,8 @@
  *           to pack (the day's confirmed counts), the pickups by place, and
  *           the deliveries in driving order. Prints on its own.
  * Does NOT: read anything (the page passes the day's groups and pack lines)
- *           or change an order. A place heading shows only when the place has
- *           a name, so a business with one place sees one plain list.
+ *           or change an order. A place heading shows only when the day has more
+ *           than one place, so a business with one place sees one plain list.
  * Related:  OrderDayRow.jsx (one order), lib/order-day.js (the groups),
  *           lib/daily-stock-owner.js (prepRows), app/[locale]/producer/dashboard/orders/day/
  * History:  MEH-4201 (creation; delivery days stage 3b)
@@ -18,7 +18,6 @@ import { useTranslations } from "next-intl";
 
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { prepRows } from "@/lib/daily-stock-owner";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";
 import OrderDayRow from "./OrderDayRow";
@@ -26,7 +25,9 @@ import OrderDayRow from "./OrderDayRow";
 /** @param {{ lines: any[] | null, failed: boolean }} props */
 function PackList({ lines, failed }) {
   const t = useTranslations("dashboard.producer.orders");
-  const rows = (lines ? prepRows(lines) : []).filter((line) => line.confirmed > 0);
+  // The day's own lines, confirmed only. Not prepRows: its «all kinds» sum row
+  // would read as more to pack next to the sizes it sums.
+  const rows = (lines ?? []).filter((line) => line.confirmed > 0);
   if (!failed && rows.length === 0) return null;
   return (
     <section className="space-y-2 break-inside-avoid" aria-labelledby="order-day-pack" data-testid="order-day-pack">
@@ -36,9 +37,8 @@ function PackList({ lines, failed }) {
       ) : (
         <ul className="text-sm space-y-1">
           {rows.map((line) => (
-            <li key={`${line.product_id}-${line.variant_id}`} data-testid="order-day-pack-line">
+            <li key={`${line.product_id}-${line.variant_id}-${line.name}`} data-testid="order-day-pack-line">
               {t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}
-              {line.all && <span className="text-fg-muted"> {t("prep.all_kinds")}</span>}
             </li>
           ))}
         </ul>
@@ -51,12 +51,14 @@ function PackList({ lines, failed }) {
 function Section({ id, title, groups }) {
   const t = useTranslations("dashboard.producer.orders.day");
   if (groups.length === 0) return null;
+  // One place (one pickup point or one zone) is one plain list, even with a name.
+  const named = groups.length > 1;
   return (
     <section className="space-y-2" aria-labelledby={id} data-testid={id}>
       <Heading level={2} variant="sans" id={id} className="font-bold text-lg text-text">{title}</Heading>
-      {groups.map((group) => (
-        <div key={group.label || "-"} className="rounded-lg border border-border bg-surface px-4 break-inside-avoid" data-testid="order-day-group">
-          {group.label && (
+      {groups.map((group, index) => (
+        <div key={index} className="rounded-lg border border-border bg-surface px-4" data-testid="order-day-group">
+          {named && group.label && (
             <Heading level={3} variant="sans" className="pt-3 font-semibold text-base text-text">
               {t("group", { label: isolate(group.label), count: group.orders.length })}
             </Heading>

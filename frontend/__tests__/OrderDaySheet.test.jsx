@@ -1,7 +1,7 @@
 // MEH-4201 — the day sheet: one order day, by place, the deliveries in
 // driving order, from the orders tab's «מה להכין».
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -70,10 +70,17 @@ describe("groupDay", () => {
     expect(orderDays(orders, "2026-12-03")).toEqual(["2026-12-04", "2026-12-06"]);
   });
 
-  it("an order at 23:30 Israel time belongs to that Israel day", () => {
-    const night = order({ slot_start: "2026-12-04T21:30:00Z", slot_end: "2026-12-04T22:00:00Z" });
+  it("an order at 00:30 Israel time belongs to that Israel day, not the UTC one", () => {
+    const night = order({ slot_start: "2026-12-03T22:30:00Z", slot_end: "2026-12-03T23:00:00Z" });
     expect(groupDay([night], "2026-12-04").count).toBe(1);
-    expect(groupDay([night], "2026-12-05").count).toBe(0);
+    expect(groupDay([night], "2026-12-03").count).toBe(0);
+    expect(orderDays([night], "2026-12-04")).toEqual(["2026-12-04"]);
+  });
+
+  it("house numbers sort as numbers: הרצל 2 before הרצל 10", () => {
+    const ten = delivery("חיפה", "הרצל 10");
+    const two = delivery("חיפה", "הרצל 2");
+    expect(groupDay([ten, two], "2026-12-04").deliveries[0].orders.map((o) => o.id)).toEqual([two.id, ten.id]);
   });
 });
 
@@ -93,6 +100,7 @@ describe("DaySheetClient", () => {
     vi.setSystemTime(new Date("2026-12-03T10:00:00Z"));
     search = "d=2026-12-04";
     accepted.mockReset();
+    replace.mockClear();
     prep.mockReset();
     prep.mockResolvedValue([{ day: "2026-12-04", lines: [{ product_id: "p1", variant_id: null, name: "חלה", variant_name: null, confirmed: 6, waiting: 1, limit: null }] }]);
   });
@@ -129,6 +137,43 @@ describe("DaySheetClient", () => {
     expect(screen.queryByTestId("order-day-deliveries")).toBeNull();
     expect(screen.queryByTestId("order-day-chip")).toBeNull();
     expect(screen.getAllByTestId("order-day-row")).toHaveLength(2);
+  });
+
+  it("one named pickup point is still one plain list, with no place heading", async () => {
+    accepted.mockResolvedValue([order({ place_label: "החנות, הרצל 5" }), order({ place_label: "החנות, הרצל 5" })]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+    expect(screen.getAllByTestId("order-day-row")).toHaveLength(2);
+  });
+
+  it("packs only what is confirmed, with no «all kinds» sum row", async () => {
+    prep.mockResolvedValue([{ day: "2026-12-04", lines: [
+      { product_id: "p1", variant_id: "v1", name: "חלה", variant_name: "קטנה", confirmed: 6, waiting: 0, limit: null, product_limit: 20 },
+      { product_id: "p1", variant_id: "v2", name: "חלה", variant_name: "גדולה", confirmed: 4, waiting: 0, limit: null, product_limit: 20 },
+      { product_id: "p2", variant_id: null, name: "עוגה", variant_name: null, confirmed: 0, waiting: 3, limit: null },
+    ] }]);
+    accepted.mockResolvedValue([order()]);
+    show();
+    const pack = await screen.findByTestId("order-day-pack");
+    expect(within(pack).getAllByTestId("order-day-pack-line")).toHaveLength(2);
+    expect(pack).not.toHaveTextContent("עוגה");
+  });
+
+  it("a day chip switches the day in place", async () => {
+    accepted.mockResolvedValue([order(), order({ slot_start: "2026-12-06T07:00:00Z" })]);
+    show();
+    const chips = await screen.findAllByTestId("order-day-chip");
+    fireEvent.click(chips[1]);
+    expect(replace).toHaveBeenCalledWith("/producer/dashboard/orders/day?d=2026-12-06", { scroll: false });
+  });
+
+  it("a day that is not on the calendar falls back to the first order day", async () => {
+    search = "d=2026-13-45";
+    accepted.mockResolvedValue([order()]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("ההזמנות של מחר");
   });
 
   it("a day with nothing confirmed says so, and offers no print", async () => {
