@@ -89,7 +89,7 @@ def r2_configured() -> bool:
             settings.r2_account_id,
             settings.r2_images_access_key_id,
             settings.r2_images_secret_access_key,
-            settings.r2_bucket,
+            settings.r2_images_bucket,
         )
     )
 
@@ -235,7 +235,7 @@ def _is_done(client: Any, path: str) -> bool:
     error (a revoked token, an R2 outage) raises, so the sweep stops instead of
     downloading every image from Cloudinary for nothing."""
     try:
-        client.head_object(Bucket=settings.r2_bucket, Key=done_key(path))
+        client.head_object(Bucket=settings.r2_images_bucket, Key=done_key(path))
         return True
     except Exception as exc:
         status = (
@@ -261,14 +261,14 @@ def _copy_one(url: str, path: str, client: Any) -> bool:
         variants = {}
     for (ratio, width), body in variants.items():
         client.put_object(
-            Bucket=settings.r2_bucket,
+            Bucket=settings.r2_images_bucket,
             Key=mirror_key(ratio, width, path),
             Body=body,
             ContentType="image/webp",
             CacheControl=IMMUTABLE,
         )
     client.put_object(
-        Bucket=settings.r2_bucket,
+        Bucket=settings.r2_images_bucket,
         Key=done_key(path),
         Body=b"ok" if variants else b"unrenderable",
         ContentType="text/plain",
@@ -308,7 +308,7 @@ def schedule_mirror(url: str | None) -> None:
 def _delete_keys(client: Any, keys: list[str]) -> None:
     for i in range(0, len(keys), 1000):  # the S3 DeleteObjects cap
         client.delete_objects(
-            Bucket=settings.r2_bucket,
+            Bucket=settings.r2_images_bucket,
             Delete={"Objects": [{"Key": k} for k in keys[i : i + 1000]], "Quiet": True},
         )
 
@@ -408,7 +408,7 @@ def _copy_missing(client: Any, urls: Iterable[str]) -> tuple[int, int]:
 def list_bucket(client: Any) -> dict[str, int]:
     """Every key in the bucket with its size."""
     out: dict[str, int] = {}
-    kwargs: dict[str, Any] = {"Bucket": settings.r2_bucket}
+    kwargs: dict[str, Any] = {"Bucket": settings.r2_images_bucket}
     while True:
         page = client.list_objects_v2(**kwargs)
         out.update({o["Key"]: int(o.get("Size", 0)) for o in page.get("Contents", [])})

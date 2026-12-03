@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     r2_account_id: str = ""
     r2_images_access_key_id: str = ""
     r2_images_secret_access_key: str = ""
-    r2_bucket: str = ""
+    r2_images_bucket: str = ""
 
     # Google OAuth
     google_client_id: str = ""

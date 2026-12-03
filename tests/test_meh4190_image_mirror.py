@@ -91,7 +91,7 @@ def r2(monkeypatch):
     monkeypatch.setattr(settings, "r2_account_id", "acct")
     monkeypatch.setattr(settings, "r2_images_access_key_id", "key")
     monkeypatch.setattr(settings, "r2_images_secret_access_key", "secret")
-    monkeypatch.setattr(settings, "r2_bucket", "mehamakor-images")
+    monkeypatch.setattr(settings, "r2_images_bucket", "mehamakor-images")
 
 
 @pytest.mark.usefixtures("r2")
@@ -176,7 +176,7 @@ def test_heic_is_fetched_as_jpeg_from_cloudinary(monkeypatch):
 
 def test_unconfigured_server_copies_nothing(monkeypatch):
     monkeypatch.setattr(settings, "cloudinary_cloud_name", CLOUD)
-    monkeypatch.setattr(settings, "r2_bucket", "")
+    monkeypatch.setattr(settings, "r2_images_bucket", "")
     s3 = FakeS3()
     assert mirror_image(URL, client=s3) is False
     assert s3.puts == {}

@@ -44,8 +44,8 @@
 | `PAGE_FRESHNESS_ENABLED` | `bool` | יש | MEH-3393: monthly page-freshness email to owners + the Sunday admin digest of pages unconfirmed for 60 days. |
 | `PRODUCT_ORDERS_ENABLED` | `bool` | יש | MEH-3296: on-site product ordering (stages 2a-4). |
 | `R2_ACCOUNT_ID` | `str` | ריק | MEH-4190: Cloudflare R2 holds a copy of every uploaded image in fixed widths, served from img.mehamakor.co.il, so Cloudinary stops serving (and billing) each... |
-| `R2_BUCKET` | `str` | ריק | — |
 | `R2_IMAGES_ACCESS_KEY_ID` | `str` | ריק | — |
+| `R2_IMAGES_BUCKET` | `str` | ריק | — |
 | `R2_IMAGES_SECRET_ACCESS_KEY` | `str` | ריק | — |
 | `RAILWAY_ENVIRONMENT` | `str` | ריק | Railway injects RAILWAY_ENVIRONMENT ("staging" / "production") into every service; declared here so the OTP test-mode gate reads it through Settings like eve... |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `int` | יש | — |
