@@ -30,6 +30,7 @@ duplicate	2	אושרה
 duplicate	2	אזל כרגע
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
+duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אלרגנים מהרשימה
 duplicate	2	אין בקשות ממתינות
@@ -296,7 +297,6 @@ duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
-duplicate	2	קנייה במקום
 duplicate	2	ראש השנה
 duplicate	2	ראשית
 duplicate	2	רישיון ייצור, אם הקטגוריה דורשת. אפשר להוסיף גם אחרי העלייה לאתר
