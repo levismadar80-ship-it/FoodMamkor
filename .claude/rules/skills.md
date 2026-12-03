@@ -507,3 +507,32 @@ the upstream contract changes.
 - `.claude/rules/security.md` — invariants that complement this rule
 - `skills-lock.json` — SHA256 trust anchor (read-only; never edited
   during normal session work)
+
+---
+
+## Mehamakor's own skills — one home, short core, reference files (03/12/2026)
+
+Applies to the `mehamakor-*`, `hebrew-human-comments` and `hebrew-spoken-script`
+skills (`source: local`). Sapir asked for the skills to be organised after
+`mehamakor-daily-outreach` reached 49 KB and could no longer take a change from
+a `propose_skills` card (48 KB cap).
+
+- **One home: the repo.** `.agents/skills/<name>/` holds the skill. When the
+  same skill also lives in Sapir's claude.ai account (today:
+  `mehamakor-daily-outreach`, `mehamakor-instagram-posts`,
+  `mehamakor-voice-reel`), the account `SKILL.md` is byte-identical to the
+  repo one. A change is a repo PR plus, in the same turn, a `propose_skills`
+  card carrying the same text. `bash scripts/skills/account-copy-check.sh`
+  compares the two in a session that has the account copy (03/12: all three
+  differed, and a message went out from the stale outreach copy).
+- **Short core, details in `references/`** (Anthropic's skill authoring
+  guidance: SKILL.md body under 500 lines, references one level deep, each
+  named in SKILL.md with when to read it). Here: SKILL.md ≤ 20 KB, holding the
+  workflow and the rules that apply to every run; wordings, answer banks,
+  field maps and rarely used flows go to `references/*.md`. An account card can
+  carry only SKILL.md, so the core names the repo path of every reference file
+  and a `gh api` fallback.
+- **A fact lives in one skill.** Sheet rules: `mehamakor-daily-outreach/
+  references/sheet.md`; approved wordings: `.../references/messages.md`;
+  anything about the page itself: `mehamakor-business-page`. Others point.
+- `scripts/checks/outreach-wording-guard.sh` scans `references/*.md` too.
