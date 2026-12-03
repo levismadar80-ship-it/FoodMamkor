@@ -180,6 +180,7 @@ const STATUS_TESTIDS = [
   "status-open",
   "status-closed",
   "status-orders-closed",
+  "status-preorder", // MEH-3961
   "status-vacation",
 ] as const;
 
