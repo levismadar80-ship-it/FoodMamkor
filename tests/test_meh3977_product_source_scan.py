@@ -67,8 +67,21 @@ def test_a_product_naming_a_live_business_is_one_line(db, outbox, ilan):
     _product(db, shop, "ביצי חופש", "מגיעות אלינו מאילן הלולן")
     assert scan.run_product_source_scan(db) == 1
     [line] = outbox()
-    assert line.startswith("אולי מבית משק בורוכוב – אילן הלולן: ")
-    assert "«ביצי חופש»" in line and "של פרי טבע" in line and "(בשם)" in line
+    assert line.startswith(
+        "כדאי לבדוק אם פרי טבע מוכר מוצרים של משק בורוכוב – אילן הלולן: "
+    )
+    assert "המוצר «ביצי חופש» מזכיר את" in line and "(בשם)" in line
+    assert "בעמוד העריכה של פרי טבע" in line
+
+
+def test_many_products_and_the_description_are_one_line_per_pair(db, outbox, ilan):
+    shop = _biz(db, "פרי טבע", description="אצלנו הביצים של אילן הלולן")
+    for name in ("ביצים L", "ביצים M", "ביצים S", "ביצי שליו"):
+        _product(db, shop, name, "מאילן הלולן")
+    assert scan.run_product_source_scan(db) == 1
+    [line] = outbox()
+    assert line.count("«ביצי") == 3 and "» ועוד 1 מזכירים" in line
+    assert "התיאור של פרי טבע מזכיר" in line
 
 
 def test_a_linked_product_is_not_reported(db, outbox, ilan):
@@ -79,21 +92,36 @@ def test_a_linked_product_is_not_reported(db, outbox, ilan):
     assert scan.run_product_source_scan(db) == 0
 
 
-def test_a_description_and_a_partner_list_are_reported(db, outbox, ilan):
-    _biz(db, "מעדניית הכפר", description="אצלנו גם הביצים של אילן הלולן")
-    _biz(db, "חוות הזית", partner_stores=["משק בורוכוב", "שוק הנמל"])
-    assert scan.run_product_source_scan(db) == 2
-    text = " | ".join(outbox())
-    assert "התיאור של מעדניית הכפר" in text
-    assert "ב«נמכר גם דרך» של חוות הזית" in text
+def test_a_business_naming_itself_queues_nothing(db, outbox, ilan):
+    ilan.description = "ביצים של אילן הלולן, משק בורוכוב"
+    ilan.partner_stores = ["משק בורוכוב – אילן הלולן"]
+    db.commit()
+    _product(db, ilan, "ביצים", "מאילן הלולן")
+    assert scan.run_product_source_scan(db) == 0
+
+
+def test_two_pages_of_one_business_are_left_to_the_identity_scan(db, outbox):
+    _biz(db, "משק בורוכוב", phone="0501112233")
+    twin = _biz(db, "אילן הלולן ביצים", phone="050-111-2233")
+    _product(db, twin, "ביצים", "להזמנות 050-111-2233, משק בורוכוב")
+    assert scan.run_product_source_scan(db) == 0
+
+
+def test_a_partner_list_names_the_store_as_the_seller(db, outbox, ilan):
+    _biz(db, "מעדניית הכפר", description="מעדנייה בעמק")
+    ilan.partner_stores = ["מעדניית הכפר", "שוק הנמל"]
+    db.commit()
+    assert scan.run_product_source_scan(db) == 1
+    [line] = outbox()
+    assert line.startswith("כדאי לבדוק אם מעדניית הכפר מוכר מוצרים של משק בורוכוב")
+    assert "כתב ב«נמכר גם דרך» את מעדניית הכפר" in line
 
 
 def test_a_draft_shop_is_scanned_but_a_hidden_source_is_not(db, outbox, ilan):
     draft = _biz(db, "חנות בבנייה", status="pending")
     _product(db, draft, "ביצים", "מאילן הלולן")
-    hidden = _biz(db, "מאפיית השדה הירוק", status="hidden")
+    _biz(db, "מאפיית השדה הירוק", status="hidden")
     _product(db, draft, "לחם", "של מאפיית השדה הירוק")
-    assert hidden.id  # the hidden one is no source: only Ilan's line
     assert scan.run_product_source_scan(db) == 1
     [line] = outbox()
     assert "אילן הלולן" in line
@@ -125,14 +153,52 @@ def test_test_businesses_are_never_scanned(db, outbox, ilan):
     assert scan.run_product_source_scan(db) == 0
 
 
-def test_more_than_ten_cases_are_counted(db, outbox, ilan):
-    shop = _biz(db, "פרי טבע")
+def test_cases_past_ten_are_counted_then_named_the_next_night(db, outbox, ilan):
     for i in range(12):
-        _product(db, shop, f"ביצים {i}", "מאילן הלולן")
-    assert scan.run_product_source_scan(db) == 12
+        shop = _biz(db, f"חנות {i:02d}")
+        _product(db, shop, "ביצים", "מאילן הלולן")
+    assert scan.run_product_source_scan(db) == scan.MAX_LINES
     lines = outbox()
     assert len(lines) == scan.MAX_LINES + 1
-    assert "ועוד 2 מקרים" in lines[-1]
+    assert lines[-1].startswith("ועוד 2 עסקים")
+    assert scan.run_product_source_scan(db) == 2
+    assert scan.run_product_source_scan(db) == 0
+
+
+def test_no_admin_email_queues_and_saves_nothing(db, outbox, ilan, monkeypatch):
+    shop = _biz(db, "פרי טבע")
+    _product(db, shop, "ביצים", "מאילן הלולן")
+    monkeypatch.setattr(settings, "admin_email", "")
+    assert scan.run_product_source_scan(db) == 0
+    assert db.get(AdminSetting, scan.REPORTED_KEY) is None
+    monkeypatch.setattr(settings, "admin_email", "ops@example.com")
+    assert scan.run_product_source_scan(db) == 1
+
+
+def test_a_held_lock_skips_the_run_and_a_crash_releases_it(
+    db, outbox, ilan, monkeypatch
+):
+    from sqlalchemy import text
+
+    shop = _biz(db, "פרי טבע")
+    _product(db, shop, "ביצים", "מאילן הלולן")
+    other = db.get_bind().engine.connect()
+    try:
+        other.execute(text("SELECT pg_advisory_lock(:k)"), {"k": scan._LOCK_KEY})
+        assert scan.run_product_source_scan(db) == 0
+    finally:
+        other.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": scan._LOCK_KEY})
+        other.close()
+
+    def boom(_db):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(scan, "find_cases", boom)
+    with pytest.raises(RuntimeError):
+        scan.run_product_source_scan(db)
+    monkeypatch.undo()
+    monkeypatch.setattr(settings, "admin_email", "ops@example.com")
+    assert scan.run_product_source_scan(db) == 1
 
 
 def test_a_crafted_name_cannot_add_a_line(db, outbox, ilan):

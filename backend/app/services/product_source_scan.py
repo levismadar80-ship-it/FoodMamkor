@@ -21,12 +21,13 @@ History:  MEH-3977 (creation, Sapir 03/12/2026: catch it in advance, not by
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import Producer, Product, User
 from app.services import admin_digest
 from app.services.auth_notifications import _sanitize_wa_param
@@ -39,6 +40,7 @@ from app.services.product_source_match import (
     SourceSignals,
     live_sources,
     match_products,
+    signals_of,
     prepare,
     reasons_for,
 )
@@ -49,28 +51,29 @@ REPORTED_KEY = "product_source_scan_reported"
 MAX_LINES = 10
 _LOCK_KEY = 3977
 
-PRODUCT = "product"
-DESCRIPTION = "description"
-PARTNER = "partner"
+# A product list in one line names this many, then counts the rest.
+MAX_PRODUCTS_NAMED = 3
 
 _HOW = {NAME: "בשם", INSTAGRAM: "באינסטגרם", WEBSITE: "באתר", PHONE: "בטלפון"}
 
 
-@dataclass(frozen=True)
-class Hit:
-    """`shop` seems to sell something of `source`'s; `kind` says where it showed."""
+@dataclass
+class Case:
+    """`seller` seems to sell what `maker` makes. One case per pair, whatever
+    showed it: its products, its description, or `maker`'s «נמכר גם דרך»."""
 
-    kind: str
-    subject_id: UUID  # the product (PRODUCT) or the business (DESCRIPTION, PARTNER)
-    shop: str
-    product: str
-    source: str
-    reasons: tuple[str, ...]
-    source_id: UUID
+    seller_id: UUID
+    seller: str
+    maker_id: UUID
+    maker: str
+    products: list[str] = field(default_factory=list)
+    reasons: set[str] = field(default_factory=set)
+    in_description: bool = False
+    in_partner_list: bool = False
 
     @property
     def key(self) -> str:
-        return f"{self.kind}:{self.subject_id}:{self.source_id}"
+        return f"{self.seller_id}:{self.maker_id}"
 
 
 def _scanned(db: Session) -> list[Any]:
@@ -83,16 +86,56 @@ def _scanned(db: Session) -> list[Any]:
         )
     }
     rows = db.query(
-        Producer.id, Producer.name, Producer.description, Producer.partner_stores
+        Producer.id,
+        Producer.name,
+        Producer.slug,
+        Producer.description,
+        Producer.partner_stores,
+        Producer.phone,
+        Producer.secondary_phone,
+        Producer.instagram,
+        Producer.website,
     ).filter(Producer.is_test.is_(False))
     return [r for r in rows if r.id not in test_owned]
 
 
-def find_hits(db: Session) -> list[Hit]:
+def _same_business(a: SourceSignals, b: SourceSignals) -> bool:
+    """Two pages that share a phone, an Instagram or a website are one
+    business to the identity scan (MEH-4089), which reports them; here each
+    would name the other in every product that carries its own phone."""
+    return bool(
+        a.phones & b.phones
+        or (a.instagram and a.instagram == b.instagram)
+        or (a.website and a.website == b.website)
+    )
+
+
+_Pairs = dict[tuple[UUID, UUID], Case]
+
+
+def _case(
+    cases: _Pairs, own: dict[UUID, SourceSignals], seller: Any, maker: SourceSignals
+) -> Case | None:
+    """The (seller, maker) case, made on first use; None for a business and
+    itself, or for two pages of one business."""
+    if seller is None or seller.id == maker.producer_id:
+        return None
+    if _same_business(own[seller.id], maker):
+        return None
+    pair = (seller.id, maker.producer_id)
+    if pair not in cases:
+        cases[pair] = Case(
+            seller.id, str(seller.name or ""), maker.producer_id, maker.name
+        )
+    return cases[pair]
+
+
+def find_cases(db: Session) -> list[Case]:
     sources = live_sources(db)
+    shops: dict[UUID, Any] = {r.id: r for r in _scanned(db)}
+    own = {pid: signals_of(r) for pid, r in shops.items()}
     by_id = {s.producer_id: s for s in sources}
-    shops = {r.id: r for r in _scanned(db)}
-    hits: list[Hit] = []
+    cases: _Pairs = {}
     products = (
         db.query(Product)
         .filter(Product.producer_id.in_(list(shops)))
@@ -103,59 +146,38 @@ def find_hits(db: Session) -> list[Hit]:
     )
     owner: dict[Any, Any] = {p.id: p.producer_id for p in products}
     for s in match_products(products, sources):
-        shop = owner[s.product_id]
-        hits.append(
-            Hit(
-                PRODUCT,
-                s.product_id,
-                str(shops[shop].name or ""),
-                s.product_name,
-                s.source_name,
-                s.reasons,
-                s.source_id,
-            )
-        )
+        c = _case(cases, own, shops[owner[s.product_id]], by_id[s.source_id])
+        if c is not None:
+            c.products.append(s.product_name)
+            c.reasons.update(s.reasons)
     for shop in sorted(shops.values(), key=lambda r: str(r.id)):
-        hits.extend(_shop_hits(shop, sources, by_id))
-    return hits
+        _page_cases(cases, own, shop, shops, sources)
+    return sorted(cases.values(), key=lambda c: c.key)
 
 
-def _shop_hits(
-    shop: Any, sources: list[SourceSignals], by_id: dict[UUID, SourceSignals]
-) -> list[Hit]:
-    out: list[Hit] = []
+def _page_cases(
+    cases: _Pairs,
+    own: dict[UUID, SourceSignals],
+    shop: Any,
+    shops: dict[UUID, Any],
+    sources: list[SourceSignals],
+) -> None:
     description = prepare(str(shop.description or ""))
     stores = prepare(" · ".join(shop.partner_stores or []))
+    # «נמכר גם דרך» names a store that sells this business's goods: the store
+    # is the seller, and only a live maker can be linked to. A partner store
+    # is named, never a phone or a handle.
+    as_maker = next((s for s in sources if s.producer_id == shop.id), None)
     for source in sources:
-        if source.producer_id == shop.id:
-            continue
         reasons = reasons_for(description, source)
-        if reasons:
-            out.append(
-                Hit(
-                    DESCRIPTION,
-                    shop.id,
-                    str(shop.name or ""),
-                    "",
-                    source.name,
-                    reasons,
-                    source.producer_id,
-                )
-            )
-        # A partner store is named, never a phone or a handle: the name only.
-        if stores and NAME in reasons_for(stores, source):
-            out.append(
-                Hit(
-                    PARTNER,
-                    shop.id,
-                    str(shop.name or ""),
-                    "",
-                    source.name,
-                    (NAME,),
-                    source.producer_id,
-                )
-            )
-    return out
+        c = _case(cases, own, shop, source) if reasons else None
+        if c is not None:
+            c.in_description = True
+            c.reasons.update(reasons)
+        if as_maker and stores and NAME in reasons_for(stores, source):
+            c = _case(cases, own, shops.get(source.producer_id), as_maker)
+            if c is not None:
+                c.in_partner_list = True
 
 
 def _digest_name(value: str) -> str:
@@ -164,38 +186,51 @@ def _digest_name(value: str) -> str:
     return _sanitize_wa_param(value) or "ללא שם"
 
 
-def hit_line(h: Hit) -> str:
-    how = ", ".join(_HOW.get(r, r) for r in h.reasons)
-    shop, source = _digest_name(h.shop), _digest_name(h.source)
-    if h.kind == PRODUCT:
-        return (
-            f"אולי מבית {source}: המוצר «{_digest_name(h.product)}» של {shop} מזכיר "
-            f"את {source} ({how}). אפשר לקשר בעמוד העריכה של {shop}."
-        )
-    if h.kind == DESCRIPTION:
-        return (
-            f"אולי מבית {source}: התיאור של {shop} מזכיר את {source} ({how}). "
-            f"כדאי לבדוק אם {shop} מוכר מוצרים של {source}."
-        )
+def case_line(c: Case) -> str:
+    seller, maker = _digest_name(c.seller), _digest_name(c.maker)
+    how = ", ".join(
+        _HOW[r] for r in (NAME, INSTAGRAM, WEBSITE, PHONE) if r in c.reasons
+    )
+    seen: list[str] = []
+    if c.products:
+        products = sorted(c.products)
+        named = ", ".join(f"«{_digest_name(p)}»" for p in products[:MAX_PRODUCTS_NAMED])
+        more = len(c.products) - MAX_PRODUCTS_NAMED
+        if len(c.products) == 1:
+            seen.append(f"המוצר {named} מזכיר את {maker}")
+        else:
+            rest = f" ועוד {more}" if more > 0 else ""
+            seen.append(f"המוצרים {named}{rest} מזכירים את {maker}")
+    if c.in_description:
+        seen.append(f"התיאור של {seller} מזכיר את {maker}")
+    if c.in_partner_list:
+        seen.append(f"{maker} כתב ב«נמכר גם דרך» את {seller}")
+    evidence = "; ".join(seen) + (f" ({how})" if how and not c.in_partner_list else "")
     return (
-        f"אולי מבית {shop}: {source} מופיע ב«נמכר גם דרך» של {shop}. "
-        f"כדאי לבדוק את המוצרים של {source} בעמוד העריכה שלו."
+        f"כדאי לבדוק אם {seller} מוכר מוצרים של {maker}: {evidence}. "
+        f"אם כן, אפשר לקשר אותם בשורה «מבית» בעמוד העריכה של {seller}."
     )
 
 
-def digest_lines(hits: list[Hit]) -> list[str]:
-    lines = [hit_line(h) for h in hits[:MAX_LINES]]
-    extra = len(hits) - MAX_LINES
+def digest_lines(cases: list[Case]) -> list[str]:
+    lines = [case_line(c) for c in cases[:MAX_LINES]]
+    extra = len(cases) - MAX_LINES
     if extra > 0:
-        lines.append(f"אולי מבית: ועוד {extra} מקרים.")
+        lines.append(
+            f"ועוד {extra} עסקים שאולי מוכרים מוצרים של עסק אחר באתר. "
+            "יופיעו כאן בימים הבאים."
+        )
     return lines
 
 
 def run_product_source_scan(db: Session) -> int:
-    """Queue the cases not reported before; returns how many. The saved list
-    becomes tonight's cases, so a case that was fixed (linked, edited) drops
-    out and is reported again if it comes back. A second process that finds
-    the lock taken does nothing."""
+    """Queue the cases not reported before; returns how many lines named.
+
+    Only the cases named tonight are saved as reported (with the earlier ones
+    still current), so the ones counted under «ועוד» are named on the next
+    nights. A case that was fixed (linked, edited) drops out and is reported
+    again if it comes back. No ADMIN_EMAIL → nothing is queued or saved. A
+    second process that finds the lock taken does nothing."""
     with scan_lock(db, _LOCK_KEY) as held:
         if not held:
             logger.info("[MEH-3977] product source scan already running — skipped")
@@ -204,13 +239,21 @@ def run_product_source_scan(db: Session) -> int:
 
 
 def _scan(db: Session) -> int:
-    hits = find_hits(db)
-    current = {h.key for h in hits}
-    reported = read_reported(db, REPORTED_KEY)
-    new = [h for h in hits if h.key not in reported]
+    if not settings.admin_email:
+        logger.warning("[MEH-3977] ADMIN_EMAIL not set — product source scan skipped")
+        return 0
+    cases = find_cases(db)
+    current = {c.key for c in cases}
+    reported = read_reported(db, REPORTED_KEY) & current
+    new = [c for c in cases if c.key not in reported]
     for line in digest_lines(new):
         admin_digest.defer_in(db, admin_digest.CHECK, line)
-    save_reported(db, REPORTED_KEY, current)
+    named = new[:MAX_LINES]
+    save_reported(db, REPORTED_KEY, reported | {c.key for c in named})
     if new:
-        logger.info("[MEH-3977] product source scan queued %d case(s)", len(new))
-    return len(new)
+        logger.info(
+            "[MEH-3977] product source scan queued %d case(s), %d new in all",
+            len(named),
+            len(new),
+        )
+    return len(named)
