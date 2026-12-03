@@ -57,6 +57,7 @@
 * `frontend/__tests__/ProducerSectionsMeh3585.test.jsx` — סל ההפתעה אחרי «קבוצות רכישה פתוחות» (קטלוג קודם, הצעות מתוארכות אחריו), באותו מבנה כרטיס כמו קבוצת רכישה, ושורת האלרגנים האחת מעל רשימת המוצרים (0 / 1 / רבים) (MEH-3585).
 * `frontend/__tests__/OfferCardOneOwnerGuard.test.jsx` — כרטיס קבוצת רכישה וכרטיס סל הפתעה יוצאים מאותו רכיב, `frontend/components/ui/OfferCard.jsx`, באותו רוחב (MEH-3585).
 * `frontend/__tests__/ProductSheetDetailsRow.test.jsx` — השורה «פרטים על המוצר»: סגורה כברירת מחדל, האלרגנים בכותרת שלה, ובלי שורה כשאין מה לקפל (MEH-3450).
+* `tests/test_meh3977_product_source.py` · `frontend/__tests__/ProductSourceMEH3977.test.jsx` — «מתוצרת»: מוצר של חנות שבית עסק אחר באתר מייצר, עם קישור לעמוד שלו, רק כשהעסק הזה פעיל (MEH-3977). הנתונים ב-`backend/app/services/product_source.py`.
 * `tests/test_meh2936_product_unit.py` · `frontend/__tests__/ProductPriceUnit.test.jsx` — **השומר** של יחידת המחיר: רשימה אחת בשרת, בסכמות ובצד הלקוח, התווית מגיעה לדף ציבורי, ובקבוק/ארגז לא הופכים מחיר להערכה (MEH-2936).
 * `frontend/__tests__/QuestionChipsSection.test.jsx` · `frontend/__tests__/quickAnswers.test.js` — «שאלות נפוצות» כסעיף בגוף הדף, בלי שאלת משלוח כשיש סעיף משלוח, ובלי «איך מזמינים?» (MEH-3460). תשובה אחת פתוחה, שתיים סגורות (MEH-3666).
 * `frontend/__tests__/ProducerSectionsProducts.test.jsx` — הכותרת «המוצר המוביל» רק כשיש לידו מוצר נוסף (MEH-3666).

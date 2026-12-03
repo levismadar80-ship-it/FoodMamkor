@@ -1068,6 +1068,20 @@ class AdminProductPriceIn(BaseModel):
     price_unit: PriceUnit = "unit"
 
 
+class AdminProductSourceIn(BaseModel):
+    """MEH-3977: the admin sets («מגיע מ») or clears (null) the business on the
+    site that makes a product. A required key, so an empty body is a 422."""
+
+    source_producer_id: UUID | None = Field(...)
+
+
+class ProductSourceOut(BaseModel):
+    """MEH-3977: the business a product comes from, as the page links to it."""
+
+    name: str
+    slug: str
+
+
 class ProductOut(BaseModel):
     id: UUID
     name: str
@@ -1100,8 +1114,20 @@ class ProductOut(BaseModel):
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.
     variants: list[ProductVariantOut] = []
+    # MEH-3977: «מגיע מ» — null unless the source is a live business.
+    source_producer: ProductSourceOut | None = None
 
     model_config = {"from_attributes": True}
+
+    @field_validator("source_producer", mode="before")
+    @classmethod
+    def _live_source_only(cls, v: Any) -> Any:
+        if v is None or isinstance(v, (dict, ProductSourceOut)):
+            return v
+        # Lazy: services.producer_listing imports app.schemas.schemas.
+        from app.services.product_source import public_source
+
+        return public_source(v)
 
 
 class ProductGroupOut(BaseModel):

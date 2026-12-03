@@ -11,17 +11,20 @@
  *           there), render with 0 products (nothing to put a photo on — the
  *           catalog import above is where products come from), or add, edit
  *           or delete a product (that is the owner's dashboard).
- * History:  MEH-3456 (creation).
+ * History:  MEH-3456 (creation). MEH-3977: «מתוצרת» picker per row
+ *           (AdminProductSourcePicker).
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";
+import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
 
 /**
- * @param {{ initialProducts?: Array<{ id: string, name: string, image_url?: string | null }> }} props
+ * @param {{ producerId: string, initialProducts?: Array<{ id: string, name: string, image_url?: string | null,
+ *   source_producer?: { name: string, slug: string } | null }> }} props
  */
-export default function AdminProductImagesPanel({ initialProducts = [] }) {
+export default function AdminProductImagesPanel({ producerId, initialProducts = [] }) {
   const tProducts = useTranslations("settings.products");
   const [products, setProducts] = useState(initialProducts);
 
@@ -51,6 +54,11 @@ export default function AdminProductImagesPanel({ initialProducts = [] }) {
               name={p.name}
               imageUrl={p.image_url ?? null}
               onUploaded={(url) => setImage(p.id, url)}
+            />
+            <AdminProductSourcePicker
+              producerId={producerId}
+              productId={p.id}
+              initialSource={p.source_producer ?? null}
             />
           </li>
         ))}

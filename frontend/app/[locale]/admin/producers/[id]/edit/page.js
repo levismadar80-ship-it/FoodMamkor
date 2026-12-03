@@ -178,6 +178,7 @@ export default function EditProducerPage() {
           // A new product list (after approving drafts) remounts it, so it
           // never shows a stale list.
           key={(producer.products || []).map((p) => p.id).join(",")}
+          producerId={String(id)}
           initialProducts={producer.products || []}
         />
       )}

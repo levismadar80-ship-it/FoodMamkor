@@ -1311,6 +1311,28 @@
         "title": "AdminProductPriceIn",
         "type": "object"
       },
+      "AdminProductSourceIn": {
+        "description": "MEH-3977: the admin sets («מגיע מ») or clears (null) the business on the\nsite that makes a product. A required key, so an empty body is a 422.",
+        "properties": {
+          "source_producer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Producer Id"
+          }
+        },
+        "required": [
+          "source_producer_id"
+        ],
+        "title": "AdminProductSourceIn",
+        "type": "object"
+      },
       "AdminReviewInviteLinkOut": {
         "description": "MEH-4026: POST /admin/producers/{id}/review-link — the same URL the\nowner gets, plus the date it stops working (the admin panel shows it).\nIts own shape: ReviewInviteLinkOut is the owner route's contract.",
         "properties": {
@@ -21783,6 +21805,16 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "source_producer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "storage_info": {
             "anyOf": [
               {
@@ -21809,6 +21841,25 @@
           "price_unit"
         ],
         "title": "ProductOut",
+        "type": "object"
+      },
+      "ProductSourceOut": {
+        "description": "MEH-3977: the business a product comes from, as the page links to it.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug"
+        ],
+        "title": "ProductSourceOut",
         "type": "object"
       },
       "ProductUpdate": {
@@ -31163,6 +31214,74 @@
           }
         ],
         "summary": "Admin Set Product Price",
+        "tags": [
+          "admin-product-organize"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/products/{product_id}/source": {
+      "put": {
+        "operationId": "admin_set_product_source_admin_producers__producer_id__products__product_id__source_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductSourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Product Source",
         "tags": [
           "admin-product-organize"
         ]

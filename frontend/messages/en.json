@@ -515,7 +515,9 @@
       "rescue_paid_mark_needs_prepay": "A payment can be marked only when the business takes prepayment by link",
       "rescue_paid_mark_wrong_status": "A payment can be marked only on an active reservation or a handed-over bag",
       "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only.",
-      "owner_consent_required": "Tick the box confirming the business agreed in writing"
+      "owner_consent_required": "Tick the box confirming the business agreed in writing",
+      "product_source_self": "This product already belongs to this business",
+      "product_source_not_live": "The business you picked is not on the site"
     }
   },
   "home": {
@@ -959,7 +961,8 @@
           "sheet_counter_aria": "Product {current} of {total}",
           "sheet_cta": "Ask about this product on WhatsApp",
           "sheet_secondary_wa": "Or ask about this product on WhatsApp",
-          "sheet_wa_prefill": "Hi, I saw “{name}” on your Mehamakor page and would love to hear more"
+          "sheet_wa_prefill": "Hi, I saw “{name}” on your Mehamakor page and would love to hear more",
+          "made_by": "Made by"
         },
         "recipes": {
           "cta": "Our recipes"
@@ -7444,6 +7447,12 @@
         "no_name": "Add the product's name first.",
         "failed": "We couldn't suggest a description this time. You can write it yourself.",
         "limit": "You've reached the number of suggestions for now. Try again later."
+      },
+      "source": {
+        "label": "Made by another business on the site",
+        "placeholder": "e.g. Borochov farm",
+        "clear": "Remove link",
+        "none": "No business on the site by that name"
       }
     },
     "locations": {
