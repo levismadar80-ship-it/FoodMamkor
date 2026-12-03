@@ -1379,7 +1379,7 @@ The backend and the migrations can connect as two different Postgres roles:
 | Who | Variable | Role | Can |
 |---|---|---|---|
 | The app (every request, every job) | `DATABASE_URL_<ENV>`, else `DATABASE_URL` | `app_runtime` | read and write rows, `SET ROLE mcp_reader` for the chat tools |
-| The migrations at boot (`scripts/migrate_on_boot.py`, `alembic/env.py`) | `MIGRATION_DATABASE_URL` | the schema owner (Railway's `postgres`) | everything |
+| The migrations at boot (`backend/scripts/migrate_on_boot.py`, `alembic/env.py`) | `MIGRATION_DATABASE_URL` | the schema owner (Railway's `postgres`) | everything |
 
 `MIGRATION_DATABASE_URL` unset → the migrations use the app's URL, as before
 (`app/database.py::migration_database_url`). The SQL for the role is printed by
