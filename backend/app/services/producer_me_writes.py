@@ -26,7 +26,6 @@ from sqlalchemy.orm import Session
 from app.models import DeliveryArea, Producer, ProducerOffer, Product
 from app.schemas.schemas import clean_display_city
 from app.services import delivery_zones  # MEH-3484
-from app.services.gallery_cap import assert_free_gallery_cap  # MEH-3220
 
 
 def _apply_delivery_cities(db: Session, producer: Producer, cities: list[str]) -> None:
@@ -267,10 +266,10 @@ LAST_PHOTO_GUARDED_STATUSES = frozenset({"approved", "inactive"})
 def _assert_gallery_rules(
     producer: Producer, payload: dict[str, Any], old_images: list[Any]
 ) -> None:
-    """MEH-3247: both gallery-write rules in one call (PLR0915 budget)."""
+    """MEH-3247: the gallery-write rules in one call (PLR0915 budget)."""
     _assert_keeps_a_photo(producer, payload, old_images)
-    # MEH-3220: the free-plan 3-photo cap belongs to the gallery write.
-    assert_free_gallery_cap(producer, payload, old_images)
+    # MEH-4229: no per-plan cap here any more. The owner and the admin share
+    # one gallery cap, MAX_GALLERY_IMAGES (app/limits.py), held by the schema.
 
 
 def _assert_keeps_a_photo(

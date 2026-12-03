@@ -11,13 +11,18 @@
 # Related:  scripts/checks/run-all.sh (discovers + runs this),
 #           scripts/checks/README.md (authoring contract),
 #           .claude/rules/workflow.md ("Architectural smell #2").
-# History:  MEH-1393 (creation; surfaced by PR #1990's review on MEH-1335).
+# History:  MEH-1393 (creation; surfaced by PR #1990's review on MEH-1335);
+#           MEH-4229 (caps read from lib/business-text-limits.js; gallery cap).
 #
 # THE INVARIANTS (verified against the code, not the ticket's assumption)
 #   1. OWNER_BIO_MAX (cards/OwnerStoryCard.jsx) == the owner_bio sanitize cap (schemas.py).
 #      A true mirror: the UI counter and the server truncation must agree.
 #   2. DESC_MAX     <= every description sanitize cap in schemas.py.
 #   3. TAGLINE_MAX  <= every short_description cap in schemas.py.
+#   4. GALLERY_MAX  == MAX_GALLERY_IMAGES (backend/app/limits.py) — MEH-4229:
+#      the owner's dashboard and the admin form show the server's one cap.
+#   2-4 are read from frontend/lib/business-text-limits.js, the one home the
+#   dashboard, the admin form and registration import (MEH-4229).
 #      2-3 are DELIBERATELY tighter UX caps (750 vs 2000; 160 vs 160/200) —
 #      the failure mode is the client allowing MORE than the server accepts,
 #      which silently truncates server-side. Equality is not required there.
@@ -39,7 +44,8 @@ cd "$REPO_ROOT" || exit 1
 # constant is read from the file that owns it.
 CARDS_DIR="frontend/app/[locale]/producer/dashboard/edit/cards"
 OWNER_STORY="$CARDS_DIR/OwnerStoryCard.jsx"
-DESCRIPTION="$CARDS_DIR/DescriptionCard.jsx"
+LIMITS_JS="frontend/lib/business-text-limits.js"
+LIMITS_PY="backend/app/limits.py"
 # Every schema module: the models were split out of schemas.py by area
 # (MEH-3270), so a cap can sit in any of them. SCHEMAS is the label printed in
 # messages; SCHEMA_FILES is what is read.
@@ -57,7 +63,12 @@ fail() {
 
 # First numeric literal assigned to a `const NAME = N;` in cards.jsx.
 client_const() {
-  sed -n "s/^const $1 = \([0-9][0-9]*\);.*/\1/p" "$2" | head -n 1
+  sed -n "s/^\(export \)\{0,1\}const $1 = \([0-9][0-9]*\);.*/\2/p" "$2" | head -n 1
+}
+
+# `NAME = N` at the start of a line in a Python module (limits.py).
+py_const() {
+  sed -n "s/^$1 = \([0-9][0-9]*\).*/\1/p" "$2" | head -n 1
 }
 
 # Every max_length=N on the line(s) following a field_validator("<field>")
@@ -110,8 +121,9 @@ run_checks() {
 
   # shellcheck disable=SC2046 — word-splitting the cap lists is intended.
   check_equal "OWNER_BIO_MAX / owner_bio" "$(client_const OWNER_BIO_MAX "$OWNER_STORY")" $(server_caps owner_bio)
-  check_lte   "DESC_MAX / description"    "$(client_const DESC_MAX "$DESCRIPTION")"      $(server_caps description)
-  check_lte   "TAGLINE_MAX / short_description" "$(client_const TAGLINE_MAX "$DESCRIPTION")" $(server_caps short_description)
+  check_lte   "DESC_MAX / description"    "$(client_const DESC_MAX "$LIMITS_JS")"      $(server_caps description)
+  check_lte   "TAGLINE_MAX / short_description" "$(client_const TAGLINE_MAX "$LIMITS_JS")" $(server_caps short_description)
+  check_equal "GALLERY_MAX / MAX_GALLERY_IMAGES" "$(client_const GALLERY_MAX "$LIMITS_JS")" $(py_const MAX_GALLERY_IMAGES "$LIMITS_PY")
 
   echo
   if [ "$status" -eq 0 ]; then
