@@ -106,8 +106,10 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # MEH-4210: names the wording a subscriber saw when she consented, stored in
 # newsletter_subscribers.consent_version. The wording behind this key: the
 # footer form (he.json nav.footer.newsletter_*) and the confirm page and email
-# «אישור הרשמה לעדכונים ממהמקור». Change the key whenever that wording changes,
-# so every row keeps pointing at what its subscriber actually read.
+# «אישור הרשמה לעדכונים ממהמקור». A new wording gets a new key, so every row
+# keeps pointing at what its subscriber actually read:
+# tests/test_meh4210_consent_wording_pinned.py fails when the wording changes
+# under an unchanged key.
 NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v1"
 CONFIRM_TTL = timedelta(hours=48)
 
@@ -223,11 +225,17 @@ def confirm_newsletter(
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
     email = email.lower().strip()
     exists = (
-        db.query(NewsletterSubscriber.id)
+        db.query(NewsletterSubscriber)
         .filter(NewsletterSubscriber.email == email)
         .first()
     )
     created = False
+    if exists and exists.consented_at is None:
+        # MEH-4210: a row from before the consent record proves it now, once.
+        # A row that already has a consent keeps the first one.
+        exists.consented_at = utc_now()
+        exists.consent_version = NEWSLETTER_CONSENT_VERSION
+        db.commit()
     if not exists:
         # MEH-4210: the click is the consent; record when and on which wording.
         db.add(
