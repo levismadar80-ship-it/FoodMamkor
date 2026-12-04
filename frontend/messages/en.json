@@ -2282,6 +2282,7 @@
         "has_owner": "This page has an owner. It is already linked to their account, so no link is needed."
       },
       "claim": {
+        "title": "Invite link for the business owner",
         "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review, unless you publish it with her consent. Then the link keeps working and the page stays on the site. A new link cancels the earlier one; only the latest link works.",
         "create": "Create link",
         "creating": "Creating link…",

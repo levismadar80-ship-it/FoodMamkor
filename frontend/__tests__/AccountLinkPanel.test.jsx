@@ -74,11 +74,11 @@ describe("AccountLinkPanel (MEH-4273)", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("approved page with a pending invite: the one button mints a new link", async () => {
+  it.each(["approved", "inactive"])("%s page with a pending invite: the one button mints a new link", async (status) => {
     api.post.mockResolvedValue({ data: INVITE });
     show({
       id: "p-1",
-      status: "approved",
+      status,
       name: "מחלבה",
       owner_invite_sent_at: INVITE.sent_at,
       owner_invite_expires_at: INVITE.expires_at,
@@ -92,6 +92,12 @@ describe("AccountLinkPanel (MEH-4273)", () => {
       expect(screen.getByTestId("owner-invite-url")).toHaveValue(INVITE.invite_url),
     );
     expect(api.post).toHaveBeenCalledWith("/admin/producers/p-1/owner-invite/resend");
+    // No message to a business mentions how long a link is valid (Sapir 27/11).
+    const text = decodeURIComponent(
+      screen.getByTestId("owner-invite-whatsapp").getAttribute("href") || "",
+    );
+    expect(text).toContain(INVITE.invite_url);
+    expect(text).not.toMatch(/תקף|תוקף|ימים/);
   });
 
   it("approved page with an owner: «יש בעלים», no hand-over button", () => {
