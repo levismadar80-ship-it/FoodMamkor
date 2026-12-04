@@ -35,10 +35,12 @@ async function firstBadgedCard(page: Page): Promise<{ card: Locator; pill: Locat
   const badged = cards.filter({ has: page.locator('[data-testid="card-badge-strip"] button[data-badge]') });
   await expect(badged.first(), "no card with a badge on /producers — the subject of this spec is missing").toBeVisible({ timeout: 15_000 });
   const card = badged.first();
-  await card.scrollIntoViewIfNeeded();
-  await layoutSettled(card);
   // The drawn pill is the button's first child span (BadgeRow.jsx).
   const pill = card.locator('[data-testid="card-badge-strip"] button[data-badge] > span').first();
+  // Put the PILL mid-screen, clear of the BottomNav pill and the chat
+  // launcher, then measure only once nothing moves (MEH-3449).
+  await pill.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await layoutSettled(card);
   return { card, pill };
 }
 

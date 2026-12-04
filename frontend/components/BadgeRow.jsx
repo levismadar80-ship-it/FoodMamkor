@@ -228,10 +228,6 @@ function getVerifiedTooltip(producer, t) {
 }
 
 /**
- * S12 verified chip/seal — gold seal glyph; the word "מאומת" only on the
- * hero surface (cards drop to icon-only so the name stays the hero).
- */
-/**
  * The hit area of a badge chip, per surface.
  * Business page ("hero"): `.tap-area` grows the chip to 44×44 (MEH-3827).
  * Card ("card"): the chip's own box only, at least 24×24 (WCAG 2.5.8 AA).
@@ -246,6 +242,10 @@ function badgeHitArea(surface) {
   return surface === "card" ? "" : "tap-area ";
 }
 
+/**
+ * S12 verified chip/seal — gold seal glyph; the word "מאומת" only on the
+ * hero surface (cards drop to icon-only so the name stays the hero).
+ */
 function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
   const tCommon = useTranslations("common.aria"); // MEH-3271: sheet ✕
   const tooltip = getVerifiedTooltip(producer, t);
