@@ -71,6 +71,7 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     // MEH-4301: the title says it, with no second line repeating «עוזרת».
     expect(screen.getByRole("heading", { name: /AI/ })).toBeInTheDocument();
     expect(screen.getByTestId("business-chat-prompt").textContent.match(/עוזרת/g)).toHaveLength(1);
+    expect(screen.getByTestId("business-chat-prompt").querySelectorAll("p")).toHaveLength(0);
     expect(screen.queryByTestId("chat-launcher")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

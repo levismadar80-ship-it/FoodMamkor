@@ -60,11 +60,10 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null }
     >
       {/* Sapir 20/11 «האם יבינו שזה עוזרת»: the sparkle is the AI mark people
           learned from Google (Gemini), Amazon (Rufus) and most design systems,
-          and the line under the title says in words that it is an AI that
-          answers from this page (EU AI Act art. 50 asks the same).
-          MEH-4301 (Sapir 04/12 «כתוב פעמיים את אותו דבר»): the title and a
-          line under it both said «עוזרת»; the line is gone and the title
-          carries the «AI» itself. */}
+          and the title says in words that it is an AI (EU AI Act art. 50
+          asks the same). MEH-4301 (Sapir 04/12 «כתוב פעמיים את אותו דבר»):
+          that used to be a second line under the title, which repeated
+          «עוזרת»; one line now, like «Ask Yelp Assistant». */}
       <div className="flex items-start gap-3">
         <span className="grid size-9 flex-shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
           <Sparkle size={18} weight="fill" />
