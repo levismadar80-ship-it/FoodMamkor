@@ -386,6 +386,7 @@ EXEMPT_TABLES = {
     "inbound_messages": "messaging runtime",
     "outbound_messages": "messaging runtime",
     "newsletter_subscribers": "runtime opt-ins",
+    "holiday_campaigns": "MEH-4210 holiday email campaigns — created and approved by an admin at runtime; a seeded row could be approved and mailed to real subscribers",
     "phone_otp_tokens": "short-lived auth tokens (MEH-51)",
     "user_phone_otp_tokens": "short-lived user phone-verification codes (MEH-3301)",
     "static_pages": "CMS content, seeded separately when it exists",

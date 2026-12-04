@@ -1177,6 +1177,11 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import product_order_repeat_job
 
     product_order_repeat_job.register_order_repeats(followup_scheduler)
+    # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
+    # an admin approved; with none approved the run is a no-op.
+    from app.services import holiday_campaigns_job
+
+    holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
     # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
     from app.services import cloudinary_usage_alert
 

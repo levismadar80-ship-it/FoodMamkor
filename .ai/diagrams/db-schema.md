@@ -31,6 +31,7 @@ erDiagram
     producers ||--o{ share_links : "short preview / claim links (MEH-3896)"
     producers ||--o{ oauth_grants : "AI apps the owner connected (owner MCP)"
     users ||--o{ oauth_grants : "the owner who approved"
+    users ||--o{ holiday_campaigns : "approved (MEH-4210)"
     producers ||--o| products : "features (top_product_id, ON DELETE SET NULL — MEH-2137)"
     producers ||--o{ delivery_areas : "delivers_to"
     producers ||--o{ producer_offers : "declares (max 1 ACTIVE)"
@@ -779,6 +780,23 @@ erDiagram
     newsletter_subscribers {
         uuid id PK
         string email UK
+        timestamp created_at
+        timestamp consented_at "nullable — MEH-4210; when she clicked confirm. NULL = consent not proven, gets no campaign"
+        string consent_version "nullable — MEH-4210; key of the wording she saw (marketing.NEWSLETTER_CONSENT_VERSION)"
+    }
+
+    holiday_campaigns {
+        uuid id PK
+        string holiday_key "MEH-4210"
+        string subject "stored without the «פרסומת:» prefix"
+        text body
+        string cta_path
+        timestamp send_at
+        string status "draft|approved|sending|sent|cancelled (CHECK)"
+        timestamp approved_at "nullable"
+        uuid approved_by FK "nullable, SET NULL"
+        timestamp sent_at "nullable"
+        int recipients_count "nullable"
         timestamp created_at
     }
 

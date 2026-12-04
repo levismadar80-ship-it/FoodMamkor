@@ -98,3 +98,4 @@ ios-safari-check	applied	.github/workflows/ios-safari-check.yml	name: iOS Safari
 meh-4175-staging-health-pull-request	applied	.github/workflows/staging-health.yml	pull_request:	2026-12-02	committed 02/12 via the web editor (Claude in Chrome), bed73e0ee, sha256 matched the prepared file
 owner-mcp-expected-tables-74	applied	.github/workflows/pr-checks.yml	Owner MCP: oauth_grants	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 7901fed08, sha256 matched the prepared file
 meh-4071-uptime-hosted-runner	applied	.github/workflows/uptime.yml	MEH-4071: always GitHub-hosted	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 8c1fbb14a, sha256 matched the prepared file
+meh-4210-expected-tables-75	applied	.github/workflows/pr-checks.yml	MEH-4210: holiday_campaigns	2026-12-04	committed 04/12 via the web editor (Claude in Chrome), c65a7b26b, sha256 matched the prepared file

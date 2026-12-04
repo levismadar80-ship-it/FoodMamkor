@@ -10,6 +10,7 @@ from app.routers import (
     admin_checklist,
     admin_extra,
     admin_kashrut,
+    admin_holiday_campaigns,
     admin_outreach,
     admin_producer_locations,
     admin_product_import,
@@ -43,6 +44,7 @@ from app.routers import (
     marketing,
     mcp,
     mcp_owner,
+    newsletter_one_click,
     oauth,
     organizers,
     producer_claim,
@@ -253,6 +255,15 @@ def _include_signup_checks(app: FastAPI) -> None:
     app.include_router(producer_access_request.router)  # MEH-4096
 
 
+def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
+    """Kept together so register_routers stays under the statement cap
+    (PLR0915); order is unchanged: kashrut where it was, campaigns after."""
+    app.include_router(admin_kashrut.router)
+    # MEH-4210: holiday email campaigns (admin writes, approves, cancels).
+    app.include_router(admin_holiday_campaigns.router)
+    app.include_router(newsletter_one_click.router)  # MEH-4210 one-click
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -322,7 +333,7 @@ def register_routers(app: FastAPI) -> None:
     # MEH-2437: GET /producers/me/group-buys.
     app.include_router(group_buys.me_router)
     app.include_router(alerts.router)
-    app.include_router(admin_kashrut.router)
+    _include_admin_kashrut_and_campaigns(app)
     app.include_router(admin_checklist.router)
     app.include_router(health.router)
     app.include_router(system.router)

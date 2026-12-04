@@ -8522,6 +8522,155 @@
         "title": "HandedIn",
         "type": "object"
       },
+      "HolidayCampaignAudienceOut": {
+        "properties": {
+          "proven": {
+            "title": "Proven",
+            "type": "integer"
+          },
+          "unproven": {
+            "title": "Unproven",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "proven",
+          "unproven"
+        ],
+        "title": "HolidayCampaignAudienceOut",
+        "type": "object"
+      },
+      "HolidayCampaignIn": {
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "minLength": 10,
+            "title": "Body",
+            "type": "string"
+          },
+          "cta_path": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^/([A-Za-z0-9\\-_?=&%.][A-Za-z0-9\\-_/?=&%.]*)?$",
+            "title": "Cta Path",
+            "type": "string"
+          },
+          "holiday_key": {
+            "maxLength": 30,
+            "minLength": 2,
+            "pattern": "^[a-z_]+$",
+            "title": "Holiday Key",
+            "type": "string"
+          },
+          "send_at": {
+            "format": "date-time",
+            "title": "Send At",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 110,
+            "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday_key",
+          "subject",
+          "body",
+          "cta_path",
+          "send_at"
+        ],
+        "title": "HolidayCampaignIn",
+        "type": "object"
+      },
+      "HolidayCampaignOut": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "cta_path": {
+            "title": "Cta Path",
+            "type": "string"
+          },
+          "holiday_key": {
+            "title": "Holiday Key",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "recipients_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipients Count"
+          },
+          "send_at": {
+            "format": "date-time",
+            "title": "Send At",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "holiday_key",
+          "subject",
+          "body",
+          "cta_path",
+          "send_at",
+          "status",
+          "created_at"
+        ],
+        "title": "HolidayCampaignOut",
+        "type": "object"
+      },
       "IdentityCheckIn": {
         "description": "What the form has typed so far. A signed-in user's own account email\nand phone are added by the server; nothing else is read from the body.",
         "properties": {
@@ -28540,6 +28689,260 @@
         ]
       }
     },
+    "/admin/holiday-campaigns": {
+      "get": {
+        "operationId": "list_campaigns_admin_holiday_campaigns_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HolidayCampaignOut"
+                  },
+                  "title": "Response List Campaigns Admin Holiday Campaigns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Campaigns",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      },
+      "post": {
+        "operationId": "create_campaign_admin_holiday_campaigns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Campaign",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/audience": {
+      "get": {
+        "operationId": "audience_admin_holiday_campaigns_audience_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignAudienceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Audience",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/{campaign_id}": {
+      "put": {
+        "operationId": "update_campaign_admin_holiday_campaigns__campaign_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Campaign",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/{campaign_id}/approve": {
+      "post": {
+        "operationId": "approve_campaign_admin_holiday_campaigns__campaign_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Approve Campaign",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/{campaign_id}/cancel": {
+      "post": {
+        "operationId": "cancel_campaign_admin_holiday_campaigns__campaign_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Cancel Campaign",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
     "/admin/kashrut": {
       "get": {
         "operationId": "list_kashrut_requests_admin_kashrut_get",
@@ -37772,6 +38175,95 @@
           }
         },
         "summary": "Unsubscribe Newsletter",
+        "tags": [
+          "marketing"
+        ]
+      }
+    },
+    "/newsletter/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL instead of POSTing lands on the\npage the body link opens. This GET changes nothing; the target is always\nour own page.",
+        "operationId": "newsletter_one_click_landing_newsletter_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Newsletter One Click Landing",
+        "tags": [
+          "marketing"
+        ]
+      },
+      "post": {
+        "description": "The mail client POSTs `List-Unsubscribe=One-Click` here. Idempotent,\nnever says whether the address existed. The form body is not read.",
+        "operationId": "newsletter_one_click_unsubscribe_newsletter_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Newsletter One Click Unsubscribe Newsletter Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Newsletter One Click Unsubscribe",
         "tags": [
           "marketing"
         ]

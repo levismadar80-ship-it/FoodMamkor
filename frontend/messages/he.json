@@ -522,7 +522,13 @@
       "product_stamp_not_pending": "החותמת הזאת כבר לא מחכה לבדיקה. רעננו את הדף.",
       "product_source_not_live": "בית העסק שבחרתם לא מופיע באתר",
       "oauth_request_invalid": "הבקשה לחיבור לא תקינה. כדאי להתחיל את החיבור מחדש מהעוזרת.",
-      "oauth_no_business": "החיבור מיועד לבעלות בית עסק. החשבון הזה לא מחובר לבית עסק."
+      "oauth_no_business": "החיבור מיועד לבעלות בית עסק. החשבון הזה לא מחובר לבית עסק.",
+      "campaign_not_found": "הקמפיין לא נמצא",
+      "campaign_not_draft": "אפשר לשנות רק קמפיין בטיוטה",
+      "campaign_send_at_past": "מועד השליחה כבר עבר",
+      "campaign_send_at_rest": "מועד השליחה נופל בשבת או בחג. צריך לבחור מועד אחר",
+      "campaign_not_cancellable": "אי אפשר לבטל קמפיין שכבר נשלח",
+      "unsubscribe_link_invalid": "הקישור אינו תקין או שפג תוקפו."
     }
   },
   "home": {
