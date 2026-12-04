@@ -526,7 +526,7 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "business": {
                     "type": "string",
-                    "maxLength": 200,
+                    "maxLength": 100,
                     "description": "A business slug from search_businesses.",
                 },
                 "limit": _LIMIT,

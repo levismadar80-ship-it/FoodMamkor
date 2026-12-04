@@ -112,7 +112,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "slug": {
                     "type": "string",
-                    "maxLength": 200,
+                    "maxLength": 100,
                     "description": "The slug from search_businesses (the last part of the page URL).",
                 }
             },
