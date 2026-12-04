@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
+import { takeCartLink } from "@/lib/order-link";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
@@ -54,6 +55,30 @@ function orderAgainToast(t, { added, skipped }) {
   if (added === 0) showToast.info(t("none_available"));
   else if (skipped.length > 0) showToast.info(t("added_some", { names: skipped.join(", ") }));
   else showToast.success(t("added_all"));
+}
+
+/**
+ * The toast for a cart link (lib/order-link.js): it carries no names, so a
+ * partial fill says so without listing them.
+ * @param {(key: string) => string} t
+ * @param {{ added: number, skipped: string[] }} result
+ */
+function cartLinkToast(t, { added, skipped }) {
+  if (added === 0) showToast.info(t("link_none_available"));
+  else if (skipped.length > 0) showToast.info(t("link_added_some"));
+  else showToast.success(t("link_added_all"));
+}
+
+/**
+ * What fills the cart on this load: a cart link in the address bar wins over
+ * a «להזמין שוב» stash (both are one-shot; the link is what she just opened).
+ * @param {string} producerId
+ */
+function takeCartFill(producerId) {
+  const link = takeCartLink();
+  if (link) return { lines: link.map((line) => ({ ...line, name: line.key })), toast: cartLinkToast };
+  const stash = takeOrderAgain(producerId);
+  return stash ? { lines: stash.lines, toast: orderAgainToast } : null;
 }
 
 /** @type {Record<string, number>} */
@@ -95,7 +120,8 @@ export function useOrderCart(producer) {
       setMenu(loaded);
       // MEH-3764: read after the menu, so a stash is spent only once it can be
       // checked against what is orderable now.
-      const stash = loaded ? takeOrderAgain(producerId) : null;
+      // MEH-2109: or a cart link an AI assistant handed her (lib/order-link.js).
+      const stash = loaded ? takeCartFill(producerId) : null;
       // The saved cart joins on the first load only; a reload of the menu
       // (generation) keeps what is in memory.
       // The first load of a business replaces whatever the hook held, so a
@@ -115,7 +141,7 @@ export function useOrderCart(producer) {
       if (again.added === 0) {
         // Nothing from that order can be ordered now: keep the saved cart.
         setPicks(restore);
-        orderAgainToast(t, again);
+        stash.toast(t, again);
         return;
       }
       // «להזמין שוב» starts from that order, not from a cart saved earlier
@@ -129,7 +155,7 @@ export function useOrderCart(producer) {
         if (!preview) saveCart(producerId, next);
         return next;
       });
-      orderAgainToast(t, again);
+      stash.toast(t, again);
     });
     return () => {
       live = false;
@@ -144,7 +170,7 @@ export function useOrderCart(producer) {
   // what decides this toast.
   useEffect(() => {
     if (!producerId || takesOrders) return;
-    if (takeOrderAgain(producerId)) showToast.info(t("not_taking"));
+    if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
 
