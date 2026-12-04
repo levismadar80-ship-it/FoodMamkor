@@ -66,8 +66,15 @@ export async function findTapSteals(page: Page, maxScroll = 15000): Promise<TapS
       walk(c);
       return rs;
     };
-    const inside = (x: number, y: number, r: DOMRect) =>
-      x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1;
+    // A drawn part smaller than 24px is grown, about its centre, to the
+    // WCAG 2.5.8 minimum (MIN): a 20px pill in a 24px button (MEH-813) is the
+    // standard, not a steal. The MEH-4162 ring was 44px; that is still found.
+    const MIN = 24;
+    const inside = (x: number, y: number, r: DOMRect) => {
+      const gx = Math.max(0, (MIN - r.width) / 2);
+      const gy = Math.max(0, (MIN - r.height) / 2);
+      return x >= r.left - gx - 1 && x <= r.right + gx + 1 && y >= r.top - gy - 1 && y <= r.bottom + gy + 1;
+    };
     const label = (el: Element) => {
       const h = el as HTMLElement;
       const t = h.dataset?.testid || h.dataset?.badge || el.getAttribute("aria-label") || (el.textContent || "").trim().slice(0, 25);

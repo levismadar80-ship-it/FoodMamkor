@@ -49,6 +49,17 @@ test.describe("tap-steal sweep (MEH-4300)", () => {
     expect(await findTapSteals(page)).toEqual([]);
   });
 
+  test("self-test: a 20px pill in a 24px button (the WCAG minimum) steals nothing", async ({ page }) => {
+    await page.setContent(`
+      <div style="position:relative;width:300px;height:300px;margin-top:120px">
+        <a href="#x" style="display:block;width:300px;height:300px;background:#ddd">photo</a>
+        <button style="position:absolute;bottom:20px;left:20px;min-height:24px;padding:0;background:transparent;border:0;display:inline-flex;align-items:center">
+          <span style="display:inline-block;height:20px;line-height:20px;background:#2e6853;color:#fff">tag</span>
+        </button>
+      </div>`);
+    expect(await findTapSteals(page)).toEqual([]);
+  });
+
   for (const path of ["/", "/producers"]) {
     test(`${path}: no control steals a tap from another`, async ({ page }) => {
       test.setTimeout(180_000);
