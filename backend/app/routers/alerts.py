@@ -481,9 +481,9 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
 
         if _whatsapp_reachable(alert) and not _recently_sent(
             db,
-            alert.user_id,
+            alert.user_id,  # type: ignore[arg-type]
             producer_id,
-            _CHANNEL_WHATSAPP,  # type: ignore[arg-type]
+            _CHANNEL_WHATSAPP,
         ):
             try:
                 # MEH-1329: business-initiated favorite alerts must go out as the
