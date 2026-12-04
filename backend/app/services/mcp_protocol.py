@@ -75,14 +75,17 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "category": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "A category name or slug from list_categories.",
                 },
                 "city": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "Hebrew city name. Businesses located there or delivering there.",
                 },
                 "region": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "Hebrew region word, e.g. 'הצפון', 'השרון', 'הנגב', 'גוש דן'. Businesses located in its towns.",
                 },
                 "kosher": {
@@ -112,6 +115,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "slug": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "The slug from search_businesses (the last part of the page URL).",
                 }
             },
