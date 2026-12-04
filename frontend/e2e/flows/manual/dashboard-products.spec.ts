@@ -139,7 +139,7 @@ async function openProducts(page: Page) {
 }
 async function openAddForm(page: Page) {
   await body(page).getByRole("button", { name: /הוסיפו מוצר/ }).first().click();
-  await expect(addForm(page).getByText("מוצר חדש")).toBeVisible();
+  await expect(addForm(page).getByText("מוצר חדש", { exact: true })).toBeVisible();
 }
 const ERR = {
   required: "הכניסו מחיר", tooLow: "המחיר חייב להיות לפחות 1 ₪", tooHigh: "המחיר לא יכול לעבור 10,000 ₪", maxBelowMin: "מחיר עד חייב להיות גבוה ממחיר מ-",
