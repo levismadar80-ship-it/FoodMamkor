@@ -185,6 +185,13 @@ describe("ProducerHeader holds the Google chip's line while it loads (04/12)", (
     expect(screen.getByTestId("trust-strip-rating")).toBeTruthy();
   });
 
+  it("mapped with own reviews: the facts line keeps its 28px when our rating leaves it", async () => {
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 3, avg_rating: 4.9 });
+    expect(screen.getByTestId("producer-header-meta").className).toContain("min-h-7");
+    expect(await screen.findByTestId("google-rating-chip")).toBeTruthy();
+    expect(screen.getByTestId("producer-header-meta").className).toContain("min-h-7");
+  });
+
   it("not mapped: no slot at all", () => {
     renderHeader({ ...base, google_place_id: null, reviews_count: 0, avg_rating: null });
     expect(screen.queryByTestId("google-rating-chip-slot")).toBeNull();

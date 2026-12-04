@@ -444,7 +444,12 @@ export default function ProducerHeader({
           "4.8" → "8.4" (MEH-763). */}
       {facts.length > 0 && (
         <p
-          className="flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3"
+          // Load jumps 04/12: our rating (text-lg, 28px) leaves this line
+          // when the Google chip arrives and leads; with min-h-7 the line
+          // keeps its height, so nothing under it moves (measured: 4px).
+          className={`flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3${
+            producer.google_place_id && producer.reviews_count > 0 ? " min-h-7" : ""
+          }`}
           data-testid="producer-header-meta"
         >
           {facts.map((fact, i) => (
