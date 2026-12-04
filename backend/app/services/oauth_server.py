@@ -13,7 +13,8 @@ Does NOT: register clients or fetch client metadata (services/oauth_clients.py),
 Related:  app/models/oauth.py · app/services/share_links.py:52 (the same
           stored-hash pattern) · app/auth.py:353-384 (the password-change and
           token_version checks this mirrors for a connection) · docs/MCP.md.
-History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
+History:  owner MCP chunk A (03/12/2026, refs MEH-2109); step 2a (04/12/2026):
+          the owner paths read only grants with audience 'owner'.
 
 A connection ends, with nothing for the owner to do, when: she revokes it, her
 account is blocked or deleted, she changes her password or signs out of every
