@@ -17,9 +17,8 @@ History:  MEH-4310 (creation).
 
 from __future__ import annotations
 
-import re
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
@@ -27,27 +26,35 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import PRODUCER_CLAIM_TTL_DAYS
 from app.models import Producer
 from app.models.share_links import ShareLink
+from app.schemas.leads_sync import LeadsSyncBusiness
 from app.services.admin_draft_missing import attach_draft_missing
 from app.services.admin_producer_reads import attach_has_owner
 from app.services.indexnow import producer_urls
+from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
 
-_NON_DIGIT = re.compile(r"\D")
+ClaimLink = Literal["owner", "active", "expired", "none"]
 
 # The four claim-link states the sheet's column AF maps to its dropdown.
-CLAIM_OWNER = "owner"  # an account owns the page
-CLAIM_ACTIVE = "active"  # a link was sent and still works
-CLAIM_EXPIRED = "expired"  # a link was sent and expired
-CLAIM_NONE = "none"  # no link was ever sent
+CLAIM_OWNER: ClaimLink = "owner"  # an account owns the page
+CLAIM_ACTIVE: ClaimLink = "active"  # a link was sent and still works
+CLAIM_EXPIRED: ClaimLink = "expired"  # a link was sent and expired
+CLAIM_NONE: ClaimLink = "none"  # no link was ever sent
 
 
 def _local_digits(phone: str | None) -> str | None:
-    """«+972 50-123-4567» → «0501234567»: the form the sheet compares on."""
+    """«+972 50-123-4567» → «0501234567»: the form the sheet compares on.
+
+    # REUSES: backend/app/utils/phone.py:29 canonical_il_msisdn for a mobile;
+    it returns None for a landline or a foreign number, which then goes out
+    as its bare digits so the sheet can still match it.
+    """
     if not phone:
         return None
-    digits = _NON_DIGIT.sub("", phone)
-    if digits.startswith("972"):
-        digits = "0" + digits[3:]
+    msisdn = canonical_il_msisdn(phone)
+    if msisdn:
+        return "0" + msisdn[3:]
+    digits = "".join(ch for ch in phone if ch.isdigit())
     return digits or None
 
 
@@ -64,7 +71,24 @@ def _claim_expiries(db: Session, ids: list[Any]) -> dict[Any, datetime]:
     return {pid: exp for pid, exp in rows}
 
 
-def _claim_state(p: Any, expiry: datetime | None, now: datetime) -> str:
+def _link_can_work(p: Any) -> bool:
+    """The page states in which /c/<code> still hands the page over —
+    routers/producer_claim.py:141 `_claim_link_usable`, minus its owner check
+    (has_owner is answered first). Hide and reject clear claim_link_sent_at
+    but leave the share_links row, so its expiry alone would say «active»."""
+    if p.status == "draft":
+        return True
+    return bool(
+        p.status == "approved"
+        and p.owner_invite_consent_note
+        and p.claim_link_sent_at is not None
+    )
+
+
+def _claim_state(p: Any, expiry: datetime | None, now: datetime) -> ClaimLink:
+    """owner | active | expired | none. «expired» also covers a revoked link
+    (revoke_share_codes sets expires_at to now) and a link the page's state
+    no longer honours."""
     if p.has_owner:
         return CLAIM_OWNER
     if expiry is None:
@@ -76,35 +100,40 @@ def _claim_state(p: Any, expiry: datetime | None, now: datetime) -> str:
         if sent.tzinfo is not None:  # stamp is tz-aware; share_links is naive UTC
             sent = sent.astimezone(timezone.utc).replace(tzinfo=None)
         expiry = sent + timedelta(days=PRODUCER_CLAIM_TTL_DAYS)
-    return CLAIM_ACTIVE if expiry > now else CLAIM_EXPIRED
+    return CLAIM_ACTIVE if expiry > now and _link_can_work(p) else CLAIM_EXPIRED
 
 
 def _iso(value: datetime | None) -> str | None:
-    return value.isoformat() if value else None
+    """UTC with an explicit offset, so Apps Script never reads it as local."""
+    if value is None:
+        return None
+    if value.tzinfo is None:  # naive columns here are UTC (utc_now)
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
 
 
-def _sheet_row(p: Any, claim: str) -> dict[str, Any]:
+def _sheet_row(p: Any, claim: ClaimLink) -> LeadsSyncBusiness:
     urls = producer_urls(p) if p.status == "approved" else []
     phones = [
         d for d in (_local_digits(p.phone), _local_digits(p.secondary_phone)) if d
     ]
-    return {
-        "id": str(p.id),
-        "name": p.name,
-        "slug": p.slug,
-        "kind": p.kind,
-        "status": p.status,
-        "phones": phones,
-        "has_owner": bool(p.has_owner),
-        "draft_missing": list(getattr(p, "draft_missing", None) or []),
-        "claim_link": claim,
-        "live_url": urls[0] if urls else None,
-        "created_at": _iso(p.created_at),
-        "updated_at": _iso(p.updated_at),
-    }
+    return LeadsSyncBusiness(
+        id=str(p.id),
+        name=p.name,
+        slug=p.slug,
+        kind=p.kind,
+        status=p.status,
+        phones=phones,
+        has_owner=bool(p.has_owner),
+        draft_missing=list(getattr(p, "draft_missing", None) or []),
+        claim_link=claim,
+        live_url=urls[0] if urls else None,
+        created_at=_iso(p.created_at),
+        updated_at=_iso(p.updated_at),
+    )
 
 
-def leads_snapshot(db: Session) -> list[dict[str, Any]]:
+def leads_snapshot(db: Session) -> list[LeadsSyncBusiness]:
     """Every non-test business, oldest first. No email, no owner name: the
     sheet needs status, not identity (MEH-4310)."""
     producers = (
@@ -114,6 +143,8 @@ def leads_snapshot(db: Session) -> list[dict[str, Any]]:
             selectinload(Producer.products),
             selectinload(Producer.categories),
             selectinload(Producer.locations),
+            # _has_location reads it for a delivery-only business.
+            selectinload(Producer.delivery_areas),
         )
         .filter(Producer.is_test.is_(False))
         .order_by(Producer.created_at, Producer.id)

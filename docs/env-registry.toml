@@ -366,6 +366,14 @@ status = "active"
 set_in = []
 purpose = "Optional knob for an ops/docs script (see the script header)."
 
+[vars.LEADS_SYNC_TOKEN]
+owner = "api"
+integration = "admin"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Shared secret for GET /internal/leads-sync, pulled by the leads Google Sheet's Apps Script (MEH-4310). Unset or short = route off."
+
 [vars.LINEAR_API_KEY]
 owner = "ci"
 integration = "linear"

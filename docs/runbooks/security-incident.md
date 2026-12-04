@@ -31,6 +31,7 @@ The order follows NIST SP 800-61r3 (April 2025): **detect → contain → eradic
 | `BACKEND_SENTRY_DSN` + the frontend DSN | Railway, Vercel | Sentry → project → Client keys → new key, disable old | Error reporting only. A leaked DSN lets someone spam events, not read them. |
 | `ANTHROPIC_API_KEY` | Railway | Anthropic console → new key, revoke old | AI fails open (moderation = APPROVED, chat = Hebrew offline). **Watch the moderation queue by hand** while it is off. |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Railway, Meta business console | Meta → System users → regenerate token; app secret reset in the app dashboard; webhook verify token changed in both places | WhatsApp sends and the delivery webhook fail in between. |
+| `LEADS_SYNC_TOKEN` | Railway, the leads sheet's Apps Script (Script properties) | Generate a new value, set it in Railway and in the script's properties | The sheet stops syncing in between; nothing on the site breaks. The old value read every business's phone and status, so rotate it if the sheet or the script was shared. |
 | `GOOGLE_PLACES_API_KEY` | Railway | Google Cloud → new key with the same API + referrer restrictions | Address autocomplete. |
 | `VAPID_PRIVATE_KEY` / `VAPID_PUBLIC_KEY` | Railway (+ public key in the frontend) | New pair, deploy both | **Every push subscription becomes invalid**; users must re-allow notifications. Rotate only if the private key leaked. |
 | `ADMIN_PASSWORD` (seed) | Railway | Change it, and change the real admin account password in the app | — |

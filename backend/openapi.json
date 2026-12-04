@@ -8916,6 +8916,141 @@
         "title": "KashrutRevokeIn",
         "type": "object"
       },
+      "LeadsSyncBusiness": {
+        "additionalProperties": false,
+        "properties": {
+          "claim_link": {
+            "enum": [
+              "owner",
+              "active",
+              "expired",
+              "none"
+            ],
+            "title": "Claim Link",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "draft_missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Draft Missing",
+            "type": "array"
+          },
+          "has_owner": {
+            "title": "Has Owner",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "live_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "kind",
+          "status",
+          "phones",
+          "has_owner",
+          "draft_missing",
+          "claim_link",
+          "live_url",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LeadsSyncBusiness",
+        "type": "object"
+      },
+      "LeadsSyncOut": {
+        "properties": {
+          "businesses": {
+            "items": {
+              "$ref": "#/components/schemas/LeadsSyncBusiness"
+            },
+            "title": "Businesses",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "count",
+          "businesses"
+        ],
+        "title": "LeadsSyncOut",
+        "type": "object"
+      },
       "LicenseExpiryReminderOut": {
         "properties": {
           "rows": {
@@ -37849,9 +37984,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Leads Sync Internal Leads Sync Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/LeadsSyncOut"
                 }
               }
             },

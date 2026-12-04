@@ -169,6 +169,7 @@ plugins = ["pydantic.mypy"]
 files = [
     "app/routers/leads_sync.py",  # MEH-4310
     "app/services/leads_sync.py",  # MEH-4310
+    "app/schemas/leads_sync.py",  # MEH-4310
     "app/schemas/packaging_stamp.py",  # MEH-4254
     "app/routers/admin_product_stamps.py",  # MEH-4254
     "app/services/packaging_stamp.py",  # MEH-4254

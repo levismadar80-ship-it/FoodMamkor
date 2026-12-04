@@ -6222,7 +6222,24 @@ export const GetHolidayModeHolidayModeGetResponse = /*#__PURE__*/ zod.unknown()
  * by phone.
  * @summary Leads Sync
  */
-export const LeadsSyncInternalLeadsSyncGetResponse = /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown())
+export const LeadsSyncInternalLeadsSyncGetResponse = /*#__PURE__*/ zod.object({
+  "businesses": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "claim_link": /*#__PURE__*/ zod.enum(['owner', 'active', 'expired', 'none']),
+  "created_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "draft_missing": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),
+  "has_owner": /*#__PURE__*/ zod.boolean(),
+  "id": /*#__PURE__*/ zod.string(),
+  "kind": /*#__PURE__*/ zod.string(),
+  "live_url": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "name": /*#__PURE__*/ zod.string(),
+  "phones": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),
+  "slug": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "status": /*#__PURE__*/ zod.string(),
+  "updated_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])
+})),
+  "count": /*#__PURE__*/ zod.int(),
+  "generated_at": /*#__PURE__*/ zod.string()
+})
 
 
 /**

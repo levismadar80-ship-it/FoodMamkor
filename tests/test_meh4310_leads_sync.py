@@ -11,14 +11,14 @@ from app.models.share_links import ShareLink
 from app.utils.clock import utc_now
 
 URL = "/internal/leads-sync"
-SECRET = "s3cret-leads-sync-token-for-tests"
+GOOD = "x" * 40  # a placeholder of the minimum length and more
 
 
 def _on(monkeypatch):
-    monkeypatch.setattr(settings, "leads_sync_token", SECRET)
+    monkeypatch.setattr(settings, "leads_sync_token", GOOD)
 
 
-def _get(client, token=SECRET):
+def _get(client, token=GOOD):
     headers = {"X-Leads-Sync-Token": token} if token is not None else {}
     return client.get("/internal/leads-sync", headers=headers)
 
@@ -39,7 +39,7 @@ def test_missing_header_answers_401(client, monkeypatch):
 
 def test_wrong_token_answers_401(client, monkeypatch):
     _on(monkeypatch)
-    assert _get(client, SECRET + "x").status_code == 401
+    assert _get(client, GOOD + "x").status_code == 401
 
 
 def test_non_ascii_token_answers_401_not_500(client, monkeypatch):
@@ -50,7 +50,7 @@ def test_non_ascii_token_answers_401_not_500(client, monkeypatch):
 
 def test_zero_businesses_is_an_empty_list(client, monkeypatch):
     _on(monkeypatch)
-    r = client.get("/internal/leads-sync", headers={"X-Leads-Sync-Token": SECRET})
+    r = client.get("/internal/leads-sync", headers={"X-Leads-Sync-Token": GOOD})
     assert r.status_code == 200, r.text
     assert r.json()["count"] == 0
     assert r.json()["businesses"] == []
@@ -188,9 +188,17 @@ def test_query_count_does_not_grow_with_businesses(client, db, monkeypatch):
     _on(monkeypatch)
 
     def claimed(name):
+        # One claimed draft of each shape submission_missing_items branches
+        # on: a delivery-only business (reads delivery_areas) and an organizer.
         p = make_producer(db, name=name, status="draft")
-        u = make_user(db, role="producer")
-        u.producer_id = p.id
+        p.has_physical_location = False
+        p.offers_delivery = True
+        p.delivery_nationwide = False
+        org = make_producer(db, name=name + " מארגנת", status="draft")
+        org.kind = "organizer"
+        for owned in (p, org):
+            u = make_user(db, role="producer")
+            u.producer_id = owned.id
         db.commit()
 
     claimed("א")
@@ -200,4 +208,113 @@ def test_query_count_does_not_grow_with_businesses(client, db, monkeypatch):
         claimed(n)
     with count() as four:
         assert _get(client).status_code == 200
+    assert len(one) > 0  # the listener saw the queries at all
     assert len(four) == len(one)
+
+
+def test_short_secret_counts_as_unset(client, monkeypatch):
+    monkeypatch.setattr(settings, "leads_sync_token", "a")
+    assert _get(client, "a").status_code == 404
+
+
+def test_whitespace_secret_counts_as_unset(client, monkeypatch):
+    monkeypatch.setattr(settings, "leads_sync_token", "   \n")
+    assert _get(client, "   ").status_code == 404
+
+
+def test_secret_pasted_with_trailing_newline_still_works(client, monkeypatch):
+    monkeypatch.setattr(settings, "leads_sync_token", GOOD + "\n")
+    assert _get(client).status_code == 200
+
+
+def test_answers_are_not_cached(client, monkeypatch):
+    _on(monkeypatch)
+    assert _get(client).headers["cache-control"] == "no-store"
+    assert _get(client, "wrong").headers["cache-control"] == "no-store"
+
+
+def test_eleventh_call_in_a_minute_is_429(client, monkeypatch):
+    _on(monkeypatch)
+    codes = [_get(client, "wrong").status_code for _ in range(11)]
+    assert codes[:10] == [401] * 10
+    assert codes[10] == 429
+
+
+def test_timestamps_carry_utc_offset(client, db, monkeypatch):
+    _on(monkeypatch)
+    make_producer(db, name="זמן")
+    body = _get(client).json()
+    assert body["generated_at"].endswith("+00:00")
+    assert _by_name(body)["זמן"]["created_at"].endswith("+00:00")
+
+
+def test_live_url_for_approved_without_slug_and_organizer(client, db, monkeypatch):
+    _on(monkeypatch)
+    plain = make_producer(db, name="בלי סלאג", status="approved")
+    org = make_producer(db, name="מארגנת בלי סלאג", status="approved")
+    org.kind = "organizer"
+    hidden = make_producer(db, name="מוסתרת", status="inactive")
+    hidden.slug = "hidden-x"
+    db.commit()
+    rows = _by_name(_get(client).json())
+    assert rows["בלי סלאג"]["live_url"].endswith(f"/producer/{plain.id}")
+    assert rows["מארגנת בלי סלאג"]["live_url"] is None
+    assert rows["מוסתרת"]["live_url"] is None
+
+
+def test_unexpired_link_on_a_rejected_page_reads_expired(client, db, monkeypatch):
+    """Reject clears claim_link_sent_at but leaves the share_links row; the
+    claim route refuses it, so the sheet must not say «active»."""
+    _on(monkeypatch)
+    p = make_producer(db, name="נדחתה", status="rejected")
+    db.add(
+        ShareLink(
+            code_hash="d" * 64,
+            scope="producer_claim",
+            producer_id=p.id,
+            expires_at=utc_now() + timedelta(days=3),
+        )
+    )
+    live = make_producer(db, name="פורסמה בהסכמה", status="approved")
+    live.owner_invite_consent_note = "אישרה בוואטסאפ"
+    live.claim_link_sent_at = utc_now()
+    db.add(
+        ShareLink(
+            code_hash="e" * 64,
+            scope="producer_claim",
+            producer_id=live.id,
+            expires_at=utc_now() + timedelta(days=3),
+        )
+    )
+    db.commit()
+    rows = _by_name(_get(client).json())
+    assert rows["נדחתה"]["claim_link"] == "expired"
+    assert rows["פורסמה בהסכמה"]["claim_link"] == "active"
+
+
+def test_landline_goes_out_as_digits(client, db, monkeypatch):
+    _on(monkeypatch)
+    p = make_producer(db, name="קווי")
+    p.phone = "03-555-1234"
+    db.commit()
+    assert _by_name(_get(client).json())["קווי"]["phones"] == ["035551234"]
+
+
+def test_sentry_event_drops_the_secret_header():
+    from app.sentry import _scrub_event_urls
+
+    event = {
+        "request": {
+            "url": "https://x/internal/leads-sync",
+            "headers": {
+                "X-Leads-Sync-Token": GOOD,
+                "X-Edge-Secret": "e" * 40,
+                "Accept": "application/json",
+            },
+        }
+    }
+    _scrub_event_urls(event)
+    headers = event["request"]["headers"]
+    assert headers["X-Leads-Sync-Token"] == "[Filtered]"
+    assert headers["X-Edge-Secret"] == "[Filtered]"
+    assert headers["Accept"] == "application/json"
