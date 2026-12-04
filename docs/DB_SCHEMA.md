@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-74 tables, 904 columns.
+74 tables, 913 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -69,7 +69,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 125 | products, users |
+| `producers` | 134 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1187,6 +1187,15 @@
 | `owner_photo_url` | `VARCHAR(500)` | yes |  |  | business |
 | `logo_url` | `VARCHAR(500)` | yes |  |  | business |
 | `established_year` | `INTEGER` | yes |  |  | business |
+| `video_provider` | `VARCHAR(20)` | yes |  |  | business |
+| `video_id` | `VARCHAR(100)` | yes |  |  | business |
+| `video_verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `video_pending_provider` | `VARCHAR(20)` | yes |  |  | business |
+| `video_pending_id` | `VARCHAR(100)` | yes |  |  | business |
+| `video_pending_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `video_rejection_reason` | `TEXT` | yes |  |  | business |
+| `video_status` | `VARCHAR(20)` | NOT NULL | server: `'unchecked'`<br>app: `'unchecked'` |  | business |
+| `video_checked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `plan` | `VARCHAR(20)` | yes | app: `'free'` |  | business |
 | `slug` | `VARCHAR(100)` | yes |  | UNIQUE | business |
 | `google_place_id` | `VARCHAR(300)` | yes |  |  | business |
