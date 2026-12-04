@@ -134,6 +134,10 @@ inventory.
    Claude answers.
    A request body above 6 MB is refused with 413 before it reaches the
    bulkhead (`backend/app/body_limit.py`), so it never holds a slot.
+   Every statement on the app's connections is cancelled after 15 s
+   (`STATEMENT_TIMEOUT_MS` in `backend/app/database.py`, MEH-4223), so one
+   stuck query frees its slot instead of holding it; the migrations connect
+   through their own engine and have no cap.
    `GET /producers?order_date=` (MEH-4074, «למתי?») runs the slot engine in
    the request for every business that takes site orders and could open that
    day (`backend/app/services/order_date_filter.py`): six queries whatever the
