@@ -2,8 +2,9 @@
 Module:   mcp_protocol
 Purpose:  A stateless Model Context Protocol server over JSON-RPC 2.0, the
           "Streamable HTTP" transport answered with plain JSON: initialize,
-          ping, tools/list and tools/call for the three directory tools.
-Touches:  nothing itself; tools/call runs services/mcp_directory.py.
+          ping, tools/list and tools/call for the directory tools.
+Touches:  nothing itself; tools/call runs services/mcp_directory.py and
+          services/mcp_activities.py.
 Does NOT: hold sessions, stream (SSE), accept batches (removed from the spec
           in 2025-06-18), or expose any write. Routing + rate limit live in
           routers/mcp.py.
@@ -23,16 +24,17 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.schemas.schemas import DELIVERY_DAYS
-from app.services import mcp_directory
+from app.services import mcp_activities, mcp_directory
 from app.services.mcp_directory import ToolInputError
 
 SUPPORTED_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
-SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.0.0"}
+SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.1.0"}
 INSTRUCTIONS = (
     "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
     "food businesses in Israel: farms, bakeries, home kitchens with a licence, "
     "cheese makers, honey, olive oil and more. Every business was approved by "
-    "a person. Search in Hebrew for best results (e.g. query 'גבינות', city "
+    "a person. Besides the businesses it lists their upcoming events, open "
+    "group buys, rescue bags of surplus food and recipes. Search in Hebrew for best results (e.g. query 'גבינות', city "
     "'חיפה'). Always give the user the business page URL from the result; "
     "orders and contact happen with the business itself."
 )
@@ -42,7 +44,14 @@ INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 
-_READ_ONLY = {"readOnlyHint": True, "openWorldHint": False, "idempotentHint": True}
+# MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
+# destructive and openWorld set on every tool (apps-sdk submission guidelines).
+_READ_ONLY = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -119,12 +128,14 @@ TOOLS: list[dict[str, Any]] = [
         },
         "annotations": _READ_ONLY,
     },
+    *mcp_activities.TOOLS,  # MEH-2109: events, group buys, rescue bags, recipes
 ]
 
 _HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
     "search_businesses": mcp_directory.search_businesses,
     "get_business": mcp_directory.get_business,
     "list_categories": mcp_directory.all_categories,
+    **mcp_activities.HANDLERS,
 }
 
 

@@ -103,13 +103,21 @@ export const GATED_DIET_KEYS = gatedAxisKeys("count");
 export const GATED_AXIS_PREDICATES = {
   // MEH-2767: the four older diet axes + grass_fed join — the same fields
   // /map's DIET_FIELD read before this ticket folded it into here.
-  vegan: (p) => !!p.has_vegan_products,
-  vegetarian: (p) => !!p.has_vegetarian_products,
+  // MEH-4237: the server's ?vegan / ?vegetarian also match a «הכל טבעוני /
+  // צמחוני» declaration (producer_listing.py _SCOPE_COLUMN_FOR_AXIS and the
+  // vegetarian branch), so the count must too, or the switch hides while the
+  // filter would return businesses (prod 03/12: 5 matched, the gate saw 1).
+  vegan: (p) => !!p.has_vegan_products || p.vegan_scope === "all",
+  vegetarian: (p) => !!p.has_vegetarian_products || p.vegetarian_scope === "all",
+  // MEH-4237: a trust switch shows once one business carries it (gateMin 1 in
+  // filter-taxonomy.js). Same fields the server filters on: verified_at
+  // (verified_current_condition) and kashrut_verified_at (_kosher_condition).
+  verified: (p) => !!p.verified_at,
+  kosher: (p) => !!p.kashrut_verified_at,
   gluten_free: (p) => !!p.has_gluten_free_products,
   lactose_free: (p) => !!p.has_lactose_free_products,
   grass_fed: (p) => !!p.grass_fed,
   no_added_sugar: (p) => !!p.has_no_added_sugar_products,
-  on_site: (p) => !!p.sells_on_site, // MEH-2598
   site_orders: (p) => !!p.takes_site_orders, // MEH-4000
   // MEH-3824: the map's offer switches — the same fields the server sets
   // from each kind's public list (services/offer_supply.py).

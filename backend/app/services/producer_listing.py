@@ -50,6 +50,8 @@ from app.services.producer_queries import (
     haversine_min_km,
     weighted_rating_expr,
 )
+from app.services.store_condition import on_site_condition as _on_site_condition
+from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.utils.hebrew_search import layout_alternative, token_patterns
@@ -654,41 +656,6 @@ def order_date_condition(db: Session, filters: dict[str, Any]) -> ColumnElement[
     return Producer.id.in_(ids) if ids else false()
 
 
-def _on_site_condition() -> ColumnElement[bool]:
-    """MEH-2598 — "buy on site": a physical store with opening hours stated.
-
-    Mirrors frontend/lib/hours.js resolveStoreHours exactly — the primary
-    location's hours, else the legacy business-level Producer.opening_hours —
-    gated on has_physical_location, which is the same input the map card's
-    «קנייה במקום» tag reads. Blank-only text does not count: `~ '\\S'` is
-    "has a non-whitespace character", the SQL twin of JS `.trim()` truthiness.
-
-    Unscoped by city on purpose: a store is where it is, and the city axis
-    (Producer.city) is AND-ed separately in _apply_scalar_filters.
-
-    Python mirror: producer_queries.attach_badge_fields `sells_on_site`, held
-    together by test_fulfillment_flags_match_filter_membership.
-    """
-
-    def has_text(col: Any) -> ColumnElement[bool]:
-        return and_(col.isnot(None), col.op("~")(r"\S"))
-
-    return and_(
-        Producer.has_physical_location.is_(True),
-        # MEH-2447: the owner said «בתיאום מראש» — no walk-in, even with hours.
-        Producer.by_arrangement.is_(False),
-        or_(
-            Producer.locations.any(
-                and_(
-                    ProducerLocation.is_primary.is_(True),
-                    has_text(ProducerLocation.opening_hours),
-                )
-            ),
-            has_text(Producer.opening_hours),
-        ),
-    )
-
-
 # MEH-2036: the OR-list cap for ?delivery_days=. Unlike _MAX_DELIVERY_CITIES
 # (40, headroom over the largest region) this bound is EXACT: the vocabulary is
 # closed at seven, so a longer list can only be duplicates or junk.
@@ -1128,7 +1095,15 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         # MEH-2602: with only the map's city filter active, a pickup point
         # counts when it is in that city — same reading as a delivery city.
         scope_cities = [filters["near_city"].strip()]
-    pickup_cond = _pickup_condition(scope_cities) if pickup_points else None
+    # MEH-4222 (Sapir 03/12): «איסוף עצמי» means "I go to them", so it also
+    # matches a walk-in store; the separate «חנות עם שעות פתיחה» chip left
+    # every surface. `?on_site=true` still answers for old shared links.
+    # The store arm follows the same city scope as the pickup rows
+    # (store_condition.walk_in_store_condition, review finding).
+    store_cond = walk_in_store_condition(scope_cities)
+    pickup_cond = (
+        or_(_pickup_condition(scope_cities), store_cond) if pickup_points else None
+    )
     # MEH-2598: a third peer of the service group, OR-ed like pickup.
     on_site_cond = _on_site_condition() if on_site else None
     service_conds = [
