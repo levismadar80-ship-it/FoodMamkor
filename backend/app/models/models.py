@@ -697,8 +697,8 @@ class Producer(Base):
     # exists (closed decision 14): `email_verified=True` then rests on the code,
     # not on the invite mail having been delivered.
     #
-    # Only the sha256 of the code is stored, which is stricter than the repo's
-    # existing OTP (`PhoneOtpToken.code` is plaintext, models.py:2518) and the
+    # Only an HMAC of the code is stored (MEH-4258), as for the repo's
+    # phone codes, and the
     # same reasoning as the invite token two blocks up.
     #
     # `owner_invite_code_attempts` is the per-code counter. NULL and 0 both

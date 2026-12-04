@@ -12,6 +12,7 @@ Modeled after tests/test_forgot_password.py — reset-password got the same
 from datetime import timedelta
 from unittest.mock import patch
 
+from app.services import one_time_secret
 from app.models.models import User
 from app.services.verify_session import SIGNUP_MARKER
 from conftest import make_user
@@ -22,7 +23,7 @@ class TestVerifyEmail:
     def _plant_token(self, db, user, *, expired=False):
         """Write an email-verify token directly into the DB."""
         token = "test-verify-token-abc123xyz"
-        user.email_verify_token = token
+        user.email_verify_token = one_time_secret.token_hash(token)
         user.email_verify_expires = (
             utc_now() - timedelta(seconds=1)
             if expired
@@ -92,7 +93,7 @@ class TestRegisterFiresVerifyEmail:
         mock_send.assert_called_once()
         sent_email, sent_name, sent_token = mock_send.call_args.args
         assert sent_email == "dave@test.com"
-        assert sent_token == user.email_verify_token
+        assert one_time_secret.token_hash(sent_token) == user.email_verify_token
 
 
 class TestVerifyLinkSignsIn:
@@ -112,7 +113,7 @@ class TestVerifyLinkSignsIn:
 
     def _register(self, client, db, **over):
         """Register for real; return (marker cookie, emailed token)."""
-        with patch("app.routers.auth._send_verify_email"), patch(
+        with patch("app.routers.auth._send_verify_email") as send, patch(
             "app.routers.auth._send_welcome_email"
         ), patch("app.routers.auth._send_duplicate_attempt_email"):
             resp = client.post("/auth/register", json={**self.PAYLOAD, **over})
@@ -122,7 +123,9 @@ class TestVerifyLinkSignsIn:
         email = {**self.PAYLOAD, **over}["email"]
         user = db.query(User).filter(User.email == email).first()
         db.refresh(user)
-        return marker, user.email_verify_token, user
+        # Only the hash is stored: the token is the one the mail carried.
+        token = send.call_args.args[2] if send.call_args else None
+        return marker, token, user
 
     def _verify(self, client, token, cookies=None):
         client.cookies.clear()
@@ -269,7 +272,7 @@ class TestVerifyLinkSignsIn:
 
     def _replant(self, db):
         user = db.query(User).filter(User.email == self.PAYLOAD["email"]).first()
-        user.email_verify_token = "example-token-changeme"
+        user.email_verify_token = one_time_secret.token_hash("example-token-changeme")
         user.email_verify_expires = utc_now() + timedelta(hours=24)
         db.commit()
-        return user.email_verify_token
+        return "example-token-changeme"

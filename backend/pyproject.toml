@@ -467,6 +467,7 @@ files = [
     "app/models/email_outbox.py",  # MEH-3535
     "app/worker.py",  # MEH-3535
     "app/services/product_order_phone.py",
+    "app/services/one_time_secret.py",
     "app/services/product_order_privacy.py",
     "app/services/product_order_slots.py",
     "app/services/order_delivery_days.py",

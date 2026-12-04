@@ -14,6 +14,7 @@ History:  MEH-3406 (creation).
 
 from __future__ import annotations
 
+from app.services import one_time_secret
 import importlib.util
 import re
 import uuid
@@ -232,7 +233,7 @@ def test_after_running_no_real_email_phone_or_push_survives(db):
         NewsletterSubscriber(email="sub@gmail.com"),
         FavoriteAlert(user_id=real.id, producer_id=prod.id,
                       push_subscription={"endpoint": "https://fcm.googleapis.com/x"}),
-        PhoneOtpToken(producer_id=prod.id, phone="0549876543", code="123456",
+        PhoneOtpToken(producer_id=prod.id, phone="0549876543", code_hash=one_time_secret.code_hash("0549876543", "123456"),
                       expires_at=datetime.now(timezone.utc) + timedelta(minutes=5)),
     ])
     db.commit()

@@ -354,7 +354,9 @@ outreach_leads.suggester_wants_update	outreach	a business that has not joined, f
 outreach_leads.suggestion_reason	outreach	a business that has not joined, from public sources
 outreach_leads.updated_at	outreach	a business that has not joined, from public sources
 outreach_leads.website	outreach	a business that has not joined, from public sources
+phone_otp_tokens.attempts	technical	a one-time code that verifies a business phone
 phone_otp_tokens.code	technical	a one-time code that verifies a business phone
+phone_otp_tokens.code_hash	technical	a one-time code that verifies a business phone
 phone_otp_tokens.created_at	technical	a one-time code that verifies a business phone
 phone_otp_tokens.expires_at	technical	a one-time code that verifies a business phone
 phone_otp_tokens.id	technical	a one-time code that verifies a business phone
@@ -828,6 +830,7 @@ static_pages.title	not-personal	text of the site's static pages
 static_pages.updated_at	not-personal	text of the site's static pages
 user_phone_otp_tokens.attempts	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.code	technical	a one-time code that verifies a user's phone
+user_phone_otp_tokens.code_hash	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.created_at	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.expires_at	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.id	technical	a one-time code that verifies a user's phone

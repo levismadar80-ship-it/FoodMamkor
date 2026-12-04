@@ -311,9 +311,13 @@ producers (
 
 -- MEH-51: one-time WhatsApp OTP for phone verification
 -- MEH-3171: rows are deleted one day after expires_at (retention_purge, daily)
+-- One-time secrets (03/12/2026, migration f2a8c4e6b9d1): the code is stored only
+-- as code_hash = HMAC(server secret, phone:code) (services/one_time_secret);
+-- `code` is NULL on every row and waits for its drop. 5 wrong guesses kill a code.
 phone_otp_tokens (
   id uuid PK, producer_id FK,
-  phone varchar, code varchar(6),
+  phone varchar, code varchar(6) NULL (retired), code_hash varchar(64),
+  attempts int default 0,
   expires_at timestamp, used bool default false, created_at
 )
 
@@ -322,9 +326,9 @@ phone_otp_tokens (
 -- (5 per token). Written only by the MEH-3302 routes. Migration c7d3e1a9f4b2.
 user_phone_otp_tokens (
   id uuid PK, user_id FK → users ON DELETE CASCADE (indexed),
-  phone varchar(30), code varchar(6),
+  phone varchar(30), code varchar(6) NULL (retired), code_hash varchar(64),
   expires_at timestamp, used bool default false, attempts int default 0, created_at
-)
+)  -- code_hash: same HMAC as phone_otp_tokens (f2a8c4e6b9d1)
 
 -- MEH-51: producer uploads cert → admin approves → badge activates
 kashrut_badge_requests (
@@ -1553,7 +1557,7 @@ POST   /auth/passkey/{id}/delete        admin   — body StepUp → 204. Own pas
 POST   /auth/passkey/recovery-codes     admin   — body StepUp → {recovery_codes}: replaces all 10 (5/min)
 POST   /auth/passkey/login/verify       public  — {ticket, credential} → Token + the same cookies as /auth/login (10/min)
 POST   /auth/passkey/login/recovery     public  — {ticket, code} → Token; a code works once; wrong codes count toward the MEH-3372 per-address failure ceiling (5/min)
-POST   /auth/forgot-password     public  — MEH-306: 10/15min IP + 5/15min email
+POST   /auth/forgot-password     public  — MEH-306: 10/15min IP + 5/15min email — the row keeps sha256(token) only; reset-password and verify-email hash the token from the link before the lookup (services/one_time_secret, f2a8c4e6b9d1)
 POST   /auth/reset-password      public  — MEH-306: 10/15min IP, full policy + reuse check, stamps password_changed_at; MEH-3591: emails «הסיסמה בחשבון שונתה» to the account
 PATCH  /users/me/password        auth    — MEH-306: full policy + reuse, stamps password_changed_at, returns 204; MEH-3591: emails «הסיסמה בחשבון שונתה» to the account
 PATCH  /users/me                 auth    — MEH-3095: a changed email resets email_verified, issues a new verify token and mails the link to the NEW address; a Google/Apple account cannot change its email (400 EMAIL_CHANGE_UNSUPPORTED); a lost race on the unique index is 409; MEH-3104: a real email change needs `current_password` (403 «הסיסמה הנוכחית שגויה»), clears any pending reset token, and the SUPER_ADMIN_EMAIL account cannot change its email (400 EMAIL_CHANGE_UNSUPPORTED); MEH-3425: 5 wrong passwords an hour per account → 429, an account with no password → its own 403, and a real change bumps `token_version` (other devices signed out; this one gets fresh cookies); after the commit the OLD address gets a notice that the address changed (no name in the greeting; new address shown as `n***@d***.tld`; link to /contact)
