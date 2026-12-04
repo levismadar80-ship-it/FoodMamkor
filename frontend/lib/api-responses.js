@@ -51,6 +51,8 @@ import {
   ClaimProducerProducerClaimPostResponse,
   CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse,
   MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse,
+  MergeOwnedIntoThisAdminProducersKeepIdMergeOwnedPostResponse,
+  AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse,
   CreateOwnerInviteAdminProducersProducerIdOwnerInvitePostResponse,
   GetFavoritesUsersMeFavoritesGetResponseItem,
   GetOwnerInviteAuthOwnerInviteTokenGetResponse,
@@ -164,6 +166,9 @@ export const ProducerAdminCreatedSchema = /* @__PURE__ */ zod.pick(AdminCreatePr
 });
 // MEH-3865: the admin's «העברת הטיוטה לבעלים» answer.
 export const DraftMergeSchema = MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse;
+// MEH-3885: the edit page's «pages that look like this one» panel.
+export const OwnedMergeSchema = MergeOwnedIntoThisAdminProducersKeepIdMergeOwnedPostResponse;
+export const IdentityMatchesSchema = AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse;
 // MEH-3081: the admin attaches a kashrut certificate (AdminKashrutPanel).
 export const KashrutGrantSchema = GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse;
 

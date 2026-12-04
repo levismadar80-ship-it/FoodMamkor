@@ -182,7 +182,7 @@
 > **MEH-2460 (2026-10-28) — registering as an organizer:** `POST /auth/register/producer` accepts `kind` (`producer` default \| `organizer`). For an organizer the schema drops any `category_ids` (and skips the ≥1 rule), and writes `has_physical_location=true, offers_delivery=false, delivery_nationwide=false`, no delivery cities/areas, no license — the one shape CHECK `producer_location_mode` accepts with no delivery claim (the row is never shown as a business). `GET /auth/me` → `UserOut.producer_kind`. Submission gate (`services/submission_gate.py`): an organizer needs image + description + ≥1 active event dated today-or-later (Israel) + verified WhatsApp — codes `image` · `description` · `upcoming_event` · `phone_verified` (`ORGANIZER_SUBMISSION_REQUIREMENTS`); never product / category / location. `ProducerOwnerOut.upcoming_events_count` (filled by `GET`/`PUT /producers/me` for organizers, 0 otherwise) feeds the client mirror. An organizer row stores no `address` / `lat` / `lng` and gets no `producer_locations` row (no map point). The registration placeholder description («אכתוב אחר כך» → `auth.register.producer.default_description`) counts as missing (`DEFAULT_PRODUCER_DESCRIPTIONS`, parity-tested against `lib/producer-completeness.js`). Onboarding follow-up emails (`services/onboarding_followup.py`) select `kind='producer'` only. Edit hub: an organizer sees the profile + contact groups; a deep link or `?group=` into another group stays on the hub, and the «חובה» chips follow her gate (bio required).
 > **MEH-2475 (2026-10-28) — organizer page fields + organizer city:** `OrganizerPublicOut` also carries the dashboard's profile + contact fields (null when unfilled). `PUT /producers/me` writes `city` for `kind='organizer'` only (stripped, 1–100 chars, blank → 422 «יש לבחור עיר»); for a business `city` is still ignored, because its city follows the primary location row (MEH-1938 ruling A) and an organizer has no location rows. Editor: `OrganizerCityCard` in the dashboard «קשר» group (anchor `#organizer-city`).
 > **MEH-3137 (2026-11-14) — grower declaration after registration:** `farmer_declaration_accepted: bool = false` is also accepted by `PUT /producers/me`, `POST /producers/{id}/claim`, `POST /auth/owner-invite/{token}/accept` (and `POST /producers` until MEH-4139 deleted it). A business with `farmer_declared_at` NULL that ends up in ירקות/פירות (`FARMER_DECLARATION_CATEGORIES`) without the flag gets 422 «יש לאשר את הצהרת המגדל כדי להמשיך» (after the license 422; on the invite, before the email code is spent). The owner paths stamp `farmer_declared_at` / `farmer_declaration_version` once; an already-declared business is never asked again, and a `PUT` that sends no `category_ids` is not gated. `POST /producers` gated but did **not** stamp — that row is an ownerless draft, so the claim or invite asks the real owner. Admin writes drop the key (the line is the owner's to sign), so an admin can still place a business in a grower category with the column NULL; the owner's next categories save asks her. `ProducerOwnerOut.farmer_declared_at` lets the dashboard categories card show the box only when needed; the invite lookup's `requires_farmer_declaration` is false once the line is recorded.
-> **MEH-2461 (2026-10-28) — public organizer page:** `GET /organizers/{slug}` (`routers/organizers.py`) → `OrganizerPublicOut` {id, name, slug, description, short_description, city, images, phone, instagram, website, facebook, owner_bio, owner_photo_url, contact_name, established_year, primary_contact_method, contact_email, whatsapp_group, external_order_form (MEH-2475), upcoming_events: `EventOut[]`} for an **approved organizer only** — 404 «מארגן לא נמצא» for a business slug, a pending organizer or an unknown slug; upcoming = active, dated today-or-later (Israel), soonest first. No address / license / business fields. `GET /organizers` → `[{slug, name}]` (approved organizers with a slug) — the sitemap's source for `/organizers/{slug}`. `organizers` is a reserved slug (backend `slug_utils.RESERVED_SLUGS`, frontend `lib/slug.js` RESERVED). Both routes: 120/min (parity with `/producers/by-slug` and `/events/{id}`), `Cache-Control: public, s-maxage=30, stale-while-revalidate=30` on 200 only. Event JSON-LD (`lib/seo.js buildEventJsonLd`) points an organizer's event at `/organizers/{slug}` (no URL when the organizer has no slug).
+> **MEH-2461 (2026-10-28) — public organizer page:** `GET /organizers/{slug}` (`routers/organizers.py`) → `OrganizerPublicOut` {id, name, slug, description, short_description, city, images, phone, instagram, website, facebook, owner_bio, owner_photo_url, contact_name, established_year, primary_contact_method, contact_email, whatsapp_group, external_order_form (MEH-2475), upcoming_events: `EventOut[]`} for an **approved organizer only** — 404 «מארגן לא נמצא» for a business slug, a pending organizer or an unknown slug; upcoming = active, dated today-or-later (Israel), soonest first. No address / license / business fields. `GET /organizers` → `[{slug, name}]` (approved organizers with a slug) — the sitemap's source for `/organizers/{slug}`. `organizers` is a reserved slug (backend `slug_utils.RESERVED_SLUGS`, frontend `lib/slug.js` RESERVED). Since 03/12/2026 the backend takes every page name from `backend/app/data/site_route_names.json`, generated from `frontend/lib/static-routes.json` and `lib/slug.js` by `scripts/site_route_names.py`; only names with no page are kept by hand in `slug_utils.py`. A stale copy fails `tests/test_reserved_slugs_cover_site_routes.py` and `frontend/__tests__/ReservedSlugsBackendSync.test.js`. Both routes: 120/min (parity with `/producers/by-slug` and `/events/{id}`), `Cache-Control: public, s-maxage=30, stale-while-revalidate=30` on 200 only. Event JSON-LD (`lib/seo.js buildEventJsonLd`) points an organizer's event at `/organizers/{slug}` (no URL when the organizer has no slug).
 >
 > **MEH-3348 (2026-11-17) — JSON-LD from fields the pages already fetch (no API change):** `/organizers/{slug}` emits `Organization` + `BreadcrumbList` (`buildOrganizerJsonLd`). An `Event` (events and workshops) states `maximumAttendeeCapacity` from `max_participants`, and `remainingAttendeeCapacity` + `offers.availability` (`InStock` / `SoldOut`) from `spots_left`; nothing when there is no cap or the item is cancelled. A workshop also states `endDate` (start + `duration_minutes`, same day only), `organizer.url` (the host's business page) and keeps its `BreadcrumbList` when it has no date or city. A business with a location that also delivers states `areaServed` (`"Israel"` when `delivery_nationwide`, else the `delivery_areas` cities). All in `frontend/lib/seo.js`.
 >
@@ -1591,6 +1591,23 @@ POST   /admin/producers/{draft_id}/merge-owner  admin — 30/hour. MEH-3865. Bod
                                                      deleted through admin_delete_producer in the same transaction. Pending stays pending only if the merged page passes submission_missing_items.
                                                      Background: the owner's email (send_owner_draft_merged). → {producer_id, status, products_moved}.
                                                      Once she owns the page the products are hers, edited from /producers/me/products only.
+GET    /admin/producers/{producer_id}/identity-matches  admin — 120/minute. MEH-3885. Every business that shares a strong signal (phone, email,
+                                                     Instagram, website, Facebook — `services/business_identity.py` matches_for_producer) with this one, any status,
+                                                     with an owner or without → {matches: [{producer_id, name, status, owner_email (full, admin only), reasons,
+                                                     can_merge, merge_blocked}]}. `can_merge` / `merge_blocked` come from the same refusal list as the merge below.
+POST   /admin/producers/{keep_id}/merge-owned  admin — 30/hour. MEH-3885. Body {other_producer_id}: another page of the same business, BOTH with an owner.
+                                                     Every refusal before any write (409, `api_error_detail` code `merge_*`): same row · the other page was ever
+                                                     public (status not draft/pending; or a rejection / resubmission on record; or any review, favourite or order) ·
+                                                     different kind or is_test · either side without an owner · an admin account linked to the other page · the other
+                                                     has open orders · caps after the merge · the other page is not in matches_for_producer(keep) (no shared signal).
+                                                     The kept page wins (`services/owned_merge_policy.py`): while it is draft / pending the other fills only blanks
+                                                     (contacts, text, place as one group, logo / photo, gallery within the cap), adds products (same name → the kept
+                                                     one's wins), delivery areas / pickup points when the kept page has none of its own (their settings columns only when the kept page's own switches are also off), events / group buys / recipes / kashrut
+                                                     and category requests. A reviewed kept page takes NOTHING (no unreviewed content or contact route goes live).
+                                                     Staff, order settings, offers and billing never move. The kept page's status does not change. The other page's
+                                                     accounts are unlinked (→ consumer) BEFORE its row is deleted through admin_delete_producer (no «deleted» email);
+                                                     other shops' products sourced from it point at the kept page. Background: an email to each account on each side
+                                                     (send_other_owner_merged / send_keep_owner_merged). → {producer_id, status, products_moved, accounts_unlinked, content_moved}.
 ```
 
 ### Draft preview link + publish with recorded consent (`app/routers/producer_draft_preview.py`) — MEH-3377
@@ -2664,6 +2681,38 @@ compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or
 (`services/mcp_activities.py`) start from each public list's own query (events feed,
 experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
 approved recipes of a live business). Details: `docs/MCP.md`.
+
+### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
+
+A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grants`
+(one row per owner × business × AI app; codes and tokens stored as SHA-256 only).
+
+```
+POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
+                                             same JSON-RPC protocol as /mcp. No/invalid token →
+                                             401 + WWW-Authenticate: Bearer resource_metadata=…
+                                             Tools: get_my_business. 120/minute per IP
+GET  /mcp/owner                              405, Allow: POST
+GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
+GET  /.well-known/oauth-protected-resource/api/mcp/owner
+GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
+POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
+                                             client_id; redirect URIs only the published
+                                             callbacks of claude.ai, claude.com,
+                                             chatgpt.com. 300/hour per IP
+POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
+                                             client_host, scopes, redirect_to?}. 60/minute
+POST /oauth/authorize/approve                require_producer — creates the grant, returns
+                                             {redirect_to} with code + state + iss. 20/hour
+POST /oauth/authorize/deny                   public — {redirect_to} with error=access_denied
+POST /oauth/token                            form — authorization_code (+PKCE S256) or
+                                             refresh_token (rotates both tokens). 600/minute
+                                             per IP (all owners share the vendor's IPs)
+POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
+```
+
+The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
+Details: `docs/MCP.md` «The owner server».
 
 ### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
 

@@ -521,6 +521,18 @@
       "product_stamp_changed": "The business replaced the photo meanwhile. Reload the page and check again.",
       "product_stamp_not_pending": "This stamp is no longer waiting for review. Reload the page.",
       "product_source_not_live": "The business you picked is not on the site",
+      "merge_same_page": "A page cannot be merged with itself",
+      "merge_other_public": "Only a page that was never published (draft or pending) can be merged here",
+      "merge_kind_mismatch": "The two pages are of different kinds, so they cannot be merged",
+      "merge_keep_no_owner": "This page has no owner. An ownerless draft is moved to its owner from the businesses list",
+      "merge_other_no_owner": "The other page has no owner. An ownerless draft is moved to its owner from the businesses list",
+      "merge_other_admin": "An admin account is linked to the other page. Detach it before merging",
+      "merge_not_a_match": "The two pages share no phone, email, website or social account, so they cannot be merged",
+      "merge_open_orders": "The other page has open orders. Merge once they are handled",
+      "merge_other_was_live": "The other page already had reviews, favourites or orders, so it cannot be merged here",
+      "merge_too_many_rows": "After the merge the page would have more events, group buys or recipes than allowed",
+      "merge_too_many_products": "After the merge the page would have more than {max} products. Delete some first",
+      "merge_page_not_found": "The business was not found",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners. This account is not linked to a business."
     }
@@ -2537,6 +2549,20 @@
         "status_on": "Orders are on",
         "status_off": "Orders are off",
         "load_error": "We couldn't load the settings. Refresh the page."
+      },
+      "identity_matches": {
+        "title": "Pages that look like this business",
+        "intro": "Other pages with the same phone, email, website, Instagram or Facebook. A page that was never published and has an owner can be merged into this one.",
+        "check": "Check for similar pages",
+        "loading": "Checking…",
+        "load_error": "The check failed. Refresh the page to try again.",
+        "empty": "No other page shares a phone, email, website, Instagram or Facebook with this one.",
+        "merge": "Merge into this page",
+        "confirm_fill": "Merge «{other}» into this page? What is already here stays. Only details missing here, products not here, and pickup or delivery set-up if there is none here move over. The other page is deleted and its account ({email}) is unlinked from the business. Both owners get an email. This cannot be undone.",
+        "confirm_remove_only": "This page was already reviewed, so nothing from «{other}» moves into it. The other page is deleted and its account ({email}) is unlinked from the business. Both owners get an email. This cannot be undone.",
+        "confirm_yes": "Merge",
+        "done": "The pages were merged",
+        "error": "The merge failed"
       }
     },
     "users": {

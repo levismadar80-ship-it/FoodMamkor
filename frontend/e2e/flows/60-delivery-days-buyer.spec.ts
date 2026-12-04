@@ -1,7 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import {
   LOCAL_BACKEND, NO_LOCAL_BACKEND, MANY, ONE, POINT_A, POINT_B, ONE_POINT, ZONE_CARMEL, ZONE_KRAYOT,
-  openSheet, tomorrowSlotTexts, ownerContext, tokenOf,
+  openSheet, tomorrowSlotTexts, pickDay, israelDayPlus, ownerContext, tokenOf,
 } from "./_delivery-days-shared";
 
 /**
@@ -86,8 +86,8 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
     const sheet = await openSheet(page, MANY.slug);
     await sheet.getByTestId("order-sheet-fulfilment").getByRole("radio", { name: "איסוף עצמי" }).click();
     await sheet.getByTestId("order-sheet-place").getByRole("radio").nth(1).click();
-    // The third day (at least a day away), its first time: POINT_B's.
-    await sheet.getByTestId("order-sheet-day").getByRole("radio").nth(2).click();
+    // Two days from today on the Israel clock (a whole day), its first time: POINT_B's.
+    await pickDay(sheet, israelDayPlus(2));
     const slot = sheet.getByTestId("order-sheet-slot").getByRole("radio").first();
     await expect(slot).toContainText(POINT_B.first);
     await slot.click();
