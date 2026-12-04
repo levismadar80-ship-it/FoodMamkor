@@ -397,10 +397,10 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
       : page.getByTestId("bottom-nav");
     const n = await box(neighbour);
     expect(overlaps(btt, n), "back-to-top must not overlap its corner neighbour").toBe(false);
-    // MEH-4282: the launcher covered «רק הכרחיים» on desktop only; the gate is the Playwright project, which the product cannot move.
-    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the Playwright project (desktop), not on the product
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project (viewport), which the product cannot move; on the phone the neighbour is BottomNav, not the launcher
     if (isDesktop(info)) {
-      // eslint-disable-next-line playwright/no-conditional-expect -- same gate: the desktop project
+      // MEH-4282: the launcher covered «רק הכרחיים».
+      // eslint-disable-next-line playwright/no-conditional-expect -- same project gate as the line above
       expect(overlaps(n, bannerBox), "the chat launcher must not overlap the cookie banner").toBe(false);
     }
   });
