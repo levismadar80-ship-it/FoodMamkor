@@ -39,6 +39,9 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "/join/tools", priority: 0.5, changeFrequency: "monthly" },
   // MEH-3981: how a business takes orders.
   { path: "/join/orders", priority: 0.5, changeFrequency: "monthly" },
+  // MEH-4316: how a business sells surprise bags / runs a group buy.
+  { path: "/join/rescue", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/join/group-buys", priority: 0.5, changeFrequency: "monthly" },
   { path: "/register/producer", priority: 0.7, changeFrequency: "monthly" },
   // MEH-803: /register, /login, /contact intentionally NOT listed (/search
   // itself is gone — it 308s to /producers since MEH-819) —

@@ -22,6 +22,8 @@ import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import BackLink from "@/components/ui/BackLink";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
+import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
@@ -488,6 +490,7 @@ export default function ProducerGroupBuysPage() {
   const t = useTranslations("group_buys.dashboard");
   // MEH-1115: point-of-decision explainer (top-level whats_this namespace).
   const tWhat = useTranslations("whats_this");
+  const tJoin = useTranslations("join");
   const locale = useLocale();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -635,6 +638,8 @@ export default function ProducerGroupBuysPage() {
           </h1>
           {/* MEH-1115: what a group buy is, under the page heading. */}
           <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
+          {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
+          <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_link")} testId="group-buys-guide-link" className="mt-2" />
         </div>
         {/* MEH-1420: hide the header toggle in the approved empty state so the
             EmptyState CTA is the single create entry point (mirrors MEH-1097 F14

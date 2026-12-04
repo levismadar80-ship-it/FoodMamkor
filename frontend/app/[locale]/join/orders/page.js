@@ -1,10 +1,10 @@
 // @ts-check
-import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import BackLink from "@/components/ui/BackLink";
+import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
@@ -31,7 +31,9 @@ export const instant = false;
  *           lib/orders-guide.js, the notice days from lib/pricing.js.
  * Related:  app/[locale]/join/pricing/page.js (the sibling page) ·
  *           docs/features/product-orders.md.
- * History:  MEH-3981 (creation, 2026-11-27).
+ * History:  MEH-3981 (creation, 2026-11-27) · MEH-4316 (Step, Shot and the
+ *           card / link looks moved to components/join/ToolGuide.jsx, shared
+ *           with /join/rescue and /join/group-buys).
  *
  * DO NOT link this page from the header or the footer (placement, Sapir
  * 27/11). Entry points: the «הזמנות» tab in the dashboard, OrdersIntroCard,
@@ -43,8 +45,6 @@ export async function generateMetadata({ params }) {
   return buildSeoPageMetadata(locale, { namespace: "seo.orders_guide", path: ORDERS_GUIDE_PATH });
 }
 
-const CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
-const LINK = "font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
 const CTA = "inline-flex min-h-touch items-center justify-center rounded-full bg-primary px-8 py-3 font-medium text-white transition hover:bg-primary-dark focus-ring";
 const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 
@@ -70,29 +70,7 @@ const SOMETIMES = ["day_before", "ready", "review"];
 
 /** @param {{ id: string, alt: string }} props */
 function Shot({ id, alt }) {
-  const shot = SHOTS[id];
-  return (
-    <div className="max-h-[22rem] overflow-hidden rounded-md border border-border bg-surface-card">
-      <Image src={shot.src} width={shot.width} height={shot.height} alt={alt} sizes="(max-width: 640px) 100vw, 600px" className="block h-auto w-full" />
-    </div>
-  );
-}
-
-/** @param {{ n?: number, title: string, children?: import("react").ReactNode, testId?: string }} props */
-function Step({ n, title, children, testId }) {
-  return (
-    <li className={`${CARD} flex flex-col gap-3`} data-testid={testId}>
-      <Heading level={3} className="flex items-center gap-2">
-        {n ? (
-          <span aria-hidden="true" className="numeric inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
-            {n}
-          </span>
-        ) : null}
-        <span>{title}</span>
-      </Heading>
-      {children}
-    </li>
-  );
+  return <GuideShot shot={SHOTS[id]} alt={alt} />;
 }
 
 /** @param {{ label?: string, text: string, testId: string }} props */
