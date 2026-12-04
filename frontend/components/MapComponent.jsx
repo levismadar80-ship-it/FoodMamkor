@@ -174,7 +174,7 @@ function createCategoryMarker(
 
   // Round photo (square crop), else MEH-936 category-glyph fallback.
   // MEH-1976: this comment used to read "No onerror→fallback swap: strict CSP
-  // blocks inline handlers". That was FALSE, and measured so — next.config.js:84
+  // blocks inline handlers". That was FALSE, and measured so — next.config.js:93
   // ships script-src with 'unsafe-inline' and declares no script-src-attr, so
   // inline handlers do run. Branching on image presence alone was therefore not
   // a CSP constraint, it was an unnecessary limitation, and it left a live
@@ -209,7 +209,7 @@ function createCategoryMarker(
     // does NOT restore the category glyph SVG — re-injecting that markup from
     // inside an HTML attribute needs escaping this string cannot do safely, so
     // the pin reads as a clean coloured circle rather than the full empty
-    // state. Inline handlers DO fire here: next.config.js:84 ships
+    // state. Inline handlers DO fire here: next.config.js:93 ships
     // script-src 'unsafe-inline' (checked, not assumed).
     // MEH-4280: the URL is escaped too. The server accepts only Cloudinary
     // URLs today; a quote in one must still not open a new attribute here.

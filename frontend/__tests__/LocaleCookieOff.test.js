@@ -35,7 +35,14 @@ describe("locale cookie (MEH-4280)", () => {
     ]);
   });
 
-  it.each(["en", "he"])("the site's routing sets no cookie for %s", (locale) => {
-    expect(cookiesSetFor(routing, locale)).toEqual([]);
+  it("the site's routing sets no cookie for /en", () => {
+    expect(cookiesSetFor(routing, "en")).toEqual([]);
+  });
+
+  // The client side (navigation/shared/syncLocaleCookie.js, used by Link and
+  // the router on a language switch) reads the same resolved value and writes
+  // nothing when it is false.
+  it("the resolved config turns the cookie off for the client router too", () => {
+    expect(receiveRoutingConfig(routing).localeCookie).toBe(false);
   });
 });

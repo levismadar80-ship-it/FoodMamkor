@@ -420,7 +420,10 @@ module.exports = {
 
 ה-CSP הנאכף (`frontend/next.config.js`) מתיר `'unsafe-inline'` ולא מתיר `'unsafe-eval'`. החריג היחיד הוא `next dev`, כי בנייה של React לפיתוח צריכה eval.
 - **שלב 1 (15/11):** כותרת `Content-Security-Policy-Report-Only` בלי `'unsafe-eval'` דיווחה ל-Sentry. מקור הדיווח «Blocked unsafe eval()» היה בדיקה ש-Zod עושה עם `Function("")` (MEH-3706, `zod/v4/core/util.js:218`), ולא קוד שלנו. ‏MEH-3733 מכבה אותה (`z.config({ jitless: true })` ב-`frontend/lib/zod-csp.js`, שה-import הראשון שלו הוא ב-`frontend/instrumentation-client.js`).
-- **שלב 2 (MEH-4280, 04/12):** `'unsafe-eval'` ירד מהנאכף, וכותרת ה-Report-Only הוסרה. לפני השינוי נמדד build ייצור מקומי עם eval חסום: 0 הפרות בדפים הציבוריים, בלוח הבקרה של בעלת העסק וב-`/admin`. `CspNoUnsafeEval.test.js` שומר שאין `'unsafe-eval'` ב-build ייצור.
+- **שלב 2 (MEH-4280, 04/12):** `'unsafe-eval'` ירד מהנאכף, וכותרת ה-Report-Only הוסרה. לפני השינוי נמדד build ייצור מקומי (04/12): 0 אירועי `securitypolicyviolation` ב-17 דפים, ציבוריים, של בעלת עסק ושל אדמין. בדיקת הביקורת הייתה דף עם `eval` אמיתי, שנרשם כהפרה.
+  - הודעות קונסול לא מספיקות לבדיקה כזו: Chrome לא כותב לקונסול כש-`eval` נחסם בתוך try/catch.
+  - הסקריפטים החיצוניים לא נטענים ב-build מקומי, ולכן נבדקו בנפרד, עם grep שבדיקת הביקורת שלו תפסה `eval`. אין `eval` או `new Function` ב-GSI של Google (`accounts.google.com/gsi/client`) ובקבצי `posthog-js/dist`.
+  - הסקריפט של Apple (`appleid.cdn-apple.com`) לא היה נגיש מה-sandbox, ולא נבדק. `CspNoUnsafeEval.test.js` שומר שאין `'unsafe-eval'` ב-build ייצור.
 - **שלב 3 (nonce + `'strict-dynamic'` במקום `'unsafe-inline'`): לא נעשה, בהחלטת ספיר מ-04/12 (MEH-4280).** ב-Next 16 nonce מחייב רינדור לכל בקשה בכל דף, וזה מבטל את הדפים הסטטיים ואת ה-PPR (`node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`). המחיר: טעינה ראשונה איטית יותר ועלות Vercel גבוהה יותר, וזה סותר את תיקון ה-LCP (MEH-4277). ‏`experimental.sri` לא עוזר, כי הוא מכסה רק קבצי JS חיצוניים ולא את 33 הסקריפטים ה-inline בכל דף. בגלל זה ציון Mozilla Observatory נשאר B. ההגנה מ-XSS נשענת על escaping בקוד: `serializeJsonLd`, ‏`escapeHtmlAttr` בסמני המפה, ו-semgrep נקי מ-04/12.
 - אם שלב 3 נפתח מחדש, הוא צריך לכסות גם את שלושת הסקריפטים ה-inline שלנו:
   - `frontend/lib/prehydration-flags-inline.js` ב-`<head>` (MEH-2233).
