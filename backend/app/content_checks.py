@@ -205,10 +205,22 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/products": (
         d("ai_text", _PRODUCT_TEXT, "a product's public text", PRODUCT_CHECK),
         d("not_content", "allergens may_contain image_url", PRODUCT_FIXED),
+        d(
+            "admin_review",
+            "packaging_stamp_url packaging_supervisor",
+            "the kashrut stamp on the package (MEH-4254): public only once the "
+            "admin approved it; the supervisor text refuses the word «כשר»",
+        ),
     ),
     "PUT /producers/me/products/{product_id}": (
         d("ai_text", _PRODUCT_TEXT, "a product's public text", PRODUCT_CHECK),
         d("not_content", "allergens may_contain image_url", PRODUCT_FIXED),
+        d(
+            "admin_review",
+            "packaging_stamp_url packaging_supervisor",
+            "the kashrut stamp on the package (MEH-4254): public only once the "
+            "admin approved it; the supervisor text refuses the word «כשר»",
+        ),
     ),
     "POST /producers/me/menu-import/publish": (
         d(
@@ -227,6 +239,12 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "not_content",
             "products.allergens products.may_contain products.image_url",
             PRODUCT_FIXED,
+        ),
+        d(
+            "admin_review",
+            "products.packaging_stamp_url products.packaging_supervisor",
+            "the kashrut stamp on the package (MEH-4254): public only once the "
+            "admin approved it; the supervisor text refuses the word «כשר»",
         ),
     ),
     "POST /producers/me/menu-import/read": (
@@ -272,6 +290,20 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d("ai_read", "text", SUGGEST, PRODUCER_CHECK),
     ),
     "POST /producers/me/ai-fill/{form}": (d("ai_read", "text", SUGGEST, ITEM_CHECK),),
+    # MEH-4242 (train 1.5.35): photo readers that landed after the declarations.
+    "POST /producers/me/ai-fill-image": (
+        d("ai_read", "<file>", SUGGEST, ITEM_CHECK),
+    ),
+    "POST /chat/owner/product-photo": (
+        d("ai_read", "<file>", SUGGEST, PRODUCT_CHECK),
+    ),
+    "PUT /producers/me/video": (
+        d(
+            "admin_review",
+            "url",
+            "a video link waits for the admin before it shows (MEH-4251)",
+        ),
+    ),
     "POST /chat/owner": (
         d(
             "private",
