@@ -294,10 +294,13 @@ export function routeMessages(route) {
 
 /**
  * MEH-4088: what the business page's folder layout still provides — what its
- * not-found reads beyond CORE (nothing today; RouteMessagesScope.test.jsx
- * names any gap). The recipe page under it has its own layout and entry.
+ * loading.js and not-found read beyond CORE. RouteMessagesScope.test.jsx
+ * names any gap. «common» (~0.3 KB gzipped) is read by the page frame
+ * [slug]/loading.js (MEH-3983), which renders above the page and so never
+ * sees the page's own messages. The recipe page under it has its own layout
+ * and entry.
  */
-const SLUG_LAYOUT_NAMESPACES = [];
+const SLUG_LAYOUT_NAMESPACES = ["common"];
 
 /**
  * MEH-4088: namespaces a route's PAGE provides itself, inside its per-request
