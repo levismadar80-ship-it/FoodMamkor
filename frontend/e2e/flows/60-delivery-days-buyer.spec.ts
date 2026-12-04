@@ -1,7 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import {
   LOCAL_BACKEND, NO_LOCAL_BACKEND, MANY, ONE, POINT_A, POINT_B, ONE_POINT, ZONE_CARMEL, ZONE_KRAYOT,
-  openSheet, slotTexts, ownerContext, tokenOf,
+  openSheet, tomorrowSlotTexts, ownerContext, tokenOf,
 } from "./_delivery-days-shared";
 
 /**
@@ -39,12 +39,12 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
     await expect(sheet.getByTestId("order-sheet-send")).toBeDisabled();
 
     await places.nth(1).click();
-    const atB = (await slotTexts(sheet)).join(" ");
+    const atB = (await tomorrowSlotTexts(sheet)).join(" ");
     expect(atB).toContain(POINT_B.first);
     expect(atB).not.toContain(POINT_A.first);
 
     await places.nth(0).click();
-    const atA = (await slotTexts(sheet)).join(" ");
+    const atA = (await tomorrowSlotTexts(sheet)).join(" ");
     expect(atA).toContain(POINT_A.first);
     expect(atA).not.toContain(POINT_B.first);
   });
@@ -57,12 +57,12 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
 
     const city = sheet.getByTestId("order-sheet-city");
     await city.fill(ZONE_KRAYOT.city);
-    const krayot = (await slotTexts(sheet)).join(" ");
+    const krayot = (await tomorrowSlotTexts(sheet)).join(" ");
     expect(krayot).toContain(ZONE_KRAYOT.first);
     expect(krayot).not.toContain(ZONE_CARMEL.first);
 
     await city.fill(ZONE_CARMEL.city);
-    const carmel = (await slotTexts(sheet)).join(" ");
+    const carmel = (await tomorrowSlotTexts(sheet)).join(" ");
     expect(carmel).toContain(ZONE_CARMEL.first);
     expect(carmel).not.toContain(ZONE_KRAYOT.first);
 
@@ -75,7 +75,7 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
   test("one point: no point question, its hours straight away", async ({ page }) => {
     const sheet = await openSheet(page, ONE.slug);
     // The menu has loaded (its times are on screen) before anything is called absent.
-    expect((await slotTexts(sheet)).join(" ")).toContain(ONE_POINT.first);
+    expect((await tomorrowSlotTexts(sheet)).join(" ")).toContain(ONE_POINT.first);
     await expect(sheet.getByTestId("order-sheet-fulfilment")).toHaveCount(0); // pickup only
     await expect(sheet.getByTestId("order-sheet-place")).toHaveCount(0);
   });
