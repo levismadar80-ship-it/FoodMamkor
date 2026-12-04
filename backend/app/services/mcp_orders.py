@@ -33,10 +33,9 @@ from app.services.mcp_directory import (
     ToolInputError,
     _optional_text,
     _reject_unknown,
+    business_by_slug,
     site_url,
 )
-from app.services.producer_detail import producer_by_slug_or_raise
-from app.services.producer_listing import is_business_row
 from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
 from app.services.product_order_quote import quote_order
@@ -127,22 +126,8 @@ def _ils(agorot: int | None) -> float | None:
     return None if agorot is None else round(int(agorot) / 100, 2)
 
 
-def _israel(moment: Any) -> str:
+def _israel_minutes(moment: Any) -> str:
     return str(moment.astimezone(ISRAEL_TZ).isoformat(timespec="minutes"))
-
-
-def _business(db: Session, arguments: dict[str, Any]) -> Producer:
-    slug = _optional_text(arguments, "slug")
-    if not slug:
-        raise ToolInputError("slug is required (the last part of the business URL).")
-    try:
-        producer = producer_by_slug_or_raise(db, slug)
-    except HTTPException as exc:
-        raise ToolInputError(f"No business with slug {slug!r}.") from exc
-    # by-slug serves a seeded test row (MEH-2952); the MCP server never does.
-    if not is_business_row(producer):
-        raise ToolInputError(f"No business with slug {slug!r}.")
-    return producer
 
 
 def _settings_if_ordering(
@@ -161,7 +146,7 @@ def _settings_if_ordering(
     return row if takes_orders(producer, row) else None
 
 
-def _product(product: dict[str, Any]) -> dict[str, Any]:
+def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
     out = {
         "id": str(product["id"]),
         "name": product["name"],
@@ -186,9 +171,9 @@ def _product(product: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def get_order_menu(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(arguments, frozenset({"slug"}))
-    producer = _business(db, arguments)
+    producer = business_by_slug(db, arguments)
     url = site_url(str(producer.slug or f"producer/{producer.id}"))
     row = _settings_if_ordering(db, producer)
     if row is None:
@@ -200,8 +185,8 @@ def get_order_menu(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         point = points.get(str(slot["location_id"])) if slot["location_id"] else None
         slots.append(
             {
-                "start": _israel(slot["start"]),
-                "end": _israel(slot["end"]),
+                "start": _israel_minutes(slot["start"]),
+                "end": _israel_minutes(slot["end"]),
                 "fulfilment": slot["fulfilment"],
                 "pickup_point": point["label"] if point else None,
                 # What the order form sends back to name the slot's place
@@ -222,7 +207,7 @@ def get_order_menu(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "business_id_number": menu["business_id_number"],
         "min_order_ils": _ils(menu["min_order_agorot"]),
         "cancel_cutoff_hours": menu["cancel_cutoff_hours"],
-        "products": [_product(p) for p in menu["products"]],
+        "products": [_menu_product(p) for p in menu["products"]],
         "slots": slots,
         "pickup_points": [
             {
@@ -250,11 +235,11 @@ def _hebrew(exc: HTTPException) -> str:
     return str(detail)
 
 
-def quote(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+def quote_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(
         arguments, frozenset({"slug", "items", "fulfilment", "delivery_city"})
     )
-    producer = _business(db, arguments)
+    producer = business_by_slug(db, arguments)
     if _settings_if_ordering(db, producer) is None:
         raise ToolInputError("This business does not take orders on Mehamakor.")
     items = arguments.get("items")
@@ -297,4 +282,4 @@ def quote(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-HANDLERS = {"get_order_menu": get_order_menu, "quote_order": quote}
+HANDLERS = {"get_order_menu": order_menu_tool, "quote_order": quote_tool}
