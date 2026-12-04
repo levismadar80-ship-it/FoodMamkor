@@ -1,0 +1,97 @@
+"""
+Module:   oauth (models)
+Purpose:  The table behind «חיבור עוזרת AI»: a business owner lets Claude or
+          ChatGPT reach her own page through the owner MCP server
+          (/api/mcp/owner), by OAuth 2.1 as the MCP authorization spec
+          (2025-11-25) asks. One row = one connection: this owner, this
+          business, this app, with its one-time code and current token pair.
+Touches:  DB table oauth_grants.
+Does NOT: hold any code or token itself — only its SHA-256, like
+          share_links.code_hash: a database read yields nothing that works.
+          Does NOT decide what a token may do (services/oauth_server.py does,
+          and re-checks the owner on every call).
+Related:  app/services/oauth_server.py (the only writer and reader) ·
+          app/routers/oauth.py · app/routers/mcp_owner.py ·
+          app/services/retention_purge.py (deletes dead grants) ·
+          docs/MCP.md «The owner server».
+History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
+
+Why there is no clients table: a dynamically registered client gets a
+client_id that carries its own name and redirect URIs, signed by us
+(services/oauth_server.py), and a CIMD client is read from its URL. Nothing is
+stored until an owner approves, so anonymous registrations cannot fill a table.
+
+Why the tokens live on the grant row and not in a token table: a connection
+holds one access token and one refresh token at a time (the refresh rotates
+both), so a row per connection is bounded by construction — nothing grows
+while an assistant refreshes every hour for a year.
+"""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import Base
+from app.utils.clock import utc_now
+
+
+class OAuthGrant(Base):
+    __tablename__ = "oauth_grants"
+    __table_args__ = (
+        Index("ix_oauth_grants_producer_id", "producer_id"),
+        Index("ix_oauth_grants_user_id", "user_id"),
+    )
+
+    # Typed columns (SQLAlchemy 2.0 Mapped): a new model, so mypy --strict
+    # holds it (code-execution.md §17).
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    producer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # What the AI app sent as client_id: a self-contained signed id for a
+    # dynamically registered client, or the https URL of its metadata
+    # document (CIMD). Kept to recognise the app on refresh and to show it.
+    client_id: Mapped[str] = mapped_column(String(1024), nullable=False)
+    client_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    scope: Mapped[str] = mapped_column(String(200), nullable=False)
+    # The user's token_version when she approved: «התנתקות מכל המכשירים»
+    # bumps it and so ends every connection too.
+    token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utc_now
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    # The authorization code: single use, five minutes. code_used_at stays set
+    # so a second use is seen (and ends the connection, RFC 6749 §4.1.2).
+    code_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True
+    )
+    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    code_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    code_challenge: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    redirect_uri: Mapped[str] = mapped_column(String(512), nullable=False)
+
+    access_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True
+    )
+    access_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    refresh_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True
+    )
+    refresh_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # The refresh token this one replaced, to see a replay (OAuth 2.1 §4.3.1).
+    previous_refresh_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
+    refreshed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
