@@ -211,7 +211,7 @@
 | `DATABASE_URL_PRODUCTION` | `scripts/restore_from_backup.py` |
 | `DEMO_ADMIN_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
 | `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
+| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +2 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
