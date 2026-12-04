@@ -20,13 +20,13 @@
 | — negative cell of gated routes (401/403) | 317 | 213 | 0 | 104 | 0 |
 | Internal routes (allowlisted) | 10 + 4 docs | — | — | — | — |
 | Business tools | 57 | 53 | 2 | 2 | 0 |
-| Pages — public | 76 | 61 | 0 | 15 | 0 |
+| Pages — public | 77 | 62 | 0 | 15 | 0 |
 | Pages — dashboard | 28 | 24 | 0 | 4 | 0 |
 | Pages — admin | 23 | 19 | 0 | 4 | 0 |
 | State-machine rows (audit, every non-exempt section) | 45 | 37 | 1 | 7 | 0 |
 | Mandatory extra rows (§B.3) | 25 | 23 | 1 | 1 | 0 |
 
-Pages opened by a CI-run Playwright spec: **49 / 127** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
+Pages opened by a CI-run Playwright spec: **49 / 128** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
 
 **GAP cells in total: 143** (route positive 6 · route negative 104 · tools 2 · pages 23 · machine rows 7 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
 
@@ -335,7 +335,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 260 | PUT | `/admin/producers/{producer_id}/google-place-id` | `google_rating.put_google_place_id` | admin | `tests/test_meh2582_google_place_partial_put.py:19` | GAP | — | 7 |
 | 261 | GET | `/search` | `search.smart_search` | anonymous | `tests/test_admin_product_import.py:194` | n/a | e2e-mock `frontend/e2e/visual/badge-overflow-collision.spec.ts:88` | 1 |
 | 262 | POST | `/mcp` | `mcp.mcp_post` | anonymous | `tests/test_meh2109_mcp_activities.py:33` | n/a | — | 4 |
-| 263 | GET | `/mcp` | `mcp.mcp_get` | anonymous | weak `tests/test_meh2109_mcp_server.py:258` (only error-path calls) | n/a | — | 3 |
+| 263 | GET | `/mcp` | `mcp.mcp_get` | anonymous | weak `tests/test_meh2109_mcp_server.py:261` (only error-path calls) | n/a | — | 3 |
 | 264 | GET | `/.well-known/oauth-protected-resource/api/mcp/owner` | `oauth.protected_resource` | anonymous | `tests/test_owner_mcp_oauth.py:117` | n/a | — | 4 |
 | 265 | GET | `/.well-known/oauth-protected-resource` | `oauth.protected_resource` | anonymous | GAP | n/a | — | 8 |
 | 266 | GET | `/.well-known/oauth-authorization-server` | `oauth.authorization_server` | anonymous | `tests/test_owner_mcp_oauth.py:120` | n/a | — | 4 |
@@ -460,7 +460,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 395 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:234` | GAP | — | 9 |
 | 396 | POST | `/product-orders/phone-code` | `product_order_buyer.send_order_phone_code` | anonymous | `tests/_test_meh3263_order_route__common.py:136` | n/a | — | 6 |
 | 397 | POST | `/product-orders` | `product_order_buyer.send_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:333` | n/a | — | 4 |
-| 398 | POST | `/product-orders/quote` | `product_order_buyer.quote_order_route` | anonymous | `tests/test_meh3216_order_quote.py:27` | n/a | — | 4 |
+| 398 | POST | `/product-orders/quote` | `product_order_buyer.quote_order_route` | anonymous | `tests/test_meh2109_mcp_orders.py:140` | n/a | — | 4 |
 | 399 | POST | `/product-orders/status` | `product_order_buyer.read_order_status` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:716` | n/a | — | 4 |
 | 400 | POST | `/product-orders/status/cancel` | `product_order_buyer.cancel_own_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:885` | n/a | — | 4 |
 | 401 | POST | `/product-orders/status/accept-change` | `product_order_buyer.accept_proposed_change` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p02.py:65` | n/a | — | 4 |
@@ -592,34 +592,34 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/[slug]` | `frontend/e2e/flows/00-load-guard-selftest.spec.ts:53` | `frontend/__tests__/BusinessPageUntranslatedMeta.test.js:37` | covered |
 | `/[slug]/recipes/[recipe_id]` | GAP | `frontend/__tests__/RecipeResolverErrorSeparation.test.jsx:42` | covered |
 | `/about/badges` | GAP | `frontend/__tests__/title-pattern.test.js:139` | covered |
-| `/about/for-businesses/guides/asking-for-reviews` | GAP | `frontend/__tests__/title-pattern.test.js:187` | covered |
-| `/about/for-businesses/guides/business-story` | GAP | `frontend/__tests__/title-pattern.test.js:184` | covered |
-| `/about/for-businesses/guides/customer-messages` | `frontend/e2e/flows/manual/hebrew-typography.spec.ts:103` | `frontend/__tests__/title-pattern.test.js:185` | covered |
-| `/about/for-businesses/guides/delivery-days` | GAP | `frontend/__tests__/title-pattern.test.js:191` | covered |
-| `/about/for-businesses/guides/getting-found` | GAP | `frontend/__tests__/title-pattern.test.js:189` | covered |
+| `/about/for-businesses/guides/asking-for-reviews` | GAP | `frontend/__tests__/title-pattern.test.js:188` | covered |
+| `/about/for-businesses/guides/business-story` | GAP | `frontend/__tests__/title-pattern.test.js:185` | covered |
+| `/about/for-businesses/guides/customer-messages` | `frontend/e2e/flows/manual/hebrew-typography.spec.ts:103` | `frontend/__tests__/title-pattern.test.js:186` | covered |
+| `/about/for-businesses/guides/delivery-days` | GAP | `frontend/__tests__/title-pattern.test.js:192` | covered |
+| `/about/for-businesses/guides/getting-found` | GAP | `frontend/__tests__/title-pattern.test.js:190` | covered |
 | `/about/for-businesses/guides` | GAP | `frontend/__tests__/TitlesGuidesCopy.test.jsx:47` | covered |
-| `/about/for-businesses/guides/product-photography` | GAP | `frontend/__tests__/title-pattern.test.js:186` | covered |
+| `/about/for-businesses/guides/product-photography` | GAP | `frontend/__tests__/title-pattern.test.js:187` | covered |
 | `/about/for-businesses/guides/product-pricing` | GAP | `frontend/__tests__/OwnerGuidesRound2Pages.test.jsx:58` | covered |
-| `/about/for-businesses/guides/seasonal-calendar` | GAP | `frontend/__tests__/title-pattern.test.js:190` | covered |
+| `/about/for-businesses/guides/seasonal-calendar` | GAP | `frontend/__tests__/title-pattern.test.js:191` | covered |
 | `/about/for-businesses` | `frontend/e2e/flows/manual/join.spec.ts:243` | `frontend/__tests__/BusinessFaqClosedOnLoad.test.jsx:36` | covered |
 | `/about` | `frontend/e2e/flows/00-seen-selftest.spec.ts:124` | `frontend/__tests__/title-pattern.test.js:135` | covered |
 | `/about/process` | `frontend/e2e/flows/manual/hebrew-typography.spec.ts:57` | `frontend/__tests__/title-pattern.test.js:136` | covered |
 | `/about/why-local` | GAP | `frontend/__tests__/EditorialPagePhotos.test.jsx:42` | covered |
-| `/accessibility` | GAP | `frontend/__tests__/title-pattern.test.js:161` | covered |
+| `/accessibility` | GAP | `frontend/__tests__/title-pattern.test.js:162` | covered |
 | `/account-deleted` | GAP | GAP | GAP |
 | `/business-gone` | GAP | `frontend/__tests__/ProducerGonePage.test.jsx:202` | covered |
 | `/c/[token]` | GAP | GAP | GAP |
 | `/claim/[token]` | GAP | GAP | GAP |
-| `/claim` | GAP | `frontend/__tests__/title-pattern.test.js:175` | covered |
-| `/contact` | GAP | `frontend/__tests__/title-pattern.test.js:162` | covered |
-| `/delivery-waitlist/host-confirm` | GAP | `frontend/__tests__/title-pattern.test.js:181` | covered |
-| `/delivery-waitlist/unsubscribe` | GAP | `frontend/__tests__/title-pattern.test.js:179` | covered |
+| `/claim` | GAP | `frontend/__tests__/title-pattern.test.js:176` | covered |
+| `/contact` | GAP | `frontend/__tests__/title-pattern.test.js:163` | covered |
+| `/delivery-waitlist/host-confirm` | GAP | `frontend/__tests__/title-pattern.test.js:182` | covered |
+| `/delivery-waitlist/unsubscribe` | GAP | `frontend/__tests__/title-pattern.test.js:180` | covered |
 | `/dev/components` | GAP | GAP | GAP |
 | `/draft-preview/[token]` | GAP | GAP | GAP |
 | `/events/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:68` | covered |
 | `/experiences/[id]` | weak `frontend/e2e/flows/manual/auth.spec.ts:563` (only a guest-redirect check) | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:69` | covered |
-| `/favorites` | `frontend/e2e/flows/08-calendar-view.spec.ts:97` | `frontend/__tests__/title-pattern.test.js:169` | covered |
-| `/forgot-password` | `frontend/e2e/flows/30-login-journey-c.spec.ts:555` | `frontend/__tests__/title-pattern.test.js:166` | covered |
+| `/favorites` | `frontend/e2e/flows/08-calendar-view.spec.ts:97` | `frontend/__tests__/title-pattern.test.js:170` | covered |
+| `/forgot-password` | `frontend/e2e/flows/30-login-journey-c.spec.ts:555` | `frontend/__tests__/title-pattern.test.js:167` | covered |
 | `/freshness/confirm` | GAP | GAP | GAP |
 | `/group-buys/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:70` | covered |
 | `/group-buys` | `frontend/e2e/flows/46-hub-tab-switch.spec.ts:178` | `frontend/__tests__/HubMetadataNoindex.test.js:29` | covered |
@@ -627,14 +627,14 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/join` | `frontend/e2e/flows/manual/join.spec.ts:131` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:40` | covered |
 | `/join/pricing` | GAP | `frontend/__tests__/PricingPageRescueFlag.test.jsx:32` | covered |
 | `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:141` | `frontend/__tests__/JoinTools.test.jsx:30` | covered |
-| `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/title-pattern.test.js:163` | covered |
+| `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/title-pattern.test.js:164` | covered |
 | `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/title-pattern.test.js:134` | covered |
 | `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:24` | GAP | covered |
-| `/messages` | GAP | `frontend/__tests__/title-pattern.test.js:176` | covered |
+| `/messages` | GAP | `frontend/__tests__/title-pattern.test.js:177` | covered |
 | `/my-group-buys` | GAP | GAP | GAP |
 | `/my-orders` | `frontend/e2e/flows/57-order-journey.spec.ts:91` | GAP | covered |
 | `/newsletter/confirm` | GAP | GAP | GAP |
-| `/newsletter/unsubscribe` | GAP | `frontend/__tests__/title-pattern.test.js:178` | covered |
+| `/newsletter/unsubscribe` | GAP | `frontend/__tests__/title-pattern.test.js:179` | covered |
 | `/oauth/authorize` | GAP | GAP | GAP |
 | `/order/[id]` | GAP | `frontend/__tests__/OrderStatusPage.test.jsx:22` | covered |
 | `/organizers/[slug]` | GAP | `frontend/__tests__/OrganizerPage.test.jsx:50` | covered |
@@ -642,27 +642,28 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/owner-invite` | GAP | GAP | GAP |
 | `/p/[slug]` | GAP | `frontend/__tests__/VanityRedirectKeepsQuery.test.js:16` | covered |
 | `/` | `frontend/e2e/flows/00-load-guard-selftest.spec.ts:248` | GAP | covered |
-| `/privacy` | GAP | `frontend/__tests__/title-pattern.test.js:160` | covered |
+| `/privacy` | GAP | `frontend/__tests__/title-pattern.test.js:161` | covered |
 | `/producer/[id]` | `frontend/e2e/flows/12-axe-a11y.spec.ts:114` | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:71` | covered |
 | `/producers/[category]/[region]` | GAP | `frontend/__tests__/RegionLandingPage.test.jsx:67` | covered |
 | `/producers/diet/[dietSlug]` | GAP | `frontend/__tests__/DietLandingPage.test.jsx:88` | covered |
+| `/producers/holiday/[holidaySlug]` | GAP | `frontend/__tests__/HolidayLandingPage.test.jsx:61` | covered |
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/LaunchHardening.test.jsx:82` | covered |
 | `/recommend` | `frontend/e2e/flows/manual/share.spec.ts:117` | `frontend/__tests__/RecommendNoindex.test.js:25` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
-| `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:146` | `frontend/__tests__/title-pattern.test.js:164` | covered |
+| `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:146` | `frontend/__tests__/title-pattern.test.js:165` | covered |
 | `/register/producer` | `frontend/e2e/flows/10-producer-oauth-409.spec.ts:39` | `frontend/__tests__/RegisterProducerShareMeta.test.js:18` | covered |
-| `/registration/[token]` | GAP | `frontend/__tests__/title-pattern.test.js:182` | covered |
+| `/registration/[token]` | GAP | `frontend/__tests__/title-pattern.test.js:183` | covered |
 | `/rescue/[offerId]` | GAP | GAP | GAP |
-| `/rescue` | GAP | `frontend/__tests__/title-pattern.test.js:177` | covered |
-| `/reset-password` | `frontend/e2e/flows/11-password-policy.spec.ts:144` | `frontend/__tests__/title-pattern.test.js:167` | covered |
+| `/rescue` | GAP | `frontend/__tests__/title-pattern.test.js:178` | covered |
+| `/reset-password` | `frontend/e2e/flows/11-password-policy.spec.ts:144` | `frontend/__tests__/title-pattern.test.js:168` | covered |
 | `/settings` | `frontend/e2e/flows/11-password-policy.spec.ts:202` | `frontend/__tests__/MobileNoOuterCard.test.jsx:36` | covered |
 | `/staff-invite/[token]` | GAP | GAP | GAP |
 | `/staff-invite` | GAP | GAP | GAP |
 | `/stories/[slug]` | GAP | GAP | GAP |
 | `/terms` | GAP | `frontend/__tests__/TermsIpSection.test.jsx:22` | covered |
-| `/unsubscribe/weekly` | GAP | `frontend/__tests__/title-pattern.test.js:180` | covered |
+| `/unsubscribe/weekly` | GAP | `frontend/__tests__/title-pattern.test.js:181` | covered |
 | `/v/[token]` | GAP | GAP | GAP |
-| `/verify-email` | GAP | `frontend/__tests__/title-pattern.test.js:168` | covered |
+| `/verify-email` | GAP | `frontend/__tests__/title-pattern.test.js:169` | covered |
 
 ### Dashboard
 
