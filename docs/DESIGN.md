@@ -1045,7 +1045,7 @@ icons doing the same job look the same anywhere on the site.
   others from every icon module, about half of each icon's bytes. A weight
   not on that list renders an **empty icon**, so an `icon-ok:` escape cannot
   excuse a weight. `frontend/__tests__/PhosphorWeights.test.js` reads every
-  weight the components ask for, and `scripts/icon-weights-build-check.mjs`
+  weight the components ask for, and `frontend/scripts/icon-weights-build-check.mjs`
   (postbuild, CI) fails the build if the loader stopped running.
 
 ## Interactive sizing minimums
