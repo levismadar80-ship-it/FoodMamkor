@@ -44,7 +44,6 @@ vi.mock("next-intl", () => {
     "nav.register": "הרשמה",
     "nav.main_label": "ניווט ראשי",
     "nav.search_label": "חיפוש",
-    "nav.trust_strip": "היכרות אישית עם כל בית עסק",
     "nav.lang_switch_to_en": "Switch to English",
     "nav.add_business": "הוסיפו את העסק שלך",
     "nav.favorites": "מועדפים",
@@ -74,7 +73,6 @@ vi.mock("next/image", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
-  SealCheck: (props) => <span data-testid="icon-seal" {...props} />,
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
 }));
 vi.mock("@/i18n/navigation", () => ({
