@@ -42,6 +42,12 @@ const TRUTHY = {
     value_min_agorot: 7500,
     qty_left: 2,
   },
+  // MEH-4237: the vegan / vegetarian gates also read the business-wide
+  // declaration, and verified / kosher read a timestamp.
+  vegan_scope: "all",
+  vegetarian_scope: "all",
+  verified_at: "2026-11-25T10:00:00Z",
+  kashrut_verified_at: "2026-11-25T10:00:00Z",
 };
 
 /** The fields `predicate` reads from a producer. */

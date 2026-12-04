@@ -12,11 +12,11 @@
  *           OrderWindowEditor.jsx, PaymentInfoEditor.jsx;
  *           backend/app/routers/admin.py admin_update_producer.
  * History:  MEH-3475 (creation); MEH-3915 (each editor reports its unsaved
- *           edits to the page, which holds «שמרו שינויים» until they are saved)
+ *           edits to the page, which holds «שמרו שינויים» until they are saved);
+ *           MEH-4240 (no native leave dialog on the admin page)
  */
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryCard";
 import OrderWindowEditor from "@/app/[locale]/producer/dashboard/edit/OrderWindowEditor";
 import PaymentInfoEditor from "@/app/[locale]/producer/dashboard/edit/PaymentInfoEditor";
@@ -39,7 +39,10 @@ const noop = () => {};
  * MEH-3915: the edit page's record of which of these sections, and the
  * locations editor, hold unsaved edits. Pass `reportDirty` to the panel; `unsavedSections` (the headings)
  * holds ProducerForm's save and PageFillPanel's (whose save remounts the
- * panel); leaving the page asks first, as on the owner's dashboard.
+ * panel).
+ * DO NOT add useUnsavedGuard here — MEH-4240: its native «לעזוב את האתר?» /
+ * window.confirm froze every mehamakor tab in Sapir's Chrome while threads
+ * drove the admin (27/11, 03/12). The in-page list is the admin's warning.
  */
 export function useUnsavedSections() {
   const t = useTranslations("dashboard.producer");
@@ -59,7 +62,6 @@ export function useUnsavedSections() {
     ...Object.entries(SECTION_TITLE_KEYS).map(([key, titleKey]) => /** @type {[string, string]} */ ([key, t(titleKey)])),
   ];
   const unsavedSections = titles.filter(([key]) => dirty[key]).map(([, title]) => title);
-  useUnsavedGuard(unsavedSections.length > 0, t("unsaved_guard.confirm"));
   return { reportDirty, unsavedSections };
 }
 

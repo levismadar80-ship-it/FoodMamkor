@@ -39,7 +39,6 @@ duplicate	2	אינסטגרם (שם משתמש)
 duplicate	2	איסוף
 duplicate	2	איסוף ומשלוח
 duplicate	2	איפוס סיסמה
-duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים — ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור הרשמה
@@ -208,6 +207,7 @@ duplicate	2	מה כדאי להכין
 duplicate	2	מה לא לעשות
 duplicate	2	מה מחכה לטיפול
 duplicate	2	מה קורה אם לא אספתי?
+duplicate	2	מה קורה אצל בתי העסק
 duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.
 duplicate	2	מהמקור / Mehamakor.
 duplicate	2	מובילת קהילה

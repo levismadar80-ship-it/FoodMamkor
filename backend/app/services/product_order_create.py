@@ -332,6 +332,13 @@ def _pick(
         return _slot(slots, body)
 
 
+def _city_zone(db: Session, producer_id: Any, body: OrderCreateIn) -> str | None:
+    """MEH-4186: the zone of a delivery's city, for its label (order_place)."""
+    if body.fulfilment != "delivery":
+        return None
+    return order_delivery_days.city_days(db, producer_id, body.delivery_city).zone
+
+
 def _delivery_fee(
     db: Session, producer: Producer, body: OrderCreateIn, subtotal: int
 ) -> tuple[int, str | None, str | None]:
@@ -590,7 +597,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         fulfilment=body.fulfilment,
         delivery_city=city,
         delivery_address=address,
-        **order_places.order_place(db, producer.id, slot, place_known),
+        **order_places.order_place(
+            db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
+        ),
         slot_start=slot.start,
         slot_end=slot.end,
         note=body.note,
