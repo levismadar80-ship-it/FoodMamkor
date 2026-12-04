@@ -2279,7 +2279,7 @@
       },
       "claim": {
         "title": "Invite link for the business owner",
-        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review. A new link cancels the earlier one; only the latest link works.",
+        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review, unless you publish it with her consent. Then the link keeps working and the page stays on the site. A new link cancels the earlier one; only the latest link works.",
         "create": "Create link",
         "creating": "Creating link…",
         "url_label": "Link",
@@ -7726,7 +7726,7 @@
       "group_ordering": "How to order",
       "apply": "Show {count} businesses",
       "clear": "Clear all",
-      "group_happenings": "Events & workshops"
+      "group_offers": "What's on at the businesses"
     }
   },
   "whats_this": {
@@ -7953,6 +7953,7 @@
     "loading": "Loading the page…",
     "kicker": "We prepared a page for you on Mehamakor",
     "explainer": "The page is not on the site yet. Once it is yours, complete it and send it for review.",
+    "explainer_live": "The page is already on the site. Once it is yours, you can update it from the dashboard.",
     "invalid": {
       "title": "This link is not active",
       "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",

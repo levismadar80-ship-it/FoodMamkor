@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
@@ -11,7 +11,6 @@ import { chipIcon } from "@/lib/chip-icons";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
-import Popover from "@/components/ui/Popover";
 import { SwitchTrack } from "@/components/ui/Switch";
 
 /**
@@ -53,6 +52,9 @@ import { SwitchTrack } from "@/components/ui/Switch";
  *           the apply count). MEH-1507's disclosure guarantee is preserved in both
  *           forms — nothing became undiscoverable, it moved from a permanent
  *           paragraph to a group line / an on-demand bubble.
+ *           MEH-4237 (Sapir 3/12): group order service → ordering → diet →
+ *           quality → offers; events/workshops share the offers heading; each
+ *           row's explanation is printed under its label instead of an ⓘ.
  */
 
 // Sheet section order per spec: תזונה · מקור ואיכות · שירות ואמון.
@@ -60,10 +62,16 @@ import { SwitchTrack } from "@/components/ui/Switch";
 // /producers these groups have no chips, so they render nothing there.
 // MEH-4222 (Sapir 3/12): «איך מקבלים» (service) then «איך מזמינים» (ordering)
 // lead the listing groups — the two questions the visitor asked, kept apart.
-const GROUP_ORDER = ["offers", "happenings", "service", "ordering", "diet", "quality"];
-// A heading that is already a section name of the site reads that key
-// (MEH-3824: «הזדמנויות» is the nav tab), so the two cannot drift apart.
-const GROUP_HEADING_KEYS = { offers: "nav.opportunities" };
+// MEH-4237 (Sapir 3/12): the two questions every visitor asks lead, then diet,
+// then «מקור ואיכות»; the map-only offer switches close the sheet. Booking,
+// Wolt and Airbnb all open their filter panels on the fulfilment / booking
+// questions and leave promotions to the end.
+const GROUP_ORDER = ["service", "ordering", "diet", "quality", "offers"];
+// MEH-4237: a heading over a single row says nothing the row does not, so the
+// event/workshop switches (`happenings`) render inside the offers group under
+// ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
+// section's existing words). The axes keep their own `group` in FILTER_AXES.
+const GROUP_MEMBERS = { offers: ["offers", "happenings"] };
 
 // MEH-1507 — Label Scope Contract: each chip carries its own scope-explicit
 // `subtext` (lib/filter-taxonomy.js FILTER_AXES). grass_fed reads "לפי הצהרת בית
@@ -71,15 +79,16 @@ const GROUP_HEADING_KEYS = { offers: "nav.opportunities" };
 // so they fall back to the BADGE_CONFIG tooltip MEH-1418 wired (has_delivery has
 // neither → nothing to disclose, unchanged).
 //
-// MEH-2169: the RESOLUTION is untouched — what changed is where the resolved
-// string is PAINTED. It used to be a permanent <p> under every row; it is now the
-// content of an ⓘ Popover beside the row (ui/Popover, not InfoTooltip — see the
-// row block for the measured reason). The diet axes no longer consult this
+// MEH-2169 moved the resolved string behind an ⓘ Popover; MEH-4237 prints it
+// under the row's label again (one line, text-xs). The diet axes no longer consult this
 // at all: their five subtexts were the same sentence with one word swapped, so the
 // group says it once (filters.sheet.diet_scope) and the pills carry none.
 function chipSubtext(chip, withBadgeCopy) {
   // MEH-2740: badge tooltips live in messages (`badges.<key>.tooltip`).
-  return chip.subtext ?? withBadgeCopy(BADGE_CONFIG[chip.key])?.tooltip ?? null;
+  const text = chip.subtext ?? withBadgeCopy(BADGE_CONFIG[chip.key])?.tooltip ?? null;
+  // MEH-4237: printed as lines one under another, the badge tooltips' closing
+  // period read unlike the axis subtexts (which have none). Dropped here only.
+  return text ? text.replace(/\.$/, "") : null;
 }
 
 // MEH-1478: within-group render order. Default = TOGGLE_CHIPS array order; the
@@ -118,7 +127,8 @@ const GROUP_CHIP_ORDER = {
 // either — `Infinity - Infinity` is NaN, which is an invalid comparator the
 // moment a group has two untracked keys.
 function chipsForGroup(group, source) {
-  const chips = source.filter((chip) => chip.group === group);
+  const members = GROUP_MEMBERS[group] ?? [group];
+  const chips = source.filter((chip) => members.includes(chip.group));
   const order = GROUP_CHIP_ORDER[group];
   if (!order) return chips;
   const rank = (key) => {
@@ -131,6 +141,12 @@ function chipsForGroup(group, source) {
 // MEH-3271: the breakpoint where the sheet becomes the anchored desktop panel
 // (the `lg:` classes below).
 const DESKTOP_QUERY = "(min-width: 1024px)";
+
+// MEH-4237: the desktop panel's height cap, and the gap it keeps from the
+// window's bottom edge. The floor keeps a few rows usable on a short window.
+const PANEL_MAX_HEIGHT = 600;
+const PANEL_BOTTOM_GAP = 16;
+const PANEL_MIN_HEIGHT = 240;
 
 // Drag-down distance (px) on the mobile handle that dismisses the sheet.
 const DRAG_CLOSE_PX = 80;
@@ -225,6 +241,24 @@ export default function FilterSheet({
     };
   }, [open]);
 
+  // MEH-4237: the desktop panel's class cap (600px, or the viewport less
+  // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
+  // full sheet ran 10px past the window's bottom edge. Cap it by where it
+  // actually starts — the same viewport measure as ui/Popover.jsx.
+  // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
+  useLayoutEffect(() => {
+    if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
+    const fit = () => {
+      const el = panelRef.current;
+      if (!el) return;
+      const room = window.innerHeight - el.getBoundingClientRect().top - PANEL_BOTTOM_GAP;
+      el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, room))}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open]);
+
   if (!open) return null;
 
   // MEH-1075 adversarial-review fix: on /map the mobile trigger lives inside
@@ -257,9 +291,9 @@ export default function FilterSheet({
 
   // One diet pill — shared by the any-product grid and the 100% grid
   // (MEH-1508 chunk 3ב-2 split the group in two; the pill itself is the
-  // MEH-2169 form, unchanged). `extraClass` lets the 100% cell give the pill
-  // flex-1 beside its ⓘ.
-  const renderDietPill = (chip, extraClass = "") => {
+  // MEH-2169 form, unchanged). `extraClass` sizes the pill in the 100% cell;
+  // `describedBy` points it at the explanation line printed under it (MEH-4237).
+  const renderDietPill = (chip, extraClass = "", describedBy = undefined) => {
     const active = !!chipState[chip.key];
     const icon = chipIcon(chip.key);
     return (
@@ -268,6 +302,7 @@ export default function FilterSheet({
         type="button"
         role="switch"
         aria-checked={active}
+        aria-describedby={describedBy}
         data-testid={`chip-${chip.key}`}
         onClick={() => onToggleChip(chip.key)}
         // whitespace-nowrap: the card requires single-line pills at
@@ -368,7 +403,7 @@ export default function FilterSheet({
             {/* MEH-1481: desktop-only density — tighter top/bottom gaps on lg+
                 (mobile mt-4/mb-1 byte-identical). */}
             <h3 className="text-sm font-medium text-fg-muted mt-2 mb-1 lg:mt-2 lg:mb-0.5">
-              {t(GROUP_HEADING_KEYS[group] ?? `filters.sheet.group_${group}`)}
+              {t(`filters.sheet.group_${group}`)}
             </h3>
             {/* MEH-2169 — the diet group's ONE scope line, replacing five per-row
                 paragraphs. MEH-1507 gave each diet axis a subtext of the form
@@ -427,48 +462,26 @@ export default function FilterSheet({
                   </div>
                 )}
                 {dietDeclared.length > 0 && (
-                  /* MEH-1508 chunk 3ב-2 — each 100% pill carries its evidence in
-                     an ⓘ: the SAME ui/Popover the quality/service rows use below
-                     (tap-opened; InfoTooltip is hover-only, see the row block),
-                     and the SAME string — the axis's contract `subtext`
-                     «לפי הצהרת בית העסק» (lib/filter-taxonomy.js) via
-                     chipSubtext(). The ⓘ is a sibling of the switch (no button
-                     in a button), leads the pill (the panel grows inward from
-                     the inline-start, as on the rows), and is a full 44×44 hit
-                     area. w-36: the left column's ⓘ sits ~185px from the
-                     panel's left edge at 375px, so a wider bubble would cross it. */
+                  /* MEH-1508 chunk 3ב-2 — each 100% pill carries its evidence
+                     (the contract `subtext`, «לפי הצהרת בית העסק») as a line
+                     under the pill; MEH-4237 replaced the ⓘ the rows dropped. */
                   <div
                     className={`grid grid-cols-2 gap-1.5 lg:gap-1 ${dietAnyProduct.length > 0 ? "mt-1.5 lg:mt-1" : ""}`}
                   >
                     {dietDeclared.map((chip) => {
                       const subtext = chipSubtext(chip, withBadgeCopy);
                       return (
-                        <div key={chip.key} className="flex items-center min-w-0">
+                        <div key={chip.key} className="flex min-w-0 flex-col">
+                          {renderDietPill(chip, "min-w-0", subtext ? `chip-subtext-${chip.key}` : undefined)}
                           {subtext && (
-                            <Popover
-                              placement="bottom"
-                              contentClassName="w-36"
-                              contentTestId={`chip-info-panel-${chip.key}`}
-                              trigger={
-                                <button
-                                  type="button"
-                                  data-testid={`chip-info-${chip.key}`}
-                                  aria-label={subtext}
-                                  className="inline-flex shrink-0 items-center justify-center min-h-touch min-w-touch text-fg-muted focus:outline-none focus-visible:outline-none group"
-                                >
-                                  <span
-                                    aria-hidden="true"
-                                    className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-fg-muted/40 text-2xs leading-none transition group-hover:bg-fg-muted/10 group-focus-visible:ring-2 group-focus-visible:ring-primary"
-                                  >
-                                    i
-                                  </span>
-                                </button>
-                              }
+                            <span
+                              id={`chip-subtext-${chip.key}`}
+                              data-testid={`chip-subtext-${chip.key}`}
+                              className="text-xs text-fg-muted text-center"
                             >
                               {subtext}
-                            </Popover>
+                            </span>
                           )}
-                          {renderDietPill(chip, "flex-1 min-w-0")}
                         </div>
                       );
                     })}
@@ -485,95 +498,53 @@ export default function FilterSheet({
                 REUSES: frontend/components/AlertPrefsPanel.jsx:165-186 — label+icon
                 at start, role="switch" pill at end, knob start-1(off)→end-1(on)
                 via logical insets (RTL-safe).
-                MEH-2169: the permanent <p> subtext under each row is gone; the
-                same string is now the ⓘ InfoTooltip's content (see below). */
+                MEH-4237: each row's explanation is printed under its label
+                again (MEH-2169 had moved it behind an ⓘ). */
             <div className="divide-y divide-border">
               {groupChips.map((chip) => {
                 const active = !!chipState[chip.key];
                 const icon = chipIcon(chip.key);
                 const subtext = chipSubtext(chip, withBadgeCopy);
                 return (
-                  // MEH-2169 — three constraints decided this row's shape, all of
-                  // them measured rather than assumed:
-                  //
-                  // 1. The ⓘ is a SIBLING of the switch, never a child. Its trigger
-                  //    is a <button>, and a button inside a button is invalid HTML —
-                  //    browsers unnest it, which would eject the disclosure from the
-                  //    row. The switch keeps flex-1, so the full-width 44px tap
-                  //    target is unchanged: no hit area was traded for this.
-                  // 2. It is ui/Popover, NOT components/InfoTooltip, even though the
-                  //    card names the latter. InfoTooltip is hover/focus-only by
-                  //    design (its own docstring says so, and WhatsThis.jsx:11 names
-                  //    it as such). Measured in Chromium at 390×844: a tap fires
-                  //    `mouseenter → focus → click`, so onMouseEnter opens it and
-                  //    onClick toggles it straight back SHUT — aria-expanded=false,
-                  //    zero [role=tooltip] in the DOM, on both touch tap and mouse
-                  //    click. On admin desktop pages that never showed, because a
-                  //    real pointer hovers before it clicks. Shipping it here would
-                  //    have put an unreachable glyph on the primary mobile surface,
-                  //    which is exactly the dead `+N` <span> .claude/rules/labels.md
-                  //    § Indicators & counters (MEH-1549) forbids. Popover is the
-                  //    repo's tap-opened primitive and the precedent that rule cites.
-                  //    Default anchored mode ONLY — `sheetOnMobile` would portal a
-                  //    second focus trap to <body>, outside this dialog's own trap.
-                  // 3. The ⓘ leads the row (inline-START, beside the label) rather
-                  //    than trailing it. Popover's placement is `start-0`, so the
-                  //    panel grows toward the inline-end — from the start edge that
-                  //    is INWARD, from the end edge it would overflow the panel and
-                  //    trip the horizontal-scroll assertion in
-                  //    qa-meh1862-filter-sheet.mjs [deleted probe, docs/media-archive.md]. Rows with nothing to disclose
-                  //    (has_delivery) get the same-width spacer so every label in the
-                  //    group still starts on one line.
-                  <div key={chip.key} className="flex items-center gap-1">
-                    <span className="shrink-0 w-5 flex justify-center">
-                      {subtext && (
-                        <Popover
-                          placement="bottom"
-                          contentClassName="w-56"
-                          contentTestId={`chip-info-panel-${chip.key}`}
-                          trigger={
-                            <button
-                              type="button"
-                              data-testid={`chip-info-${chip.key}`}
-                              aria-label={t("common.info_tooltip.trigger_aria")}
-                              // The glyph is a 20px circle; the BUTTON is the full
-                              // row height (h-11 = 44px, lg:h-9 = 36px to match the
-                              // denser row). Measured: the row is already 44px, so
-                              // this buys a 20×44 hit area for zero extra height.
-                              // It grows vertically ONLY — a horizontally padded
-                              // target would eat into the switch beside it and
-                              // steal taps meant for the row.
-                              className="inline-flex items-center justify-center w-5 h-11 lg:h-9 text-fg-muted focus:outline-none focus-visible:outline-none group"
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="inline-flex items-center justify-center w-5 h-5 rounded-full border border-fg-muted/40 text-2xs leading-none transition group-hover:bg-fg-muted/10 group-focus-visible:ring-2 group-focus-visible:ring-primary"
-                              >
-                                i
-                              </span>
-                            </button>
-                          }
-                        >
-                          {subtext}
-                        </Popover>
-                      )}
-                    </span>
+                  // MEH-4237 (Sapir 3/12): the ⓘ beside each row (MEH-2169) is
+                  // gone. The explanation is printed under the label, inside the
+                  // one switch button, so the whole row is still one 44px target
+                  // and there is no second button to nest. aria-label keeps the
+                  // accessible name to the label; aria-describedby reads the
+                  // explanation after it.
+                  <div key={chip.key}>
                     <button
                       type="button"
                       role="switch"
                       aria-checked={active}
+                      // MEH-4237: the name is the label alone; the explanation
+                      // below is the description, not part of the name.
+                      aria-label={chip.label}
+                      aria-describedby={subtext ? `chip-subtext-${chip.key}` : undefined}
                       // MEH-1862: same locator ChipScrollRow's consumers already
-                      // query (docs/E2E-LOCATORS.md). A chip that moves from the
-                      // row into this sheet keeps its handle, so a spec asserting
-                      // on it only has to open the sheet — it does not have to be
-                      // rewritten around a different query.
+                      // query (docs/E2E-LOCATORS.md).
                       data-testid={`chip-${chip.key}`}
                       onClick={() => onToggleChip(chip.key)}
-                      className="flex flex-1 items-center justify-between gap-3 min-h-touch lg:min-h-[36px] py-1.5 lg:py-1 text-start rounded-md hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+                      className="flex w-full items-center justify-between gap-3 min-h-touch lg:min-h-[36px] py-1.5 lg:py-1 text-start rounded-md hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
                     >
-                      <span className="flex items-center gap-2 text-sm lg:text-sm font-medium text-text">
-                        {icon && <span aria-hidden="true">{icon}</span>}
-                        {chip.label}
+                      <span className="flex min-w-0 flex-col">
+                        <span className="flex items-center gap-2 text-sm lg:text-sm font-medium text-text">
+                          {icon && <span aria-hidden="true">{icon}</span>}
+                          {chip.label}
+                        </span>
+                        {/* MEH-4237: the explanation is printed under the label
+                            instead of behind an ⓘ (Booking, Airbnb and Wolt
+                            show it in place). Same string chipSubtext() always
+                            resolved (MEH-1507); has_delivery still has none. */}
+                        {subtext && (
+                          <span
+                            id={`chip-subtext-${chip.key}`}
+                            data-testid={`chip-subtext-${chip.key}`}
+                            className="text-xs font-normal text-fg-muted"
+                          >
+                            {subtext}
+                          </span>
+                        )}
                       </span>
                       <SwitchTrack on={active} focusRing={false} />
                     </button>
