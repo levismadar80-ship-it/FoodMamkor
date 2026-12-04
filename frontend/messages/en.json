@@ -4931,7 +4931,7 @@
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
       "q_home": "Working from home. Will my address show on the site?",
-      "a_home": "No. Your page shows only the town, and on the map you can choose an approximate location. Only customers whose order you approved see the full address.",
+      "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
       "q_branches": "We have several branches",
       "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
     },
@@ -8477,7 +8477,7 @@
       "how_3": "Pay the business and take your bag.",
       "how_1_prepay": "Reserve here, and pay in advance through the business's link.",
       "how_1_deposit": "Reserve here, and pay a deposit through the business's link.",
-      "how_3_prepay": "Take your bag. You've already paid.",
+      "how_3_prepay": "Take your bag. If you haven't paid through the link yet, pay the business.",
       "how_3_deposit": "Pay the business the rest and take your bag.",
       "cancel_title": "Cancelling",
       "cancel_body": "Free cancellation until {time}. After that the reservation stands.",
