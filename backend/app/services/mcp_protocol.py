@@ -9,7 +9,8 @@ Does NOT: hold sessions, stream (SSE), accept batches (removed from the spec
           in 2025-06-18), or expose any write. Routing + rate limit live in
           routers/mcp.py.
 Related:  https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
-History:  MEH-2109 (creation). The official `mcp` SDK was checked and
+History:  MEH-2109 (creation); owner MCP chunk A (03/12/2026): McpServer, so
+          the owner server (routers/mcp_owner.py) shares this protocol. The official `mcp` SDK was checked and
           declined: its HTTP app needs its own lifespan task group in
           main.py (a central component) and cannot carry slowapi's per-route
           limit; the stateless JSON subset the spec allows is this file.
@@ -17,6 +18,7 @@ History:  MEH-2109 (creation). The official `mcp` SDK was checked and
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -129,7 +131,7 @@ TOOLS: list[dict[str, Any]] = [
     *mcp_activities.TOOLS,  # MEH-2109: events, group buys, rescue bags, recipes
 ]
 
-_HANDLERS: dict[str, Callable[[Session, dict[str, Any]], dict[str, Any]]] = {
+_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
     "search_businesses": mcp_directory.search_businesses,
     "get_business": mcp_directory.get_business,
     "list_categories": mcp_directory.all_categories,
@@ -137,11 +139,20 @@ _HANDLERS: dict[str, Callable[[Session, dict[str, Any]], dict[str, Any]]] = {
 }
 
 
-_SIMPLE_METHODS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
-    "initialize": lambda params: _initialize(params),
-    "ping": lambda params: {},
-    "tools/list": lambda params: {"tools": TOOLS},
-}
+@dataclass(frozen=True)
+class McpServer:
+    """One MCP server's face: its tools, their handlers and its instructions.
+    A handler takes the server's context (the public server: the DB session;
+    the owner server: services/mcp_owner_tools.OwnerContext) and the
+    arguments. The protocol below is shared, so both answer alike."""
+
+    tools: list[dict[str, Any]]
+    handlers: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]]
+    instructions: str
+    server_info: dict[str, str] = field(default_factory=lambda: SERVER_INFO)
+
+
+PUBLIC_SERVER = McpServer(TOOLS, _HANDLERS, INSTRUCTIONS)
 
 
 def _error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
@@ -152,14 +163,14 @@ def _result(msg_id: Any, result: dict[str, Any]) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": msg_id, "result": result}
 
 
-def _initialize(params: dict[str, Any]) -> dict[str, Any]:
+def _initialize(server: McpServer, params: dict[str, Any]) -> dict[str, Any]:
     asked = params.get("protocolVersion")
     version = asked if asked in SUPPORTED_VERSIONS else SUPPORTED_VERSIONS[0]
     return {
         "protocolVersion": version,
         "capabilities": {"tools": {"listChanged": False}},
-        "serverInfo": SERVER_INFO,
-        "instructions": INSTRUCTIONS,
+        "serverInfo": server.server_info,
+        "instructions": server.instructions,
     }
 
 
@@ -174,24 +185,32 @@ def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
     return result
 
 
-def _call_tool(db: Session, msg_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+def _call_tool(
+    server: McpServer, ctx: Any, msg_id: Any, params: dict[str, Any]
+) -> dict[str, Any]:
     name = params.get("name")
-    handler = _HANDLERS.get(name) if isinstance(name, str) else None
+    handler = server.handlers.get(name) if isinstance(name, str) else None
     if handler is None:
         return _error(msg_id, INVALID_PARAMS, f"Unknown tool: {name!r}")
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
         return _error(msg_id, INVALID_PARAMS, "arguments must be an object")
     try:
-        payload = handler(db, arguments)
+        payload = handler(ctx, arguments)
     except ToolInputError as exc:
         # A tool-level error the model can read and correct (spec: isError).
         return _result(msg_id, _tool_result({"error": str(exc)}, is_error=True))
     return _result(msg_id, _tool_result(payload, is_error=False))
 
 
-def handle_message(db: Session, message: Any) -> dict[str, Any] | None:
-    """One JSON-RPC message in, its response out (None for a notification)."""
+def handle_message(
+    db: Session,
+    message: Any,
+    server: McpServer = PUBLIC_SERVER,
+    ctx: Any = None,
+) -> dict[str, Any] | None:
+    """One JSON-RPC message in, its response out (None for a notification).
+    `ctx` is what the server's handlers receive; None means the DB session."""
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
         return _error(None, INVALID_REQUEST, "Expected one JSON-RPC 2.0 object")
     method = message.get("method")
@@ -206,8 +225,12 @@ def handle_message(db: Session, message: Any) -> dict[str, Any] | None:
             msg_id, INVALID_REQUEST, "method must be a string, params an object"
         )
     if method == "tools/call":
-        return _call_tool(db, msg_id, params)
-    simple = _SIMPLE_METHODS.get(method)
+        return _call_tool(server, db if ctx is None else ctx, msg_id, params)
+    simple: Callable[[], dict[str, Any]] | None = {
+        "initialize": lambda: _initialize(server, params),
+        "ping": lambda: {},
+        "tools/list": lambda: {"tools": server.tools},
+    }.get(method)
     if simple is None:
         return _error(msg_id, METHOD_NOT_FOUND, f"Method not found: {method}")
-    return _result(msg_id, simple(params))
+    return _result(msg_id, simple())

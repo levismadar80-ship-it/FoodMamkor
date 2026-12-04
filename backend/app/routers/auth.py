@@ -50,7 +50,11 @@ from app.services import admin_passkey as admin_passkey_service  # MEH-3305
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
 from app.schemas.producer_staff import StaffOfOut  # MEH-3526
 from app.services.order_access import staff_of  # MEH-3526
-from app.services.signup_race import commit_new_signup  # MEH-4104
+from app.services.signup_race import (  # MEH-4104
+    commit_new_oauth_user,
+    commit_new_signup,
+    drop_orphan_avatar,
+)
 from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
@@ -441,7 +445,32 @@ def google_auth(
     user = db.query(User).filter(User.google_id == google_id).first()
     if not user:
         user = db.query(User).filter(User.email == email).first()
-        if user:
+        if not user:
+            # MEH-375 (YF-4): re-host the Google avatar only on the
+            # paths that will keep it. Existing-user-with-avatar logins
+            # skip the upload entirely, eliminating the per-login
+            # orphan storm.
+            picture = _upload_google_avatar_or_none(user_info.get("picture"))
+            # Create new user — Google already verified the email
+            new_user = User(
+                email=email,
+                name=name,
+                google_id=google_id,
+                role="consumer",
+                avatar_url=picture,
+                email_verified=True,
+            )
+            db.add(new_user)
+            # MEH-3883 audit: a parallel signup with this email (or a second
+            # tab of this login) may have committed first. Its row then takes
+            # the «already registered» branch below instead of a 500.
+            user = commit_new_oauth_user(db, email, User.google_id, google_id)
+            if user is None:
+                db.refresh(new_user)
+                user, is_new = new_user, True
+            else:
+                drop_orphan_avatar(picture, db)
+        if not is_new:
             # SECURITY: prevent silent account takeover — if the email is already
             # registered via password (or a different OAuth provider), refuse to
             # link without explicit user action.
@@ -455,25 +484,6 @@ def google_auth(
                 )
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
-        else:
-            # MEH-375 (YF-4): re-host the Google avatar only on the
-            # paths that will keep it. Existing-user-with-avatar logins
-            # skip the upload entirely, eliminating the per-login
-            # orphan storm.
-            picture = _upload_google_avatar_or_none(user_info.get("picture"))
-            # Create new user — Google already verified the email
-            user = User(
-                email=email,
-                name=name,
-                google_id=google_id,
-                role="consumer",
-                avatar_url=picture,
-                email_verified=True,
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            is_new = True
 
     _record_oauth_terms(db, user, data.terms_accepted)
 
@@ -694,7 +704,22 @@ def apple_auth(
     user = db.query(User).filter(User.apple_id == apple_id).first()
     if not user:
         user = db.query(User).filter(User.email == email).first()
-        if user:
+        if not user:
+            # Create new user — Apple already verified the email
+            new_user = User(
+                email=email,
+                name=name,
+                apple_id=apple_id,
+                role="consumer",
+                email_verified=True,
+            )
+            db.add(new_user)
+            # MEH-3883 audit: the same lost race as Google, same answer.
+            user = commit_new_oauth_user(db, email, User.apple_id, apple_id)
+            if user is None:
+                db.refresh(new_user)
+                user, is_new = new_user, True
+        if not is_new:
             # SECURITY: same takeover guard as Google — refuse silent link if the
             # account was registered via a different method (password or another OAuth).
             # MEH-3104: same as Google — the provider id must be THIS one.
@@ -705,19 +730,6 @@ def apple_auth(
                 )
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
-        else:
-            # Create new user — Apple already verified the email
-            user = User(
-                email=email,
-                name=name,
-                apple_id=apple_id,
-                role="consumer",
-                email_verified=True,
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            is_new = True
 
     _record_oauth_terms(db, user, data.terms_accepted)
 

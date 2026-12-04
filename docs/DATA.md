@@ -983,6 +983,15 @@ share_links (id uuid PK, code_hash varchar(64) UNIQUE (sha256 of the code,
                         never the code), scope draft_preview|producer_claim
                         (CHECK), producer_id FK→producers CASCADE, expires_at,
                         created_at, created_by FK→users SET NULL)    -- MEH-3896
+oauth_grants (id uuid PK, user_id FK→users CASCADE, producer_id FK→producers
+                        CASCADE, client_id varchar(1024), client_name, scope,
+                        token_version int, created_at, last_used_at,
+                        code_hash/access_token_hash/refresh_token_hash
+                        varchar(64) UNIQUE (sha256 only), code_expires_at,
+                        code_used_at, code_challenge, redirect_uri,
+                        access_expires_at, refresh_expires_at,
+                        previous_refresh_hash (index), refreshed_at)
+                        -- owner MCP, one AI app an owner connected (refs MEH-2109)
 producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         user_id FK→users CASCADE nullable (set on accept),
                         invited_email varchar(255), role 'orders',
@@ -1520,9 +1529,9 @@ POST   /auth/register            public  — consumer signup → RegisterAck {de
 POST   /auth/register/producer   public  — producer multi-step; non-upgrade → RegisterAck {detail}; upgrade (auth) → Token + whatsapp_sent (MEH-328 Chunk B; MEH-306 sub-A out of scope). MEH-971 chunk 2: optional body field license_pending:bool=False — when true, skips the register-time license 422 so a license-required producer can submit with NULL license into the pending queue (transient input, not persisted; downstream approval guard + status gate still enforce licensed-only). MEH-3026 F11: optional prefill_token (≤128) — when it names an unexpired outreach lead, that lead's status becomes "registered" and its prefill_token/expiry are cleared (single-use, MEH-4105) in the same commit; unknown/expired is a silent no-op (services/outreach_lead_registration.py)
 POST   /auth/login               public  — email+password → JWT (no policy validation; verifies hash only per OWASP). Limits: 5/minute per IP + 10 FAILED attempts per address in 15 minutes (429, no lockout; a successful login is not counted — MEH-3372)
 GET    /auth/me                  auth    — current user; producer_kind (MEH-2460) beside producer_status
-POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it)
+POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it). MEH-4227: a first login that loses a same-email race (a password signup, or a second tab, committed first) never answers 500: the same Google id signs in as that account, anything else is the usual 409 «מייל זה כבר רשום עם סיסמה» (services/signup_race.py commit_new_oauth_user; the same for /auth/apple and /auth/register/producer/oauth)
 POST   /auth/google/code         public  — MEH-3690: {code} (≤2048) from our own Google button (GIS code client, popup) → {id_token}. Swaps the code at oauth2.googleapis.com/token with GOOGLE_CLIENT_SECRET (redirect_uri "postmessage"), then verify_google_token (aud = our client id) and email_verified must be True. Signs nobody in: the browser posts the id_token to the route it already used. 401 refused · 502 Google unreachable · 503 client id or secret unset; 10/minute (services/google_code_exchange.py)
-POST   /auth/apple               public  — Apple Sign In ID token (App Store)
+POST   /auth/apple               public  — Apple Sign In ID token (App Store). MEH-4227: a lost same-email race on the first login → same Apple id signs in, else 409, never 500
 POST   /auth/me/delete           auth    — account deletion (App Store). MEH-3248: 403 for admins / super-admin (account_guards.assert_deletable); body {password} or, for an account without one, {id_token} — a Google/Apple token for THIS account, issued ≤5 min ago (either linked provider when both are; fails closed when the provider's client id is not configured); 5/hour. Replaces the bodyless DELETE /auth/me (removed) services/user_deletion.py; MEH-3252: also erases the email/phone-keyed rows (newsletter incl. Resend Contacts, contact_messages, delivery_waitlist, WhatsApp inbound/outbound incl. her business phone) and clears outreach_leads suggester fields
 POST   /auth/check-password      public  — MEH-306 stateless policy preview (30/min/IP), no DB write
 ```
@@ -2649,6 +2658,38 @@ compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or
 (`services/mcp_activities.py`) start from each public list's own query (events feed,
 experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
 approved recipes of a live business). Details: `docs/MCP.md`.
+
+### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
+
+A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grants`
+(one row per owner × business × AI app; codes and tokens stored as SHA-256 only).
+
+```
+POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
+                                             same JSON-RPC protocol as /mcp. No/invalid token →
+                                             401 + WWW-Authenticate: Bearer resource_metadata=…
+                                             Tools: get_my_business. 120/minute per IP
+GET  /mcp/owner                              405, Allow: POST
+GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
+GET  /.well-known/oauth-protected-resource/api/mcp/owner
+GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
+POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
+                                             client_id; redirect URIs only the published
+                                             callbacks of claude.ai, claude.com,
+                                             chatgpt.com. 300/hour per IP
+POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
+                                             client_host, scopes, redirect_to?}. 60/minute
+POST /oauth/authorize/approve                require_producer — creates the grant, returns
+                                             {redirect_to} with code + state + iss. 20/hour
+POST /oauth/authorize/deny                   public — {redirect_to} with error=access_denied
+POST /oauth/token                            form — authorization_code (+PKCE S256) or
+                                             refresh_token (rotates both tokens). 600/minute
+                                             per IP (all owners share the vendor's IPs)
+POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
+```
+
+The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
+Details: `docs/MCP.md` «The owner server».
 
 ### Chat widget (`app/routers/chat.py`)
 
