@@ -6446,6 +6446,15 @@ export const ConfirmPageFreshnessPageFreshnessConfirmPostResponse = /*#__PURE__*
 
 
 /**
+ * Seed first, then live names, most-used first; one entry per name
+ * whatever its letter case (the most-used spelling wins).
+ * @summary List Partner Stores
+ */
+export const ListPartnerStoresPartnerStoresGetResponseItem = /*#__PURE__*/ zod.string()
+export const ListPartnerStoresPartnerStoresGetResponse = /*#__PURE__*/ zod.array(ListPartnerStoresPartnerStoresGetResponseItem)
+
+
+/**
  * @summary Producer Access Request
  */
 export const ProducerAccessRequestProducerAccessRequestPostResponse = /*#__PURE__*/ zod.object({

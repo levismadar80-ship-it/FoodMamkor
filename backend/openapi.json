@@ -37953,6 +37953,32 @@
         ]
       }
     },
+    "/partner-stores": {
+      "get": {
+        "description": "Seed first, then live names, most-used first; one entry per name\nwhatever its letter case (the most-used spelling wins).",
+        "operationId": "list_partner_stores_partner_stores_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Partner Stores Partner Stores Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Partner Stores",
+        "tags": [
+          "partner-stores"
+        ]
+      }
+    },
     "/producer-access-request": {
       "post": {
         "operationId": "producer_access_request_producer_access_request_post",
