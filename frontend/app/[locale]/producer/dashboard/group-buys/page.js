@@ -97,8 +97,12 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
   // MEH-3751 follow-up (04/12): a pasted post fills the fields as a draft;
-  // nothing is saved until she presses create.
-  const onDraft = (draft) => setForm((f) => applyGroupBuyDraft(f, draft));
+  // nothing is saved until she presses create. A drafted note answers «איך
+  // מקבלים», so its required-message goes, as a typed one would.
+  const onDraft = (draft) => {
+    setForm((f) => applyGroupBuyDraft(f, draft));
+    if (draft.pickup_note || draft.delivery_note) setNoteError(null);
+  };
 
   // MEH-992: mirror the backend rule (group_buys.py:192, group < regular)
   // client-side so a group≥regular price shows an inline helper instead of a

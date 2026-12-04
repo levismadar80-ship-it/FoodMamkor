@@ -126,6 +126,17 @@ describe("«יש לכם מודעה על קבוצת הרכישה?»", () => {
     expect(label(F.title_label).value).toBe("השם שלי");
   });
 
+  it("takes away «איך מקבלים» required-message once the post fills a note", async () => {
+    await openForm();
+    const deadline = screen.getByTestId("gb-deadline");
+    fireEvent.change(deadline.querySelector('input[type="date"]'), { target: { value: "2099-01-01" } });
+    fireEvent.submit(label(F.title_label).closest("form"));
+    expect(await screen.findByText(F.fulfillment_required)).toBeInTheDocument();
+    await fillFrom({ ...EMPTY, pickup_note: "איסוף מהמשק" });
+    await waitFor(() => expect(screen.queryByText(F.fulfillment_required)).not.toBeInTheDocument());
+    expect(document.getElementById("gb-pickup")).not.toHaveAttribute("aria-invalid");
+  });
+
   it("says so when the post filled nothing", async () => {
     await openForm();
     await fillFrom(EMPTY);
@@ -140,6 +151,13 @@ describe("applyGroupBuyDraft", () => {
     expect(applyGroupBuyDraft(form, { deadline_date: "2099-11-26", deadline_time: null }).deadline).toBe("2099-01-01T12:00");
     expect(applyGroupBuyDraft(form, { deadline_date: null, deadline_time: "20:00" }).deadline).toBe("2099-01-01T12:00");
     expect(applyGroupBuyDraft(form, { deadline_date: "2099-11-26", deadline_time: "20:00" }).deadline).toBe("2099-11-26T20:00");
+  });
+
+  it("fills neither count when the minimum is above the maximum (a misread)", () => {
+    const next = applyGroupBuyDraft({ min_participants: "", max_participants: "" }, { min_participants: 40, max_participants: 10 });
+    expect([next.min_participants, next.max_participants]).toEqual(["", ""]);
+    const ok = applyGroupBuyDraft({ min_participants: "", max_participants: "" }, { min_participants: 10, max_participants: 40 });
+    expect([ok.min_participants, ok.max_participants]).toEqual(["10", "40"]);
   });
 
   it("turns a whole number into the string an input holds", () => {

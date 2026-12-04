@@ -145,6 +145,17 @@ describe("«יש לכם מודעה על החוויה?»", () => {
     expect(field("experience-title").value).toBe("השם שלי");
   });
 
+  it("clears the errors of the fields it filled, and only those", async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: T.submit_cta }));
+    await waitFor(() => expect(field("experience-title")).toHaveAttribute("aria-invalid", "true"));
+    expect(field("experience-description")).toHaveAttribute("aria-invalid", "true");
+    await fillFrom({ ...EMPTY, title: "סדנת לחם מחמצת" });
+    await waitFor(() => expect(field("experience-title").value).toBe("סדנת לחם מחמצת"));
+    expect(field("experience-title")).not.toHaveAttribute("aria-invalid", "true");
+    expect(field("experience-description")).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("says so when the post filled nothing, and keeps the text", async () => {
     renderForm();
     await fillFrom(EMPTY);

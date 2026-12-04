@@ -9,20 +9,21 @@
  *           (MEH-2013: the owner decides) or the minimum to open; geocode — a
  *           drafted address clears lat/lng, so a pin is never kept under an
  *           address that is no longer it.
- * Related:  lib/form-draft.js (the shared field rule) · lib/event-draft.js
+ * Related:  lib/form-draft.js (the shared field rule, and applyPlaceDraft:
+ *           the category and pin checks, shared with the other place form) · lib/event-draft.js
  *           (the same shape for events) ·
  *           backend/app/data/form_maps/experience.json (the keys)
  * History:  MEH-3751 follow-up, 04/12 (creation)
  */
 
 import { EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
-import { applyDraftFields, filledKeys } from "@/lib/form-draft";
+import { applyPlaceDraft, placeDraftKeys } from "@/lib/form-draft";
 
 const KEYS = {
   text: ["title", "description", "city", "address", "event_date", "event_time", "requirements"],
   number: ["duration_minutes", "price_per_person", "max_participants"],
 };
-const CATEGORIES = new Set(EXPERIENCE_CATEGORIES.map((c) => c.key));
+const SPEC = { keys: KEYS, categories: new Set(EXPERIENCE_CATEGORIES.map((c) => c.key)), place: ["address", "city"] };
 
 /**
  * The form keys a draft fills.
@@ -30,8 +31,7 @@ const CATEGORIES = new Set(EXPERIENCE_CATEGORIES.map((c) => c.key));
  * @returns {string[]}
  */
 export function experienceDraftKeys(draft) {
-  const category = typeof draft.category === "string" && CATEGORIES.has(draft.category);
-  return [...filledKeys(draft, KEYS), ...(category ? ["category"] : [])];
+  return placeDraftKeys(draft, SPEC);
 }
 
 /**
@@ -41,12 +41,5 @@ export function experienceDraftKeys(draft) {
  * @returns {T} the next form state
  */
 export function applyExperienceDraft(form, draft) {
-  /** @type {Record<string, any>} */
-  const next = applyDraftFields(form, draft, KEYS);
-  if (experienceDraftKeys(draft).includes("category")) next.category = draft.category;
-  if (next.address !== form.address || next.city !== form.city) {
-    next.lat = null;
-    next.lng = null;
-  }
-  return /** @type {T} */ (next);
+  return applyPlaceDraft(form, draft, SPEC);
 }

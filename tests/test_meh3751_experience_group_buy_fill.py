@@ -118,7 +118,8 @@ def test_the_experience_category_set_is_the_schema_set():
 
 def test_the_owner_picks_the_location_type_and_the_minimum():
     """MEH-2013: «סוג מיקום» is never preselected; the minimum to open is
-    too easy to read as the maximum."""
+    too easy to read as the maximum. Config shape: the map is data, read as
+    such (testing.md MEH-3531)."""
     keys = {f["key"] for f in form_filler.load_map("experience")["fields"]}
     assert "location_type" not in keys
     assert "min_participants" not in keys

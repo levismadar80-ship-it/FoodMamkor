@@ -5,7 +5,9 @@
  *           form's state: a field the draft fills replaces the form's value, a
  *           field it leaves empty keeps what the owner already typed. The
  *           deadline is one «YYYY-MM-DDTHH:MM» value, so it is filled only
- *           when the draft has both its day and its hour.
+ *           when the draft has both its day and its hour. A minimum above the
+ *           maximum is a misread (the two share one unit, so the server's
+ *           check cannot tell them apart): neither is filled.
  * Does NOT: call the server or save (components/FormFillBox.jsx reads, the
  *           group-buys page saves through POST /group-buys); fill the pickup
  *           window, the allergens or the pickup point (the owner picks them).
@@ -35,8 +37,13 @@ function deadline(draft) {
  * @returns {T} the next form state
  */
 export function applyGroupBuyDraft(form, draft) {
+  const swapped =
+    Number.isInteger(draft.min_participants) &&
+    Number.isInteger(draft.max_participants) &&
+    Number(draft.min_participants) > Number(draft.max_participants);
+  const filled = swapped ? { ...draft, min_participants: null, max_participants: null } : draft;
   /** @type {Record<string, any>} */
-  const next = applyDraftFields(form, draft, KEYS);
+  const next = applyDraftFields(form, filled, KEYS);
   const when = deadline(draft);
   if (when) next.deadline = when;
   return /** @type {T} */ (next);
