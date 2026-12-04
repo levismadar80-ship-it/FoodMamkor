@@ -106,6 +106,8 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/producers/me/products**", (r) => json(r, 200, opts.products ?? []));
+  // MEH-4281: the add-product form reads how many customers a new product reaches.
+  await page.route("**/producers/me/alert-reach", (r) => json(r, 200, { new_product: 0 }));
   for (const sub of ["locations", "name-change-requests", "kashrut-requests"]) await page.route(`**/producers/me/${sub}**`, (r) => json(r, 200, []));
   await page.route("**/upload/image", (r: Route) => { rec(r); return json(r, 200, { url: IMG2 }); });
   await page.route("**/producers/me/dashboard", (r) =>
