@@ -151,8 +151,12 @@ export default function Header() {
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  // The last value committed by the scroll listener (MEH-3983).
+  // `scrolled` as last committed, for the scroll listener's compare (MEH-3983).
+  // One writer: the effect below, so a setScrolled anywhere keeps it true.
   const scrolledRef = useRef(false);
+  useEffect(() => {
+    scrolledRef.current = scrolled;
+  }, [scrolled]);
   const rafRef = useRef(null);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -208,7 +212,7 @@ export default function Header() {
   // restores mid-list, `transparent` was true for the frames between the
   // restore and React's own render of the rAF update: the cream band vanished
   // and the cards showed above and beside the pill, then the band came back
-  // (measured on a loaded runner: 2–5 frames, every Back). A rAF callback runs
+  // (spec 58 on a loaded runner: 33–67 ms, half the runs). A rAF callback runs
   // before that frame is painted, and flushSync commits the change there. Only
   // a crossing of the threshold is flushed, so a scroll pays nothing more.
   useEffect(() => {
@@ -218,7 +222,6 @@ export default function Header() {
         rafRef.current = null;
         const next = window.scrollY >= 60;
         if (next === scrolledRef.current) return;
-        scrolledRef.current = next;
         flushSync(() => setScrolled(next));
       });
     };
@@ -227,6 +230,8 @@ export default function Header() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      // A cancelled frame must not block the next mount's listener.
+      rafRef.current = null;
     };
   }, []);
 
@@ -361,7 +366,6 @@ export default function Header() {
   const handleHomeClick = () => {
     if (!isHomepage) return;
     window.scrollTo({ top: 0, behavior: "auto" });
-    scrolledRef.current = false;
     setScrolled(false);
   };
 
