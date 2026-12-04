@@ -1093,7 +1093,7 @@
       },
       "order_cart": {
         "open_line": "You can order on the site",
-        "owner_line": "Your own page has no ordering. Add an order you took by phone or WhatsApp in your dashboard.",
+        "owner_line": "Ordering is off on your own business page. Add an order you took by phone or WhatsApp in your dashboard.",
         "owner_link": "Add an order here",
         "cta": "Order",
         "add": "Add",
