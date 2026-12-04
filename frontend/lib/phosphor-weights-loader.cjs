@@ -26,11 +26,16 @@ function splitMap(src) {
   if (open < 0) return null;
   const start = open + "new Map([".length;
   const entries = [];
+  // What sits between entries: only commas, whitespace and PURE annotations.
+  // Anything else (a spread, a comment with a quote in it) is a shape this
+  // parser was not written for, and the module is left as it is.
+  let between = "";
   let depth = 0;
   let entryStart = -1;
   let quote = "";
   for (let i = start; i < src.length; i++) {
     const c = src[i];
+    if (depth === 0 && quote === "" && c !== "[") between += c;
     if (quote) {
       if (c === "\\") i++;
       else if (c === quote) quote = "";
@@ -44,6 +49,8 @@ function splitMap(src) {
     } else if (c === "]" || c === ")" || c === "}") {
       if (depth === 0) {
         // the `]` that closes the Map's array
+        between = between.slice(0, -1).replace(/\/\*\s*@__PURE__\s*\*\//g, "");
+        if (!/^[\s,]*$/.test(between)) return null;
         return { head: src.slice(0, start), entries, tail: src.slice(i) };
       }
       depth--;
@@ -68,7 +75,9 @@ function splitMap(src) {
 function stripWeights(src, iconName, options) {
   const parts = splitMap(src);
   // An unexpected shape is left as it is: a bigger bundle, never a blank icon.
-  if (!parts || parts.entries.length === 0) return src;
+  // Phosphor 2.x ships all six weights in every module; any other count is a
+  // new layout, so leave it whole.
+  if (!parts || parts.entries.length !== 6) return src;
   const keep = new Set([...options.keep, ...((options.extra || {})[iconName] || [])]);
   const kept = parts.entries.filter((e) => keep.has(e.weight));
   if (kept.length === 0) return src;

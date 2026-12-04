@@ -72,6 +72,9 @@ describe("Phosphor weights loader (MEH-4277)", () => {
   // a dropped weight fails silently (an empty <svg>). Reads literals only; the
   // ternaries in the tree are literal pairs, which this catches too.
   it("no component asks for a weight the build drops", () => {
+    // IconScaleGuard.test.js holds the same three as the design rule (MEH-3089);
+    // the build list must not be narrower, or a rule-abiding icon renders empty.
+    expect([...OPTIONS.keep].sort()).toEqual(["bold", "fill", "regular"]);
     const allowed = new Set(OPTIONS.keep);
     const found = [];
     const walk = (dir) => {
@@ -81,23 +84,46 @@ describe("Phosphor weights loader (MEH-4277)", () => {
         else if (/\.(jsx?|mjs)$/.test(name)) {
           // Comments name weights in prose («the fallback at 46px weight="light"»).
           const src = readFileSync(p, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-          for (const m of src.matchAll(/weight=\{?([^}\n>]*)\}?|weight:\s*("[a-z]+")/g)) {
-            for (const w of (m[1] ?? m[2]).matchAll(/"(thin|light|regular|bold|fill|duotone)"/g)) {
-              found.push({ file: path.relative(ROOT, p), weight: w[1] });
+          // A JSX prop up to its closing brace (multi-line ternaries too), or an object key.
+          for (const m of src.matchAll(/weight=(\{[^}]*\}|"[a-z]+"|'[a-z]+')|weight:\s*([^,}\n]+)/g)) {
+            const line = src.slice(src.lastIndexOf("\n", m.index) + 1, src.indexOf("\n", m.index));
+            for (const w of (m[1] ?? m[2]).matchAll(/["'](thin|light|regular|bold|fill|duotone)["']/g)) {
+              found.push({ file: path.relative(ROOT, p).split(path.sep).join("/"), weight: w[1], line });
             }
           }
         }
       }
     };
-    for (const d of ["app", "components", "lib"]) walk(path.join(ROOT, d));
+    for (const d of ["app", "components", "lib", "hooks"]) walk(path.join(ROOT, d));
     expect(found.length).toBeGreaterThan(200);
     const bad = found.filter(
-      ({ file, weight }) =>
+      ({ file, weight, line }) =>
         !allowed.has(weight) &&
-        // The category fallback glyph, drawn thin on the home grid: it is the Leaf.
-        !(weight === "thin" && file === "app/[locale]/home/HomeCategoryGrid.jsx"),
+        // The category fallback glyph (the Leaf, next case), drawn thin on the home grid.
+        !(weight === "thin" && file === "app/[locale]/home/HomeCategoryGrid.jsx" && /<LineArt /.test(line)),
     );
     expect(bad).toEqual([]);
+  });
+
+  it("the build check counts what the loader leaves (scripts/icon-weights-build-check.mjs)", async () => {
+    const { countWeights } = await import("../scripts/icon-weights-build-check.mjs");
+    const raw = readFileSync(path.join(DEFS, "House.es.js"), "utf8");
+    // The minifier writes `["regular",`; the package source has a line break there.
+    const min = (code) => code.replace(/\[\s+"/g, '["');
+    expect(countWeights([min(raw)])).toEqual({ regular: 1, dropped: 1 });
+    expect(countWeights([min(stripWeights(raw, "House", OPTIONS))])).toEqual({ regular: 1, dropped: 0 });
+    // The dashboard's photo-check array starts with "light"; it must not count.
+    expect(countWeights(['["light", "real", "no_stock"]']).dropped).toBe(0);
+  });
+
+  it("a module shape the parser was not written for is left whole", () => {
+    const six = ALL.map((w) => `  [\n    "${w}",\n    1\n  ]`).join(",\n");
+    const mod = `import * as a from "react";\nconst e = new Map([\n${six}\n]);\nexport {\n  e as default\n};\n`;
+    expect(stripWeights(mod, "X", OPTIONS)).not.toBe(mod);
+    const spread = mod.replace("new Map([\n", "new Map([...x,\n");
+    expect(stripWeights(spread, "X", OPTIONS)).toBe(spread);
+    const five = mod.replace(`  [\n    "thin",\n    1\n  ],\n`, "");
+    expect(stripWeights(five, "X", OPTIONS)).toBe(five);
   });
 
   it("the thin glyph on the home grid is the Leaf the loader keeps thin", async () => {

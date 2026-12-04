@@ -1036,9 +1036,17 @@ icons doing the same job look the same anywhere on the site.
   for display icons (empty states, page heads). Nothing in between.
 - **Weight:** `regular` by default, `bold` for small icons that must hold up
   at 12–14 px, `fill` for a selected or active state (a saved heart, the
-  current tab). No `duotone`, `light` or `thin`.
+  current tab). No `duotone`, `light` or `thin`. The one exception is the
+  category fallback glyph (the Leaf), drawn `thin` on the home grid.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
+- **The build keeps only these weights (MEH-4277).** A loader in
+  `frontend/next.config.js` (`turbopack.rules`, `PHOSPHOR_WEIGHTS`) drops the
+  others from every icon module, about half of each icon's bytes. A weight
+  not on that list renders an **empty icon**, so an `icon-ok:` escape cannot
+  excuse a weight. `frontend/__tests__/PhosphorWeights.test.js` reads every
+  weight the components ask for, and `scripts/icon-weights-build-check.mjs`
+  (postbuild, CI) fails the build if the loader stopped running.
 
 ## Interactive sizing minimums
 
