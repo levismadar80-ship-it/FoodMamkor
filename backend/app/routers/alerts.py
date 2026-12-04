@@ -363,7 +363,9 @@ def _fan_out_alerts(
     _send_to_each(db, producer_id, alert_type, content, alerts, target_cities)
 
 
-def _opted_in_alerts(db: Session, producer_id: UUID, col_name: str) -> list[FavoriteAlert]:
+def _opted_in_alerts(
+    db: Session, producer_id: UUID, col_name: str
+) -> list[FavoriteAlert]:
     """Every alert row that has `col_name` switched on for a live business.
 
     MEH-4281: shared by the fan-out and by `alert_reach`, so the number an
@@ -478,7 +480,10 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
                 log.warning("push failed for user %s: %s", alert.user_id, exc)
 
         if _whatsapp_reachable(alert) and not _recently_sent(
-            db, alert.user_id, producer_id, _CHANNEL_WHATSAPP  # type: ignore[arg-type]
+            db,
+            alert.user_id,
+            producer_id,
+            _CHANNEL_WHATSAPP,  # type: ignore[arg-type]
         ):
             try:
                 # MEH-1329: business-initiated favorite alerts must go out as the
