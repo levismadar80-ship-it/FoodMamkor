@@ -2874,12 +2874,8 @@
         "subtitle": "The line «On the package: supervised by …» appears on the business page only after approval. Check that the name in the field matches what is printed in the photo.",
         "empty": "No stamps waiting for review",
         "name_label": "The supervising body, as printed",
-        "approve": "Approve",
-        "reject": "Reject",
         "approved_toast": "Stamp approved",
         "rejected_toast": "Stamp rejected",
-        "photo_alt": "Photo of the stamp on the package",
-        "action_error": "That didn't work. Try again.",
         "load_error": "We couldn't load the stamps. Try refreshing."
       }
     },
@@ -7373,7 +7369,6 @@
         "stamp_upload_cta": "Upload a photo of the stamp",
         "stamp_status_pending": "In review",
         "stamp_status_rejected": "Not approved. Upload a sharp photo of the stamp and type the name exactly as printed.",
-        "stamp_photo_alt": "Photo of the stamp on the package",
         "gluten_detail_label": "Which cereal?",
         "gluten_detail_placeholder": "e.g.: spelt",
         "nuts_detail_label": "Which nut?",

@@ -14,6 +14,7 @@
  */
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -49,6 +50,7 @@ export function hasStamp(f) {
  *   tForm: (k: string) => string, tErr: (k: string) => string }} props
  */
 export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }) {
+  const tFacts = useTranslations("producer.detail.sections.products.facts");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const helpId = `${idPrefix}-stamp-help`;
@@ -93,7 +95,7 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
       <div className="mt-2 flex items-center gap-3">
         {form.packaging_stamp_url && (
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm border border-border">
-            <Image src={form.packaging_stamp_url} alt={tForm("stamp_photo_alt")} fill className="object-cover" sizes="48px" />
+            <Image src={form.packaging_stamp_url} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-cover" sizes="48px" />
           </div>
         )}
         {/* MEH-2033: sr-only (not hidden) keeps the input in the tab order. */}

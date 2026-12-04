@@ -70,6 +70,8 @@ export default function AdminPackagingStamps() {
 
 /** @param {{ row: StampRow, onDone: () => void, t: (k: string) => string }} props */
 function StampItem({ row, onDone, t }) {
+  const tCommon = useTranslations("admin.common");
+  const tFacts = useTranslations("producer.detail.sections.products.facts");
   const [name, setName] = useState(row.supervisor);
   const [busy, setBusy] = useState(false);
 
@@ -83,7 +85,7 @@ function StampItem({ row, onDone, t }) {
       showToast.success(t(action === "approve" ? "approved_toast" : "rejected_toast"));
       onDone();
     } catch (err) {
-      showToast.error(detailToMessage(err?.response?.data?.detail) || t("action_error"));
+      showToast.error(detailToMessage(err?.response?.data?.detail) || tCommon("error_generic"));
       setBusy(false);
     }
   };
@@ -91,7 +93,7 @@ function StampItem({ row, onDone, t }) {
   return (
     <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start" data-testid="admin-product-stamp-row">
       <div className="relative h-40 w-40 shrink-0 overflow-hidden rounded-sm border border-border">
-        <Image src={row.stamp_url} alt={t("photo_alt")} fill className="object-contain" sizes="160px" />
+        <Image src={row.stamp_url} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-contain" sizes="160px" />
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         <p className="text-sm text-text">
@@ -101,10 +103,10 @@ function StampItem({ row, onDone, t }) {
         <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         <div className="flex gap-2">
           <Button size="sm" onClick={() => decide("approve")} disabled={busy || !name.trim()} data-testid="admin-product-stamp-approve">
-            {t("approve")}
+            {tCommon("approve")}
           </Button>
           <Button size="sm" variant="outlined" onClick={() => decide("reject")} disabled={busy} data-testid="admin-product-stamp-reject">
-            {t("reject")}
+            {tCommon("reject")}
           </Button>
         </div>
       </div>
