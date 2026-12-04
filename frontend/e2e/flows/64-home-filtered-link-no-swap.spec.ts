@@ -94,7 +94,7 @@ test.describe("MEH-3887 a filtered home link does not swap its list", () => {
     feed.release();
     const results = main(page).getByTestId("home-producers-results");
     await expectSeen(results.getByTestId("home-producers-grid").locator(":scope > *").first(), "first card of the city's list");
-    await expect(main(page).getByTestId("home-filter-pending")).toHaveCount(0);
+    await expect(main(page).getByTestId("home-filter-pending")).toBeHidden();
     await expect(page.locator("html")).not.toHaveAttribute("data-home-filtered", /.*/);
 
     const s = await shiftSum(page);
@@ -108,6 +108,6 @@ test.describe("MEH-3887 a filtered home link does not swap its list", () => {
     await page.goto("/");
     await expect(page.locator("html")).not.toHaveAttribute("data-home-filtered", /.*/);
     await expectSeen(main(page).getByTestId("home-producers-grid").locator(":scope > *").first(), "first card");
-    await expect(main(page).getByTestId("home-filter-pending")).toHaveCount(0);
+    await expect(main(page).getByTestId("home-filter-pending")).toBeHidden();
   });
 });

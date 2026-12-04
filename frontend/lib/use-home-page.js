@@ -233,7 +233,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   const [producersLoading, setProducersLoading] = useState(!initialProducers);
   // MEH-3887: a filtered URL holds a skeleton until its own list lands, so the
   // server's default list is never swapped under the reader.
-  const filterGatePending = useHomeFilterGate(producersLoading);
+  useHomeFilterGate(producersLoading);
   // MEH-1269: geoLoading is now real — true while getCurrentPosition + the geo
   // fetch are in flight, so the HomeHero home.hero.searching ("בחיפוש…")
   // spinner actually shows (previously a dead const with no setter).
@@ -1091,7 +1091,6 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     filterSheetOpen,
     visibleCount,
     producersLoading,
-    filterGatePending,
     geoLoading,
     recentlyViewed,
     showNewUserHint,

@@ -71,7 +71,7 @@ export default function HomeClient({
   const t = useTranslations();
   const {
     producers, regionFallback, categories, filters, chips,
-    visibleCount, producersLoading, filterGatePending, geoLoading,
+    visibleCount, producersLoading, geoLoading,
     recentlyViewed, locationModalOpen, setLocationModalOpen,
     fridayMode, userCity,
     visibleProducers, hasMore, categoryCards,
@@ -257,7 +257,6 @@ export default function HomeClient({
       <HomeProducersGrid
         producers={producers}
         producersLoading={producersLoading}
-        filterGatePending={filterGatePending}
         visibleProducers={visibleProducers}
         hasMore={hasMore}
         visibleCount={visibleCount}

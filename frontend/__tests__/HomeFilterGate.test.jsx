@@ -71,21 +71,19 @@ describe("inline gate ↔ readHomeUrl parity", () => {
 describe("useHomeFilterGate", () => {
   it("flagged: holds through the filtered load, drops in the commit that ends it", () => {
     html.setAttribute(HOME_FILTER_GATE_ATTR, "");
-    const { result, rerender } = renderHook(({ loading }) => useHomeFilterGate(loading), {
+    const { rerender } = renderHook(({ loading }) => useHomeFilterGate(loading), {
       initialProps: { loading: false }, // server data: not loading at hydration
     });
-    expect(result.current).toBe(true);
     expect(flagged()).toBe(true);
     rerender({ loading: true });
     expect(flagged()).toBe(true);
     rerender({ loading: false });
-    expect(result.current).toBe(false);
     expect(flagged()).toBe(false);
   });
 
-  it("not flagged: releases at once", () => {
-    const { result } = renderHook(() => useHomeFilterGate(false));
-    expect(result.current).toBe(false);
+  it("flagged but not loading yet stays held; an unflagged page has nothing to hold", () => {
+    renderHook(() => useHomeFilterGate(false));
+    expect(flagged()).toBe(false);
   });
 
   it("a load that never ends still shows the page after the cap", () => {

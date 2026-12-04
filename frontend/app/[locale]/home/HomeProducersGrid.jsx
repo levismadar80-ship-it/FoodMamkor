@@ -118,7 +118,6 @@ function deliveryDaysForCity(producer, city) {
 export function HomeProducersGrid({
   producers,
   producersLoading,
-  filterGatePending = false,
   visibleProducers,
   hasMore,
   visibleCount,
@@ -501,11 +500,9 @@ export function HomeProducersGrid({
         />
       </div>
 
-      {filterGatePending && (
-        <div data-home-filter-pending data-testid="home-filter-pending">
-          <SkeletonProducerGrid count={4} />
-        </div>
-      )}
+      <div data-home-filter-pending data-testid="home-filter-pending">
+        <SkeletonProducerGrid count={4} />
+      </div>
 
       {showSkeleton ? (
         <div data-home-filter-hide>

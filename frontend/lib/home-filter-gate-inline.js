@@ -13,7 +13,7 @@
  *           This <body> script, at the top of the home page, sets
  *           html[data-home-filtered] before the grid is parsed. app/globals.css
  *           then hides the default grid and every section after it, and shows
- *           a one-screen skeleton in its place. lib/use-home-page.js removes
+ *           a one-screen skeleton in its place. lib/use-home-filter-gate.js removes
  *           the flag in the commit that renders the filtered list, so the list
  *           and the sections under it arrive as new boxes, and a new box is
  *           not a layout shift. Nothing on screen moves.
@@ -23,7 +23,7 @@
  *           the reveal gate and the server's list shows, as before.
  * Does NOT: decide what counts as a filter by itself. The parameter lists come
  *           from the same taxonomy readHomeUrl reads (lib/use-home-page.js),
- *           and HomeFilterGate.test.js holds the two equal URL by URL.
+ *           and HomeFilterGate.test.jsx holds the two equal URL by URL.
  * Related:  lib/reveal-gate-inline.js (same shape, same failsafe),
  *           components/RevealReady.jsx (sets window.__revealReady).
  *
