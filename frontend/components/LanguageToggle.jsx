@@ -12,8 +12,8 @@ import { useRouter, usePathname } from "@/i18n/navigation";
  *           the current pathname AND query params. Replaces the legacy
  *           text-only toggle that lived in Header.jsx mobile drawer
  *           (which dropped query params via `router.replace(pathname)`).
- * Touches:  next-intl router (locale prefix + NEXT_LOCALE cookie via
- *           middleware), URL search params (preserved as-is).
+ * Touches:  next-intl router (locale prefix; no locale cookie since
+ *           MEH-4280), URL search params (preserved as-is).
  * Does NOT: Remember the choice outside the URL. `localeDetection` is off
  *           (i18n/routing.js), so the `/en` prefix is the locale; an
  *           un-prefixed URL is always Hebrew.
