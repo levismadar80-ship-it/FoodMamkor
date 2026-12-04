@@ -51,6 +51,9 @@ POST	/webhook/whatsapp	webhook
 # MEH-2109: the owner MCP server and its OAuth — called by AI apps (an outside client), never by the site.
 GET	/mcp/owner	webhook
 POST	/mcp/owner	webhook
+GET	/mcp/customer	webhook
+POST	/mcp/customer	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/customer	webhook
 GET	/.well-known/oauth-protected-resource	webhook
 GET	/.well-known/oauth-protected-resource/api/mcp/owner	webhook
 GET	/.well-known/oauth-authorization-server	webhook

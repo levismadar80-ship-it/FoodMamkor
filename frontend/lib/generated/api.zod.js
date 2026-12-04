@@ -25,6 +25,13 @@ export const ProtectedResourceWellKnownOauthProtectedResourceGetResponse = /*#__
 
 
 /**
+ * MEH-2109 step 2b: the customer server's metadata; 404 while it is off.
+ * @summary Protected Resource Customer
+ */
+export const ProtectedResourceCustomerWellKnownOauthProtectedResourceApiMcpCustomerGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
  * @summary Protected Resource
  */
 export const ProtectedResourceWellKnownOauthProtectedResourceApiMcpOwnerGetResponse = /*#__PURE__*/ zod.unknown()
@@ -6601,6 +6608,19 @@ export const McpPostMcpPostResponse = /*#__PURE__*/ zod.unknown()
 
 /**
  * No server-sent stream; the spec's answer for that is 405.
+ * @summary Mcp Customer Get
+ */
+export const McpCustomerGetMcpCustomerGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Mcp Customer Post
+ */
+export const McpCustomerPostMcpCustomerPostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * No server-sent stream; the spec's answer for that is 405.
  * @summary Mcp Owner Get
  */
 export const McpOwnerGetMcpOwnerGetResponse = /*#__PURE__*/ zod.unknown()
@@ -6674,9 +6694,11 @@ export const AuthorizeApproveOauthAuthorizeApprovePostResponse = /*#__PURE__*/ z
  * Public: the page shows the app's name before asking anyone to sign in.
  * @summary Authorize Check
  */
+export const authorizeCheckOauthAuthorizeCheckPostResponseAudienceDefault = `owner`;
 export const authorizeCheckOauthAuthorizeCheckPostResponseScopesDefault = [];
 
 export const AuthorizeCheckOauthAuthorizeCheckPostResponse = /*#__PURE__*/ zod.object({
+  "audience": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), authorizeCheckOauthAuthorizeCheckPostResponseAudienceDefault),
   "client_host": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "client_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "ok": /*#__PURE__*/ zod.boolean(),

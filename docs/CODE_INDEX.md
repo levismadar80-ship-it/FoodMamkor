@@ -106,6 +106,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/holiday_mode.py` | — אין כותרת — |
 | `routers/marketing.py` | Marketing-facing endpoints: homepage stats, newsletter signup, contact form. |
 | `routers/mcp.py` | POST /mcp — the public, read-only MCP endpoint AI assistants connect to (https://mehamakor.co.il/api/mcp through the Next.js /api rewrite). |
+| `routers/mcp_customer.py` | POST /mcp/customer — the MCP server a customer connects to Claude or ChatGPT to order from Mehamakor businesses inside the chat … |
 | `routers/mcp_owner.py` | POST /mcp/owner — the MCP server a business owner connects to Claude or ChatGPT (https://mehamakor.co.il/api/mcp/owner). … |
 | `routers/menu_import.py` | The owner uploads a menu (photos or a PDF), gets product rows back to review, and publishes the rows she approved. MEH-3430. |
 | `routers/my_orders_any.py` | MEH-3698 — whether «ההזמנות שלי» has anything to show the caller: a product order, a group buy or a surprise bag. … |
@@ -312,6 +313,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/kashrut_grant.py` | Turn a kashrut badge on for a business, with the expiry printed on its certificate. … |
 | `services/license_validation.py` | Single source of truth for the conditional-required check on 'producer_license_number'. … |
 | `services/mcp_activities.py` | The five read-only "what is on" tools of the public MCP server: upcoming events, experiences (workshops, tours), open group buys, today's rescue bags and … |
+| `services/mcp_customer_tools.py` | The customer MCP server (/api/mcp/customer): what an AI app a customer connected to her own account may read or do. … |
 | `services/mcp_directory.py` | The three read-only tools of the public MCP server: search the approved businesses, read one business, list the categories. … |
 | `services/mcp_orders.py` | The two read-only order tools of the public MCP server: a business's order menu (what can be ordered, sizes, prices, the free pickup and delivery slots, the … |
 | `services/mcp_owner_tools.py` | The tools of the owner MCP server (/api/mcp/owner): what an AI app the business owner connected may read or do on HER page. … |

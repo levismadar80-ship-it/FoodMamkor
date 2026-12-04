@@ -133,11 +133,21 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
 
-**Why not the official `mcp` SDK.** Its HTTP app needs its own lifespan task
-group, which means editing `main.py` (a central component), and it cannot carry
-slowapi's per-route limit. The stateless JSON subset of the transport that the
-spec allows fits in one small module. If the server ever needs sessions,
-streaming or MCP Apps, switch to the SDK then.
+**Why not the official `mcp` SDK.** Mounted inside our app, its HTTP app needs
+`session_manager.run()` in the host lifespan, also in stateless mode (SDK docs
+«Add to an existing app»), which means editing `main.py` (a central component).
+A mounted app also bypasses route decorators, so slowapi's per-route limit
+would have to move to a middleware in front of it. Remote MCP servers of larger
+companies limit per user or token, usually at a gateway before tool dispatch
+(Buildkite 50/min per user; MongoDB Atlas 500/min per user and 2,000/min per
+IP), which is what our per-connection and per-IP limits already do. The
+stateless JSON subset of the transport that the spec allows fits in one small
+module. Checked 04/12/2026: SDK v2 is out with the 2026-07-28 protocol; we
+serve a newer client as 2025-11-25. Switch when the server needs sessions,
+streaming, MCP Apps or the 2026-07-28 features.
+A monthly scheduled task (1st of the month, 11:23 Israel time, set up 04/12/2026)
+checks each new `mcp` release against these points and opens a Linear card when
+one changes.
 
 ## In the browser (WebMCP) and discovery
 
@@ -215,6 +225,24 @@ Checked on every call, so a stolen token dies with its cause:
 
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
+
+## The customer server (MEH-2109, being built)
+
+`https://mehamakor.co.il/api/mcp/customer` is for a customer, to order from the
+businesses inside the chat. It uses the same authorization server as the owner
+server. The `resource` the app names at authorize decides who the connection is
+for, and the grant records it (`oauth_grants.audience`). A customer grant names
+no business.
+
+| | |
+|---|---|
+| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). Stays off until the consent page has its customer variant (step 4): today `/oauth/authorize` shows a customer the owner-only screen |
+| Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
+| Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
+| Connections | one per customer × app, at most 10 per customer (least recently used goes) |
+| Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
+| Tools today | the public catalog tools; her order tools come next (MEH-2109 step 3) |
+| Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Decisions and why
 

@@ -186,6 +186,12 @@ class McpServer:
 PUBLIC_SERVER = McpServer(TOOLS, _HANDLERS, INSTRUCTIONS)
 
 
+def public_handlers() -> dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]]:
+    """The public tools' handlers, for a server that also serves them (the
+    customer server, MEH-2109 step 2b). A copy: nobody edits this one."""
+    return dict(_HANDLERS)
+
+
 def _error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
 
