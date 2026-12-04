@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-94 send sites · 91 on a single channel.
+96 send sites · 93 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -63,6 +63,8 @@
 | `services/content_notifications.py` | `notify_reviewer_reply` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `_notify_cities` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `send_host_confirmation` | מייל | לקוחה |
+| `services/draft_merge_emails.py` | `send_keep_owner_merged` | מייל | בית עסק / מנהלת |
+| `services/draft_merge_emails.py` | `send_other_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
 | `services/email_outbox.py` | `_handle` | מייל | בלי שורת עסק |
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |

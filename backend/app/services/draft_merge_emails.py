@@ -14,9 +14,12 @@ History:  MEH-3865 (creation). Copy: approved table on MEH-3865.
           MEH-3884: notify_admin_identity_matches — a business that looks like
           ANY existing one (with an owner or without), at signup and at
           submit-for-review. Copy: table on MEH-3883.
+          MEH-3885: the two emails of a merge of two owned pages (the owner
+          whose page went away, the owner whose page stayed).
 """
 
 import logging
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from app.config import settings
@@ -119,3 +122,95 @@ def send_owner_draft_merged(
         )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error("[EMAIL] Draft-merged email FAILED: %s", e)
+
+
+@dataclass(frozen=True)
+class MergedPage:
+    """MEH-3885: what one owner's email says about a merge of two owned pages:
+    the page HER email names, the other side's account (masked), and whether
+    content moved (False when the kept page was already reviewed)."""
+
+    name: str
+    other_account: str | None
+    content_moved: bool
+
+
+def send_other_owner_merged(
+    email: str,
+    name: str | None,
+    page: MergedPage,
+    test_cause: bool = False,
+) -> None:
+    """MEH-3885: the page she opened was joined into the business's existing
+    page, and her account is no longer linked to a business."""
+    other_name, keep_owner_masked = page.name, page.other_account
+    content_moved = page.content_moved
+    first_name = ((name or "").split() or [""])[0]
+    greeting = f"שלום {first_name}," if first_name else "שלום,"
+    safe_other = _sanitize_wa_param(other_name) or "העסק"
+    account = f" (החשבון {keep_owner_masked})" if keep_owner_masked else ""
+    moved = (
+        "מוצרים ופרטים שהוספתם ושלא היו בעמוד הקיים עברו אליו."
+        if content_moved
+        else "העמוד הקיים כבר פורסם באתר, אז מה שהוספתם לא עבר אליו. "
+        "בעלי העסק יכולים להוסיף אותו מלוח הבקרה."
+    )
+    body = (
+        f"{greeting}\n\n"
+        f"העמוד שפתחתם ל{safe_other} במהמקור היה עמוד שני לעסק שכבר יש לו עמוד אצלנו.\n"
+        f"איחדנו את שני העמודים לעמוד אחד, שמנוהל מהחשבון של בעלי העסק{account}.\n"
+        f"{moved}\n\n"
+        f"החשבון שלכם נשאר פעיל, אבל הוא כבר לא מחובר לעסק. כדי לעבוד על העמוד, "
+        f"אפשר לבקש מבעלי העסק להוסיף אתכם לצוות.\n\n"
+        f"יש שאלה? אפשר פשוט להשיב למייל הזה.\n\n"
+        f"בברכה,\nצוות מהמקור"
+    )
+    try:
+        send_email(
+            email,
+            "מהמקור - העמוד שפתחתם אוחד עם העמוד הקיים של העסק",
+            body,
+            test_cause=test_cause,
+        )
+    except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
+        logger.error("[EMAIL] Other-owner merged email FAILED: %s", e)
+
+
+def send_keep_owner_merged(
+    email: str,
+    name: str | None,
+    page: MergedPage,
+    test_cause: bool = False,
+) -> None:
+    """MEH-3885: a second page of her business was joined into hers."""
+    keep_name, other_owner_masked = page.name, page.other_account
+    content_moved = page.content_moved
+    first_name = ((name or "").split() or [""])[0]
+    greeting = f"שלום {first_name}," if first_name else "שלום,"
+    safe_keep = _sanitize_wa_param(keep_name) or "העסק"
+    account = f" מהחשבון {other_owner_masked}" if other_owner_masked else ""
+    moved = (
+        "מה שכבר היה בעמוד שלכם נשאר כמו שהוא. מהעמוד השני עברו רק מוצרים "
+        "ופרטים שלא היו אצלכם."
+        if content_moved
+        else "העמוד שלכם נשאר בדיוק כמו שהוא, והעמוד השני הוסר."
+    )
+    body = (
+        f"{greeting}\n\n"
+        f"נפתח במהמקור עמוד נוסף ל{safe_keep}{account}. "
+        f"כדי שיהיה לעסק עמוד אחד, איחדנו אותו לעמוד שלכם.\n"
+        f"{moved}\n\n"
+        f"כדאי לעבור על העמוד בלוח הבקרה: {settings.frontend_url}/producer/dashboard\n"
+        f"אם מי שפתח את העמוד השני עובד אצלכם, אפשר להוסיף אותו לצוות מלוח הבקרה.\n\n"
+        f"יש שאלה? אפשר פשוט להשיב למייל הזה.\n\n"
+        f"בברכה,\nצוות מהמקור"
+    )
+    try:
+        send_email(
+            email,
+            "מהמקור - איחדנו עמוד כפול של העסק שלכם",
+            body,
+            test_cause=test_cause,
+        )
+    except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
+        logger.error("[EMAIL] Keep-owner merged email FAILED: %s", e)
