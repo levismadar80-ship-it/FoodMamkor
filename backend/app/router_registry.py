@@ -42,6 +42,8 @@ from app.routers import (
     holiday_mode,
     marketing,
     mcp,
+    mcp_owner,
+    oauth,
     organizers,
     producer_claim,
     producer_draft_preview,
@@ -144,6 +146,10 @@ def _include_search(app: FastAPI) -> None:
     # MEH-2109: the public read-only MCP server for AI assistants. Here only
     # to keep register_routers under the statement limit.
     app.include_router(mcp.router)
+    # Owner MCP (03/12/2026, refs MEH-2109): the OAuth 2.1 server and the
+    # token-protected MCP server a business owner connects to Claude/ChatGPT.
+    app.include_router(oauth.router)
+    app.include_router(mcp_owner.router)
 
 
 def _include_admin(app: FastAPI) -> None:

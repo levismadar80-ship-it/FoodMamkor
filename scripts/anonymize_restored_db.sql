@@ -182,6 +182,9 @@ DELETE FROM admin_recovery_codes;
 DELETE FROM rescue_no_show_tombstones;
 -- MEH-3896: a restored copy must not honour a live preview/claim link.
 DELETE FROM share_links;
+-- Owner MCP: a restored copy must not keep an AI app connected to a real
+-- business (the tokens are hashes, but the connection list is personal).
+DELETE FROM oauth_grants;
 -- MEH-4038: a business's private notes on its customers (an allergy, a
 -- habit) name a real phone; there is no safe fake for what was written.
 DELETE FROM producer_customer_notes;
