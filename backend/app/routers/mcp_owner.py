@@ -12,10 +12,9 @@ Does NOT: answer without a token (the public, anonymous server is
           token (services/oauth_server.py).
 Related:  routers/mcp.py (same transport, same protocol module) ·
           routers/oauth.py · docs/MCP.md «The owner server».
-History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
+History:  owner MCP chunk A (03/12/2026, refs MEH-2109); core hardening
+          04/12/2026: transport checks and parsing in services/mcp_transport.py.
 """
-
-import json
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -26,13 +25,15 @@ from app.database import get_db
 from app.rate_limit import get_real_client_ip, limiter
 from app.services import oauth_server
 from app.services.mcp_owner_tools import OWNER_SERVER, OwnerContext
-from app.services.mcp_protocol import PARSE_ERROR, handle_message
+from app.services.mcp_protocol import handle_message
+from app.services.mcp_transport import (
+    read_message,
+    reply_response,
+    transport_refusal,
+)
 from app.services.one_time_secret import token_hash
 
 router = APIRouter(tags=["mcp"])
-
-# REUSES: backend/app/routers/mcp.py:27 — the same body cap.
-MAX_BODY_BYTES = 64 * 1024
 
 
 def _unauthorized(invalid: bool) -> Response:
@@ -69,39 +70,24 @@ def _connection_key(request: Request) -> str:
     return "mcp-owner:" + token_hash(token)
 
 
-def _parse_error() -> JSONResponse:
-    return JSONResponse(
-        {
-            "jsonrpc": "2.0",
-            "id": None,
-            "error": {"code": PARSE_ERROR, "message": "Parse error"},
-        },
-        status_code=400,
-    )
-
-
 @router.post("/mcp/owner", response_model=None)
 @limiter.limit("120/minute", key_func=_connection_key)
 async def mcp_owner_post(request: Request, db: Session = Depends(get_db)) -> Response:
+    refusal = transport_refusal(request)
+    if refusal is not None:
+        return refusal
     token = _bearer(request)
     if token is None:
         return _unauthorized(invalid=False)
     session = await run_in_threadpool(oauth_server.owner_session_for_token, db, token)
     if session is None:
         return _unauthorized(invalid=True)
-    body = await request.body()
-    try:
-        if len(body) > MAX_BODY_BYTES:
-            raise ValueError("body too large")
-        message = json.loads(body)
-    except (ValueError, UnicodeDecodeError, RecursionError):
-        return _parse_error()
+    message = await read_message(request)
+    if isinstance(message, Response):
+        return message
     ctx = OwnerContext(db=db, session=session)
     reply = await run_in_threadpool(handle_message, db, message, OWNER_SERVER, ctx)
-    if reply is None:
-        return Response(status_code=202)
-    status = 400 if reply.get("id") is None and "error" in reply else 200
-    return JSONResponse(reply, status_code=status)
+    return reply_response(reply)
 
 
 @router.get("/mcp/owner", response_model=None)

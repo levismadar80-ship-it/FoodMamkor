@@ -98,11 +98,40 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 | File | What |
 |---|---|
 | `backend/app/routers/mcp.py` | `POST /mcp` (+ `GET` → 405), rate limit |
-| `backend/app/services/mcp_protocol.py` | JSON-RPC: initialize, ping, tools/list, tools/call; tool schemas |
+| `backend/app/services/mcp_protocol.py` | JSON-RPC: initialize, ping, tools/list, tools/call; tool schemas; argument check, crash handling, one log line per call |
+| `backend/app/services/mcp_transport.py` | the HTTP half both servers share: Origin and MCP-Protocol-Version checks, body parsing, reply → response |
 | `backend/app/services/mcp_directory.py` | the three business tools |
 | `backend/app/services/mcp_activities.py` | the five activity tools |
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
 | `tests/test_meh2109_mcp_activities.py` | the activity tools: only what the public list shows, page URLs |
+| `tests/test_meh2109_mcp_core.py` | what both servers do alike: Origin, protocol version, argument check, crash, log line |
+
+**What both servers check before a tool runs (04/12/2026).**
+
+* **Origin.** Present and not one of ours → 403, as the transport spec
+  requires. Ours: `mehamakor.co.il`, `www.`, `staging.`, `FRONTEND_URL`, the
+  CORS list, this project's Vercel previews (the WebMCP tool on the page POSTs
+  `/api/mcp`, and the browser sends Origin), `localhost` / `127.0.0.1` (MCP
+  Inspector), and the AI apps' web origins. Absent is served: Claude and
+  ChatGPT connectors call from their servers and send none. On `/mcp/owner`
+  this runs before the token check.
+* **MCP-Protocol-Version.** Not a date, or older than our oldest version
+  (2025-03-26) → 400 with the supported list. A newer date is served as our
+  newest, the way `initialize` already answers it, so a newer client keeps
+  working.
+* **Arguments.** Checked against the tool's own `inputSchema` (jsonschema-rs)
+  before the handler. A null value counts as absent (OpenAI strict function
+  calling sends one for every optional argument). A broken argument is a tool
+  error (`isError`) that names it, so the model can fix the call; `limit: 500`
+  is now refused, not cut to 20.
+* **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
+  detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
+  200, so a database outage inside a tool does not move the 5xx rate: Sentry
+  (and the `outcome=crash` log line) is the signal.
+* A string padded with spaces past its `maxLength`, or an enum value with a
+  trailing space, is now refused where the handler used to strip it.
+* **One log line per call:** server, tool, outcome (`ok` / `input_error` /
+  `crash`), milliseconds. Never the arguments, which can be personal.
 
 **Why not the official `mcp` SDK.** Its HTTP app needs its own lifespan task
 group, which means editing `main.py` (a central component), and it cannot carry

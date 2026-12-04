@@ -574,6 +574,10 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   redirect elsewhere on those sites cannot receive a code; control characters
   are refused before parsing; a CIMD document is fetched only from those
   hosts (and openai.com), with no redirects, a 5 s timeout and a 16 KB cap (SSRF).
+- Both MCP routes refuse a present Origin that is not ours with 403 before the
+  token is read (transport spec, DNS rebinding), and check every tool's
+  arguments against its schema before the handler runs
+  (`backend/app/services/mcp_transport.py`, `mcp_protocol.py`, 04/12/2026).
 - An error before the redirect URI is verified is shown on our page, never
   redirected (no open redirect).
 - Code, access and refresh tokens stored as SHA-256 only; a reused code or a
