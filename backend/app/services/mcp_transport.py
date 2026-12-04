@@ -32,7 +32,7 @@ from app.services.mcp_protocol import (
     PARSE_ERROR,
     SUPPORTED_VERSIONS,
 )
-from app.services.product_order_create import token_hash
+from app.services.one_time_secret import token_hash
 
 # A tool call is a few hundred bytes; anything near this is not a client.
 MAX_BODY_BYTES = 64 * 1024
