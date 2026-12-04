@@ -250,7 +250,7 @@
           "item_license": "Producer license number, if your category requires one. Don't have it yet? You can add it later",
           "duration": "The whole process takes about 3 minutes",
           "after_title": "What happens next",
-          "after_body": "Every business gets a personal intro — once you complete your profile and send it for review, our team checks the details, gets in touch if needed, and your business goes live within up to 3 business days.",
+          "after_body": "After signing up you complete your page in the dashboard and send it for review. Every business gets a personal intro, and your business goes live within 3 business days of sending it.",
           "after_link": "How the acceptance process works",
           "join_link": "What a page looks like, what you get, and FAQ",
           "cta": "Start",
@@ -431,7 +431,7 @@
         "success": {
           "title": "You're signed up — a few short items left",
           "body": "Next step: complete your profile in the dashboard and send it for review.",
-          "next": "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, and verifying your WhatsApp number.",
+          "next": "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
           "cta": "To my dashboard",
           "heading": "We've got your details",
           "signature": "Warmly, Sapir and Topaz",
@@ -1493,6 +1493,7 @@
       "member_next_funded_pickup": "The group reached its goal. Pickup: {when}.",
       "member_my_groups": "All my group buys",
       "pay_line": "Nothing to pay now. You arrange payment directly with the business when you coordinate the order.",
+      "pay_line_prepay": "Nothing to pay now. Once the group reaches its goal, a link to pay the business directly will appear here.",
       "add_to_calendar": "Add to calendar",
       "calendar_title": "Pickup: {title}",
       "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect."
@@ -4899,10 +4900,10 @@
       "heading": "Four steps",
       "step1_title": "Sign up",
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
-      "step2_title": "A personal introduction",
-      "step2_text": "Our team goes over the business and the story, and reaches out for a short intro if needed.",
-      "step3_title": "Your page goes live",
-      "step3_text": "In the dashboard you add a photo, one product and phone verification, then press «Submit for review». Within 3 business days your business is on the site.",
+      "step2_title": "Complete your page",
+      "step2_text": "In the dashboard you add a photo and one product, verify your phone and email, then press «Send for review».",
+      "step3_title": "Review and a personal intro",
+      "step3_text": "Our team goes over the business and the story, and reaches out for a short intro if needed. Within 3 business days of sending it, your business is on the site.",
       "step4_title": "Customers reach you directly",
       "step4_text": "The contact button on the page opens a direct conversation with you — WhatsApp, phone, or another channel. Contact and payment stay strictly between you and your customers.",
       "process_link": "The full acceptance process"
@@ -4924,11 +4925,15 @@
       "q_google": "How is this different from Google and Instagram?",
       "q_updates": "Is this one more place I need to keep updated?",
       "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
-      "a_updates": "Hardly. There is no stock to keep up to date on the site, so when something runs out, customers just ask you. You only update when something permanent changes.",
+      "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
-      "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave."
+      "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
+      "q_home": "Working from home. Will my address show on the site?",
+      "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
+      "q_branches": "We have several branches",
+      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
@@ -4959,7 +4964,7 @@
       }
     },
     "closing": {
-      "heading": "Adding the first businesses now",
+      "heading": "Join the local businesses already here",
       "line": "One link with everything people need to know about you: for your Instagram bio, your WhatsApp status, and anyone who asks.",
       "question": "A question first?"
     },
@@ -5425,7 +5430,7 @@
       "subtitle": "Write the story once, properly. The rest takes care of itself.",
       "preview": "The one field that changes everything on your profile — how to write it once, right, without it reading like an ad.",
       "body": {
-        "b0": "There's one field on your profile page on Mehamakor that changes everything: **the description**.",
+        "b0": "There's one field on your page on Mehamakor that changes everything: **the description**.",
         "b1": "A new customer arriving at your page through Mehamakor sees the first photo, then the first 2-3 lines of text. What's written there decides whether she keeps reading or goes back to the search page.",
         "b2": "On other food sites, this field is a place to list products. On Mehamakor it's different. Mehamakor isn't built like a marketplace — it's built to give every business a full page, with photos, a map, and a story. **The story is the reason someone will remember you two weeks from now.**",
         "b4": "Why a story — and not a product list?",
@@ -5448,7 +5453,7 @@
         "b18": {
           "i0": "Organic flour from a specific mill?",
           "i1": "A 48-hour fermentation process?",
-          "i2": "The oven your late grandfather worked on?"
+          "i2": "The old oven that came to you from the family?"
         },
         "b19": "Specificity. **One specific thing with details** beats 5 generic claims (\"high quality, fresh, local\").",
         "b20": "**3. Who are you making this for?**",
@@ -5484,7 +5489,7 @@
         "b41": "**3. Start date — always.**",
         "b42": "\"Since 2019\" helps a customer know you're not brand-new. Even if you are new — \"since June 2024\" beats nothing.",
         "b43": "**4. Right length: 150-300 words.**",
-        "b44": "No more. The first story is just the opening. The rest of the details go to the full \"about\" page or the product catalog.",
+        "b44": "No more. The story is just the opening. The rest of the details go in the product descriptions.",
         "b45": "**5. Read it out loud before you save.**",
         "b46": "If it sounds like an ad — start over. If it sounds like you're telling a friend — you're ready.",
         "b48": "What not to do",
@@ -8235,7 +8240,7 @@
   "rescue": {
     "page": {
       "title": "Rescue bags",
-      "lead": "Today's surplus from local businesses, at a reduced price. Pay at the counter.",
+      "lead": "Today's surplus from local businesses, at a reduced price. You pay the business directly.",
       "description": "Mehamakor rescue bags — today's surplus from local businesses at a reduced price."
     },
     "home": {
@@ -8276,7 +8281,7 @@
     },
     "section": {
       "title": "Rescue bag",
-      "cta": "Reserve the bag · pay at the counter",
+      "cta": "Reserve the bag · pay the business",
       "saving": "Save {pct}%",
       "pickup_today": "Pickup today {from}–{until}",
       "typical": "Usually: {items}",
@@ -8294,8 +8299,8 @@
     "confirm": {
       "title": "Your bag is reserved",
       "paid_confirmed": "The business confirmed your payment arrived",
-      "say_at_counter": "Say the code at the counter",
-      "pay": "Pay at the counter: {price} ₪",
+      "say_at_counter": "Say the code at pickup",
+      "pay": "Pay at pickup: {price} ₪",
       "terms": "Free cancellation until {cancel_until} · after two bags not collected, new reservations are paused",
       "step_reserved": "Reserved",
       "step_collect": "To collect",
@@ -8308,7 +8313,7 @@
       "cancel_no": "No, keep it",
       "paid_ahead": "Paid ahead: {price} ₪",
       "pay_ahead": "Pay in advance: {price} ₪",
-      "pay_deposit": "Bag price: {price} ₪ · the rest is paid at the counter"
+      "pay_deposit": "Bag price: {price} ₪ · pay the rest at pickup"
     },
     "review": {
       "title": "How was the bag?",
@@ -8468,8 +8473,12 @@
       "inside_typical": "Usually includes:",
       "how_title": "How it works",
       "how_1": "Reserve here. Nothing to pay now.",
-      "how_2": "Come during pickup hours and give the code you'll get at the counter.",
-      "how_3": "Pay at the counter and take your bag.",
+      "how_2": "Come during pickup hours and give the code you'll get.",
+      "how_3": "Pay the business and take your bag.",
+      "how_1_prepay": "Reserve here, and pay in advance through the business's link.",
+      "how_1_deposit": "Reserve here, and pay a deposit through the business's link.",
+      "how_3_prepay": "Take your bag. If you haven't paid through the link yet, pay the business.",
+      "how_3_deposit": "Pay the business the rest and take your bag.",
       "cancel_title": "Cancelling",
       "cancel_body": "Free cancellation until {time}. After that the reservation stands.",
       "cancel_passed": "The free-cancellation time has passed, so a reservation made now stands.",
@@ -8501,7 +8510,7 @@
         },
         "pay": {
           "q": "Do I pay in advance?",
-          "a": "No. You pay the business at pickup."
+          "a": "At most businesses, no: you pay the business at pickup. A business that asks for payment in advance says so on the bag page, before you reserve."
         },
         "cancel": {
           "q": "Until when can I cancel?",
@@ -8550,8 +8559,8 @@
       "button": "Send to a friend",
       "line_code_at": "Pickup code for the bag at {business}: {code}",
       "line_code": "Bag pickup code: {code}",
-      "line_say": "Say the code at the counter to collect the bag",
-      "line_say_pay": "Say the code at the counter and pay {price} ₪ there"
+      "line_say": "Say the code at pickup to collect the bag",
+      "line_say_pay": "Say the code at pickup and pay {price} ₪"
     }
   },
   "holidays": {
@@ -9201,21 +9210,22 @@
       "sub_title": "Reduced-commission subscription",
       "sub_price": "₪{monthly} a month",
       "sub_note": "Or ₪{yearly} a year. A fixed amount, even in a month with no bookings.",
-      "sub_fee": "Plus a reduced commission on bookings: {subPercent}% instead of {percent}%, and ₪{subBagFee} a bag instead of ₪{bagFee}.",
+      "sub_fee": "Plus a reduced commission on bookings: {subPercent}% instead of {percent}%, and ₪{subBagFee} a surprise bag instead of ₪{bagFee}.",
       "sub_fee_no_rescue": "Plus a reduced commission on bookings: {subPercent}% instead of {percent}%.",
       "fee_title": "No subscription",
       "fee_price": "A commission per booking",
       "fee_item_booking": "{percent}% of a paid registration to an event, experience or workshop",
       "fee_item_group": "{percent}% of an order in a group buy that closed",
-      "fee_item_bag": "₪{bagFee} per rescue bag collected",
+      "fee_item_order": "{percent}% of a product order handed to the customer, not counting the delivery fee",
+      "fee_item_bag": "₪{bagFee} per surprise bag collected",
       "fee_item_free": "Free registration: no commission",
       "counted_title": "What counts as a booking",
-      "counted_body": "A registration that was not cancelled, an order in a group buy that closed, and a bag that was collected. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
-      "counted_body_no_rescue": "A registration that was not cancelled and an order in a group buy that closed. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
+      "counted_body": "A registration that was not cancelled, an order in a group buy that closed, a product order that was handed over, and a surprise bag that was collected. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
+      "counted_body_no_rescue": "A registration that was not cancelled, an order in a group buy that closed, and a product order that was handed over. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
       "notice_title": "Before the first charge",
       "notice_body": "We will tell you {noticeDays} days ahead, in writing. If you do not pick a track you keep your page, free: paid tools close to new bookings, and bookings already made go ahead as usual.",
       "early_title": "If you join during the launch period",
-      "early_body": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission and ₪{subBagFee} a bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
       "early_body_no_rescue": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
       "dispute_title": "If a booking that did not happen was counted",
       "dispute_body": "Before each charge we send a summary of the bookings. You have {disputeDays} days from receiving it to write to us, and we do not charge for that booking until we have checked.",
@@ -9299,7 +9309,7 @@
       },
       "day_before": {
         "title": "The day before",
-        "body": "If you approved at least 26 hours before the slot, we send the customer a WhatsApp reminder. You don't need to do anything."
+        "body": "If you approved at least {dayBeforeHours} hours before the slot, we send the customer a WhatsApp reminder. You don't need to do anything."
       },
       "ready": {
         "title": "The order is ready for pickup",
@@ -9340,7 +9350,7 @@
     "share_body": "The same screen has a ready message called “What's on this week”: what can be ordered, on which days, and a link to your page. Tap “Send on WhatsApp” and choose who gets it, a group or your status.",
     "faq_title": "Questions",
     "faq_no_show_q": "A customer didn't come. What do I do?",
-    "faq_no_show_a": "Tap “The customer did not come” and confirm. A customer who doesn't come twice within 90 days can't order through the site from that number any more.",
+    "faq_no_show_a": "Tap “The customer did not come” and confirm. A customer who doesn't come {noShowLimit, plural, one {once} other {# times}} within {noShowDays} days can't order through the site from that number any more.",
     "faq_cancel_q": "I need to cancel an order I already approved",
     "faq_cancel_a": "On the order, tap “Cancel the order”. You can write the customer a short explanation. The customer is told, and sees your explanation on their order page.",
     "faq_delivery_q": "Can I deliver too?",
@@ -9421,7 +9431,7 @@
     "accept": "Works for me",
     "cancel": "Cancel the order",
     "ready": "Your order is ready for pickup",
-    "code": "Say this code at the counter",
+    "code": "Say this code at pickup",
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",

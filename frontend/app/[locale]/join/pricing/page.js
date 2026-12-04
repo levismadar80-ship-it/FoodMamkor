@@ -58,7 +58,13 @@ export async function generateMetadata({ params }) {
 
 const CARD = "rounded-lg border border-border bg-surface-card p-5 sm:p-6";
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
-const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_bag", "fee_item_free"];
+const FEE_ITEMS = [
+  "fee_item_booking",
+  "fee_item_group",
+  "fee_item_order", // MEH-4320: a product order handed over is counted
+  "fee_item_bag",
+  "fee_item_free",
+];
 // MEH-3219 (B16): while rescue bags are off (production's default) the price
 // list does not price a tool the business cannot see.
 const BAG_ONLY_ITEMS = ["fee_item_bag"];

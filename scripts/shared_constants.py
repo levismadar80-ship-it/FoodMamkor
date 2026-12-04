@@ -53,6 +53,7 @@ def build() -> dict[str, object]:
     from app.services import (
         delivery_validation,
         password_policy,
+        product_order_create,
         product_order_outbox,
         product_order_paid,
         share_links,
@@ -123,6 +124,12 @@ def build() -> dict[str, object]:
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
+        # MEH-4320: numbers the orders guide quotes to businesses.
+        "order_day_before_min_notice_hours": int(
+            product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
+        ),
+        "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
+        "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
         "max_staff": limits.MAX_STAFF,

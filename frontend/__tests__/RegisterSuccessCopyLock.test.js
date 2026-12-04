@@ -57,8 +57,10 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // for a just-registered owner — photo, first product, WhatsApp verification.
     // Location, category and contact are collected during registration, so they
     // are already done and naming them here would re-open a settled step.
+    // MEH-4320: the gate also blocks on email verification
+    // (backend/app/services/submission_gate.py MISSING_EMAIL_VERIFIED), so it is named too.
     expect(S_HE.next).toBe(
-      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: תמונה של העסק, מוצר ראשון בקטלוג, ואימות מספר הוואטסאפ.",
+      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: תמונה של העסק, מוצר ראשון בקטלוג, אימות מספר הוואטסאפ ואימות המייל.",
     );
     expect(S_HE.cta).toBe("ללוח הבקרה");
   });
@@ -71,7 +73,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
       "Next step: complete your profile in the dashboard and send it for review.",
     );
     expect(S_EN.next).toBe(
-      "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, and verifying your WhatsApp number.",
+      "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
     );
     expect(S_EN.cta).toBe("To my dashboard");
   });

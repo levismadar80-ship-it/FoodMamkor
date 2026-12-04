@@ -20,4 +20,9 @@ export const ORDERS_GUIDE_NUMBERS = Object.freeze({
   answerHours: SHARED.order_answer_hours,
   // backend/app/limits.py MAX_STAFF
   maxStaff: SHARED.max_staff,
+  // MEH-4320 — product_order_outbox.py DAY_BEFORE_MIN_NOTICE (in hours)
+  dayBeforeHours: SHARED.order_day_before_min_notice_hours,
+  // MEH-4320 — product_order_create.py NO_SHOW_LIMIT / NO_SHOW_WINDOW
+  noShowLimit: SHARED.order_no_show_limit,
+  noShowDays: SHARED.order_no_show_window_days,
 });
