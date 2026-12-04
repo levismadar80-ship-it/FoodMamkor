@@ -168,16 +168,6 @@ export const KNOWN_CLS: readonly KnownCls[] = [
     reason: "Recommend: the page grows at load and pushes the footer (largest 0.410, staging c8ea4a4).",
     card: "MEH-3878",
   },
-  {
-    // MEH-3887: home with ?city= only; home without a city still fails at 0.1.
-    // A fixed vv-pin element moves once; run 45826156160 (staging c8ea4a4),
-    // 27-delivery-day-discoverability.spec.ts:150, mobile, flaky.
-    path: /^\/$/,
-    query: /[?&]city=/,
-    ceiling: 0.16,
-    reason: "Home with a city, mobile: a fixed vv-pin element moves once (largest 0.105, staging c8ea4a4).",
-    card: "MEH-3887",
-  },
 ];
 
 /** "/en/producer/dashboard/edit?group=x" → "/producer/dashboard/edit". */
