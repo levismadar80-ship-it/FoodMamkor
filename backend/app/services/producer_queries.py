@@ -201,6 +201,7 @@ def attach_badge_fields(producer: Any) -> Any:
     # listing predicate and must not drift from it:
     #   delivers      ↔ producer_listing._has_delivery_condition()
     #   offers_pickup ↔ producer_listing._pickup_condition() with no city
+    #   (MEH-4222: `?pickup_points=true` = offers_pickup OR sells_on_site)
     # The mirror is two forms of one rule (SQL for the filter, Python for the
     # payload) because this module cannot import producer_listing — that module
     # imports THIS one. What holds them together is not this comment: it is

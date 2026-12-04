@@ -123,7 +123,6 @@ from _test_producer_owner_invite__p03 import (  # noqa: F401
     TestNeighbours,
     TestOnboardingFollowupClock,
     TestRevisionShape,
-    TestFarmerCategoriesAreOneFact,
     test_owner_invite_is_a_reserved_slug,
     TestGrowerDeclarationOnAccept,
 )

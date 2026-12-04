@@ -15,6 +15,7 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-3535: also `email_outbox`, 30 days after created_at.
           MEH-3839: also `email_events`, 30 days after created_at.
           MEH-3896: also `share_links`, 90 days after expires_at.
+          Owner MCP: also `oauth_grants` that can never act again.
           Reads the roll-up watermark through analytics_rollup — never
           the aggregate table directly (the MEH-2079 single-reader guard).
 Does NOT: roll anything up (analytics_rollup.py owns that); decide WHEN to
@@ -60,6 +61,7 @@ from sqlalchemy.orm import Session
 from app.models.email_events import EmailEvent  # MEH-3839
 from app.models.email_outbox import EmailOutbox  # MEH-3535
 from app.models.share_links import ShareLink  # MEH-3896
+from app.models.oauth import OAuthGrant  # owner MCP
 from app.models.models import (
     AlertLog,
     ContactClick,
@@ -118,6 +120,7 @@ class PurgeResult:
     email_outbox_deleted: int = 0
     email_events_deleted: int = 0
     share_links_deleted: int = 0
+    oauth_grants_deleted: int = 0
 
 
 def _israel_day_start_utc(day: date) -> datetime:
@@ -272,6 +275,22 @@ def _anonymize_contact_clicks(db: Session, today: date) -> int:
             return total
 
 
+def _purge_dead_oauth_grants(db: Session, now: datetime) -> int:
+    """Owner MCP: a connection whose refresh token has expired can never act
+    again, nor can one whose code was never exchanged. Small table (one row
+    per owner and AI app), one statement; rolls back and re-raises."""
+    dead = (OAuthGrant.refresh_expires_at < now) | (
+        OAuthGrant.access_token_hash.is_(None) & (OAuthGrant.code_expires_at < now)
+    )
+    try:
+        result = db.execute(delete(OAuthGrant).where(dead))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return cast("CursorResult[Any]", result).rowcount or 0
+
+
 def run_purge(
     db: Session, *, today: date | None = None, now: datetime | None = None
 ) -> PurgeResult:
@@ -351,6 +370,8 @@ def run_purge(
         now - SHARE_LINK_RETENTION_AFTER_EXPIRY,
     )
 
+    grants = _purge_dead_oauth_grants(db, now)
+
     result = PurgeResult(
         boundary,
         views,
@@ -363,6 +384,7 @@ def run_purge(
         outbox,
         events,
         share_links,
+        grants,
     )
     logger.info("[RETENTION-PURGE] %s", result)
     return result

@@ -1,0 +1,214 @@
+"""
+Module:   oauth (router)
+Purpose:  The HTTP face of the OAuth 2.1 server that lets a business owner
+          connect Claude or ChatGPT to her page (owner MCP):
+            GET  /.well-known/oauth-protected-resource[/api/mcp/owner]  RFC 9728
+            GET  /.well-known/oauth-authorization-server                RFC 8414
+            POST /oauth/register      dynamic client registration (RFC 7591)
+            POST /oauth/authorize/check · /approve · /deny   (our consent page)
+            POST /oauth/token         code + PKCE, refresh with rotation
+            POST /oauth/revoke        RFC 7009
+          The site serves /.well-known/oauth-* and /api/* from here through
+          the Next.js rewrites (frontend/next.config.js).
+Touches:  oauth_grants through services/oauth_server.py.
+Does NOT: hold any OAuth logic (services/oauth_server.py,
+          services/oauth_clients.py) or answer MCP calls
+          (routers/mcp_owner.py).
+Related:  docs/MCP.md «The owner server» ·
+          frontend/app/[locale]/oauth/authorize/ (the consent page).
+History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
+"""
+
+import json
+from typing import Any
+from urllib.parse import parse_qsl, urlsplit
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from app.api_errors import api_error_detail
+from app.auth import require_producer
+from app.database import get_db
+from app.models import User
+from app.rate_limit import limiter
+from app.schemas.oauth import AuthorizeCheckOut, AuthorizeDecisionOut, AuthorizeParams
+from app.services import oauth_server
+from app.services.oauth_clients import ClientError, register_client
+from app.services.oauth_server import OAuthError, RedirectableError
+
+router = APIRouter(tags=["oauth"])
+
+MAX_FORM_BYTES = 16 * 1024
+# RFC 6749 §5.1: token answers are never cached.
+_NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+
+
+def _oauth_json(body: dict[str, Any], status: int = 200) -> JSONResponse:
+    return JSONResponse(body, status_code=status, headers=_NO_STORE)
+
+
+async def _read_form(request: Request) -> dict[str, str]:
+    raw = await request.body()
+    if len(raw) > MAX_FORM_BYTES:
+        raise OAuthError("invalid_request", "body too large")
+    ctype = request.headers.get("content-type", "")
+    if not ctype.startswith("application/x-www-form-urlencoded"):
+        raise OAuthError(
+            "invalid_request", "expected application/x-www-form-urlencoded"
+        )
+    try:
+        pairs = parse_qsl(
+            raw.decode("utf-8"), keep_blank_values=True, strict_parsing=False
+        )
+    except UnicodeDecodeError:
+        raise OAuthError("invalid_request", "body is not UTF-8")
+    form: dict[str, str] = {}
+    for key, value in pairs:
+        if key in form:
+            # RFC 6749 §3.1: a parameter sent twice is an error.
+            raise OAuthError("invalid_request", f"{key} sent more than once")
+        form[key] = value
+    return form
+
+
+# --- metadata -----------------------------------------------------------------
+
+
+@router.get("/.well-known/oauth-protected-resource", response_model=None)
+@router.get("/.well-known/oauth-protected-resource/api/mcp/owner", response_model=None)
+@limiter.limit("120/minute")
+def protected_resource(request: Request) -> JSONResponse:
+    return JSONResponse(oauth_server.protected_resource_metadata())
+
+
+@router.get("/.well-known/oauth-authorization-server", response_model=None)
+@limiter.limit("120/minute")
+def authorization_server(request: Request) -> JSONResponse:
+    return JSONResponse(oauth_server.authorization_server_metadata())
+
+
+# --- registration -------------------------------------------------------------
+
+
+@router.post("/oauth/register", response_model=None)
+# Stateless (nothing is stored), so the limit guards CPU only. Generous:
+# every owner's app registers from the same few vendor IPs.
+@limiter.limit("300/hour")
+async def oauth_register(request: Request) -> JSONResponse:
+    raw = await request.body()
+    try:
+        if len(raw) > MAX_FORM_BYTES:
+            raise ValueError("too large")
+        body = json.loads(raw)
+        return _oauth_json(register_client(body), 201)
+    except (ValueError, RecursionError):
+        return _oauth_json(
+            {"error": "invalid_client_metadata", "error_description": "invalid JSON"},
+            400,
+        )
+    except ClientError as exc:
+        return _oauth_json(
+            {"error": exc.error, "error_description": exc.description}, 400
+        )
+
+
+# --- the consent page -----------------------------------------------------------
+
+
+def _checked(params: AuthorizeParams) -> oauth_server.AuthorizeRequest:
+    return oauth_server.check_authorize(params.model_dump())
+
+
+@router.post("/oauth/authorize/check", response_model=AuthorizeCheckOut)
+@limiter.limit("60/minute")
+def authorize_check(request: Request, body: AuthorizeParams) -> AuthorizeCheckOut:
+    """Public: the page shows the app's name before asking anyone to sign in."""
+    try:
+        req = _checked(body)
+    except ClientError:
+        return AuthorizeCheckOut(ok=False)
+    except RedirectableError as exc:
+        return AuthorizeCheckOut(ok=False, redirect_to=exc.url)
+    return AuthorizeCheckOut(
+        ok=True,
+        client_name=req.client.name,
+        client_host=urlsplit(req.redirect_uri).hostname,
+        scopes=req.scope.split(),
+    )
+
+
+def _bad_request() -> HTTPException:
+    return HTTPException(
+        status_code=400,
+        detail=api_error_detail(
+            "oauth_request_invalid",
+            "הבקשה לחיבור לא תקינה. כדאי להתחיל את החיבור מחדש מהעוזרת.",
+        ),
+    )
+
+
+@router.post("/oauth/authorize/approve", response_model=AuthorizeDecisionOut)
+@limiter.limit("20/hour")
+def authorize_approve(
+    request: Request,
+    body: AuthorizeParams,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> AuthorizeDecisionOut:
+    # Re-validated here: the check answer is never trusted.
+    try:
+        req = _checked(body)
+    except (ClientError, RedirectableError):
+        raise _bad_request()
+    if user.producer_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "oauth_no_business",
+                "החיבור מיועד לבעלות בית עסק. החשבון הזה לא מחובר לבית עסק.",
+            ),
+        )
+    return AuthorizeDecisionOut(redirect_to=oauth_server.approve(db, user, req))
+
+
+@router.post("/oauth/authorize/deny", response_model=AuthorizeDecisionOut)
+@limiter.limit("60/hour")
+def authorize_deny(request: Request, body: AuthorizeParams) -> AuthorizeDecisionOut:
+    try:
+        req = _checked(body)
+    except (ClientError, RedirectableError):
+        raise _bad_request()
+    return AuthorizeDecisionOut(redirect_to=oauth_server.deny_url(req))
+
+
+# --- tokens -------------------------------------------------------------------------
+
+
+@router.post("/oauth/token", response_model=None)
+# Per IP, and all owners' refreshes share the vendor's IPs.
+@limiter.limit("600/minute")
+async def oauth_token(request: Request, db: Session = Depends(get_db)) -> Response:
+    try:
+        form = await _read_form(request)
+        grant_type = form.get("grant_type")
+        if grant_type == "authorization_code":
+            return _oauth_json(oauth_server.exchange_code(db, form))
+        if grant_type == "refresh_token":
+            return _oauth_json(oauth_server.refresh_tokens(db, form))
+        raise OAuthError(
+            "unsupported_grant_type", "authorization_code or refresh_token"
+        )
+    except OAuthError as exc:
+        return _oauth_json(exc.body(), exc.status)
+
+
+@router.post("/oauth/revoke", response_model=None)
+@limiter.limit("30/minute")
+async def oauth_revoke(request: Request, db: Session = Depends(get_db)) -> Response:
+    try:
+        form = await _read_form(request)
+    except OAuthError as exc:
+        return _oauth_json(exc.body(), exc.status)
+    oauth_server.revoke(db, form.get("token", ""))
+    return Response(status_code=200, headers=_NO_STORE)

@@ -1,0 +1,275 @@
+"""
+Module:   seed_delivery_days_demo
+Purpose:  Two businesses that take orders on delivery days, for the role
+          specs of MEH-4186 (frontend/e2e/flows/60-63-delivery-days-*.spec.ts):
+          «delivery-days-demo» with two pickup points, each with its own
+          hours, and two delivery zones (one at the shared delivery hours, one
+          with hours of its own); and
+          «delivery-one-point-demo» with a single pickup point. The zero-place
+          business is seed_order_journey_demo's, unchanged.
+Touches:  DB tables producers / producer_locations / producer_categories /
+          products / delivery_areas / producer_order_settings /
+          producer_order_windows / users.
+Does NOT: touch production or staging. On any DB host that is not localhost
+          it writes nothing and exits 0, like seed_order_journey_demo.py (it
+          is a step of the same seed chain: start-local-backend.sh and
+          reset_staging.SEED_CHAIN). Does NOT change any other business.
+Related:  backend/scripts/seed_order_journey_demo.py (the shape copied here) ·
+          backend/app/services/order_places.py (ORDER_POINT_KINDS) ·
+          backend/app/services/delivery_zones.py (sync: the zone writer)
+History:  MEH-4186 (creation).
+
+Run (writes only to a local DB):
+    DEMO_OWNER_PASSWORD=... python backend/scripts/seed_delivery_days_demo.py
+Idempotent: a second run creates nothing and only resets the owners' passwords.
+"""
+
+import os
+import sys
+from datetime import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from app.auth import hash_password  # noqa: E402  # after the sys.path shim
+from app.database import SessionLocal, engine  # noqa: E402
+from app.models import Category, Product, Producer, ProducerCategory, User  # noqa: E402
+from app.models.catalog import ProducerLocation  # noqa: E402
+from app.models.product_orders import (  # noqa: E402
+    ProducerOrderSettings,
+    ProducerOrderWindow,
+)
+from app.schemas.catalog import DeliveryZoneIn  # noqa: E402
+from app.services.producer_me_writes import _sync_delivery_areas  # noqa: E402
+
+PASSWORD_ENV = "DEMO_OWNER_PASSWORD"
+CATEGORY_NAME = "לחמים ואפייה"  # seed_demo_business DEMO_CATEGORY_NAME
+BUSINESS_ID_NUMBER = "000000018"  # check digit holds; not a real one
+DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero"
+PRODUCTS = [
+    {"name": "לחם כפרי לימי משלוח", "price_min": 28},
+    {"name": "עוגת שמרים לימי משלוח", "price_min": 45},
+]
+
+MANY_SLUG = "delivery-days-demo"
+MANY_OWNER = "days-owner@example.com"
+ONE_SLUG = "delivery-one-point-demo"
+ONE_OWNER = "one-point-owner@example.com"
+
+# Every day of the week, so the specs never depend on today's weekday. Each
+# place has hours of its own that no other place shares: the specs tell the
+# places apart by the hours offered.
+POINTS = [
+    {
+        "label": "מרכז קהילתי נווה שאנן",
+        "city": "חיפה",
+        "address": "תרצה 10",
+        "lat": 32.785,
+        "lng": 35.02,
+        "start": time(8, 0),
+        "end": time(11, 0),
+    },
+    {
+        "label": "צרכניית כרמל",
+        "city": "חיפה",
+        "address": "חורב 5",
+        "lat": 32.79,
+        "lng": 34.99,
+        "start": time(16, 0),
+        "end": time(19, 0),
+    },
+]
+# «הכרמל» delivers at the business's shared delivery hours (what the owner's
+# hours card writes); «הקריות» has hours of its own (MEH-4207), which only
+# the API writes today. A buyer in a zone with its own hours sees only those.
+SHARED_DELIVERY = {"start": time(12, 0), "end": time(14, 0)}
+ZONES = [
+    {"name": "הכרמל", "cities": ["חיפה"], "fee": 20, "own": None},
+    {
+        "name": "הקריות",
+        "cities": ["קריית ביאליק"],
+        "fee": 30,
+        "own": {"start": time(20, 0), "end": time(22, 0)},
+    },
+]
+ONE_POINT = {
+    "label": "גינת המושבה",
+    "city": "זכרון יעקב",
+    "address": "המייסדים 3",
+    "lat": 32.572,
+    "lng": 34.952,
+    "start": time(9, 0),
+    "end": time(12, 0),
+}
+WEEK = range(7)
+
+
+def _db_host() -> str:
+    # The same read as _otp_test_mode_allowed (routers/producer_me_review.py).
+    return (engine.url.host or "").lower()
+
+
+def _category(db) -> Category:
+    category = db.query(Category).filter(Category.name == CATEGORY_NAME).first()
+    if category is None:
+        sys.exit(
+            f"Category '{CATEGORY_NAME}' not found — run backend/seed_data.py first."
+        )
+    return category
+
+
+def _point(db, producer: Producer, spec: dict) -> ProducerLocation:
+    point = ProducerLocation(
+        producer_id=producer.id,
+        kind="pickup",
+        label=spec["label"],
+        city=spec["city"],
+        address=spec["address"],
+        lat=spec["lat"],
+        lng=spec["lng"],
+        location_precision="exact",
+    )
+    db.add(point)
+    db.flush()
+    return point
+
+
+def _window(db, producer: Producer, spec: dict, **place) -> None:
+    for weekday in WEEK:
+        db.add(
+            ProducerOrderWindow(
+                producer_id=producer.id,
+                weekday=weekday,
+                start_time=spec["start"],
+                end_time=spec["end"],
+                **place,
+            )
+        )
+
+
+def _business(
+    db, slug: str, name: str, city: str, delivers: bool
+) -> tuple[Producer, bool]:
+    from app.services.producer_queries import create_primary_branch_location
+
+    producer = db.query(Producer).filter(Producer.slug == slug).first()
+    if producer is not None:
+        return producer, False
+    producer = Producer(
+        name=name,
+        contact_name=f"בעלת {name}",
+        slug=slug,
+        kind="producer",
+        description="עסק דמו לבדיקת ימי משלוח ונקודות איסוף. לא עסק אמיתי.",
+        short_description="עסק דמו לבדיקת ימי משלוח.",
+        city=city,
+        lat=POINTS[0]["lat"],
+        lng=POINTS[0]["lng"],
+        phone="0500000085",
+        primary_contact_method="whatsapp",
+        status="approved",
+        admin_notes="MEH-4186: E2E delivery-days demo (local runs only).",
+        images=[DEMO_IMAGE],
+        has_physical_location=True,
+        offers_delivery=delivers,
+        availability_state="accepting_orders",
+    )
+    db.add(producer)
+    db.flush()
+    db.add(ProducerCategory(producer_id=producer.id, category_id=_category(db).id))
+    create_primary_branch_location(db, producer)
+    for spec in PRODUCTS:
+        db.add(Product(producer_id=producer.id, is_orderable=True, **spec))
+    db.add(
+        ProducerOrderSettings(
+            producer_id=producer.id,
+            enabled=True,
+            auto_confirm=False,
+            business_id_number=BUSINESS_ID_NUMBER,
+            lead_time_hours=1,
+        )
+    )
+    db.flush()
+    return producer, True
+
+
+def _many(db) -> Producer:
+    producer, created = _business(
+        db, MANY_SLUG, "מאפיית ימי משלוח", "חיפה", delivers=True
+    )
+    if not created:
+        return producer
+    for spec in POINTS:
+        point = _point(db, producer, spec)
+        _window(db, producer, spec, fulfilment="pickup", location_id=point.id)
+    zones = [
+        DeliveryZoneIn(name=z["name"], cities=z["cities"], delivery_fee=z["fee"])
+        for z in ZONES
+    ]
+    cities = [c for z in ZONES for c in z["cities"]]
+    _sync_delivery_areas(db, producer, None, cities, zones=zones)
+    _window(db, producer, SHARED_DELIVERY, fulfilment="delivery")
+    for spec in ZONES:
+        if spec["own"]:
+            _window(
+                db, producer, spec["own"], fulfilment="delivery", zone_name=spec["name"]
+            )
+    db.flush()
+    return producer
+
+
+def _one(db) -> Producer:
+    producer, created = _business(
+        db, ONE_SLUG, "מאפיית נקודה אחת", "זכרון יעקב", delivers=False
+    )
+    if created:
+        # Her week is the shared one (what her hours card writes with a single
+        # point: point rows show only from two points); the menu applies it to
+        # the point (order_places.expand_to_points).
+        _point(db, producer, ONE_POINT)
+        _window(db, producer, ONE_POINT, fulfilment="pickup")
+        db.flush()
+    return producer
+
+
+def _owner(db, email: str, producer: Producer, password: str) -> None:
+    user = db.query(User).filter(User.email == email).first()
+    if user is None:
+        user = User(email=email, name=producer.contact_name, role="producer")
+        db.add(user)
+    user.role = "producer"
+    user.password_hash = hash_password(password)
+    user.email_verified = True  # login refuses an unverified address
+    user.producer_id = producer.id
+
+
+def seed_delivery_days(db, password: str) -> tuple[Producer, Producer]:
+    """Both businesses and their owners. Commits."""
+    many, one = _many(db), _one(db)
+    _owner(db, MANY_OWNER, many, password)
+    _owner(db, ONE_OWNER, one, password)
+    db.commit()
+    return many, one
+
+
+def main() -> None:
+    host = _db_host()
+    if host not in ("localhost", "127.0.0.1"):
+        print(
+            f"Delivery days demo: skipped, DB host '{host}' is not local (PR E2E runs only)."
+        )
+        return
+    password = os.environ.get(PASSWORD_ENV, "")
+    if not password:
+        sys.exit(f"{PASSWORD_ENV} is not set — the owner logins need it.")
+    db = SessionLocal()
+    try:
+        seed_delivery_days(db, password)
+        print(
+            f"Delivery days demo: /{MANY_SLUG} (2 points, 2 zones), /{ONE_SLUG} (1 point)."
+        )
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

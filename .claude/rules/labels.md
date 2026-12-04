@@ -101,8 +101,10 @@ both LOCKED). A renderer passes each chip through `useChipCopy()`
 plain string at the render site and every chip carries scope + evidence.
 `/map`'s aggregate category chips read `map_category_chips.<key>` the same way.
 
-The FilterSheet renders `subtext` under every diet row + grass_fed; the trust rows
-(`kosher` · `verified`) fall back to their `BADGE_CONFIG` tooltip. The `/producers`
+The FilterSheet states the diet scope once for the diet pills
+(`filters.sheet.diet_scope`) and prints every other row's `subtext` under its
+label (MEH-4237); the trust rows (`kosher` · `verified`) fall back to their
+`BADGE_CONFIG` tooltip. The `/producers`
 applied-filter summary reads scope-explicit via the `home.producers.filter_prefix`
 copy ("מציג: עסקים עם").
 
