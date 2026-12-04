@@ -694,6 +694,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `safe-redirect.js` | Clamp a post-login '?redirect=' value to an internal, same-origin path so an attacker-supplied param can't bounce the user off-site. |
 | `saved-cache.js` | In-memory set of the current user's saved recipes / events / experiences (MEH-2558), keyed "<type>:<id>". … |
 | `schemas.js` | — אין כותרת — |
+| `sentry-browser.js` | Start the browser Sentry SDK: init with the claim-token scrub, the sampling and the environment, and the consent-gated replay. … |
+| `sentry-capture.js` | The calls the app makes into Sentry (captureException, captureMessage, setTag), without importing the SDK. … |
 | `sentry-environment.js` | Label every Sentry event with where it really ran. NODE_ENV is "production" in every Vercel build, staging included, so staging events used to arrive as … |
 | `sentry-replay-gate.js` | decide when the browser may record a Sentry error replay. Two conditions, both required: the visitor accepted ALL cookies (a replay is a session recording, … |
 | `sentry-sampling.js` | MEH-2887 — one place that decides the Sentry traces sample rate, so staging and previews stop burning the span quota production shares with them (≈95% of it, … |

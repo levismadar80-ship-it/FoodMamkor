@@ -16,7 +16,7 @@
  * History:  MEH-434 (creation — client-side tag slice).
  */
 import { useEffect } from "react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 
 // MEH-434 — launch-cohort tagging window. Bump LAUNCH_START on go-live day
 // in a small dedicated PR (~5 min); LAUNCH_END auto-derives. No env var by
