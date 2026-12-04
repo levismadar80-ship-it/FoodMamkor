@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { RESCUE_COPY_KEYS, pricingCopyKey } from "../lib/pricing";
+import { RESCUE_COPY_KEYS, pricingCopyKey, pricingCopyValues } from "../lib/pricing";
 
 const MESSAGES = { he, en };
 // MEH-4320: the price list names the product «סל הפתעה», as the rest of the site does.
@@ -49,6 +49,17 @@ describe("price list and the rescue-bag flag (MEH-3219)", () => {
     const html = await renderPage(locale, "false");
     expect(html.length).toBeGreaterThan(2000);
     expect(html).not.toMatch(BAG_WORDS[locale]);
+  });
+
+  // MEH-4320: a product order handed over is counted, with or without bags.
+  it.each(["he", "en"])("%s: the product-order fee line is on the page in both flag states", async (locale) => {
+    const t = createTranslator({ locale, namespace: "pricing.page", messages: MESSAGES[locale] });
+    const line = t("fee_item_order", pricingCopyValues());
+    expect(line).toMatch(/\d+%/);
+    for (const flag of ["true", "false"]) {
+      const html = await renderPage(locale, flag);
+      expect(html, `${locale} bags=${flag}`).toContain(line);
+    }
   });
 
   it.each(["he", "en"])("%s: every bag sentence under pricing.page has a twin without bags", (locale) => {
