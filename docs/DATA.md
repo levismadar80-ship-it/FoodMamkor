@@ -101,7 +101,7 @@
 
 > **MEH-2974 (2026-11-12):** owner invite for a business an admin built end to end. Eleven nullable columns on `producers` (migration `a7f3c2e94d18`, Expand-only, **no backfill**, `EXPECTED_TABLES` unchanged): `owner_invite_email` / `owner_invite_name` (`VARCHAR(200)`), `owner_invite_token_hash` (`VARCHAR(64)`, **indexed**), `owner_invite_expires_at` / `owner_invite_sent_at` / `owner_invite_accepted_at` (`TIMESTAMPTZ`), `owner_invite_consent_note` (`TEXT`), `owner_invite_created_by` (`UUID` FK `users.id` `ON DELETE SET NULL`), and the three the card's v3 revision added for the email code — `owner_invite_code_hash` (`VARCHAR(64)`), `owner_invite_code_expires_at` (`TIMESTAMPTZ`), `owner_invite_code_attempts` (`INTEGER`). The three joined revision `a7f3c2e94d18` rather than chaining a second one because it had not shipped: nothing had run `upgrade head` against it outside a scratch database, so there was no deployed schema to expand FROM. Columns rather than a table for the same reason as `f4a1e9c3b7d2` and `c4e81b7a2f96` — `EXPECTED_TABLES` lives in a workflow file CC cannot edit — and because a business has at most ONE outstanding invite: re-inviting REPLACES the token, which is also how an outstanding link is revoked. **Only the sha256 hex of the link token is stored**, so a reader of the database cannot accept an invite; the raw token exists only in the creating response and in the email, and `owner_invite_token_hash` is on **no** schema at all. The FK carries `use_alter=True` and an explicit name (`fk_producers_owner_invite_created_by_users`): `users.producer_id` already references `producers`, so this closes a cycle and an unnamed constraint makes SQLAlchemy's `drop_all` raise `CircularDependencyError` — which breaks `conftest._bootstrap_schema` and therefore the whole pytest suite. The same cycle is why `User.producer` now carries `foreign_keys="User.producer_id"`. `ProducerAdminOut` exposes six of the eleven plus a derived **`owner: {name, email} | None`**, hydrated beside `has_owner` in that same single query (a `relationship` would be read per row by Pydantic and reintroduce the N+1 MEH-2541 removed); `owner_invite_token_hash` and `owner_invite_created_by` are on no response shape, asserted structurally against `backend/openapi.json`. Onboarding follow-ups now count from `COALESCE(owner_invite_accepted_at, created_at)` — a self-registered business is byte-identical, an admin-built one counts from the day its owner arrived. **Suspending a live page revokes any outstanding invite on it** (`admin.py::toggle_producer_status`): `inactive` otherwise means two things the row cannot tell apart — hidden-while-building and taken-down — and acceptance publishes the first, so a week-old link could put a suspended page back on the site. An ACCEPTED invite is left alone; the consent note, `created_by` and `sent_at` survive either way. **v3 also widened the precondition**: an invite may be created for a business that is `approved` OR `inactive` (hidden), and accepting a hidden one flips it to `approved` in the same statement that claims the token — the owner's approval is what publishes the page, and IndexNow is pinged only on that real transition.
 
-> **MEH-1255 (2026-07-17):** delivery-exclusion mode ("משלוחים לכל הארץ חוץ מ:"). `producers.delivery_excluded_cities` (`TEXT[] NOT NULL DEFAULT '{}'`, migration `e7c4b1f95a2d`) holds the cities a nationwide-delivery producer does NOT ship to (ShipperHQ include/exclude zone model). CHECK `delivery_excluded_requires_nationwide` (`delivery_nationwide OR delivery_excluded_cities = '{}'`) keeps it empty unless nationwide — the sibling of `delivery_nationwide_xor_cities`. Schema (`ProducerUpdate`/`ProducerAdminCreate`) validators reject an exclusion list without nationwide; partial-update effective-state (list sent alone, or nationwide switched off over a stored list) is guarded in the routers (`app/services/delivery_validation.py`) so it 422s instead of a DB CHECK 500 — detail `{code: "excluded_requires_nationwide", message: "ערים מוחרגות אפשריות רק עם משלוחים לכל הארץ", params: {}}` since MEH-1943 chunk 3 (its MEH-1879 sibling: `nationwide_requires_delivery`); the owner DeliveryCard and admin ProducerForm resolve the code to `dashboard.producer.delivery.errors.<code>` (`lib/delivery-errors.js`). **Public** — `ProducerListOut`/`ProducerDetailOut` carry `delivery_excluded_cities` so `DeliveryBlock` renders "משלוחים לכל הארץ (למעט …)". **Consumer filter:** `GET /producers?delivery_city=X` (`producer_listing.py`) switched from an inner `JOIN delivery_areas` to `EXISTS (…) OR (delivery_nationwide AND NOT X = ANY(delivery_excluded_cities))` — a nationwide producer now matches any city except its exclusions (previously nationwide producers were never returned by the city filter, their `delivery_areas` being empty by the XOR).
+> **MEH-1255 (2026-07-17):** delivery-exclusion mode ("משלוחים לכל הארץ חוץ מ:"). `producers.delivery_excluded_cities` (`TEXT[] NOT NULL DEFAULT '{}'`, migration `e7c4b1f95a2d`) holds the cities a nationwide-delivery producer does NOT ship to (ShipperHQ include/exclude zone model). CHECK `delivery_excluded_requires_nationwide` (`delivery_nationwide OR delivery_excluded_cities = '{}'`) keeps it empty unless nationwide — the sibling of `delivery_nationwide_xor_cities`. Schema (`ProducerUpdate`/`ProducerAdminCreate`) validators reject an exclusion list without nationwide; partial-update effective-state (list sent alone, or nationwide switched off over a stored list) is guarded in the routers (`app/services/delivery_validation.py`) so it 422s instead of a DB CHECK 500 — detail `{code: "excluded_requires_nationwide", message: "ערים מוחרגות אפשריות רק עם משלוחים לכל הארץ", params: {}}` since MEH-1943 chunk 3 (its MEH-1879 sibling: `nationwide_requires_delivery`, and since MEH-3977 `location_mode_required`); the owner DeliveryCard and admin ProducerForm resolve the code to `dashboard.producer.delivery.errors.<code>` (`lib/delivery-errors.js`, whose code list is generated from the three `*_DETAIL` dicts into `frontend/lib/server-constants.json`). **Public** — `ProducerListOut`/`ProducerDetailOut` carry `delivery_excluded_cities` so `DeliveryBlock` renders "משלוחים לכל הארץ (למעט …)". **Consumer filter:** `GET /producers?delivery_city=X` (`producer_listing.py`) switched from an inner `JOIN delivery_areas` to `EXISTS (…) OR (delivery_nationwide AND NOT X = ANY(delivery_excluded_cities))` — a nationwide producer now matches any city except its exclusions (previously nationwide producers were never returned by the city filter, their `delivery_areas` being empty by the XOR).
 
 > **MEH-1291 (2026-07-18):** producer freshness signal. `producers.updated_at` (`TIMESTAMP WITH TIME ZONE`, **nullable**, migration `a3f1c9d2e4b7`, Chunk A) is stamped by the model-level `onupdate=func.now()` (`models.py`) on every real producer UPDATE — owner edits (`producer_me.py:update_my_producer`) and admin edits (`admin.py:admin_update_producer`), both of which load the ORM object + `setattr` + `commit` (a bulk `update()` execute would skip the stamp — no such path exists on producers). **No `server_default`, NO backfill** (ADR-007 Expand-only): the column stays NULL for producers never edited since the migration, so the public "עודכן לאחרונה: {חודש שנה}" line renders nothing for them (honest signal). **Public** — `ProducerDetailOut` (Chunk B) carries `updated_at` read-only; `ProducerListOut`/map do NOT (detail-page-only). Rendered as a modest month-year footnote at the page end (`ProducerSections.jsx`, `frontend/lib/format-date.js` → he-IL/en-US).
 
@@ -290,7 +290,7 @@ producers (
   has_physical_location bool, offers_delivery bool,
   by_arrangement bool NOT NULL default false (MEH-2447: «איסוף או ביקור בתיאום מראש»; read only AND has_physical_location — no «קנייה במקום» / not in ?on_site; written by POST /auth/register/producer, PUT /producers/me, admin create/update; no CHECK),
   delivery_nationwide bool, delivery_excluded_cities text[] NOT NULL default '{}',
-  partner_stores text[] NOT NULL default '{}' (MEH-3977: other stores that sell its products, ≤10, CHECK producer_partner_stores_cap; satisfies producer_location_mode alone; written by POST /admin/producers, PUT /admin/producers/{id} and PUT /producers/me, names trimmed + deduped, 2–60 chars each, normalised in `backend/app/schemas/partner_stores.py`; a partial update that would leave no place, delivery or store is a 422 `location_mode_required` from `ensure_location_mode` in `backend/app/services/delivery_validation.py`; public on ProducerDetailOut),
+  partner_stores text[] NOT NULL default '{}' (MEH-3977: other stores that sell its products, ≤10, CHECK producer_partner_stores_cap; satisfies producer_location_mode alone; written by POST /admin/producers, PUT /admin/producers/{id} and PUT /producers/me, names trimmed + deduped, 2–60 chars each, normalised in `backend/app/schemas/partner_stores.py`; a partial update that would leave no place, delivery or store is a 422 `location_mode_required` from `ensure_location_mode` in `backend/app/services/delivery_validation.py` (the admin form resolves it to its he/en copy; a full owner-card save that empties all three is refused earlier by the schema validator, same Hebrew sentence); public on ProducerDetailOut),
   admin_notes, is_available_today bool (legacy column — no reader, no writer, in no response since MEH-2272; dropped by MEH-2273),
   avg_rating float, reviews_count int,
   created_at, last_active_at,
@@ -379,7 +379,10 @@ products       (id, producer_id FK, name, description,
                 storage_info Text NULL,                          -- MEH-3444: «אחסון ותוקף», owner free text, ≤300 chars on input, bleached; NULL = not shown. Migration b4d8e2f6a1c3
                 gluten_detail Text NULL,                         -- MEH-3442: «איזה דגן?», ≤80 chars, bleached; dropped when gluten is in neither list (detail_if_declared). Migration c9e1a5d3f7b2
                 nuts_detail Text NULL,                           -- MEH-3442: «איזה אגוז?», same rule for tree_nuts
-                no_allergens Boolean NOT NULL DEFAULT false)     -- MEH-3445: «אין במוצר אלרגנים מהרשימה»; never true while a code is in allergens/may_contain
+                no_allergens Boolean NOT NULL DEFAULT false,     -- MEH-3445: «אין במוצר אלרגנים מהרשימה»; never true while a code is in allergens/may_contain
+                packaging_supervisor Text NULL,                  -- MEH-4254: the supervising body as printed on the package («על האריזה: בהשגחת X»); a product fact, never the business kashrut badge. Migration e5b7d9f1a3c6
+                packaging_stamp_url Text NULL,                   -- MEH-4254: the owner's photo of the package stamp (Cloudinary)
+                packaging_stamp_status String(10) NULL)          -- MEH-4254: pending / approved / rejected, NULL = nothing submitted; public only on approved; CHECK products_packaging_stamp_status_check
 producer_offers (id, producer_id FK CASCADE, offer_type text NOT NULL,
                  threshold_value int nullable, threshold_unit text nullable,
                  headline text nullable, starts_at date nullable,
@@ -983,6 +986,15 @@ share_links (id uuid PK, code_hash varchar(64) UNIQUE (sha256 of the code,
                         never the code), scope draft_preview|producer_claim
                         (CHECK), producer_id FK→producers CASCADE, expires_at,
                         created_at, created_by FK→users SET NULL)    -- MEH-3896
+oauth_grants (id uuid PK, user_id FK→users CASCADE, producer_id FK→producers
+                        CASCADE, client_id varchar(1024), client_name, scope,
+                        token_version int, created_at, last_used_at,
+                        code_hash/access_token_hash/refresh_token_hash
+                        varchar(64) UNIQUE (sha256 only), code_expires_at,
+                        code_used_at, code_challenge, redirect_uri,
+                        access_expires_at, refresh_expires_at,
+                        previous_refresh_hash (index), refreshed_at)
+                        -- owner MCP, one AI app an owner connected (refs MEH-2109)
 producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         user_id FK→users CASCADE nullable (set on accept),
                         invited_email varchar(255), role 'orders',
@@ -1065,6 +1077,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > **MEH-4199 stage 3a (2026-12-03) — the business's own payment link on an unpaid order:** no schema change. `BuyerOrderOut.prepay_link` (`GET /product-orders/status` and the other buyer reads) carries the business's stored prepay link (`schemas/payment_link.prepay_link` of `payment_info`) only while the order is owed (`product_order_paid.is_owed`: taken on and not marked paid), the business's `payment_info.timing` is `advance`/`deposit`, and the total is exact (no estimate line, or `final_total_agorot` set); otherwise null; `prepay_timing` carries `advance`/`deposit` with it. Both read the business's current `payment_info`, not terms stored on the order. The order page shows it as the same «לתשלום» button as the shop page, with the pickup code. The owner's payment reminder (WhatsApp text) puts the link on its own line when the total is exact.
 
 > **MEH-4205 (2026-12-03) — the owner's view names a place only when it tells orders apart:** no schema change. `business_view` (the owner's `GET /producers/me/product-orders` and every owner action that returns an order) now returns `place_label` as null when it equals the business's only place of that kind (one `kind=pickup` point → its text; one delivery zone → its name; `order_places.only_places`, read once per list). Two or more places, or an order whose place is gone (its kept text differs from the place left), keep it. The buyer's view is unchanged. The owner's order card shows the line «נקודת איסוף / אזור משלוח: …» under the slot.
+
+> **MEH-4186 (2026-12-03) — a delivery at the shared hours names its city's zone:** no schema change. The owner's hours card writes only shared delivery hours (`zone_name` null), so such a delivery used to be stored with `place_label` null. `order_places.order_place` now takes the zone of the buyer's city (`order_delivery_days.city_days(...).zone`, via `_city_zone` in `services/product_order_create.py`) and writes it to `place_label` only. `delivery_zone_name` stays the slot's (null for shared hours), because the per-slot cap, a change of time and a weekly repeat match orders to slots by it. Pickup orders and cities in no zone are unchanged (null). When an owner adds a delivery at a shared hour for a city whose zone has hours of its own (MEH-4207 lets her pick any hour), the label is that zone while the slot stays shared.
 
 > **MEH-4197 stage 2b-3b (2026-12-03) — a renamed or deleted delivery zone:** no schema change. `DeliveryZoneIn` takes optional `previous_name` (not stored), which the owner's zone editor sends only for a zone whose name changed. `services/delivery_zones.py` `sync`, when the body sends `delivery_zones`: a rename (`previous_name` was a zone and is not one now) moves `producer_order_windows.zone_name`, `product_order_repeats.delivery_zone_name` and open future `product_orders.delivery_zone_name` to the new name (`place_label` keeps the name as placed); a zone that is gone (or delivery turned off) sets the windows' and repeats' zone to NULL, business-wide; orders keep it. A rename without `previous_name` reads as delete and add. `product_order_menu.windows` (the owner's `GET /producers/me/order-windows`, the admin on-behalf week and the public menu) reads a window whose zone is gone as business-wide, so rows written before this never offer a dead zone or fail the next save with 422.
 
@@ -1518,9 +1532,9 @@ POST   /auth/register            public  — consumer signup → RegisterAck {de
 POST   /auth/register/producer   public  — producer multi-step; non-upgrade → RegisterAck {detail}; upgrade (auth) → Token + whatsapp_sent (MEH-328 Chunk B; MEH-306 sub-A out of scope). MEH-971 chunk 2: optional body field license_pending:bool=False — when true, skips the register-time license 422 so a license-required producer can submit with NULL license into the pending queue (transient input, not persisted; downstream approval guard + status gate still enforce licensed-only). MEH-3026 F11: optional prefill_token (≤128) — when it names an unexpired outreach lead, that lead's status becomes "registered" and its prefill_token/expiry are cleared (single-use, MEH-4105) in the same commit; unknown/expired is a silent no-op (services/outreach_lead_registration.py)
 POST   /auth/login               public  — email+password → JWT (no policy validation; verifies hash only per OWASP). Limits: 5/minute per IP + 10 FAILED attempts per address in 15 minutes (429, no lockout; a successful login is not counted — MEH-3372)
 GET    /auth/me                  auth    — current user; producer_kind (MEH-2460) beside producer_status
-POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it)
+POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it). MEH-4227: a first login that loses a same-email race (a password signup, or a second tab, committed first) never answers 500: the same Google id signs in as that account, anything else is the usual 409 «מייל זה כבר רשום עם סיסמה» (services/signup_race.py commit_new_oauth_user; the same for /auth/apple and /auth/register/producer/oauth)
 POST   /auth/google/code         public  — MEH-3690: {code} (≤2048) from our own Google button (GIS code client, popup) → {id_token}. Swaps the code at oauth2.googleapis.com/token with GOOGLE_CLIENT_SECRET (redirect_uri "postmessage"), then verify_google_token (aud = our client id) and email_verified must be True. Signs nobody in: the browser posts the id_token to the route it already used. 401 refused · 502 Google unreachable · 503 client id or secret unset; 10/minute (services/google_code_exchange.py)
-POST   /auth/apple               public  — Apple Sign In ID token (App Store)
+POST   /auth/apple               public  — Apple Sign In ID token (App Store). MEH-4227: a lost same-email race on the first login → same Apple id signs in, else 409, never 500
 POST   /auth/me/delete           auth    — account deletion (App Store). MEH-3248: 403 for admins / super-admin (account_guards.assert_deletable); body {password} or, for an account without one, {id_token} — a Google/Apple token for THIS account, issued ≤5 min ago (either linked provider when both are; fails closed when the provider's client id is not configured); 5/hour. Replaces the bodyless DELETE /auth/me (removed) services/user_deletion.py; MEH-3252: also erases the email/phone-keyed rows (newsletter incl. Resend Contacts, contact_messages, delivery_waitlist, WhatsApp inbound/outbound incl. her business phone) and clears outreach_leads suggester fields
 POST   /auth/check-password      public  — MEH-306 stateless policy preview (30/min/IP), no DB write
 ```
@@ -2222,6 +2236,22 @@ POST   /admin/producers/{producer_id}/kashrut  admin — MEH-3081: body {badge_c
                                                business → 404; organizer → 409 (the proxy never serves its cert,
                                                ADR-036). 201 + the row.
                                                POST /upload/kashrut-cert accepts an admin with no business (her folder).
+GET    /admin/product-stamps                   admin — MEH-4254: product package stamps waiting for review
+                                               (packaging_stamp_status='pending', drafts excluded, ≤200):
+                                               [{product_id, product_name, producer_id, producer_name, supervisor,
+                                               stamp_url, status}]. 60/minute. routers/admin_product_stamps.py.
+POST   /admin/product-stamps/{id}/approve      admin — body {supervisor, stamp_url}: the name to show (the owner's or a
+                                               correction, ≤120, bleached, the standalone word «כשר»/kosher → 422) and the
+                                               photo admin saw; the row is locked and a different stored photo → 409
+                                               product_stamp_changed. pending → approved; else 404 product_stamp_not_pending.
+                                               Never touches kashrut_badges / kashrut_verified_at (ADR-022). 120/hour.
+POST   /admin/product-stamps/{id}/reject       admin — pending → rejected; else 404. 120/hour.
+                                               Owner side: POST/PUT /producers/me/products take packaging_supervisor
+                                               (≤120, no «כשר») + packaging_stamp_url (strict: only her own upload in our cloud, else 403); a change to either resets
+                                               the status to pending (both set) or NULL (services/packaging_stamp.py).
+                                               Owner routes answer OwnerProductOut (raw 3 fields); every public product
+                                               read carries only packaging_stamp {supervisor, stamp_url}, set when
+                                               approved — «על האריזה: בהשגחת X», never «כשר».
 GET    /admin/producers/rejection-presets      admin — MEH-226: the 5 canonical rejection reasons as [{key,label}].
                                                Backend is the single owner of the Hebrew labels; the admin reject
                                                modal renders this list rather than carrying its own copy, so the
@@ -2290,6 +2320,10 @@ POST   /webhook/resend       public — Resend (Svix) signed events, 300/minute.
                              signature (resend.Webhooks.verify); 200 otherwise —
                              an event type we don't keep is acknowledged and
                              dropped; a retry with the same svix-id is a no-op.
+                             MEH-4259: a new bounced / complained / suppressed
+                             event of a business owner also queues one line in
+                             the admin morning digest (section CHECK), at most
+                             one per business per 24 h (email_failure_digest).
 ```
 
 ### Admin — undelivered WhatsApp (`app/routers/admin_whatsapp.py`) — MEH-771 Chunk C
@@ -2630,6 +2664,38 @@ compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or
 (`services/mcp_activities.py`) start from each public list's own query (events feed,
 experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
 approved recipes of a live business). Details: `docs/MCP.md`.
+
+### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
+
+A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grants`
+(one row per owner × business × AI app; codes and tokens stored as SHA-256 only).
+
+```
+POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
+                                             same JSON-RPC protocol as /mcp. No/invalid token →
+                                             401 + WWW-Authenticate: Bearer resource_metadata=…
+                                             Tools: get_my_business. 120/minute per IP
+GET  /mcp/owner                              405, Allow: POST
+GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
+GET  /.well-known/oauth-protected-resource/api/mcp/owner
+GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
+POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
+                                             client_id; redirect URIs only the published
+                                             callbacks of claude.ai, claude.com,
+                                             chatgpt.com. 300/hour per IP
+POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
+                                             client_host, scopes, redirect_to?}. 60/minute
+POST /oauth/authorize/approve                require_producer — creates the grant, returns
+                                             {redirect_to} with code + state + iss. 20/hour
+POST /oauth/authorize/deny                   public — {redirect_to} with error=access_denied
+POST /oauth/token                            form — authorization_code (+PKCE S256) or
+                                             refresh_token (rotates both tokens). 600/minute
+                                             per IP (all owners share the vendor's IPs)
+POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
+```
+
+The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
+Details: `docs/MCP.md` «The owner server».
 
 ### Chat widget (`app/routers/chat.py`)
 

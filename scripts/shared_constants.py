@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""
+Module:   shared_constants
+Purpose:  Writes frontend/lib/server-constants.json: every limit, list
+          and status the site's forms must agree on with the server, read from
+          the backend modules that own them. The frontend imports the JSON
+          instead of keeping its own copy, so a cap changed on the server
+          reaches the form with no second edit.
+Touches:  frontend/lib/server-constants.json (writes it).
+Does NOT: hold any value of its own — each entry names its owner below.
+Related:  tests/test_shared_constants.py (fails when the JSON is stale) ·
+          scripts/site_route_names.py (the same pattern, the other direction).
+History:  03/12/2026 (refs MEH-2109): an audit found ~25 values kept by hand
+          on both sides, most compared by nothing but a "mirrors" comment.
+
+Usage: python scripts/shared_constants.py          # rewrite the file
+       python scripts/shared_constants.py --check  # exit 1 if it is stale
+
+Direction: backend → frontend. The Vercel build sees only frontend/, so the
+frontend reads a checked-in copy.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from dataclasses import asdict
+from typing import get_args
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+OUT = ROOT / "frontend/lib/server-constants.json"
+
+
+def build() -> dict[str, object]:
+    from app import allergens, constants, limits, pricing, site_pages
+    from app.models import product_order_notes, product_orders, rescue
+    from app.routers import events, google_rating
+    from app.schemas import (
+        catalog,
+        cities_match,
+        delivery_time,
+        experiences,
+        payment_link,
+        product_order_buy,
+        recipes_outreach,
+        site,
+    )
+    from app.schemas import schemas
+    from app.services import (
+        delivery_validation,
+        password_policy,
+        product_order_outbox,
+        product_order_paid,
+        share_links,
+        submission_gate,
+    )
+    from app.slug_utils import LATIN_SLUG_MAX
+
+    values: dict[str, object] = {
+        # Which categories ask for a manufacturer licence / a grower declaration.
+        "license_required_categories": list(constants.LICENSE_REQUIRED_CATEGORIES),
+        "farmer_declaration_categories": list(constants.FARMER_DECLARATION_CATEGORIES),
+        "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
+        # The main contact button's channels, in fallback order.
+        "contact_methods": list(constants.CONTACT_METHODS),
+        # Event / experience categories: [wire value, label key], in form order.
+        "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
+        "experience_categories": [
+            [value, key] for key, value in experiences._EXPERIENCE_CATEGORY_KEYS.items()
+        ],
+        # Pages the chat assistants may link to: path → label key.
+        "site_pages": {
+            path: key
+            for key, path, _ in (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
+        },
+        # Product allergen codes, canonical order.
+        "allergen_codes": list(allergens.ALLERGEN_CODES),
+        # How a business takes payment (producers.payment_info).
+        "payment_methods": list(schemas.PAYMENT_METHODS),
+        "payment_timings": list(schemas.PAYMENT_TIMINGS),
+        "payment_note_max": schemas.PAYMENT_NOTE_MAX,
+        "payment_link_max": payment_link.PAYMENT_LINK_MAX,
+        "prepay_timings": list(payment_link.PREPAY_TIMINGS),
+        # Price lists, in agorot (pricing.py; the site shows them in shekels).
+        "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
+        "current_price_list_version": pricing.CURRENT_PRICE_LIST_VERSION,
+        "billing_phase": pricing.BILLING_PHASE,
+        # Delivery 422s the dashboard resolves to its own copy: code → the
+        # server's Hebrew sentence (he.json carries it word for word).
+        "delivery_errors": {
+            d["code"]: d["message"]
+            for d in (
+                delivery_validation.EXCLUDED_REQUIRES_NATIONWIDE_DETAIL,
+                delivery_validation.NATIONWIDE_REQUIRES_DELIVERY_DETAIL,
+                delivery_validation.LOCATION_MODE_DETAIL,
+            )
+        },
+        # Contact-form topics, in picker order.
+        "contact_topics": list(site.CONTACT_TOPIC_LABELS),
+        # The submit gate: what a business / an organizer still needs.
+        "submission_requirements": list(submission_gate.SUBMISSION_REQUIREMENTS),
+        "organizer_submission_requirements": list(
+            submission_gate.ORGANIZER_SUBMISSION_REQUIREMENTS
+        ),
+        "default_producer_descriptions": sorted(
+            submission_gate.DEFAULT_PRODUCER_DESCRIPTIONS, reverse=True
+        ),
+        # Password policy: the floor and the failure codes the server answers.
+        "password_min_length": password_policy.MIN_LENGTH,
+        "password_failure_codes": list(get_args(password_policy.PolicyFailure)),
+        # Orders.
+        "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
+        "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        "order_line_note_max": product_orders.LINE_NOTE_MAX,
+        "order_owner_note_max": product_order_notes.OWNER_NOTE_MAX,
+        "order_note_max": product_order_buy.ORDER_NOTE_MAX,
+        "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
+        "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
+        "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
+        "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
+        "order_answer_hours": product_order_outbox.ANSWER_HOURS,
+        "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
+        # Per-business caps.
+        "max_staff": limits.MAX_STAFF,
+        "max_products": limits.MAX_PRODUCTS,
+        "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
+        "max_delivery_zones": limits.MAX_DELIVERY_ZONES,
+        # Form fields.
+        "max_delivery_money": schemas.MAX_DELIVERY_MONEY,
+        "max_producer_categories": schemas.MAX_PRODUCER_CATEGORIES,
+        "delivery_min_business_days": delivery_time.MIN_BUSINESS_DAYS,
+        "delivery_max_business_days": delivery_time.MAX_BUSINESS_DAYS,
+        "delivery_days": list(schemas.DELIVERY_DAYS),
+        "pickup_note_max": catalog.PICKUP_NOTE_MAX,
+        "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
+        "max_city_name": cities_match.MAX_CITY_NAME,
+        "zone_name_max": catalog.ZONE_NAME_MAX,
+        "max_order_ranges_per_day": schemas.MAX_ORDER_RANGES_PER_DAY,
+        "max_special_dates": schemas.MAX_SPECIAL_DATES,
+        "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
+        "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,
+        "claim_code_length": share_links.CODE_LENGTH,
+        "latin_slug_max": LATIN_SLUG_MAX,
+        "google_min_reviews": google_rating.MIN_REVIEWS,
+    }
+    body = dict(sorted(values.items()))
+    return {
+        "_comment": "GENERATED by scripts/shared_constants.py from the backend modules "
+        "that own each value. Do not edit: change the backend, then run the script.",
+        "_sha256": _digest(body),
+        **body,
+    }
+
+
+def _digest(body: dict[str, object]) -> str:
+    return hashlib.sha256(
+        json.dumps(body, ensure_ascii=False, sort_keys=True).encode()
+    ).hexdigest()
+
+
+def verify_hash() -> int:
+    """Stdlib only, no backend import: a hand edit of the JSON (a frontend-only
+    PR, where pytest does not run) breaks the digest. Run by
+    scripts/checks/server-constants-guard.sh on every PR."""
+    data = json.loads(OUT.read_text(encoding="utf-8"))
+    body = {k: v for k, v in data.items() if not k.startswith("_")}
+    if data.get("_sha256") != _digest(body):
+        print(
+            f"{OUT.relative_to(ROOT)} was edited by hand — change the backend value and run: python scripts/shared_constants.py"
+        )
+        return 1
+    print("server-constants: digest OK")
+    return 0
+
+
+def render() -> str:
+    return json.dumps(build(), ensure_ascii=False, indent=2) + "\n"
+
+
+def main(argv: list[str]) -> int:
+    if "--verify-hash" in argv:
+        return verify_hash()
+    text = render()
+    if "--check" in argv:
+        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
+            print(
+                f"{OUT.relative_to(ROOT)} is stale — run: python scripts/shared_constants.py"
+            )
+            return 1
+        print("shared_constants: up to date")
+        return 0
+    OUT.write_text(text, encoding="utf-8")
+    print(f"wrote {OUT.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

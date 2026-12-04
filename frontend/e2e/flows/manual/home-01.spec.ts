@@ -564,8 +564,10 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   test("a toggle's accessible name is its label alone — not the glyph, not the explanation", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
-    await mockApi(page);
-    await gotoHome(page);
+    // Which toggles exist is gated on the loaded catalog. On a default home
+    // load that catalog is the server's (MEH-4088 seeds it), so the fixture
+    // has to be what loaded — gotoFixtureFeed, as in the row above.
+    await gotoFixtureFeed(page, "/", PRODUCERS);
     await filtersButton(page).click();
     await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
     const target = HOME_CHIPS.find((c) => AXES[c.key]?.group !== "diet" && AXES[c.key]?.subtext);

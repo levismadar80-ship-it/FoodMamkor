@@ -1380,7 +1380,7 @@ The backend and the migrations can connect as two different Postgres roles:
 | Who | Variable | Role | Can |
 |---|---|---|---|
 | The app (every request, every job) | `DATABASE_URL_<ENV>`, else `DATABASE_URL` | `app_runtime` | read and write rows, `SET ROLE mcp_reader` for the chat tools |
-| The migrations at boot (`scripts/migrate_on_boot.py`, `alembic/env.py`) | `MIGRATION_DATABASE_URL` | the schema owner (Railway's `postgres`) | everything |
+| The migrations at boot (`backend/scripts/migrate_on_boot.py`, `alembic/env.py`) | `MIGRATION_DATABASE_URL` | the schema owner (Railway's `postgres`) | everything |
 
 `MIGRATION_DATABASE_URL` unset → the migrations use the app's URL, as before
 (`app/database.py::migration_database_url`). The SQL for the role is printed by
@@ -1909,7 +1909,7 @@ Create the cron service once after this PR merges to staging.
    - Dockerfile Path: `Dockerfile.cron`
 4. **Settings → Service Variables** — add:
    - `DATABASE_URL` → use the **internal** form (`postgresql://…@postgres.railway.internal:5432/…`), NOT the public proxy host. Internal networking is faster and removes the egress cost.
-   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT` — copy from production env (already configured during Phase 1 prep).
+   - `R2_ACCOUNT_ID`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_BACKUP_BUCKET`, `R2_ENDPOINT` — copy from the backup-cron service, production (MEH-4234; until the rename finishes the old names `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` still work).
    - `ENV=production`
    - `SENTRY_DSN` → the reference `${{FoodMamkor.BACKEND_SENTRY_DSN}}`. The backend service has no variable named `SENTRY_DSN`; its DSN is `BACKEND_SENTRY_DSN` (`backend/app/sentry.py`). A reference keeps the two equal. Without it the run reports nothing to Sentry (MEH-3533, [BACKUPS.md](./BACKUPS.md)). Set in production on 21/11/2026.
 5. **Settings → Cron Schedule**: `0 23 * * *` (UTC).
@@ -1947,9 +1947,9 @@ docker build -f Dockerfile.cron -t meh-cron-test .
 cat > .env.staging <<'EOF'
 DATABASE_URL=postgresql://postgres:<password>@<public-host>:<port>/<db>
 R2_ACCOUNT_ID=<from Cloudflare dashboard>
-R2_ACCESS_KEY_ID=<from R2 → Manage R2 API tokens>
-R2_SECRET_ACCESS_KEY=<from R2 → Manage R2 API tokens>
-R2_BUCKET_NAME=mehamakor-backups
+R2_BACKUP_ACCESS_KEY_ID=<from R2 → Manage R2 API tokens>
+R2_BACKUP_SECRET_ACCESS_KEY=<from R2 → Manage R2 API tokens>
+R2_BACKUP_BUCKET=mehamakor-backups
 R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 ENV=staging
 EOF

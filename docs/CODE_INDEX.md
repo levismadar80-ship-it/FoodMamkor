@@ -24,7 +24,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `body_limit.py` | No request body above MAX_BODY_BYTES enters the app. A declared Content-Length above the cap is answered 413 before a byte is read; … |
 | `cloudinary_utils.py` | Cloudinary helpers for orphan-image cleanup (MEH-375). |
 | `config.py` | — אין כותרת — |
-| `constants.py` | Shared cross-cutting constants used by multiple services / routers. Single source of truth for category-name lists and format regexes that the frontend … |
+| `constants.py` | Shared cross-cutting constants used by multiple services / routers. Single source of truth for category-name lists and format regexes that the frontend reads … |
 | `data/cities.py` | Static Israeli city + neighborhood fallback list (~100 entries) used by GET /cities ONLY while the cities table is unseeded (MEH-1349 baseline, demoted to … |
 | `data/regions.py` | Region -> cities, so a search for «נגב», «הצפון» or «השרון» reaches the businesses in (or delivering to) that region's cities. |
 | `data_ownership.py` | Machine-readable half of the data-ownership registry — the set of Producer fields whose OWNER write path was deliberately closed, so a later change cannot … |
@@ -46,6 +46,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `models/events.py` | Events, workshops (experiences), their registrations and group buys. |
 | `models/home_products.py` | Home-kitchen products posted by neighbours, their WhatsApp clicks and ratings. |
 | `models/models.py` | The core tables every other model module points at: City, Producer, User, RetiredSlug, AdminSetting, StaticPage, Category, ProducerCategory. |
+| `models/oauth.py` | The table behind «חיבור עוזרת AI»: a business owner lets Claude or ChatGPT reach her own page through the owner MCP server (/api/mcp/owner), by OAuth 2.1 as … |
 | `models/producer_staff.py` | Who besides the owner may handle a business's orders. One row per invite; an accepted invite is the staff member's access. |
 | `models/product_order_notes.py` | A business's private note on one of its customers (MEH-4038), e.g. «אלרגיה לאגוזים». … |
 | `models/product_order_repeats.py` | A buyer's weekly repeat of an order (MEH-3933, Fischgrund bakery 27/11): the same lines, the same weekday and time on the Israel clock, the same way to get … |
@@ -72,6 +73,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/admin_producer_locations.py` | Admin CRUD for one business's locations (branch / pickup / market_stand) under /admin/producers/{producer_id}/locations, so an admin who builds a page on the … |
 | `routers/admin_product_import.py` | The admin imports a business's catalog as DRAFTS, reviews them, and approves them (in the owner's place, Sapir 16.11) or deletes them. |
 | `routers/admin_product_organize.py` | The admin sorts a business's products into groups and sets their order, drafts included, so a page built on the owner's behalf is complete before it is … |
+| `routers/admin_product_stamps.py` | Admin review of the kashrut stamp printed on a product's package (MEH-4254): list the stamps waiting, approve (optionally fixing the body's name to read as … |
 | `routers/admin_recipes.py` | Admin moderation queue + three terminal actions for producer recipes (MEH-589 chunk 2/4). |
 | `routers/admin_review_link.py` | Let an admin mint an approved business's «request a review» link, so she can send it to the owner ready-made (MEH-4026). … |
 | `routers/admin_test_business.py` | The admin's «עסק בדיקה — מוסתר מהאתר» switch: marks a business as a seeded test row ('producers.is_test'), which hides it from every listing (list, search, … |
@@ -99,8 +101,10 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/holiday_mode.py` | — אין כותרת — |
 | `routers/marketing.py` | Marketing-facing endpoints: homepage stats, newsletter signup, contact form. |
 | `routers/mcp.py` | POST /mcp — the public, read-only MCP endpoint AI assistants connect to (https://mehamakor.co.il/api/mcp through the Next.js /api rewrite). |
+| `routers/mcp_owner.py` | POST /mcp/owner — the MCP server a business owner connects to Claude or ChatGPT (https://mehamakor.co.il/api/mcp/owner). … |
 | `routers/menu_import.py` | The owner uploads a menu (photos or a PDF), gets product rows back to review, and publishes the rows she approved. MEH-3430. |
 | `routers/my_orders_any.py` | MEH-3698 — whether «ההזמנות שלי» has anything to show the caller: a product order, a group buy or a surprise bag. … |
+| `routers/oauth.py` | The HTTP face of the OAuth 2.1 server that lets a business owner connect Claude or ChatGPT to her page (owner MCP): GET … |
 | `routers/organizers.py` | The public face of a markets / events organizer (kind='organizer', ADR-036): its page (/organizers/{slug}) and the slug list the sitemap reads. … |
 | `routers/page_fill.py` | «ספרו לנו על העסק» (MEH-3483): the owner (or the admin, for a business) sends free text and gets a draft of the page fields back. |
 | `routers/page_freshness.py` | POST /page-freshness/confirm — the «כן, הכול נכון» button behind the monthly email. … |
@@ -167,10 +171,12 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/identity_check.py` | Body and answer of POST /producer-identity-check — the sign-up form asks whether the business being registered already has a page (MEH-3884). |
 | `schemas/menu_import.py` | The menu reader's rows (what the owner reviews) and the publish body (what the owner approved). MEH-3430. |
 | `schemas/my_orders_any.py` | The answer of GET /users/me/orders/any (MEH-3698): whether «ההזמנות שלי» has anything to show the caller. |
+| `schemas/oauth.py` | The bodies our own consent page sends: the authorize request it read from its address (check and approve), and what the check answers. |
 | `schemas/order_cutoff.py` | One rule for «מזמינים עד יום X בשעה HH:MM» wherever a row carries its own cutoff (a pickup point, MEH-3512; … |
 | `schemas/owner_chat.py` | The owner-dashboard assistant's request and answer: her chat, the screen she is on and her interface language; … |
 | `schemas/owner_detach.py` | Request body for the admin's «ניתוק בעלים» (MEH-3256, grill retro D9). |
 | `schemas/owner_invite_existing.py` | Request bodies for accepting an owner invite on an account that already exists (MEH-3256, grill retro D8). |
+| `schemas/packaging_stamp.py` | The kashrut stamp printed on a packed product's package (MEH-4254): the owner's input fields, the public read shape («על האריזה: בהשגחת X», only once admin … |
 | `schemas/page_fill.py` | «ספרו לנו על העסק» (MEH-3483): the owner's free text in, a draft of the business-page fields out. Nothing is saved by the read. |
 | `schemas/partner_stores.py` | Normalise the «נמכר דרך חנויות אחרות» list (MEH-3977): the names of other stores that sell a business's products. … |
 | `schemas/password.py` | MEH-305 — Pydantic password field type. |
@@ -256,6 +262,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/email.py` | Email delivery via Resend HTTP API. |
 | `services/email_branding.py` | The brand header shared by every HTML email (MEH-2834 PR 2). |
 | `services/email_change_guard.py` | The password gate on an account-email change (PATCH /users/me): a per-ACCOUNT cap on wrong passwords, and the messages for an account that has no password at … |
+| `services/email_failure_digest.py` | A business owner whose email bounced, was marked as spam or is on Resend's suppression list becomes one line in the admin's morning digest, so a business that … |
 | `services/email_layout.py` | The ONE branded frame every email is sent in (MEH-3587). Logo on the public origin, white card on the site's warm background, RTL, viewport, the green heading … |
 | `services/email_outbox.py` | The durable email queue. A caller writes the email with 'enqueue_email' in the same transaction as the thing that caused it; … |
 | `services/experience_interest.py` | MEH-4019 — a workshop «בתיאום מראש» (no fixed date). While it has no upcoming date, «אני רוצה להשתתף» stores an 'interested' row instead of a sign-up, and the … |
@@ -292,6 +299,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/license_validation.py` | Single source of truth for the conditional-required check on 'producer_license_number'. … |
 | `services/mcp_activities.py` | The five read-only "what is on" tools of the public MCP server: upcoming events, experiences (workshops, tours), open group buys, today's rescue bags and … |
 | `services/mcp_directory.py` | The three read-only tools of the public MCP server: search the approved businesses, read one business, list the categories. … |
+| `services/mcp_owner_tools.py` | The tools of the owner MCP server (/api/mcp/owner): what an AI app the business owner connected may read or do on HER page. … |
 | `services/mcp_protocol.py` | A stateless Model Context Protocol server over JSON-RPC 2.0, the "Streamable HTTP" transport answered with plain JSON: initialize, ping, tools/list and … |
 | `services/menu_reader.py` | Read a business's menu / price list (photos or a PDF) with Claude and return product ROWS for the owner to review. Nothing is saved here. |
 | `services/moderation_common.py` | The parts the AI pre-moderation services share: building the Anthropic client, reading the JSON verdict out of a reply, and the fast-model call with its … |
@@ -302,6 +310,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/newsletter_sync.py` | Mirror newsletter subscribers into Resend Contacts (MEH-2611). |
 | `services/next_handover.py` | The coming pickup or delivery dates of one pickup point or one delivery area, each with the moment it stops taking orders, so the business page, the WhatsApp … |
 | `services/nightly_reported.py` | What a nightly admin scan shares: one advisory lock so two processes never queue the same digest lines, and the list of cases already reported, kept as a JSON … |
+| `services/oauth_clients.py` | Who may ask a business owner for a connection: the AI apps (Claude, ChatGPT) that reach the owner MCP server. … |
+| `services/oauth_server.py` | The OAuth 2.1 authorization server behind the owner MCP server, as the MCP authorization spec (2025-11-25) asks: the two metadata documents (RFC 9728, RFC … |
 | `services/oauth_verifiers.py` | OAuth provider verification + Google avatar re-host. |
 | `services/offer_supply.py` | Which businesses have something on today besides their products: a surprise bag today, an open group buy, an upcoming event, a listed experience (MEH-3824). … |
 | `services/onboarding_day30_numbers.py` | The numbers block of the day-30 onboarding email («חודש איתנו»): the business's last 30 days of page views, WhatsApp clicks, contact clicks and saves, so the … |
@@ -319,6 +329,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/owner_detach.py` | The one mail of the admin «ניתוק בעלים» action: tells the former owner that her account is no longer linked to the business and that the account itself stays. |
 | `services/owner_invite_google.py` | Let a FRESH Google sign-in stand in for the email code when a signed-in account accepts an owner invite (MEH-3675, Sapir's choice 22/11: «כן, רק בכניסה טרייה»). |
 | `services/owner_products.py` | The owner's own product rows: the lookup that keeps a draft (the admin import's until approved) and another business's product out, and the rules a product … |
+| `services/packaging_stamp.py` | The review status of a product's package stamp (MEH-4254): any owner change to the body name or the stamp photo sends it back to 'pending', so nothing an … |
 | `services/page_filler.py` | Read what an owner wrote about her business and return a DRAFT of the page fields (MEH-3483). Nothing is saved here. |
 | `services/page_freshness.py` | The monthly "is everything on your page still correct?" email to a live business's owner, and the signed link whose «כן, הכול נכון» stamps … |
 | `services/page_freshness_digest.py` | Once a week (Sunday, Israel clock) report to Sentry (ops_alert, MEH-3705; email to the admin when Sentry is off) the live pages whose owner has not confirmed … |
@@ -401,7 +412,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/sanitization.py` | HTML sanitization helper — defense-in-depth per ASVS V13 (MEH-329). |
 | `services/share_links.py` | Mint and resolve the short code behind a draft's preview link (/v/<code>) and claim link (/c/<code>) — MEH-3896. … |
 | `services/signup_fill_digest.py` | Once a week (Sunday, Israel clock) check what share of the businesses that signed up in the last 7 days have a referral source («מאיפה שמעתם») and a location, … |
-| `services/signup_race.py` | Commit a brand-new signup, and tell the caller when a parallel signup with the same email committed first, so both signup routes answer with the same … |
+| `services/signup_race.py` | Commit a brand-new account (email signup or first Google / Apple login) and, when a parallel request with the same email committed first, answer from the … |
 | `services/staff_emails.py` | The email a business sends to invite someone to handle its orders. |
 | `services/staff_membership.py` | When an account becomes a business owner, end its active order-staff membership and the pending staff invites sent to its address, so no team list or 5-seat … |
 | `services/staging_reset_job.py` | Once a week, put the STAGING database back to the seed recipe by running 'scripts/reset_staging.py --confirm', so E2E users and hand-made test rows stop … |
@@ -489,7 +500,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dates.js` | — אין כותרת — |
 | `delivery-coverage.js` | The rule for whether a producer's public page shows the «מגיעים אלייך?» checker, and through it the coverage CTA. … |
 | `delivery-days.js` | The canonical delivery-day vocabulary — bare Hebrew day names, the exact values the backend whitelist accepts on DeliveryArea writes. |
-| `delivery-errors.js` | MEH-1943 chunk 3 — code→copy resolver for the two delivery 422s from backend/app/services/delivery_validation.py (owner PUT /producers/me and admin PUT … |
+| `delivery-errors.js` | MEH-1943 chunk 3 — code→copy resolver for the delivery 422s from backend/app/services/delivery_validation.py (owner PUT /producers/me and admin PUT … |
 | `delivery-fee.js` | MEH-2602: the ONE reading of "what does delivery cost" for a business — shared by the discovery card and the business page's DeliveryBlock. |
 | `delivery-groups.js` | Pivot a producer's delivery_areas by dispatch day (MEH-1305 A) so a shared "יוצאים בימי שישי" is stated ONCE instead of repeating on every city row (the … |
 | `delivery-time.js` | Which «מגיע תוך … ימי עסקים» line a delivery time reads as (MEH-3511): a range «3–5», an upper bound only «עד 5», or one number. Returns an i18n key + values; … |
@@ -945,6 +956,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminLogoField.jsx` | The business's logo on the admin producer form (create and edit), for a page the admin builds on the owner's behalf: upload, show, replace, remove. … |
 | `admin/AdminOrdersOnBehalfPanel.jsx` | «הזמנות מהאתר בשם בית העסק» on the admin edit page: after the owner agreed, the admin turns site orders on (or off) for her, with the pickup days and hours … |
 | `admin/AdminOwnerStoryFields.jsx` | The «מאחורי העסק» fields on the admin producer form — the owner's one-line bio and her photo — for a page an admin builds on the owner's behalf. |
+| `admin/AdminPackagingStamps.jsx` | «חותמות על אריזות מוצרים» on /admin/kashrut (MEH-4254): every product stamp waiting for review, with its photo, the body's name as the business typed it … |
 | `admin/AdminPhotoGrid.jsx` | The admin business form's photo grid. Marks the first photo as the main one (it is the card photo everywhere on the site) and lets the admin promote any other … |
 | `admin/AdminProductImageButton.jsx` | Next to one product on the admin edit page: its current photo (if any) and «העלאת תמונה» / «החלפת תמונה». … |
 | `admin/AdminProductImagesPanel.jsx` | On the admin edit page of a page that is NOT a draft (live, pending, hidden), list its products with the photo button, so the admin can add the photos the … |
@@ -981,6 +993,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `brand/SeedMark.jsx` | SeedMark — the full bloom (the logo's five seeds, in place), as decoration. MEH-2833: the logo is never rotated, recoloured or rearranged; … |
 | `cities-paste.js` | Paste a whole list of cities into a CitiesAutocomplete field: one request checks every name, the known ones become chips, the rest are reported instead of … |
 | `dashboard/CoverageCtaToggle.jsx` | The owner's on/off for the public «לא מגיעים אליך?» CTA on her page. Saves immediately (one field, no form), like the alert switches in AlertPrefsPanel. |
+| `dashboard/PackagingStampField.jsx` | «השגחה על האריזה» in the owner's product form (MEH-4254): the supervising body as printed on the package, a photo of the stamp, and where its review stands … |
 | `dashboard/ProductMoreFields.jsx` | «פרטים נוספים» in the owner's product form (MEH-4007): everything past image, name, price and description — price unit, sizes, diet tags, ingredients and … |
 | `dashboard/ProductVariantsField.jsx` | The «אפשרויות» block of the owner's product editor: sizes or flavours of one product, each with a name, an optional price, an «במלאי» switch and its place in … |
 | `dashboard/ProductWeekdaysField.jsx` | «ימים שהמוצר זמין» in the owner's product form (MEH-3618): «כל הימים» (the default) or some of the seven days, as chips. Holds the mask in the form; … |
@@ -1083,6 +1096,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `public/ProductFacts.jsx` | What the owner declared about one product (ingredients, allergens, storage) on the public product sheet. |
 | `public/ProductGroupChips.jsx` | The business page's product filter by the owner's own groups (MEH-3055) — «הכל», one chip per group that holds products, and «עוד מוצרים» for products in no … |
 | `public/ProductSheet.jsx` | — אין כותרת — |
+| `public/ProductStampLine.jsx` | «על האריזה: בהשגחת X» on a packed product (MEH-4254, Sapir's option ב 04/12): one grey line in the product row, and in the product sheet the same line with … |
 | `public/ProductVariantsBlock.jsx` | In the product sheet, the product's sizes or flavours, each with its price. When the business takes orders on the site, each one has its own «הוספה», so a … |
 | `public/ProductWeekdaysLine.jsx` | «זמין בימי שישי» / «זמין בימים ה׳–ו׳» under a product's name, on the business page row and in the product sheet (MEH-3618). … |
 | `public/RecipeCard.jsx` | RecipeCard — one recipe on the business page (MEH-591), linking to /[slug]/recipes/[recipe_id]. |
@@ -1218,6 +1232,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/my-orders/MyOrdersRow.jsx` | MEH-3698 — one row of «ההזמנות שלי»: the business's photo, what was ordered, the business and the date, a kind tag and a status tag, linking to the item's own … |
 | `[locale]/newsletter/confirm/ConfirmClient.jsx` | — אין כותרת — |
 | `[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx` | — אין כותרת — |
+| `[locale]/oauth/authorize/OAuthAuthorizeClient.jsx` | The consent page of the owner MCP server: Claude or ChatGPT sends a business owner here to connect to her page; … |
 | `[locale]/order/[id]/OrderAccountOffer.jsx` | On the order page of a buyer who ordered as a guest: a short offer to open an account, so her next orders wait in one place and she can repeat an order every … |
 | `[locale]/order/[id]/OrderBusinessLinks.jsx` | MEH-3755 — on the buyer's order page: the business's name as a link to its page, its contact button (the channel it chose), and Waze / Google Maps for the … |
 | `[locale]/order/[id]/OrderProblemHelp.jsx` | MEH-4118 — «יש בעיה בהזמנה?» on the buyer's order page, closed by default. Open, it sends her to the business first (its own contact button, with a WhatsApp … |

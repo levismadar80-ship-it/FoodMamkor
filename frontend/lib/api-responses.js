@@ -46,6 +46,8 @@ import * as zod from "zod/mini";
 import {
   AdminCreateDraftProductAdminProducersProducerIdProductsPostResponse,
   AdminCreateProducerAdminProducersPostResponse,
+  AuthorizeApproveOauthAuthorizeApprovePostResponse,
+  AuthorizeCheckOauthAuthorizeCheckPostResponse,
   ClaimProducerProducerClaimPostResponse,
   CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse,
   MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse,
@@ -70,6 +72,7 @@ import {
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
   ProducerAccessRequestProducerAccessRequestPostResponse,
   RandomProducerProducersRandomGetResponse,
+  ListPendingProductStampsAdminProductStampsGetResponse, // MEH-4254
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
   GoogleCodeAuthGoogleCodePostResponse,
   MatchCitiesCitiesMatchPostResponse,
@@ -150,6 +153,10 @@ export const ProducerClaimPreviewSchema = /* @__PURE__ */ PreviewClaimProducerCl
   zod.refine((body) => isFilled(body.name), { message: "preview has no name" }),
 );
 export const ProducerClaimResultSchema = ClaimProducerProducerClaimPostResponse;
+
+// Owner MCP: the consent page that connects Claude / ChatGPT to a business.
+export const OAuthCheckSchema = AuthorizeCheckOauthAuthorizeCheckPostResponse;
+export const OAuthDecisionSchema = AuthorizeApproveOauthAuthorizeApprovePostResponse;
 
 // --- admin ----------------------------------------------------------------
 export const ProducerAdminCreatedSchema = /* @__PURE__ */ zod.pick(AdminCreateProducerAdminProducersPostResponse, {
@@ -243,3 +250,6 @@ export const AdminProductSourceSchema =
 /** Products that name a live business on the site: «אולי מבית» suggestions. */
 export const AdminProductSourceSuggestionsSchema =
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse;
+
+// MEH-4254: the package stamps waiting for review (/admin/kashrut).
+export const PendingProductStampsSchema = ListPendingProductStampsAdminProductStampsGetResponse;

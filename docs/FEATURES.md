@@ -92,6 +92,7 @@ left in v1" vs "what's planned for v2".
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
 | `/claim` | Claim an existing business page (after the token step) |
 | `/claim/[token]` | Claim link landing; moves the token to sessionStorage |
+| `/oauth/authorize` | Owner MCP: the consent page where a business owner approves connecting Claude / ChatGPT to her page |
 | `/order/[id]` | A buyer's on-site order: status, the time she asked for while pending (MEH-3960), hand-over time and place, pickup code, what to pay, cancel or accept a proposed change, «הוספה ליומן» once confirmed or ready (MEH-3616). The business name links to its page, with its contact button, and a confirmed pickup gets Waze / Google Maps to the address (MEH-3755). «להזמין שוב» once finished (MEH-3764: the items still on the menu go back in the cart on the business page, the rest are named). The link in every order message, token after `#t=`; noindex, no-referrer; 404 while `PRODUCT_ORDERS_ENABLED` is off (MEH-3216 stage 5a) |
 | `/owner-invite` | Accept an invite to co-manage a business (after the token step) |
 | `/owner-invite/[token]` | Owner-invite link landing |
@@ -149,6 +150,7 @@ left in v1" vs "what's planned for v2".
 | `/accessibility` | Accessibility statement (IS 5568) |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |
+| `/mcp` | How to connect an AI assistant (Claude, ChatGPT, any MCP client) to the public MCP server; the documentation URL the connector directories link to (MEH-2109) |
 
 ### Admin (`/admin`, admin role only)
 
@@ -191,40 +193,40 @@ left in v1" vs "what's planned for v2".
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | Homepage hero with search pill (Ken Burns background) | `frontend/app/page.js` |
+| ✅ | v1 | Homepage hero with search pill (Ken Burns background) | `frontend/app/[locale]/page.js` |
 | ✅ | v1 | Category grid with hand-drawn line-art icons (6 categories) | `frontend/components/CategoryIcons.jsx` |
-| ✅ | v1 | Marquee strip between sections (paused on hover, reduced-motion safe) | `frontend/app/page.js` |
+| ✅ | v1 | Marquee strip between sections (paused on hover, reduced-motion safe) | `frontend/app/[locale]/page.js` |
 | ✅ | v1 | Producers grid with skeleton loaders | `frontend/components/ProducerCard.jsx`, `Skeleton.jsx` |
-| ✅ | v1 | Map (`/map`) — Leaflet + clustering + category-colored markers | `frontend/app/map/MapClient.jsx`, `MapComponent.jsx` |
+| ✅ | v1 | Map (`/map`) — Leaflet + clustering + category-colored markers | `frontend/app/[locale]/map/MapClient.jsx`, `MapComponent.jsx` |
 | ✅ | v1 | "חפשי באזור זה" (search-this-area) — Airbnb pattern, committed bounds | `MapClient.jsx` |
 | ✅ | v1 | "קרוב אלי" (geolocation) — single re-used marker, no leak | `MapComponent.jsx` |
 | ✅ | v1 | Map ↔ list hover sync (bidirectional) | `MapClient.jsx` |
 | ✅ | v1 | Mobile bottom-sheet for selected producer | `MapClient.jsx` |
 | ✅ | v1 | Category legend = filter (toggleable), one row per group since MEH-3076 | `map/components/MapPane.jsx` |
-| ✅ | v1 | Producer detail page with sticky contact sidebar | `frontend/app/[slug]/page.js`, `producer/[id]/ProducerDetail.jsx` |
+| ✅ | v1 | Producer detail page with sticky contact sidebar | `frontend/app/[locale]/[slug]/page.js`, `producer/[id]/ProducerDetail.jsx` |
 | ✅ | v1 | Producer detail — mobile column order fixed (name above fold), inline mobile CTA, IO StickyContactBar | `producer/[id]/ProducerDetail.jsx` |
 | ✅ | v1 | Producer detail — short_description subtitle + contact_name micro-line | `producer/[id]/ProducerDetail.jsx` |
 | ✅ | v1 | Producer detail — highlights strip (grass_fed/organic/delivery/kosher chips) | `producer/[id]/ProducerDetail.jsx` |
 | ✅ | v1 | Producer detail — vacation banner + sidebar dim + sticky bar vacation state | `producer/[id]/ProducerDetail.jsx` |
 | ✅ | v1 | ImageGallery compact placeholder (emoji+initials, h-120px) | `frontend/components/ImageGallery.jsx` |
-| ✅ | v1 | Producer reviews + star ratings (1 review per user, upsert) | `frontend/components/ProducerReviews.jsx` |
+| ✅ | v1 | Producer reviews + star ratings (1 review per user, upsert) | `frontend/components/ReviewsSection.jsx` |
 | ✅ | v1.5.1 | Report a review — ⋮ on each review card (public page + owner dashboard), reason list, email to admin, no automatic action (MEH-3260) | `frontend/components/ReviewReportMenu.jsx` |
 | ✅ | v1.5.32 | Report a recipe, experience, event or group buy — small link at the end of each page (signed-in), one report per visitor per item, admin list names the item (MEH-4182) | `frontend/components/ReportButton.jsx` |
 | ✅ | v1 | Image gallery with keyboard nav + 44px touch targets | `frontend/components/ImageGallery.jsx` |
-| ✅ | v1 | Slug-based producer URLs (`/cow-farm-name`) | `frontend/app/[slug]/page.js` |
+| ✅ | v1 | Slug-based producer URLs (`/cow-farm-name`) | `frontend/app/[locale]/[slug]/page.js` |
 | ❌ | v1 | "מהמטבח של השכן" — `/neighbor` page, removed (MEH-793; backend MEH-796) | — |
-| ✅ | v1 | Events: list, filter, detail (`/events`, `/events/:id`) | `frontend/app/events/` |
-| ✅ | v1 | Upcoming events preview on homepage (3 cards) | `frontend/app/page.js` |
-| ✅ | v1 | Community experiences: list, submit, detail (`/experiences`, `/experiences/new`, `/experiences/:id`) | `frontend/app/experiences/` |
-| ✅ | v1 | Unified browse tab bar on `/events` (אירועים בחוות / חוויות וסדנאות) | `frontend/app/events/EventsClient.jsx` |
-| ✅ | v1 | About page (`/about`) with founder story + values + contact form | `frontend/app/about/AboutClient.jsx` |
+| ✅ | v1 | Events: list, filter, detail (`/events`, `/events/:id`) | `frontend/app/[locale]/events/` |
+| ✅ | v1 | Upcoming events preview on homepage (3 cards) | `frontend/app/[locale]/page.js` |
+| ✅ | v1 | Community experiences: list, submit, detail (`/experiences`, `/experiences/new`, `/experiences/:id`) | `frontend/app/[locale]/experiences/` |
+| ✅ | v1 | Unified browse tab bar on `/events` (אירועים בחוות / חוויות וסדנאות) | `frontend/app/[locale]/events/EventsClient.jsx` |
+| ✅ | v1 | About page (`/about`) with founder story + values + contact form | `frontend/app/[locale]/about/AboutClient.jsx` |
 
 ### Auth & accounts
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | Email + password registration with feminine-voice validation | `frontend/app/register/page.js` |
-| ✅ | v1 | Multi-step producer registration (3 steps) | `frontend/app/register/producer/page.js` |
+| ✅ | v1 | Email + password registration with feminine-voice validation | `frontend/app/[locale]/register/page.js` |
+| ✅ | v1 | Multi-step producer registration (3 steps) | `frontend/app/[locale]/register/producer/page.js` |
 | ✅ | v1 | Google OAuth | `frontend/components/GoogleAuthButton.jsx` |
 | ✅ | v1 | Apple OAuth | `frontend/components/AppleAuthButton.jsx` |
 | ✅ | v1 | JWT auth (15-minute access token + 14-day refresh, secret from env, never default — `.claude/rules/security.md`) | `backend/app/auth.py` |
@@ -235,9 +237,9 @@ left in v1" vs "what's planned for v2".
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | Producer dashboard (`/producer/dashboard`) — availability + favorites + quick links | `frontend/app/producer/dashboard/page.js` |
+| ✅ | v1 | Producer dashboard (`/producer/dashboard`) — availability + favorites + quick links | `frontend/app/[locale]/producer/dashboard/page.js` |
 | ✅ | v1 | Toggle "available today" | `backend/app/routers/producer_me.py` |
-| ✅ | v1 | Add event from dashboard | `frontend/app/producer/dashboard/events/new/page.js` |
+| ✅ | v1 | Add event from dashboard | `frontend/app/[locale]/producer/dashboard/events/new/page.js` |
 | ✅ | v1.5.1 | «מה חדש» for business owners (MEH-3200): a top card on the dashboard home while the newest release is unseen, a fixed row above «צריכים עזרה?», and an archive page; plus a one-time welcome card for a business ≤ 30 days old (its «שאלה?» line opens the shared support sheet — WhatsApp · email · form, `frontend/components/SupportContactSheet.jsx`, MEH-3720). Part 2: a «חדש» pill on a new «כלים» tile + a dot on the tab for 14 days, and once-only first-moment cards (first review / WhatsApp click / 100 views / first follower). Seen state in localStorage | `frontend/lib/whats-new.js`, `frontend/components/producer/WhatsNew*.jsx`, `frontend/app/[locale]/producer/dashboard/whats-new/page.js` |
 | ❌ | v1 | Follow / unfollow producers — button removed (MEH-1363), endpoints removed (MEH-2370); interest is a favorite. `producer_followers` table dropped (MEH-2392) | — |
 
@@ -251,7 +253,7 @@ left in v1" vs "what's planned for v2".
 |---|---|---|---|
 | ✅ | v1 | Experiences moderation: Claude Haiku pre-check + admin approval gate | `backend/app/services/experience_moderation.py`, `backend/app/routers/admin_experiences.py` |
 | ✅ | v1 | Approved-business edit check (MEH-3261): changed description / tagline / owner story and product name / description / ingredients / storage («אחסון ותוקף», MEH-3444) / cereal and nut detail (MEH-3442) go through the AI check (REJECTED → 422, nothing saved; fail-open saves); an admin email only when the AI FLAGGED the text (MEH-3995) | `backend/app/services/approved_edit_moderation.py`, `backend/app/routers/producer_me.py` |
-| ✅ | v1 | `/admin/experiences` queue with tabs, approve / request-changes / reject + feedback modal | `frontend/app/admin/experiences/page.js` |
+| ✅ | v1 | `/admin/experiences` queue with tabs, approve / request-changes / reject + feedback modal | `frontend/app/[locale]/admin/experiences/page.js` |
 | ✅ | v1 | Address autocomplete via Nominatim (street + house number) | `frontend/components/AddressSearch.jsx` |
 
 ### AI features
@@ -269,18 +271,18 @@ left in v1" vs "what's planned for v2".
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | Dashboard with 4 stat cards | `frontend/app/admin/page.js` |
-| ✅ | v1 | Producers management — search, approve, edit (ambassador toggle removed MEH-2509) | `frontend/app/admin/producers/` |
-| ✅ | v1 | Users management | `frontend/app/admin/users/` |
-| ✅ | v1 | Reports — 3 tabs (user reports / FLAGGED home-products / hidden) | `frontend/app/admin/reports/` |
-| ✅ | v1 | Content / static pages | `frontend/app/admin/content/` |
-| ✅ | v1 | Analytics | `frontend/app/admin/analytics/` |
-| ✅ | v1 | Settings | `frontend/app/admin/settings/` |
+| ✅ | v1 | Dashboard with 4 stat cards | `frontend/app/[locale]/admin/page.js` |
+| ✅ | v1 | Producers management — search, approve, edit (ambassador toggle removed MEH-2509) | `frontend/app/[locale]/admin/producers/` |
+| ✅ | v1 | Users management | `frontend/app/[locale]/admin/users/` |
+| ✅ | v1 | Reports — 3 tabs (user reports / FLAGGED home-products / hidden) | `frontend/app/[locale]/admin/reports/` |
+| ✅ | v1 | Content / static pages | `frontend/app/[locale]/admin/content/` |
+| ✅ | v1 | Analytics | `frontend/app/[locale]/admin/analytics/` |
+| ✅ | v1 | Settings | `frontend/app/[locale]/admin/settings/` |
 | ✅ | v1.5 | MEH-3182: Billing, read-only (`/admin/billing`): businesses over the results threshold, what each would pay, billing off in launch; MEH-3189: income this year against the exempt-dealer ceiling, warning at 70% and 90%; monthly CSV export (`frontend/lib/admin-billing-export.js`, `frontend/components/admin/BillingCsvButton.jsx`) | `frontend/app/[locale]/admin/billing/page.js`, `backend/app/services/billing_summary.py` |
 | ✅ | v1 | Admin seed via `ADMIN_EMAIL` + `ADMIN_PASSWORD` env vars | `backend/seed_data.py` |
-| 🚧 | v1 | MEH-51: Kashrut badge review queue (`/admin/kashrut`) — approve/reject with notes | `frontend/app/admin/kashrut/page.js`, `backend/app/routers/admin_kashrut.py` |
+| 🚧 | v1 | MEH-51: Kashrut badge review queue (`/admin/kashrut`) — approve/reject with notes | `frontend/app/[locale]/admin/kashrut/page.js`, `backend/app/routers/admin_kashrut.py` |
 | 🚧 | v1 | MEH-51: 5-tier Trust Ladder — real-time computed, TrustBadge.jsx + KashrutBadgeStrip.jsx | `backend/app/services/trust_tier.py`, `frontend/components/TrustBadge.jsx` |
-| 🚧 | v1 | MEH-51: Phone verification via WhatsApp OTP (step 4 of producer registration) | `backend/app/routers/producer_me_review.py`, `frontend/app/register/producer/page.js` |
+| 🚧 | v1 | MEH-51: Phone verification via WhatsApp OTP (step 4 of producer registration) | `backend/app/routers/producer_me_review.py`, `frontend/app/[locale]/register/producer/page.js` |
 | 🚧 | v2 | MEH-3216: on-site ordering («בקשת הזמנה») — server stages only so far, dark behind `PRODUCT_ORDERS_ENABLED`: order tables + status rules + business settings (MEH-3218), weekly hand-over windows + order menu (MEH-3262), the order itself: phone code, sending, buyer status by token, business actions (MEH-3263), messages to business and buyer + the expiry timer, Shabbat-aware (MEH-3296). No screen yet | `backend/app/routers/product_orders.py`, `product_order_offer.py`, `product_order_buyer.py`, `product_order_business.py`, `backend/app/services/product_order_state.py`, `product_order_slots.py`, `product_order_create.py`, `product_order_actions.py` |
 
 Detail: [ADMIN.md](./ADMIN.md)
@@ -297,12 +299,12 @@ stored.
 | ✅ | v1 | `producer_page_views` + `producer_whatsapp_clicks` models + auto-migration | `backend/app/models/models.py`, `backend/app/main.py::_migrate_columns` |
 | ✅ | v1 | View tracking on `GET /producers/{id}` — best-effort, bot UA filter, SHA-256 IP hash, city from authed viewer, referrer allowlist | `backend/app/services/analytics.py::track_producer_view`, `backend/app/routers/producers.py::get_producer` |
 | ✅ | v1 | `POST /producers/{id}/whatsapp-click` — anonymous, rate-limited 10/min per IP | `backend/app/routers/producers.py::record_whatsapp_click` |
-| ✅ | v1 | Fire-and-forget `navigator.sendBeacon` from the WhatsApp CTA (producer detail page + `WhatsAppButton.jsx`) | `frontend/app/producer/[id]/ProducerDetail.jsx`, `frontend/components/WhatsAppButton.jsx` |
-| ✅ | v1 | `?from=search` / `?from=home` referrer threading through `ProducerCard` (homepage grid, "newest" strip, /map) | `frontend/components/ProducerCard.jsx`, `frontend/app/page.js`, `frontend/app/map/MapClient.jsx` |
+| ✅ | v1 | Fire-and-forget `navigator.sendBeacon` from the WhatsApp CTA (producer detail page, through `pingWhatsAppBeacon`) | `frontend/app/[locale]/producer/[id]/ProducerDetail.jsx`, `frontend/lib/contact-tracking.js` |
+| ✅ | v1 | `?from=search` / `?from=home` referrer threading through `ProducerCard` (homepage grid, "newest" strip, /map) | `frontend/components/ProducerCard.jsx`, `frontend/app/[locale]/page.js`, `frontend/app/[locale]/map/MapClient.jsx` |
 | ✅ | v1 | `GET /producers/me/analytics` — 7d/30d/total windows for views/search/whatsapp, follower delta, avg rating, home products count, 30-day zero-filled views_by_day, top 5 cities | `backend/app/routers/producer_me_analytics.py::producer_analytics` |
-| ✅ | v1 | Producer dashboard (`/producer/dashboard`) — 6 stat cards + inline SVG line chart + inline SVG horizontal bar chart + 3 quick links + availability hero | `frontend/app/producer/dashboard/page.js` |
-| ✅ | v1 | Admin dashboard extension — 4 secondary stat cards (weekly deltas + events + experiences) + DAU 30d line chart + top 10 cities + server health panel | `frontend/app/admin/page.js`, `backend/app/routers/admin_extra.py::get_dashboard` |
-| ✅ | v1 | `pending_moderation_count` badge on admin sidebar — sums pending producers + open reports + flagged home products + pending experiences + pending kashrut requests | `frontend/app/admin/layout.js` |
+| ✅ | v1 | Producer dashboard (`/producer/dashboard`) — 6 stat cards + inline SVG line chart + inline SVG horizontal bar chart + 3 quick links + availability hero | `frontend/app/[locale]/producer/dashboard/page.js` |
+| ✅ | v1 | Admin dashboard extension — 4 secondary stat cards (weekly deltas + events + experiences) + DAU 30d line chart + top 10 cities + server health panel | `frontend/app/[locale]/admin/page.js`, `backend/app/routers/admin_extra.py::get_dashboard` |
+| ✅ | v1 | `pending_moderation_count` badge on admin sidebar — sums pending producers + open reports + flagged home products + pending experiences + pending kashrut requests | `frontend/app/[locale]/admin/layout.js` |
 | ✅ | v1 | `users.last_active_at` + throttled (5 min) bump inside `get_current_user` — feeds the DAU chart | `backend/app/auth.py`, `backend/app/models/models.py::User.last_active_at` |
 | ✅ | v1 | Sliding-window request metrics (per-process, 1-hour deque) for admin `server_health` panel | `backend/app/services/analytics.py::record_request / server_health`, `backend/app/main.py::record_request_metrics` middleware |
 | ✅ | v1 | 22 TDD pytest cases covering tracking, endpoints, windows, aggregations, moderation sum | `tests/test_analytics.py` |
@@ -315,8 +317,8 @@ stored.
 | ✅ | v1 | Responsive bottom navigation (5 tabs) | `frontend/components/BottomNav.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |
-| ✅ | v1 | Open Graph + Twitter metadata on all pages | `frontend/app/layout.js` + each `page.js` |
-| ✅ | v1 | Microsoft Clarity analytics (opt-in via env var) | `frontend/app/layout.js` |
+| ✅ | v1 | Open Graph + Twitter metadata on all pages | `frontend/app/[locale]/layout.js` + each `page.js` |
+| ✅ | v1 | Microsoft Clarity analytics (opt-in via env var) | `frontend/app/[locale]/layout.js` |
 | ✅ | v1 | Sentry error monitoring scaffolding (opt-in via env var) | `frontend/sentry.*.config.js` |
 | ✅ | v1 | Cloudinary `f_auto,q_auto` injection on all images | `frontend/lib/cloudinary.js` |
 | ✅ | v1 | Print stylesheet | `frontend/app/globals.css` |
@@ -332,23 +334,23 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | `/privacy` — Privacy Policy aligned with חוק הגנת הפרטיות amendment 13 (2025); data categories, third parties (Cloudinary/Google/Anthropic/Twilio/Vercel/Railway), user rights, cookies, 18+, contact | `frontend/app/privacy/page.js` |
-| ✅ | v1 | `/terms` — Terms of Service: directory-only platform; seller licensing responsibility under חוק רישוי עסקים התשכ״ח–1968; 18+ requirement; violation reporting; Israeli governing law + Tel Aviv jurisdiction | `frontend/app/terms/page.js` |
-| ✅ | v1 | `/contact` — WhatsApp row above the email row, same copy as the dashboard support sheet (MEH-3720); public contact form with SMTP delivery to `CONTACT_EMAIL` (falls back to `ADMIN_EMAIL`), fail-open to `contact_messages` DB row, 3-business-day SLA copy | `frontend/app/contact/page.js`, `backend/app/routers/marketing.py::submit_contact` |
-| ✅ | v1 | `/accessibility` — Israeli Standard ת״י 5568 AA / WCAG 2.1 AA statement with an accessibility coordinator email | `frontend/app/accessibility/page.js` |
+| ✅ | v1 | `/privacy` — Privacy Policy aligned with חוק הגנת הפרטיות amendment 13 (2025); data categories, third parties (Cloudinary/Google/Anthropic/Twilio/Vercel/Railway), user rights, cookies, 18+, contact | `frontend/app/[locale]/privacy/page.js` |
+| ✅ | v1 | `/terms` — Terms of Service: directory-only platform; seller licensing responsibility under חוק רישוי עסקים התשכ״ח–1968; 18+ requirement; violation reporting; Israeli governing law + Tel Aviv jurisdiction | `frontend/app/[locale]/terms/page.js` |
+| ✅ | v1 | `/contact` — WhatsApp row above the email row, same copy as the dashboard support sheet (MEH-3720); public contact form with SMTP delivery to `CONTACT_EMAIL` (falls back to `ADMIN_EMAIL`), fail-open to `contact_messages` DB row, 3-business-day SLA copy | `frontend/app/[locale]/contact/page.js`, `backend/app/routers/marketing.py::submit_contact` |
+| ✅ | v1 | `/accessibility` — Israeli Standard ת״י 5568 AA / WCAG 2.1 AA statement with an accessibility coordinator email | `frontend/app/[locale]/accessibility/page.js` |
 | ✅ | v1 | `DirectoryDisclaimer` — shared "פלטפורמת דירקטורי בלבד. האחריות על המוצרים ורישוי המוכר חלה על המוכר בלבד." note, rendered on every producer detail page and inline on every `HomeProductCard` | `frontend/components/DirectoryDisclaimer.jsx` |
 | ✅ | v1 | Cookie banner — two-button ("אני מסכימה" / "רק הכרחיים") consent dialog, persists to `localStorage.cookies_accepted`, SSR-safe (no flash for returning users) | `frontend/components/CookieBanner.jsx` |
-| ✅ | v1 | Producer registration required checkboxes — declaration of business-licensing compliance under חוק רישוי עסקים התשכ״ח–1968 + explicit terms+privacy consent, submit disabled until both are checked | `frontend/app/register/producer/page.js` |
-| ✅ | v1 | Consumer registration terms+privacy checkbox — links both `/terms` and `/privacy` | `frontend/app/register/page.js` |
+| ✅ | v1 | Producer registration required checkboxes — declaration of business-licensing compliance under חוק רישוי עסקים התשכ״ח–1968 + explicit terms+privacy consent, submit disabled until both are checked | `frontend/app/[locale]/register/producer/page.js` |
+| ✅ | v1 | Consumer registration terms+privacy checkbox — links both `/terms` and `/privacy` | `frontend/app/[locale]/register/page.js` |
 
 ### Marketing & growth
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | Newsletter signup (footer) — POST /newsletter, rate-limited 5/hour per IP + 3/hour per email; double opt-in via POST /newsletter/confirm from /newsletter/confirm (MEH-3300) | `backend/app/routers/marketing.py` |
-| ✅ | v1 | Contact form — standalone `/contact` page (migrated out of `/about`), POST /contact persists to `contact_messages` + sends SMTP email to CONTACT_EMAIL, fail-open if SMTP unconfigured, rate-limited 5/hour per IP, 12 pytest cases | `frontend/app/contact/page.js`, `backend/app/routers/marketing.py::submit_contact`, `tests/test_api.py::TestContact` |
+| ✅ | v1 | Contact form — standalone `/contact` page (migrated out of `/about`), POST /contact persists to `contact_messages` + sends SMTP email to CONTACT_EMAIL, fail-open if SMTP unconfigured, rate-limited 5/hour per IP, 12 pytest cases | `frontend/app/[locale]/contact/page.js`, `backend/app/routers/marketing.py::submit_contact`, `tests/test_api.py::TestContact` |
 | ✅ | v1 | WhatsApp share button on every producer page (viral loop) | `frontend/components/WhatsAppShareButton.jsx` |
-| ✅ | v1 | Social proof bar with `AnimatedCounter` | `frontend/components/AnimatedCounter.jsx` |
+| ✅ | v1 | Social proof line on the homepage: the `/stats` counts as a quiet strip, shown only at 5+ (`showStatsCounter`); it replaced the animated `AnimatedCounter` bar | `frontend/app/[locale]/home/HomeClient.jsx` |
 | ✅ | v1 | Sitemap.xml (auto-generated, includes producer slugs) | `frontend/app/sitemap.js` |
 | ✅ | v1 | robots.txt | `frontend/public/robots.txt` |
 

@@ -33,6 +33,7 @@ import { showToast } from "@/lib/toast";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
+import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -116,6 +117,8 @@ function clearFieldError(setErrors, field) {
  *   ingredients: string, allergens: string[], may_contain: string[], storage_info: string,
  *   gluten_detail: string, nuts_detail: string, no_allergens: boolean,
  *   available_weekdays: number | null,
+ *   packaging_supervisor: string, packaging_stamp_url: string,
+ *   packaging_stamp_status: "pending" | "approved" | "rejected" | null,
  * }} ProductForm
  */
 /**
@@ -349,6 +352,7 @@ export default function ProductsSection({
         allergens: form.allergens.length ? form.allergens : null,
         may_contain: form.may_contain.length ? form.may_contain : null, // MEH-3439
         storage_info: form.storage_info.trim() || null, // MEH-3444
+        ...stampPayload(form), // MEH-4254
         ...detailPayload(form), // MEH-3442
         no_allergens: !!form.no_allergens, // MEH-3445
         available_weekdays: form.available_weekdays ?? null, // MEH-3618
@@ -386,6 +390,9 @@ export default function ProductsSection({
       allergens: product.allergens || [],
       may_contain: product.may_contain || [], // MEH-3439
       storage_info: product.storage_info || "", // MEH-3444
+      packaging_supervisor: product.packaging_supervisor || "", // MEH-4254
+      packaging_stamp_url: product.packaging_stamp_url || "",
+      packaging_stamp_status: product.packaging_stamp_status ?? null,
       gluten_detail: product.gluten_detail || "", // MEH-3442
       nuts_detail: product.nuts_detail || "",
       no_allergens: !!product.no_allergens, // MEH-3445
@@ -487,6 +494,7 @@ export default function ProductsSection({
         allergens: editForm.allergens?.length ? editForm.allergens : null,
         may_contain: editForm.may_contain?.length ? editForm.may_contain : null, // MEH-3439
         storage_info: (editForm.storage_info || "").trim() || null, // MEH-3444
+        ...stampPayload(editForm), // MEH-4254
         ...detailPayload(editForm), // MEH-3442
         no_allergens: !!editForm.no_allergens, // MEH-3445
         available_weekdays: editForm.available_weekdays ?? null, // MEH-3618
@@ -736,7 +744,7 @@ export default function ProductsSection({
                 />
               </div>
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
-              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setEditForm} tForm={tForm} variants={product.variants}>
+              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setEditForm} tForm={tForm} tErr={tErr} variants={product.variants}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants}
                   onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
@@ -952,7 +960,7 @@ export default function ProductsSection({
           </div>
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
-          <ProductMoreFields idPrefix="new-product" form={form} setForm={setForm} tForm={tForm} />
+          <ProductMoreFields idPrefix="new-product" form={form} setForm={setForm} tForm={tForm} tErr={tErr} />
           <div className="flex gap-2">
             <Button
               type="submit"

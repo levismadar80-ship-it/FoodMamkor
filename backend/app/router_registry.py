@@ -13,6 +13,7 @@ from app.routers import (
     admin_outreach,
     admin_producer_locations,
     admin_product_import,
+    admin_product_stamps,  # MEH-4254
     admin_product_organize,
     admin_recipes,
     admin_review_link,
@@ -41,6 +42,8 @@ from app.routers import (
     holiday_mode,
     marketing,
     mcp,
+    mcp_owner,
+    oauth,
     organizers,
     producer_claim,
     producer_draft_preview,
@@ -141,6 +144,10 @@ def _include_search(app: FastAPI) -> None:
     # MEH-2109: the public read-only MCP server for AI assistants. Here only
     # to keep register_routers under the statement limit.
     app.include_router(mcp.router)
+    # Owner MCP (03/12/2026, refs MEH-2109): the OAuth 2.1 server and the
+    # token-protected MCP server a business owner connects to Claude/ChatGPT.
+    app.include_router(oauth.router)
+    app.include_router(mcp_owner.router)
 
 
 def _include_admin(app: FastAPI) -> None:
@@ -159,6 +166,8 @@ def _include_admin(app: FastAPI) -> None:
     app.include_router(admin_test_business.router)
     # MEH-4026: the admin's «request a review» link. Here for the same reason.
     app.include_router(admin_review_link.router)
+    # MEH-4254: review of a product's package stamp. Here for the same reason.
+    app.include_router(admin_product_stamps.router)
     # MEH-3690: POST /auth/google/code, our own Google button's code swap.
     # Here only to keep register_routers under the statement limit.
     app.include_router(auth_google_code.router)

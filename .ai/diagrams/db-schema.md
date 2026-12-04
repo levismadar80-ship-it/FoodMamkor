@@ -29,6 +29,8 @@ erDiagram
     producers ||--o{ products : "sells"
     producers ||--o{ products : "makes (source_producer_id, MEH-3977)"
     producers ||--o{ share_links : "short preview / claim links (MEH-3896)"
+    producers ||--o{ oauth_grants : "AI apps the owner connected (owner MCP)"
+    users ||--o{ oauth_grants : "the owner who approved"
     producers ||--o| products : "features (top_product_id, ON DELETE SET NULL — MEH-2137)"
     producers ||--o{ delivery_areas : "delivers_to"
     producers ||--o{ producer_offers : "declares (max 1 ACTIVE)"
@@ -177,6 +179,9 @@ erDiagram
         text gluten_detail "MEH-3442: «איזה דגן?», kept only while gluten is declared"
         text nuts_detail "MEH-3442: «איזה אגוז?», kept only while tree_nuts is declared"
         boolean no_allergens "MEH-3445: «אין במוצר אלרגנים מהרשימה», false while any code is declared"
+        text packaging_supervisor "MEH-4254: supervising body as printed on the package, nullable"
+        text packaging_stamp_url "MEH-4254: owner photo of the package stamp, nullable"
+        string packaging_stamp_status "MEH-4254: pending/approved/rejected, NULL = none; public only on approved"
         int position "MEH-3055: owner order, NULL = never ordered"
         varchar group_id "MEH-3055: id in producers.product_groups, no FK, nullable"
         varchar price_unit "MEH-3218: unit|kg|100g; MEH-2936: +bottle|box; MEH-3474: +pack; default unit"
@@ -353,6 +358,17 @@ erDiagram
         string resend_email_id
         string detail "bounce type/subType; never server text"
         timestamp created_at "deleted after 30 days"
+    }
+
+    oauth_grants {
+        uuid id PK
+        uuid user_id FK "CASCADE"
+        uuid producer_id FK "CASCADE"
+        string client_id "signed DCR id or CIMD URL"
+        string scope "business:read business:write"
+        string code_hash UK "sha256, single use, 5 min"
+        string access_token_hash UK "sha256, 1 h"
+        string refresh_token_hash UK "sha256, 30 days, rotated"
     }
 
     share_links {

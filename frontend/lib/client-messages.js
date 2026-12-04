@@ -36,6 +36,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "seo",
   "accessibility",
   "region_pages",
+  // MEH-2109: the /mcp docs page, a server page.
+  "mcp_docs",
 ];
 
 /**
@@ -112,6 +114,8 @@ export const ROUTE_NAMESPACES = {
   "account-deleted": ["account_deleted"],
   "c/[token]": ["claim"],
   "claim": ["claim"],
+  // Owner MCP: the consent page for connecting Claude / ChatGPT.
+  "oauth": ["oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],

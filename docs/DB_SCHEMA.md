@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 884 columns.
+74 tables, 907 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -49,6 +49,7 @@
 | `inbound_messages` | 9 | — |
 | `kashrut_badge_requests` | 9 | producers, users |
 | `newsletter_subscribers` | 3 | — |
+| `oauth_grants` | 20 | producers, users |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 19 | — |
 | `phone_otp_tokens` | 7 | producers |
@@ -77,7 +78,7 @@
 | `product_orders` | 37 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
-| `products` | 33 | producers |
+| `products` | 36 | producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -698,6 +699,43 @@
 **UNIQUE**
 
 - (email)
+
+### `oauth_grants`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
+| `client_id` | `VARCHAR(1024)` | NOT NULL |  |  | technical |
+| `client_name` | `VARCHAR(200)` | NOT NULL |  |  | technical |
+| `scope` | `VARCHAR(200)` | NOT NULL |  |  | technical |
+| `token_version` | `INTEGER` | NOT NULL | app: `0` |  | technical |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `last_used_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `code_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
+| `code_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `code_used_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `code_challenge` | `VARCHAR(128)` | yes |  |  | technical |
+| `redirect_uri` | `VARCHAR(512)` | NOT NULL |  |  | technical |
+| `access_token_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
+| `access_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `refresh_token_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
+| `refresh_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `previous_refresh_hash` | `VARCHAR(64)` | yes |  |  | technical |
+| `refreshed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+
+**UNIQUE**
+
+- (access_token_hash)
+- (code_hash)
+- (refresh_token_hash)
+
+**Indexes**
+
+- `ix_oauth_grants_previous_refresh_hash` (previous_refresh_hash)
+- `ix_oauth_grants_producer_id` (producer_id)
+- `ix_oauth_grants_user_id` (user_id)
 
 ### `outbound_messages`
 
@@ -1522,6 +1560,9 @@
 | `gluten_detail` | `TEXT` | yes |  |  | business |
 | `nuts_detail` | `TEXT` | yes |  |  | business |
 | `no_allergens` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `packaging_supervisor` | `TEXT` | yes |  |  | business |
+| `packaging_stamp_url` | `TEXT` | yes |  |  | business |
+| `packaging_stamp_status` | `VARCHAR(10)` | yes |  |  | business |
 | `price_unit` | `VARCHAR(10)` | NOT NULL | server: `'unit'`<br>app: `'unit'` |  | business |
 | `is_orderable` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
@@ -1538,6 +1579,7 @@
 - `products_available_weekdays_check`: `available_weekdays >= 1 AND available_weekdays <= 127`
 - `products_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
+- `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
 - `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')`
 
 **Indexes**

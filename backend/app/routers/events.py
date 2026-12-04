@@ -76,7 +76,16 @@ router = APIRouter(tags=["events"])
 # (frontend/lib/event-categories.js EXPERIENCE_CATEGORIES) and still carries
 # both words — deliberately. Hebrew wire values are intentionally absent from
 # this comment so the absence assertion in the card greps clean.
-VALID_CATEGORIES = {"שוק", "קטיף", "טעימות", "אחר"}
+# (wire value, label key under events.categories in messages). Order = the
+# order of the form's options and the filter chips; the frontend reads this
+# tuple from frontend/lib/server-constants.json (03/12/2026).
+EVENT_CATEGORIES: tuple[tuple[str, str], ...] = (
+    ("שוק", "market"),
+    ("קטיף", "harvest"),
+    ("טעימות", "tasting"),
+    ("אחר", "other"),
+)
+VALID_CATEGORIES = {key for key, _ in EVENT_CATEGORIES}
 
 
 def _serialize(event: Event, registered: int | None = None) -> EventOut:
