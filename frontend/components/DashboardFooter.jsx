@@ -82,7 +82,7 @@ export default function DashboardFooter({ year }) {
       </div>
       {/* MEH-1954: no sr-only brand name here. Footer.jsx:117 uses one as an
           <h2> anchoring its brand COLUMN; this footer has no columns, and the
-          copyright line above already reads «© <year> מהמקור» — a second
+          copyright line above already reads «© <year> מהמקור · Mehamakor» — a second
           announcement of the same word is noise to a screen reader, not a
           label. The <footer> landmark needs no name to disambiguate either:
           FooterSlot renders exactly one footer per route. */}

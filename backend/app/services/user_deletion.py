@@ -229,7 +229,9 @@ def _capture_image_urls(
         if producer.logo_url:  # MEH-3611
             captured_urls.append(producer.logo_url)  # type: ignore[arg-type]
         products = db.query(Product).filter(Product.producer_id == producer.id)
-        captured_urls += [p.image_url for p in products.all() if p.image_url]  # type: ignore[misc]
+        for p in products.all():
+            # MEH-4254: the package-stamp photo is the business's image too.
+            captured_urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
     return captured_urls, old_story_card_url

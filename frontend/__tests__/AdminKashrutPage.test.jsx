@@ -55,6 +55,8 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
+// MEH-4254: the package-stamp section has its own test (AdminPackagingStamps.test.jsx).
+vi.mock("@/components/admin/AdminPackagingStamps", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => ({
   ArrowSquareOut: (props) => <span {...props} />,
   StarOfDavid: (props) => <span {...props} />,

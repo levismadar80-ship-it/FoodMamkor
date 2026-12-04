@@ -11,6 +11,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/official-registries";
 import InfoTooltip from "@/components/InfoTooltip";
+import AdminPackagingStamps from "@/components/admin/AdminPackagingStamps"; // MEH-4254
 // MEH-1852: the badge_code → key axis (note hyphen-to-underscore) has one
 // owner. This page used to restate it; the copy has been deleted. Note the
 // resolved key is used against the `admin.kashrut.badges.*` namespace here and
@@ -162,6 +163,8 @@ export default function AdminKashrutPage() {
           {t("kashrut.portal_link")}
         </a>
       </div>
+      {/* MEH-4254: product package stamps — a product fact, not the badge below. */}
+      <AdminPackagingStamps />
       {/* MEH-1673: expiry reminders. Dry-run first, always — the send button
           only appears once a preview exists, so nobody can fire the batch
           without having seen exactly who receives it. */}
