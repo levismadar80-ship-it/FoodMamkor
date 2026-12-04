@@ -47,6 +47,24 @@ export async function openSheet(page: Page, slug: string) {
   return sheet;
 }
 
+/** Tomorrow in Israel, as the day row's values ("YYYY-MM-DD"). */
+function israelTomorrow(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(Date.now() + 24 * 3600 * 1000));
+}
+
+/**
+ * Pick tomorrow in the day row, then read its times. Today's first hours are
+ * gone once the clock passes them (08:00 is not offered at 07:30 IL), so a
+ * check on a place's first hour reads a whole day. Every seeded place is open
+ * every day of the week, so tomorrow always has the row and all its hours.
+ */
+export async function tomorrowSlotTexts(sheet: ReturnType<Page["getByTestId"]>): Promise<string[]> {
+  const day = sheet.getByTestId("order-sheet-day").locator(`[data-value="${israelTomorrow()}"]`);
+  await expect(day).toBeVisible({ timeout: 15_000 });
+  await day.click();
+  return slotTexts(sheet);
+}
+
 /** The text of every time offered on the day shown (the first day by default). */
 export async function slotTexts(sheet: ReturnType<Page["getByTestId"]>): Promise<string[]> {
   const slots = sheet.getByTestId("order-sheet-slot").getByRole("radio");
