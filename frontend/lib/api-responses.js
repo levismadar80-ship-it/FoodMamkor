@@ -75,6 +75,7 @@ import {
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
   GoogleCodeAuthGoogleCodePostResponse,
   MatchCitiesCitiesMatchPostResponse,
+  ListPartnerStoresPartnerStoresGetResponse,
   GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
   SmartSearchSearchGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
@@ -105,6 +106,8 @@ export const RandomProducerSchema = RandomProducerProducersRandomGetResponse;
 // --- city fields ----------------------------------------------------------
 // MEH-3867: a pasted list of cities, checked in one request.
 export const CitiesMatchSchema = MatchCitiesCitiesMatchPostResponse;
+// MEH-4272: the «חנויות מוכרות» chips under «שמות החנויות».
+export const KnownPartnerStoresSchema = ListPartnerStoresPartnerStoresGetResponse;
 
 // --- favorites and saved items -------------------------------------------
 // The hearts' cache needs `producer_id` only. Picking it keeps one bad nested

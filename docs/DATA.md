@@ -2508,6 +2508,12 @@ POST /cities/match               public, 30/min, read-only — MEH-3867.
                                  pasted order, deduped; unmatched = the rest as
                                  typed (trimmed). Backs the «paste a list» of
                                  CitiesAutocomplete (components/cities-paste.js)
+GET  /partner-stores             public, 60/min, read-only — MEH-4272. → [str ≤50]:
+                                 the seed (פארמרים, הענתיות, עלה הביתה) then every
+                                 name in producers.partner_stores of a live
+                                 business (is_business), most-used first, one
+                                 entry per name case-insensitively. The one-tap
+                                 suggestions of PartnerStoresField.
 ```
 
 ### Community business suggestions (`app/routers/business_suggestions.py` — MEH-2633)

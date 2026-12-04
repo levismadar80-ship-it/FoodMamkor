@@ -9469,6 +9469,8 @@
     "names_label": "Store names",
     "names_hint": "Separate with commas. The names appear on the business page.",
     "names_placeholder": "e.g. Farmers, Ale Habayta",
+    "known_label": "Known stores",
+    "known_add": "Add {name}",
     "page_heading": "Where to buy",
     "page_line": "The products are sold through {stores}",
     "page_line_also": "The products are also sold through {stores}"

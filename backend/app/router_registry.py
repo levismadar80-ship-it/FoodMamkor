@@ -28,6 +28,7 @@ from app.routers import (
     chat,
     chat_owner,
     cities,
+    partner_stores,
     events,
     experiences,
     favorites,
@@ -264,6 +265,7 @@ def register_routers(app: FastAPI) -> None:
     # MEH-3305: /auth/passkey/* — the admin second factor.
     app.include_router(admin_passkey.router)
     app.include_router(cities.router)
+    app.include_router(partner_stores.router)  # MEH-4272
     _include_signup_checks(app)
     _include_producer_me(app)
     app.include_router(product_organize.router)  # MEH-3055
