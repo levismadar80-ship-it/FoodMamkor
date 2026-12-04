@@ -52,7 +52,7 @@
 | Resend | שליחת מיילים | לאמת |
 | Meta (WhatsApp Cloud API) | שליחת וקבלת הודעות WhatsApp | לאמת |
 | Anthropic | צ'אט, בדיקת תוכן | לאמת |
-| Sentry | ניטור שגיאות (טקסט מוסתר, `frontend/instrumentation-client.js`) | לאמת |
+| Sentry | ניטור שגיאות (טקסט מוסתר, `frontend/lib/sentry-browser.js`, נטען אחרי הדף) | לאמת |
 | PostHog, Microsoft Clarity | אנליטיקה, רק אחרי הסכמה לעוגיות | לאמת |
 | Google, Apple | התחברות | לאמת |
 
