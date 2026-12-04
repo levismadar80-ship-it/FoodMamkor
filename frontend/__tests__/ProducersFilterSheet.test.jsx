@@ -148,8 +148,16 @@ vi.mock("@/lib/api", () => ({
 
 /** `n` plain producers — no order_window, no diet flags, so the MEH-1881 and
  *  MEH-1934 runtime gates stay CLOSED and only the ungated axes are offered. */
+// MEH-4237: verified and kosher are gated at 1 now, so the first business
+// carries both, or the sheet would rightly hide them.
+const CERTIFIED = { verified_at: "2026-11-25T10:00:00Z", kashrut_verified_at: "2026-11-25T10:00:00Z" };
 const items = (n) =>
-  Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `עסק ${i}`, categories: [] }));
+  Array.from({ length: n }, (_, i) => ({
+    id: `p${i}`,
+    name: `עסק ${i}`,
+    categories: [],
+    ...(i === 0 ? CERTIFIED : {}),
+  }));
 
 // MEH-2767: the gate counts the snapshot — make it the rendered fixture.
 const props = (initialItems) => (setCatalogSnapshot(initialItems), propsBase(initialItems));
@@ -286,7 +294,9 @@ describe("MEH-1862 — intra-group order", () => {
         a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
       )
       .map((r) => r.key);
-    expect(domOrder).toEqual(["verified", "has_delivery", "open_for_orders_now"]);
+    // MEH-4222: «איך מקבלים» → «איך מזמינים» (open-now last there) → «מקור
+    // ואיכות», where `verified` moved.
+    expect(domOrder).toEqual(["has_delivery", "open_for_orders_now", "verified"]);
   });
 });
 
@@ -396,10 +406,12 @@ describe("MEH-2598 — the shared promoted service trio (one row on all three su
     }
   });
 
-  it("«קנייה במקום» joins the row once 5 businesses sell on site", () => {
+  // MEH-4222 (Sapir 03/12): the store chip left; «איסוף עצמי» covers a
+  // walk-in store, so five stores add no third chip.
+  it("five walk-in stores add no store chip — «איסוף עצמי» covers them", () => {
     const rows = items(5).map((p) => ({ ...p, sells_on_site: true }));
     render(<ProducersClient {...props(rows)} />);
-    expect(promoted()).toEqual(["has_delivery", "pickup_points", "on_site"]);
+    expect(promoted()).toEqual(["has_delivery", "pickup_points"]);
   });
 
   it("a lit promoted chip is not counted on «סינון» nor repeated as a tag", () => {

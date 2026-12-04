@@ -31,6 +31,7 @@ duplicate	2	אושרה
 duplicate	2	אזל כרגע
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
+duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אלרגנים מהרשימה
 duplicate	2	אין בקשות ממתינות
@@ -39,7 +40,6 @@ duplicate	2	אינסטגרם (שם משתמש)
 duplicate	2	איסוף
 duplicate	2	איסוף ומשלוח
 duplicate	2	איפוס סיסמה
-duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים — ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור הרשמה
@@ -209,6 +209,7 @@ duplicate	2	מה כדאי להכין
 duplicate	2	מה לא לעשות
 duplicate	2	מה מחכה לטיפול
 duplicate	2	מה קורה אם לא אספתי?
+duplicate	2	מה קורה אצל בתי העסק
 duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.
 duplicate	2	מהמקור / Mehamakor.
 duplicate	2	מובילת קהילה
@@ -301,7 +302,6 @@ duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
-duplicate	2	קנייה במקום
 duplicate	2	ראש השנה
 duplicate	2	ראשית
 duplicate	2	רישיון ייצור, אם הקטגוריה דורשת. אפשר להוסיף גם אחרי העלייה לאתר

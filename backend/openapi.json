@@ -15233,6 +15233,11 @@
             ],
             "title": "Image"
           },
+          "is_live": {
+            "default": false,
+            "title": "Is Live",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"

@@ -173,6 +173,7 @@ files = [
     "app/routers/mcp.py",  # MEH-2109
     "app/services/mcp_directory.py",  # MEH-2109
     "app/services/mcp_protocol.py",  # MEH-2109
+    "app/services/mcp_activities.py",  # MEH-2109
     "app/api_errors.py",  # MEH-1943
     "app/services/cert_badges.py",  # MEH-4159
     "app/services/credential_probes.py",  # MEH-4132
@@ -442,6 +443,7 @@ files = [
     "app/services/producer_insights.py",
     "app/services/producer_listing.py",
     "app/services/producer_queries.py",
+    "app/services/store_condition.py",  # MEH-4222
     "app/services/offer_supply.py",
     "app/services/producer_recipe_moderation.py",
     "app/services/producer_risk.py",

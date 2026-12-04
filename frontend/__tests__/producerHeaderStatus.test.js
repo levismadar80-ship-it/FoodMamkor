@@ -25,6 +25,29 @@ const CLOSING = { state: "closing_soon", nextChange: new Date("2026-07-26T11:00:
 const CLOSED = { state: "closed", nextChange: new Date("2026-07-27T06:00:00Z") };
 
 describe("resolveHeaderStatus — precedence, first match wins", () => {
+  // MEH-3961: a business that takes orders on the site takes them while its
+  // order hours are closed, so the header must not say «ההזמנות סגורות».
+  it("3a) order window closed but site orders on → pre-order, never orders_closed", () => {
+    const s = resolveHeaderStatus({ isVacation: false, orderStatus: CLOSED, takesSiteOrders: true });
+    expect(s.branch).toBe("preorder");
+    expect(s.testid).toBe("status-preorder");
+    expect(s.nextChange).toBe(CLOSED.nextChange);
+  });
+
+  it("3a) no reopening time and site orders on → pre-order without a time", () => {
+    const s = resolveHeaderStatus({
+      isVacation: false,
+      orderStatus: { state: "closed", nextChange: null },
+      takesSiteOrders: true,
+    });
+    expect(s.branch).toBe("preorder_no_time");
+  });
+
+  it("3a) site orders change nothing while the window is open or on vacation", () => {
+    expect(resolveHeaderStatus({ isVacation: false, orderStatus: OPEN, takesSiteOrders: true }).branch).toBe("orders_open");
+    expect(resolveHeaderStatus({ isVacation: true, orderStatus: CLOSED, takesSiteOrders: true }).branch).toBe("vacation");
+  });
+
   it("1) vacation wins over everything, including an open window", () => {
     const s = resolveHeaderStatus({ isVacation: true, orderStatus: OPEN });
     expect(s.branch).toBe("vacation");
