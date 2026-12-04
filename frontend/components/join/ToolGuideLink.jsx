@@ -1,7 +1,4 @@
 // @ts-check
-import { Question } from "@phosphor-icons/react/ssr";
-import { Link } from "@/i18n/navigation";
-
 /**
  * Module:   join/ToolGuideLink
  * Purpose:  «איך זה עובד» on a tool's dashboard screen, opening that tool's
@@ -11,6 +8,8 @@ import { Link } from "@/i18n/navigation";
  * Does NOT: hold the label — the caller passes `join.guide_link`.
  * History:  MEH-4316 (creation, 2026-12-04).
  */
+import { Question } from "@phosphor-icons/react/ssr";
+import { Link } from "@/i18n/navigation";
 
 /** @param {{ href: string, label: string, testId: string, className?: string }} props */
 export default function ToolGuideLink({ href, label, testId, className = "" }) {

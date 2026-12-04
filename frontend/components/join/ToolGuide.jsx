@@ -1,13 +1,4 @@
 // @ts-check
-import Image from "next/image";
-import { getTranslations } from "next-intl/server";
-import { Check } from "@phosphor-icons/react/ssr";
-import SeedMark from "@/components/brand/SeedMark";
-import { Link } from "@/i18n/navigation";
-import BackLink from "@/components/ui/BackLink";
-import Heading from "@/components/ui/Heading";
-import SectionHeading from "@/components/ui/SectionHeading";
-
 /**
  * Module:   join/ToolGuide
  * Purpose:  The «how it works» page of one business tool under /join
@@ -24,6 +15,14 @@ import SectionHeading from "@/components/ui/SectionHeading";
  * Related:  app/[locale]/join/orders/page.js · lib/tool-guides.js (paths).
  * History:  MEH-4316 (creation, 2026-12-04).
  */
+import Image from "next/image";
+import { getTranslations } from "next-intl/server";
+import { Check } from "@phosphor-icons/react/ssr";
+import SeedMark from "@/components/brand/SeedMark";
+import { Link } from "@/i18n/navigation";
+import BackLink from "@/components/ui/BackLink";
+import Heading from "@/components/ui/Heading";
+import SectionHeading from "@/components/ui/SectionHeading";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
 export const GUIDE_LINK = "font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";

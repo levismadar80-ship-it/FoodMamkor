@@ -737,6 +737,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `time-format.js` | The single owner of how a time-of-day is SHOWN to a reader — "09:00" becomes "9:00". … |
 | `time-range.js` | One owner for how an event's time reads: «09:30», or «09:30–15:00» when it has an end time (MEH-2469). |
 | `toast.js` | Minimal toast store — module-level pub/sub, no context provider needed. |
+| `tool-guides.js` | The addresses of the «how it works» pages for surprise bags and group buys (MEH-4316), so each page and its entry points (the /join tool list, the dashboard … |
 | `upload-limits.js` | MEH-3399: upload size cap, in its own module so tests that mock "@/lib/api" (default export only) still get the real number. … |
 | `use-account-prefill.js` | Fill a public form's empty contact fields from the signed-in visitor's own account (MEH-3112, Sapir 14/11 option א: prefilled, still editable — the Luma / … |
 | `use-active-holiday.js` | Which holiday the home page is in, for the client sections that follow it (the holiday shelf, the story card): the admin override from /holiday-mode when it … |
@@ -1100,6 +1101,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `join/JoinBenefits.jsx` | The «מה מקבלים» section of /join: three plain benefits and one link to the full tool list, so a business owner who is not technical sees what she gets without … |
 | `join/JoinFeatures.jsx` | — אין כותרת — |
 | `join/JoinStickyBar.jsx` | — אין כותרת — |
+| `join/ToolGuide.jsx` | The «how it works» page of one business tool under /join (/join/rescue, /join/group-buys — MEH-4316), and the blocks the orders page (/join/orders, MEH-3981) … |
+| `join/ToolGuideLink.jsx` | «איך זה עובד» on a tool's dashboard screen, opening that tool's explainer page under /join (MEH-4316: surprise bags, group buys). … |
 | `legal/LegalPage.jsx` | The shell of the three legal pages (privacy, terms, accessibility): the page heading, its date line(s), and one card per section with an h2. |
 | `offer-detail/AllergenSection.jsx` | «אלרגנים» on an offer page: what THIS business declares, or — when it declared nothing — a line that says so and tells the buyer to ask. … |
 | `offer-detail/HowSteps.jsx` | «איך זה עובד» as numbered steps, one look for every offer page (group buy, rescue bag). Airbnb draws stays and experiences from one set of listing sections; … |
