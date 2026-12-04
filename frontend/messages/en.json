@@ -4898,7 +4898,7 @@
       "heading": "Four steps",
       "step1_title": "Sign up",
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
-      "step2_title": "A manual check",
+      "step2_title": "A check before going live",
       "step2_text": "Our team goes over the business and the story, and reaches out for a short intro if needed.",
       "step3_title": "Your page goes live",
       "step3_text": "In the dashboard you add a photo, one product and phone verification, then press «Submit for review». Within 3 business days your business is on the site.",
@@ -7805,7 +7805,7 @@
       "title": "Our Acceptance Process",
       "description": "Every business on Mehamakor is checked before it goes live: identity and story. Here's our acceptance process, and the criteria by category, in full transparency.",
       "og_title": "Our Acceptance Process",
-      "og_description": "How a business is accepted to Mehamakor: a manual check, and what's checked in every category."
+      "og_description": "How a business is accepted to Mehamakor, and what's checked in every category."
     },
     "tier": {
       "verified": "Verified",
@@ -7814,7 +7814,7 @@
     "crosslink_from_about": "How we vet every business",
     "hero": {
       "eyebrow": "Our acceptance process",
-      "h1": "Every business here goes through us — <em>a manual check</em>.",
+      "h1": "Every business here is checked — <em>before it goes live</em>.",
       "sub": "Before a business goes live, we go over the details and the story, and get in touch if needed."
     },
     "steps": {
@@ -7827,7 +7827,7 @@
       "s3_title": "Going live — after the check",
       "s3_body": "We've checked, there's a fit — the business goes live. That's it: now you can find it and message it directly.",
       "badge_aside_title": "The \"Verified\" badge is a separate step — and optional",
-      "badge_aside_body": "It's added when an official licensing or exemption document is submitted, and we review it. Without the badge, the business is still here, and still went through the same manual check as everyone else."
+      "badge_aside_body": "It's added when an official licensing or exemption document is submitted, and we review it. Without the badge, the business is still here, and still went through the same check as everyone else."
     },
     "everyone": {
       "marker": "For everyone",
@@ -7845,7 +7845,7 @@
       "h2": "The \"Verified\" badge — what it adds",
       "oneliner": "The \"Verified\" badge says one thing: an official licensing or exemption document was submitted — <em>and we reviewed it.</em>",
       "absence_h3": "No verified badge? It doesn't mean less",
-      "absence_body": "The \"Verified\" badge appears only when a business showed us a license or exemption document and we checked it. A business without a badge signed a binding declaration that it operates lawfully, and went through the same manual check as everyone else. We did not check its documents.",
+      "absence_body": "The \"Verified\" badge appears only when a business showed us a license or exemption document and we checked it. A business without a badge signed a binding declaration that it operates lawfully, and went through the same check as everyone else. We did not check its documents.",
       "absence_kicker": "The badge marks an extra document — not extra trust."
     },
     "matrix": {
