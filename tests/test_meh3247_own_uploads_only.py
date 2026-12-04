@@ -245,6 +245,9 @@ _EXEMPT = {
     "admin_create_producer": "admin only (require_admin)",
     "admin_update_producer": "admin only (require_admin)",
     "admin_create_draft_product": "admin only (require_admin)",
+    # MEH-4238: reads the certificate the business already filed and stores
+    # nothing; admin only (require_admin).
+    "read_kashrut_cert": "admin only (require_admin), stores nothing",
 }
 
 

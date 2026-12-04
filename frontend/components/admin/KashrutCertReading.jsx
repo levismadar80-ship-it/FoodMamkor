@@ -99,7 +99,7 @@ export default function KashrutCertReading({ producerId, certUrl, onExpiry }) {
   const r = state.data;
   const warnings = warningKeys(r);
   return (
-    <div className="mb-3 rounded-xl border border-border p-3 text-sm" data-testid="cert-reading-result">
+    <div className="mb-3 rounded-lg border border-border p-3 text-sm" data-testid="cert-reading-result">
       <p className="font-medium mb-2">{t("title")}</p>
       <dl className="space-y-1">
         <Row label={t("issuer")} value={r.issuer} />
