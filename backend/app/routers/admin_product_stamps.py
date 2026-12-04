@@ -59,7 +59,8 @@ def _pending_or_404(db: Session, product_id: UUID) -> Product:
         raise HTTPException(
             status_code=404,
             detail=api_error_detail(
-                "product_stamp_not_pending", "אין חותמת שמחכה לבדיקה במוצר הזה"
+                "product_stamp_not_pending",
+                "החותמת הזאת כבר לא מחכה לבדיקה. רעננו את הדף.",
             ),
         )
     return product

@@ -48,7 +48,7 @@ describe("PackagingStampField", () => {
 
   it.each([
     ["pending", "בבדיקה"],
-    ["rejected", "לא אושר"],
+    ["rejected", "לא אושר. העלו צילום חד של החותמת וכתבו את השם בדיוק כמו שמודפס."],
   ])("status %s → «%s»", (status, text) => {
     renderField({ packaging_supervisor: "רבנות", packaging_stamp_url: STAMP, packaging_stamp_status: status });
     expect(screen.getByTestId(`product-stamp-status-${status}`).textContent).toBe(text);

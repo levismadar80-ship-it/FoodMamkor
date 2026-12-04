@@ -47,6 +47,11 @@ _CANONICAL = re.compile(
 )
 
 
+def _not_hers() -> HTTPException:
+    # One owner of the 403 copy for both checks below.
+    return HTTPException(status_code=403, detail=OWN_IMAGE_DETAIL)
+
+
 def owner_key(user_id: object) -> str:
     """Opaque, stable folder key for a user (her id is not exposed in URLs)."""
     digest = hmac.new(
@@ -131,7 +136,7 @@ def assert_own_upload(user: Any, new: object, old: object = None) -> None:
     if new is None or new == old or getattr(user, "role", None) == "admin":
         return
     if not is_own_upload(user, new):
-        raise HTTPException(status_code=403, detail=OWN_IMAGE_DETAIL)
+        raise _not_hers()
 
 
 def _as_list(value: object) -> list[object]:
@@ -153,4 +158,4 @@ def assert_own_new_images(user: Any, new: object, old: object = None) -> None:
     previous = set(_as_list(old))
     added: Iterable[object] = (u for u in _as_list(new) if u not in previous)
     if not all(is_allowed_new_url(user, url) for url in added):
-        raise HTTPException(status_code=403, detail=OWN_IMAGE_DETAIL)
+        raise _not_hers()

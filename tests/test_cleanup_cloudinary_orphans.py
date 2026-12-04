@@ -223,10 +223,10 @@ class TestSourceConstants:
             ("HomeProduct", "images"),
         ]
 
-    def test_total_source_count_is_fourteen(self):
+    def test_total_source_count_is_fifteen(self):
         # MEH-3247: 10 scalar + 2 array = 12 (was 8). MEH-3377: +1 scalar.
-        # MEH-3611: +1 scalar (the business logo).
-        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 14
+        # MEH-3611: +1 scalar (the business logo). MEH-4254: +1 (stamp photo).
+        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 15
 
 
 class TestAddScalarUrls:

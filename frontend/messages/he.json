@@ -519,7 +519,7 @@
       "owner_consent_required": "צריך לסמן שבית העסק אישר בכתב",
       "product_source_self": "המוצר כבר של בית העסק הזה",
       "product_stamp_changed": "בית העסק החליף את הצילום בינתיים. טענו את הדף מחדש ובדקו שוב.",
-      "product_stamp_not_pending": "אין חותמת שמחכה לבדיקה במוצר הזה",
+      "product_stamp_not_pending": "החותמת הזאת כבר לא מחכה לבדיקה. רעננו את הדף.",
       "product_source_not_live": "בית העסק שבחרתם לא מופיע באתר"
     }
   },
@@ -7365,7 +7365,7 @@
         "stamp_placeholder": "לדוגמה: בד״ץ קהילת חב״ד בת חפר",
         "stamp_upload_cta": "העלאת צילום החותמת",
         "stamp_status_pending": "בבדיקה",
-        "stamp_status_rejected": "לא אושר",
+        "stamp_status_rejected": "לא אושר. העלו צילום חד של החותמת וכתבו את השם בדיוק כמו שמודפס.",
         "stamp_photo_alt": "צילום החותמת על האריזה",
         "gluten_detail_label": "איזה דגן?",
         "gluten_detail_placeholder": "למשל: כוסמין",

@@ -266,6 +266,16 @@ def test_a_business_owner_cannot_approve(client, db):
     assert db.get(Product, pid).packaging_stamp_status == "pending"
 
 
+def test_a_business_owner_cannot_list_or_reject(client, db):
+    user, _, pid = _pending(client, db)
+    r = client.get("/admin/product-stamps", headers=auth_header(user))
+    assert r.status_code == 403, r.text
+    r = client.post(f"/admin/product-stamps/{pid}/reject", headers=auth_header(user))
+    assert r.status_code == 403, r.text
+    assert db.get(Product, pid).packaging_stamp_status == "pending"
+    assert client.get("/admin/product-stamps").status_code == 401
+
+
 def test_approval_never_touches_the_business_kashrut_badge(client, db):
     user, producer, pid = _pending(client, db)
     admin = make_user(db, role="admin")
