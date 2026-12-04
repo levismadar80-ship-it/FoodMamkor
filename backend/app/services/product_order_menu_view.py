@@ -1,0 +1,93 @@
+"""
+Module:   product_order_menu_view
+Purpose:  The order menu of one business as a buyer reads it: the products
+          on the menu, the daily stock, the offered slots and the pickup
+          points. One shape for the public route, the owner's preview and the
+          public MCP server, so none of them can drift from what buyers see.
+Touches:  products, product_variants, producer_order_windows, producer
+          locations (reads only).
+Does NOT: decide whether a business takes orders (product_order_menu.
+          takes_orders) or route anything.
+Related:  routers/product_order_offer.py (GET /producers/{id}/order-menu and
+          the owner preview) · services/mcp_orders.py (get_order_menu).
+History:  moved out of routers/product_order_offer.py for the MCP order tools
+          (04/12/2026, refs MEH-2109).
+"""
+
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.models.models import Producer, Product
+from app.models.product_orders import WEIGHED_PRICE_UNITS, ProducerOrderSettings
+from app.services import order_places, product_daily_stock, product_variants
+from app.services.product_order_menu import menu_product_clause, offered_slots
+from app.utils.money import agorot_from_shekels as _agorot
+
+
+def menu_product(product: Product) -> dict[str, Any]:
+    low = _agorot(product.price_min)  # type: ignore[arg-type]
+    high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
+    weighed = product.price_unit in WEIGHED_PRICE_UNITS
+    return {
+        "id": product.id,
+        "name": product.name,
+        "image_url": product.image_url,
+        "price_min_agorot": low,
+        "price_max_agorot": high,
+        "price_unit": product.price_unit,
+        # A weighed product is an estimate even at one price a kilo: the
+        # weight is only known when the order is packed.
+        "price_is_estimate": high != low or weighed,  # MEH-2936
+        # MEH-3617: all variants out = the product is out.
+        "in_stock": product_variants.has_stock(product),
+        "contains_alcohol": product.contains_alcohol,
+        "available_weekdays": product.available_weekdays,  # MEH-3618
+        "lead_days": product.lead_days,  # MEH-3932
+        "variants": product_variants.menu_variants(product, low, high, weighed),
+    }
+
+
+def menu_products(
+    db: Session, producer_id: Any, alcohol_licensed: bool
+) -> list[Product]:
+    # MEH-4000 follow-up: the one definition of "on the menu", shared with
+    # takes_site_orders (draft MEH-2312, orderable, priced, alcohol licence).
+    query = db.query(Product).filter(
+        Product.producer_id == producer_id,
+        menu_product_clause(alcohol_licensed),
+    )
+    return query.order_by(Product.position.asc().nullslast(), Product.name).all()
+
+
+def menu_body(
+    db: Session, producer: Producer, row: ProducerOrderSettings, now: datetime
+) -> dict[str, Any]:
+    """The order menu as a buyer reads it. One shape for the public route and
+    the owner's preview, so the preview cannot drift from what buyers see."""
+    slots = offered_slots(db, producer, row, now)
+    products = menu_products(db, producer.id, bool(row.alcohol_licensed))
+    days = {product_daily_stock.israel_day(slot.start) for slot in slots}
+    return {
+        "producer_id": producer.id,
+        "min_order_agorot": row.min_order_agorot,
+        "cancel_cutoff_hours": row.cancel_cutoff_hours,
+        "lead_time_hours": row.lead_time_hours,
+        "business_id_number": row.business_id_number,
+        "products": [menu_product(product) for product in products],
+        # Daily stock: units left per offered day of each limited line.
+        "stock": product_daily_stock.menu_stock(db, producer.id, products, days),
+        "slots": [
+            {
+                "start": slot.start.replace(tzinfo=UTC),
+                "end": slot.end.replace(tzinfo=UTC),
+                "fulfilment": slot.fulfilment,
+                "alcohol_ok": slot.alcohol_ok,
+                "location_id": slot.location_id,
+                "zone_name": slot.zone_name,
+            }
+            for slot in slots
+        ],
+        "pickup_points": order_places.menu_points(db, producer.id, slots),
+    }

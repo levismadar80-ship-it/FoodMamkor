@@ -1,0 +1,283 @@
+"""
+Module:   mcp_orders
+Purpose:  The two read-only order tools of the public MCP server: a business's
+          order menu (what can be ordered, sizes, prices, the free pickup and
+          delivery slots, the pickup points) and a price quote for a cart.
+          Both answer exactly what the business page's order sheet sees.
+Touches:  products, product_variants, producer_order_settings,
+          producer_order_windows, producer locations, delivery zones (reads
+          only, through services/product_order_menu_view.menu_body and
+          services/product_order_quote.quote_order).
+Does NOT: send an order. Sending needs a signed-in customer and lives on the
+          customer server (step 3 of the plan, not here). Never shows more
+          than the order sheet: one "no" for a business that takes no orders.
+Related:  services/mcp_directory.py (slug lookup, tool errors, site_url) ·
+          routers/product_order_offer.py (GET /producers/{id}/order-menu) ·
+          routers/product_order_buyer.py (POST /product-orders/quote).
+History:  04/12/2026, refs MEH-2109 (Sapir: ordering through AI assistants,
+          «Full order inside the chat», step 1).
+"""
+
+from typing import Any
+from uuid import UUID
+
+from fastapi import HTTPException
+from pydantic import ValidationError
+from sqlalchemy.orm import Session
+
+from app.models.models import Producer
+from app.models.product_orders import ProducerOrderSettings
+from app.schemas.product_order_buy import OrderQuoteIn
+from app.routers import product_orders as _orders_flag
+from app.services.mcp_directory import (
+    ToolInputError,
+    _optional_text,
+    _reject_unknown,
+    site_url,
+)
+from app.services.producer_detail import producer_by_slug_or_raise
+from app.services.producer_listing import is_business_row
+from app.services.product_order_menu import takes_orders
+from app.services.product_order_menu_view import menu_body
+from app.services.product_order_quote import quote_order
+from app.utils.clock import ISRAEL_TZ, utc_now
+
+# A week of slots is what the order sheet offers at a glance; the agent asks
+# for a quote on one of them, so it never needs the whole horizon.
+SLOTS_MAX = 40
+
+_READ_ONLY = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
+_SLUG = {
+    "type": "string",
+    "maxLength": 200,
+    "description": "The business slug (last part of its URL).",
+}
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "get_order_menu",
+        "title": "Order menu of a business",
+        "description": (
+            "What can be ordered from one business through Mehamakor, and when: products "
+            "with sizes and prices in shekels, the next free pickup and delivery slots "
+            "(Israel time), and the pickup points. Answers takes_orders=false for a "
+            "business that does not take orders on the site. The business approves "
+            "every order and the customer pays the business directly."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {"slug": _SLUG},
+            "required": ["slug"],
+            "additionalProperties": False,
+        },
+        "annotations": _READ_ONLY,
+    },
+    {
+        "name": "quote_order",
+        "title": "Price quote for an order",
+        "description": (
+            "The price of a cart before it is sent: goods, delivery fee and total in "
+            "shekels. Refuses, in Hebrew, what the business would refuse: a product "
+            "that is gone or sold out, an order below the minimum, a city the business "
+            "does not deliver to. Product and variant ids come from get_order_menu."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "slug": _SLUG,
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "product_id": {"type": "string"},
+                            "variant_id": {"type": "string"},
+                            "qty": {"type": "integer", "minimum": 1, "maximum": 99},
+                        },
+                        "required": ["product_id", "qty"],
+                        "additionalProperties": False,
+                    },
+                },
+                "fulfilment": {"type": "string", "enum": ["pickup", "delivery"]},
+                "delivery_city": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Hebrew city name; required for delivery.",
+                },
+            },
+            "required": ["slug", "items", "fulfilment"],
+            "additionalProperties": False,
+        },
+        "annotations": _READ_ONLY,
+    },
+]
+
+
+def _ils(agorot: int | None) -> float | None:
+    return None if agorot is None else round(int(agorot) / 100, 2)
+
+
+def _israel(moment: Any) -> str:
+    return str(moment.astimezone(ISRAEL_TZ).isoformat(timespec="minutes"))
+
+
+def _business(db: Session, arguments: dict[str, Any]) -> Producer:
+    slug = _optional_text(arguments, "slug")
+    if not slug:
+        raise ToolInputError("slug is required (the last part of the business URL).")
+    try:
+        producer = producer_by_slug_or_raise(db, slug)
+    except HTTPException as exc:
+        raise ToolInputError(f"No business with slug {slug!r}.") from exc
+    # by-slug serves a seeded test row (MEH-2952); the MCP server never does.
+    if not is_business_row(producer):
+        raise ToolInputError(f"No business with slug {slug!r}.")
+    return producer
+
+
+def _settings_if_ordering(
+    db: Session, producer: Producer
+) -> ProducerOrderSettings | None:
+    """The business's order settings when it takes orders now, else None —
+    one answer for the flag off, ordering off and no menu, as on the site."""
+    # REUSES: app/routers/product_orders.py:53 — the one switch for the feature.
+    if not _orders_flag.product_orders_enabled():
+        return None
+    row = (
+        db.query(ProducerOrderSettings)
+        .filter(ProducerOrderSettings.producer_id == producer.id)
+        .first()
+    )
+    return row if takes_orders(producer, row) else None
+
+
+def _product(product: dict[str, Any]) -> dict[str, Any]:
+    out = {
+        "id": str(product["id"]),
+        "name": product["name"],
+        "price_ils": _ils(product["price_min_agorot"]),
+        "price_max_ils": _ils(product["price_max_agorot"]),
+        "price_unit": product["price_unit"],
+        "price_is_estimate": product["price_is_estimate"],
+        "in_stock": product["in_stock"],
+        "lead_days": product["lead_days"],
+    }
+    if product["variants"]:
+        out["variants"] = [
+            {
+                "id": str(v["id"]),
+                "name": v["name"],
+                "price_ils": _ils(v["price_agorot"]),
+                "price_is_estimate": v["price_is_estimate"],
+                "in_stock": v["in_stock"],
+            }
+            for v in product["variants"]
+        ]
+    return out
+
+
+def get_order_menu(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    _reject_unknown(arguments, frozenset({"slug"}))
+    producer = _business(db, arguments)
+    url = site_url(str(producer.slug or f"producer/{producer.id}"))
+    row = _settings_if_ordering(db, producer)
+    if row is None:
+        return {"business": producer.name, "url": url, "takes_orders": False}
+    menu = menu_body(db, producer, row, utc_now())
+    points = {str(p["id"]): p for p in menu["pickup_points"]}
+    slots = []
+    for slot in menu["slots"][:SLOTS_MAX]:
+        point = points.get(str(slot["location_id"])) if slot["location_id"] else None
+        slots.append(
+            {
+                "start": _israel(slot["start"]),
+                "end": _israel(slot["end"]),
+                "fulfilment": slot["fulfilment"],
+                "pickup_point": point["label"] if point else None,
+                "delivery_zone": slot["zone_name"],
+            }
+        )
+    return {
+        "business": producer.name,
+        "url": url,
+        "takes_orders": True,
+        "payment": "Paid directly to the business, not on Mehamakor.",
+        "approval": "The business approves or declines each order.",
+        "min_order_ils": _ils(menu["min_order_agorot"]),
+        "cancel_cutoff_hours": menu["cancel_cutoff_hours"],
+        "products": [_product(p) for p in menu["products"]],
+        "slots": slots,
+        "pickup_points": [
+            {"label": p["label"], "city": p["city"], "address": p["address"]}
+            for p in menu["pickup_points"]
+        ],
+    }
+
+
+def _uuid(value: Any, key: str) -> UUID:
+    try:
+        return UUID(str(value))
+    except ValueError as exc:
+        raise ToolInputError(f"{key} must be an id from get_order_menu.") from exc
+
+
+def _hebrew(exc: HTTPException) -> str:
+    detail = exc.detail
+    if isinstance(detail, dict):
+        return str(detail.get("message") or detail.get("code") or "")
+    return str(detail)
+
+
+def quote(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    _reject_unknown(
+        arguments, frozenset({"slug", "items", "fulfilment", "delivery_city"})
+    )
+    producer = _business(db, arguments)
+    if _settings_if_ordering(db, producer) is None:
+        raise ToolInputError("This business does not take orders on Mehamakor.")
+    items = arguments.get("items")
+    if not isinstance(items, list) or not items:
+        raise ToolInputError("items must be a non-empty list.")
+    lines = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise ToolInputError("each item must be an object.")
+        _reject_unknown(item, frozenset({"product_id", "variant_id", "qty"}))
+        line: dict[str, Any] = {
+            "product_id": _uuid(item.get("product_id"), "product_id"),
+            "qty": item.get("qty"),
+        }
+        if item.get("variant_id") is not None:
+            line["variant_id"] = _uuid(item["variant_id"], "variant_id")
+        lines.append(line)
+    try:
+        body = OrderQuoteIn(
+            producer_id=producer.id,
+            items=lines,
+            fulfilment=arguments.get("fulfilment"),
+            delivery_city=_optional_text(arguments, "delivery_city"),
+        )
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        raise ToolInputError(str(first.get("msg", "invalid order"))) from exc
+    try:
+        out = quote_order(db, body)
+    except HTTPException as exc:
+        raise ToolInputError(_hebrew(exc)) from exc
+    return {
+        "business": producer.name,
+        "goods_ils": _ils(out.subtotal_agorot),
+        "delivery_fee_ils": _ils(out.delivery_fee_agorot),
+        "total_ils": _ils(out.total_agorot),
+        "total_is_estimate": out.has_estimate,
+    }
+
+
+HANDLERS = {"get_order_menu": get_order_menu, "quote_order": quote}
