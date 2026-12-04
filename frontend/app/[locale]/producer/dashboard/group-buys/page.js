@@ -639,7 +639,7 @@ export default function ProducerGroupBuysPage() {
           {/* MEH-1115: what a group buy is, under the page heading. */}
           <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
           {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
-          <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_link")} testId="group-buys-guide-link" className="mt-2" />
+          <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" className="mt-2" />
         </div>
         {/* MEH-1420: hide the header toggle in the approved empty state so the
             EmptyState CTA is the single create entry point (mirrors MEH-1097 F14

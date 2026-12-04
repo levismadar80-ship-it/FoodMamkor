@@ -332,7 +332,7 @@ function Panel({ group, features, t, tw }) {
               {/* MEH-4316: a tile with its own explainer page (bags, group buys) links to it too. */}
               {feature.guide ? (
                 <Link href={feature.guide} data-testid="join-feature-guide" className="mt-2 inline-flex min-h-touch items-center text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
-                  {tg("guide_link")}
+                  {guideLabel(tg, feature.id)}
                 </Link>
               ) : null}
             </li>
@@ -354,7 +354,7 @@ function Panel({ group, features, t, tw }) {
                 {/* MEH-3981: a tool with its own explainer page links to it. */}
                 {feature.guide ? (
                   <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
-                    {tg("guide_link")}
+                    {guideLabel(tg, feature.id)}
                   </Link>
                 ) : null}
                 {feature.tip ? (
@@ -386,6 +386,15 @@ function scrollShelfTo(shelf, card, behavior) {
  * @param {{ headingAs?: "h1" | "h2" }} props — "h1" on /join/tools, where the
  *   list is the page (MEH-4024); "h2" anywhere it is one section of a page.
  */
+/**
+ * MEH-4316: a tool with its own explainer names it («איך מוכרים סלי הפתעה»);
+ * the orders item keeps the original «איך מקבלים הזמנות».
+ * @param {any} tg @param {string} id
+ */
+function guideLabel(tg, id) {
+  return tg.has(`guide_links.${id}`) ? tg(`guide_links.${id}`) : tg("guide_link");
+}
+
 export default function JoinFeatures({ headingAs = "h2" } = {}) {
   const t = useTranslations("business_features");
   const tj = useTranslations("join.features");

@@ -45,7 +45,7 @@ export default async function RescueDashboardPage() {
       </Link>
       {/* MEH-4316: how bags work, in plain words (/join/rescue). */}
       <p className="mb-3">
-        <ToolGuideLink href={RESCUE_GUIDE_PATH} label={tJoin("guide_link")} testId="rescue-guide-link" />
+        <ToolGuideLink href={RESCUE_GUIDE_PATH} label={tJoin("guide_links.rescue_bags")} testId="rescue-guide-link" />
       </p>
       <RescueTab />
     </div>

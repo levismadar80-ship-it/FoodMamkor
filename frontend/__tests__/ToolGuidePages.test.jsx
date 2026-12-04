@@ -17,7 +17,8 @@ import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import { BUSINESS_FEATURES } from "@/lib/business-features";
-import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
+import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH, rescueGuideLive } from "@/lib/tool-guides";
+import { rescueBagsEnabled } from "@/lib/rescue";
 import { pricingCopyValues } from "@/lib/pricing";
 
 /** @type {Record<string, any>} */
@@ -117,6 +118,13 @@ describe("flag and registry", () => {
   it("/join/rescue is not found while the bags flag is off", async () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
     await expect(RescueGuidePage({ params: Promise.resolve({ locale: "he" }) })).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  // rescueGuideLive re-reads the bags flag so the guides pages don't import
+  // lib/rescue; it must never disagree with the flag's owner.
+  it.each([undefined, "", "true", "false", "1"])("rescueGuideLive agrees with rescueBagsEnabled for %s", (value) => {
+    vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", value);
+    expect(rescueGuideLive()).toBe(rescueBagsEnabled());
   });
 
   it("the tool registry points the two tools at these pages", () => {

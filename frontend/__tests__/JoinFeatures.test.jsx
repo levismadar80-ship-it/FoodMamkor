@@ -179,7 +179,11 @@ describe("panel", () => {
     expect(Object.keys(byFeature).sort()).toEqual(["group_buys", "rescue_bags"]);
     expect(byFeature.rescue_bags).toContain("/join/rescue");
     expect(byFeature.group_buys).toContain("/join/group-buys");
-    for (const a of links) expect(a.textContent).toBe(he.join.guide_link);
+    // Each names its own tool, never the orders label (the 5a review caught it).
+    const label = Object.fromEntries(links.map((a) => [a.closest("[data-feature]")?.dataset.feature, a.textContent]));
+    expect(label.rescue_bags).toBe(he.join.guide_links.rescue_bags);
+    expect(label.group_buys).toBe(he.join.guide_links.group_buys);
+    expect(Object.values(label)).not.toContain(he.join.guide_link);
   });
 
   it("flag off: 3 tiles in «return», no surprise-bags tile or item", () => {

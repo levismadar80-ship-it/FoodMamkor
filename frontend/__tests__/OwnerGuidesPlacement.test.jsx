@@ -15,7 +15,7 @@
  * card, request-review card) are held in EditTabImagesCard.test.jsx and
  * RequestReviewCard.test.jsx.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import fs from "node:fs";
@@ -34,6 +34,8 @@ vi.mock("@/i18n/navigation", () => ({
 
 const ROOT = path.resolve(__dirname, "..");
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{node}</NextIntlClientProvider>);
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("OwnerGuidesCard", () => {
   it("a business sees eleven guides, each linking to its page, in task order", () => {
@@ -59,14 +61,12 @@ describe("OwnerGuidesCard", () => {
     expect(links[5].textContent).toContain(he.dashboard.producer.guides.rows.group_buys);
     expect(links[7].textContent).toContain(he.dashboard.producer.guides.rows.asking_for_reviews);
     expect(links[10].textContent).toContain(he.dashboard.producer.guides.rows.seasonal_calendar);
-    vi.unstubAllEnvs();
   });
 
   it("bags flag off: no surprise-bags guide, the group-buys guide stays", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
     wrap(<OwnerGuidesCard />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    vi.unstubAllEnvs();
     expect(hrefs).toHaveLength(10);
     expect(hrefs).not.toContain(RESCUE_GUIDE_PATH);
     expect(hrefs).toContain(GROUP_BUYS_GUIDE_PATH);
