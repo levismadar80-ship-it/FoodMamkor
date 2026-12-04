@@ -143,7 +143,7 @@
 ### Nav trust strip — homepage (collapsing)
 | Field | Value |
 |---|---|
-| **Current** | `היכרות אישית עם כל בית עסק` — was `שיחה אישית עם כל בית עסק` until 24.10 (MEH-2305: Sapir does not commit to a call with every business; the admin checklist calls only on doubt) |
+| **Current** | 🗑️ REMOVED 05/12/2026 (MEH-4321: Sapir, «אין כבר היכרות אישית עם כל בית עסק»; the strip, its gate and the key are gone from Header.jsx and he/en). Was `היכרות אישית עם כל בית עסק`, and `שיחה אישית עם כל בית עסק` until 24.10 (MEH-2305: Sapir does not commit to a call with every business; the admin checklist calls only on doubt) |
 | **Previous** | `כל בית עסק עובר אישור אישי` (placeholder shipped in #1262) |
 | **i18n key** | `nav.trust_strip` |
 | **Status** | ⏳ (PR for this copy lock; supersedes the #1262 placeholder) |
@@ -640,7 +640,7 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 ### Registration success — tier trust line
 | Field | Value |
 |---|---|
-| **Current (he)** | `כל בית עסק במהמקור עובר היכרות אישית — זהות, סיפור, ולפעמים גם שיחה. תג 'מאומת' מתווסף כשמוגש מסמך רישוי או פטור רשמי, ואנחנו בודקות אותו.` |
+| **Current (he)** | `כל בית עסק במהמקור נבדק לפני שהוא עולה: זהות וסיפור. תג 'מאומת' מתווסף כשמוגש מסמך רישוי או פטור רשמי, ואנחנו בודקות אותו.` (MEH-4321, Sapir «מאשרת» 05/12) |
 | **en** | `Every business on Mehamakor goes through a personal introduction — identity, story, and a conversation. A 'Verified' badge is added when an official licensing or exemption document is submitted and we review it.` (⏳ en pending Sapir review) |
 | **i18n key** | `auth.register.producer.success.tier_trust` |
 | **Status** | 🕐 key-only — pending S7 register port (06A/06B) to render; Sapir closes after mobile smoke |
@@ -667,7 +667,7 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 ### Declared-tier explainer (no badge)
 | Field | Value |
 |---|---|
-| **Current (he)** | `אין תג 'מאומת'? זה לא אומר פחות. חלק מהקטגוריות פטורות מרישיון לפי החוק — אין מסמך להציג, פשוט כי הוא לא נדרש. העסק חתם על הצהרה מחייבת שהוא פועל כדין, ועבר את אותה היכרות אישית כמו כולם.` |
+| **Current (he)** | `אין תג 'מאומת'? זה לא אומר פחות. חלק מהקטגוריות פטורות מרישיון לפי החוק — אין מסמך להציג, פשוט כי הוא לא נדרש. העסק חתם על הצהרה מחייבת שהוא פועל כדין, ועבר את אותה בדיקה ידנית כמו כולם.` (MEH-4321: «היכרות אישית» → «בדיקה ידנית») |
 | **en** | `No 'Verified' badge? It doesn't mean less. Some categories are legally exempt from licensing — there's no document to show, simply because none is required. The business signed a binding declaration that it operates lawfully, and went through the same personal introduction as everyone else.` (⏳ en pending Sapir review) |
 | **i18n key** | `producer.badge.declared_explainer` |
 | **Status** | 🗑️ **Retired — MEH-2710 (06/11/2026, Sapir).** Key deleted from he/en; the producer page shows nothing for the declared tier (a line about a badge the business lacks was noise, and a negative label). ADR-022 gate 1 is carried by `process.badge.absence_*` on /about/process. History: MEH-1170 — rendered as quiet **visible copy** on the producer-detail hero (`ProducerHeader.jsx`, declared tier only). Was briefly the tap-tooltip of an S12 "מוצהר" chip (MEH-76/#1051); that chip contradicted ADR-022 ("tier 2 = no badge") and was removed. The sibling keys `declared_label` / `aria_declared` were retired with the chip. |
@@ -710,7 +710,7 @@ outstanding. Source MEH-760 / ADR-022 / Brief Q1+Q3.
 
 | Key | he | Status |
 |---|---|---|
-| `process.hero.h1` | `כל בית עסק כאן עובר דרכנו — היכרות אישית.` | ✅ **LOCKED verbatim** (gold `<em>` on `היכרות אישית`; stored with `<em>` rich-tag, visible text matches the lock char-for-char) |
+| `process.hero.h1` | `כל בית עסק כאן עובר דרכנו — בדיקה ידנית.` | ✅ **LOCKED verbatim** (MEH-4321, Sapir 05/12; gold `<em>` on `בדיקה ידנית`; stored with `<em>` rich-tag, visible text matches the lock char-for-char) |
 | `process.closing.quote` | `אני רוצה לדעת ממי אני קונה. בניתי מקום שבו גם אתם יודעים.` | ✅ **LOCKED verbatim** |
 | `process.closing.attrib` | `— ספיר` | ✅ **LOCKED verbatim** |
 | `process.hero.eyebrow` / `.sub` | `תהליך הקבלה` / `לפני שעסק עולה לאתר…` | ⏳ draft (Sapir-as-drafted) |
@@ -799,7 +799,7 @@ multiple surfaces, lock it here so future copy edits stay consistent.
 | Step | Title | Body | Derived from |
 |---|---|---|---|
 | 01 | `נרשמים` | `טופס קצר על העסק ופרטי קשר. כ־3 דקות. את התמונות מעלים אחר כך, מלוח הבקרה.` | MEH-2185 duration lock · MEH-2305 (no photos in the form) |
-| 02 | `היכרות אישית` | `הצוות שלנו עובר על העסק והסיפור, ואם צריך יוצר קשר להיכרות קצרה.` (MEH-2305, 24.10 — no unconditional call promise) | MEH-994 after_body |
+| 02 | `בדיקה ידנית` (MEH-4321) | `הצוות שלנו עובר על העסק והסיפור, ואם צריך יוצר קשר להיכרות קצרה.` (MEH-2305, 24.10 — no unconditional call promise) | MEH-994 after_body |
 | 03 | `העמוד עולה` | `בלוח הבקרה מוסיפים תמונה, מוצר אחד ואימות טלפון, ולוחצים «שליחה לבדיקה». תוך עד 3 ימי עסקים העסק שלכם באתר.` (MEH-2799, #4123; was `תוך עד 3 ימי עסקים מהשליחה לבדיקה, העסק שלכם מופיע באתר.`) | MEH-2305 — the 3-business-day clock starts at «שליחה לבדיקה» |
 | 04 | `לקוחות פונים ישירות` | `כפתור WhatsApp בעמוד פותח שיחה ישירה אתכם. הקשר והתשלום — ביניכם ובין הלקוחות בלבד.` | MEH-1003 neutral no-fees copy (avoids forbidden "מתווכים") |
 
@@ -963,7 +963,7 @@ English twins land in `en.json` in the same PR (parity guard, MEH-978/840).
 | **Copy** | `העתיקו קישור` · Toast: `הקישור הועתק` |
 | **Native** | `עוד דרכים לשתף` |
 | **Email** | `שתפו במייל` · Subject: `מכירים את מהמקור?` |
-| **Prefilled message (WA + email body)** | `הכירו את מהמקור — בתי עסק מקומיים לאוכל, כולם עברו היכרות אישית. שווה הצצה: {url}` — `{url}` = site root (`SITE_URL`). _MEH-1170: dropped "מגזין" (forbidden in UI surfaces) + "נבדקו אישית" over-claim → "עברו היכרות אישית" (ADR-022 / MEH-758 locked language)._ |
+| **Prefilled message (WA + email body)** | `הכירו את מהמקור, בתי עסק מקומיים לאוכל, כל אחד נבדק לפני שעלה. שווה הצצה: {url}` (MEH-4321, Sapir 05/12; was «כולם עברו היכרות אישית») — `{url}` = site root (`SITE_URL`). _MEH-1170: dropped "מגזין" (forbidden in UI surfaces) + "נבדקו אישית" over-claim → "עברו היכרות אישית" (ADR-022 / MEH-758 locked language)._ |
 | **Footer link** | `ספרו עלינו` (`share_page.footer_link`) |
 | **seo.share.title** | `ספרו עלינו` (MEH-2853: the brand comes from the layout template — was `ספרו עלינו — מהמקור`) |
 | **seo.share.description** | `עזרו לעוד אנשים לגלות בתי עסק מקומיים שנבדקו אישית — שתפו את מהמקור.` |
