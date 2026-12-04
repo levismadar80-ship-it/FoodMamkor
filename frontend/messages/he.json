@@ -3525,7 +3525,7 @@
     },
     "videos": {
       "title": "סרטונים לאישור",
-      "subtitle": "{count, plural, one {סרטון אחד ממתין} other {# סרטונים ממתינים}}",
+      "subtitle": "{count, plural, one {סרטון אחד ממתין} two {שני סרטונים ממתינים} other {# סרטונים ממתינים}}",
       "empty": "אין סרטונים ממתינים",
       "new_label": "הסרטון החדש",
       "live_label": "בדף עכשיו",
