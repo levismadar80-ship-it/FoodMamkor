@@ -12,6 +12,7 @@ import HistoryBackLink from "@/components/HistoryBackLink";
 import OwnerRow from "@/components/OwnerRow";
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
+import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 import RatingCompact from "@/components/ui/RatingCompact";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -157,6 +158,14 @@ export default function RescueOfferPage({ offerId }) {
 
         <div className="lg:col-start-1">
           <RescueOfferDetails offer={offer} />
+          {/* Sapir 05/12: what buyers say, as Too Good To Go's bag page does —
+              the business page's own quote, linked to its reviews. Last on the
+              page, so the quote that arrives after load pushes nothing down. */}
+          <ReviewExcerpt
+            producerId={producer.id}
+            reviewsCount={producer.reviews_count}
+            href={producerPath(producer, "reviews") || "#reviews"}
+          />
         </div>
       </div>
     </div>
