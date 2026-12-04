@@ -219,22 +219,30 @@ def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
 def _schema_error(
     server: McpServer, name: str, arguments: dict[str, Any]
 ) -> str | None:
-    """The first way `arguments` breaks the tool's inputSchema, or None."""
+    """Every way `arguments` breaks the tool's inputSchema, joined, or None.
+
+    All of them, not the first: a call with an unknown key and a missing
+    required one must name both, or the model fixes one and fails again
+    (MEH-2109 contract test, unknown key on quote_order).
+    """
     validator = server.validators.get(name)
     if validator is None:
         return None
     try:
+        parts = []
         for error in validator.iter_errors(arguments):
             where = "/".join(str(part) for part in error.instance_path)
-            text = f"{where}: {error.message}" if where else error.message
-            # The message quotes the offending value; a 60 KB value would
-            # come back whole into the model's context (rule-5a review).
-            return text[:ERROR_TEXT_MAX] + ("…" if len(text) > ERROR_TEXT_MAX else "")
+            parts.append(f"{where}: {error.message}" if where else error.message)
     except (ValueError, UnicodeError):
         # jsonschema-rs refuses a value it cannot convert: a list nested
         # past its recursion limit, a lone surrogate. Still a tool error.
         return "arguments could not be read; send plain JSON values"
-    return None
+    if not parts:
+        return None
+    text = "; ".join(parts)
+    # The message quotes the offending value; a 60 KB value would come back
+    # whole into the model's context (rule-5a review).
+    return text[:ERROR_TEXT_MAX] + ("…" if len(text) > ERROR_TEXT_MAX else "")
 
 
 def _run_tool(
