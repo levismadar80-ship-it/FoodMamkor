@@ -33,14 +33,13 @@ function producers({ vegan = 0, vegetarian = 0, gluten_free = 0, lactose_free = 
 }
 
 describe("MEH-2170 — visibleMapToggleChips", () => {
-  it("gates exactly the five diet axes, on_site, site_orders, grass_fed and the four offer switches, and nothing else", () => {
+  it("gates exactly the five diet axes, site_orders, grass_fed and the four offer switches, and nothing else", () => {
     expect([...DIET_GATED_KEYS].sort()).toEqual([
       "vegan",
       "vegetarian",
       "gluten_free",
       "lactose_free",
       "no_added_sugar",
-      "on_site", // MEH-2598: new axis, gated on sells_on_site
       "grass_fed", // MEH-2767: one rule on every surface
       // MEH-3824: the four offer switches, gated at 1 (gateMin)
       "rescue_today",
@@ -67,9 +66,9 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
 
   it("snapshot still loading → an ACTIVE gated chip (deep link) is kept", () => {
     const visible = keys(
-      visibleMapToggleChips({ catalogSnapshot: null, snapshotPending: true, chipState: { on_site: true } }),
+      visibleMapToggleChips({ catalogSnapshot: null, snapshotPending: true, chipState: { site_orders: true } }),
     );
-    expect(visible).toContain("on_site");
+    expect(visible).toContain("site_orders");
     expect(visible).not.toContain("vegan");
   });
 
