@@ -15,6 +15,7 @@ import inspect
 import os
 import re
 import sys
+import typing
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -35,6 +36,9 @@ _SPEC.loader.exec_module(am)
 from app.services.own_business import BUYER_ROUTES, REFUSES  # noqa: E402
 
 _WRITE = {"POST", "PUT", "PATCH"}
+# The ids a buying route names its business or item by. `item_id` (saved
+# items) and `order_id` (an existing order) are left out on purpose: neither
+# starts a purchase.
 _TARGETS = {"producer_id", "product_id", "group_buy_id", "event_id", "experience_id", "offer_id"}
 
 # Each REFUSES route and the test that shows an owner refused on it.
@@ -46,12 +50,23 @@ _PROOF = {
 }
 
 
+def _models_in(ann) -> list[type[BaseModel]]:
+    """Every pydantic model inside an annotation: X, X | None, Annotated[X, …],
+    list[X], and the models nested in X's own fields."""
+    if isinstance(ann, type) and issubclass(ann, BaseModel):
+        nested = [m for f in ann.model_fields.values() for m in _models_in(f.annotation)]
+        return [ann, *nested]
+    return [m for arg in typing.get_args(ann) for m in _models_in(arg)]
+
+
 def _body_fields(fn) -> set[str]:
+    # get_type_hints resolves the string annotations of a router module that
+    # uses `from __future__ import annotations` (review of this PR).
+    hints = typing.get_type_hints(fn, include_extras=True)
     fields: set[str] = set()
-    for param in inspect.signature(fn).parameters.values():
-        ann = param.annotation
-        if isinstance(ann, type) and issubclass(ann, BaseModel):
-            fields |= set(ann.model_fields)
+    for name in inspect.signature(fn).parameters:
+        for model in _models_in(hints.get(name)):
+            fields |= set(model.model_fields)
     return fields
 
 
@@ -71,6 +86,11 @@ def routes_naming_a_business() -> set[tuple[str, str]]:
 def test_control_the_walk_finds_the_known_buying_routes():
     """If the collector or the filter broke, every other assertion is void."""
     found = routes_naming_a_business()
+    # routers/registrations.py uses `from __future__ import annotations`, so
+    # its body model is a string until get_type_hints resolves it.
+    from app.routers.registrations import register_for_event
+
+    assert "email" in _body_fields(register_for_event)
     assert ("POST", "/product-orders") in found  # producer_id in the body
     assert ("POST", "/rescue/orders") in found  # offer_id in the body
     assert ("POST", "/group-buys/{group_buy_id}/commit") in found  # in the path
@@ -91,6 +111,9 @@ def test_no_listed_route_is_gone():
     assert not stale, f"BUYER_ROUTES lists routes that no longer exist: {stale}"
 
 
+# Source text on purpose (testing.md MEH-3531 allows it where nothing runs):
+# this only proves each proof test still exists by name; the tests themselves
+# run in their own files.
 def test_every_refusing_route_has_a_test_that_shows_it():
     refusing = {k for k, v in BUYER_ROUTES.items() if v == REFUSES}
     assert refusing == set(_PROOF), "a REFUSES route has no proof test named here"

@@ -17,6 +17,7 @@ import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useAuth } from "@/lib/auth-context";
+import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 import useOrderSheetOpen from "@/lib/use-order-sheet-open"; // MEH-4002
 
 import ContactCard from "./components/ContactCard";
@@ -121,7 +122,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // MEH-3691 (04/12): the business's own account does not buy from itself
   // (the order route answers 403), so on its own page it gets no «הוספה»,
   // no order bar and no sheet, and a line to add an order in the dashboard.
-  const isOwner = Boolean(user?.producer_id) && user.producer_id === producer?.id;
+  const isOwner = ownsBusiness(user, producer?.id);
   const cartCount = isOwner ? 0 : orderCart.count;
   // MEH-4002: shuts when the cart empties («−» on the last line in the sheet).
   const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(cartCount);

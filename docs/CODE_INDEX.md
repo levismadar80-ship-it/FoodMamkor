@@ -612,6 +612,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `orderable-products.js` | The business's own products as the «הזמנות» tab switches them (open for ordering on the site, sold out, daily stock). … |
 | `orders-guide.js` | The address of the «איך מקבלים הזמנות» page (MEH-3981) and the numbers its copy states, so the page and its entry points share one place. |
 | `orders-on-behalf.js` | The admin's «הזמנות מהאתר בשם בית העסק» panel edits one pickup range (days + from/to) — these turn the business's saved week into that range and back into the … |
+| `own-business.js` | MEH-3691 — whether the signed-in account owns this business, the one test behind «a business does not buy from itself» on the client: no cart on its own page, … |
 | `own-page-link.js` | Tell whether a link the owner typed points back at Mehamakor, so the dashboard can warn before save. |
 | `owner-assistant-store.js` | Keep the owner's assistant conversation in this browser for a week, so closing the tab or reloading does not lose it. |
 | `owner-guides.js` | The business guides: one list for the public index (/about/for-businesses/guides) and the «מדריכים» group in the dashboard's tools tab, so a guide added here … |

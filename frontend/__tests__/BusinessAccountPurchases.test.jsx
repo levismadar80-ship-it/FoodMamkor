@@ -53,3 +53,14 @@ describe("«הקניות שלי» for a business account", () => {
     expect(screen.queryByText("my_orders.title_business")).toBeNull();
   });
 });
+
+describe("ownsBusiness (MEH-3691, the one client test)", () => {
+  it("true only for the account's own business", async () => {
+    const { ownsBusiness } = await import("@/lib/own-business");
+    expect(ownsBusiness({ producer_id: "p1" }, "p1")).toBe(true);
+    expect(ownsBusiness({ producer_id: "p1" }, "p2")).toBe(false);
+    expect(ownsBusiness({ producer_id: null }, null)).toBe(false);
+    expect(ownsBusiness({}, undefined)).toBe(false);
+    expect(ownsBusiness(null, "p1")).toBe(false);
+  });
+});
