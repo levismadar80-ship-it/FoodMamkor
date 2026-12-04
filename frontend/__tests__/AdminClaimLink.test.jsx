@@ -68,6 +68,9 @@ describe("ProducerForm — as_draft (MEH-2325)", () => {
     wrap(<ProducerForm />);
 
     fireEvent.click(await screen.findByTestId("as-draft-checkbox"));
+    // MEH-4273 review: the section still reads its title from claim.title,
+    // which the edit-page panel no longer uses — deleting it broke this form.
+    expect(screen.getByTestId("as-draft-section")).toHaveTextContent(C.title);
     submitCreate();
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
@@ -136,7 +139,7 @@ describe("ProducerForm — as_draft (MEH-2325)", () => {
 describe("ClaimLinkPanel (MEH-2325)", () => {
   it("before a click: the button, and no link", () => {
     wrap(<ClaimLinkPanel producerId="d-1" />);
-    expect(screen.getByTestId("claim-link-create")).toHaveTextContent(C.create);
+    expect(screen.getByTestId("claim-link-create")).toHaveTextContent(he.admin.producers.account_link.label); // MEH-4273;
     expect(screen.queryByTestId("claim-link-result")).not.toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });

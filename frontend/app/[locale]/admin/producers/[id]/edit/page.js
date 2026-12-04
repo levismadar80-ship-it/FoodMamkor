@@ -20,14 +20,11 @@ import AdminDeliveryPaymentPanel, {
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import AdminAboutFieldHints from "@/components/admin/AdminAboutFieldHints"; // MEH-3953
 import { showToast } from "@/lib/toast";
-import ClaimLinkPanel from "@/components/admin/ClaimLinkPanel";
+import AccountLinkPanel from "@/components/admin/AccountLinkPanel"; // MEH-4273
 import TestBusinessToggle from "@/components/admin/TestBusinessToggle"; // MEH-2952
 import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
 import ReviewLinkPanel from "@/components/admin/ReviewLinkPanel";
 import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel";
-import OwnerInvitePanel, {
-  OWNER_INVITABLE_STATUSES,
-} from "@/components/admin/OwnerInvitePanel";
 
 import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
@@ -183,10 +180,19 @@ export default function EditProducerPage() {
           initialProducts={producer.products || []}
         />
       )}
-      {/* MEH-2325: only a draft can be handed to its owner. ProducerAdminOut
-          carries no owner id, so a draft she has already claimed still shows
-          the panel — the server answers that one with 409, shown verbatim. */}
-      {producer.status === "draft" && <ClaimLinkPanel producerId={id} />}
+      {/* MEH-4273: ONE hand-over panel, «הקישור לשיוך החשבון». It picks the
+          mechanism by state: an ownerless draft mints the /c/ claim link
+          (MEH-2325), an approved or hidden page gets the owner invite
+          (MEH-2974; `inactive` because the owner's approval is what publishes
+          a hidden page), and a page with an owner shows «יש בעלים». The two
+          server mechanisms stay separate — only the admin's choice is gone.
+          `onChanged` re-fetches: the invite panel's pending / connected line
+          comes from this page's producer. */}
+      <AccountLinkPanel
+        producerId={String(id)}
+        producer={producer}
+        onChanged={() => setReloadKey((k) => k + 1)}
+      />
       {/* MEH-3885: another page of the same business (same phone, email,
           website, Instagram or Facebook) — listed on demand, and a
           never-published one with its own owner merged into this page. */}
@@ -213,25 +219,6 @@ export default function EditProducerPage() {
             }}
           />
         </>
-      )}
-      {/* MEH-2974: the mirror image of the panel above — a business the admin
-          built and finished herself, handed to its owner with a one-time link.
-          The two preconditions stay disjoint by construction (`draft` here
-          vs `approved`/`inactive` there), so exactly one panel can ever
-          render. `inactive` joined the set in the card's v3 revision: a HIDDEN
-          page is now the normal starting point, because the owner's approval
-          is what publishes it — gating the panel on `approved` alone would
-          have made the main flow unreachable from the UI while the API
-          allowed it.
-          `onChanged` re-fetches: the panel's pending / connected line comes
-          from this page's producer, and only the just-minted link is local
-          to the panel. */}
-      {OWNER_INVITABLE_STATUSES.includes(producer.status) && (
-        <OwnerInvitePanel
-          producerId={id}
-          producer={producer}
-          onChanged={() => setReloadKey((k) => k + 1)}
-        />
       )}
       {/* MEH-4026: the owner's «request a review» link, minted here so the
           admin can send it to her ready-made. Approved only — the server
