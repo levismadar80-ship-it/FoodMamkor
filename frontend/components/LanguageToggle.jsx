@@ -25,7 +25,7 @@ import { useRouter, usePathname } from "@/i18n/navigation";
  *           frontend/components/Footer.jsx (utility row, every visitor —
  *           `variant="text"`, MEH-4317),
  *           frontend/components/AccountSheet.jsx:191 (mobile menu row —
- *           `variant="bare"`). TWO live consumers, one per viewport.
+ *           `variant="bare"`). THREE live consumers.
  * History:  MEH-475 (creation, 2026-05-19; closes the language toggle
  *           UI deliverable of Wave 5);
  *           MEH-1279 (variant="bare" — drops the 36px circle so the toggle
@@ -75,7 +75,8 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
   // the whole row a single tap target. The default circular chip is unchanged.
   // MEH-4317 footer row: the target language named in its own script, no
   // glyph — the link reads to the visitor who needs it (W3C / NN/g: name the
-  // language, not an icon). `lang` lets a screen reader say it in that voice.
+  // language, not an icon). The word is the accessible name, and its `lang`
+  // lets a screen reader say it in that language's voice.
   const text = variant === "text";
   const bare = variant === "bare";
   const shellCls = bare || text
@@ -86,13 +87,15 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
     <button
       type="button"
       onClick={onToggle}
-      aria-label={ariaLabel}
+      // MEH-4317: the text variant is named by its visible word (WCAG 2.5.3
+      // label-in-name — a voice user says «English»), so no aria-label there.
+      aria-label={text ? undefined : ariaLabel}
       data-testid="language-toggle"
       data-current-locale={locale}
       className={`${shellCls} ${className}`.trim()}
     >
       {text ? (
-        <span lang={nextLocale} aria-hidden="true">
+        <span lang={nextLocale}>
           {t("lang_switch_target_name")}
         </span>
       ) : (

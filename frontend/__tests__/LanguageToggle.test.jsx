@@ -67,7 +67,9 @@ describe("LanguageToggle", () => {
     expect(screen.getByText("English")).toHaveAttribute("lang", "en");
     expect(screen.queryByTestId("globe")).toBeNull();
     expect(btn.className).not.toContain("rounded-full");
-    expect(btn).toHaveAttribute("aria-label", "lang_switch_to_en");
+    // WCAG 2.5.3: the visible word IS the accessible name.
+    expect(btn).not.toHaveAttribute("aria-label");
+    expect(screen.getByRole("button", { name: "English" })).toBe(btn);
   });
 
   it('variant="text" on /en: the word עברית, in Hebrew', () => {
