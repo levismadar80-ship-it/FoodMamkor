@@ -1113,6 +1113,11 @@ recorded reason — do not "fix" them:
   04/12). On the card the pill's own box is the target (≥ 24×24, WCAG 2.5.8 AA);
   on the business page the badges keep `.tap-area`. Held by
   `e2e/flows/64-card-badge-tap.spec.ts` and `__tests__/TapArea44.test.jsx`.
+  The card's «+N» follows the same rule since MEH-4300 (its 44px reach with
+  `-m-2.5` took photo taps too). The site-wide guard is
+  `e2e/flows/65-tap-steal-sweep.spec.ts`: no control's invisible margin may take
+  a tap meant for another control, except the card heart's 6px ring (MEH-3195)
+  and the newsletter's inline submit arrow, both kept on purpose.
 - **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.
