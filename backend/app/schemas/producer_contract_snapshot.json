@@ -286,6 +286,7 @@
       "name",
       "no_allergens",
       "nuts_detail",
+      "packaging_stamp",
       "position",
       "price_max",
       "price_min",

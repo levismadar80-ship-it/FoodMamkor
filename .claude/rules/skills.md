@@ -452,7 +452,7 @@ must trust the URL they pass.
 
 ## ui-ux-pro-max sanitize patterns (MEH-398 + MEH-404)
 
-`scripts/_sanitize.py`'s `_sanitize_slug()` is the canonical filesystem-safe
+`.agents/skills/ui-ux-pro-max/scripts/_sanitize.py`'s `_sanitize_slug()` is the canonical filesystem-safe
 slug helper for ui-ux-pro-max. It runs on every CLI argument that becomes a
 directory name (e.g. `--project-name`, `--page` in `design_system.py`).
 

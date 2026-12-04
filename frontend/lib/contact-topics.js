@@ -5,14 +5,18 @@
  *           that falls back to the default for anything else.
  * Does NOT: hold the labels — they live in messages/*.json under
  *           contact.topic_options.* (same keys).
- * Related:  backend/app/schemas/schemas.py CONTACT_TOPIC_LABELS (same keys;
- *           the backend prepends «נושא: <label>» to the stored message).
+ * Related:  backend/app/schemas/site.py CONTACT_TOPIC_LABELS (the owner of the
+ *           keys and their order, read here from the generated
+ *           server-constants.json; the backend prepends «נושא: <label>» to the
+ *           stored message).
  * History:  MEH-1113 (whitelist + ?topic= prefill, on /about); MEH-2832 (moved
  *           here when /contact became the site's one contact form).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 // MEH-4118: "order" is the order page's «יש בעיה בהזמנה» → «כתבו לנו».
-export const CONTACT_TOPICS = ["general", "business", "correction", "order", "other"];
+export const CONTACT_TOPICS = SHARED.contact_topics;
 export const DEFAULT_CONTACT_TOPIC = "general";
 
 /** A whitelisted topic, or the default — silently, for any other value. */

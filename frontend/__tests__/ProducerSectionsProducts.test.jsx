@@ -247,6 +247,28 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     expect(screen.getAllByText("לחם")).toHaveLength(2);
   });
 
+  it("MEH-4254: an approved package stamp shows on the featured product and on a grid row, nowhere for a product without one", () => {
+    const stamp = (body) => ({ supervisor: body, stamp_url: "https://res.cloudinary.com/x/stamp.png" });
+    render(
+      <ProducerSections
+        {...baseProps}
+        producer={{
+          id: 1,
+          name: "תסס",
+          top_product_id: 61,
+          top_product_name: "קימצ'י",
+          products: [
+            { id: 61, name: "קימצ'י", packaging_stamp: stamp("בד״ץ א") },
+            { id: 62, name: "כרוב", packaging_stamp: stamp("בד״ץ ב") },
+            { id: 63, name: "קומבוצ'ה", packaging_stamp: null },
+          ],
+        }}
+      />,
+    );
+    // The stub t() returns the key, so count the lines; one per stamped product.
+    expect(screen.getAllByTestId("product-row-stamp")).toHaveLength(2);
+  });
+
   it("a NULL id still falls back to the name — those producers are not blanked", () => {
     // chunk 1's backfill left the FK NULL wherever it refused to guess. The
     // name branch is the only signal those producers have.
