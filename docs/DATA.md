@@ -162,6 +162,8 @@
 >
 > **MEH-2598 (2026-10-29) — «קנייה במקום» filter:** `GET /producers?on_site=true` (`producer_listing._on_site_condition`) = `has_physical_location` AND NOT `by_arrangement` (MEH-2447) AND non-blank opening hours on the primary location, else the legacy `producers.opening_hours` (the same resolver as `frontend/lib/hours.js` `resolveStoreHours`). A third peer of the service group: OR-ed with the delivery axes and `pickup_points`, never AND-ed. No migration. `ProducerListOut.sells_on_site` (computed in `attach_badge_fields`) mirrors the predicate; `tests/test_meh2598_on_site_filter.py` asserts flag = filter membership. The map card's «קנייה במקום» tag reads `sells_on_site` and now shows beside «משלוח» / «איסוף עצמי» instead of only when neither is declared. The chip is data-gated (≥ 5 businesses) like every new axis.
 
+> **MEH-4222 (2026-12-03) — the store folds into «איסוף עצמי»:** `GET /producers?pickup_points=true` now matches a pickup / market-stand row **or** `_on_site_condition` (a walk-in store). With a delivery city or `near_city` the store arm is city-scoped too (`Producer.city` or the primary location's city). The `on_site` chip left home, /producers and /map; `?on_site=true` still answers for old links. The card tag reads «חנות». So `offers_pickup` is no longer the exact twin of `?pickup_points=true`: a store with no pickup row is in the filter with `offers_pickup = false` (`tests/test_meh2598_on_site_filter.py::test_pickup_also_matches_walk_in_stores`).
+
 > **MEH-4000 (2026-11-29) — «הזמנה במהמקור» filter:** `GET /producers?site_orders=true` (`producer_listing.site_orders_condition`) = a live business (`is_business()`) with a `producer_order_settings` row that is `enabled` and carries a `business_id_number`; nothing matches while `PRODUCT_ORDERS_ENABLED` is off. AND-ed with every other filter (not a service-group peer). **Follow-up 29/11:** the business also needs one product the order menu lists (`product_order_menu.menu_product_clause`: not a draft, orderable, priced, no alcohol unless `alcohol_licensed`), the same clause the menu route uses, so «להזמנה» never leads to a list with nothing to add. The order-menu route itself still answers on `takes_orders` alone. `ProducerListOut.takes_site_orders` (moved up from `ProducerDetailOut`) is set per page by `product_order_menu.attach_takes_site_orders_list`; `tests/test_meh4000_site_orders_filter.py` asserts flag = filter membership = the business page's answer. Not `open_for_orders_now` (the WhatsApp order window). The chip is gated at 1 business (`gateMin: 1`). No migration.
 
 > **MEH-4166 (2026-12-02) — the next pickup / delivery date, from the server:** `GET /producers/{id}` fills `upcoming` on every pickup point (`ProducerLocationOut`) and every delivery area (`DeliveryAreaOut`): up to three `{date, open_until}` items, `date` the Israel day, `open_until` the UTC instant after which an order no longer makes it (the row's own cutoff, else the business `order_window` when exactly one day is open, else 00:00 of that day). `services/next_handover.py` skips festivals (`hebrew_calendar.festival_days`), dates the owner closed in `special_hours` and her vacation (`product_order_menu.closed_days`); Shabbat is offered only when the owner chose it. The page is cached, so the browser takes the first item whose `open_until` is still ahead (`frontend/lib/next-delivery.js` `nextDeliveryDate`); `[]` means no date. Absent (`null`) on the list endpoint, where the browser computes it as before. One fixture (`tests/fixtures/next_handover_cases.json`) is read by pytest and vitest. No migration.
@@ -1557,9 +1559,9 @@ POST   /admin/producers/{id}/claim-link   admin  — 30/hour. Draft-only (409 ot
                                                      (scope "producer_claim", 14 days, sha256 stored, services/share_links.py). Before MEH-3896 the link was
                                                      /claim/<HS256 JWT {producer_id, scope:"producer_claim"}>; every read route below still accepts that JWT until its exp.
                                                      MEH-4106: minting expires the draft's earlier producer_claim codes (rows kept, expires_at → now), so only the newest /c/ link works.
-POST   /producer-claim/preview {token}     public — 30/min. Token in the BODY, never a query string (it is a 14-day bearer credential; a URL reaches access logs + Sentry). → {name, city, short_description, image, category_names} ONLY (no phone/email/address/license; category names drive the grower declaration, as in registration).
+POST   /producer-claim/preview {token}     public — 30/min. Token in the BODY, never a query string (it is a 14-day bearer credential; a URL reaches access logs + Sentry). → {name, city, short_description, image, category_names, is_live} ONLY (no phone/email/address/license; category names drive the grower declaration, as in registration; `is_live` — MEH-3947 — is true for a page published with consent while its link was out, and swaps the «העמוד עוד לא באתר» line).
                                                      Any unusable link (bad signature, expired, wrong scope, deleted draft) → the same 404; claimed or not a draft → 409.
-POST   /producer-claim/new-link-request {token}  public — 5/hour (MEH-3122). For a link that is no longer active: accepts a correctly signed claim token up to 90 days past `exp` (`decode_lapsed_producer_claim_token`), and for a draft that can still be claimed tells the admin (email + WhatsApp, one notice per draft per day) so she can send a new link. Mints nothing, sends nothing to the owner. → always `{ok: true}`, whatever the token (no probing).
+POST   /producer-claim/new-link-request {token}  public — 5/hour (MEH-3122). For a link that is no longer active: accepts a correctly signed claim token up to 90 days past `exp` (`decode_lapsed_producer_claim_token`), and for a page the link can still hand over (a draft, or since MEH-3947 a page published with consent while the link was out, whose notice points at the owner invite) tells the admin (email only since MEH-3589, one notice per page per day) so she can send a new link. Mints nothing, sends nothing to the owner. → always `{ok: true}`, whatever the token (no probing).
 POST   /producer-claim                     auth + verified email (MEH-4106: `require_verified_email`, 403 {code:"email_unverified"} before the token is read) — 10/hour. Body {token, declaration_accepted, terms_accepted}. Refuses admin (403) and a user who already has a business (409);
                                                      both boxes required (422). Locks the producer row FOR UPDATE, re-checks ownerless + (draft, or MEH-3945: approved through publish-with-consent — owner_invite_consent_note + claim_link_sent_at set) (409; same rule on /preview), then sets
                                                      user.producer_id / role="producer" / is_producer, stamps producers.declared_at + declaration_version and
@@ -1637,7 +1639,7 @@ POST   /admin/producers/{id}/detach-owner          admin — 10/hour (MEH-3256 D
                                                      422 the typed name differs (spaces around it ignored), 403 the owner is an admin or the SUPER_ADMIN_EMAIL account. Mails the former owner (`services/owner_detach.send_owner_detached_email`). → {ok: true}.
 GET    /auth/owner-invite/{token}                  public — 30/hour. → {producer_name, email, requires_farmer_declaration, will_publish, preview} and nothing else.
                                                      v3: `email` is null when the invite carries none (the page renders an empty, editable field); `will_publish` is true while the
-                                                     business is hidden, which is what the submit button's copy branches on; `preview` is the same five public fields the claim
+                                                     business is hidden, which is what the submit button's copy branches on; `preview` is the claim preview fields the claim
                                                      page shows (ProducerClaimPreviewOut), built HERE rather than by pointing the page at /producers/* — a hidden business must not
                                                      become reachable through a public endpoint before its owner accepts, and holding the link is the only way to see it.
                                                      Every unusable link —
@@ -2632,7 +2634,9 @@ words: it has no field to say so, and a silent swap would misreport the page.
 POST /mcp               public — one JSON-RPC 2.0 message (Model Context Protocol,
                                  Streamable HTTP answered as plain JSON, stateless).
                                  Methods: initialize · ping · tools/list · tools/call.
-                                 Tools: search_businesses · get_business · list_categories
+                                 Tools: search_businesses · get_business · list_categories ·
+                                 search_events · search_experiences · search_group_buys ·
+                                 search_rescue_bags · search_recipes
                                  (read-only, approved non-test businesses only).
                                  Notification → 202, malformed JSON / batch → 400.
                                  rate-limited 60/minute per IP
@@ -2641,7 +2645,10 @@ GET  /mcp               public — 405, Allow: POST (no server-sent stream)
 
 Public URL: `https://mehamakor.co.il/api/mcp` (the Next.js `/api` rewrite). The tools
 compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or_raise`
-+ `is_business_row`), so they show exactly what the site shows. Details: `docs/MCP.md`.
++ `is_business_row`), so they show exactly what the site shows. The activity tools
+(`services/mcp_activities.py`) start from each public list's own query (events feed,
+experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
+approved recipes of a live business). Details: `docs/MCP.md`.
 
 ### Chat widget (`app/routers/chat.py`)
 

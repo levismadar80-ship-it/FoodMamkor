@@ -58,7 +58,9 @@ def notices(monkeypatch):
     monkeypatch.setattr(
         producer_claim,
         "notify_admin_claim_link_requested",
-        lambda name, city, test_cause=False: calls.append((name, city, test_cause)),
+        lambda name, city, test_cause=False, live=False: calls.append(
+            (name, city, test_cause) + (("live",) if live else ())
+        ),
     )
     producer_claim._new_link_last_notice.clear()
     yield calls
@@ -67,6 +69,16 @@ def notices(monkeypatch):
 
 def _draft(db, **kw):
     return make_producer(db, status="draft", **kw)
+
+
+def _consent_published(db):
+    """MEH-3947: the state publish-with-consent leaves while a /c/ link is out
+    (`producer_claim._claim_link_usable`, MEH-3945)."""
+    p = make_producer(db, status="approved")
+    p.owner_invite_consent_note = "אישרה בוואטסאפ"
+    p.claim_link_sent_at = datetime.now(timezone.utc)
+    db.commit()
+    return p
 
 
 def _post(client, token):
@@ -194,6 +206,23 @@ class TestNewLinkRequest:
         assert r.status_code == 200 and r.json() == EXPECTED_BODY
         assert notices == []
 
+    def test_consent_published_page_tells_the_admin_it_is_live(self, client, db, notices):
+        """MEH-3947: the page went live with consent while its link was out
+        (MEH-3945). A lapsed link there used to tell nobody."""
+        p = _consent_published(db)
+        r = _post(client, _expired(p))
+        assert r.status_code == 200 and r.json() == EXPECTED_BODY
+        assert notices == [(p.name, p.city, False, "live")]
+
+    def test_consent_published_page_with_an_owner_tells_nobody(self, client, db, notices):
+        p = _consent_published(db)
+        owner = make_user(db, email="owner3947@example.com")
+        owner.producer_id = p.id
+        db.commit()
+        r = _post(client, _expired(p))
+        assert r.status_code == 200 and r.json() == EXPECTED_BODY
+        assert notices == []
+
     def test_deleted_draft_tells_nobody(self, client, db, notices):
         p = _draft(db)
         token = _expired(p)
@@ -275,6 +304,19 @@ class TestNotifierMessage:
         assert "מאפיית הבוקר" in subject and "\n" not in subject
         assert "חדרה" in body and "/admin/producers" in body
         assert "/claim/" not in body
+
+    def test_live_page_message_points_at_the_owner_invite(self, monkeypatch):
+        """MEH-3947: a claim link can be minted only for a draft, so for a live
+        page the notice names the owner invite; a draft's notice does not."""
+        from app.services import auth_notifications as n
+
+        sent = []
+        monkeypatch.setattr(n.settings, "admin_email", "admin@example.com")
+        monkeypatch.setattr(n, "send_email", lambda to, subject, body, test_cause=False: sent.append(body))
+        n.notify_admin_claim_link_requested("משק", "חדרה", live=True)
+        n.notify_admin_claim_link_requested("משק", "חדרה")
+        assert "הזמנת בעלים" in sent[0] and "לשליחת קישור חדש" not in sent[0]
+        assert "הזמנת בעלים" not in sent[1] and "לשליחת קישור חדש" in sent[1]
 
     def test_test_cause_sends_nothing(self, monkeypatch):
         from app.services import auth_notifications as n

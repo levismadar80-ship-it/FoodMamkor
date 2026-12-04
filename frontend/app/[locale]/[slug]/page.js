@@ -5,6 +5,7 @@ import { buildProducerMetadata, buildJsonLd, buildTitleNoBrand, serializeJsonLd 
 import { API_URL } from "@/lib/env";
 import * as Sentry from "@sentry/nextjs";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
+import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 // MEH-1119: isSlugShaped (+ its RESERVED / SLUG_SHAPE / SCANNER_PREFIXES) moved
 // to lib/slug.js — a non-Page `export` in a page.js file breaks the Next Page
@@ -101,6 +102,34 @@ async function getProducerActivities(producerId, slug) {
   }
 }
 
+// MEH-3950 · MEH-4143: the review quote under the header, picked on the
+// server so it is in the first frame. Read in the browser, it landed ~1.5 s
+// after the page and pushed the contact card and everything under it down
+// 116px on a phone (CLS 0.06–0.10). A business with no reviews makes no read
+// (null = no quote). Any failure returns undefined and the browser reads it as
+// before — a missing quote must never cost the page. Same 60 s cache and the
+// same short timeout as the activities above.
+async function getReviewExcerpt(producer) {
+  if (!(producer?.reviews_count > 0)) return null;
+  try {
+    const res = await serverFetch(
+      `${API_URL}/producers/${encodeURIComponent(producer.id)}/reviews?page=1`,
+      { next: { revalidate: 60 } },
+      { timeoutMs: ACTIVITIES_TIMEOUT_MS, retries: 0 },
+    );
+    if (!res.ok) throw Object.assign(new Error(`reviews: ${res.status}`), { status: res.status });
+    return excerptFromReviewsPage(await res.json());
+  } catch (err) {
+    // Reported like the activities above (a 429 is the per-IP limit under a
+    // crawl, SYSTEM_MAP «What gives first» 3): a broken read would bring the
+    // shift back on every business page.
+    if (err?.status !== 429) {
+      Sentry.captureException(err, { level: "warning", extra: { producerId: producer.id } });
+    }
+    return undefined;
+  }
+}
+
 // MEH-476 PR 3b2: per-page hreflang for producer alias route. D1 title
 // format ({name} | brand) applied per-locale; canonical + languages from
 // buildAlternates. 404 returns notFound metadata with self-canonical so
@@ -114,8 +143,6 @@ export async function generateMetadata(props) {
   // [locale] loading.js boundary flushes the shell first — bots would keep
   // crawling a soft-404. Only scanner-shaped paths get the hard 404;
   // slug-shaped misses keep the MEH-476 hreflang-carrying 404 metadata.
-  // MEH-2109: that loading.js is gone; a page-level notFound() now answers a
-  // real 404 as well (local build, 03/12). The early call stays: it is cheaper.
   if (!isSlugShaped(slug)) notFound();
   const producer = await getProducerBySlug(slug);
   const path = `/${params.slug}`; // the URL as requested (still encoded)
@@ -175,7 +202,10 @@ export default async function ProducerSlugPage(props) {
   const producer = await getProducerBySlug(slug);
   if (!producer) notFound();
   if (producer === GONE) return <ProducerGone />;
-  const activities = await getProducerActivities(producer.id, producer.slug);
+  const [activities, reviewExcerpt] = await Promise.all([
+    getProducerActivities(producer.id, producer.slug),
+    getReviewExcerpt(producer),
+  ]);
 
   return (
     <>
@@ -194,6 +224,7 @@ export default async function ProducerSlugPage(props) {
         key={slug}
         initialProducer={producer}
         initialActivities={activities}
+        initialReviewExcerpt={reviewExcerpt}
         fetchPath={`/producers/by-slug/${encodeURIComponent(slug)}`}
       />
     </>
