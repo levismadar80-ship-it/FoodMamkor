@@ -106,10 +106,13 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 
 **What both servers check before a tool runs (04/12/2026).**
 
-* **Origin.** Present and not our site (the CORS list), `claude.ai`,
-  `chatgpt.com`, `chat.openai.com` or `localhost` → 403, as the transport spec
-  requires. Absent is served: Claude and ChatGPT connectors call from their
-  servers and send none. On `/mcp/owner` this runs before the token check.
+* **Origin.** Present and not one of ours → 403, as the transport spec
+  requires. Ours: `mehamakor.co.il`, `www.`, `staging.`, `FRONTEND_URL`, the
+  CORS list, this project's Vercel previews (the WebMCP tool on the page POSTs
+  `/api/mcp`, and the browser sends Origin), `localhost` / `127.0.0.1` (MCP
+  Inspector), and the AI apps' web origins. Absent is served: Claude and
+  ChatGPT connectors call from their servers and send none. On `/mcp/owner`
+  this runs before the token check.
 * **MCP-Protocol-Version.** Not a date, or older than our oldest version
   (2025-03-26) → 400 with the supported list. A newer date is served as our
   newest, the way `initialize` already answers it, so a newer client keeps
@@ -120,7 +123,11 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
   error (`isError`) that names it, so the model can fix the call; `limit: 500`
   is now refused, not cut to 20.
 * **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
-  detail, and is logged at ERROR, which Sentry receives.
+  detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
+  200, so a database outage inside a tool does not move the 5xx rate: Sentry
+  (and the `outcome=crash` log line) is the signal.
+* A string padded with spaces past its `maxLength`, or an enum value with a
+  trailing space, is now refused where the handler used to strip it.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
 

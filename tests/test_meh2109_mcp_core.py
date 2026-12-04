@@ -178,3 +178,69 @@ def test_every_tool_call_is_logged_with_its_outcome(client, caplog):
     assert len(lines) == 2
     assert "server=mehamakor tool=list_categories outcome=ok" in lines[0]
     assert "tool=search_businesses outcome=input_error" in lines[1]
+
+
+# --- rule-5a review additions ---------------------------------------------
+
+
+def test_the_site_and_its_previews_are_served(client, monkeypatch):
+    # The WebMCP tool POSTs /api/mcp from the page; the browser sends Origin.
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "cors_origins", "http://localhost:3000")
+    for origin in (
+        "https://mehamakor.co.il",
+        "https://www.mehamakor.co.il",
+        "https://food-mamkor-git-feature-x-levismadar80-ship-its-projects.vercel.app",
+        "http://127.0.0.1:6274",
+    ):
+        resp = client.post("/mcp", json=CALL, headers={"Origin": origin})
+        assert resp.status_code == 200, origin
+    lookalike = (
+        "https://food-mamkor-x-levismadar80-ship-its-projects.vercel.app.evil.example"
+    )
+    assert (
+        client.post("/mcp", json=CALL, headers={"Origin": lookalike}).status_code == 403
+    )
+
+
+def test_an_origin_from_the_cors_setting_is_served(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "cors_origins", "https://partner.example")
+    resp = client.post("/mcp", json=CALL, headers={"Origin": "https://partner.example"})
+    assert resp.status_code == 200
+
+
+def test_the_owner_server_checks_the_version_before_the_token(client):
+    resp = client.post("/mcp/owner", json=CALL, headers={"MCP-Protocol-Version": "x"})
+    assert resp.status_code == 400
+
+
+def test_arguments_the_validator_cannot_read_are_a_tool_error(client):
+    deep: list = []
+    for _ in range(900):
+        deep = [deep]
+    reply = client.post("/mcp", json=_search({"query": deep})).json()
+    assert reply["result"]["isError"] is True
+
+
+def test_a_huge_bad_value_is_not_echoed_whole(client):
+    reply = client.post("/mcp", json=_search({"query": "א" * 5000})).json()
+    assert reply["result"]["isError"] is True
+    assert len(reply["result"]["content"][0]["text"]) < 1000
+
+
+def test_a_crash_is_logged_as_crash_and_arguments_never_are(db, caplog):
+    server, name = _crashing_server()
+    message = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": name, "arguments": {"query": "secret-search-text"}},
+    }
+    with caplog.at_level(logging.INFO, logger=mcp_protocol.__name__):
+        handle_message(db, message, server)
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert f"tool={name} outcome=crash" in text
+    assert "secret-search-text" not in text

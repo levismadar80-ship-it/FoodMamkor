@@ -19,6 +19,7 @@ History:  MEH-2109 core hardening (04/12/2026): moved here from the two
 import json
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
@@ -33,9 +34,25 @@ from app.services.mcp_protocol import (
 # A tool call is a few hundred bytes; anything near this is not a client.
 MAX_BODY_BYTES = 64 * 1024
 
-# Browsers that may call the servers: our own site (the CORS list) and the
-# two AI apps' web clients. Claude and ChatGPT connectors call from their
-# servers and send no Origin, which the spec leaves open; that is served.
+# Origins that may send a request with an Origin header. Our own site comes
+# first: the WebMCP tool (frontend/components/WebMcpTools.jsx) POSTs to
+# /api/mcp from the page, and the browser sends Origin on that POST. The
+# /api rewrite forwards it, so the backend sees the site's origin.
+SITE_ORIGINS = frozenset(
+    {
+        "https://mehamakor.co.il",
+        "https://www.mehamakor.co.il",
+        "https://staging.mehamakor.co.il",
+    }
+)
+# Vercel previews of this project, where the same WebMCP tool runs.
+_PREVIEW_ORIGIN = re.compile(
+    r"^https://food-mamkor-[a-z0-9-]+-levismadar80-ship-its-projects\.vercel\.app$"
+)
+# The AI apps' web origins. Not a browser path today (CORS refuses their
+# preflight, docs/MCP.md «Browser clients are not supported»); listed so a
+# request relayed with their Origin is not refused here. Claude and ChatGPT
+# connectors call from their servers and send no Origin, which is served.
 AI_APP_ORIGINS = frozenset(
     {"https://claude.ai", "https://chatgpt.com", "https://chat.openai.com"}
 )
@@ -46,10 +63,17 @@ _LOCAL_ORIGIN = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d{1,5})?$")
 _VERSION = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+def _frontend_origin() -> str:
+    parts = urlsplit(settings.frontend_url.strip())
+    return f"{parts.scheme}://{parts.netloc}"
+
+
 def _origin_allowed(origin: str) -> bool:
-    if origin in AI_APP_ORIGINS or _LOCAL_ORIGIN.match(origin):
+    if origin in SITE_ORIGINS or origin in AI_APP_ORIGINS:
         return True
-    return origin in settings.cors_origins_list()
+    if _LOCAL_ORIGIN.match(origin) or _PREVIEW_ORIGIN.match(origin):
+        return True
+    return origin == _frontend_origin() or origin in settings.cors_origins_list()
 
 
 def _version_allowed(version: str) -> bool:

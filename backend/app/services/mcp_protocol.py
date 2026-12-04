@@ -50,6 +50,7 @@ INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 INTERNAL_ERROR = -32603
+ERROR_TEXT_MAX = 300
 
 logger = logging.getLogger(__name__)
 
@@ -213,9 +214,17 @@ def _schema_error(
     validator = server.validators.get(name)
     if validator is None:
         return None
-    for error in validator.iter_errors(arguments):
-        where = "/".join(str(part) for part in error.instance_path)
-        return f"{where}: {error.message}" if where else error.message
+    try:
+        for error in validator.iter_errors(arguments):
+            where = "/".join(str(part) for part in error.instance_path)
+            text = f"{where}: {error.message}" if where else error.message
+            # The message quotes the offending value; a 60 KB value would
+            # come back whole into the model's context (rule-5a review).
+            return text[:ERROR_TEXT_MAX] + ("…" if len(text) > ERROR_TEXT_MAX else "")
+    except (ValueError, UnicodeError):
+        # jsonschema-rs refuses a value it cannot convert: a list nested
+        # past its recursion limit, a lone surrogate. Still a tool error.
+        return "arguments could not be read; send plain JSON values"
     return None
 
 
@@ -255,7 +264,7 @@ def _call_tool(
     if not isinstance(arguments, dict):
         return _error(msg_id, INVALID_PARAMS, "arguments must be an object")
     # OpenAI strict function calling sends null for an optional argument;
-    # every handler already reads a null as absent.
+    # the schemas read it as absent, as most handlers already did.
     arguments = {key: value for key, value in arguments.items() if value is not None}
     started = time.monotonic()
     reply, outcome = _run_tool(server, ctx, msg_id, name, arguments)
