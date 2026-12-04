@@ -24,6 +24,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Heading from "@/components/ui/Heading";
 import ClaimLinkPanel from "@/components/admin/ClaimLinkPanel";
 import OwnerInvitePanel, {
   OWNER_INVITABLE_STATUSES,
@@ -39,7 +40,7 @@ export default function AccountLinkPanel({ producerId, producer, onChanged }) {
           data-testid="account-link-has-owner"
           className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
         >
-          <h2 className="font-semibold text-lg mb-2 text-primary">{t("label")}</h2>
+          <Heading level={2} className="mb-2 text-primary">{t("label")}</Heading>
           <p className="text-sm text-text">{t("has_owner")}</p>
         </section>
       );
