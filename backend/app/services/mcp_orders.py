@@ -86,7 +86,8 @@ TOOLS: list[dict[str, Any]] = [
             "The price of a cart before it is sent: goods, delivery fee and total in "
             "shekels. Refuses, in Hebrew, what the business would refuse: a product "
             "that is gone or sold out, an order below the minimum, a city the business "
-            "does not deliver to. Product and variant ids come from get_order_menu."
+            "does not deliver to. Product and variant ids come from get_order_menu. "
+            "The slot is checked when the order is sent, not here."
         ),
         "inputSchema": {
             "type": "object",
@@ -245,7 +246,7 @@ def _uuid(value: Any, key: str) -> UUID:
 def _hebrew(exc: HTTPException) -> str:
     detail = exc.detail
     if isinstance(detail, dict):
-        return str(detail.get("message") or detail.get("code") or "")
+        return str(detail.get("message") or detail.get("code") or "ההזמנה לא אושרה")
     return str(detail)
 
 
@@ -279,8 +280,10 @@ def quote(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             delivery_city=_optional_text(arguments, "delivery_city"),
         )
     except ValidationError as exc:
-        first = exc.errors()[0]
-        raise ToolInputError(str(first.get("msg", "invalid order"))) from exc
+        # A field_validator's ValueError reads «Value error, <Hebrew>»; the
+        # site route shows the bare Hebrew, and so does the tool.
+        msg = str(exc.errors()[0].get("msg", "")).removeprefix("Value error, ")
+        raise ToolInputError(msg or "ההזמנה לא תקינה") from exc
     try:
         out = quote_order(db, body)
     except HTTPException as exc:

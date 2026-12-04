@@ -131,7 +131,7 @@ def menu_product_clause(
     """The products the order menu lists: not a draft (MEH-2312), orderable,
     priced, and no alcohol unless the business holds a licence.
 
-    One definition for the menu (routers/product_order_offer._menu_products)
+    One definition for the menu (services/product_order_menu_view.menu_products)
     and for takes_site_orders, so «להזמנה» and the «הזמנה במהמקור» filter never
     point at a menu with nothing to add. `alcohol_licensed` is a plain bool for
     one business, or a column for the listing's correlated query.

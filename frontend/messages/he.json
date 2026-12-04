@@ -9581,7 +9581,9 @@
         "item_search_experiences": "חוויות וסדנאות של בתי עסק",
         "item_search_group_buys": "קבוצות רכישה שעדיין פתוחות להצטרפות",
         "item_search_rescue_bags": "סלי הפתעה של אוכל עודף, להיום ולמחר, בערי הפיילוט",
-        "item_search_recipes": "מתכונים שבתי עסק פרסמו"
+        "item_search_recipes": "מתכונים שבתי עסק פרסמו",
+        "item_get_order_menu": "מה אפשר להזמין מבית עסק, מתי ובאיזה מחיר",
+        "item_quote_order": "כמה תעלה הזמנה, לפני ששולחים אותה"
       },
       "data": {
         "title": "מה השרת מראה, ומה לא",

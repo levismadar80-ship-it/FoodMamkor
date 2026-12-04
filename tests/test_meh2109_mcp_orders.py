@@ -6,6 +6,7 @@ says no to; the quote must be the same number the site's quote route gives,
 and refuse in Hebrew what that route refuses.
 """
 
+import json
 import uuid
 from datetime import datetime, time
 
@@ -189,3 +190,22 @@ def test_quote_refuses_an_id_that_is_not_from_the_menu(client, db, flag_on):
     )
     assert result["isError"] is True
     assert "get_order_menu" in result["content"][0]["text"]
+
+
+def test_quote_refusal_from_the_schema_is_bare_hebrew(client, db, flag_on):
+    """Delivery with no city is refused by OrderQuoteIn's validator; the tool
+    gives the Hebrew reason alone, as the site route does, not pydantic's
+    «Value error, …» wrapper."""
+    producer, challah = _shop(db)
+    result = _call(
+        client,
+        "quote_order",
+        {
+            "slug": producer.slug,
+            "items": [{"product_id": str(challah.id), "qty": 1}],
+            "fulfilment": "delivery",
+        },
+    )
+    assert result["isError"] is True
+    reason = json.loads(result["content"][0]["text"])["error"]
+    assert reason == "למשלוח צריך לבחור עיר", reason
