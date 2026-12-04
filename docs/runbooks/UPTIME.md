@@ -14,3 +14,5 @@
 
 **המנגנון:** `.github/workflows/uptime.yml` — GitHub-hosted runner, cron כל 30 דק'. בודק את `/`, את `/api/health/readiness`, את Google Places, אריח מפה של OSM, ומאז MEH-3555 גם את מסע המשתמש (`scripts/checks/smoke_production.py --quick`: הקטלוג, דף הבית, `/producers`, `/map`, דף בית עסק, תמונה מ-Cloudinary ותצוגת הקישור). כשה-issue נפתח בגלל המסע, השורות `[FAIL]` בלוג של הריצה אומרות איזה צעד נשבר. issue נפתח רק אחרי **שני כשלים רצופים**, כדי ששיהוק בודד לא יצלצל. בלי חשבון חיצוני, בלי כסף, בלי secret. ההתראה מגיעה דרך **Repo → Watch → Custom → Issues** — בלי ההגדרה הזו ה-issue נפתח לחדר ריק.
 
+**מבחוץ (MEH-4071, 04/12):** ‏Better Stack (חינם, team t647674) בודק כל 3 דקות את `/he`, את `/api/producers?limit=1` ואת `/api/health/readiness`, ושולח מייל לבעלת החשבון. הוא לא תלוי בתור של GitHub Actions, שבו ה-probe הזה חיכה עד 74 דקות כשה-CI היה עמוס. גם המוניטור של Sentry על `/api/producers?limit=1` (כל 5 דקות) נשאר. התראה מ-Better Stack: אותם שלבים 1–3 למעלה.
+

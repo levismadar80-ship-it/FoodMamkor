@@ -11,6 +11,7 @@ import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
+import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
@@ -481,6 +482,7 @@ export default function ProducerSections({
                 {signatureProduct?.description && (
                   <p className="text-sm text-fg-muted mt-0.5 line-clamp-2">{signatureProduct.description}</p>
                 )}
+                {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
                   <p className="text-gold-deep font-bold mt-1"><ProductPrice product={signatureProduct} /></p>
                 ) : signatureFreeTextPrice ? (
@@ -577,6 +579,8 @@ export default function ProducerSections({
                       {variantsOf(product).length > 0 && (
                         <p className="text-xs text-fg-muted mt-0.5" data-testid="product-variant-names">{variantNamesLine(product)}</p>
                       )}
+                      {/* MEH-4254: «על האריזה: בהשגחת X», only once admin approved the stamp. */}
+                      <ProductStampLine product={product} variant="row" />
                       {/* Same price cell/position for every card. MEH-1168 P1:
                           the ₪-suffixed numeric amount is bidi-isolated so RTL
                           flow can't render "35₪" as "₪35". */}

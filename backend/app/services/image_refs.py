@@ -39,6 +39,7 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     User.avatar_url,
     Producer.story_card_url,
     Product.image_url,
+    Product.packaging_stamp_url,  # MEH-4254: the package-stamp photo
     HomeProduct.photo,
     Event.image_url,
     Experience.image_url,
