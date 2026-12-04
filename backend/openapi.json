@@ -24517,6 +24517,7 @@
           "comment": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
