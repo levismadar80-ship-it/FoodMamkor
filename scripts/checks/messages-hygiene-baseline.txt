@@ -83,6 +83,7 @@ duplicate	2	הגעתם למספר ההצעות האפשרי כרגע. אפשר �
 duplicate	2	ההבדל
 duplicate	2	ההודעה הועתקה
 duplicate	2	ההזמנה מוכנה
+duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
@@ -155,6 +156,8 @@ duplicate	2	טעינת מפה…
 duplicate	2	טעינת תוצאות…
 duplicate	2	טקסטים באתר
 duplicate	2	ט״ו בשבט
+duplicate	2	יום אחרי המסירה
+duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
