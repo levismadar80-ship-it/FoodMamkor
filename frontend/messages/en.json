@@ -7012,19 +7012,20 @@
           "failed": "We couldn't load the history. Try again."
         },
         "customer_messages": {
-          "title": "What your customers receive",
-          "intro": "These are the messages customers get from us about every order. They are sent automatically, so you don't need to send them yourself.",
-          "rows": {
-            "confirmed": "When you confirm the order · WhatsApp",
-            "day_before": "The day before · WhatsApp",
-            "ready": "When you mark the order ready · WhatsApp",
-            "change_proposed": "When you propose a change · WhatsApp",
-            "closed": "When the order is declined, cancelled or not answered in time · WhatsApp",
-            "review_request": "The day after hand-over, to customers with an account · Email",
-            "received": "When an order is sent, to customers with an account · Email",
-            "closed_email": "When the order is declined, cancelled or not answered in time, to customers with an account · Email",
-            "ready_email": "When the business marks the order ready, to customers with an account · Email"
+          "title": "What customers receive",
+          "intro": "At every step of an order we send the customer a message. You don't need to send anything yourself. Tap a step to see its message.",
+          "steps": {
+            "received": { "title": "The customer sends an order", "when": "Sent automatically" },
+            "confirmed": { "title": "You confirm", "when": "When you tap «Confirm»" },
+            "day_before": { "title": "The day before", "when": "A reminder, sent automatically" },
+            "ready": { "title": "The order is ready", "when": "When you tap «Ready for pickup»" },
+            "review_request": { "title": "The day after hand-over", "when": "A request to write a review, sent automatically" },
+            "change_proposed": { "title": "You suggest a change", "when": "Another time or price. The customer accepts or not" },
+            "closed": { "title": "The order doesn't go ahead", "when": "When you decline, the customer cancels, or you didn't answer in time" }
           },
+          "side_heading": "Only if it happens",
+          "channels": { "whatsapp": "WhatsApp", "email": "Email" },
+          "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
           "failed": "We couldn't load the messages. Please try again."
         },
         "quick_replies": {
