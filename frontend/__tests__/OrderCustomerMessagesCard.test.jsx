@@ -1,15 +1,16 @@
 /**
- * MEH-4034 — «מה הלקוחות מקבלים» in the «הזמנות» tab.
+ * MEH-4034 — «מה הלקוחות מקבלים» in the «הזמנות» tab, as a timeline (04/12).
  *
- * The matrix: card closed (no request, no rows) · card open × 0 / 1 / many
- * messages, each with its text closed · one message opened · many opened · a
+ * The matrix: card closed (no request, no steps) · card open × 0 / 1 / many
+ * messages, every step's text closed · one step opened · many opened · a
  * failed read · a second tap while the first read is out · close then reopen
- * reads once only. Rendered with the real he.json, so a missing key is read.
+ * reads once only. Steps × side: main only, side only, both. Rendered with
+ * the real he.json, so a missing key is read.
  *
- * Discrimination: read on mount → the closed case sees a call; a label taken
- * from the server instead of he.json → the label case misses the approved
- * text; refetch on reopen → the reopen case counts 2 calls; no in-flight
- * guard → the double-tap case counts 2 calls.
+ * Discrimination: read on mount → the closed case sees a call; the old flat
+ * rows → the order case sees 9 rows, not 7; a WhatsApp and its email in two
+ * steps → the «ready» case misses the second text inside the opened step; a
+ * kind no step names → the coverage case counts fewer than 9 texts.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -43,9 +44,17 @@ function renderIt() {
     </NextIntlClientProvider>,
   );
 }
-const openMessage = (kind) => fireEvent.click(screen.getByRole("button", { name: new RegExp(M.rows[kind]) }));
+const stepButton = (key) => screen.getByRole("button", { name: new RegExp(M.steps[key].title) });
+const openStep = (key) => fireEvent.click(stepButton(key));
 const shown = (text) => !screen.getByText(text).closest("[hidden]");
 const toggle = () => fireEvent.click(screen.getByRole("button", { name: new RegExp(M.title) }));
+const openWith = async (messages) => {
+  vi.mocked(api.get).mockResolvedValue({ data: { messages } });
+  renderIt();
+  toggle();
+  return screen.findByTestId("customer-messages-rows");
+};
+const stepKeys = (root) => [...root.querySelectorAll("[data-step]")].map((li) => li.getAttribute("data-step"));
 
 describe("OrderCustomerMessagesCard", () => {
   beforeEach(() => vi.mocked(api.get).mockReset());
@@ -57,58 +66,70 @@ describe("OrderCustomerMessagesCard", () => {
     expect(screen.queryByText(M.intro)).toBeNull();
   });
 
-  it("open with every message: the intro and each approved label, every text closed", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { messages: ALL } });
-    renderIt();
-    toggle();
+  it("open with every message: 5 steps in order, then the side steps, each text closed", async () => {
+    const rows = await openWith(ALL);
     expect(screen.getByText(M.intro)).toBeTruthy();
-    await screen.findByTestId("customer-messages-rows");
-    for (const kind of Object.keys(M.rows)) {
-      expect(screen.getByText(M.rows[kind])).toBeTruthy();
-      expect(shown(`טקסט ${kind}`)).toBe(false);
-    }
+    expect(stepKeys(rows)).toEqual(["received", "confirmed", "day_before", "ready", "review_request", "change_proposed", "closed"]);
+    expect(screen.getByTestId("customer-messages-side").textContent).toBe(M.side_heading);
+    expect(screen.getByText(M.footnote)).toBeTruthy();
+    for (const m of ALL) expect(shown(`טקסט ${m.kind}`)).toBe(false);
     expect(api.get).toHaveBeenCalledWith(URL);
   });
 
-  it("one message opened shows its text only", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { messages: ALL } });
-    renderIt();
-    toggle();
-    await screen.findByTestId("customer-messages-rows");
-    openMessage("day_before");
+  it("every kind the server sends lands in a step", async () => {
+    const rows = await openWith(ALL);
+    const texts = [...rows.querySelectorAll("p")].filter((p) => p.textContent.startsWith("טקסט "));
+    expect(texts).toHaveLength(ALL.length);
+  });
+
+  it("a step with a WhatsApp and an email shows both chips and both texts", async () => {
+    await openWith(ALL);
+    const ready = screen.getByTestId("customer-messages-rows").querySelector('[data-step="ready"]');
+    expect([...ready.querySelectorAll('[data-testid="customer-messages-chip"]')].map((c) => c.textContent)).toEqual([
+      M.channels.whatsapp,
+      M.channels.email,
+    ]);
+    openStep("ready");
+    expect(shown("טקסט ready")).toBe(true);
+    expect(shown("טקסט ready_email")).toBe(true);
+    expect(shown("טקסט confirmed")).toBe(false);
+  });
+
+  it("one step opened shows its text only, and closes again", async () => {
+    await openWith(ALL);
+    openStep("day_before");
     expect(shown("טקסט day_before")).toBe(true);
     expect(shown("טקסט confirmed")).toBe(false);
-    openMessage("day_before");
+    openStep("day_before");
     expect(shown("טקסט day_before")).toBe(false);
   });
 
-  it("many messages opened show each text", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { messages: ALL } });
-    renderIt();
-    toggle();
-    await screen.findByTestId("customer-messages-rows");
-    openMessage("confirmed");
-    openMessage("review_request");
+  it("many steps opened show each text", async () => {
+    await openWith(ALL);
+    openStep("confirmed");
+    openStep("review_request");
     expect(shown("טקסט confirmed")).toBe(true);
     expect(shown("טקסט review_request")).toBe(true);
     expect(shown("טקסט closed")).toBe(false);
   });
 
-  it("open with one message: one row", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { messages: [msg("closed")] } });
-    renderIt();
-    toggle();
-    const rows = await screen.findByTestId("customer-messages-rows");
-    expect(rows.querySelectorAll("li")).toHaveLength(1);
-    expect(screen.getByText(M.rows.closed)).toBeTruthy();
+  it("main steps only: no side heading", async () => {
+    const rows = await openWith([msg("confirmed"), msg("day_before")]);
+    expect(stepKeys(rows)).toEqual(["confirmed", "day_before"]);
+    expect(screen.queryByTestId("customer-messages-side")).toBeNull();
   });
 
-  it("open with no messages: the intro and an empty list", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { messages: [] } });
-    renderIt();
-    toggle();
-    const rows = await screen.findByTestId("customer-messages-rows");
-    expect(rows.querySelectorAll("li")).toHaveLength(0);
+  it("one message, a side step: the side heading and one step", async () => {
+    const rows = await openWith([msg("closed")]);
+    expect(stepKeys(rows)).toEqual(["closed"]);
+    expect(screen.getByTestId("customer-messages-side")).toBeTruthy();
+    expect(screen.getByText(M.steps.closed.title)).toBeTruthy();
+  });
+
+  it("open with no messages: no steps and no side heading", async () => {
+    const rows = await openWith([]);
+    expect(stepKeys(rows)).toHaveLength(0);
+    expect(screen.queryByTestId("customer-messages-side")).toBeNull();
   });
 
   it("a failed read says so", async () => {
@@ -143,15 +164,12 @@ describe("OrderCustomerMessagesCard", () => {
     expect(api.get).toHaveBeenCalledTimes(1);
   });
 
-  it("close then reopen keeps the rows and reads once", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: { messages: ALL } });
-    renderIt();
-    toggle();
-    await screen.findByTestId("customer-messages-rows");
+  it("close then reopen keeps the steps and reads once", async () => {
+    await openWith(ALL);
     toggle();
     expect(screen.queryByText(M.intro)).toBeNull();
     toggle();
-    expect(screen.getByText(M.rows.confirmed)).toBeTruthy();
+    expect(stepButton("confirmed")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(1);
   });
 });
