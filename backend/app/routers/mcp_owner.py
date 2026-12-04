@@ -21,21 +21,21 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.rate_limit import get_real_client_ip, limiter
+from app.rate_limit import limiter
 from app.services import oauth_server
 from app.services.mcp_owner_tools import OWNER_SERVER, OwnerContext
 from app.services.mcp_sdk import serve
 from app.services.mcp_transport import (
     bearer_token,
+    connection_key,
     transport_refusal,
     unauthorized,
 )
-from app.services.product_order_create import token_hash
 
 router = APIRouter(tags=["mcp"])
 
 
-def _unauthorized(invalid: bool) -> Response:
+def _owner_unauthorized(invalid: bool) -> Response:
     return unauthorized(
         oauth_server.resource_metadata_url(), oauth_server.SCOPES, invalid
     )
@@ -44,28 +44,18 @@ def _unauthorized(invalid: bool) -> Response:
 _bearer = bearer_token
 
 
-def _connection_key(request: Request) -> str:
-    """Rate-limit per connection, not per IP: every owner's calls come from
-    the few egress IPs of Claude or ChatGPT (rule-5a review). The key is a
-    hash, never the token; no token falls back to the IP."""
-    token = _bearer(request)
-    if token is None:
-        return get_real_client_ip(request)
-    return "mcp-owner:" + token_hash(token)
-
-
 @router.post("/mcp/owner", response_model=None)
-@limiter.limit("120/minute", key_func=_connection_key)
+@limiter.limit("120/minute", key_func=connection_key("mcp-owner"))
 async def mcp_owner_post(request: Request, db: Session = Depends(get_db)) -> Response:
     refusal = transport_refusal(request)
     if refusal is not None:
         return refusal
     token = _bearer(request)
     if token is None:
-        return _unauthorized(invalid=False)
+        return _owner_unauthorized(invalid=False)
     session = await run_in_threadpool(oauth_server.owner_session_for_token, db, token)
     if session is None:
-        return _unauthorized(invalid=True)
+        return _owner_unauthorized(invalid=True)
     return serve(request, OWNER_SERVER, OwnerContext(db=db, session=session))
 
 

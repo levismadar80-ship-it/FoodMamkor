@@ -2753,7 +2753,9 @@ POST /oauth/authorize/approve                owner resource → require_producer
 ```
 
 A customer connection ends when she revokes it, is blocked, changes her
-password or signs out everywhere, and when the switch is turned off.
+password or signs out everywhere. Turning the switch off refuses every customer
+token at once; a connection is deleted when its app next refreshes or exchanges
+a code, and one untouched while off works again when the switch returns.
 
 ### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
 

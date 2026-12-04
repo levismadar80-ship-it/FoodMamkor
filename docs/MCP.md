@@ -243,13 +243,13 @@ no business.
 
 | | |
 |---|---|
-| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, and existing customer tokens stop working |
+| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). Stays off until the consent page has its customer variant (step 4): today `/oauth/authorize` shows a customer the owner-only screen |
 | Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
 | Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
 | Connections | one per customer × app, at most 10 per customer (least recently used goes) |
 | Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
-| Tools today | the public catalog tools; her order tools come next (design: `/mnt/project-files/mcp-ordering/design.md`) |
-| Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere, the switch |
+| Tools today | the public catalog tools; her order tools come next (MEH-2109 step 3) |
+| Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Decisions and why
 

@@ -20,21 +20,21 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.rate_limit import get_real_client_ip, limiter
+from app.rate_limit import limiter
 from app.services import oauth_server
 from app.services.mcp_customer_tools import CUSTOMER_SERVER, CustomerContext
 from app.services.mcp_sdk import serve
 from app.services.mcp_transport import (
     bearer_token,
+    connection_key,
     transport_refusal,
     unauthorized,
 )
-from app.services.product_order_create import token_hash
 
 router = APIRouter(tags=["mcp"])
 
 
-def _unauthorized(invalid: bool) -> Response:
+def _customer_unauthorized(invalid: bool) -> Response:
     return unauthorized(
         oauth_server.resource_metadata_url(oauth_server.CUSTOMER),
         oauth_server.CUSTOMER_SCOPES,
@@ -42,18 +42,8 @@ def _unauthorized(invalid: bool) -> Response:
     )
 
 
-def _connection_key(request: Request) -> str:
-    """Per connection, not per IP: every customer's calls come from the few
-    egress IPs of Claude or ChatGPT. A hash, never the token."""
-    # REUSES: backend/app/routers/mcp_owner.py:_connection_key
-    token = bearer_token(request)
-    if token is None:
-        return get_real_client_ip(request)
-    return "mcp-customer:" + token_hash(token)
-
-
 @router.post("/mcp/customer", response_model=None)
-@limiter.limit("120/minute", key_func=_connection_key)
+@limiter.limit("120/minute", key_func=connection_key("mcp-customer"))
 async def mcp_customer_post(
     request: Request, db: Session = Depends(get_db)
 ) -> Response:
@@ -64,12 +54,12 @@ async def mcp_customer_post(
         return refusal
     token = bearer_token(request)
     if token is None:
-        return _unauthorized(invalid=False)
+        return _customer_unauthorized(invalid=False)
     session = await run_in_threadpool(
         oauth_server.customer_session_for_token, db, token
     )
     if session is None:
-        return _unauthorized(invalid=True)
+        return _customer_unauthorized(invalid=True)
     return serve(request, CUSTOMER_SERVER, CustomerContext(db=db, session=session))
 
 
