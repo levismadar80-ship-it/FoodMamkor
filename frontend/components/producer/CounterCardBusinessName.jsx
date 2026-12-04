@@ -1,8 +1,6 @@
 // @ts-check
 "use client";
 
-import { useUserApi } from "@/lib/use-api";
-
 /**
  * Module:   CounterCardBusinessName
  * Purpose:  The business's own name on the rescue counter card's brand row,
@@ -19,6 +17,9 @@ import { useUserApi } from "@/lib/use-api";
  * Until the name arrives (or if the read fails) the slot stays empty; the
  * row's height is set by the logo beside it, so nothing moves when it lands.
  */
+
+import { useUserApi } from "@/lib/use-api";
+
 export default function CounterCardBusinessName() {
   const { data } = useUserApi("/producers/me");
   const name = typeof data?.name === "string" ? data.name.trim() : "";
