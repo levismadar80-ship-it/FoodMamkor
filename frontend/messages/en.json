@@ -1058,7 +1058,8 @@
           "orders_open": "Open for orders · until {time}"
         },
         "excerpt_footer": "From the reviews",
-        "excerpt_all": "All reviews"
+        "excerpt_all": "All reviews",
+        "availability_confirmed": "Confirmed by the business · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
       "owner_card": {
         "heading": "Behind the business"
@@ -6109,7 +6110,10 @@
         "vacation_confirm": "Save",
         "vacation_date_required": "Pick a return date to switch to on break",
         "saved": "Availability updated",
-        "saved_vacation": "Saved — on a break until {date}"
+        "saved_vacation": "Saved — on a break until {date}",
+        "still_right_question": "Is your availability still right?",
+        "still_right": "Still right",
+        "still_right_thanks": "Thanks, updated."
       },
       "quick_links": {
         "locked_until_approved": "Opens once your business is approved",

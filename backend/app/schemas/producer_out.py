@@ -342,6 +342,16 @@ class ProducerListOut(BaseModel):
             # (MEH-2272 removed the field from this schema altogether).
             and self.availability_state == "on_vacation"
         ):
+            # MEH-2697 decision 3: before the state is rewritten below.
+            # Local import: availability_validation imports app.schemas.schemas,
+            # which imports this module, so a top-level import is a cycle.
+            from app.services.availability_validation import confirmation_still_holds
+
+            self.availability_confirmed_at = confirmation_still_holds(
+                self.availability_confirmed_at,
+                self.availability_state,
+                self.vacation_until,
+            )
             self.availability_state = "accepting_orders"
             self.vacation_until = None
         return self

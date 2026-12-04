@@ -10,7 +10,7 @@ NULL means "never confirmed" — nothing is shown, never "confirmed long ago".
 from datetime import datetime, timedelta, timezone
 
 from app.models import Producer
-from app.utils.clock import israel_today
+from app.utils.clock import ISRAEL_TZ, israel_today
 
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -125,3 +125,83 @@ def test_an_admin_edit_is_not_the_owners_confirmation(client, db):
     )
     assert resp.status_code == 200, resp.text
     assert _stored(db, producer.id) is None
+
+
+def test_a_vacation_that_ended_by_itself_drops_the_stamp(client, db):
+    """MEH-2697 decision 3 (3/12): the owner confirmed «on vacation until X»;
+    once X has passed, the page shows her open again, which she never
+    confirmed. The public payload carries no stamp until she confirms again."""
+    owner, producer = _owner(db)
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = israel_today() - timedelta(days=2)
+    producer.availability_confirmed_at = datetime.now(timezone.utc) - timedelta(days=5)
+    db.commit()
+    body = client.get(f"/producers/{producer.id}").json()
+    assert body["availability_state"] == "accepting_orders"
+    assert body["availability_confirmed_at"] is None
+    # The stored stamp is untouched: only what is shown changes.
+    assert _stored(db, producer.id) is not None
+
+
+def test_a_confirmation_after_the_vacation_ended_is_kept(client, db):
+    owner, producer = _owner(db)
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = israel_today() - timedelta(days=3)
+    db.commit()
+    assert client.post(CONFIRM, headers=auth_header(owner)).status_code == 200
+    body = client.get(f"/producers/{producer.id}").json()
+    assert body["availability_state"] == "accepting_orders"
+    assert body["availability_confirmed_at"] is not None
+
+
+def test_a_vacation_still_running_keeps_the_stamp(client, db):
+    _, producer = _owner(db)
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = israel_today() + timedelta(days=4)
+    producer.availability_confirmed_at = datetime.now(timezone.utc) - timedelta(days=2)
+    db.commit()
+    body = client.get(f"/producers/{producer.id}").json()
+    assert body["availability_state"] == "on_vacation"
+    assert body["availability_confirmed_at"] is not None
+
+
+def test_the_boundary_is_the_return_date_in_israel():
+    """A stamp on the return date itself was given for the vacation; one the
+    day after was given for what the page shows then."""
+    from app.services.availability_validation import confirmation_still_holds
+
+    until = israel_today() - timedelta(days=3)
+    on_the_day = datetime(until.year, until.month, until.day, 12, tzinfo=ISRAEL_TZ)
+    day_after = on_the_day + timedelta(days=1)
+    assert confirmation_still_holds(on_the_day, "on_vacation", until) is None
+    assert confirmation_still_holds(day_after, "on_vacation", until) == day_after
+    # Not a vacation, or no return date: the stamp always holds.
+    assert confirmation_still_holds(on_the_day, "accepting_orders", until) == on_the_day
+    assert confirmation_still_holds(on_the_day, "on_vacation", None) == on_the_day
+
+
+def test_the_dashboard_reads_the_stamp_through_the_same_rule(client, db):
+    owner, producer = _owner(db)
+    assert (
+        client.get("/producers/me/dashboard", headers=auth_header(owner)).json()[
+            "producer"
+        ]["availability_confirmed_at"]
+        is None
+    )
+    client.post(CONFIRM, headers=auth_header(owner))
+    assert (
+        client.get("/producers/me/dashboard", headers=auth_header(owner)).json()[
+            "producer"
+        ]["availability_confirmed_at"]
+        is not None
+    )
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = israel_today() - timedelta(days=1)
+    producer.availability_confirmed_at = datetime.now(timezone.utc) - timedelta(days=4)
+    db.commit()
+    assert (
+        client.get("/producers/me/dashboard", headers=auth_header(owner)).json()[
+            "producer"
+        ]["availability_confirmed_at"]
+        is None
+    )

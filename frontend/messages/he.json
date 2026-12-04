@@ -1058,7 +1058,8 @@
           "orders_open": "פתוח להזמנות · עד {time}"
         },
         "excerpt_footer": "מתוך הביקורות",
-        "excerpt_all": "לכל הביקורות"
+        "excerpt_all": "לכל הביקורות",
+        "availability_confirmed": "אושר ע״י בית העסק · {days, plural, =0 {היום} =1 {אתמול} one {אתמול} two {לפני יומיים} other {לפני # ימים}}"
       },
       "owner_card": {
         "heading": "מאחורי העסק"
@@ -6105,7 +6106,10 @@
         "vacation_confirm": "שמרו",
         "vacation_date_required": "בחרו תאריך חזרה כדי לעבור להפסקה",
         "saved": "מצב הזמינות עודכן",
-        "saved_vacation": "נשמר — בהפסקה עד {date}"
+        "saved_vacation": "נשמר — בהפסקה עד {date}",
+        "still_right_question": "הזמינות עדיין נכונה?",
+        "still_right": "עדיין נכון",
+        "still_right_thanks": "תודה, עודכן."
       },
       "quick_links": {
         "locked_until_approved": "ייפתח אחרי אישור העסק",

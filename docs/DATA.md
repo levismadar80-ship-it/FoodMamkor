@@ -1944,6 +1944,12 @@ POST   /producers/me/availability-confirm          producer  — MEH-2697 «עד
                                                               and changes nothing else. 20/hour. Returns { availability_confirmed_at }.
                                                               The same stamp is written by availability-state below; an ADMIN edit never
                                                               writes it. Public: ProducerListOut.availability_confirmed_at (null = never).
+                                                              MEH-2697 decision 3 (3/12): a stamp given while on vacation is not shown
+                                                              (public payload and GET /producers/me/dashboard `producer.availability_confirmed_at`
+                                                              read null) once vacation_until has passed and no confirmation came after it —
+                                                              services/availability_validation.confirmation_still_holds; the stored value is kept.
+                                                              UI: dashboard «הזמינות עדיין נכונה?» after 14 days (components/dashboard/
+                                                              AvailabilityStillRight.jsx); business page «אושר ע״י בית העסק · …» for 30 days.
 POST   /producers/me/availability-state            producer  — MEH-291 enum write. MEH-2758: WRITES are pause-only
                                                               body: { state: "accepting_orders"|"on_vacation", vacation_until?: ISO date }
                                                               any other value → 400 (available_today / full_this_week removed, MEH-2782)
