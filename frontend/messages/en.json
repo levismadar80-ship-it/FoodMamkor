@@ -8268,7 +8268,15 @@
         "meal": "Meals",
         "bakery": "Pastry & cakes",
         "deli": "Deli",
-        "produce": "Fruit & veg"
+        "produce": "Fruit & veg",
+        "title": "Filters",
+        "close_aria": "Close filters",
+        "clear": "Clear all",
+        "group_day": "Pickup day",
+        "group_diet": "Kosher & diet",
+        "group_type": "Bag type",
+        "kosher_note": "«Kosher» shows only businesses whose kashrut certificate we checked.",
+        "apply": "{count, plural, one {Show 1 bag} other {Show # bags}}"
       }
     },
     "row": {

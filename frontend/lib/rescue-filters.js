@@ -141,3 +141,16 @@ export function toggleFilter(active, key) {
   else next.add(key);
   return next;
 }
+
+/**
+ * Pick the pickup day: one of «today» / «tomorrow», or «all» (no day chip).
+ * The sheet shows the day as one choice, like Too Good To Go's «Pick-up day».
+ * @param {Set<string>} active
+ * @param {"all" | "today" | "tomorrow"} day
+ * @returns {Set<string>}
+ */
+export function setDay(active, day) {
+  const next = new Set([...active].filter((key) => BY_KEY.get(key)?.group !== "day"));
+  if (day !== "all") next.add(day);
+  return next;
+}

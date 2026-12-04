@@ -35,7 +35,6 @@ const REGISTRY = {
   // the reader's own saved items: a type with 0 saved has no chip; «הכל»,
   // «בתי עסק» and the open chip stay (MEH-3174 — was exempt under MEH-3128)
   "app/[locale]/favorites/FavoritesClient.jsx::shownFilters": { gate: "dropZeroChips" },
-  "components/rescue/RescueFilterRow.jsx::gatedChips": { gate: "dropZeroChips" },
   // Not filters, or a pass-through of a row already gated upstream:
   "components/ProducersClient.jsx::cityRowChips": {
     exempt: "the chosen city as one chip that opens the city picker — not a filter value",
