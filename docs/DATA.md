@@ -575,8 +575,8 @@ billable_events (
   id uuid PK,
   producer_id FK producers ON DELETE SET NULL,  -- NULL once the business is deleted; the row stays (MEH-3208)
   producer_ref uuid NOT NULL,     -- the same business id, kept after the delete; NOT a FK. Fills itself from producer_id
-  kind: event_registration|experience_registration|group_buy_order|rescue_bag|product_order,  -- product_order (MEH-3216): no writer yet
-  source_id uuid,                 -- the registration / group-buy commit / rescue order; NOT a FK (outlives it)
+  kind: event_registration|experience_registration|group_buy_order|rescue_bag|product_order,  -- product_order (MEH-3216): written on handover of a site order (MEH-4320; not source=owner)
+  source_id uuid,                 -- the registration / group-buy commit / rescue order / product order; NOT a FK (outlives it)
   occurred_at timestamptz,
   quantity int >= 1,              -- units in a group-buy order, bags in a rescue order
   base_amount_agorot bigint,      -- the price of the booking (0 = free)
