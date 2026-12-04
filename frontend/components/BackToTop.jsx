@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
@@ -59,22 +60,42 @@ export default function BackToTop() {
   }, []);
 
   // rAF-throttled scroll listener — one state write per frame at most.
+  // MEH-3983: a change is committed inside the frame that read the scroll
+  // (flushSync), not a React render later. The button is mounted per page
+  // (home, /producers) and kept in an <Activity> while hidden, so this effect
+  // re-runs when the list is shown again: on Back the browser restores the
+  // list mid-page and the button appeared one or more frames after it.
+  // The mount read always writes state: the kept state may be stale from the
+  // last time the page was shown.
   useEffect(() => {
     if (typeof window === "undefined") return;
     let ticking = false;
+    let frame = 0;
+    let shown = false;
+    // `inFrame`: flushSync only from the animation frame, never inside this effect.
+    const apply = (inFrame) => {
+      const next = window.scrollY > window.innerHeight * REVEAL_VIEWPORTS;
+      if (inFrame && next === shown) return;
+      shown = next;
+      if (inFrame) flushSync(() => setVisible(next));
+      else setVisible(next);
+    };
     const update = () => {
-      setVisible(window.scrollY > window.innerHeight * REVEAL_VIEWPORTS);
       ticking = false;
+      apply(true);
     };
     const onScroll = () => {
       if (!ticking) {
         ticking = true;
-        window.requestAnimationFrame(update);
+        frame = window.requestAnimationFrame(update);
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    update(); // set initial state on mount
-    return () => window.removeEventListener("scroll", onScroll);
+    apply(false); // initial state on mount
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   // MEH-2417: step aside while the page footer is on screen. At the very end

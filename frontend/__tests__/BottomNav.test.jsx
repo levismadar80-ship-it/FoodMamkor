@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { StrictMode } from "react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
 
 const pathnameRef = { current: "/" };
@@ -222,6 +223,49 @@ describe("BottomNav", () => {
     render(<BottomNav />);
     const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
     expect(current).toEqual([]);
+  });
+
+  // MEH-3983: the scroll listener's effect is cleaned up and run again
+  // (StrictMode does it on mount). The cleanup cancelled the pending frame but
+  // left its handle set, so the new listener saw a frame "in flight" forever
+  // and the pill never went compact. Frames run from a queue, as in a browser.
+  it("goes compact on a scroll down after its scroll effect ran twice (StrictMode)", () => {
+    const frames = new Map();
+    let id = 0;
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      id += 1;
+      frames.set(id, cb);
+      return id;
+    });
+    const caf = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((n) => frames.delete(n));
+    const flush = () =>
+      act(() => {
+        const due = [...frames.values()];
+        frames.clear();
+        due.forEach((cb) => cb(performance.now()));
+      });
+    try {
+      Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
+      // jsdom lays nothing out: give the page room to scroll (clampY reads it).
+      Object.defineProperty(document.documentElement, "scrollHeight", { value: 5000, configurable: true });
+      render(
+        <StrictMode>
+          <BottomNav />
+        </StrictMode>,
+      );
+      flush();
+      for (const y of [200, 400, 600]) {
+        window.scrollY = y;
+        window.dispatchEvent(new Event("scroll"));
+        flush();
+      }
+      expect(screen.getByTestId("bottom-nav").className).toMatch(/\bh-12\b/);
+    } finally {
+      raf.mockRestore();
+      caf.mockRestore();
+      window.scrollY = 0;
+      delete document.documentElement.scrollHeight;
+    }
   });
 
   // MEH-1202: on the public producer detail page the StickyContactBar is the
