@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   WhatsappLogo,
@@ -161,6 +161,12 @@ export default function ProductSheet({
   // when the business takes orders; null otherwise. Only read by the variants
   // block — a product with two or more variants is added from here.
   order = null,
+  // Stable frame while paging: true when ANY product in the list the
+  // sheet pages through has a photo. Then every product, photo or not, gets the
+  // same 4:3 frame, so paging never resizes the picture (Instagram crops every
+  // carousel slide to one ratio; Shopify Dawn uses one media ratio).
+  // False (or a single product) keeps MEH-1901's short no-photo band.
+  listHasPhoto = false,
 }) {
   const t = useTranslations();
   // MEH-1524: the source line is defined once, under whatsapp.question_chips,
@@ -202,6 +208,17 @@ export default function ProductSheet({
   const nextRef = useRef(null);
   const pageFocus = useRef(null); // which chevron last held focus
   const touchRef = useRef(null);
+  // Stable frame while paging: the panel's tallest height so far. While
+  // paging it is the panel's min-height, so a product with a short
+  // description does not shrink the sheet and drag the photo up or down (the
+  // panel sits on the bottom edge on a phone, so every height change moved its
+  // top). Resets on close: the caller unmounts the sheet.
+  const [pagedMinH, setPagedMinH] = useState(0);
+  useLayoutEffect(() => {
+    if (!canPage) return;
+    const h = dialogRef.current?.offsetHeight ?? 0;
+    if (h > pagedMinH) setPagedMinH(h);
+  }, [canPage, product?.id, pagedMinH]);
   useEffect(() => {
     const active = document.activeElement;
     if (active && active !== document.body && dialogRef.current?.contains(active)) return;
@@ -313,6 +330,9 @@ export default function ProductSheet({
   // it here would call it conditionally — react-hooks/rules-of-hooks.)
   const imgError = failedSrc !== null && failedSrc === img;
   const hasPhoto = Boolean(img) && !imgError;
+  // Stable frame while paging: the full 4:3 frame for a photo, and for a
+  // no-photo product too while paging through a list that has photos.
+  const fullFrame = hasPhoto || (canPage && listHasPhoto);
 
   // MEH-2045: WHERE the chevrons sit vertically depends on which image fork is
   // rendered, and this is a measured fix, not a preference.
@@ -329,7 +349,7 @@ export default function ProductSheet({
   //
   // The band's own height is untouched — collapsing it is a deliberate
   // MEH-1901 decision with before/after captures behind it.
-  const chevronY = hasPhoto ? "top-1/2 -translate-y-1/2" : "bottom-2";
+  const chevronY = fullFrame ? "top-1/2 -translate-y-1/2" : "bottom-2";
 
   const dietKeys = productDietKeys(product);
   // MEH-1305 F, verbatim: a numeric price goes through the canonical
@@ -418,6 +438,8 @@ export default function ProductSheet({
         data-testid="product-sheet"
         onClick={(e) => e.stopPropagation()}
         className="vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl"
+        style={canPage && pagedMinH ? { minHeight: `min(${pagedMinH}px, 85vh)` } : undefined}
+        data-frame={fullFrame ? "full" : "band"}
       >
         <IconButton
           ref={closeRef}
@@ -463,7 +485,7 @@ export default function ProductSheet({
               ~60% of the panel. It collapses to a short band instead. */}
           <div
             className={`relative w-full overflow-hidden rounded-t-2xl bg-background ${
-              hasPhoto ? "aspect-[4/3]" : "h-28"
+              fullFrame ? "aspect-[4/3]" : "h-28"
             }`}
             onTouchStart={canPage ? onTouchStart : undefined}
             onTouchEnd={canPage ? onTouchEnd : undefined}
