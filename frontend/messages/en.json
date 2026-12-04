@@ -3522,7 +3522,7 @@
     },
     "videos": {
       "title": "Videos to approve",
-      "subtitle": "{count} videos waiting",
+      "subtitle": "{count, plural, one {One video waiting} other {# videos waiting}}",
       "empty": "No videos waiting",
       "new_label": "New video",
       "live_label": "On the page now",
@@ -7167,7 +7167,7 @@
         "load_error": "We couldn't load your video details. Try refreshing.",
         "remove_confirm_live": "The video will come off the page, and a new one will need approval again.",
         "remove_confirm": "The link waiting for approval will be deleted.",
-        "remove_yes": "Yes, remove",
+        "remove_yes": "Remove the video",
         "remove_cancel": "Cancel"
       }
     },
