@@ -124,8 +124,11 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   // Border lives on the <li> (last:border-b-0 works there); the interactive
   // row carries layout + ink only.
   const liCls = "border-b border-border last:border-b-0";
-  const rowCls =
-    "flex items-center gap-3 w-full min-h-[48px] px-1 text-start text-sm font-medium text-text rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
+  // MEH-4306: the ink is NOT in the shared base — `text-text` is emitted after
+  // `text-error` / `text-fg-muted` in the compiled CSS and would win over them.
+  const rowBase =
+    "flex items-center gap-3 w-full min-h-[48px] px-1 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
+  const rowCls = rowBase + " text-text";
   const iconCls = "text-primary";
 
   return (
@@ -278,7 +281,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               ~8px inside the sibling icon line and inflated the row height. The
               row is now the toggle itself (`variant="bare"` → bare Globe 19)
               carrying rowCls — geometrically identical to the SignOut row (same
-              min-h-[48px], gap-3, start line, /65 tertiary tier) and a single
+              min-h-[48px], gap-3, start line, muted tier) and a single
               full-row tap target (≥44px). "עב / EN" moves inside as the visible
               affordance label (aria-hidden — the button's aria-label already
               names the switch action). */}
@@ -286,7 +289,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
             <li className={liCls}>
               <LanguageToggle
                 variant={row("language").surface.variant}
-                className={rowCls + " text-fg-muted [&>svg]:text-primary"}
+                className={rowBase + " text-fg-muted [&>svg]:text-primary"}
               >
                 {/* MEH-1542: full native language names replace the "עב / EN"
                     abbreviation — W3C / NN/g best practice (language named in its
@@ -306,7 +309,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
                   logout();
                   onClose();
                 }}
-                className={rowCls + " text-error"}
+                className={rowBase + " text-error"}
               >
                 <SignOut size={20} weight="regular" className="text-error" aria-hidden="true" />
                 {/* MEH-908: gerund "התנתקות" (ADR-014) via the shared

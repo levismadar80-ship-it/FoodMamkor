@@ -54,4 +54,11 @@ describe("AccountSheet layer and surface", () => {
     expect(panel.classList.contains("bg-surface-card")).toBe(true);
     expect([...panel.classList].some((c) => c.startsWith("bg-green-9"))).toBe(false);
   });
+
+  it("logout row carries the error ink alone, so text-text cannot override it", () => {
+    renderSheet();
+    const logout = screen.getByText("account.menu.logout").closest("button");
+    expect(logout.classList.contains("text-error")).toBe(true);
+    expect(logout.classList.contains("text-text")).toBe(false);
+  });
 });

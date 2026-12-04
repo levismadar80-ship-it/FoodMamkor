@@ -58,7 +58,7 @@ const isOwnerDashboardRoute = (p) =>
  * icon already identify the active tab. The account tab mirrors the same quiet
  * tint statically (not on the indicator track — it isn't a route).
  *
- * The account tab is NOT a route — it toggles the warm-dark AccountSheet
+ * The account tab is NOT a route — it toggles the light AccountSheet
  * (favorites / settings / language / logout + the quiet "יש לך בית עסק?"
  * entry, MEH-669-gated). Avatar replaces the icon when logged in. md:hidden —
  * desktop keeps the single refined top bar (no bottom nav).
