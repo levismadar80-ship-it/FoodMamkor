@@ -19,8 +19,11 @@ import { useRouter, usePathname } from "@/i18n/navigation";
  *           un-prefixed URL is always Hebrew.
  * Related:  frontend/i18n/routing.js (locales + as-needed prefix),
  *           frontend/i18n/navigation.js (router/pathname exports),
- *           frontend/components/Header.jsx:400-402 (desktop pill —
- *           `variant="default"`, behind `hidden md:inline-flex`),
+ *           frontend/components/Header.jsx (desktop pill —
+ *           `variant="default"`, behind `hidden md:inline-flex`; moving into
+ *           the desktop account menu, MEH-4315),
+ *           frontend/components/Footer.jsx (utility row, every visitor —
+ *           `variant="text"`, MEH-4317),
  *           frontend/components/AccountSheet.jsx:191 (mobile menu row —
  *           `variant="bare"`). TWO live consumers, one per viewport.
  * History:  MEH-475 (creation, 2026-05-19; closes the language toggle
@@ -70,8 +73,12 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
   // with the caller owning the row layout via `className`. `children` render
   // after the Globe (e.g. AccountSheet's "עב / EN" affordance label), making
   // the whole row a single tap target. The default circular chip is unchanged.
+  // MEH-4317 footer row: the target language named in its own script, no
+  // glyph — the link reads to the visitor who needs it (W3C / NN/g: name the
+  // language, not an icon). `lang` lets a screen reader say it in that voice.
+  const text = variant === "text";
   const bare = variant === "bare";
-  const shellCls = bare
+  const shellCls = bare || text
     ? ""
     : "flex items-center justify-center w-9 h-9 rounded-full hover:bg-black/10 transition focus-visible:ring-2 focus-visible:ring-primary";
 
@@ -84,7 +91,13 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
       data-current-locale={locale}
       className={`${shellCls} ${className}`.trim()}
     >
-      <Globe size={20} weight="regular" aria-hidden="true" />
+      {text ? (
+        <span lang={nextLocale} aria-hidden="true">
+          {t("lang_switch_target_name")}
+        </span>
+      ) : (
+        <Globe size={20} weight="regular" aria-hidden="true" />
+      )}
       {children}
     </button>
   );

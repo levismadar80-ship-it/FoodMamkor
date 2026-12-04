@@ -6,9 +6,11 @@ import LanguageToggle from "@/components/LanguageToggle";
 // -aware router/pathname from "@/i18n/navigation". Mock both — this suite
 // exercises the RENDER contract (MEH-1279 variant="bare"), not the locale
 // flip (onToggle is unchanged and covered by e2e/flows/14-language-toggle).
+let mockLocale = "he";
 vi.mock("next-intl", () => ({
-  useLocale: () => "he",
-  useTranslations: () => (key) => key,
+  useLocale: () => mockLocale,
+  useTranslations: () => (key) =>
+    key === "lang_switch_target_name" ? (mockLocale === "he" ? "English" : "עברית") : key,
 }));
 
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>, 
@@ -55,5 +57,25 @@ describe("LanguageToggle", () => {
     expect(btn).toContainElement(label);
     // Globe leads, the affordance label follows.
     expect(globe.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('variant="text" on /he: the word English, in English, and no Globe', () => {
+    mockLocale = "he";
+    render(<LanguageToggle variant="text" />);
+    const btn = screen.getByTestId("language-toggle");
+    expect(btn).toHaveTextContent("English");
+    expect(screen.getByText("English")).toHaveAttribute("lang", "en");
+    expect(screen.queryByTestId("globe")).toBeNull();
+    expect(btn.className).not.toContain("rounded-full");
+    expect(btn).toHaveAttribute("aria-label", "lang_switch_to_en");
+  });
+
+  it('variant="text" on /en: the word עברית, in Hebrew', () => {
+    mockLocale = "en";
+    render(<LanguageToggle variant="text" />);
+    expect(screen.getByTestId("language-toggle")).toHaveTextContent("עברית");
+    expect(screen.getByText("עברית")).toHaveAttribute("lang", "he");
+    expect(screen.queryByTestId("globe")).toBeNull();
+    mockLocale = "he";
   });
 });
