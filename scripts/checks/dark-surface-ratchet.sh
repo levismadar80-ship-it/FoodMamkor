@@ -26,10 +26,10 @@
 #   (`path:token`, one line per occurrence, no line numbers), so a second dark
 #   panel in a file that already has one still reds.
 #
-# STALE LINES WARN, NOT FAIL
-#   A baseline line that no longer matches prints a WARNING asking to drop it.
-#   It does not red, because two open PRs that each remove one dark surface
-#   would otherwise each red the other's base after the first merge.
+# STALE LINES FAIL
+#   A baseline line that no longer matches reds, like z-index-tokens.sh and
+#   raw-color-tokens.sh: a removed surface left in the baseline is a free slot
+#   for the next one. A PR that removes a dark surface runs --update-baseline.
 #
 # CONTROLS
 #   --self-test runs the scanner on fixtures and on a real file (Footer.jsx
@@ -54,6 +54,10 @@ cases = [
   ('className="bg-[#D4C5A9]"', []),                                              # light hex
   ('// a bg-green-900 panel in a comment', []),                                  # prose
   ('className="bg-text/[0.07]"', []),                                            # tint
+  ('className="bg-state-selected p-4"', ["bg-state-selected"]),                  # alias of primary-dark, from the palette
+  ('className="bg-black/[1]"', ["bg-black/[1]"]),                                # bracket 1 = 100%
+  ('className="bg-[#1f4a3a1a]"', []),                                            # hex with low alpha
+  ('className="bg-surface-card" // was bg-black', []),                           # trailing comment
 ]
 bad = 0
 for src, want in cases:
@@ -72,7 +76,9 @@ PY
 current() { python3 -I "$SCANNER" . | awk -F: '{print $1":"$3}' | LC_ALL=C sort; }
 
 if [ "${1:-}" = "--self-test" ]; then self_test; exit $?; fi
-if [ "${1:-}" = "--update-baseline" ]; then current > "$BASELINE"; echo "wrote $BASELINE ($(wc -l < "$BASELINE") lines)"; exit 0; fi
+if [ "${1:-}" = "--update-baseline" ]; then
+  self_test >/dev/null || { self_test; echo "refusing to write the baseline: self-test failed"; exit 1; }
+  current > "$BASELINE"; echo "wrote $BASELINE ($(wc -l < "$BASELINE") lines)"; exit 0; fi
 
 self_test >/dev/null || { self_test; echo "dark-surface-ratchet: self-test failed — every result below is void"; exit 1; }
 
@@ -85,17 +91,20 @@ new=$(LC_ALL=C comm -23 "$cur" "$base")
 stale=$(LC_ALL=C comm -13 "$cur" "$base")
 
 if [ -n "$stale" ]; then
-  echo "dark-surface-ratchet: WARNING — baseline lines that no longer match (drop them with --update-baseline):"
-  printf '  %s\n' $stale
+  echo "dark-surface-ratchet: baseline lines that no longer match — a dark surface was removed; run --update-baseline:"
+  printf '%s\n' "$stale" | sed 's/^/  /'
 fi
 if [ -n "$new" ]; then
   echo "dark-surface-ratchet: a dark background entered the light site without being written down:"
   while IFS= read -r line; do
     path=${line%%:*}; tok=${line#*:}
-    grep -nF -- "$tok" "$path" | sed "s|^|  $path:|" | head -3
-  done <<< "$new"
+    have=$(grep -cxF -- "$line" "$cur" || true); allowed=$(grep -cxF -- "$line" "$base" || true)
+    echo "  $path: $have × $tok, baseline allows $allowed"
+    python3 -I "$SCANNER" . | grep -F -- "$path:" | grep -F -- ":$tok" | sed 's/^/    /' || true
+  done <<< "$(printf '%s\n' "$new" | sort -u)"
   echo "Use a light token (bg-surface-card, bg-background, bg-green-50). If dark is really meant:"
   echo "  bash scripts/checks/dark-surface-ratchet.sh --update-baseline   and give the reason in the PR body."
   exit 1
 fi
+[ -z "$stale" ] || exit 1
 echo "dark-surface-ratchet: OK — $(wc -l < "$cur") dark backgrounds, all in the baseline ($files files scanned)"

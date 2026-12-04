@@ -6,6 +6,7 @@ frontend/app/[locale]/register/producer/steps/ConfirmUpgradedStep.jsx:bg-primary
 frontend/components/AccountDeleteCard.jsx:bg-black
 frontend/components/AccountSheet.jsx:bg-green-900
 frontend/components/AppleAuthButton.jsx:bg-black
+frontend/components/ChipScrollRow.jsx:bg-state-selected
 frontend/components/ContactCtaVariants.jsx:bg-primary-dark
 frontend/components/CookieBanner.jsx:bg-primary-dark
 frontend/components/DashboardFooter.jsx:bg-primary-dark
@@ -18,5 +19,6 @@ frontend/components/ProducerOAuthButtons.jsx:bg-black
 frontend/components/ReviewsSection.jsx:bg-primary-dark
 frontend/components/ReviewsSection.jsx:bg-primary-dark
 frontend/components/Toaster.jsx:bg-primary-dark
+frontend/components/join/JoinFeatures.jsx:bg-state-selected
 frontend/components/ui/Tooltip.jsx:bg-text
 frontend/components/ui/Tooltip.jsx:bg-text
