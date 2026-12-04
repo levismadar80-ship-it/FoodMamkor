@@ -8440,7 +8440,8 @@
         "ask": "Ask the buyer for the code — four digits.",
         "check": "Check the code appears in the dashboard's reservation list.",
         "hand": "Hand over the bag.",
-        "mark": "Mark «Confirm handover» in the dashboard. Nobody came by the end of the window — «Didn't show»."
+        "mark": "Mark «Confirm handover» in the dashboard.",
+        "mark_no_show": "Nobody came by the end of the window — «Didn't show»."
       },
       "footer": "Payment at the counter, at the price on the reservation. Questions — write to us."
     },
