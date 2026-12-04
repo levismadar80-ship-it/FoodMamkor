@@ -777,21 +777,16 @@ export const KashrutExpiryRemindersAdminKashrutExpiryRemindersPostResponse = /*#
  * types the date herself).
  * @summary Read Kashrut Cert
  */
-export const readKashrutCertAdminKashrutReadCertPostResponseExpiredDefault = false;
-export const readKashrutCertAdminKashrutReadCertPostResponseExpiryInRangeDefault = false;
-export const readKashrutCertAdminKashrutReadCertPostResponseExpiryUncertainDefault = false;
-export const readKashrutCertAdminKashrutReadCertPostResponseNameMatchDefault = `unclear`;
-
 export const ReadKashrutCertAdminKashrutReadCertPostResponse = /*#__PURE__*/ zod.object({
   "business_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
-  "expired": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readKashrutCertAdminKashrutReadCertPostResponseExpiredDefault),
+  "expired": /*#__PURE__*/ zod.boolean(),
   "expires_on": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
-  "expiry_in_range": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readKashrutCertAdminKashrutReadCertPostResponseExpiryInRangeDefault),
-  "expiry_uncertain": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readKashrutCertAdminKashrutReadCertPostResponseExpiryUncertainDefault),
+  "expiry_in_range": /*#__PURE__*/ zod.boolean(),
+  "expiry_uncertain": /*#__PURE__*/ zod.boolean(),
   "is_certificate": /*#__PURE__*/ zod.boolean(),
   "issuer": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "level": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
-  "name_match": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), readKashrutCertAdminKashrutReadCertPostResponseNameMatchDefault),
+  "name_match": /*#__PURE__*/ zod.string(),
   "packaging_stamp": /*#__PURE__*/ zod.boolean()
 })
 

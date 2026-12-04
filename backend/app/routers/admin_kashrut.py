@@ -115,14 +115,13 @@ def read_kashrut_cert(
                 "הקריאה האוטומטית לא זמינה כרגע, אפשר להקליד את התאריך",
             ),
         )
-    out = KashrutCertReadOut(**reading)
     today = israel_today()
-    if out.expires_on is not None:
-        out.expired = out.expires_on <= today
-        out.expiry_in_range = (
-            today < out.expires_on <= today + timedelta(days=KASHRUT_EXPIRY_MAX_DAYS)
-        )
-    return out
+    expires_on = reading.get("expires_on")
+    expired = expires_on is not None and expires_on <= today
+    in_range = expires_on is not None and (
+        today < expires_on <= today + timedelta(days=KASHRUT_EXPIRY_MAX_DAYS)
+    )
+    return KashrutCertReadOut(**reading, expired=expired, expiry_in_range=in_range)
 
 
 @router.post("/kashrut/{request_id}/approve", response_model=None)

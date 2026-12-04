@@ -8630,7 +8630,6 @@
             "title": "Business Name"
           },
           "expired": {
-            "default": false,
             "title": "Expired",
             "type": "boolean"
           },
@@ -8647,12 +8646,10 @@
             "title": "Expires On"
           },
           "expiry_in_range": {
-            "default": false,
             "title": "Expiry In Range",
             "type": "boolean"
           },
           "expiry_uncertain": {
-            "default": false,
             "title": "Expiry Uncertain",
             "type": "boolean"
           },
@@ -8683,7 +8680,6 @@
             "title": "Level"
           },
           "name_match": {
-            "default": "unclear",
             "title": "Name Match",
             "type": "string"
           },
@@ -8694,7 +8690,11 @@
         },
         "required": [
           "is_certificate",
-          "packaging_stamp"
+          "packaging_stamp",
+          "expiry_uncertain",
+          "name_match",
+          "expired",
+          "expiry_in_range"
         ],
         "title": "KashrutCertReadOut",
         "type": "object"

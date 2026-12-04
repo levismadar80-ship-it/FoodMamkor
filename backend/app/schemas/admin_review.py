@@ -248,12 +248,14 @@ class KashrutCertReadOut(BaseModel):
     level: str | None = None
     business_name: str | None = None
     expires_on: date | None = None
-    expiry_uncertain: bool = False
-    name_match: str = "unclear"
+    # MEH-4238: required, no defaults: the route always sets all four, and a
+    # default would add an unused generated constant (knip ratchet).
+    expiry_uncertain: bool
+    name_match: str
     # Computed here, not by the model: the dialog fills the date only when
     # it would pass KashrutApproveIn.
-    expired: bool = False
-    expiry_in_range: bool = False
+    expired: bool
+    expiry_in_range: bool
 
 
 class AdminKashrutGrantIn(KashrutApproveIn):
