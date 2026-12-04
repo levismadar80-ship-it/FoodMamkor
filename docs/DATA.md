@@ -1332,6 +1332,13 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > logged-in buyer's `producer_id` is the order's business (checked before the
 > phone code). A business buys from other businesses like any customer.
 >
+> MEH-3691 (04/12): `POST /rescue/orders` answers the same `403 אי אפשר להזמין מבית עסק בבעלות
+> החשבון הזה` for the business's own bag, and no stock moves. All three checks go through
+> `services/own_business.refuse_own_business`; `BUYER_ROUTES` there lists every non-admin
+> write route that names a business, and `tests/test_meh3691_own_business_routes.py` fails on
+> one it does not list. Emails to the business about an order open their subject with
+> its name («{name}: הזמנה חדשה מחכה לאישור»). No schema change.
+>
 > **MEH-2498 — taking a business off the site cancels its live group buys.**
 > When an admin moves a business out of `approved` — `POST
 > /admin/producers/{id}/toggle-status` (approved→inactive), `POST

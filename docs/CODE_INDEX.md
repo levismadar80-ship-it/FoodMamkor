@@ -324,6 +324,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/order_places.py` | The place of an order slot (MEH-4180): which pickup point or delivery zone a slot and an order belong to, the points the order menu lists, and the text kept … |
 | `services/outbound_guard.py` | Outside production, no message reaches a real person. Every channel that can reach a person asks this module first, so the protection comes from the … |
 | `services/outreach_lead_registration.py` | Mark an outreach lead «registered» when its owner signs up through the lead's prefill link (MEH-3026 F11) — until now the pipeline status never moved, so the … |
+| `services/own_business.py` | One rule for every way of buying: a business buys from other businesses like any customer, never from itself (MEH-3691). … |
 | `services/own_page_link.py` | Refuse an owner save that points the business's own website or order-form link back at Mehamakor (a loop: the button reopens the same page). |
 | `services/owned_merge_policy.py` | What survives when the admin merges a second page of a business into the page that stays, when BOTH have an owner (MEH-3885). … |
 | `services/owner_assistant.py` | What the owner-dashboard assistant knows and may do: the prompt (every dashboard screen, the edit cards it links to), the owner's own business state (status, … |
