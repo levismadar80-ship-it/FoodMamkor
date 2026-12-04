@@ -51,7 +51,7 @@ describe("carouselSlides — which slides stay mounted", () => {
 });
 
 describe("ImageGallery phone carousel preloads its neighbours", () => {
-  it("many photos: current visible, neighbours mounted hidden and eager", () => {
+  it("many photos: current visible, neighbours mounted hidden (native lazy: fetched in a phone viewport, never in the desktop display:none)", () => {
     render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
     expect(slides().map((el) => el.dataset.src).sort()).toEqual([OUR(0), OUR(1), OUR(3)].sort());
     expect(visible()).toHaveLength(1);
@@ -61,7 +61,8 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
     expect(hidden).toHaveLength(2);
     for (const el of hidden) {
       expect(el.getAttribute("aria-hidden")).toBe("true");
-      expect(el.dataset.loading).toBe("eager");
+      expect(el.dataset.loading).toBe("");
+      expect(el.dataset.priority).toBe("false");
     }
   });
 

@@ -137,7 +137,6 @@ describe("ProducerHeader Google chip (MEH-4050)", () => {
     expect(googleCalls()).toHaveLength(0);
     expect(screen.queryByTestId("google-rating-chip")).toBeNull();
   });
-
 });
 
 // Load jumps (04/12): the rating arrives from the browser after the page is
@@ -177,6 +176,13 @@ describe("ProducerHeader holds the Google chip's line while it loads (04/12)", (
     );
     renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 0, avg_rating: null });
     await waitFor(() => expect(screen.queryByTestId("google-rating-chip-slot")).toBeNull());
+  });
+
+  it("our own count already at Google's minimum: no slot (Google might not lead)", () => {
+    apiMock.get.mockImplementation(() => new Promise(() => {}));
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 10, avg_rating: 4.8 });
+    expect(screen.queryByTestId("google-rating-chip-slot")).toBeNull();
+    expect(screen.getByTestId("trust-strip-rating")).toBeTruthy();
   });
 
   it("not mapped: no slot at all", () => {

@@ -35,6 +35,11 @@ import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "..
 import { humanTime } from "@/lib/time-format";
 import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
+import SERVER from "@/lib/server-constants.json";
+
+// Google answers with a rating only from this many reviews (backend
+// google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
+const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 
 // MEH-2592: the kosher chip — outlined, on the card surface, 13px text-text so
 // it reads as a fact tag next to the tinted status tag, never as a second
@@ -409,16 +414,17 @@ export default function ProducerHeader({
           clears the pinned desktop actions row like the one-liner does. */}
       {/* Load jumps 04/12: the rating comes from the browser after load
           (Places content is never stored or sent with the page), so while it
-          is on its way the chip's line is held empty — a business with a
-          Google place almost always ends up with the chip (Google has more
-          reviews). When it doesn't, the empty line closes once. */}
+          is on its way the chip's line is held empty. Held only while our
+          own count is under GOOGLE_MIN_REVIEWS: Google answers with a rating
+          only from that many reviews, so then any rating it sends leads and
+          fills the slot; only a 204 or an error closes it. */}
       {googleLeads ? (
         <GoogleRatingChip
           producerId={producer.id}
           className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
         />
       ) : (
-        googlePending && <GoogleRatingChipSlot />
+        googlePending && Number(producer.reviews_count || 0) < GOOGLE_MIN_REVIEWS && <GoogleRatingChipSlot />
       )}
 
       {/* Groups 3+4 — ONE facts line, the status line, then a tags row

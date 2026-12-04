@@ -30,6 +30,10 @@
  *           so an unmapped business makes zero requests.
  * Does NOT: render anything on a 204 (no place_id / < 10 Google reviews / API
  *           error / no server key) or on any error — no placeholder, no hole.
+ *           The one placeholder is GoogleRatingChipSlot, an empty line the
+ *           header holds while the request is out (useGoogleRatingState
+ *           .pending), so the chip fills a slot instead of pushing the page
+ *           (load jumps, 04/12).
  */
 import { useTranslations } from "next-intl";
 import { Star, StarHalf } from "@phosphor-icons/react";

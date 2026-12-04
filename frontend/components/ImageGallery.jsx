@@ -406,10 +406,13 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         {/* Load jumps (04/12): one <Image> whose src changed on every swipe
             showed the sand box for 1–2 s per photo on a phone. Now the current
             slide AND its neighbours are mounted, each keyed by its index, so
-            the next photo is already fetched (eager) before the swipe and a
-            photo seen once never reloads — the carousel pattern of Swiper /
-            Fancybox «preload prev/next». Same `sizes` → same srcset → the
-            lightbox and the desktop grid reuse the cached file. Only the
+            the next photo is already fetched before the swipe and a photo
+            seen once never reloads — the carousel pattern of Swiper /
+            Fancybox «preload prev/next». The neighbours keep next/image's
+            native lazy loading on purpose: on a phone they sit in the
+            viewport (opacity-0), so the browser fetches them at once; on
+            desktop this carousel is display:none and a lazy image there is
+            never fetched — no wasted download next to the grid. Only the
             current slide is visible; the rest are aria-hidden. */}
         {carouselSlides(current, images.length).map((i) => (
           <ImageWithFallback
@@ -419,7 +422,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             aria-hidden={i === current ? undefined : true}
             fill
             priority={i === 0}
-            loading={i === 0 ? undefined : "eager"}
             className={`object-cover${i === current ? "" : " opacity-0"}`}
             sizes="(max-width: 768px) 100vw, 60vw"
           />
