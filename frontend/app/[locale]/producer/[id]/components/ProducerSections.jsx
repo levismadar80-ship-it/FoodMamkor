@@ -31,6 +31,7 @@ import { primaryPoint } from "@/lib/producer-points";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 // MEH-1334 chunk 3: "מאחורי העסק" — data-gated owner card (Z4).
 import OwnerCard from "./OwnerCard";
+import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ReservistBadgeLine from "./ReservistBadgeLine";
 import ProducerActivities from "./ProducerActivities";
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
@@ -403,6 +404,8 @@ export default function ProducerSections({
           in the same place (self-gates to null when not declared). */}
       {!producer.description && <ReservistBadgeLine producer={producer} className="mt-8" />}
       {!producer.description && <OwnerCard producer={producer} />}
+      {/* MEH-4271: approved praise screenshots, right under «עליי» either way. */}
+      <TestimonialShots images={producer.testimonial_images} />
 
       {/* Products (premium only) + the signature product at the top.
           MEH-1146 chunk B: the section also renders when only the signature

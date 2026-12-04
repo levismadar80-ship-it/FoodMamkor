@@ -1255,6 +1255,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producer/[id]/components/ReservistBadgeLine.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/ReviewExcerpt.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/StickyContactBar.jsx` | — אין כותרת — |
+| `[locale]/producer/[id]/components/TestimonialShots.jsx` | «מה לקוחות כתבו לנו» on the business page, under «עליי»: the customer-praise screenshots the admin approved (MEH-4271), as a side-scrolling row of tall cards; … |
 | `[locale]/producer/[id]/hooks/useProducerActivities.js` | The business page's upcoming events, experiences, open group buys and recipes, read together so the page paints them in one go instead of inserting each list … |
 | `[locale]/producer/[id]/hooks/useProducerData.js` | — אין כותרת — |
 | `[locale]/producer/[id]/hooks/useStickyBar.js` | — אין כותרת — |

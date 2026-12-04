@@ -13,6 +13,7 @@
 * `frontend/components/AiTextSuggest.jsx` — הכפתור והתצוגה המקדימה הניתנת לעריכה, משותפים עם «הצעת תיאור» של מוצר.
 * `backend/app/routers/testimonials.py` · `backend/app/services/testimonials.py` — צילומי מסך של המלצות שבית העסק העלה (MEH-4271), עד 10, ב-`producers.testimonial_images`. נולדים «ממתין», ורק מה שהאדמין אישר מגיע לדף (`ProducerDetailOut.testimonial_images`). זו לא ביקורת: לא בדירוג, לא בספירה ולא ב-JSON-LD.
 * `frontend/components/producer/TestimonialsCard.jsx` — הכרטיס «המלצות שקיבלת» ב-`/producer/dashboard/reviews`: העלאה, סטטוס לכל צילום, מחיקה.
+* `frontend/app/[locale]/producer/[id]/components/TestimonialShots.jsx` — «מה לקוחות כתבו לנו» בדף העסק, מתחת ל«עליי»: שורה בגלילה הצידה, לחיצה פותחת את ה-Lightbox. התווית «לא נבדקו על ידי מהמקור» תמיד מעליה.
 * `frontend/app/[locale]/admin/testimonials/page.js` — תור האישור של האדמין; המונה `pending_testimonials` ב-`/admin/dashboard`.
 * `backend/app/services/review_conflicts.py` — ביקורת של מי שהיא עכשיו הבעלים של העסק, או של עסק מאותה קטגוריה, יורדת מהרשימה הציבורית ומהדירוג. מחושב בכל קריאה, לא נשמר.
 * `frontend/components/ReviewsSection.jsx`
@@ -35,6 +36,7 @@
 * `frontend/e2e/flows/58-visitor-contact-review-journey.spec.ts` — מסע המבקרת מול ה-backend האמיתי: לחיצה על WhatsApp בדף עסק, וכעבור 3 ימים הכרטיס בבית מוביל לביקורות של אותו עסק ונסגר לתמיד.
 * `tests/test_meh4127_review_ordered_here.py` · `frontend/__tests__/ReviewOrderedHere.test.jsx` — «הזמנה דרך מהמקור»: רק הזמנה שנמסרה, רק מאותו בית עסק; 0/1/רבים.
 * `tests/test_meh4271_testimonials.py` — צילומי המלצות: רק מאושר ציבורי, בעלים רק של העסק שלה, מגבלה 10, magic bytes, הדירוג לא זז.
+* `frontend/__tests__/TestimonialShots.test.jsx` — הבלוק הציבורי (0 / 1 / הרבה, פתוח / סגור).
 * `frontend/__tests__/TestimonialsCard.test.jsx` · `frontend/__tests__/AdminTestimonialsQueue.test.jsx` — הכרטיס של בעלת העסק ותור האדמין (0 / 1 / הרבה).
 * `tests/test_meh3258_review_conflicts.py` — ניגוד עניינים (בעלים / מתחרה) וכל הטריגרים לחישוב הדירוג מחדש.
 

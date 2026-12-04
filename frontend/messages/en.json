@@ -1158,6 +1158,11 @@
         "manual_send_total": "Add the order · ₪{total}",
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it."
+      },
+      "testimonials": {
+        "heading": "What customers wrote to us",
+        "label": "Screenshots the business chose to show. Not checked by Mehamakor.",
+        "open": "Open praise screenshot {n} of {count}"
       }
     },
     "card": {

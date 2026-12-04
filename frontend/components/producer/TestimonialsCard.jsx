@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { MyTestimonialSchema, MyTestimonialsSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 
@@ -114,7 +115,7 @@ export default function TestimonialsCard() {
     <section data-testid="testimonials-card" className="bg-surface border border-border rounded-lg p-5 mt-6">
       <Quotes size={24} className="text-primary mb-2" aria-hidden="true" />
       <div className="flex items-baseline justify-between gap-2 mb-1">
-        <h2 className="font-headline-md text-lg font-bold">{t("title")}</h2>
+        <Heading level={2} size={4}>{t("title")}</Heading>
         {items && <span className="text-xs text-fg-muted tabular-nums" data-testid="testimonials-count">{tProducer("staff.count", { count, max: MAX })}</span>}
       </div>
       <p className="text-xs text-fg-muted mb-4">{t("hint")}</p>
