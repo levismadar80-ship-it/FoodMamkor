@@ -46,6 +46,11 @@ describe("AlertReachLine", () => {
     expect(screen.getByTestId("alert-reach-line").textContent).toContain("לקוחה אחת נרשמה לעדכונים מכם, והיא תקבל הודעה");
   });
 
+  it("says two customers with the Hebrew dual branch", () => {
+    view({ new_product: 2 });
+    expect(screen.getByTestId("alert-reach-line").textContent).toContain("שני לקוחות נרשמו לעדכונים מכם, והם יקבלו הודעה");
+  });
+
   it("gives the count for many", () => {
     view({ new_product: 12 });
     const text = screen.getByTestId("alert-reach-line").textContent;
