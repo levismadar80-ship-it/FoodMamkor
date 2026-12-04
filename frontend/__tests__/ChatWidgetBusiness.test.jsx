@@ -68,8 +68,9 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     renderPage();
     expect(screen.getByTestId("business-chat-prompt")).toHaveTextContent(B.page_title.replace("{name}", PRODUCER.name));
     // Sapir 20/11 «האם יבינו שזה עוזרת»: the card says in words it is an AI.
-    expect(screen.getByTestId("business-chat-ai-note")).toHaveTextContent(B.page_ai_note);
-    expect(B.page_ai_note).toContain("AI");
+    // MEH-4301: the title says it, with no second line repeating «עוזרת».
+    expect(screen.getByRole("heading", { name: /AI/ })).toBeInTheDocument();
+    expect(screen.getByTestId("business-chat-prompt").textContent.match(/עוזרת/g)).toHaveLength(1);
     expect(screen.queryByTestId("chat-launcher")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

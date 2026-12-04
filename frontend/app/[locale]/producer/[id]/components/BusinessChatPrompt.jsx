@@ -61,17 +61,17 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null }
       {/* Sapir 20/11 «האם יבינו שזה עוזרת»: the sparkle is the AI mark people
           learned from Google (Gemini), Amazon (Rufus) and most design systems,
           and the line under the title says in words that it is an AI that
-          answers from this page (EU AI Act art. 50 asks the same). */}
+          answers from this page (EU AI Act art. 50 asks the same).
+          MEH-4301 (Sapir 04/12 «כתוב פעמיים את אותו דבר»): the title and a
+          line under it both said «עוזרת»; the line is gone and the title
+          carries the «AI» itself. */}
       <div className="flex items-start gap-3">
         <span className="grid size-9 flex-shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
           <Sparkle size={18} weight="fill" />
         </span>
-        <div className="min-w-0">
-          <h3 id="business-chat-title" className="text-base font-semibold text-text">
-            {t("page_title", { name })}
-          </h3>
-          <p className="mt-0.5 text-xs text-fg-muted" data-testid="business-chat-ai-note">{t("page_ai_note")}</p>
-        </div>
+        <h3 id="business-chat-title" className="min-w-0 self-center text-base font-semibold text-text">
+          {t("page_title", { name })}
+        </h3>
       </div>
       {/* MEH-3505: the business's own questions on the page, like Google Maps'
           «Ask about this place» and Amazon's Rufus chips — a tap opens the

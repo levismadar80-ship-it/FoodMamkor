@@ -7864,8 +7864,7 @@
     "input_placeholder": "הקלידו שאלה…",
     "send_label": "שלחו שאלה",
     "business": {
-      "page_title": "שאלו את העוזרת על {name}",
-      "page_ai_note": "עוזרת AI שעונה לפי המידע בעמוד הזה",
+      "page_title": "שאלו את עוזרת ה-AI על {name}",
       "page_other": "כתבו שאלה משלכם…",
       "ask_business": "לשאול את {name} ישירות",
       "ask_business_aria": "לשאול את {name} ישירות — נפתח בחלון חדש",

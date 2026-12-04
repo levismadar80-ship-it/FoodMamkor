@@ -7868,8 +7868,7 @@
     "input_placeholder": "Type a question…",
     "send_label": "Send question",
     "business": {
-      "page_title": "Ask the assistant about {name}",
-      "page_ai_note": "An AI assistant that answers from this page",
+      "page_title": "Ask the AI assistant about {name}",
       "page_other": "Write your own question…",
       "ask_business": "Ask {name} directly",
       "ask_business_aria": "Ask {name} directly (opens in a new tab)",
