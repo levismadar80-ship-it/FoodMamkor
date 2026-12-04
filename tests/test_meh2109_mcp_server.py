@@ -50,7 +50,8 @@ def test_initialize_echoes_a_supported_version_and_names_the_server(client):
 
 
 def test_initialize_with_an_unknown_version_answers_the_newest(client):
-    reply = _rpc(client, "initialize", {"protocolVersion": "1999-01-01"})
+    params = {**INIT["params"], "protocolVersion": "1999-01-01"}
+    reply = _rpc(client, "initialize", params)
     assert reply["result"]["protocolVersion"] == "2025-11-25"
 
 
@@ -235,8 +236,10 @@ def test_non_object_body_and_non_object_arguments_are_refused(client):
     resp = client.post(
         "/mcp", content=b"null", headers={"content-type": "application/json"}
     )
+    # The SDK answers a body that is no JSON-RPC message with 400 and an
+    # error object (it names it invalid params, -32602).
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] in (-32600, -32602)
     reply = _rpc(client, "tools/call", {"name": "list_categories", "arguments": [1]})
     assert reply["error"]["code"] == -32602
 
@@ -256,7 +259,7 @@ def test_an_oversized_body_is_a_parse_error_not_a_crash(client):
 def test_a_batch_is_refused(client):
     resp = client.post("/mcp", json=[INIT])
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] in (-32600, -32602)
 
 
 def test_get_answers_405_with_allow_post(client):

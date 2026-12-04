@@ -67,6 +67,7 @@ graph LR
     App --> McpOwner[mcp_owner.router<br/>POST /mcp/owner — the owner MCP server, OAuth bearer token<br/>tools act on the connected owner's business only · 120/min per connection]
     Mcp -.->|Origin · protocol version · body| McpTransport[services/mcp_transport<br/>shared by both MCP routes, MEH-2109]
     McpOwner -.-> McpTransport
+    McpTransport -.->|then| McpSdk[services/mcp_sdk<br/>official MCP SDK 2.x, stateless, one manager per request]
     App --> McpCustomer[mcp_customer.router<br/>POST /mcp/customer — the customer MCP server, OAuth bearer token of a customer grant<br/>off unless MCP_CUSTOMER_ENABLED · 120/min per connection, MEH-2109]
     McpCustomer -.-> McpTransport
     App --> OAuth[oauth.router<br/>/.well-known/oauth-* · /oauth/register · /oauth/authorize/check·approve·deny · /oauth/token · /oauth/revoke<br/>OAuth 2.1 for the owner MCP, table oauth_grants]

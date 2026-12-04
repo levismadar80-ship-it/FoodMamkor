@@ -567,6 +567,10 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   token is read (transport spec, DNS rebinding), and check every tool's
   arguments against its schema before the handler runs
   (`backend/app/services/mcp_transport.py`, `mcp_protocol.py`, 04/12/2026).
+- The protocol itself is the official SDK (`mcp` 2.x, `mcp_sdk.py`). It sees
+  a request only after Origin, version, token and rate limit have passed, and
+  its own JSON parser refuses a body over 64 KB or nested past its depth (400).
+  Dependabot proposes each SDK release, and the MCP tests run on it.
 - An error before the redirect URI is verified is shown on our page, never
   redirected (no open redirect).
 - Code, access and refresh tokens stored as SHA-256 only; a reused code or a

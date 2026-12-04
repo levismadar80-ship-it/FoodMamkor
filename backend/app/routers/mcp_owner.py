@@ -24,11 +24,9 @@ from app.database import get_db
 from app.rate_limit import get_real_client_ip, limiter
 from app.services import oauth_server
 from app.services.mcp_owner_tools import OWNER_SERVER, OwnerContext
-from app.services.mcp_protocol import handle_message
+from app.services.mcp_sdk import serve
 from app.services.mcp_transport import (
     bearer_token,
-    read_message,
-    reply_response,
     transport_refusal,
     unauthorized,
 )
@@ -68,12 +66,7 @@ async def mcp_owner_post(request: Request, db: Session = Depends(get_db)) -> Res
     session = await run_in_threadpool(oauth_server.owner_session_for_token, db, token)
     if session is None:
         return _unauthorized(invalid=True)
-    message = await read_message(request)
-    if isinstance(message, Response):
-        return message
-    ctx = OwnerContext(db=db, session=session)
-    reply = await run_in_threadpool(handle_message, db, message, OWNER_SERVER, ctx)
-    return reply_response(reply)
+    return serve(request, OWNER_SERVER, OwnerContext(db=db, session=session))
 
 
 @router.get("/mcp/owner", response_model=None)

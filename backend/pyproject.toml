@@ -34,6 +34,7 @@ dependencies = [
     # (services/mcp_protocol.py). MIT, Rust core, already in the lock via
     # schemathesis.
     "jsonschema-rs==0.61.2",
+    "mcp==2.3.0",
 ]
 
 [dependency-groups]
@@ -178,6 +179,7 @@ files = [
     "app/services/mcp_directory.py",  # MEH-2109
     "app/services/mcp_protocol.py",  # MEH-2109
     "app/services/mcp_transport.py",  # MEH-2109
+    "app/services/mcp_sdk.py",  # MEH-2109 official SDK adapter
     "app/models/oauth.py",  # MEH-2109 owner MCP
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP

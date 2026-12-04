@@ -4,25 +4,23 @@ Purpose:  POST /mcp — the public, read-only MCP endpoint AI assistants connect
           to (https://mehamakor.co.il/api/mcp through the Next.js /api rewrite).
 Touches:  reads producers and categories through services/mcp_directory.py.
 Does NOT: authenticate (nothing here is private), stream, or write. The
-          protocol lives in services/mcp_protocol.py.
+          protocol is the official SDK's (services/mcp_sdk.py); the tools are
+          services/mcp_protocol.py.
 Related:  services/mcp_protocol.py · docs/MCP.md · producers.py:117 (the
           same catalog under the same per-IP limiter).
 History:  MEH-2109 (creation); core hardening 04/12/2026: transport
-          checks and body parsing moved to services/mcp_transport.py.
+          checks and body parsing moved to services/mcp_transport.py; the
+          protocol moved to the SDK the same day.
 """
 
 from fastapi import APIRouter, Depends, Request, Response
-from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.rate_limit import limiter
-from app.services.mcp_protocol import handle_message
-from app.services.mcp_transport import (
-    read_message,
-    reply_response,
-    transport_refusal,
-)
+from app.services.mcp_protocol import PUBLIC_SERVER
+from app.services.mcp_sdk import serve
+from app.services.mcp_transport import transport_refusal
 
 router = APIRouter(tags=["mcp"])
 
@@ -36,15 +34,11 @@ router = APIRouter(tags=["mcp"])
 # conversation's worth and half the catalog's own 120/min.
 @limiter.limit("60/minute")
 async def mcp_post(request: Request, db: Session = Depends(get_db)) -> Response:
-    """One JSON-RPC message per POST; the answer is plain JSON (no SSE)."""
+    """One JSON-RPC message per POST; the SDK answers it as plain JSON."""
     refusal = transport_refusal(request)
     if refusal is not None:
         return refusal
-    message = await read_message(request)
-    if isinstance(message, Response):
-        return message
-    # The catalog queries are synchronous SQLAlchemy: off the event loop.
-    return reply_response(await run_in_threadpool(handle_message, db, message))
+    return serve(request, PUBLIC_SERVER, db)
 
 
 @router.get("/mcp", response_model=None)

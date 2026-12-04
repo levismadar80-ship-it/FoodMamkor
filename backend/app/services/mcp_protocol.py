@@ -1,22 +1,22 @@
 """
 Module:   mcp_protocol
-Purpose:  A stateless Model Context Protocol server over JSON-RPC 2.0, the
-          "Streamable HTTP" transport answered with plain JSON: initialize,
-          ping, tools/list and tools/call for the directory tools.
-Touches:  nothing itself; tools/call runs services/mcp_directory.py and
-          services/mcp_activities.py.
-Does NOT: hold sessions, stream (SSE), accept batches (removed from the spec
-          in 2025-06-18), or expose any write. Routing + rate limit live in
-          routers/mcp.py.
-Related:  https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
+Purpose:  What our MCP servers have in common: the public directory tools and
+          their schemas, McpServer (a server's tools, handlers, instructions),
+          and call_tool, which checks a call's arguments, runs its handler and
+          logs one line.
+Touches:  nothing itself; call_tool runs services/mcp_directory.py and
+          services/mcp_activities.py (or another server's handlers).
+Does NOT: speak JSON-RPC: initialize, tools/list, versions and protocol errors
+          are the official SDK's (services/mcp_sdk.py). Routing, auth and
+          rate limits live in routers/mcp*.py.
+Related:  https://modelcontextprotocol.io/specification/2025-11-25/server/tools
 History:  MEH-2109 (creation); owner MCP chunk A (03/12/2026): McpServer, so
-          the owner server (routers/mcp_owner.py) shares this protocol. The official `mcp` SDK was checked and
-          declined: its HTTP app needs its own lifespan task group in
-          main.py (a central component) and cannot carry slowapi's per-route
-          limit; the stateless JSON subset the spec allows is this file.
+          the owner server (routers/mcp_owner.py) shares this protocol.
           Core hardening (04/12/2026): arguments checked against each
           inputSchema (jsonschema-rs), a crash answers -32603 and is logged,
-          one log line per tool call; the HTTP checks are mcp_transport.py.
+          one log line per tool call. 04/12/2026 (Sapir: move to the SDK
+          now): the hand-written JSON-RPC dispatcher is gone; the SDK
+          (`mcp` 2.x) answers the protocol, including 2026-07-28.
 """
 
 import json
@@ -27,13 +27,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import jsonschema_rs
-from sqlalchemy.orm import Session
 
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services import mcp_activities, mcp_directory
 from app.services.mcp_directory import ToolInputError
 
-SUPPORTED_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.1.0"}
 INSTRUCTIONS = (
     "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
@@ -45,9 +43,7 @@ INSTRUCTIONS = (
     "orders and contact happen with the business itself."
 )
 
-PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
-METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
 INTERNAL_ERROR = -32603
 ERROR_TEXT_MAX = 300
@@ -183,25 +179,6 @@ def public_handlers() -> dict[str, Callable[[Any, dict[str, Any]], dict[str, Any
     return dict(_HANDLERS)
 
 
-def _error(msg_id: Any, code: int, message: str) -> dict[str, Any]:
-    return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": code, "message": message}}
-
-
-def _result(msg_id: Any, result: dict[str, Any]) -> dict[str, Any]:
-    return {"jsonrpc": "2.0", "id": msg_id, "result": result}
-
-
-def _initialize(server: McpServer, params: dict[str, Any]) -> dict[str, Any]:
-    asked = params.get("protocolVersion")
-    version = asked if asked in SUPPORTED_VERSIONS else SUPPORTED_VERSIONS[0]
-    return {
-        "protocolVersion": version,
-        "capabilities": {"tools": {"listChanged": False}},
-        "serverInfo": server.server_info,
-        "instructions": server.instructions,
-    }
-
-
 def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
     text = json.dumps(payload, ensure_ascii=False)
     result: dict[str, Any] = {
@@ -234,46 +211,46 @@ def _schema_error(
     return None
 
 
+class ToolCrash(Exception):
+    """A handler crashed; the SDK adapter answers it as a JSON-RPC error."""
+
+    code = INTERNAL_ERROR
+
+
 def _run_tool(
-    server: McpServer, ctx: Any, msg_id: Any, name: str, arguments: dict[str, Any]
-) -> tuple[dict[str, Any], str]:
-    """The reply and its outcome word for the log line."""
+    server: McpServer, ctx: Any, name: str, arguments: dict[str, Any]
+) -> tuple[dict[str, Any] | None, str]:
+    """The CallToolResult body (None for a crash) and its outcome word."""
     problem = _schema_error(server, name, arguments)
     if problem is not None:
-        return _result(
-            msg_id, _tool_result({"error": problem}, is_error=True)
-        ), "input_error"
+        return _tool_result({"error": problem}, is_error=True), "input_error"
     try:
         payload = server.handlers[name](ctx, arguments)
     except ToolInputError as exc:
         # A tool-level error the model can read and correct (spec: isError).
-        return _result(
-            msg_id, _tool_result({"error": str(exc)}, is_error=True)
-        ), "input_error"
+        return _tool_result({"error": str(exc)}, is_error=True), "input_error"
     except Exception:
         # MEH-2109: a crash is a JSON-RPC internal error, never an HTTP 500.
         # logger.exception is ERROR, which Sentry's LoggingIntegration sends.
         logger.exception(
             "mcp tool crashed server=%s tool=%s", server.server_info["name"], name
         )
-        return _error(msg_id, INTERNAL_ERROR, "Internal error"), "crash"
-    return _result(msg_id, _tool_result(payload, is_error=False)), "ok"
+        return None, "crash"
+    return _tool_result(payload, is_error=False), "ok"
 
 
-def _call_tool(
-    server: McpServer, ctx: Any, msg_id: Any, params: dict[str, Any]
+def call_tool(
+    server: McpServer, ctx: Any, name: str, arguments: dict[str, Any]
 ) -> dict[str, Any]:
-    name = params.get("name")
-    if not isinstance(name, str) or name not in server.handlers:
-        return _error(msg_id, INVALID_PARAMS, f"Unknown tool: {name!r}")
-    arguments = params.get("arguments") or {}
-    if not isinstance(arguments, dict):
-        return _error(msg_id, INVALID_PARAMS, "arguments must be an object")
+    """Run one tool: arguments checked against its inputSchema, then its
+    handler, then one log line. Returns a CallToolResult body; raises
+    ToolCrash when the handler crashed. The protocol around it (initialize,
+    tools/list, versions, JSON-RPC errors) is the SDK's: services/mcp_sdk.py."""
     # OpenAI strict function calling sends null for an optional argument;
     # the schemas read it as absent, as most handlers already did.
     arguments = {key: value for key, value in arguments.items() if value is not None}
     started = time.monotonic()
-    reply, outcome = _run_tool(server, ctx, msg_id, name, arguments)
+    result, outcome = _run_tool(server, ctx, name, arguments)
     # Never the arguments: a search text or an owner's reply can be personal.
     logger.info(
         "mcp tool call server=%s tool=%s outcome=%s ms=%d",
@@ -282,37 +259,6 @@ def _call_tool(
         outcome,
         (time.monotonic() - started) * 1000,
     )
-    return reply
-
-
-def handle_message(
-    db: Session,
-    message: Any,
-    server: McpServer = PUBLIC_SERVER,
-    ctx: Any = None,
-) -> dict[str, Any] | None:
-    """One JSON-RPC message in, its response out (None for a notification).
-    `ctx` is what the server's handlers receive; None means the DB session."""
-    if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
-        return _error(None, INVALID_REQUEST, "Expected one JSON-RPC 2.0 object")
-    method = message.get("method")
-    if "id" not in message or "method" not in message:
-        # A notification (e.g. notifications/initialized), or the client's
-        # response to a request we never send: both get 202 and no body.
-        return None
-    msg_id = message["id"]
-    params = message.get("params") or {}
-    if not isinstance(method, str) or not isinstance(params, dict):
-        return _error(
-            msg_id, INVALID_REQUEST, "method must be a string, params an object"
-        )
-    if method == "tools/call":
-        return _call_tool(server, db if ctx is None else ctx, msg_id, params)
-    simple: Callable[[], dict[str, Any]] | None = {
-        "initialize": lambda: _initialize(server, params),
-        "ping": lambda: {},
-        "tools/list": lambda: {"tools": server.tools},
-    }.get(method)
-    if simple is None:
-        return _error(msg_id, METHOD_NOT_FOUND, f"Method not found: {method}")
-    return _result(msg_id, simple())
+    if result is None:
+        raise ToolCrash(name)
+    return result

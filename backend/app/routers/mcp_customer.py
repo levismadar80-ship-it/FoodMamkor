@@ -23,11 +23,9 @@ from app.database import get_db
 from app.rate_limit import get_real_client_ip, limiter
 from app.services import oauth_server
 from app.services.mcp_customer_tools import CUSTOMER_SERVER, CustomerContext
-from app.services.mcp_protocol import handle_message
+from app.services.mcp_sdk import serve
 from app.services.mcp_transport import (
     bearer_token,
-    read_message,
-    reply_response,
     transport_refusal,
     unauthorized,
 )
@@ -72,12 +70,7 @@ async def mcp_customer_post(
     )
     if session is None:
         return _unauthorized(invalid=True)
-    message = await read_message(request)
-    if isinstance(message, Response):
-        return message
-    ctx = CustomerContext(db=db, session=session)
-    reply = await run_in_threadpool(handle_message, db, message, CUSTOMER_SERVER, ctx)
-    return reply_response(reply)
+    return serve(request, CUSTOMER_SERVER, CustomerContext(db=db, session=session))
 
 
 @router.get("/mcp/customer", response_model=None)
