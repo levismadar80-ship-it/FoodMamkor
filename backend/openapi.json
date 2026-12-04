@@ -1150,6 +1150,90 @@
         "title": "AdminExperienceUpdate",
         "type": "object"
       },
+      "AdminIdentityMatchOut": {
+        "description": "MEH-3885: one business that shares a strong signal with this one.",
+        "properties": {
+          "can_merge": {
+            "title": "Can Merge",
+            "type": "boolean"
+          },
+          "merge_blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merge Blocked"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "owner_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Email"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "producer_id",
+          "name",
+          "status",
+          "owner_email",
+          "reasons",
+          "can_merge"
+        ],
+        "title": "AdminIdentityMatchOut",
+        "type": "object"
+      },
+      "AdminIdentityMatchesOut": {
+        "properties": {
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/AdminIdentityMatchOut"
+            },
+            "title": "Matches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "matches"
+        ],
+        "title": "AdminIdentityMatchesOut",
+        "type": "object"
+      },
       "AdminKashrutGrantIn": {
         "description": "MEH-3081: the admin attaches a certificate the business sent her and\nturns the badge on in one step (a business with no account cannot file\nthe request herself). Same printed-expiry rules as approve.",
         "properties": {
@@ -11831,6 +11915,55 @@
           "name"
         ],
         "title": "OutreachPrefillResponse",
+        "type": "object"
+      },
+      "OwnedMergeOut": {
+        "properties": {
+          "accounts_unlinked": {
+            "title": "Accounts Unlinked",
+            "type": "integer"
+          },
+          "content_moved": {
+            "title": "Content Moved",
+            "type": "boolean"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "products_moved": {
+            "title": "Products Moved",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "status",
+          "products_moved",
+          "accounts_unlinked",
+          "content_moved"
+        ],
+        "title": "OwnedMergeOut",
+        "type": "object"
+      },
+      "OwnedMergeRequest": {
+        "description": "MEH-3885: the other page of the same business, to merge INTO the page in\nthe path (both have an owner; routers/admin_owned_merge.py).",
+        "properties": {
+          "other_producer_id": {
+            "format": "uuid",
+            "title": "Other Producer Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "other_producer_id"
+        ],
+        "title": "OwnedMergeRequest",
         "type": "object"
       },
       "OwnerChatRequest": {
@@ -30075,6 +30208,64 @@
         ]
       }
     },
+    "/admin/producers/{keep_id}/merge-owned": {
+      "post": {
+        "operationId": "merge_owned_into_this_admin_producers__keep_id__merge_owned_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "keep_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Keep Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnedMergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedMergeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Merge Owned Into This",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/producers/{producer_id}": {
       "delete": {
         "operationId": "admin_delete_producer_admin_producers__producer_id__delete",
@@ -30794,6 +30985,55 @@
           }
         ],
         "summary": "Grant Verified",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/identity-matches": {
+      "get": {
+        "description": "Every business that shares a strong signal with this one, and whether\nit may be merged into it.",
+        "operationId": "admin_identity_matches_admin_producers__producer_id__identity_matches_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminIdentityMatchesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Identity Matches",
         "tags": [
           "admin"
         ]

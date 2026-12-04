@@ -448,6 +448,8 @@ files = [
     "app/services/draft_merge_emails.py",  # MEH-3865
     "app/routers/admin_draft_merge.py",  # MEH-3865
     "app/services/draft_merge_policy.py",  # MEH-3865
+    "app/services/owned_merge_policy.py",  # MEH-3885
+    "app/routers/admin_owned_merge.py",  # MEH-3885
     "app/services/producer_insights.py",
     "app/services/producer_listing.py",
     "app/services/producer_queries.py",

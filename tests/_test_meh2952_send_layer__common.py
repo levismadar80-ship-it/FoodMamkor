@@ -232,6 +232,18 @@ def _notifier_calls():
                 "o@example.com", "x", "y", test_cause=tc
             ),
         ),
+        (
+            "other_owner_merged",
+            lambda tc: dm.send_other_owner_merged(
+                "o@example.com", "x", dm.MergedPage("y", "k***@example.com", True), test_cause=tc
+            ),
+        ),
+        (
+            "keep_owner_merged",
+            lambda tc: dm.send_keep_owner_merged(
+                "o@example.com", "x", dm.MergedPage("y", "o***@example.com", False), test_cause=tc
+            ),
+        ),
     ]
 
 
@@ -825,6 +837,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     # MEH-3865: the owner's email after the admin moved the draft to her
     # account. (The admin notices are digest lines since MEH-4148.)
     ("services/draft_merge_emails.py", "send_owner_draft_merged", "send_email"): (
+        1,
+        BUS,
+        "same",
+    ),
+    # MEH-3885: the two owners' emails after the admin merged two owned pages.
+    ("services/draft_merge_emails.py", "send_other_owner_merged", "send_email"): (
+        1,
+        BUS,
+        "same",
+    ),
+    ("services/draft_merge_emails.py", "send_keep_owner_merged", "send_email"): (
         1,
         BUS,
         "same",

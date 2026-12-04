@@ -85,6 +85,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
 | A product's square thumbnail, or its initial on a light tint when there is no photo or it fails (product row on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
 | Landing for an email «unsubscribe» link (POST on mount, retry, token stripped) | `EmailLinkUnsubscribe.jsx` | `EmailLinkUnsubscribe` |
+| Admin line about another business with the same phone / email / site / social (link, status, owner, why) — the create form's duplicate list and the edit page's matches panel | `admin/AdminMatchLine.jsx` | — |
 | Admin panel that mints + copies a signed 14-day link for a draft | `admin/AdminLinkPanel.jsx` | `AdminClaimLink` (+ `scripts/checks/clone-ratchet.sh` for copies) |
 | AI suggestion button + editable preview that hands text to a field (product description, review reply) | `AiTextSuggest.jsx` | — |
 | Offer page blocks, one look for a group buy and a rescue bag: pickup time under the title · «איפה ומתי» with the map · allergens · how it works (MEH-3597, MEH-3610) | `offer-detail/PickupLine.jsx` · `offer-detail/WhereSection.jsx` · `offer-detail/AllergenSection.jsx` · `offer-detail/HowSteps.jsx` | `GroupBuyBagParity` |

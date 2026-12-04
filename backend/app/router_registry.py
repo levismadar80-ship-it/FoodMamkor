@@ -6,6 +6,7 @@ from app.routers import (
     admin_order_on_behalf,
     admin_decisions,
     admin_draft_merge,
+    admin_owned_merge,
     admin_experiences,
     admin_checklist,
     admin_extra,
@@ -164,6 +165,7 @@ def _include_admin(app: FastAPI) -> None:
     app.include_router(admin_product_organize.router)
     # MEH-3865: move a prepared draft to the owner who registered herself.
     app.include_router(admin_draft_merge.router)
+    app.include_router(admin_owned_merge.router)  # MEH-3885
     # MEH-2952 chunk 4: the «עסק בדיקה» switch. Here for the same reason.
     app.include_router(admin_test_business.router)
     # MEH-4026: the admin's «request a review» link. Here for the same reason.

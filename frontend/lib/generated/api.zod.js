@@ -2301,6 +2301,18 @@ export const MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse = /*
 
 
 /**
+ * @summary Merge Owned Into This
+ */
+export const MergeOwnedIntoThisAdminProducersKeepIdMergeOwnedPostResponse = /*#__PURE__*/ zod.object({
+  "accounts_unlinked": /*#__PURE__*/ zod.int(),
+  "content_moved": /*#__PURE__*/ zod.boolean(),
+  "producer_id": /*#__PURE__*/ zod.uuid(),
+  "products_moved": /*#__PURE__*/ zod.int(),
+  "status": /*#__PURE__*/ zod.string()
+})
+
+
+/**
  * @summary Admin Delete Producer
  */
 export const AdminDeleteProducerAdminProducersProducerIdDeleteResponse = /*#__PURE__*/ zod.unknown()
@@ -3344,6 +3356,24 @@ export const PutGooglePlaceIdAdminProducersProducerIdGooglePlaceIdPutResponse = 
  * @summary Grant Verified
  */
 export const GrantVerifiedAdminProducersProducerIdGrantVerifiedPostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * Every business that shares a strong signal with this one, and whether
+ * it may be merged into it.
+ * @summary Admin Identity Matches
+ */
+export const AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse = /*#__PURE__*/ zod.object({
+  "matches": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "can_merge": /*#__PURE__*/ zod.boolean(),
+  "merge_blocked": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "name": /*#__PURE__*/ zod.string(),
+  "owner_email": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "producer_id": /*#__PURE__*/ zod.uuid(),
+  "reasons": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),
+  "status": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])
+}).check(/*#__PURE__*/ zod.describe('MEH-3885: one business that shares a strong signal with this one.')))
+})
 
 
 /**
