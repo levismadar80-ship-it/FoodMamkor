@@ -73,6 +73,12 @@ ALLOWED_MISSING = {
     ".claude/hooks/check-autonomy-level.sh": "a hook the protocol proposes, never built",
     "frontend/e2e/flows/NN-my-feature.spec.ts": "a name template in a how-to",
 }
+# A path that an open PR adds, referenced by a doc that merged first. Unlike
+# ALLOWED_MISSING, the entry may outlive the file's arrival (a warning, not a
+# failure), because merge order is not ours to choose; remove it then.
+PENDING_PR = {
+    "scripts/site_route_names.py": "added by PR #5775; #5787 merged the reference first",
+}
 # A generated block (`<!-- BEGIN GENERATED: ... -->`) is owned by its
 # generator test, which checks its own paths (and writes some of them relative
 # to a sub-folder, e.g. ENVIRONMENT.md's frontend tables).
@@ -106,6 +112,8 @@ def broken(root: str, used: set[str] | None = None) -> list[str]:
                         continue
                     for m in PATH_RE.finditer(line):
                         path = m.group(1).rstrip(".").split(":")[0]
+                        if path in PENDING_PR:
+                            continue
                         if path in ALLOWED_MISSING:
                             if used is not None:
                                 used.add(path)
@@ -167,6 +175,9 @@ if __name__ == "__main__":
     # An allowance whose file now exists is stale: drop it (the list shrinks).
     stale = [p for p in ALLOWED_MISSING if os.path.exists(os.path.join(root, p))]
     problems += [f"ALLOWED_MISSING entry now exists, remove it: {p}" for p in stale]
+    for p in PENDING_PR:
+        if os.path.exists(os.path.join(root, p)):
+            print(f"::warning::PENDING_PR entry has landed, remove it: {p}")
     for p in problems:
         print(p)
     print(f"doc-paths: {len(problems)} broken", file=sys.stderr)
