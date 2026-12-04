@@ -1124,6 +1124,7 @@ from app.schemas.site import (  # noqa: E402
     AlertContent as AlertContent,
     AlertPrefsIn as AlertPrefsIn,
     AlertPrefsOut as AlertPrefsOut,
+    AlertReachOut as AlertReachOut,
     AvailabilityStateUpdate as AvailabilityStateUpdate,
     BioGenerateIn as BioGenerateIn,
     CHAT_USER_MESSAGE_MAX as CHAT_USER_MESSAGE_MAX,

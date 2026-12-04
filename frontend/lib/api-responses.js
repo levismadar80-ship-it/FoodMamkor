@@ -82,6 +82,7 @@ import {
   SmartSearchSearchGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
+  MyAlertReachProducersMeAlertReachGetResponse,
 } from "@/lib/generated/api.zod";
 
 /** @param {unknown} value */
@@ -258,3 +259,6 @@ export const AdminProductSourceSuggestionsSchema =
 
 // MEH-4254: the package stamps waiting for review (/admin/kashrut).
 export const PendingProductStampsSchema = ListPendingProductStampsAdminProductStampsGetResponse;
+
+/** MEH-4281: how many customers a new product reaches (`AlertReachLine.jsx`). */
+export const AlertReachSchema = MyAlertReachProducersMeAlertReachGetResponse;

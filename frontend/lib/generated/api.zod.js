@@ -7992,6 +7992,19 @@ export const FillMyFormProducersMeAiFillFormPostResponse = /*#__PURE__*/ zod.obj
 
 
 /**
+ * MEH-4281: how many customers a new product would reach right now.
+ *
+ * Shown in the add-product form, so the owner knows a new product is a
+ * message to the people who asked for updates from her. Same predicate as
+ * the send itself (`alert_reach` in routers/alerts.py).
+ * @summary My Alert Reach
+ */
+export const MyAlertReachProducersMeAlertReachGetResponse = /*#__PURE__*/ zod.object({
+  "new_product": /*#__PURE__*/ zod.int()
+}).check(/*#__PURE__*/ zod.describe('MEH-4281: how many customers a new item of each kind would reach now.'))
+
+
+/**
  * Rich analytics for the producer dashboard.
  *
  * Returns:
