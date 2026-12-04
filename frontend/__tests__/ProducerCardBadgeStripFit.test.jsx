@@ -263,6 +263,17 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
     expect(plusN()).toHaveTextContent("+1");
   });
 
+  it("three badges 2px over the room with «+1» → one + «+2» (no reach is forgiven, MEH-4307)", () => {
+    // 60 + 4 + 60 + 4 + 24 = 152 of 150. Before MEH-4307 the check forgave a
+    // 10px «+N» reach (152 > 161 is false) and kept both pills, cutting the chip.
+    room = 150;
+    const keys = allBadges(threeBadges).map((b) => b.key);
+    px = Object.fromEntries(keys.map((k) => [k, 60]));
+    render(<ProducerCard producer={threeBadges} />);
+    expect(visibleKeys()).toEqual([keys[0]]);
+    expect(plusN()).toHaveTextContent("+2");
+  });
+
   it("three badges, narrow → one + «+2»", () => {
     const keys = allBadges(threeBadges).map((b) => b.key);
     px = Object.fromEntries(keys.map((k) => [k, 90]));

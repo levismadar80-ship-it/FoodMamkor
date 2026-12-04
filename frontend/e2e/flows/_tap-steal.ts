@@ -20,12 +20,18 @@ import type { Page } from "@playwright/test";
  * control is then made `pointer-events: none` for one more `elementFromPoint`:
  * if a different control is under it, the margin steals that control's tap.
  *
- * Nothing is allowed. The two cases that looked deliberate on 04/12, the card
- * heart's 6px ring (MEH-3195) and the newsletter arrow drawn inside the email
- * field, were fixed instead (MEH-4307, Sapir: «תתקן את הכל»). A future
- * exception goes here as a named predicate with its card, never as a skip.
+ * Allowed on purpose (Sapir 04/12, MEH-4307: «רק מה שצריך»), each as narrow
+ * as its reason:
+ * - the card heart's 6px ring (MEH-3195), within 7px of the drawn circle only.
+ *   A tap that close to the heart is aimed at it, and it answers in place;
+ * - an explicit `type="submit"` button over a text or email field of its own
+ *   form (the newsletter arrow at the end of the email box: inline submit).
  *
  * The whole page is swept (to `maxScroll`), so the site footer is covered.
+ *
+ * Blind spots: a control with no drawn part at all (an empty full-cover link)
+ * is skipped; a transparent border counts as drawn; roles outside `CTL`
+ * (tab, switch, menuitem) are not controls here; Chromium only.
  */
 export type TapSteal = { steals: string; points: number; sample: [number, number] };
 
@@ -33,6 +39,7 @@ export async function findTapSteals(page: Page, maxScroll = 15000): Promise<TapS
   return page.evaluate(async (max) => {
     const CTL = 'a[href], button, [role="button"], [role="link"], input, select, textarea, summary, label';
     const STEP = 6;
+    const CARD = '[data-testid="producer-card"]';
     const out = new Map<string, { n: number; sample: [number, number] }>();
     const drawnRects = (c: Element): DOMRect[] => {
       const rs: DOMRect[] = [];
@@ -66,10 +73,25 @@ export async function findTapSteals(page: Page, maxScroll = 15000): Promise<TapS
       const t = h.dataset?.testid || h.dataset?.badge || el.getAttribute("aria-label") || (el.textContent || "").trim().slice(0, 25);
       return `${el.tagName.toLowerCase()}${t ? `[${t}]` : ""}`;
     };
+    const allowed = (c: Element, d: Element, x: number, y: number) => {
+      if (c.matches('[data-testid="card-heart"]')) {
+        const r = c.getBoundingClientRect();
+        return x >= r.left - 7 && x <= r.right + 7 && y >= r.top - 7 && y <= r.bottom + 7;
+      }
+      return (
+        c.getAttribute("type") === "submit" &&
+        d instanceof HTMLInputElement &&
+        ["email", "text", "search"].includes(d.type) &&
+        !!(c as HTMLButtonElement).form &&
+        (c as HTMLButtonElement).form === d.form
+      );
+    };
     const vh = innerHeight;
     const vw = innerWidth;
     const height = Math.min(document.documentElement.scrollHeight, max);
-    for (let sy = 0; sy < height; sy += vh - 100) {
+    // Step by exactly the band checked below (y 70 … vh − 90), so the bands
+    // meet and no strip of the page goes unchecked.
+    for (let sy = 0; sy < height; sy += vh - 160) {
       scrollTo(0, sy);
       await new Promise((r) => setTimeout(r, 250));
       // Skip the sticky header band and the BottomNav band: fixed chrome is
@@ -83,9 +105,13 @@ export async function findTapSteals(page: Page, maxScroll = 15000): Promise<TapS
           const el = c as HTMLElement;
           const prev = el.style.pointerEvents;
           el.style.pointerEvents = "none";
-          const d = document.elementFromPoint(x, y)?.closest(CTL);
+          // The card is a click target too (<article onClick>, not in CTL): a
+          // BUTTON's ring over the card body takes a tap that opens the page.
+          // A link inside the card is not counted there — it navigates anyway.
+          const under = document.elementFromPoint(x, y);
+          const d = under?.closest(CTL) ?? (c.tagName === "BUTTON" ? under?.closest(CARD) : null);
           el.style.pointerEvents = prev;
-          if (!d || d === c || c.contains(d)) continue;
+          if (!d || d === c || c.contains(d) || allowed(c, d, x, y)) continue;
           const key = `${label(c)} over ${label(d)}`;
           const f = out.get(key) ?? { n: 0, sample: [x, Math.round(y + scrollY)] as [number, number] };
           f.n++;

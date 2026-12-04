@@ -8,10 +8,10 @@ import { findTapSteals } from "./_tap-steal";
  *
  *           Prod sweep 04/12 (iPhone 13, WebKit and Chromium): the badge pills
  *           (`.tap-area`, MEH-4162) and «+N» (44px reach, MEH-4300) took taps
- *           from the card's photo link on /he and /he/producers, and so did
- *           the heart's 6px ring and the footer newsletter arrow drawn inside
- *           the email field (MEH-4307). Every other spec taps the middle of a
- *           control, so all were green.
+ *           from the card's photo link on /he and /he/producers. Every other
+ *           spec taps the middle of a control, so all were green. The heart's
+ *           6px ring and the newsletter's inline arrow are allowed on purpose
+ *           (see `_tap-steal.ts`).
  *
  *           The two self-tests run first and need no server: a known stealing
  *           control must be found, and a clean one must not. If the sweep were
@@ -52,6 +52,9 @@ test.describe("tap-steal sweep (MEH-4300)", () => {
   for (const path of ["/", "/producers"]) {
     test(`${path}: no control steals a tap from another`, async ({ page }) => {
       test.setTimeout(180_000);
+      // The cookie banner is fixed over ~100px of every screen and would hide
+      // what is under it from elementFromPoint (same seed as global-setup.ts).
+      await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
       await page.goto(path);
       await expect(
         page.locator('[data-testid="producer-card"]').filter({ visible: true }).first(),

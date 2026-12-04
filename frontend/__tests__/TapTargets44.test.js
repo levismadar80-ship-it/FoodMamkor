@@ -42,10 +42,14 @@ describe("filter chips are at least 44px tall", () => {
 });
 
 describe("small controls get a 44px hit area", () => {
-  // The card heart's 6px ::before ring (MEH-3195) was removed in MEH-4307: it
-  // took taps meant for the card's photo link. Its guard is now behavioural,
-  // e2e/flows/65-tap-steal-sweep.spec.ts (testing.md MEH-3531: a broken
-  // source-text test is replaced, not patched).
+  it("the card heart keeps its 34px circle and adds a 6px invisible ring (32px padding box + 12 = 44)", () => {
+    const src = read("components/ProducerCard.jsx");
+    const heart = src.slice(src.indexOf('data-testid="card-heart"'));
+    const cls = heart.match(/className="([^"]+)"/)[1];
+    expect(cls).toContain("w-[34px] h-[34px]");
+    expect(cls).toContain("before:absolute");
+    expect(cls).toContain("before:-inset-[6px]");
+  });
 
   it("«טעות בפרטים» is a 44px-tall button that does not move the line", () => {
     const src = read("app/[locale]/producer/[id]/components/ProducerSections.jsx");

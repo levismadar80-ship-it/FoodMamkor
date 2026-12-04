@@ -1107,9 +1107,8 @@ recorded reason — do not "fix" them:
   The card's «+N» follows the same rule since MEH-4300 (its 44px reach with
   `-m-2.5` took photo taps too). The site-wide guard is
   `e2e/flows/65-tap-steal-sweep.spec.ts`: no control's invisible margin may take
-  a tap meant for another control. The card heart (its 6px ring, MEH-3195) and
-  the footer newsletter arrow (drawn inside the email field) were fixed in the
-  same card: the heart's circle is its target, the arrow sits beside the field.
+  a tap meant for another control, except the card heart's 6px ring (MEH-3195)
+  and the newsletter's inline submit arrow, both kept on purpose.
 - **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.

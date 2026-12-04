@@ -133,7 +133,7 @@ function CardHeart({ producer, onCountChange }) {
   // MEH-991 (CARD-05): cream circle per Populated frame.
   // MEH-1028 (CARD-27): mobile density variant — 34px box + 8px inset on <640px;
   // desktop keeps the 44px touch-target box + 12px inset (sm: up). The mobile 34px
-  // circle stays (v4 design lock); its own box is its hit area (MEH-4307, below).
+  // circle stays (v4 design lock); MEH-3195 gives it a 44px hit area (below).
   return (
     <button
       type="button"
@@ -142,11 +142,9 @@ function CardHeart({ producer, onCountChange }) {
       aria-pressed={filled}
       title={t("producer.card.favorites.aria")}
       data-testid="card-heart"
-      className="absolute top-2 end-2 sm:top-3 sm:end-3 z-10 w-[34px] h-[34px] sm:w-11 sm:h-11 bg-background/90 hover:bg-background border border-border shadow-sm rounded-full flex items-center justify-center transition-colors duration-base ease-quart focus-ring"
-      // MEH-4307: the circle is the whole target (34px on a phone, 44px from
-      // sm, both over WCAG 2.5.8's 24px). DO NOT add back MEH-3195's 6px
-      // ::before ring: it sat on the photo link, and a tap beside the heart
-      // saved the business instead of opening it (prod tap sweep 04/12).
+      className="absolute top-2 end-2 sm:top-3 sm:end-3 z-10 w-[34px] h-[34px] sm:w-11 sm:h-11 bg-background/90 hover:bg-background border border-border shadow-sm rounded-full flex items-center justify-center transition-colors duration-base ease-quart focus-ring before:absolute before:-inset-[6px] before:content-['']"
+      // MEH-3195: the 34px circle (1px border, 32px padding box) gets a 44px
+      // tap area: the ::before is placed from the padding box, so 32 + 2×6.
     >
       {/* Green ink, never red (MEH-636): outline default, green fill when saved. */}
       <HeartStraight
