@@ -36,7 +36,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-21 workflows · 18 פעילים · 3 כבויים ב-GitHub · 8 רצים על PR · 8 מתוזמנים · 3 ידניים בלבד.
+23 workflows · 20 פעילים · 3 כבויים ב-GitHub · 9 רצים על PR · 9 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -56,6 +56,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `i18n-icu-parity.yml` | ICU plural parity (he ↔ en) | צורות רבים זהות בעברית ובאנגלית בקבצי התרגום. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
 | `skills-audit.yml` | Skills Supply Chain Audit | שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
 | `vrt-update.yml` | VRT baseline update | מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית. | ידני<br>PR (labeled) | 1 | כן | לא | ה-thread שביקש | פעיל |
+| `workflow-audit.yml` | Workflow audit | סריקת אבטחה של קבצי ה-workflow עצמם (zizmor): הזרקת קוד דרך ${{ }}, הרשאות רחבות, טריגרים מסוכנים. רץ כשקובץ workflow משתנה. | PR → staging/main רק כשקבצים מסוימים השתנו<br>push → staging רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא | ה-thread שפתח את ה-PR | פעיל |
 
 ### אחרי מיזוג
 
@@ -72,6 +73,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `backup-restore-verify.yml` | Backup restore drill | תרגיל שחזור גיבוי שבועי: dump, שחזור למסד ריק, אימות. | תזמון `0 4 * * 1` UTC<br>ידני | 2 | לא | לא | thread תחזוקה | פעיל |
 | `ios-safari-check.yml` | iOS Safari check (simulator) | הבהוב בחזרה אחורה ב-Safari של iPhone (סימולטור). כבוי ב-GitHub. | תזמון `40 3 * * 1` UTC<br>ידני | 1 | לא | לא | — | כבוי ב-GitHub |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
+| `scorecard.yml` | Scorecard | ציון OpenSSF Scorecard לשרשרת האספקה: פעולות מקובעות, הרשאות token, הגנת ענפים. פעם בשבוע ובכל push ל-staging. התוצאה בלשונית Security בלבד, לא מתפרסמת. | branch_protection_rule<br>תזמון `17 5 * * 0` UTC<br>push → staging<br>ידני | 1 | כן | לא | ה-thread של CI | פעיל |
 | `uptime.yml` | Uptime probe | האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue. | תזמון `*/30 * * * *` UTC<br>ידני | 1 | לא | לא | ה-thread התורן (issue עם תווית uptime) | פעיל |
 
 ### תחזוקה
