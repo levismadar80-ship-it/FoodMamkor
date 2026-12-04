@@ -8,14 +8,18 @@
  *           stays the place she checks and saves; nothing is saved here.
  *           One box for every dashboard form on the shared engine: the host
  *           passes `form` (the field map name) and its own title and intro.
- * Touches:  POST /producers/me/ai-fill/{form} (no save).
+ * Touches:  POST /producers/me/ai-fill/{form}, or the admin's twin
+ *           POST /admin/producers/{id}/ai-fill/{form} when the host passes
+ *           `producerId` (no save either way).
  * Does NOT: decide which draft fields land where (the host's onDraft does),
  *           or save (the host form's own route, with its validation and
  *           moderation). The business page has its own flow, PageFillPanel.
  * Related:  components/PageFillPanel.jsx (REUSES: the write → read flow, the
  *           20-character floor, the page_fill reading/cancel/failure copy) ·
  *           backend/app/routers/form_fill.py
- * History:  MEH-3740 (creation, form=recipe)
+ * History:  MEH-3740 (creation, form=recipe) · MEH-3751 follow-up, 04/12
+ *           (`producerId`: an admin building a business's event or
+ *           experience reads its post through the admin route)
  */
 
 import { useId, useState } from "react";
@@ -38,9 +42,11 @@ function draftHasContent(draft) {
 
 /**
  * @param {{ form: string, title: string, intro: string,
- *   onDraft: (draft: Record<string, unknown>) => void }} props
+ *   onDraft: (draft: Record<string, unknown>) => void,
+ *   producerId?: string | null }} props
+ *   producerId: an admin writing for this business (the admin route)
  */
-export default function FormFillBox({ form, title, intro, onDraft }) {
+export default function FormFillBox({ form, title, intro, onDraft, producerId = null }) {
   const t = useTranslations("page_fill");
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -52,7 +58,10 @@ export default function FormFillBox({ form, title, intro, onDraft }) {
     setError("");
     setReading(true);
     try {
-      const res = await api.post(`/producers/me/ai-fill/${form}`, { text });
+      // Two literal calls, so the route guards see both callers.
+      const res = producerId
+        ? await api.post(`/admin/producers/${producerId}/ai-fill/${form}`, { text })
+        : await api.post(`/producers/me/ai-fill/${form}`, { text });
       // Rule 19: parse before use.
       const parsed = FormFillOut.safeParse(res.data);
       if (!parsed.success) throw new Error("shape");

@@ -100,7 +100,10 @@ def _owner(db):
 
 def test_both_are_maps_on_the_same_route():
     assert {"experience", "group_buy"} <= set(form_filler.forms())
-    assert {r.path for r in form_fill.router.routes} == {"/producers/me/ai-fill/{form}"}
+    assert {r.path for r in form_fill.router.routes} == {
+        "/producers/me/ai-fill/{form}",
+        "/admin/producers/{producer_id}/ai-fill/{form}",  # the admin's twin
+    }
     for form in ("experience", "group_buy"):
         fmap = form_filler.load_map(form)
         ai = [f["key"] for f in fmap["fields"] if f["ai"]]
@@ -239,3 +242,61 @@ def test_a_town_off_the_static_list_is_kept_from_the_cities_table(
             headers=auth_header(user),
         )
         assert r.json()["draft"]["city"] == "בת שלמה", form
+
+
+# --- the admin's route (an event or an experience built for a business) ------
+
+ADMIN_URL = "/admin/producers/{pid}/ai-fill/{form}"
+
+
+def _admin(db):
+    return make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:8]}@example.com")
+
+
+def test_an_admin_drafts_a_business_event_or_experience(client, db, monkeypatch):
+    producer = make_producer(db)
+    admin = _admin(db)
+    _patch(monkeypatch, _experience())
+    r = client.post(
+        ADMIN_URL.format(pid=producer.id, form="experience"),
+        json={"text": WORKSHOP},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["draft"]["title"] == "סדנת לחם מחמצת"
+    assert db.query(Experience).count() == 0
+
+
+def test_the_admin_route_is_admin_only(client, db, monkeypatch):
+    _patch(monkeypatch, _experience())
+    owner = _owner(db)
+    r = client.post(
+        ADMIN_URL.format(pid=owner.producer_id, form="experience"),
+        json={"text": WORKSHOP},
+        headers=auth_header(owner),
+    )
+    assert r.status_code == 403, r.text
+
+
+def test_the_admin_route_takes_only_the_on_behalf_forms_and_a_real_business(
+    client, db, monkeypatch
+):
+    """recipe and order_setup read the caller's own products: here the caller
+    is the admin, so they are not offered."""
+    _patch(monkeypatch, _experience())
+    admin = _admin(db)
+    producer = make_producer(db)
+    for form in ("recipe", "order_setup", "group_buy", "nope"):
+        r = client.post(
+            ADMIN_URL.format(pid=producer.id, form=form),
+            json={"text": WORKSHOP},
+            headers=auth_header(admin),
+        )
+        assert r.status_code == 404, form
+    r = client.post(
+        ADMIN_URL.format(pid=uuid.uuid4(), form="event"),
+        json={"text": WORKSHOP},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"] == "בית העסק לא נמצא"

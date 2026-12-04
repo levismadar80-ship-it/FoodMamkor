@@ -15,20 +15,25 @@ Related:  routers/page_fill.py (same limits, REUSES _business_key and
           _mark_owner) · schemas/form_fill.py
 History:  MEH-3740 (creation) · MEH-3752 (order_setup gets the owner's products) ·
           MEH-4057 (delivery gets the cities table, to check a drafted city) ·
-          04/12 (form=experience, form=group_buy: new maps, the cities table)
+          04/12 (form=experience, form=group_buy: new maps, the cities table;
+          POST /admin/producers/{id}/ai-fill/{form} for event and experience)
 """
 
 import asyncio
+from typing import NoReturn
 from collections.abc import Callable
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.auth import require_admin
 from app.database import get_db
 from app.data.cities import city_key
 from app.models import Product, User
 from app.models.models import City
 from app.rate_limit import limiter
+from app.routers.admin_business_content import _business  # REUSES: the 404
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
 from app.schemas.form_fill import FormFillIn, FormFillOut
 from app.services import form_filler
@@ -39,6 +44,10 @@ router = APIRouter(tags=["producer-management"])
 # text as page fill: the card reuses its approved failure message.
 UNAVAILABLE_DETAIL = "לא הצלחנו לקרוא את הטקסט כרגע. אפשר למלא את הפרטים ידנית."
 NOT_FOUND_DETAIL = "הטופס לא נמצא"
+# MEH-3751 follow-up (04/12): the forms an admin fills for a business — the
+# two she builds on its behalf (routers/admin_business_content.py). The
+# owner-only forms read the owner's own rows, so they stay off this route.
+ADMIN_FORMS = frozenset({"event", "experience"})
 DAILY_CAP = "20/day"
 
 
@@ -71,6 +80,22 @@ _CHOICES: dict[str, dict[str, Callable[[Session, User], list[tuple[str, str]]]]]
 }
 
 
+def _unknown_form() -> NoReturn:
+    raise HTTPException(status_code=404, detail=NOT_FOUND_DETAIL)
+
+
+async def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
+    """Both routes' read: 404 on an unknown form, 503 when the AI is off."""
+    if form not in form_filler.forms():
+        _unknown_form()
+    choices = {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
+    # The SDK is sync: off the event loop, as page_fill.py does.
+    draft = await asyncio.to_thread(form_filler.fill, form, text, choices)
+    if draft is None:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
+    return FormFillOut(form=form, draft=draft)
+
+
 @router.post("/producers/me/ai-fill/{form}", response_model=FormFillOut)
 @limiter.limit("10/hour")
 @limiter.limit(DAILY_CAP, key_func=_business_key)
@@ -81,11 +106,26 @@ async def fill_my_form(
     user: User = Depends(_mark_owner),
     db: Session = Depends(get_db),
 ) -> FormFillOut:
-    if form not in form_filler.forms():
-        raise HTTPException(status_code=404, detail=NOT_FOUND_DETAIL)
-    choices = {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
-    # The SDK is sync: off the event loop, as page_fill.py does.
-    draft = await asyncio.to_thread(form_filler.fill, form, body.text, choices)
-    if draft is None:
-        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
-    return FormFillOut(form=form, draft=draft)
+    return await _draft(db, user, form, body.text)
+
+
+# DO NOT add a form whose choices read `user` (the owner's products): here
+# `user` is the admin, not the business — MEH-3751 follow-up, 04/12.
+@router.post(
+    "/admin/producers/{producer_id}/ai-fill/{form}", response_model=FormFillOut
+)
+@limiter.limit("60/hour")
+async def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-injected
+    request: Request,  # required by slowapi
+    producer_id: UUID,
+    form: str,
+    body: FormFillIn,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> FormFillOut:
+    """The same draft for an admin building a business's event or experience
+    from its post (MEH-3873 / MEH-4181). No save, as on the owner's route."""
+    if form not in ADMIN_FORMS:
+        _unknown_form()
+    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the admin's save
+    return await _draft(db, admin, form, body.text)

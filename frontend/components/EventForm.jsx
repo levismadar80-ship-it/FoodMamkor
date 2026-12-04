@@ -371,10 +371,12 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </InlineMessage>
       )}
 
-      {/* MEH-3873: the paste-to-fill box reads /producers/me (owner only). */}
-      {!isEdit && !adminProducerId && (
+      {/* MEH-3873 kept the box off the admin's copy (it read /producers/me);
+          since 04/12 an admin reads the business's post through
+          /admin/producers/{id}/ai-fill/event. Create only. */}
+      {!isEdit && (
         <div className="mb-5">
-          <FormFillBox form="event" title={tForm("fill.title")} intro={tForm("fill.intro")} onDraft={onDraft} />
+          <FormFillBox form="event" title={tForm("fill.title")} intro={tForm("fill.intro")} onDraft={onDraft} producerId={adminProducerId} />
         </div>
       )}
 
