@@ -54,6 +54,9 @@ MAX_EVENT_REPEAT_WEEKS = 26
 # --- Request-list caps ---------------------------------------------------------
 
 MAX_GALLERY_IMAGES = 20
+# MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
+# a request-list cap like product groups.
+MAX_TESTIMONIAL_IMAGES = 10
 MAX_DELIVERY_CITIES = 300
 # MEH-3484: named delivery zones (producers.delivery_zones JSONB) — a
 # request-list cap like product groups, and cities per zone.

@@ -501,6 +501,11 @@ class Producer(Base):
     # delivery_areas.zone_name; services/delivery_zones.py is the one writer
     # and copies each zone's values onto its cities.
     delivery_zones = Column(JSONB, nullable=True)
+    # MEH-4271: customer-praise screenshots the business chose, shown under
+    # «עליי» with a fixed label. Ordered [{id, url, status, created_at}],
+    # status pending/approved/rejected, ≤ MAX_TESTIMONIAL_IMAGES (limits.py).
+    # Only `approved` is public; never a review, never in the rating (f1a3c5e7b9d2).
+    testimonial_images = Column(JSONB, nullable=True)
     # MEH-3511 (b4e6a8c0d2f3): «מגיע תוך 3–5 ימי עסקים» for the whole business
     # (zones override it), and a business-wide order minimum — a city row's
     # own min_order still wins. NULL = not stated, renders nothing.

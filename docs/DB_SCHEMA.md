@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-74 tables, 904 columns.
+74 tables, 905 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -69,7 +69,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 125 | products, users |
+| `producers` | 126 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1226,6 +1226,7 @@
 | `payment_info` | `JSONB` | yes |  |  | business |
 | `product_groups` | `JSONB` | yes |  |  | business |
 | `delivery_zones` | `JSONB` | yes |  |  | business |
+| `testimonial_images` | `JSONB` | yes |  |  | business |
 | `delivery_days_min` | `SMALLINT` | yes |  |  | business |
 | `delivery_days_max` | `SMALLINT` | yes |  |  | business |
 | `delivery_min_order` | `INTEGER` | yes |  |  | business |
