@@ -518,6 +518,8 @@
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
+      "product_stamp_changed": "The business replaced the photo meanwhile. Reload the page and check again.",
+      "product_stamp_not_pending": "This stamp is no longer waiting for review. Reload the page.",
       "product_source_not_live": "The business you picked is not on the site",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners. This account is not linked to a business."
@@ -960,7 +962,10 @@
             "may_contain": "May contain: {list}",
             "no_allergens": "None of the listed allergens",
             "storage_heading": "Storage and shelf life",
-            "declared_by_business": "As declared by the business"
+            "declared_by_business": "As declared by the business",
+            "packaging_stamp": "On the package: supervised by {supervisor}",
+            "packaging_stamp_source": "From the package photo the business uploaded",
+            "packaging_stamp_photo_alt": "Photo of the stamp on the package"
           },
           "sheet_close_aria": "Close product details",
           "sheet_prev_aria": "Previous product",
@@ -2869,6 +2874,15 @@
         "placeholder": "Reason (e.g. the certificate was withdrawn)",
         "submit": "Revoke badge",
         "submitting": "Revoking…"
+      },
+      "stamps": {
+        "title": "Stamps on product packages",
+        "subtitle": "The line «On the package: supervised by …» appears on the business page only after approval. Check that the name in the field matches what is printed in the photo.",
+        "empty": "No stamps waiting for review",
+        "name_label": "The supervising body, as printed",
+        "approved_toast": "Stamp approved",
+        "rejected_toast": "Stamp rejected",
+        "load_error": "We couldn't load the stamps. Try refreshing."
       }
     },
     "reports": {
@@ -7360,6 +7374,12 @@
         "no_allergens_label": "None of the listed allergens",
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
+        "stamp_label": "Supervision on the package (optional)",
+        "stamp_help": "If a supervising body is printed on the product's package, write its name as printed and upload a photo of the stamp. We check the photo before the line appears.",
+        "stamp_placeholder": "e.g.: Badatz Chabad community, Bat Hefer",
+        "stamp_upload_cta": "Upload a photo of the stamp",
+        "stamp_status_pending": "In review",
+        "stamp_status_rejected": "Not approved. Upload a sharp photo of the stamp and type the name exactly as printed.",
         "gluten_detail_label": "Which cereal?",
         "gluten_detail_placeholder": "e.g.: spelt",
         "nuts_detail_label": "Which nut?",

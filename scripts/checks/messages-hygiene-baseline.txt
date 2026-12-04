@@ -47,6 +47,7 @@ duplicate	2	אני רוצה להצטרף!
 duplicate	2	אנליטיקס
 duplicate	2	אשראי
 duplicate	2	באימות…
+duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
 duplicate	2	בדוק
 duplicate	2	בדקו את תיבת המייל שלכם
