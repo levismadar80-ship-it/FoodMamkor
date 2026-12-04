@@ -143,6 +143,9 @@ const securityHeaders = [
 // header is set in middleware.js, where next-intl's own Link would replace it).
 const { API_CATALOG_TYPE } = require("./lib/agent-links.cjs");
 
+// MEH-4277: the Phosphor weights the site draws (see turbopack.rules below).
+const PHOSPHOR_WEIGHTS = { keep: ["regular", "bold", "fill"], extra: { Leaf: ["thin"] } };
+
 const nextConfig = {
   cacheComponents: true,
   // MEH-3987: stated so the choice is explicit. `false` keeps what a <Link>
@@ -150,6 +153,23 @@ const nextConfig = {
   // change (it alters every `prefetch` on the site) and belongs with the
   // business-page prefetch work (MEH-4059 chunk E).
   partialPrefetching: false,
+  // MEH-4277: every Phosphor icon module ships all six weights; the site draws
+  // regular, bold and fill (and the fallback Leaf thin). The loader drops the
+  // rest at build time, about half of each icon's bytes in the first load.
+  // A weight not listed here renders an empty icon:
+  // __tests__/PhosphorWeights.test.js fails on any component that asks for one.
+  turbopack: {
+    rules: {
+      "**/node_modules/@phosphor-icons/react/dist/defs/*.es.js": {
+        loaders: [
+          {
+            loader: "./lib/phosphor-weights-loader.cjs",
+            options: PHOSPHOR_WEIGHTS,
+          },
+        ],
+      },
+    },
+  },
   // Perf: barrel-optimize large icon/animation packages so a named import
   // (`import { Heart } from "@phosphor-icons/react"`) only pulls the icons
   // actually used instead of the whole barrel. Phosphor is NOT in Next's
