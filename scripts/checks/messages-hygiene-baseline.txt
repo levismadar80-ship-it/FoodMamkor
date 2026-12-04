@@ -277,6 +277,7 @@ duplicate	2	עסק של מילואימניקים
 duplicate	2	עריכת מתכון
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
+duplicate	2	פורים
 duplicate	2	פחות
 duplicate	2	פחות מ-10 ביקורות — השורה לא תוצג
 duplicate	2	פייבוקס
