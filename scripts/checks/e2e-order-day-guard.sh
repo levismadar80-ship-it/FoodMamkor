@@ -18,9 +18,11 @@
 #   day with `pickDay(sheet, israelDayPlus(n))` from
 #   frontend/e2e/flows/_delivery-days-shared.ts: a calendar day on the Israel
 #   clock, by the pill's `data-value`.
+#   A chain wrapped over lines counts too: from a line naming `order-sheet-day`
+#   the scan follows the statement until a line ends in `;` (Prettier wraps
+#   long chains, review on #5829), and reports the line where the chain starts.
 #   KNOWN LIMIT: a locator for the day row held in a variable and read by
-#   position on another line is not seen. The line-based scan is what a
-#   one-line regex can hold.
+#   position in a later statement is not seen.
 #
 # ESCAPE HATCH
 #   `guard-ok: <reason>` in a comment on the line or either adjacent line.
@@ -36,7 +38,6 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
 SCAN_DIR="${1:-frontend/e2e}"
-PATTERN='order-sheet-day.*\.(nth\(|first\(\)|last\(\))'
 
 suppressed() {
   local file="$1" line="$2" from to
@@ -58,12 +59,32 @@ const spacer = 1;
 await sheet.getByTestId("order-sheet-day").getByRole("radio").last().click();
 // guard-ok:
 await sheet.getByTestId("order-sheet-day").getByRole("radio").nth(0).click();
+await sheet
+  .getByTestId("order-sheet-day")
+  .getByRole("radio")
+  .nth(2)
+  .click();
+await sheet.getByTestId("order-sheet-day").getByRole("radio").count();
+await sheet.getByTestId("order-sheet-slot").getByRole("radio").nth(1).click();
+// the order-sheet-day row is read by date below
+await sheet.getByTestId("order-sheet-slot").getByRole("radio").first().click();
 FIXTURE
-  # Lines 1 (nth), 4 (first) and 9 (a bare guard-ok carries no reason). Line 2
-  # is the slot row, 3 the sanctioned helper, 7 is covered by a reasoned guard-ok.
-  expected="1 4 9"
-  got="$(bash "${BASH_SOURCE[0]}" "$tmp" | sed -n 's/^  FAIL .*:\([0-9]*\)$/\1/p' | tr '\n' ' ' | sed 's/ $//')"
+  # A real repo file that names the day row and picks by date must stay silent
+  # (MEH-1909: one case anchored to a real file).
+  cp frontend/e2e/flows/_delivery-days-shared.ts "$tmp/real-shared.ts"
+  # Lines 1 (nth), 4 (first), 9 (a bare guard-ok carries no reason) and 11 (a
+  # chain wrapped over five lines, reported where it names the row). Line 2 is
+  # the slot row, 3 the sanctioned helper, 7 is covered by a reasoned guard-ok,
+  # 16 reads the row without a position, 17 is the slot row after it, 18 names
+  # the row in a comment and 19 is a slot pick under it.
+  expected="1 4 9 11"
+  got="$(bash "${BASH_SOURCE[0]}" "$tmp" | sed -n 's/^  FAIL .*probe.spec.ts:\([0-9]*\)$/\1/p' | tr '\n' ' ' | sed 's/ $//')"
+  real="$(bash "${BASH_SOURCE[0]}" "$tmp" | grep -c 'real-shared.ts' || true)"
   rm -rf "$tmp"
+  if [ "$real" != "0" ]; then
+    echo "e2e-order-day-guard self-test FAIL — flagged the real _delivery-days-shared.ts, which picks by date"
+    return 1
+  fi
   if [ "$got" = "$expected" ]; then
     echo "e2e-order-day-guard self-test PASS — reported lines: $got"
     return 0
@@ -82,13 +103,31 @@ fi
 echo "e2e-order-day-guard (MEH-4186) — scanning: $SCAN_DIR"
 echo "Rule: pick an order-sheet day by its date (pickDay + israelDayPlus), not by its position"
 
+# One line per statement that names the day row and indexes it by position:
+# "<file>:<line where the statement names order-sheet-day>".
+scan() {
+  find "$SCAN_DIR" -name '*.ts' -type f -print0 2>/dev/null | xargs -0 -r awk '
+    FNR == 1 { open = 0 }
+    {
+      # A comment line names the row in prose; it opens no statement.
+      if (!open && $0 ~ /order-sheet-day/ && $0 !~ /^[[:space:]]*(\/\/|\*|\/\*)/) { open = 1; start = FNR; hit = 0 }
+      if (open) {
+        if ($0 ~ /\.(nth\(|first\(\)|last\(\))/) hit = 1
+        if ($0 ~ /;[[:space:]]*(\/\/.*)?$/ || $0 ~ /^[[:space:]]*$/) {
+          if (hit) print FILENAME ":" start
+          open = 0
+        }
+      }
+    }'
+}
+
 findings=0
-while IFS=: read -r file line _; do
+while IFS=: read -r file line; do
   [ -n "$file" ] || continue
   suppressed "$file" "$line" && continue
   echo "  FAIL $file:$line"
   findings=$(( findings + 1 ))
-done < <(grep -rnE --include='*.ts' "$PATTERN" "$SCAN_DIR" 2>/dev/null)
+done < <(scan)
 
 if [ "$findings" -gt 0 ]; then
   echo "e2e-order-day-guard: $findings finding(s). Use pickDay(sheet, israelDayPlus(n)) from frontend/e2e/flows/_delivery-days-shared.ts."
