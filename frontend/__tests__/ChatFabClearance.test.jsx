@@ -132,4 +132,18 @@ describe("BackToTop takes the launcher's slot when the launcher is away", () => 
     expect(bottom).toContain("max(var(--chat-fab-clearance, 0px) - 4px, 0px)");
     expect(bottom).not.toMatch(/\+ 60px\)/);
   });
+
+  // MEH-4282: the desktop launcher rides above the cookie banner now, so the
+  // button stacked over it rides up by the same amount, or the two overlap.
+  it("desktop bottom = 84px + the cookie banner's height, like the launcher it stacks on", () => {
+    mockMatchMedia(true);
+    window.requestAnimationFrame = (cb) => { cb(); return 0; };
+    window.innerHeight = 800;
+    window.scrollY = 5000;
+    render(withIntl(<BackToTop />));
+    act(() => { window.dispatchEvent(new Event("scroll")); });
+    const bottom = screen.getByTestId("back-to-top").style.bottom;
+    expect(bottom).toContain("84px");
+    expect(bottom).toContain("var(--cookie-banner-h, 0px)");
+  });
 });
