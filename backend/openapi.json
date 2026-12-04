@@ -25886,6 +25886,11 @@
             "title": "Name",
             "type": "string"
           },
+          "reviews_count": {
+            "default": 0,
+            "title": "Reviews Count",
+            "type": "integer"
+          },
           "slug": {
             "anyOf": [
               {

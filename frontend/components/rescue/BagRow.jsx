@@ -11,6 +11,9 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
 import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
 import StruckPrice from "@/components/ui/StruckPrice";
+import RatingCompact from "@/components/ui/RatingCompact";
+import BusinessLogo from "@/components/BusinessLogo";
+import { hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
@@ -121,6 +124,11 @@ export default function BagRow({ offer, headingTag = "h3" }) {
           <span className="text-xs font-bold text-gold-deep" data-testid="rescue-row-stock">
             {t("row.left_short", { count: offer.qty_left })}
           </span>
+          {/* Sapir 05/12: the rating on the card, as Too Good To Go shows it.
+              The listing cards' one format and rule (from 3 reviews). */}
+          {hasCardRating(producer) && (
+            <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-row-rating" />
+          )}
           {price !== null && (
             <span className="ms-auto flex items-baseline gap-1.5">
               {worth !== null && (
@@ -155,10 +163,18 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       <div
         aria-hidden="true"
         data-testid="rescue-row-image"
-        className={`my-4 me-4 w-16 h-16 md:w-20 md:h-20 rounded-md bg-cover bg-center grid place-items-center ${image ? "bg-border" : "bg-green-50 text-primary"}`}
+        className={`relative my-4 me-4 w-16 h-16 md:w-20 md:h-20 rounded-md bg-cover bg-center grid place-items-center ${image ? "bg-border" : "bg-green-50 text-primary"}`}
         style={thumbBg}
       >
-        {image ? null : <Basket size={24} weight="regular" />}
+        {/* Sapir 05/12: the business's logo, as Too Good To Go shows it — a
+            small disc on the photo's corner, or the whole tile without one. */}
+        {image ? (
+          <BusinessLogo url={producer.logo_url} size={28} className="absolute -bottom-1.5 -end-1.5 shadow-sm" />
+        ) : producer.logo_url ? (
+          <BusinessLogo url={producer.logo_url} size={48} />
+        ) : (
+          <Basket size={24} weight="regular" />
+        )}
       </div>
     </Link>
   );

@@ -12020,6 +12020,7 @@ export const ReportItemReportsKindItemIdPostResponse = /*#__PURE__*/ zod.unknown
  * @summary List Offers
  */
 export const listOffersRescueOffersGetResponseProducerKosherVerifiedDefault = false;
+export const listOffersRescueOffersGetResponseProducerReviewsCountDefault = 0;
 export const listOffersRescueOffersGetResponseProducerVeganAllDefault = false;
 
 export const ListOffersRescueOffersGetResponseItem = /*#__PURE__*/ zod.object({
@@ -12042,6 +12043,7 @@ export const ListOffersRescueOffersGetResponseItem = /*#__PURE__*/ zod.object({
   "location_city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listOffersRescueOffersGetResponseProducerReviewsCountDefault),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "vegan_all": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listOffersRescueOffersGetResponseProducerVeganAllDefault)
 }).check(/*#__PURE__*/ zod.describe('The business fields the public bag list needs, and no more.\n\nDeliberately NOT `ProducerListOut`: a bag row shows a name, a photo, a\ntown and a pickup point, and nothing on this list should carry the badge\nblock or the contact details — serializing them would publish more than\nthe screen needs. The public rating is here since MEH-3704, because the\nlist sorts by it; it is the same number the business page already shows.')),

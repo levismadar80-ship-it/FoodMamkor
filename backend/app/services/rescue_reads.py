@@ -230,6 +230,7 @@ def _public_row(
             "location_address": location.address,
             # MEH-3704: the list sorts by it; the bag page shows it (MEH-3586).
             "avg_rating": producer.avg_rating or None,
+            "reviews_count": producer.reviews_count or 0,
             # The list's filter chips (rescue-filters): kosher is the verified
             # certificate only, never the free-text `kosher` column; vegan is
             # «הכל טבעוני» only, because «חלק» says nothing about this bag.
@@ -302,7 +303,6 @@ def offer_detail(
     out["lng"] = location.lng if exact else None
     # MEH-3593: the point's own; withheld with the pin on an approximate point.
     out["pickup_note"] = location.pickup_note if exact else None
-    out["producer"]["reviews_count"] = producer.reviews_count or 0
     out["producer"]["short_description"] = (
         producer.short_description or ""
     ).strip() or None

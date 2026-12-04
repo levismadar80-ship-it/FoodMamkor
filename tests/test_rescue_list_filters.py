@@ -65,3 +65,17 @@ def test_the_primary_category_slug_is_carried(client, db, shop, rescue_on):
     db.commit()
 
     assert _row(client)["category_slug"] == "bread-test-rescue"
+
+
+def test_the_list_carries_the_review_count_for_the_card_rating(
+    client, db, shop, rescue_on
+):
+    producer = shop["location"].producer
+    producer.avg_rating = 4.6
+    producer.reviews_count = 12
+    _seed_offer(db, shop["location"])
+    db.commit()
+
+    row = _row(client)
+    assert row["avg_rating"] == 4.6
+    assert row["reviews_count"] == 12
