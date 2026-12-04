@@ -237,7 +237,9 @@ describe("edit page — the panel is for pages with no owner", () => {
     // A response that did not hydrate has_owner keeps the read-only panel.
     ["approved", undefined, false],
     ["pending", false, false],
-    ["inactive", false, false],
+    ["inactive", false, true],
+    ["inactive", true, false],
+    ["rejected", false, false],
   ])("status %s, has_owner %s → panel shown: %s", async (status, hasOwner, shown) => {
     api.get.mockImplementation((url) =>
       Promise.resolve({

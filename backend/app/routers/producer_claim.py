@@ -9,7 +9,7 @@ Touches:  producers (declared_at, declaration_version — read status, locked
           mint; name, city — read for the new-link request), users (producer_id, role, is_producer, terms_accepted_at,
           terms_version — the claimant's row locked FOR UPDATE first). Background: WhatsApp welcome to the business phone,
           producer welcome email, risk score. products (admin create / rename /
-          delete on an ownerless draft or an ownerless live page, MEH-4286)
+          delete on an ownerless draft, live or hidden page, MEH-4286)
           and the deleted product's Cloudinary image.
 Does NOT: create accounts (the owner signs up via /auth/* first), publish
           anything (the draft stays "draft" until she presses «שליחה לבדיקה»
@@ -33,7 +33,7 @@ History:  MEH-2322 (MEH-2321 chunk A, creation). MEH-2326 (chunk D): admin
           earlier /c/ code (share_links.revoke_share_codes), and so does a
           detach (producer_owner_detach).
           MEH-4286: the admin's product create / delete (and a new rename)
-          also work on an APPROVED page with no owner yet (e.g. published with
+          also work on an APPROVED or INACTIVE page with no owner yet (e.g. published with
           consent, «פרסום בהסכמה»); a page with an owner stays locked.
 """
 
@@ -547,7 +547,7 @@ def claim_producer(
 # least one product (MEH-2100). Until the page is claimed it has no owner, so
 # producer_me's /products routes (keyed on user.producer_id) cannot reach it.
 # These three can (create, rename, delete), and ONLY while no account owns the
-# page and it is a draft or approved (`_admin_products_editable`): once she
+# page and it is a draft, approved or inactive (`_admin_products_editable`): once she
 # owns the page the products are hers, edited from her dashboard, never from
 # the admin.
 
@@ -575,12 +575,12 @@ _OWNER_DECLARED_FLAGS = {
 _NOT_EDITABLE = "אפשר לערוך מוצרים מהאדמין רק בעמוד שעוד לא שויך לבעלת העסק"
 
 # MEH-4286: where the admin may add, rename and delete products. A draft (the
-# catalogue she receives with the claim link, MEH-2326) and a live page
-# (approved) — both only while NO account owns the page. Once a page has an
-# owner, its products are hers (her dashboard), on a draft and on a live page
-# alike. Not pending (she submitted it; the admin reviews, does not rewrite),
-# not inactive or rejected (hidden pages are not being built).
-_ADMIN_PRODUCT_STATUSES = frozenset({"draft", "approved"})
+# catalogue she receives with the claim link, MEH-2326), a live page
+# (approved) and a hidden one (inactive: where the owner invite starts,
+# OWNER_INVITABLE_STATUSES) — all only while NO account owns the page. Once a
+# page has an owner, its products are hers (her dashboard). Not pending (she
+# submitted it; the admin reviews, does not rewrite), not rejected.
+_ADMIN_PRODUCT_STATUSES = frozenset({"draft", "approved", "inactive"})
 
 
 def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:

@@ -61,8 +61,9 @@ def _owned(db, status):
     return page
 
 
-# MEH-4286: every status but draft / approved stays locked, owner or not.
-_LOCKED_STATUSES = ("pending", "inactive", "rejected")
+# MEH-4286: every status but draft / approved / inactive stays locked, owner
+# or not.
+_LOCKED_STATUSES = ("pending", "rejected")
 
 
 class TestCreate:
@@ -105,7 +106,21 @@ class TestCreate:
         assert r.status_code == 409, r.text
         assert db.query(Product).filter(Product.producer_id == live.id).count() == 0
 
-    def test_pending_inactive_rejected_ownerless_pages_are_409(self, client, db):
+    def test_admin_adds_a_product_to_an_ownerless_hidden_page(self, client, db):
+        """MEH-4286: a hidden page with no owner is where the owner invite
+        starts; the admin builds its catalogue there too (Sapir 04/12)."""
+        hidden = make_producer(db, status="inactive")
+        r = client.post(_url(hidden.id), json=_payload(), headers=_admin(db))
+        assert r.status_code == 201, r.text
+        assert db.query(Product).filter(Product.producer_id == hidden.id).count() == 1
+
+    def test_hidden_page_that_has_an_owner_is_409(self, client, db):
+        hidden = _owned(db, "inactive")
+        r = client.post(_url(hidden.id), json=_payload(), headers=_admin(db))
+        assert r.status_code == 409, r.text
+        assert db.query(Product).filter(Product.producer_id == hidden.id).count() == 0
+
+    def test_pending_rejected_ownerless_pages_are_409(self, client, db):
         ran = []
         for status in _LOCKED_STATUSES:
             page = make_producer(db, status=status)

@@ -152,10 +152,11 @@ export default function EditProducerPage() {
   }
 
   // MEH-4286: where the admin may add / rename / delete products — a draft,
-  // or a live page that no account owns yet. Same rule as the server
-  // (producer_claim._admin_products_editable).
+  // or a live or hidden page that no account owns yet. Same rule as the
+  // server (producer_claim._admin_products_editable).
   const productsEditable =
-    producer.status === "draft" || (producer.status === "approved" && producer.has_owner === false);
+    producer.status === "draft" ||
+    (["approved", "inactive"].includes(producer.status) && producer.has_owner === false);
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
@@ -185,7 +186,9 @@ export default function EditProducerPage() {
           key={(producer.products || []).map((p) => p.id).join(",")}
           producerId={String(id)}
           initialProducts={producer.products || []}
-          live={producer.status !== "draft"}
+          // «on the site within minutes» is true of a live page only; a hidden
+          // page reads the draft copy (until she gets the page).
+          live={producer.status === "approved"}
         />
       )}
       {/* MEH-3456: any other page (Sandra's page is live and hers) gets the
