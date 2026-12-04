@@ -1062,6 +1062,26 @@ clicked) and writes `email_events`. The Svix signature is the gate.
   never logs the payload. Rows are deleted after 30 days and by
   `scripts/anonymize_restored_db.sql`.
 
+## 17b-sheet. Leads sheet sync — a shared secret, read only (MEH-4310)
+
+`GET /internal/leads-sync` (`backend/app/routers/leads_sync.py`) gives the
+leads Google Sheet's Apps Script every non-test business: status, phones,
+owner yes/no, claim-link state, live URL. It writes nothing.
+
+- **Why not the admin JWT:** an Apps Script cannot pass the fingerprint
+  binding `get_current_user` enforces, so the route has its own gate.
+- **Gate:** header `X-Leads-Sync-Token` against `LEADS_SYNC_TOKEN`,
+  `hmac.compare_digest` on bytes. The secret is stripped; under 32 characters
+  (or unset) the route answers 404 — off. Missing or wrong → 401. 10/minute per
+  client IP, counted before the check.
+- **No identity beyond the business:** no email, no owner name. The answer is a
+  Pydantic model with `extra="forbid"`, so a new field must be added on purpose.
+- **Not cached, not reported:** `Cache-Control: no-store` on 200 and 401;
+  `app/sentry.py` `SECRET_HEADERS` drops the header from any Sentry event (the
+  SDK's default scrubber does not know it by name; `X-Edge-Secret` too).
+- **Rotation:** docs/runbooks/security-incident.md. The value lives in Railway
+  and in the script's Script properties, nowhere else.
+
 ## 17b. Draft-preview link (MEH-3377)
 
 A third signed link next to the claim link and the owner invite, and the weakest of the three on purpose.

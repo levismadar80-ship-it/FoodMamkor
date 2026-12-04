@@ -62,6 +62,8 @@ POST	/oauth/token	webhook
 POST	/oauth/revoke	webhook
 POST	/oauth/authorize/approve	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
 POST	/oauth/authorize/deny	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
+# MEH-4310: the leads Google Sheet's Apps Script pulls it with a shared secret.
+GET	/internal/leads-sync	webhook
 GET	/health	health
 GET	/health/places	health
 GET	/health/ai	health

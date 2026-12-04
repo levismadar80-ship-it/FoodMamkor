@@ -238,6 +238,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "the review email (MEH-3624): a test business still runs it, as a "
         "test send, so the status gate must not hide is_test rows",
     ),
+    "backend/app/services/leads_sync.py": (
+        2,
+        "MEH-4310: the token-gated leads-sheet snapshot (not a public read; "
+        "its query already filters is_test): whether a claim link can still "
+        "work, and whether the page has a live URL",
+    ),
     "backend/app/services/kashrut_cert_proxy.py": (
         1,
         "kashrut certs: a resource of the page itself, reopened in chunk 3 "
