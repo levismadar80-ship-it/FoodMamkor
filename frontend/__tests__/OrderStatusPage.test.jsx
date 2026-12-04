@@ -136,7 +136,7 @@ describe("what each status shows", () => {
     expect(when).toContain("09:00");
     expect(when.endsWith(" · \u2068הרצל 12, רחובות\u2069")).toBe(true);
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
-    expect(screen.getByText("אומרים את הקוד בקופה")).toBeTruthy();
+    expect(screen.getByText("אומרים את הקוד באיסוף")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
   });
 
