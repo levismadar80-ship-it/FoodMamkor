@@ -143,6 +143,8 @@ export async function generateMetadata(props) {
   // [locale] loading.js boundary flushes the shell first — bots would keep
   // crawling a soft-404. Only scanner-shaped paths get the hard 404;
   // slug-shaped misses keep the MEH-476 hreflang-carrying 404 metadata.
+  // MEH-2109: that loading.js is gone; a page-level notFound() now answers a
+  // real 404 as well (local build, 03/12). The early call stays: it is cheaper.
   if (!isSlugShaped(slug)) notFound();
   const producer = await getProducerBySlug(slug);
   const path = `/${params.slug}`; // the URL as requested (still encoded)
