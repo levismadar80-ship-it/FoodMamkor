@@ -8,8 +8,9 @@
  * Does NOT: number the steps in text, open or close a step (the caller puts a
  *           ShowMore inside when it needs one), or fetch anything. Works in a
  *           server component: no hooks, no "use client".
- * Related:  components/dashboard/orders/OrderCustomerMessagesCard.jsx (the
- *           first timeline, MEH-4034 · PR #5856), app/[locale]/join/orders/page.js
+ * Related:  app/[locale]/join/orders/page.js. The dashboard card «מה הלקוחות
+ *           מקבלים» draws the same line by hand (PR #5856, not on staging when
+ *           this was written); it moves onto this component once it lands.
  * History:  MEH-4034 (04/12/2026: the second timeline moved the shape to ui/,
  *           Stripe and Shopify draw an order's life as one vertical line)
  */

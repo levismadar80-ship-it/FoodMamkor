@@ -64,8 +64,8 @@ const SHOTS = {
 const FAQ = ["no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff"];
 const ACTIONS = ["confirm", "propose", "decline"];
 const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
-// Steps that happen only for some orders: the reminder (slot more than a day
-// away), «ready» (pickup only), the review email (customers with an account).
+// Steps that happen only for some orders: the reminder (approved at least 26 h
+// before the slot, outbox DAY_BEFORE_MIN_NOTICE), «ready» (pickup only), the review email (customers with an account).
 const SOMETIMES = ["day_before", "ready", "review"];
 
 /** @param {{ id: string, alt: string }} props */

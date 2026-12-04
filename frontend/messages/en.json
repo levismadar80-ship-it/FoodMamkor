@@ -9125,11 +9125,11 @@
       },
       "day_before": {
         "title": "The day before",
-        "body": "If the slot is more than a day away, we send the customer a WhatsApp reminder. You don't need to do anything."
+        "body": "If you approved at least 26 hours before the slot, we send the customer a WhatsApp reminder. You don't need to do anything."
       },
       "ready": {
         "title": "The order is ready for pickup",
-        "body": "Tap <b>“{ready}”</b>, and the customer gets a message. Deliveries skip this step."
+        "body": "Tap <b>“{ready}”</b>, and the customer gets a WhatsApp, and an email too if they have an account on the site. Deliveries skip this step."
       },
       "handed": {
         "title": "The customer has the order",
