@@ -1,7 +1,7 @@
 """review source «order» — a rescue bag or a product order rates the business
 
 Revision ID: e4b7d2a9c1f3
-Revises: c7e3a9d1f5b2
+Revises: e5b8d2f4a6c1
 Create Date: 2026-12-04 01:00:00.000000+00:00
 
 MEH-4242: a collected rescue bag now writes the buyer's review of the
@@ -24,7 +24,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e4b7d2a9c1f3"
-down_revision: Union[str, None] = "c7e3a9d1f5b2"
+down_revision: Union[str, None] = "e5b8d2f4a6c1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
