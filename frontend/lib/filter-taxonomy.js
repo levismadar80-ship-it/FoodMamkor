@@ -208,6 +208,10 @@ export const FILTER_AXES = {
     hasSubtext: false, // FilterSheet uses BADGE_CONFIG.verified.tooltip
     group: "quality", // MEH-4222: trust sits with kashrut, not beside delivery
     surfaces: ["home", "producers", "map"],
+    // MEH-4237: hidden while no business is verified (prod 03/12: 0 of 26),
+    // so the switch never leads to an empty list.
+    gate: "count",
+    gateMin: 1,
   },
   // MEH-1881 wired the backend filter and put the chip on /producers only,
   // because that ticket scoped the other two surfaces out. MEH-2131 widens it:
@@ -253,6 +257,8 @@ export const FILTER_AXES = {
     hasSubtext: false, // FilterSheet uses BADGE_CONFIG.kosher.tooltip
     group: "quality",
     surfaces: ["home", "producers", "map"],
+    gate: "count", // MEH-4237: shown once one business has verified kashrut
+    gateMin: 1,
   },
   // MEH-1507: a producer-level boolean column (models.py grass_fed),
   // owner-declared. It was /map-only from MEH-1082 until MEH-2767 — a leftover
