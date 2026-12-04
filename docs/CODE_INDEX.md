@@ -500,7 +500,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dates.js` | — אין כותרת — |
 | `delivery-coverage.js` | The rule for whether a producer's public page shows the «מגיעים אלייך?» checker, and through it the coverage CTA. … |
 | `delivery-days.js` | The canonical delivery-day vocabulary — bare Hebrew day names, the exact values the backend whitelist accepts on DeliveryArea writes. |
-| `delivery-errors.js` | MEH-1943 chunk 3 — code→copy resolver for the two delivery 422s from backend/app/services/delivery_validation.py (owner PUT /producers/me and admin PUT … |
+| `delivery-errors.js` | MEH-1943 chunk 3 — code→copy resolver for the delivery 422s from backend/app/services/delivery_validation.py (owner PUT /producers/me and admin PUT … |
 | `delivery-fee.js` | MEH-2602: the ONE reading of "what does delivery cost" for a business — shared by the discovery card and the business page's DeliveryBlock. |
 | `delivery-groups.js` | Pivot a producer's delivery_areas by dispatch day (MEH-1305 A) so a shared "יוצאים בימי שישי" is stated ONCE instead of repeating on every city row (the … |
 | `delivery-time.js` | Which «מגיע תוך … ימי עסקים» line a delivery time reads as (MEH-3511): a range «3–5», an upper bound only «עד 5», or one number. Returns an i18n key + values; … |

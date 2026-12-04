@@ -8,21 +8,22 @@
  * `frontend/messages/{he,en}.json` so /en users see English copy on
  * 422 validation failures.
  *
- * Keys mirror the backend's `PolicyFailure` literals from
- * backend/app/services/password_policy.py:32:
- *   "too_short" | "too_common" | "same_as_current"
- *
- * Unknown / future keys fall back to the `fallback` message — forward-
- * compat against silent UX regression if the backend ships a new code
- * before this lookup is updated.
+ * The known keys are the backend's `PolicyFailure` literals
+ * (backend/app/services/password_policy.py), read from the generated
+ * server-constants.json. A key outside that list falls back to the
+ * `fallback` message; __tests__/ServerCodesHaveCopy.test.js fails when a
+ * server code has no message, so a new code never reaches t() without one.
  *
  * MEH-628: lib was previously hardcoded Hebrew. Migrated to `t()`
  * injection so the lib stays pure and locale-agnostic.
  */
 
 import { PASSWORD_MIN_LENGTH } from "./validators";
+import SHARED from "@/lib/server-constants.json";
 
-const KNOWN_KEYS = ["too_short", "too_common", "same_as_current"];
+// The failure codes the server can answer (PolicyFailure in
+// services/password_policy.py, via the generated server-constants.json).
+const KNOWN_KEYS = SHARED.password_failure_codes;
 
 function requireTranslator(t) {
   if (typeof t !== "function") {
