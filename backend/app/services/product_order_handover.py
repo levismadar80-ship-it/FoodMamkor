@@ -48,7 +48,7 @@ HANDOVER_NIGHT_DETAIL = api_error_detail(
 )
 
 
-def _refuse(detail: dict[str, object]) -> HTTPException:
+def _handover_refusal(detail: dict[str, object]) -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail
     )
@@ -85,7 +85,7 @@ def set_handover(  # noqa: PLR0913 — the hour, its day, and the business's rul
     if not order.time_coordinated:
         return
     if starts is None:
-        raise _refuse(HANDOVER_NEEDED_DETAIL)
+        raise _handover_refusal(HANDOVER_NEEDED_DETAIL)
     slot = on_slot or order.slot_start
     day = slot.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
     local_start = datetime.combine(day, starts, tzinfo=ISRAEL_TZ)
@@ -97,16 +97,16 @@ def set_handover(  # noqa: PLR0913 — the hour, its day, and the business's rul
     start_utc = local_start.astimezone(UTC).replace(tzinfo=None)
     end_utc = local_end.astimezone(UTC).replace(tzinfo=None)
     if local_end <= local_start:
-        raise _refuse(HANDOVER_ORDER_DETAIL)
+        raise _handover_refusal(HANDOVER_ORDER_DETAIL)
     if start_utc <= utc_now():
-        raise _refuse(HANDOVER_PASSED_DETAIL)
+        raise _handover_refusal(HANDOVER_PASSED_DETAIL)
     if shabbat_observant and is_rest_time(local_start, local_end):
-        raise _refuse(HANDOVER_REST_DETAIL)
+        raise _handover_refusal(HANDOVER_REST_DETAIL)
     has_alcohol = any(line.contains_alcohol for line in order.items)
     night = local_start.time() < ALCOHOL_NIGHT_ENDS or (
         local_end.date() > day or local_end.time() > ALCOHOL_NIGHT_STARTS
     )
     if has_alcohol and night:
-        raise _refuse(HANDOVER_NIGHT_DETAIL)
+        raise _handover_refusal(HANDOVER_NIGHT_DETAIL)
     order.handover_start = start_utc  # type: ignore[assignment]
     order.handover_end = end_utc  # type: ignore[assignment]

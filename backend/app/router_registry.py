@@ -280,6 +280,15 @@ def _include_moderated_owner_edits(app: FastAPI) -> None:
     app.include_router(producer_video.router)
 
 
+def _include_group_buys(app: FastAPI) -> None:
+    """Group buys: public, admin and the owner's list, in their old order
+    (moved out of register_routers for the PLR0915 statement cap)."""
+    app.include_router(group_buys.router)
+    app.include_router(group_buys.admin_router)
+    # MEH-2437: GET /producers/me/group-buys.
+    app.include_router(group_buys.me_router)
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -343,10 +352,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(business_suggestions.router)
     app.include_router(category_requests.router)
     _include_moderated_owner_edits(app)
-    app.include_router(group_buys.router)
-    app.include_router(group_buys.admin_router)
-    # MEH-2437: GET /producers/me/group-buys.
-    app.include_router(group_buys.me_router)
+    _include_group_buys(app)
     app.include_router(alerts.router)
     _include_admin_kashrut_and_campaigns(app)
     app.include_router(admin_checklist.router)
