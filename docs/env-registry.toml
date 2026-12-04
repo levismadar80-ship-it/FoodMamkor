@@ -658,7 +658,7 @@ purpose = "R2 S3 endpoint of the account; account-level, shared with images if #
 owner = "api"
 integration = "r2-images"
 secret = true
-status = "planned"
+status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "R2 key scoped to the images bucket only (PR #5778). Not the backup key."
 
@@ -666,7 +666,7 @@ purpose = "R2 key scoped to the images bucket only (PR #5778). Not the backup ke
 owner = "api"
 integration = "r2-images"
 secret = true
-status = "planned"
+status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "Its secret (PR #5778)."
 
@@ -674,7 +674,7 @@ purpose = "Its secret (PR #5778)."
 owner = "api"
 integration = "r2-images"
 secret = false
-status = "planned"
+status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "Images bucket, mehamakor-images (PR #5778)."
 
