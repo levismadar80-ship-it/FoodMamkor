@@ -412,7 +412,7 @@ describe("MEH-4063 — gated chips from the server's counts while the snapshot i
   it("with the server's counts the gated promoted chips are in the first render", async () => {
     await pending();
     render(<HomeProducersGrid {...propsBase({ initialChipGate: gate })} />);
-    expect(keys()).toContain("on_site");
+    expect(keys()).toContain("site_orders"); // MEH-4222: on_site left
     expect(keys().length).toBeGreaterThan(PROMOTED.length);
   });
 });

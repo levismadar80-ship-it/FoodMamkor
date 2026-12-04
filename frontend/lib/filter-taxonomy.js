@@ -173,19 +173,11 @@ export const FILTER_AXES = {
     group: "service",
     surfaces: ["home", "producers", "map"],
   },
-  // MEH-2598: the third service axis, the filter twin of the map card's
-  // «קנייה במקום» tag (lib/fulfillment-tags.js). Backend `?on_site=true` →
-  // producer_listing._on_site_condition: a physical store with stated opening
-  // hours. The subtext names that, because "קנייה במקום" alone does not say
-  // the hours are what qualify a business.
-  on_site: {
-    scope: "business",
-    evidence: "self-declared",
-    hasSubtext: true,
-    group: "service",
-    surfaces: ["home", "producers", "map"],
-    gate: "count", // MEH-2767
-  },
+  // MEH-4222 (Sapir 03/12): the MEH-2598 `on_site` axis («חנות עם שעות
+  // פתיחה») is gone from every surface. «איסוף עצמי» above now matches a
+  // walk-in store too (producer_listing pickup arm), as Wolt / Yelp offer only
+  // delivery vs pickup. The card's «חנות» tag stays. Backend `?on_site=` still
+  // answers for old shared links.
   // MEH-4000: «הזמנה במהמקור» — the business takes orders on the site, the
   // same answer as the business page's «הוספה» (backend `?site_orders=true` →
   // producer_listing.site_orders_condition). AND-ed, not a service-group peer.
@@ -196,7 +188,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "system",
     hasSubtext: true,
-    group: "service",
+    group: "ordering", // MEH-4222: «איך מזמינים», its own heading (Sapir 3/12)
     surfaces: ["home", "producers", "map"],
     gate: "count",
     gateMin: 1,
@@ -214,7 +206,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "admin-verified",
     hasSubtext: false, // FilterSheet uses BADGE_CONFIG.verified.tooltip
-    group: "service",
+    group: "quality", // MEH-4222: trust sits with kashrut, not beside delivery
     surfaces: ["home", "producers", "map"],
   },
   // MEH-1881 wired the backend filter and put the chip on /producers only,
@@ -245,7 +237,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "self-declared",
     hasSubtext: true,
-    group: "service",
+    group: "ordering", // MEH-4222: an ordering question, not a service
     surfaces: ["home", "producers", "map"],
     gate: "open_now", // MEH-2767
   },
@@ -418,7 +410,6 @@ export const MAP_CHIP_ORDER = [
   "experience",
   "has_delivery",
   "pickup_points",
-  "on_site", // MEH-2598
   "site_orders", // MEH-4000
   "verified",
   "kosher",
@@ -453,7 +444,6 @@ export const LISTING_CHIP_ORDER = [
   "no_added_sugar",
   "has_delivery",
   "pickup_points",
-  "on_site", // MEH-2598: completes the service trio
   "site_orders", // MEH-4000
   "verified",
   // MEH-1881: last in the row on purpose — the only axis whose answer changes

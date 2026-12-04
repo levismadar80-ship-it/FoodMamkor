@@ -75,7 +75,7 @@ describe("FilterSheet (MEH-1075)", () => {
     renderSheet();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("filters.sheet.title")).toBeInTheDocument();
-    for (const group of ["group_happenings", "group_diet", "group_quality", "group_service"]) {
+    for (const group of ["group_happenings", "group_diet", "group_quality", "group_service", "group_ordering"]) {
       expect(screen.getByText(`filters.sheet.${group}`)).toBeInTheDocument();
     }
     // MEH-3824: «הזדמנויות» is the nav tab's own key, not a copy.
@@ -102,7 +102,6 @@ describe("FilterSheet (MEH-1075)", () => {
       "מאומת",
       "משלוח",
       "איסוף עצמי",
-      "קנייה במקום", // MEH-2598
       "הזמנה במהמקור", // MEH-4000
       "פתוחים להזמנות עכשיו",
     ];
@@ -157,7 +156,7 @@ describe("FilterSheet (MEH-1075)", () => {
       // metadata; kosher + verified fall back to their BADGE_CONFIG tooltip.
       const DISCLOSURES = [
         ["grass_fed", "לפי הצהרת בית העסק"],
-        ["pickup_points", "עסקים עם נקודת איסוף עצמי או דוכן בשוק"],
+        ["pickup_points", "נקודת איסוף, דוכן בשוק או חנות שנכנסים אליה"], // MEH-4222
         ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         ["kosher", "המוצרים תחת השגחת כשרות."],
         ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי."],
