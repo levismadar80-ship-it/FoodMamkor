@@ -15,9 +15,10 @@
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import DeliveryTimeFields from "./DeliveryTimeFields";
+import SHARED from "@/lib/server-constants.json";
 
-// Mirrors backend MAX_DELIVERY_MONEY (app/limits.py).
-const MAX_DELIVERY_MONEY = 1_000_000;
+// Backend schemas.py MAX_DELIVERY_MONEY, via lib/server-constants.json.
+const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
 
 /**
  * @param {{ minOrder: string | number, dmin: string | number, dmax: string | number,
