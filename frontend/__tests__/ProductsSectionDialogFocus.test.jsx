@@ -131,8 +131,10 @@ describe("duplicate-name confirm — focus (MEH-2491)", () => {
     fireEvent.click(screen.getByTestId("duplicate-confirm"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(submit).toBeDisabled();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement.contains(screen.getByText(P.section_heading))).toBe(true);
+    // MEH-4294: same wait as the delete case — the focus return is a passive
+    // effect, so read it once it lands, not at the instant the dialog leaves.
+    const section = screen.getByText(P.section_heading).closest('[tabindex="-1"]');
+    await waitFor(() => expect(document.activeElement).toBe(section));
   });
 
   it("Escape returns focus to the add form's submit", async () => {
