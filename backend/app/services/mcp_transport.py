@@ -16,6 +16,7 @@ History:  MEH-2109 core hardening (04/12/2026): moved here from the two
           routers, which each carried the body cap and the parse error.
 """
 
+import ipaddress
 import json
 import re
 from typing import Any
@@ -25,6 +26,7 @@ from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.rate_limit import get_real_client_ip
 from app.services.mcp_protocol import (
     INVALID_REQUEST,
     PARSE_ERROR,
@@ -61,6 +63,43 @@ AI_APP_ORIGINS = frozenset(
 # there gains nothing a curl from the same machine would not.
 _LOCAL_ORIGIN = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d{1,5})?$")
 _VERSION = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# MEH-2109 audit item 1: Anthropic's outbound ranges for MCP tool calls,
+# documented as stable ("will not change without notice") at
+# https://platform.claude.com/docs/en/api/ip-addresses (read 04/12/2026).
+# Every Claude user's calls arrive from these, so a 60/min per-IP limit
+# would be one budget for all of them. OpenAI publishes its connector ranges
+# as a JSON file that changes (openai.com/chatgpt-connectors.json); it is not
+# hardcoded here.
+AI_EGRESS_NETWORKS = (
+    ipaddress.ip_network("160.79.104.0/21"),
+    ipaddress.ip_network("153.61.208.0/20"),
+)
+AI_EGRESS_PER_MINUTE = 600
+PUBLIC_PER_MINUTE = 60
+_AI_KEY_PREFIX = "ai-egress:"
+
+
+def is_ai_egress(ip: str) -> bool:
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(address in network for network in AI_EGRESS_NETWORKS)
+
+
+def mcp_rate_key(request: Request) -> str:
+    """The caller's IP; an AI vendor's IP goes in a bucket of its own."""
+    ip = get_real_client_ip(request)
+    return f"{_AI_KEY_PREFIX}{ip}" if is_ai_egress(ip) else ip
+
+
+def mcp_rate_limit(key: str) -> str:
+    # slowapi passes key_func's value to a limit callable whose parameter is
+    # named `key` (slowapi/wrappers.py, LimitGroup.__iter__).
+    if key.startswith(_AI_KEY_PREFIX):
+        return f"{AI_EGRESS_PER_MINUTE}/minute"
+    return f"{PUBLIC_PER_MINUTE}/minute"
 
 
 def _frontend_origin() -> str:

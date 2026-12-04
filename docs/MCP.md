@@ -15,7 +15,7 @@ business page already shows. Card: MEH-2109.
 | Transport | Streamable HTTP, stateless; every answer is plain JSON (no SSE stream) |
 | Auth | none |
 | Protocol versions | `2025-11-25` (default), `2025-06-18`, `2025-03-26` |
-| Limit | 60 requests a minute per IP (one tool call = one request) |
+| Limit | 60 requests a minute per IP (one tool call = one request). Anthropic's outbound ranges (`AI_EGRESS_NETWORKS` in `backend/app/services/mcp_transport.py`) get 600 a minute per IP in a separate bucket, because every Claude user's calls arrive from those few addresses. OpenAI's ranges are a JSON file that changes, so they are not listed yet |
 
 - **Claude (claude.ai / Claude Desktop):** Settings → Connectors → Add custom
   connector → the URL above.

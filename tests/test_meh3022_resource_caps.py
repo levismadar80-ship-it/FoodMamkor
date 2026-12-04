@@ -60,8 +60,10 @@ _WRITE = {"POST", "PUT", "PATCH", "DELETE"}
 
 def _limited_keys() -> set[str]:
     # slowapi keys are "app.routers.<module>.<func>"; collect_routes gives the
-    # short module name, so compare on "<module>.<func>".
-    return {".".join(k.rsplit(".", 2)[-2:]) for k in limiter._route_limits}
+    # short module name, so compare on "<module>.<func>". A limit given as a
+    # callable (MEH-2109: /mcp's per-caller budget) lands in the dynamic map.
+    keys = set(limiter._route_limits) | set(limiter._dynamic_route_limits)
+    return {".".join(k.rsplit(".", 2)[-2:]) for k in keys}
 
 
 def _write_routes():

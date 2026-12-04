@@ -19,6 +19,8 @@ from app.database import get_db
 from app.rate_limit import limiter
 from app.services.mcp_protocol import handle_message
 from app.services.mcp_transport import (
+    mcp_rate_key,
+    mcp_rate_limit,
     read_message,
     reply_response,
     transport_refusal,
@@ -34,7 +36,9 @@ router = APIRouter(tags=["mcp"])
 # REUSES: backend/app/routers/producers.py:118 — per-IP slowapi limit on a
 # public catalog read. One tool call is one request, so 60/min is a full
 # conversation's worth and half the catalog's own 120/min.
-@limiter.limit("60/minute")
+# MEH-2109 audit item 1: Anthropic's shared egress ranges get 600/min in a
+# bucket of their own (services/mcp_transport.py, AI_EGRESS_NETWORKS).
+@limiter.limit(mcp_rate_limit, key_func=mcp_rate_key)
 async def mcp_post(request: Request, db: Session = Depends(get_db)) -> Response:
     """One JSON-RPC message per POST; the answer is plain JSON (no SSE)."""
     refusal = transport_refusal(request)

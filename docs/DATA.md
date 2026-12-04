@@ -2677,7 +2677,10 @@ POST /mcp               public — one JSON-RPC 2.0 message (Model Context Proto
                                  before the token check). Arguments checked against
                                  the tool's inputSchema (null = absent); a crash →
                                  JSON-RPC -32603, never 500.
-                                 rate-limited 60/minute per IP
+                                 rate-limited 60/minute per IP; an IP in
+                                 Anthropic's published outbound ranges gets
+                                 600/minute in a bucket of its own (shared by
+                                 every Claude user, MEH-2109 audit item 1)
 GET  /mcp               public — 405, Allow: POST (no server-sent stream)
 ```
 

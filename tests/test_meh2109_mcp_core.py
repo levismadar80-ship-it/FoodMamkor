@@ -244,3 +244,49 @@ def test_a_crash_is_logged_as_crash_and_arguments_never_are(db, caplog):
     text = "\n".join(r.getMessage() for r in caplog.records)
     assert f"tool={name} outcome=crash" in text
     assert "secret-search-text" not in text
+
+
+# --- shared AI egress (audit item 1) ----------------------------------------
+
+
+def test_claude_traffic_gets_its_own_larger_budget(client, monkeypatch):
+    # Every Claude user's tool calls leave Anthropic from two published ranges
+    # (platform.claude.com/docs/en/api/ip-addresses), so 60/min per IP would
+    # be shared by all of them.
+    monkeypatch.setenv("TRUSTED_PROXY", "1")
+    headers = {"X-Real-IP": "160.79.104.10"}
+    statuses = [
+        client.post("/mcp", json=CALL, headers=headers).status_code for _ in range(61)
+    ]
+    assert statuses == [200] * 61
+
+
+def test_an_unknown_ip_still_stops_at_sixty(client, monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXY", "1")
+    headers = {"X-Real-IP": "203.0.113.7"}
+    statuses = [
+        client.post("/mcp", json=CALL, headers=headers).status_code for _ in range(61)
+    ]
+    assert statuses[60] == 429
+
+
+def test_the_vendor_budget_is_still_capped(client, monkeypatch):
+    from app.services import mcp_transport
+
+    monkeypatch.setenv("TRUSTED_PROXY", "1")
+    headers = {"X-Real-IP": "153.61.208.1"}
+    budget = mcp_transport.AI_EGRESS_PER_MINUTE
+    statuses = [
+        client.post("/mcp", json=CALL, headers=headers).status_code
+        for _ in range(budget + 1)
+    ]
+    assert statuses[budget - 1] == 200
+    assert statuses[budget] == 429
+
+
+def test_a_lookalike_address_is_not_a_vendor():
+    from app.services.mcp_transport import is_ai_egress
+
+    assert is_ai_egress("160.79.112.0") is False  # just past the /21
+    assert is_ai_egress("not-an-ip") is False
+    assert is_ai_egress("153.61.223.255") is True
