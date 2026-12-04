@@ -255,6 +255,7 @@ SECRET_COLUMNS = {
     "producers.rejection_reason_code": "not a secret: a reason id",
     "home_products.zip_code": "not a secret: an address part",
     "kashrut_badge_requests.badge_code": "not a secret: a badge id",
+    "product_tags.code": "not a secret: a diet tag id (MEH-4237)",
 }
 
 _SECRET_WORDS = ("token", "code", "otp")
