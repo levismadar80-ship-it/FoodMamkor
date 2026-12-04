@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { request, type Browser, type BrowserContext } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { expectSeen } from "./_seen";
+import { pickDay, israelDayPlus } from "./_delivery-days-shared";
 import { ensureFreshFixture, fixtureExists, fixturePath } from "../auth-fixture";
 import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
 
@@ -126,9 +127,10 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
 
   const sheet = page.getByTestId("order-sheet");
   await expect(sheet).toBeVisible();
-  // The third day offered (at least a day away), so the cancel window (24
-  // hours by default) is still open at the end of the test; then its first time.
-  await sheet.getByTestId("order-sheet-day").getByRole("radio").nth(2).click();
+  // Two days from today on the Israel clock (MEH-4186: by date, not position),
+  // so the cancel window (24 hours by default) is still open at the end of the
+  // test; then its first time.
+  await pickDay(sheet, israelDayPlus(2));
   const slot = sheet.getByTestId("order-sheet-slot").getByRole("radio").first();
   await slot.click();
   await expect(slot).toHaveAttribute("aria-checked", "true");
