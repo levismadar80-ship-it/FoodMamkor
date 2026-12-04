@@ -17,7 +17,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { LazyMotion, m } from "framer-motion";
 import { Basket, Compass, MapTrifold, Flower, CalendarBlank, User } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
@@ -29,6 +29,11 @@ import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import Avatar from "@/components/ui/Avatar";
+
+// MEH-4277: the animation features load after the page, not with it. The
+// indicator draws in place at once (initial={false}) and springs from the
+// first tab change on.
+const loadMotionFeatures = () => import("@/lib/motion-features").then((mod) => mod.default);
 
 // MEH-2359 / MEH-2431: subtrees with their own nav, where the pill never
 // renders. Shared by the render gates and the clearance publish (MEH-2490).
@@ -559,16 +564,18 @@ export default function BottomNav() {
               rtl-ok: left/width are measured real rects (offsetLeft/offsetWidth),
               direction-agnostic — not physical Tailwind classes. */}
           {indicator && (
-            <motion.div
-              aria-hidden="true"
-              className="absolute top-1.5 bottom-1.5 rounded-full bg-primary/10 z-0 pointer-events-none"
-              initial={false}
-              animate={{ left: indicator.left, width: indicator.width }}
-              transition={{
-                left: { type: "spring", stiffness: 700, damping: 34, mass: 1 },
-                width: { type: "spring", stiffness: 320, damping: 30, mass: 1 },
-              }}
-            />
+            <LazyMotion features={loadMotionFeatures} strict>
+              <m.div
+                aria-hidden="true"
+                className="absolute top-1.5 bottom-1.5 rounded-full bg-primary/10 z-0 pointer-events-none"
+                initial={false}
+                animate={{ left: indicator.left, width: indicator.width }}
+                transition={{
+                  left: { type: "spring", stiffness: 700, damping: 34, mass: 1 },
+                  width: { type: "spring", stiffness: 320, damping: 30, mass: 1 },
+                }}
+              />
+            </LazyMotion>
           )}
           {destinations.map((tab, idx) => {
             const active = isActive(tab.href);
