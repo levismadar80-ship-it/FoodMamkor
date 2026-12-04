@@ -314,6 +314,13 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         .scalar()
         or 0
     )
+    # MEH-339: same predicate as GET /admin/videos/pending.
+    pending_videos = (
+        db.query(func.count(Producer.id))
+        .filter(Producer.video_pending_id.isnot(None))
+        .scalar()
+        or 0
+    )
     undelivered_whatsapp_7d = (
         db.query(func.count(OutboundMessage.id))
         .filter(undelivered_predicate(OutboundMessage, now))  # MEH-2122 Chunk E
@@ -359,6 +366,7 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         "pending_recipes": int(pending_recipes),
         "pending_category_requests": int(pending_category_requests),
         "pending_name_change_requests": int(pending_name_change_requests),
+        "pending_videos": int(pending_videos),
         "undelivered_whatsapp_7d": int(undelivered_whatsapp_7d),
         "experiences_awaiting_review": int(experiences_awaiting_review),
         "recipes_awaiting_review": int(recipes_awaiting_review),

@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
@@ -62,6 +63,10 @@ const SHOTS = {
 };
 const FAQ = ["no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff"];
 const ACTIONS = ["confirm", "propose", "decline"];
+const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
+// Steps that happen only for some orders: the reminder (approved at least 26 h
+// before the slot, outbox DAY_BEFORE_MIN_NOTICE), «ready» (pickup only), the review email (customers with an account).
+const SOMETIMES = ["day_before", "ready", "review"];
 
 /** @param {{ id: string, alt: string }} props */
 function Shot({ id, alt }) {
@@ -90,11 +95,11 @@ function Step({ n, title, children, testId }) {
   );
 }
 
-/** @param {{ label: string, text: string, testId: string }} props */
+/** @param {{ label?: string, text: string, testId: string }} props */
 function Message({ label, text, testId }) {
   return (
     <figure className="max-w-md rounded-lg rounded-es-none bg-primary/10 px-4 py-3" data-testid={testId}>
-      <figcaption className="mb-1 text-xs text-fg-muted">{label}</figcaption>
+      {label ? <figcaption className="mb-1 text-xs text-fg-muted">{label}</figcaption> : null}
       <p className="whitespace-pre-line text-sm leading-relaxed text-text">{text}</p>
     </figure>
   );
@@ -110,6 +115,15 @@ export default async function OrdersGuidePage({ params }) {
   const tFaq = await getTranslations({ locale, namespace: "join.faq" });
   const tBusiness = await getTranslations({ locale, namespace: "about_business" });
   const v = { ...pricingCopyValues(), ...ORDERS_GUIDE_NUMBERS };
+  const tOrderStatus = await getTranslations({ locale, namespace: "order_status" });
+  // The buttons the timeline names, read from where the business and the
+  // customer see them, so a rename there renames them here.
+  const labels = {
+    ready: tActions("ready"),
+    handed: tActions("handed"),
+    no_show: tActions("no_show"),
+    write_review: tOrderStatus("write_review"),
+  };
   /** @param {string} href @param {string} testId */
   const linkTo = (href, testId) =>
     (function RichLink(/** @type {import("react").ReactNode} */ chunks) {
@@ -196,8 +210,16 @@ export default async function OrdersGuidePage({ params }) {
 
         <section className="mb-12 flex flex-col gap-4" data-testid="orders-guide-after">
           <SectionHeading>{t("after_title")}</SectionHeading>
-          <p className="leading-relaxed text-text/85">{t.rich("after_body", { b: bold })}</p>
-          <Message label={t("after_wa_label")} text={t("after_wa")} testId="orders-guide-customer-message" />
+          <p className="leading-relaxed text-text/85">{t("after_intro")}</p>
+          {/* MEH-4034: the steps in the order they happen, as in the dashboard's «מה הלקוחות מקבלים» */}
+          <Timeline testId="orders-guide-after-steps">
+            {AFTER_STEPS.map((key) => (
+              <TimelineStep key={key} title={t(`after_steps.${key}.title`)} side={SOMETIMES.includes(key)} testId="orders-guide-after-step">
+                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.body`, { b: bold, ...labels })}</p>
+                {key === "approved" ? <Message text={t("after_wa")} testId="orders-guide-customer-message" /> : null}
+              </TimelineStep>
+            ))}
+          </Timeline>
         </section>
 
         <section id="setup" className="mb-12 scroll-mt-24" data-testid="orders-guide-setup">

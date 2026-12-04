@@ -220,6 +220,8 @@ describe("settings body", () => {
       slot_minutes: 60,
       lead_time_hours: 2,
       business_id_number: "512345678",
+      horizon_days: 14,
+      time_mode: "slots",
     });
   });
   it("auto-confirm without a cap, or a junk amount, is stopped before the request", () => {

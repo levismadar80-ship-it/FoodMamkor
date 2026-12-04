@@ -50,6 +50,7 @@ from app.schemas.rescue import (
     RescueTypicalItemsIn,
 )
 from app.services import billing_ledger  # MEH-3179
+from app.services import own_business  # MEH-3691
 from app.services.rescue_emails import israel_date, israel_hhmm
 from app.services.rescue_no_show import NO_SHOW_BLOCK_AT, active_no_show_counts
 from app.services.rescue_reads import (
@@ -358,6 +359,10 @@ def reserve(
         and location.producer.is_test
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="הסל לא נמצא")
+    # MEH-3691 (04/12): the business's own account does not take its own bag,
+    # as it does not order its own products or join its own group buy.
+    if location is not None:
+        own_business.refuse_own_business(user, location.producer_id)
     if offer.status != "active":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="הסל אינו פעיל"
@@ -571,16 +576,21 @@ def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
 
 
 def add_review(
-    db: Session, *, order: RescueOrder, body: RescueReviewCreate
+    db: Session, *, order: RescueOrder, body: RescueReviewCreate, keep_comment: bool
 ) -> RescueReview:
-    """One review per collected bag; commits. Call reviewable_order first."""
+    """One review per collected bag; commits. Call reviewable_order first.
+
+    MEH-4242: `comment` is stored here only when it did not become the body of
+    her business review (`keep_comment`: she had one already, or the business
+    takes no review from her) — one text is never kept in two tables, and
+    none is dropped."""
     review = RescueReview(
         order_id=order.id,
         rating=body.rating,
         contents_tags=body.contents_tags,
         highlight_tags=body.highlight_tags,
         photo_url=body.photo_url,
-        comment=body.comment,
+        comment=body.comment if keep_comment else None,
     )
     db.add(review)
     try:

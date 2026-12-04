@@ -12,6 +12,8 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 
+// MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
+vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));

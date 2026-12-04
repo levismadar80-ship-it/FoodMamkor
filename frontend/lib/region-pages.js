@@ -51,7 +51,8 @@ export const REGION_KEYS = REGIONS.map((r) => r.key);
  * this slug would still be unreachable, which is a silent content bug rather
  * than an error. The registry test asserts the backend never mints it.
  */
-export const RESERVED_CATEGORY_SLUGS = ["diet"];
+// MEH-4285: "holiday" is the holiday-page segment, reserved the same way.
+export const RESERVED_CATEGORY_SLUGS = ["diet", "holiday"];
 
 /**
  * The cities whose businesses belong on a region's page.

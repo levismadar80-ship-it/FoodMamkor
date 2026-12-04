@@ -29,6 +29,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { prepareUpload } from "@/lib/prepare-upload";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
@@ -885,6 +886,7 @@ export default function ProductsSection({
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </button>
           </div>
+          <AlertReachLine />
           {/* MEH-4007: the photo first — it is what the owner has in hand. */}
           <div>
             {/* MEH-1096: group heading — file input below is labelled by its

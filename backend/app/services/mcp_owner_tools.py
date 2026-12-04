@@ -93,6 +93,7 @@ TOOLS: list[dict[str, Any]] = [
         },
         "annotations": {
             "readOnlyHint": True,
+            "destructiveHint": False,
             "openWorldHint": False,
             "idempotentHint": True,
         },

@@ -44,6 +44,36 @@ describe("OrderProgress", () => {
     expect(current?.textContent).toBe(key === "sent" ? he.order_status.progress.sent : he.my_orders.status[key]);
   });
 
+  // MEH-4034: a delivery never stops at «מוכנה» (OrderActions.jsx offers no
+  // «ready» for it), so its bar has three steps.
+  it.each([
+    ["pending", ["current", "todo", "todo"]],
+    ["change_proposed", ["current", "todo", "todo"]],
+    ["confirmed", ["done", "current", "todo"]],
+    // The API lets a delivery be marked ready; it stays on «אושרה».
+    ["ready", ["done", "current", "todo"]],
+    ["handed", ["done", "done", "done"]],
+  ])("delivery, %s → %j", (status, expected) => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <OrderProgress status={status} fulfilment="delivery" />
+      </NextIntlClientProvider>,
+    );
+    const items = [...screen.getByTestId("order-progress").querySelectorAll("li")];
+    expect(items.map((li) => li.textContent)).toEqual(["נשלחה", "אושרה", "נמסרה"]);
+    expect(items.map((li) => li.dataset.state)).toEqual(expected);
+    expect(screen.getByTestId("order-progress").querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+  });
+
+  it("pickup keeps all four steps", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <OrderProgress status="confirmed" fulfilment="pickup" />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("order-progress").querySelectorAll("li")).toHaveLength(4);
+  });
+
   it.each(["declined", "cancelled", "expired", "no_show", "something_new", "constructor", "toString"])("%s → no bar", (status) => {
     show(status);
     expect(screen.queryByTestId("order-progress")).toBeNull();

@@ -714,6 +714,106 @@ export const AdminUpdateStatusAdminGroupBuysGroupBuyIdStatusPatchResponse = /*#_
 
 
 /**
+ * @summary List Campaigns
+ */
+export const ListCampaignsAdminHolidayCampaignsGetResponseItem = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+export const ListCampaignsAdminHolidayCampaignsGetResponse = /*#__PURE__*/ zod.array(ListCampaignsAdminHolidayCampaignsGetResponseItem)
+
+
+/**
+ * @summary Create Campaign
+ */
+export const CreateCampaignAdminHolidayCampaignsPostResponse = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * @summary Audience
+ */
+export const AudienceAdminHolidayCampaignsAudienceGetResponse = /*#__PURE__*/ zod.object({
+  "proven": /*#__PURE__*/ zod.int(),
+  "unproven": /*#__PURE__*/ zod.int()
+})
+
+
+/**
+ * @summary Update Campaign
+ */
+export const UpdateCampaignAdminHolidayCampaignsCampaignIdPutResponse = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * @summary Approve Campaign
+ */
+export const ApproveCampaignAdminHolidayCampaignsCampaignIdApprovePostResponse = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * @summary Cancel Campaign
+ */
+export const CancelCampaignAdminHolidayCampaignsCampaignIdCancelPostResponse = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+
+
+/**
  * @summary List Kashrut Requests
  */
 export const ListKashrutRequestsAdminKashrutGetResponseItem = /*#__PURE__*/ zod.object({
@@ -765,6 +865,29 @@ export const KashrutExpiryRemindersAdminKashrutExpiryRemindersPostResponse = /*#
   "sent_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), kashrutExpiryRemindersAdminKashrutExpiryRemindersPostResponseSentCountDefault),
   "total": /*#__PURE__*/ zod.int(),
   "window_days": /*#__PURE__*/ zod.int()
+})
+
+
+/**
+ * MEH-4238: what the AI reads on a certificate, for the approval dialog.
+ *
+ * Advisory only: nothing is stored and no badge moves. 404 when the
+ * business is gone, 422 when the image cannot be fetched (not Cloudinary,
+ * not an image), 503 when the AI cannot read it (fail-open: the admin
+ * types the date herself).
+ * @summary Read Kashrut Cert
+ */
+export const ReadKashrutCertAdminKashrutReadCertPostResponse = /*#__PURE__*/ zod.object({
+  "business_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "expired": /*#__PURE__*/ zod.boolean(),
+  "expires_on": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "expiry_in_range": /*#__PURE__*/ zod.boolean(),
+  "expiry_uncertain": /*#__PURE__*/ zod.boolean(),
+  "is_certificate": /*#__PURE__*/ zod.boolean(),
+  "issuer": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "level": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "name_match": /*#__PURE__*/ zod.string(),
+  "packaging_stamp": /*#__PURE__*/ zod.boolean()
 })
 
 
@@ -1452,6 +1575,12 @@ export const ListProducersAdminProducersGetResponseItem = /*#__PURE__*/ zod.obje
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -1813,6 +1942,12 @@ export const AdminCreateProducerAdminProducersPostResponse = /*#__PURE__*/ zod.o
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -2171,6 +2306,12 @@ export const PendingProducersAdminProducersPendingGetResponseItem = /*#__PURE__*
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -2614,6 +2755,12 @@ export const AdminGetProducerAdminProducersProducerIdGetResponse = /*#__PURE__*/
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -2972,9 +3119,34 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
+
+
+/**
+ * @summary Admin Read Post Image
+ */
+export const AdminReadPostImageAdminProducersProducerIdAiFillImagePostResponse = /*#__PURE__*/ zod.object({
+  "text": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3751 follow-up (04/12): the text read off a post\'s photo. The\nscreen puts it in the box and reads the draft from it as from pasted\ntext; "" = the photo had no readable text.'))
+
+
+/**
+ * The same draft for an admin building a business's event or experience
+ * from its post (MEH-3873 / MEH-4181). No save, as on the owner's route.
+ * @summary Admin Fill Business Form
+ */
+export const AdminFillBusinessFormAdminProducersProducerIdAiFillFormPostResponse = /*#__PURE__*/ zod.object({
+  "draft": /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()]))),/*#__PURE__*/ zod.null()])),
+  "form": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('Field key -> value. A field the text does not state is null, or an\nempty list for a list field; the form decides which keys it reads.'))
 
 
 /**
@@ -3384,6 +3556,9 @@ export const AdminUpdateLocationAdminProducersProducerIdLocationsLocationIdPutRe
  * the same shape the owner's GET returns.
  * @summary Get Order Settings As Admin
  */
+export const getOrderSettingsAsAdminAdminProducersProducerIdOrderSettingsGetResponseHorizonDaysDefault = 14;
+export const getOrderSettingsAsAdminAdminProducersProducerIdOrderSettingsGetResponseTimeModeDefault = `slots`;
+
 export const GetOrderSettingsAsAdminAdminProducersProducerIdOrderSettingsGetResponse = /*#__PURE__*/ zod.object({
   "alcohol_licensed": /*#__PURE__*/ zod.boolean(),
   "auto_confirm": /*#__PURE__*/ zod.boolean(),
@@ -3391,11 +3566,13 @@ export const GetOrderSettingsAsAdminAdminProducersProducerIdOrderSettingsGetResp
   "business_id_number": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "cancel_cutoff_hours": /*#__PURE__*/ zod.int(),
   "enabled": /*#__PURE__*/ zod.boolean(),
+  "horizon_days": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getOrderSettingsAsAdminAdminProducersProducerIdOrderSettingsGetResponseHorizonDaysDefault),
   "lead_time_hours": /*#__PURE__*/ zod.int(),
   "min_order_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "shabbat_observant": /*#__PURE__*/ zod.boolean(),
-  "slot_minutes": /*#__PURE__*/ zod.int()
+  "slot_minutes": /*#__PURE__*/ zod.int(),
+  "time_mode": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getOrderSettingsAsAdminAdminProducersProducerIdOrderSettingsGetResponseTimeModeDefault)
 })
 
 
@@ -3407,6 +3584,9 @@ export const GetOrderSettingsAsAdminAdminProducersProducerIdOrderSettingsGetResp
  * owner's own choice and a row created here starts with it off.
  * @summary Set Alcohol Licensed
  */
+export const setAlcoholLicensedAdminProducersProducerIdOrderSettingsAlcoholPutResponseHorizonDaysDefault = 14;
+export const setAlcoholLicensedAdminProducersProducerIdOrderSettingsAlcoholPutResponseTimeModeDefault = `slots`;
+
 export const SetAlcoholLicensedAdminProducersProducerIdOrderSettingsAlcoholPutResponse = /*#__PURE__*/ zod.object({
   "alcohol_licensed": /*#__PURE__*/ zod.boolean(),
   "auto_confirm": /*#__PURE__*/ zod.boolean(),
@@ -3414,11 +3594,13 @@ export const SetAlcoholLicensedAdminProducersProducerIdOrderSettingsAlcoholPutRe
   "business_id_number": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "cancel_cutoff_hours": /*#__PURE__*/ zod.int(),
   "enabled": /*#__PURE__*/ zod.boolean(),
+  "horizon_days": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), setAlcoholLicensedAdminProducersProducerIdOrderSettingsAlcoholPutResponseHorizonDaysDefault),
   "lead_time_hours": /*#__PURE__*/ zod.int(),
   "min_order_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "shabbat_observant": /*#__PURE__*/ zod.boolean(),
-  "slot_minutes": /*#__PURE__*/ zod.int()
+  "slot_minutes": /*#__PURE__*/ zod.int(),
+  "time_mode": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), setAlcoholLicensedAdminProducersProducerIdOrderSettingsAlcoholPutResponseTimeModeDefault)
 })
 
 
@@ -3836,6 +4018,62 @@ export const AdminDeleteDraftProductAdminProducersProducerIdProductsProductIdDel
 
 
 /**
+ * @summary Admin Rename Product
+ */
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsGlutenFreeDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsLactoseFreeDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsLowCarbDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsNoAddedSugarDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsVeganDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsVegetarianDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseNoAllergensDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseVariantsItemInStockDefault = true;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseVariantsDefault = [];
+
+export const AdminRenameProductAdminProducersProducerIdProductsProductIdPatchResponse = /*#__PURE__*/ zod.object({
+  "allergens": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
+  "available_weekdays": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "gluten_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "group_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "ingredients": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "is_gluten_free": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsGlutenFreeDefault),
+  "is_lactose_free": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsLactoseFreeDefault),
+  "is_low_carb": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsLowCarbDefault),
+  "is_no_added_sugar": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsNoAddedSugarDefault),
+  "is_vegan": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsVeganDefault),
+  "is_vegetarian": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsVegetarianDefault),
+  "lead_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "may_contain": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
+  "name": /*#__PURE__*/ zod.string(),
+  "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseNoAllergensDefault),
+  "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
+  "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "price_range": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "price_unit": /*#__PURE__*/ zod.string(),
+  "source_producer": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "name": /*#__PURE__*/ zod.string(),
+  "slug": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3977: the business a product comes from, as the page links to it.')),/*#__PURE__*/ zod.null()])),
+  "storage_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "variants": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "in_stock": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseVariantsItemInStockDefault),
+  "name": /*#__PURE__*/ zod.string(),
+  "price_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]))
+})), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseVariantsDefault)
+})
+
+
+/**
  * @summary Admin Set Product Group
  */
 export const adminSetProductGroupAdminProducersProducerIdProductsProductIdGroupPutResponseIsGlutenFreeDefault = false;
@@ -4132,6 +4370,103 @@ export const ToggleProducerStatusAdminProducersProducerIdToggleStatusPostRespons
 
 
 /**
+ * @summary Admin Remove Video
+ */
+export const adminRemoveVideoAdminProducersProducerIdVideoDeleteResponseStatusDefault = `unchecked`;
+
+export const AdminRemoveVideoAdminProducersProducerIdVideoDeleteResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminRemoveVideoAdminProducersProducerIdVideoDeleteResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * An admin's link is approved as it is saved (the admin is the reviewer).
+ * @summary Admin Set Video
+ */
+export const adminSetVideoAdminProducersProducerIdVideoPutResponseStatusDefault = `unchecked`;
+
+export const AdminSetVideoAdminProducersProducerIdVideoPutResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminSetVideoAdminProducersProducerIdVideoPutResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * @summary Approve Video
+ */
+export const approveVideoAdminProducersProducerIdVideoApprovePostResponseStatusDefault = `unchecked`;
+
+export const ApproveVideoAdminProducersProducerIdVideoApprovePostResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), approveVideoAdminProducersProducerIdVideoApprovePostResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * @summary Reject Video
+ */
+export const rejectVideoAdminProducersProducerIdVideoRejectPostResponseStatusDefault = `unchecked`;
+
+export const RejectVideoAdminProducersProducerIdVideoRejectPostResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), rejectVideoAdminProducersProducerIdVideoRejectPostResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
  * @summary List Pending Product Stamps
  */
 export const ListPendingProductStampsAdminProductStampsGetResponseItem = /*#__PURE__*/ zod.object({
@@ -4401,7 +4736,7 @@ export const AdminListReviewsAdminReviewsGetResponseItem = /*#__PURE__*/ zod.obj
   "reply": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "reply_ai_moderation_status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['APPROVED', 'FLAGGED']),/*#__PURE__*/ zod.null()])),
   "reply_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
-  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['click', 'invite_link']), adminListReviewsAdminReviewsGetResponseSourceDefault),
+  "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['click', 'invite_link', 'order']), adminListReviewsAdminReviewsGetResponseSourceDefault),
   "stars": /*#__PURE__*/ zod.int(),
   "user_email": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "user_id": /*#__PURE__*/ zod.uuid(),
@@ -4579,6 +4914,30 @@ export const UserFavoritesAdminUsersUserIdFavoritesGetResponse = /*#__PURE__*/ z
  * @summary Update User Role
  */
 export const UpdateUserRoleAdminUsersUserIdRolePutResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary List Pending Videos
+ */
+export const ListPendingVideosAdminVideosPendingGetResponseItem = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "producer_id": /*#__PURE__*/ zod.string(),
+  "producer_name": /*#__PURE__*/ zod.string(),
+  "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+})
+export const ListPendingVideosAdminVideosPendingGetResponse = /*#__PURE__*/ zod.array(ListPendingVideosAdminVideosPendingGetResponseItem)
 
 
 /**
@@ -5182,6 +5541,18 @@ export const OwnerChatChatOwnerPostResponse = /*#__PURE__*/ zod.object({
 }).check(/*#__PURE__*/ zod.describe('One product as read from the menu. Nothing is saved yet.'))),/*#__PURE__*/ zod.null()])),
   "reply": /*#__PURE__*/ zod.string(),
   "unanswered": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+})
+
+
+/**
+ * @summary Owner Product Photo
+ */
+export const OwnerProductPhotoChatOwnerProductPhotoPostResponse = /*#__PURE__*/ zod.object({
+  "description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "image_url": /*#__PURE__*/ zod.string(),
+  "kind": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['product', 'menu', 'other']),/*#__PURE__*/ zod.null()])),
+  "name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.enum(['ok', 'failed', 'offline', 'limit'])
 })
 
 
@@ -6275,6 +6646,23 @@ export const UnsubscribeNewsletterNewsletterUnsubscribePostResponse = /*#__PURE_
 
 
 /**
+ * A client that opens the header's URL instead of POSTing lands on the
+ * page the body link opens. This GET changes nothing; the target is always
+ * our own page.
+ * @summary Newsletter One Click Landing
+ */
+export const NewsletterOneClickLandingNewsletterUnsubscribeOneClickGetResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * The mail client POSTs `List-Unsubscribe=One-Click` here. Idempotent,
+ * never says whether the address existed. The form body is not read.
+ * @summary Newsletter One Click Unsubscribe
+ */
+export const NewsletterOneClickUnsubscribeNewsletterUnsubscribeOneClickPostResponse = /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.string())
+
+
+/**
  * @summary Authorize Approve
  */
 export const AuthorizeApproveOauthAuthorizeApprovePostResponse = /*#__PURE__*/ zod.object({
@@ -6409,6 +6797,15 @@ export const ConfirmPageFreshnessPageFreshnessConfirmPostResponse = /*#__PURE__*
   "business_name": /*#__PURE__*/ zod.string(),
   "confirmed_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true})
 })
+
+
+/**
+ * Seed first, then live names, most-used first; one entry per name
+ * whatever its letter case (the most-used spelling wins).
+ * @summary List Partner Stores
+ */
+export const ListPartnerStoresPartnerStoresGetResponseItem = /*#__PURE__*/ zod.string()
+export const ListPartnerStoresPartnerStoresGetResponse = /*#__PURE__*/ zod.array(ListPartnerStoresPartnerStoresGetResponseItem)
 
 
 /**
@@ -6779,6 +7176,12 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -7325,6 +7728,12 @@ export const GetProducerBySlugProducersBySlugSlugGetResponse = /*#__PURE__*/ zod
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -7657,6 +8066,12 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -7977,9 +8392,23 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
+
+
+/**
+ * @summary Read My Post Image
+ */
+export const ReadMyPostImageProducersMeAiFillImagePostResponse = /*#__PURE__*/ zod.object({
+  "text": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3751 follow-up (04/12): the text read off a post\'s photo. The\nscreen puts it in the box and reads the draft from it as from pasted\ntext; "" = the photo had no readable text.'))
 
 
 /**
@@ -7989,6 +8418,19 @@ export const FillMyFormProducersMeAiFillFormPostResponse = /*#__PURE__*/ zod.obj
   "draft": /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()]))),/*#__PURE__*/ zod.null()])),
   "form": /*#__PURE__*/ zod.string()
 }).check(/*#__PURE__*/ zod.describe('Field key -> value. A field the text does not state is null, or an\nempty list for a list field; the form decides which keys it reads.'))
+
+
+/**
+ * MEH-4281: how many customers a new product would reach right now.
+ *
+ * Shown in the add-product form, so the owner knows a new product is a
+ * message to the people who asked for updates from her. Same predicate as
+ * the send itself (`alert_reach` in routers/alerts.py).
+ * @summary My Alert Reach
+ */
+export const MyAlertReachProducersMeAlertReachGetResponse = /*#__PURE__*/ zod.object({
+  "new_product": /*#__PURE__*/ zod.int()
+}).check(/*#__PURE__*/ zod.describe('MEH-4281: how many customers a new item of each kind would reach now.'))
 
 
 /**
@@ -8384,6 +8826,7 @@ export const RequestNameChangeProducersMeNameChangeRequestsPostResponse = /*#__P
 export const getMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponsePickupPointsDefault = [];
 export const getMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponseProductsItemVariantsDefault = [];
 export const getMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponseStockDefault = [];
+export const getMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponseTimeModeDefault = `slots`;
 
 export const GetMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponse = /*#__PURE__*/ zod.object({
   "business_id_number": /*#__PURE__*/ zod.string(),
@@ -8430,7 +8873,8 @@ export const GetMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponse = /*#__
   "left": /*#__PURE__*/ zod.int(),
   "product_id": /*#__PURE__*/ zod.uuid(),
   "variant_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()]))
-}).check(/*#__PURE__*/ zod.describe('Daily stock: units left of a product (variant_id null, counted across\nits variants) or of one variant, on one offered Israel day. Only limited\nproducts and variants have rows; no row = no limit.'))), getMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponseStockDefault)
+}).check(/*#__PURE__*/ zod.describe('Daily stock: units left of a product (variant_id null, counted across\nits variants) or of one variant, on one offered Israel day. Only limited\nproducts and variants have rows; no row = no limit.'))), getMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponseStockDefault),
+  "time_mode": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponseTimeModeDefault)
 })
 
 
@@ -8438,6 +8882,9 @@ export const GetMyOrderMenuPreviewProducersMeOrderMenuPreviewGetResponse = /*#__
  * The business's ordering settings; the defaults (off) if never saved.
  * @summary Get My Order Settings
  */
+export const getMyOrderSettingsProducersMeOrderSettingsGetResponseHorizonDaysDefault = 14;
+export const getMyOrderSettingsProducersMeOrderSettingsGetResponseTimeModeDefault = `slots`;
+
 export const GetMyOrderSettingsProducersMeOrderSettingsGetResponse = /*#__PURE__*/ zod.object({
   "alcohol_licensed": /*#__PURE__*/ zod.boolean(),
   "auto_confirm": /*#__PURE__*/ zod.boolean(),
@@ -8445,11 +8892,13 @@ export const GetMyOrderSettingsProducersMeOrderSettingsGetResponse = /*#__PURE__
   "business_id_number": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "cancel_cutoff_hours": /*#__PURE__*/ zod.int(),
   "enabled": /*#__PURE__*/ zod.boolean(),
+  "horizon_days": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getMyOrderSettingsProducersMeOrderSettingsGetResponseHorizonDaysDefault),
   "lead_time_hours": /*#__PURE__*/ zod.int(),
   "min_order_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "shabbat_observant": /*#__PURE__*/ zod.boolean(),
-  "slot_minutes": /*#__PURE__*/ zod.int()
+  "slot_minutes": /*#__PURE__*/ zod.int(),
+  "time_mode": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getMyOrderSettingsProducersMeOrderSettingsGetResponseTimeModeDefault)
 })
 
 
@@ -8458,6 +8907,9 @@ export const GetMyOrderSettingsProducersMeOrderSettingsGetResponse = /*#__PURE__
  * is never touched here — only the admin route writes it.
  * @summary Put My Order Settings
  */
+export const putMyOrderSettingsProducersMeOrderSettingsPutResponseHorizonDaysDefault = 14;
+export const putMyOrderSettingsProducersMeOrderSettingsPutResponseTimeModeDefault = `slots`;
+
 export const PutMyOrderSettingsProducersMeOrderSettingsPutResponse = /*#__PURE__*/ zod.object({
   "alcohol_licensed": /*#__PURE__*/ zod.boolean(),
   "auto_confirm": /*#__PURE__*/ zod.boolean(),
@@ -8465,11 +8917,13 @@ export const PutMyOrderSettingsProducersMeOrderSettingsPutResponse = /*#__PURE__
   "business_id_number": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "cancel_cutoff_hours": /*#__PURE__*/ zod.int(),
   "enabled": /*#__PURE__*/ zod.boolean(),
+  "horizon_days": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), putMyOrderSettingsProducersMeOrderSettingsPutResponseHorizonDaysDefault),
   "lead_time_hours": /*#__PURE__*/ zod.int(),
   "min_order_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "shabbat_observant": /*#__PURE__*/ zod.boolean(),
-  "slot_minutes": /*#__PURE__*/ zod.int()
+  "slot_minutes": /*#__PURE__*/ zod.int(),
+  "time_mode": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), putMyOrderSettingsProducersMeOrderSettingsPutResponseTimeModeDefault)
 })
 
 
@@ -8735,6 +9189,7 @@ export const SetMyProductOrderProducersMeProductOrderPutResponse = /*#__PURE__*/
  */
 export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemOwedDefault = false;
 export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemSourceDefault = `site`;
+export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemTimeCoordinatedDefault = false;
 
 export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__*/ zod.object({
   "orders": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8749,6 +9204,8 @@ export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8779,7 +9236,8 @@ export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemTimeCoordinatedDefault)
 })),
   "total": /*#__PURE__*/ zod.int()
 })
@@ -8831,6 +9289,7 @@ export const PutCustomerNoteProducersMeProductOrdersCustomersNotePutResponse = /
  */
 export const addOwnerOrderProducersMeProductOrdersManualPostResponseOwedDefault = false;
 export const addOwnerOrderProducersMeProductOrdersManualPostResponseSourceDefault = `site`;
+export const addOwnerOrderProducersMeProductOrdersManualPostResponseTimeCoordinatedDefault = false;
 
 export const AddOwnerOrderProducersMeProductOrdersManualPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8844,6 +9303,8 @@ export const AddOwnerOrderProducersMeProductOrdersManualPostResponse = /*#__PURE
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8875,7 +9336,8 @@ export const AddOwnerOrderProducersMeProductOrdersManualPostResponse = /*#__PURE
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), addOwnerOrderProducersMeProductOrdersManualPostResponseSourceDefault),
   "status": /*#__PURE__*/ zod.string(),
-  "status_token": /*#__PURE__*/ zod.string()
+  "status_token": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), addOwnerOrderProducersMeProductOrdersManualPostResponseTimeCoordinatedDefault)
 }).check(/*#__PURE__*/ zod.describe('MEH-4200: an order the business added. The token is shown once, so\nthe business can send the buyer her order page.'))
 
 
@@ -8896,6 +9358,7 @@ export const QuoteOwnerOrderProducersMeProductOrdersManualQuotePostResponse = /*
  */
 export const cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseOwedDefault = false;
 export const cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseSourceDefault = `site`;
+export const cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseTimeCoordinatedDefault = false;
 
 export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8909,6 +9372,8 @@ export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#_
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8939,7 +9404,8 @@ export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#_
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -8948,6 +9414,7 @@ export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#_
  */
 export const confirmOrderProducersMeProductOrdersOrderIdConfirmPostResponseOwedDefault = false;
 export const confirmOrderProducersMeProductOrdersOrderIdConfirmPostResponseSourceDefault = `site`;
+export const confirmOrderProducersMeProductOrdersOrderIdConfirmPostResponseTimeCoordinatedDefault = false;
 
 export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -8961,6 +9428,8 @@ export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8991,7 +9460,8 @@ export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), confirmOrderProducersMeProductOrdersOrderIdConfirmPostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), confirmOrderProducersMeProductOrdersOrderIdConfirmPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -9000,6 +9470,7 @@ export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*
  */
 export const declineOrderProducersMeProductOrdersOrderIdDeclinePostResponseOwedDefault = false;
 export const declineOrderProducersMeProductOrdersOrderIdDeclinePostResponseSourceDefault = `site`;
+export const declineOrderProducersMeProductOrdersOrderIdDeclinePostResponseTimeCoordinatedDefault = false;
 
 export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -9013,6 +9484,8 @@ export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -9043,7 +9516,8 @@ export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), declineOrderProducersMeProductOrdersOrderIdDeclinePostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), declineOrderProducersMeProductOrdersOrderIdDeclinePostResponseTimeCoordinatedDefault)
 })
 
 
@@ -9052,6 +9526,7 @@ export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*
  */
 export const handOrderOverProducersMeProductOrdersOrderIdHandedPostResponseOwedDefault = false;
 export const handOrderOverProducersMeProductOrdersOrderIdHandedPostResponseSourceDefault = `site`;
+export const handOrderOverProducersMeProductOrdersOrderIdHandedPostResponseTimeCoordinatedDefault = false;
 
 export const HandOrderOverProducersMeProductOrdersOrderIdHandedPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -9065,6 +9540,8 @@ export const HandOrderOverProducersMeProductOrdersOrderIdHandedPostResponse = /*
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -9095,7 +9572,8 @@ export const HandOrderOverProducersMeProductOrdersOrderIdHandedPostResponse = /*
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), handOrderOverProducersMeProductOrdersOrderIdHandedPostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), handOrderOverProducersMeProductOrdersOrderIdHandedPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -9118,6 +9596,7 @@ export const GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse = 
  */
 export const reportNoShowProducersMeProductOrdersOrderIdNoShowPostResponseOwedDefault = false;
 export const reportNoShowProducersMeProductOrdersOrderIdNoShowPostResponseSourceDefault = `site`;
+export const reportNoShowProducersMeProductOrdersOrderIdNoShowPostResponseTimeCoordinatedDefault = false;
 
 export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -9131,6 +9610,8 @@ export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -9161,7 +9642,8 @@ export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), reportNoShowProducersMeProductOrdersOrderIdNoShowPostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), reportNoShowProducersMeProductOrdersOrderIdNoShowPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -9172,6 +9654,7 @@ export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#
  */
 export const putOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponseOwedDefault = false;
 export const putOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponseSourceDefault = `site`;
+export const putOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponseTimeCoordinatedDefault = false;
 
 export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -9185,6 +9668,8 @@ export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutRespons
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -9215,7 +9700,8 @@ export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutRespons
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), putOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), putOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutResponseTimeCoordinatedDefault)
 })
 
 
@@ -9226,6 +9712,7 @@ export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutRespons
  */
 export const markOrderPaidProducersMeProductOrdersOrderIdPaidPostResponseOwedDefault = false;
 export const markOrderPaidProducersMeProductOrdersOrderIdPaidPostResponseSourceDefault = `site`;
+export const markOrderPaidProducersMeProductOrdersOrderIdPaidPostResponseTimeCoordinatedDefault = false;
 
 export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -9239,6 +9726,8 @@ export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#_
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -9269,7 +9758,8 @@ export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#_
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), markOrderPaidProducersMeProductOrdersOrderIdPaidPostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), markOrderPaidProducersMeProductOrdersOrderIdPaidPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -9278,6 +9768,7 @@ export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#_
  */
 export const proposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponseOwedDefault = false;
 export const proposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponseSourceDefault = `site`;
+export const proposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponseTimeCoordinatedDefault = false;
 
 export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -9291,6 +9782,8 @@ export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostR
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -9321,7 +9814,8 @@ export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostR
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), proposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), proposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostResponseTimeCoordinatedDefault)
 })
 
 
@@ -9330,6 +9824,7 @@ export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostR
  */
 export const readyOrderProducersMeProductOrdersOrderIdReadyPostResponseOwedDefault = false;
 export const readyOrderProducersMeProductOrdersOrderIdReadyPostResponseSourceDefault = `site`;
+export const readyOrderProducersMeProductOrdersOrderIdReadyPostResponseTimeCoordinatedDefault = false;
 
 export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -9343,6 +9838,8 @@ export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__P
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -9373,7 +9870,8 @@ export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__P
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), readyOrderProducersMeProductOrdersOrderIdReadyPostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readyOrderProducersMeProductOrdersOrderIdReadyPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -9384,6 +9882,7 @@ export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__P
  */
 export const stopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponseOwedDefault = false;
 export const stopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponseSourceDefault = `site`;
+export const stopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponseTimeCoordinatedDefault = false;
 
 export const StopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponse = /*#__PURE__*/ zod.object({
   "age_declared": /*#__PURE__*/ zod.boolean(),
@@ -9397,6 +9896,8 @@ export const StopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostRespons
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "has_estimate": /*#__PURE__*/ zod.boolean(),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -9427,7 +9928,8 @@ export const StopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostRespons
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "source": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.enum(['site', 'owner']), stopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponseSourceDefault),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), stopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -9880,7 +10382,6 @@ export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteR
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePriceAgorotMin = 0;
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePriceAgorotMax = 1000000;
 
-export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneQtyMin = 1;
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneQtyMax = 20;
 
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneSkipDatesMax = 16;
@@ -9891,7 +10392,6 @@ export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteR
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneValueMinAgorotOneMin = 0;
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneValueMinAgorotOneMax = 1000000;
 
-export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneWeekdaysMin = 1;
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneWeekdaysMax = 127;
 
 
@@ -9910,11 +10410,11 @@ export const DeleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteR
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePickupStartRegExp)),
   "price_agorot": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePriceAgorotMin)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePriceAgorotMax)),
-  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneQtyMin)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneQtyMax)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneQtyMax)),
   "skip_dates": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.iso.date()).check(/*#__PURE__*/ zod.maxLength(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneSkipDatesMax))),
   "value_max_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneValueMaxAgorotOneMin)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneValueMaxAgorotOneMax)),/*#__PURE__*/ zod.null()])),
   "value_min_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneValueMinAgorotOneMin)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneValueMinAgorotOneMax)),/*#__PURE__*/ zod.null()])),
-  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneWeekdaysMin)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneWeekdaysMax))
+  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneWeekdaysMax))
 }).check(/*#__PURE__*/ zod.describe('The column\'s JSON: the routine plus the days the business skipped.')),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('One pickup point on the settings page: its routine, or none.'))
 
@@ -9934,7 +10434,6 @@ export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutRespon
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePriceAgorotMin = 0;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePriceAgorotMax = 1000000;
 
-export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneQtyMin = 1;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneQtyMax = 20;
 
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneSkipDatesMax = 16;
@@ -9945,7 +10444,6 @@ export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutRespon
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneValueMinAgorotOneMin = 0;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneValueMinAgorotOneMax = 1000000;
 
-export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneWeekdaysMin = 1;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneWeekdaysMax = 127;
 
 
@@ -9964,11 +10462,11 @@ export const SaveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutRespon
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePickupStartRegExp)),
   "price_agorot": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePriceAgorotMin)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePriceAgorotMax)),
-  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneQtyMin)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneQtyMax)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneQtyMax)),
   "skip_dates": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.iso.date()).check(/*#__PURE__*/ zod.maxLength(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneSkipDatesMax))),
   "value_max_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneValueMaxAgorotOneMin)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneValueMaxAgorotOneMax)),/*#__PURE__*/ zod.null()])),
   "value_min_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneValueMinAgorotOneMin)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneValueMinAgorotOneMax)),/*#__PURE__*/ zod.null()])),
-  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneWeekdaysMin)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneWeekdaysMax))
+  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneWeekdaysMax))
 }).check(/*#__PURE__*/ zod.describe('The column\'s JSON: the routine plus the days the business skipped.')),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('One pickup point on the settings page: its routine, or none.'))
 
@@ -9989,7 +10487,6 @@ export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDele
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePriceAgorotMin = 0;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePriceAgorotMax = 1000000;
 
-export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneQtyMin = 1;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneQtyMax = 20;
 
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneSkipDatesMax = 16;
@@ -10000,7 +10497,6 @@ export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDele
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneValueMinAgorotOneMin = 0;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneValueMinAgorotOneMax = 1000000;
 
-export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneWeekdaysMin = 1;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneWeekdaysMax = 127;
 
 
@@ -10019,11 +10515,11 @@ export const UnskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDele
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePickupStartRegExp)),
   "price_agorot": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePriceAgorotMin)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePriceAgorotMax)),
-  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneQtyMin)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneQtyMax)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneQtyMax)),
   "skip_dates": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.iso.date()).check(/*#__PURE__*/ zod.maxLength(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneSkipDatesMax))),
   "value_max_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneValueMaxAgorotOneMin)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneValueMaxAgorotOneMax)),/*#__PURE__*/ zod.null()])),
   "value_min_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneValueMinAgorotOneMin)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneValueMinAgorotOneMax)),/*#__PURE__*/ zod.null()])),
-  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneWeekdaysMin)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneWeekdaysMax))
+  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneWeekdaysMax))
 }).check(/*#__PURE__*/ zod.describe('The column\'s JSON: the routine plus the days the business skipped.')),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('One pickup point on the settings page: its routine, or none.'))
 
@@ -10050,7 +10546,6 @@ export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutRes
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePriceAgorotMin = 0;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePriceAgorotMax = 1000000;
 
-export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneQtyMin = 1;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneQtyMax = 20;
 
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneSkipDatesMax = 16;
@@ -10061,7 +10556,6 @@ export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutRes
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneValueMinAgorotOneMin = 0;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneValueMinAgorotOneMax = 1000000;
 
-export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneWeekdaysMin = 1;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneWeekdaysMax = 127;
 
 
@@ -10080,11 +10574,11 @@ export const SkipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutRes
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePickupStartRegExp)),
   "price_agorot": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePriceAgorotMin)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePriceAgorotMax)),
-  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneQtyMin)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneQtyMax)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneQtyMax)),
   "skip_dates": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.iso.date()).check(/*#__PURE__*/ zod.maxLength(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneSkipDatesMax))),
   "value_max_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneValueMaxAgorotOneMin)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneValueMaxAgorotOneMax)),/*#__PURE__*/ zod.null()])),
   "value_min_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneValueMinAgorotOneMin)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneValueMinAgorotOneMax)),/*#__PURE__*/ zod.null()])),
-  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneWeekdaysMin)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneWeekdaysMax))
+  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneWeekdaysMax))
 }).check(/*#__PURE__*/ zod.describe('The column\'s JSON: the routine plus the days the business skipped.')),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('One pickup point on the settings page: its routine, or none.'))
 
@@ -10187,7 +10681,6 @@ export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePick
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePriceAgorotMin = 0;
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePriceAgorotMax = 1000000;
 
-export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneQtyMin = 1;
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneQtyMax = 20;
 
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneSkipDatesMax = 16;
@@ -10198,7 +10691,6 @@ export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValu
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValueMinAgorotOneMin = 0;
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValueMinAgorotOneMax = 1000000;
 
-export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneWeekdaysMin = 1;
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneWeekdaysMax = 127;
 
 
@@ -10217,11 +10709,11 @@ export const ListMySchedulesProducersMeRescueSchedulesGetResponseItem = /*#__PUR
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePickupStartRegExp)),
   "price_agorot": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePriceAgorotMin)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePriceAgorotMax)),
-  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneQtyMin)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneQtyMax)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneQtyMax)),
   "skip_dates": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.iso.date()).check(/*#__PURE__*/ zod.maxLength(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneSkipDatesMax))),
   "value_max_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValueMaxAgorotOneMin)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValueMaxAgorotOneMax)),/*#__PURE__*/ zod.null()])),
   "value_min_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValueMinAgorotOneMin)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValueMinAgorotOneMax)),/*#__PURE__*/ zod.null()])),
-  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneWeekdaysMin)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneWeekdaysMax))
+  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(1)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneWeekdaysMax))
 }).check(/*#__PURE__*/ zod.describe('The column\'s JSON: the routine plus the days the business skipped.')),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('One pickup point on the settings page: its routine, or none.'))
 export const ListMySchedulesProducersMeRescueSchedulesGetResponse = /*#__PURE__*/ zod.array(ListMySchedulesProducersMeRescueSchedulesGetResponseItem)
@@ -10357,6 +10849,80 @@ export const SendPhoneOtpProducersMeVerifyPhonePostResponse = /*#__PURE__*/ zod.
  * @summary Confirm Phone Otp
  */
 export const ConfirmPhoneOtpProducersMeVerifyPhoneConfirmPostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * Removing needs no review: it can only take content off the page.
+ * @summary Remove My Video
+ */
+export const removeMyVideoProducersMeVideoDeleteResponseStatusDefault = `unchecked`;
+
+export const RemoveMyVideoProducersMeVideoDeleteResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), removeMyVideoProducersMeVideoDeleteResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * @summary Get My Video
+ */
+export const getMyVideoProducersMeVideoGetResponseStatusDefault = `unchecked`;
+
+export const GetMyVideoProducersMeVideoGetResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getMyVideoProducersMeVideoGetResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
+
+
+/**
+ * The owner's new link waits for the admin; the live one stays meanwhile.
+ * @summary Set My Video
+ */
+export const setMyVideoProducersMeVideoPutResponseStatusDefault = `unchecked`;
+
+export const SetMyVideoProducersMeVideoPutResponse = /*#__PURE__*/ zod.object({
+  "live": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
+  "pending_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "rejection_reason": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), setMyVideoProducersMeVideoPutResponseStatusDefault)
+}).check(/*#__PURE__*/ zod.describe('What the owner\'s «עריכה» card needs: live, waiting, rejected, broken.'))
 
 
 /**
@@ -10685,6 +11251,12 @@ export const GetProducerProducersProducerIdGetResponse = /*#__PURE__*/ zod.objec
   "verification_doc_type": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['license', 'exemption', 'cosmetics']),/*#__PURE__*/ zod.null()])),
   "verification_tier": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['verified', 'declared']),/*#__PURE__*/ zod.null()])),
   "verified_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.date(),/*#__PURE__*/ zod.null()])),
+  "video": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.string(),
+  "plays_in_page": /*#__PURE__*/ zod.boolean(),
+  "provider": /*#__PURE__*/ zod.string(),
+  "url": /*#__PURE__*/ zod.string()
+}),/*#__PURE__*/ zod.null()])),
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
@@ -10775,6 +11347,7 @@ export const GetKashrutCertProducersProducerIdKashrutCertBadgeCodeGetResponse = 
 export const getOrderMenuProducersProducerIdOrderMenuGetResponsePickupPointsDefault = [];
 export const getOrderMenuProducersProducerIdOrderMenuGetResponseProductsItemVariantsDefault = [];
 export const getOrderMenuProducersProducerIdOrderMenuGetResponseStockDefault = [];
+export const getOrderMenuProducersProducerIdOrderMenuGetResponseTimeModeDefault = `slots`;
 
 export const GetOrderMenuProducersProducerIdOrderMenuGetResponse = /*#__PURE__*/ zod.object({
   "business_id_number": /*#__PURE__*/ zod.string(),
@@ -10821,7 +11394,8 @@ export const GetOrderMenuProducersProducerIdOrderMenuGetResponse = /*#__PURE__*/
   "left": /*#__PURE__*/ zod.int(),
   "product_id": /*#__PURE__*/ zod.uuid(),
   "variant_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()]))
-}).check(/*#__PURE__*/ zod.describe('Daily stock: units left of a product (variant_id null, counted across\nits variants) or of one variant, on one offered Israel day. Only limited\nproducts and variants have rows; no row = no limit.'))), getOrderMenuProducersProducerIdOrderMenuGetResponseStockDefault)
+}).check(/*#__PURE__*/ zod.describe('Daily stock: units left of a product (variant_id null, counted across\nits variants) or of one variant, on one offered Israel day. Only limited\nproducts and variants have rows; no row = no limit.'))), getOrderMenuProducersProducerIdOrderMenuGetResponseStockDefault),
+  "time_mode": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getOrderMenuProducersProducerIdOrderMenuGetResponseTimeModeDefault)
 })
 
 
@@ -10880,7 +11454,9 @@ export const ListReviewsNestedProducersProducerIdReviewsGetResponse = /*#__PURE_
  *   2b. Producer owner cannot review a business sharing a category with
  *       hers (MEH-2076 — conflict of interest; cross-category stays open).
  *   3. First-time reviewers must have a click on ANY of this producer's
- *      contact channels — a WhatsApp click OR a contact click (MEH-2204).
+ *      contact channels — a WhatsApp click OR a contact click (MEH-2204) —
+ *      or a review link (MEH-1428), or an order this business handed
+ *      over: a product order or a rescue bag (MEH-4242).
  *   4. Body is moderated by Haiku (fail-open).
  * @summary Create Review Nested
  */
@@ -10981,6 +11557,8 @@ export const GetPublicRecipeProducersSlugRecipesRecipeIdGetResponse = /*#__PURE_
  * logged-in buyer ordering to her own verified account phone (MEH-3680).
  * @summary Send Order
  */
+export const sendOrderProductOrdersPostResponseTimeCoordinatedDefault = false;
+
 export const SendOrderProductOrdersPostResponse = /*#__PURE__*/ zod.object({
   "business_note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "can_cancel": /*#__PURE__*/ zod.boolean(),
@@ -10992,6 +11570,8 @@ export const SendOrderProductOrdersPostResponse = /*#__PURE__*/ zod.object({
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
@@ -11027,7 +11607,8 @@ export const SendOrderProductOrdersPostResponse = /*#__PURE__*/ zod.object({
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "status": /*#__PURE__*/ zod.string(),
-  "status_token": /*#__PURE__*/ zod.string()
+  "status_token": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), sendOrderProductOrdersPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -11059,6 +11640,8 @@ export const QuoteOrderRouteProductOrdersQuotePostResponse = /*#__PURE__*/ zod.o
  * A read, sent as POST so the token stays out of the URL.
  * @summary Read Order Status
  */
+export const readOrderStatusProductOrdersStatusPostResponseTimeCoordinatedDefault = false;
+
 export const ReadOrderStatusProductOrdersStatusPostResponse = /*#__PURE__*/ zod.object({
   "business_note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "can_cancel": /*#__PURE__*/ zod.boolean(),
@@ -11070,6 +11653,8 @@ export const ReadOrderStatusProductOrdersStatusPostResponse = /*#__PURE__*/ zod.
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
@@ -11104,13 +11689,16 @@ export const ReadOrderStatusProductOrdersStatusPostResponse = /*#__PURE__*/ zod.
   "seller_id_number": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readOrderStatusProductOrdersStatusPostResponseTimeCoordinatedDefault)
 })
 
 
 /**
  * @summary Accept Proposed Change
  */
+export const acceptProposedChangeProductOrdersStatusAcceptChangePostResponseTimeCoordinatedDefault = false;
+
 export const AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse = /*#__PURE__*/ zod.object({
   "business_note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "can_cancel": /*#__PURE__*/ zod.boolean(),
@@ -11122,6 +11710,8 @@ export const AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse = /
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
@@ -11156,13 +11746,16 @@ export const AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse = /
   "seller_id_number": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), acceptProposedChangeProductOrdersStatusAcceptChangePostResponseTimeCoordinatedDefault)
 })
 
 
 /**
  * @summary Cancel Own Order
  */
+export const cancelOwnOrderProductOrdersStatusCancelPostResponseTimeCoordinatedDefault = false;
+
 export const CancelOwnOrderProductOrdersStatusCancelPostResponse = /*#__PURE__*/ zod.object({
   "business_note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "can_cancel": /*#__PURE__*/ zod.boolean(),
@@ -11174,6 +11767,8 @@ export const CancelOwnOrderProductOrdersStatusCancelPostResponse = /*#__PURE__*/
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
@@ -11208,7 +11803,8 @@ export const CancelOwnOrderProductOrdersStatusCancelPostResponse = /*#__PURE__*/
   "seller_id_number": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), cancelOwnOrderProductOrdersStatusCancelPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -11216,6 +11812,8 @@ export const CancelOwnOrderProductOrdersStatusCancelPostResponse = /*#__PURE__*/
  * MEH-3933: stop the weekly repeat this order belongs to.
  * @summary Stop Own Repeat
  */
+export const stopOwnRepeatProductOrdersStatusRepeatStopPostResponseTimeCoordinatedDefault = false;
+
 export const StopOwnRepeatProductOrdersStatusRepeatStopPostResponse = /*#__PURE__*/ zod.object({
   "business_note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "can_cancel": /*#__PURE__*/ zod.boolean(),
@@ -11227,6 +11825,8 @@ export const StopOwnRepeatProductOrdersStatusRepeatStopPostResponse = /*#__PURE_
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
@@ -11261,7 +11861,8 @@ export const StopOwnRepeatProductOrdersStatusRepeatStopPostResponse = /*#__PURE_
   "seller_id_number": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), stopOwnRepeatProductOrdersStatusRepeatStopPostResponseTimeCoordinatedDefault)
 })
 
 
@@ -11502,7 +12103,7 @@ export const GetOfferRescueOffersOfferIdGetResponse = /*#__PURE__*/ zod.object({
   "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getOfferRescueOffersOfferIdGetResponseProducerReviewsCountDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
-}).check(/*#__PURE__*/ zod.describe('The bag page\'s business block (MEH-3586): the summary plus the public\nbusiness rating, so a buyer can judge who packs the bag. The same two\nnumbers the business page shows; never the bag reviews, which feed only\nthe pilot metrics (RescueReview\'s docstring).')),
+}).check(/*#__PURE__*/ zod.describe('The bag page\'s business block (MEH-3586): the summary plus the public\nbusiness rating, so a buyer can judge who packs the bag. The same two\nnumbers the business page shows; a collected bag\'s rating is counted in\nthem since MEH-4242 (RescueReview\'s docstring).')),
   "qty_left": /*#__PURE__*/ zod.int(),
   "qty_total": /*#__PURE__*/ zod.int(),
   "state": /*#__PURE__*/ zod.enum(['available', 'sold_out', 'cancelled', 'ended']),
@@ -11749,6 +12350,11 @@ export const MarkPaidRescueOrdersOrderIdPaidPostResponse = /*#__PURE__*/ zod.obj
 
 /**
  * The buyer reviews a bag they actually collected. Once.
+ *
+ * MEH-4242: the stars and the comment are her review of the business,
+ * written by the one review writer (routers/reviews.py); what stays here is
+ * about the bag. The 409 comes first, so a second rating of the same bag
+ * never reaches the business review.
  * @summary Create Review
  */
 export const CreateReviewRescueOrdersOrderIdReviewPostResponse = /*#__PURE__*/ zod.object({
@@ -12354,6 +12960,8 @@ export const ChangePasswordUsersMePasswordPatchResponse = /*#__PURE__*/ zod.void
  * listed and readable by id for good (`listed_clause`).
  * @summary List Own Orders
  */
+export const listOwnOrdersUsersMeProductOrdersGetResponseOrdersItemTimeCoordinatedDefault = false;
+
 export const ListOwnOrdersUsersMeProductOrdersGetResponse = /*#__PURE__*/ zod.object({
   "orders": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "business_note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -12366,6 +12974,8 @@ export const ListOwnOrdersUsersMeProductOrdersGetResponse = /*#__PURE__*/ zod.ob
   "expires_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
   "final_total_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
   "fulfilment": /*#__PURE__*/ zod.string(),
+  "handover_end": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "handover_start": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
   "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "contains_alcohol": /*#__PURE__*/ zod.boolean(),
@@ -12400,7 +13010,8 @@ export const ListOwnOrdersUsersMeProductOrdersGetResponse = /*#__PURE__*/ zod.ob
   "seller_id_number": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slot_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "slot_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
-  "status": /*#__PURE__*/ zod.string()
+  "status": /*#__PURE__*/ zod.string(),
+  "time_coordinated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listOwnOrdersUsersMeProductOrdersGetResponseOrdersItemTimeCoordinatedDefault)
 }))
 })
 

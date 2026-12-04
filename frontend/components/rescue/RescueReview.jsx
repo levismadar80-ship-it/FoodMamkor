@@ -10,8 +10,8 @@ import Button from "@/components/ui/Button";
 /**
  * Module:   RescueReview
  * Purpose:  One star row and a few contents chips, after a bag was collected.
- * Does NOT: feed the business's public rating — `rescue_reviews` is pilot
- *           feedback read by the chunk-5 metrics, not `producer_reviews`.
+ * Does NOT: decide where the stars go. The server writes them as her review
+ *           of the business too (MEH-4242), so the form says they are public.
  * Related:  backend POST /rescue/orders/{id}/review (buyer, after handed, once)
  * History:  MEH-2648 (creation)
  */
@@ -66,6 +66,9 @@ export default function RescueReview({ orderId, onDone }) {
         ))}
       </div>
 
+      <p className="font-body-sm text-sm text-fg-muted mt-2" data-testid="rescue-review-public-note">
+        {t("review.public_note")}
+      </p>
       <p className="font-body-sm text-sm text-fg-muted mt-3">{t("review.contents")}</p>
       <div className="flex flex-wrap gap-2 mt-1">
         {CONTENT_TAGS.map((tag) => (

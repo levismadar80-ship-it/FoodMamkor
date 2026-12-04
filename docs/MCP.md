@@ -34,6 +34,8 @@ business page already shows. Card: MEH-2109.
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
 | `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), stock, lead days; the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff. The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, and whether the total is an estimate (a weighed product). Refuses in Hebrew what the order route would refuse: a product gone or out of stock, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
 (the site's own list page; for recipes, which have no list page, the business
@@ -81,7 +83,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 
 | Directory | State | How |
 |---|---|---|
-| Official MCP Registry | **published** 03/12/2026, `io.github.levismadar80-ship-it/mehamakor` 1.1.0 ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
+| Official MCP Registry | **published** 03/12/2026, `io.github.levismadar80-ship-it/mehamakor` 1.1.0; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
@@ -96,11 +98,40 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 | File | What |
 |---|---|
 | `backend/app/routers/mcp.py` | `POST /mcp` (+ `GET` → 405), rate limit |
-| `backend/app/services/mcp_protocol.py` | JSON-RPC: initialize, ping, tools/list, tools/call; tool schemas |
+| `backend/app/services/mcp_protocol.py` | JSON-RPC: initialize, ping, tools/list, tools/call; tool schemas; argument check, crash handling, one log line per call |
+| `backend/app/services/mcp_transport.py` | the HTTP half both servers share: Origin and MCP-Protocol-Version checks, body parsing, reply → response |
 | `backend/app/services/mcp_directory.py` | the three business tools |
 | `backend/app/services/mcp_activities.py` | the five activity tools |
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
 | `tests/test_meh2109_mcp_activities.py` | the activity tools: only what the public list shows, page URLs |
+| `tests/test_meh2109_mcp_core.py` | what both servers do alike: Origin, protocol version, argument check, crash, log line |
+
+**What both servers check before a tool runs (04/12/2026).**
+
+* **Origin.** Present and not one of ours → 403, as the transport spec
+  requires. Ours: `mehamakor.co.il`, `www.`, `staging.`, `FRONTEND_URL`, the
+  CORS list, this project's Vercel previews (the WebMCP tool on the page POSTs
+  `/api/mcp`, and the browser sends Origin), `localhost` / `127.0.0.1` (MCP
+  Inspector), and the AI apps' web origins. Absent is served: Claude and
+  ChatGPT connectors call from their servers and send none. On `/mcp/owner`
+  this runs before the token check.
+* **MCP-Protocol-Version.** Not a date, or older than our oldest version
+  (2025-03-26) → 400 with the supported list. A newer date is served as our
+  newest, the way `initialize` already answers it, so a newer client keeps
+  working.
+* **Arguments.** Checked against the tool's own `inputSchema` (jsonschema-rs)
+  before the handler. A null value counts as absent (OpenAI strict function
+  calling sends one for every optional argument). A broken argument is a tool
+  error (`isError`) that names it, so the model can fix the call; `limit: 500`
+  is now refused, not cut to 20.
+* **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
+  detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
+  200, so a database outage inside a tool does not move the 5xx rate: Sentry
+  (and the `outcome=crash` log line) is the signal.
+* A string padded with spaces past its `maxLength`, or an enum value with a
+  trailing space, is now refused where the handler used to strip it.
+* **One log line per call:** server, tool, outcome (`ok` / `input_error` /
+  `crash`), milliseconds. Never the arguments, which can be personal.
 
 **Why not the official `mcp` SDK.** Its HTTP app needs its own lifespan task
 group, which means editing `main.py` (a central component), and it cannot carry
@@ -201,6 +232,14 @@ never exchanged.
 - **Rate limit per connection.** `POST /mcp/owner` is 120/min keyed on the
   token's hash: every owner's calls arrive from the same few egress IPs of
   Claude or ChatGPT, so a per-IP limit would be one limit shared by all.
+  A client that sends a new made-up token every call gets a new bucket each
+  time, and that is accepted (MCP audit, 04/12): a token without the
+  `mhk_at_` prefix is refused before any query, one with it costs one indexed
+  lookup, and the tokens are 256-bit random, so there is nothing to guess.
+  A per-IP budget of refused tokens was built and dropped: checked before the
+  lookup it lets one client lock out every owner on a shared IP; checked after,
+  it saves no work and turns an expired owner's 401 into a 429, so her app
+  never refreshes.
 - **No localhost redirect.** The spec warns that a localhost redirect lets any
   program on the machine pose as the client. Desktop clients that need one are
   a separate decision.

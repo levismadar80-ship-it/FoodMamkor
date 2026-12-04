@@ -222,9 +222,10 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
 - **Gold-on-dark (`#E7C88A`):** The gold voice for **dark green surfaces only**
   (`green-900` sheets/footers), where `accent` fails contrast (≈1.6:1 on
   `green-900`'s family). Same role as `accent`, lighter expression — numerals,
-  small glyph accents on dark panels (MEH-730; first consumer: the account
-  sheet; also the separators and focus ring on the `bg-primary` closing bands,
-  MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
+  small glyph accents on dark panels (MEH-730; its first consumer, the account
+  sheet, moved to the light `surface-card` in MEH-4306 and uses `gold-deep`
+  there; still used by the separators and focus ring on the `bg-primary`
+  closing bands, MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
   token.
 - **Border (`#E5DFD3`):** Warm hairline for card borders and dividers on cream.
   Low-contrast by design; structure should be felt, not drawn.
@@ -1036,9 +1037,17 @@ icons doing the same job look the same anywhere on the site.
   for display icons (empty states, page heads). Nothing in between.
 - **Weight:** `regular` by default, `bold` for small icons that must hold up
   at 12–14 px, `fill` for a selected or active state (a saved heart, the
-  current tab). No `duotone`, `light` or `thin`.
+  current tab). No `duotone`, `light` or `thin`. The one exception is the
+  category fallback glyph (the Leaf), drawn `thin` on the home grid.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
+- **The build keeps only these weights (MEH-4277).** A loader in
+  `frontend/next.config.js` (`turbopack.rules`, `PHOSPHOR_WEIGHTS`) drops the
+  others from every icon module, about half of each icon's bytes. A weight
+  not on that list renders an **empty icon**, so an `icon-ok:` escape cannot
+  excuse a weight. `frontend/__tests__/PhosphorWeights.test.js` reads every
+  weight the components ask for, and `frontend/scripts/icon-weights-build-check.mjs`
+  (postbuild, CI) fails the build if the loader stopped running.
 
 ## Interactive sizing minimums
 
@@ -1077,7 +1086,7 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` and
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
 `Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1089,7 +1098,7 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` and
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
 `Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1097,6 +1106,18 @@ Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 **Documented exceptions.** These are deliberate and stay below a floor for a
 recorded reason — do not "fix" them:
 
+- **Badge pills on a business card — 24px hit area, no `.tap-area` (MEH-4162).**
+  The pills sit over the card's photo link. With `.tap-area` a row of pills made a
+  44px band across the bottom of the photo, and a tap meant for the photo opened
+  and closed the badge popover instead of the business page («4 taps» on prod,
+  04/12). On the card the pill's own box is the target (≥ 24×24, WCAG 2.5.8 AA);
+  on the business page the badges keep `.tap-area`. Held by
+  `e2e/flows/64-card-badge-tap.spec.ts` and `__tests__/TapArea44.test.jsx`.
+  The card's «+N» follows the same rule since MEH-4300 (its 44px reach with
+  `-m-2.5` took photo taps too). The site-wide guard is
+  `e2e/flows/65-tap-steal-sweep.spec.ts`: no control's invisible margin may take
+  a tap meant for another control, except the card heart's 6px ring (MEH-3195)
+  and the newsletter's inline submit arrow, both kept on purpose.
 - **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.

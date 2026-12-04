@@ -17,13 +17,22 @@ import AdminLinkPanel from "@/components/admin/AdminLinkPanel";
  *           otherwise, shown here verbatim).
  * Related:  components/producer/RequestReviewCard.jsx (the copy pattern),
  *           app/[locale]/admin/producers/[id]/edit/page.js (gates on draft).
- * History:  MEH-2325 · MEH-3464 (the panel itself moved to AdminLinkPanel).
+ * History:  MEH-2325 · MEH-3464 (the panel itself moved to AdminLinkPanel) ·
+ *           MEH-4273 (title and button read «הקישור לשיוך החשבון», the one
+ *           name the owner-invite panel uses too; AccountLinkPanel picks).
  *
  * Mint on click, copy on a second click: the clipboard write stays inside its
  * own user gesture, which Safari needs (same reason as RequestReviewCard).
  */
 export default function ClaimLinkPanel({ producerId }) {
-  const t = useTranslations("admin.producers.claim");
+  const own = useTranslations("admin.producers.claim");
+  const account = useTranslations("admin.producers.account_link");
+  // MEH-4273: the title and the button carry the one shared name; every other
+  // string is this panel's own. (`create` stays in `claim` — ReviewLinkPanel
+  // reads it from there.)
+  /** @param {string} key @param {object} [values] */
+  const t = (key, values) =>
+    key === "title" || key === "create" ? account("label") : own(key, values);
   return (
     <AdminLinkPanel
       mint={() => api.post(`/admin/producers/${producerId}/claim-link`)}

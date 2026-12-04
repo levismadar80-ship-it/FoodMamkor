@@ -37,7 +37,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";

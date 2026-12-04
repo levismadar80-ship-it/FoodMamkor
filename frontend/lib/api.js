@@ -1,6 +1,6 @@
 // @ts-check
 import axios from "axios";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 
 const api = axios.create({
   baseURL: "/api",

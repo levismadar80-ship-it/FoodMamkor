@@ -58,7 +58,10 @@ def test_tools_list_names_exactly_the_read_only_tools(client):
     tools = _rpc(client, "tools/list")["result"]["tools"]
     assert sorted(t["name"] for t in tools) == [
         "get_business",
+        # MEH-2109 (04/12): order menu and quote, tests/test_meh2109_mcp_orders.py
+        "get_order_menu",
         "list_categories",
+        "quote_order",
         "search_businesses",
         # MEH-2109 (03/12): the activity tools, tests/test_meh2109_mcp_activities.py
         "search_events",
@@ -142,12 +145,17 @@ def test_search_rejects_a_weekday_outside_the_hebrew_list(client):
     assert "ראשון" in bad["content"][0]["text"]
 
 
-def test_search_caps_the_limit_at_twenty(client, db):
+def test_search_returns_at_most_twenty_and_refuses_more(client, db):
+    # Core hardening (04/12): the schema's maximum is checked before the
+    # handler, so 500 is a tool error the model corrects, not a silent clamp.
     for i in range(22):
         make_producer(db, name=f"עסק {i}")
-    found = _call(client, "search_businesses", {"limit": 500})["structuredContent"]
+    found = _call(client, "search_businesses", {"limit": 20})["structuredContent"]
     assert found["total"] == 22
     assert found["returned"] == 20
+    too_many = _call(client, "search_businesses", {"limit": 500})
+    assert too_many["isError"] is True
+    assert "limit" in too_many["content"][0]["text"]
 
 
 def test_get_business_returns_products_and_contact(client, db):

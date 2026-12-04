@@ -27,6 +27,7 @@ from _test_producer_owner_invite__common import _CODE_URL  # noqa: F401
 from _test_producer_owner_invite__common import _admin_url  # noqa: F401
 from _test_producer_owner_invite__common import _lookup_url  # noqa: F401
 from _test_producer_owner_invite__common import _row  # noqa: F401
+from app.services import one_time_secret
 from _test_producer_owner_invite__common import _sha  # noqa: F401
 from _test_producer_owner_invite__common import _snapshot  # noqa: F401
 from _test_producer_owner_invite__common import accept_invite  # noqa: F401
@@ -570,7 +571,7 @@ class TestEmailCode:
         code = arm_code(client, token)
         assert len(code) == 6 and code.isdigit(), code
         row = _row(db, p)
-        assert row.owner_invite_code_hash == _sha(code)
+        assert row.owner_invite_code_hash == one_time_secret.code_hash(str(p.id), code)
         assert row.owner_invite_code_attempts == 0
         assert row.owner_invite_code_expires_at > datetime.now(timezone.utc)
         # Ten minutes, not seven days: the link's own TTL is for a person who
@@ -671,7 +672,7 @@ class TestEmailCode:
         first = arm_code(client, token)
         second = arm_code(client, token)
         assert first != second
-        assert _row(db, p).owner_invite_code_hash == _sha(second)
+        assert _row(db, p).owner_invite_code_hash == one_time_secret.code_hash(str(p.id), second)
         # And the old one is dead, not merely superseded.
         r = client.post(_ACCEPT_URL, json=valid_accept_payload(token, first))
         assert r.status_code == 422, r.text

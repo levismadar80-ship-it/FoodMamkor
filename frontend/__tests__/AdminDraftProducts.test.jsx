@@ -7,7 +7,10 @@
  *     the owner declares those) — and appends the row.
  *   - Delete is two-step and removes the row only on success.
  *   - The server's 409 (draft already claimed) is shown verbatim.
- *   - The edit page shows the panel for a draft only.
+ *   - The edit page shows the panel for a draft, and (MEH-4286) for a live
+ *     page with has_owner === false; never for an owned or unknown-owner page.
+ *   - MEH-4286 rename: open/closed per row, 1 and many rows; PATCH name only;
+ *     409 verbatim keeps the old name.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
@@ -27,7 +30,7 @@ const adminAuth = { user: { role: "admin" }, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => adminAuth }));
 
 vi.mock("@/lib/api", () => ({
-  default: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  default: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn(), patch: vi.fn() },
 }));
 
 const T = he.admin.producers.draft_products;
@@ -121,7 +124,7 @@ describe("DraftProductsPanel — add", () => {
   });
 
   it("shows the server's 409 verbatim and adds no row", async () => {
-    const detail = "אפשר לערוך מוצרים מהאדמין רק בטיוטה שעוד לא שויכה לבעלת העסק";
+    const detail = "אפשר לערוך מוצרים מהאדמין רק בעמוד שעוד לא שויך לבעלת העסק";
     api.post.mockRejectedValue({ response: { status: 409, data: { detail } } });
     wrap(<DraftProductsPanel producerId="d-1" />);
     fill({ name: "לחם", price_min: "30" });
@@ -168,16 +171,81 @@ describe("DraftProductsPanel — delete", () => {
   });
 });
 
-describe("edit page — the panel is for drafts only", () => {
+describe("DraftProductsPanel — rename (MEH-4286)", () => {
+  it("closed: one «שינוי שם» per row, no form (many rows)", () => {
+    wrap(<DraftProductsPanel producerId="d-1" initialProducts={[bread, cookies]} live />);
+    expect(screen.getAllByTestId("draft-product-rename")).toHaveLength(2);
+    expect(screen.queryByTestId("draft-product-rename-form")).not.toBeInTheDocument();
+    // Each button names its product for a screen reader, like «מחיקה» beside it.
+    expect(screen.getByRole("button", { name: T.rename_aria.replace("{name}", cookies.name) })).toBeInTheDocument();
+  });
+
+  it("open on one row of many: only that row's form, then PATCH name only and the row shows it", async () => {
+    api.patch.mockResolvedValue({ data: { ...cookies, name: "עוגיות אורגניות" } });
+    wrap(<DraftProductsPanel producerId="d-1" initialProducts={[bread, cookies]} live />);
+    const row = screen.getAllByTestId("draft-product-row")[1];
+    fireEvent.click(within(row).getByTestId("draft-product-rename"));
+    expect(screen.getAllByTestId("draft-product-rename-form")).toHaveLength(1);
+    expect(screen.getAllByTestId("draft-product-rename")).toHaveLength(1);
+    fireEvent.change(within(within(row).getByTestId("draft-product-rename-form")).getByLabelText(new RegExp(P.form.name_label)), {
+      target: { value: " עוגיות אורגניות " },
+    });
+    fireEvent.click(within(row).getByTestId("draft-product-rename-save"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("draft-product-rename-form")).not.toBeInTheDocument(),
+    );
+    expect(api.patch).toHaveBeenCalledWith(`/admin/producers/d-1/products/${cookies.id}`, {
+      name: "עוגיות אורגניות",
+    });
+    expect(screen.getAllByTestId("draft-product-row")[1]).toHaveTextContent("עוגיות אורגניות");
+  });
+
+  it("1 row: an empty name sends nothing and says why", () => {
+    wrap(<DraftProductsPanel producerId="d-1" initialProducts={[bread]} live />);
+    fireEvent.click(screen.getByTestId("draft-product-rename"));
+    fireEvent.change(within(screen.getByTestId("draft-product-rename-form")).getByLabelText(new RegExp(P.form.name_label)), { target: { value: "  " } });
+    fireEvent.click(screen.getByTestId("draft-product-rename-save"));
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(screen.getByTestId("draft-product-rename-error")).toHaveTextContent(P.errors.name_required);
+  });
+
+  it("a 409 is shown verbatim and the old name stays", async () => {
+    const detail = "אפשר לערוך מוצרים מהאדמין רק בעמוד שעוד לא שויך לבעלת העסק";
+    api.patch.mockRejectedValue({ response: { status: 409, data: { detail } } });
+    wrap(<DraftProductsPanel producerId="d-1" initialProducts={[bread]} live />);
+    fireEvent.click(screen.getByTestId("draft-product-rename"));
+    fireEvent.change(within(screen.getByTestId("draft-product-rename-form")).getByLabelText(new RegExp(P.form.name_label)), { target: { value: "לחם אחר" } });
+    fireEvent.click(screen.getByTestId("draft-product-rename-save"));
+    expect(await screen.findByTestId("draft-product-rename-error")).toHaveTextContent(detail);
+    fireEvent.click(screen.getByText(he.admin.common.cancel));
+    expect(screen.getByTestId("draft-product-row")).toHaveTextContent("לחם מחמצת");
+  });
+
+  it("live: the live title, intro and empty line (0 products)", () => {
+    wrap(<DraftProductsPanel producerId="d-1" live />);
+    expect(screen.getByText(T.live_title)).toBeInTheDocument();
+    expect(screen.getByText(T.live_intro)).toBeInTheDocument();
+    expect(screen.getByTestId("draft-products-empty")).toHaveTextContent(T.live_empty);
+  });
+});
+
+describe("edit page — the panel is for pages with no owner", () => {
   it.each([
-    ["draft", true],
-    ["approved", false],
-  ])("status %s → panel shown: %s", async (status, shown) => {
+    ["draft", undefined, true],
+    ["approved", false, true],
+    ["approved", true, false],
+    // A response that did not hydrate has_owner keeps the read-only panel.
+    ["approved", undefined, false],
+    ["pending", false, false],
+    ["inactive", false, true],
+    ["inactive", true, false],
+    ["rejected", false, false],
+  ])("status %s, has_owner %s → panel shown: %s", async (status, hasOwner, shown) => {
     api.get.mockImplementation((url) =>
       Promise.resolve({
         data:
           url === "/admin/producers/p-9"
-            ? { id: "p-9", name: "עסק", status, products: [bread] }
+            ? { id: "p-9", name: "עסק", status, has_owner: hasOwner, products: [bread] }
             : [],
       }),
     );

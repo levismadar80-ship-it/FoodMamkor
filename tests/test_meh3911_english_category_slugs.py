@@ -13,6 +13,8 @@ The slug is public (/producers/<slug>/<region>). Two halves:
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 from app.models.models import Category
 from app.services.category_slug import slug_for_name
 from tests.conftest import auth_header, make_user
@@ -79,15 +81,20 @@ def test_admin_create_refuses_a_hebrew_slug(client, db):
     assert resp.status_code == 422
 
 
-def test_admin_create_refuses_a_reserved_slug(client, db):
-    # /producers/diet/ is a static route; a category there would be unreachable.
+@pytest.mark.parametrize(
+    ("name", "slug"),
+    [("תזונה", "diet"), ("חגים", "holiday")],  # MEH-4285: /producers/holiday/
+)
+def test_admin_create_refuses_a_reserved_slug(client, db, name, slug):
+    # /producers/diet/ and /producers/holiday/ are static routes; a category
+    # with either slug would be unreachable at /producers/<slug>/<region>.
     resp = client.post(
         "/admin/categories",
-        json={"name": "תזונה", "slug": "diet", "requires_license": False},
+        json={"name": name, "slug": slug, "requires_license": False},
         headers=auth_header(_admin(db)),
     )
     assert resp.status_code == 400
-    assert db.query(Category).filter_by(name="תזונה").count() == 0
+    assert db.query(Category).filter_by(name=name).count() == 0
 
 
 # ── the revision's _rename, executed against the test database ──────────────

@@ -46,8 +46,9 @@ export const WHATS_NEW_RELEASES = [
   // product_orders): i0 the day sheet, i1 hours per pickup point, i2 «הוספת
   // הזמנה». Quoted labels are the live values of
   // dashboard.producer.orders.prep.day_link / prep.title,
-  // orders.windows.title and orders.manual_add.
-  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 3 },
+  // orders.windows.title and orders.manual_add. i3 owner_assistant photo
+  // (#5777), i4 the business video (#5815), both folded in train 3.
+  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 5 },
   // 1.5.33 (03/12): delivery days (day sheet, phone orders, WhatsApp reminder,
   // market stall as a pickup place, hours that reach the buyer's city, behind
   // PRODUCT_ORDERS_ENABLED), draft events go live with the page (MEH-4181), the

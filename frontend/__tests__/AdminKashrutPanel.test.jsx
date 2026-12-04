@@ -8,6 +8,23 @@ import api from "@/lib/api";
 import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel";
 
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
+// MEH-4238: the AI reading has its own test (AdminKashrutCertReading.test.jsx).
+// Here a stand-in hands over the date the reader would, so the post order
+// below stays the decision calls only.
+const reading = vi.hoisted(() => ({ expiry: null, seen: [] }));
+vi.mock("@/components/admin/KashrutCertReading", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function FakeReading({ producerId, certUrl, onExpiry }) {
+      useEffect(() => {
+        reading.seen.push({ producerId, certUrl });
+        if (reading.expiry) onExpiry(reading.expiry);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [certUrl]);
+      return null;
+    },
+  };
+});
 
 const copy = he.admin.producers.kashrut_grant;
 const rabanut = he.kashrut.badges.rabanut.label;
@@ -31,6 +48,20 @@ describe("AdminKashrutPanel", () => {
   beforeEach(() => {
     api.post.mockReset();
     api.get.mockReset();
+    reading.expiry = null;
+    reading.seen = [];
+  });
+
+  it("MEH-4238: the uploaded photo is read and its printed expiry fills the date", async () => {
+    api.post.mockResolvedValueOnce({ data: { url: CERT } });
+    reading.expiry = "2027-02-14";
+    mount({ badges: [] });
+    expect(reading.seen).toEqual([]);
+    fireEvent.change(screen.getByTestId("kashrut-grant-file"), {
+      target: { files: [new File(["x"], "cert.png", { type: "image/png" })] },
+    });
+    await waitFor(() => expect(screen.getByTestId("kashrut-grant-expires")).toHaveValue("2027-02-14"));
+    expect(reading.seen).toEqual([{ producerId: "p-9", certUrl: CERT }]);
   });
 
   it("with no badge: says so, and the submit waits for code, photo and date", async () => {

@@ -40,7 +40,8 @@ vi.mock("@/lib/auth-context", () => ({
 }));
 
 const captureMessage = vi.fn();
-vi.mock("@sentry/nextjs", () => ({ captureMessage: (...a) => captureMessage(...a) }));
+// MEH-4277: app code reports through the lazy wrapper, not the SDK.
+vi.mock("@/lib/sentry-capture", () => ({ captureMessage: (...a) => captureMessage(...a) }));
 
 const toastSuccess = vi.fn();
 vi.mock("@/lib/toast", () => ({

@@ -9,6 +9,7 @@ A code sent to the old number must not verify the new one either.
 
 from datetime import timedelta
 
+from app.services import one_time_secret
 import pytest
 
 from app.models.models import PhoneOtpToken
@@ -64,7 +65,7 @@ def test_code_sent_to_old_number_cannot_verify_new_one(client, db):
         PhoneOtpToken(
             producer_id=producer.id,
             phone=producer.phone,
-            code="123456",
+            code_hash=one_time_secret.code_hash(str(producer.phone), "123456"),
             expires_at=utc_now() + timedelta(minutes=10),
         )
     )
@@ -88,7 +89,7 @@ def test_token_for_an_earlier_number_cannot_verify_the_current_one(client, db):
         PhoneOtpToken(
             producer_id=producer.id,
             phone="0527654321",
-            code="654321",
+            code_hash=one_time_secret.code_hash(str("0527654321"), "654321"),
             expires_at=utc_now() + timedelta(minutes=10),
         )
     )

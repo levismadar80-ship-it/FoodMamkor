@@ -186,6 +186,27 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
   });
 });
 
+// MEH-3691 (04/12): ProducerDetail hands the business's own account no cart
+// (orderCart null) and ownerTakesOrders, so its own page has no «הוספה» and
+// says where an order it took by phone is added.
+describe("the business's own page (MEH-3691)", () => {
+  it("no «הוספה», no open line, a link to add an order in the dashboard", () => {
+    render(
+      <ProducerSections producer={producer} events={[]} sectionRefs={{ current: {} }} orderCart={null} ownerTakesOrders isOwner />,
+    );
+    expect(screen.queryByTestId("order-add")).toBeNull();
+    expect(screen.queryByTestId("order-open-line")).toBeNull();
+    const line = screen.getByTestId("order-owner-line");
+    expect(line.textContent).toContain("producer.detail.order_cart.owner_line");
+    expect(line.querySelector("a").getAttribute("href")).toContain("/producer/dashboard/orders/new");
+  });
+
+  it("a business that takes no orders shows its owner no such line", () => {
+    render(<ProducerSections producer={producer} events={[]} sectionRefs={{ current: {} }} orderCart={null} isOwner />);
+    expect(screen.queryByTestId("order-owner-line")).toBeNull();
+  });
+});
+
 describe("OrderBar (MEH-3216 stage 5b)", () => {
   it("renders nothing at zero picks", () => {
     const { container } = render(<OrderBar producer={producer} count={0} totalAgorot={0} onOpen={() => {}} />);
