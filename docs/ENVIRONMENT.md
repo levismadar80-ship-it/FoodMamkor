@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-50 Settings fields · 23 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
+50 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -126,6 +126,7 @@
 | `JWT_SECRET_KEY` | `config.py` |
 | `LOG_FORMAT` | `logging_config.py` |
 | `LOG_LEVEL` | `logging_config.py` |
+| `MCP_CUSTOMER_ENABLED` | `services/oauth_server.py` |
 | `MIGRATION_DATABASE_URL` | `database.py` |
 | `PORT` | `startup.py` |
 | `RAILWAY_ENVIRONMENT` | `services/job_heartbeat.py` |
