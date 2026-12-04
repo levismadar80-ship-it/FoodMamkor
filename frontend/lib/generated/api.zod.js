@@ -3131,6 +3131,17 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
 
 
 /**
+ * The same draft for an admin building a business's event or experience
+ * from its post (MEH-3873 / MEH-4181). No save, as on the owner's route.
+ * @summary Admin Fill Business Form
+ */
+export const AdminFillBusinessFormAdminProducersProducerIdAiFillFormPostResponse = /*#__PURE__*/ zod.object({
+  "draft": /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()]))),/*#__PURE__*/ zod.null()])),
+  "form": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('Field key -> value. A field the text does not state is null, or an\nempty list for a list field; the form decides which keys it reads.'))
+
+
+/**
  * @summary Approve Producer
  */
 export const ApproveProducerAdminProducersProducerIdApprovePostResponse = /*#__PURE__*/ zod.unknown()

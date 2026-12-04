@@ -33,7 +33,7 @@ const apiMock = vi.hoisted(() => {
     state,
     get: vi.fn(() => Promise.resolve({ data: [] })),
     post: vi.fn((url) => {
-      if (url.startsWith("/producers/me/ai-fill/")) {
+      if (url.includes("/ai-fill/")) {
         return state.fillError ? Promise.reject(state.fillError) : Promise.resolve({ data: state.fill });
       }
       return new Promise(() => {});
@@ -110,14 +110,20 @@ describe("«יש לכם מודעה על החוויה?»", () => {
     expect(screen.getByTestId("form-fill-experience-text")).not.toBeVisible();
   });
 
-  it("is not offered when editing, nor to an admin writing for a business", () => {
+  it("is not offered when editing", () => {
     renderForm({ mode: "edit", initial: { id: "x1", title: "קיימת", city: "חיפה", event_date: "2026-12-01" } });
     expect(screen.queryByTestId("form-fill-experience")).not.toBeInTheDocument();
   });
 
-  it("is not offered to an admin creating for a business (it reads /producers/me)", () => {
+  it("reads through the admin route when an admin creates for a business", async () => {
     renderForm({ adminProducerId: "p1" });
-    expect(screen.queryByTestId("form-fill-experience")).not.toBeInTheDocument();
+    apiMock.state.fill = { form: "experience", draft: { ...EMPTY, title: "סדנה מהפוסט" } };
+    fireEvent.click(screen.getByTestId("form-fill-experience-toggle"));
+    fireEvent.change(screen.getByTestId("form-fill-experience-text"), { target: { value: POST } });
+    fireEvent.click(screen.getByTestId("form-fill-experience-read"));
+    await waitFor(() => expect(field("experience-title").value).toBe("סדנה מהפוסט"));
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/ai-fill/experience", { text: POST });
+    expect(apiMock.post).not.toHaveBeenCalledWith("/producers/me/ai-fill/experience", expect.anything());
   });
 
   it("fills many fields from one post and closes again", async () => {

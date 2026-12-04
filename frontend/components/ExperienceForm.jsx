@@ -521,9 +521,9 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       )}
 
       {/* MEH-3751 follow-up: the paste-to-fill box, where EventForm has it —
-          create only, and not for an admin (it reads /producers/me). */}
-      {!isEdit && !adminProducerId && (
-        <FormFillBox form="experience" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} />
+          create only; an admin's copy reads through the admin route. */}
+      {!isEdit && (
+        <FormFillBox form="experience" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} producerId={adminProducerId} />
       )}
 
       <Input
