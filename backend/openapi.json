@@ -1843,6 +1843,20 @@
         "title": "AlertPrefsOut",
         "type": "object"
       },
+      "AlertReachOut": {
+        "description": "MEH-4281: how many customers a new item of each kind would reach now.",
+        "properties": {
+          "new_product": {
+            "title": "New Product",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new_product"
+        ],
+        "title": "AlertReachOut",
+        "type": "object"
+      },
       "AppleAuthRequest": {
         "properties": {
           "id_token": {
@@ -41012,6 +41026,33 @@
           }
         ],
         "summary": "Fill My Form",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/alert-reach": {
+      "get": {
+        "description": "MEH-4281: how many customers a new product would reach right now.\n\nShown in the add-product form, so the owner knows a new product is a\nmessage to the people who asked for updates from her. Same predicate as\nthe send itself (`alert_reach` in routers/alerts.py).",
+        "operationId": "my_alert_reach_producers_me_alert_reach_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertReachOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Alert Reach",
         "tags": [
           "producer-management"
         ]

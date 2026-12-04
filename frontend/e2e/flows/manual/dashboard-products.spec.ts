@@ -109,6 +109,8 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
     if (m === "DELETE") { writes.push({ method: "DELETE", url: `/producers/me/products/${id}`, body: null }); rows.splice(i, 1); return r.fulfill({ status: 204, body: "" }); }
     return r.continue();
   });
+  // MEH-4281: the add-product form reads how many customers a new product reaches.
+  await page.route("**/producers/me/alert-reach", (r: Route) => json(r, 200, { new_product: 0 }));
   await page.route("**/producers/me", (r: Route) => json(r, 200, { ...PROFILE, products: rows }));
 }
 

@@ -142,6 +142,7 @@ graph TD
     AlertPrefs[AlertPrefsPanel · WhatsApp on, phone unverified] --> UserOtp[POST /users/me/verify-phone<br/>🔑 3/10min · 3 per user and 3 per phone a day<br/>none to a number whose last message was «הסר» · MEH-3302]
     AlertPrefs --> UserOtpConfirm[POST /users/me/verify-phone/confirm<br/>🔑 5/min · code bound to the canonical phone<br/>5 wrong guesses kill it · stamps phone_verified_at + whatsapp_consent_at]
     UserOtpConfirm -.->|fire_alerts sends WhatsApp only when both are set| FireAlerts[fire_alerts]
+    AlertReach[GET /producers/me/alert-reach<br/>👤 MEH-4281: who a new product reaches] -.->|same query and channel test| FireAlerts
 ```
 
 ## 4. Producer self-management (role=producer)

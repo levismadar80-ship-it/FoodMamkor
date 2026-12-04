@@ -30,6 +30,7 @@ import logging
 
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
+    AlertReachOut,
     AvailabilityStateUpdate,
     BioGenerateIn,
     ProducerOwnerOut,
@@ -358,6 +359,28 @@ def generate_bio_endpoint(
 
     bio = generate_bio(body.sells, body.area, body.special, body.instagram)
     return {"bio": bio}
+
+
+@router.get("/alert-reach", response_model=AlertReachOut)
+@limiter.limit("120/minute")
+def my_alert_reach(
+    request: Request,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> AlertReachOut:
+    """MEH-4281: how many customers a new product would reach right now.
+
+    Shown in the add-product form, so the owner knows a new product is a
+    message to the people who asked for updates from her. Same predicate as
+    the send itself (`alert_reach` in routers/alerts.py).
+    """
+    from app.routers.alerts import alert_reach
+
+    if user.producer_id is None:
+        return AlertReachOut(new_product=0)
+    return AlertReachOut(
+        new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
+    )
 
 
 # MEH-88: Product CRUD

@@ -86,6 +86,7 @@ import {
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
   ReadKashrutCertAdminKashrutReadCertPostResponse,
+  MyAlertReachProducersMeAlertReachGetResponse,
 } from "@/lib/generated/api.zod";
 
 /** @param {unknown} value */
@@ -270,3 +271,6 @@ export const PendingProductStampsSchema = ListPendingProductStampsAdminProductSt
 export const OwnerVideoSchema = GetMyVideoProducersMeVideoGetResponse;
 /** MEH-339: the admin's video review queue. */
 export const PendingVideosSchema = ListPendingVideosAdminVideosPendingGetResponse;
+
+/** MEH-4281: how many customers a new product reaches (`AlertReachLine.jsx`). */
+export const AlertReachSchema = MyAlertReachProducersMeAlertReachGetResponse;
