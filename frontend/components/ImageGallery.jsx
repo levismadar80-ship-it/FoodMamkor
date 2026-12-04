@@ -20,7 +20,9 @@ import { getVerifiedPopoverBody } from "./BadgeRow";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 
 /**
- * The phone carousel's mounted slides: the current one and its two
+ * The phone carousel's mounted slides: the current one FIRST (so the first
+ * <img> in the carousel is always the visible, priority one — what a reader,
+ * a crawler or `locator("img").first()` takes as the hero), then its two
  * neighbours (wrapping), deduplicated for 1–2 photos. Load jumps 04/12.
  * @param {number} current @param {number} count @returns {number[]}
  */
@@ -28,7 +30,7 @@ export function carouselSlides(current, count) {
   if (count <= 0) return [];
   const next = (current + 1) % count;
   const prev = (current - 1 + count) % count;
-  return [...new Set([prev, current, next])];
+  return [...new Set([current, next, prev])];
 }
 
 /**

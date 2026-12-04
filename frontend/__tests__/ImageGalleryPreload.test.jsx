@@ -46,8 +46,8 @@ describe("carouselSlides — which slides stay mounted", () => {
   it("0 photos: none", () => expect(carouselSlides(0, 0)).toEqual([]));
   it("1 photo: just it", () => expect(carouselSlides(0, 1)).toEqual([0]));
   it("2 photos: both, once each", () => expect(carouselSlides(0, 2).sort()).toEqual([0, 1]));
-  it("5 photos at the first: last, first, second (wraps)", () => expect(carouselSlides(0, 5)).toEqual([4, 0, 1]));
-  it("5 photos in the middle: its two neighbours", () => expect(carouselSlides(2, 5)).toEqual([1, 2, 3]));
+  it("5 photos at the first: first, second, last (wraps)", () => expect(carouselSlides(0, 5)).toEqual([0, 1, 4]));
+  it("5 photos in the middle: it, then its two neighbours", () => expect(carouselSlides(2, 5)).toEqual([2, 3, 1]));
 });
 
 describe("ImageGallery phone carousel preloads its neighbours", () => {
@@ -57,6 +57,9 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
     expect(visible()).toHaveLength(1);
     expect(visible()[0].dataset.src).toBe(OUR(0));
     expect(visible()[0].dataset.priority).toBe("true");
+    // The first image in the carousel is the visible one (an E2E reads
+    // locator("img").first() as the hero, producer-detail.spec.ts:811).
+    expect(slides()[0]).toBe(visible()[0]);
     const hidden = slides().filter((el) => el.className.includes("opacity-0"));
     expect(hidden).toHaveLength(2);
     for (const el of hidden) {
@@ -72,6 +75,7 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
     swipeNext();
     expect(visible()).toHaveLength(1);
     expect(visible()[0]).toBe(nextBefore);
+    expect(slides()[0]).toBe(nextBefore);
     expect(slides().map((el) => el.dataset.src)).toContain(OUR(2));
   });
 
