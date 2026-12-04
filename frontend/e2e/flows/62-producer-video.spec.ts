@@ -90,7 +90,7 @@ test.describe("MEH-339 — business video", () => {
     const frame = page.getByTestId("video-iframe");
     await expect(frame).toBeVisible({ timeout: 10_000 });
     await expect(frame).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
-    await expect.poll(() => seen.some((u) => u.includes("youtube-nocookie.com"))).toBe(true);
+    await expect.poll(() => seen.some((u) => new URL(u).hostname === "www.youtube-nocookie.com")).toBe(true);
   });
 
   test("Instagram: a link out in a new tab, no iframe and no Meta request", async ({ page }) => {
