@@ -58,6 +58,7 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail  # MEH-1943
 from app.auth import (
     get_current_user,
     require_admin,
@@ -623,7 +624,8 @@ def create_review(  # noqa: PLR0913 — all 6 args are FastAPI-injected; MEH-424
     assert_own_new_images(current_user, body.photo_url)  # MEH-3247
     if order.review is not None:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="כבר דירגתם את הסל הזה"
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_already_reviewed", "כבר דירגתם את הסל הזה"),
         )
     # Two commits, no transaction across them: if the bag row fails after the
     # business review was written, a retry finds her review, skips it and
