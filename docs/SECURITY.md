@@ -1081,6 +1081,15 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **Cost**: 10/hour + 30/day per IP (decorator) and 30/day per business (`READS_PER_BUSINESS`, on the limiter's storage), so a new IP is not a new budget. Known gap: the PDF page count is a regex and misses pages inside compressed object streams; the per-business budget bounds the cost.
 - **Publish takes the menu fields only** (`MENU_FIELDS`): a photo URL or ingredients in the body are a 422, so neither the MEH-3247 image-ownership check nor the batch text check can be skipped.
 
+## 17b-3. A product photo in the owner's assistant → an upload and a paid model call (MEH-4013)
+
+`POST /chat/owner/product-photo` (`backend/app/routers/chat_owner_photo.py`) takes one photo from a signed-in business owner. What holds it:
+- **Owner only**: `require_producer` through `chat_owner._owner_user`; an account with no business is a 404 before anything is stored.
+- **The upload path is upload.py's own**: `read_validated_image` (size cap, magic bytes) and `_upload_to_own_folder` (her own folder). Nothing else writes to Cloudinary here.
+- **Saves no product**: the card posts to `POST /producers/me/products` after «הוספה», which runs its own cap, moderation and the MEH-3247 image-ownership check, so a URL from another folder is refused there.
+- **Text in the photo is data**: the prompt says so, the output is a fixed JSON schema (kind / name / description only, no price, allergens or kashrut), and `to_guess` re-shapes and caps it. The worst a crafted photo can do is a wrong suggested name its own uploader sees and edits.
+- **Cost**: 20/hour per IP (`UPLOAD_IMAGE_LIMIT`), 40 photos/day per business (`PHOTOS_PER_BUSINESS_DAY`, on the limiter's storage, before the upload), and each read spends the shared 20/day per-business heavy count. The site-wide `ai_budget` is checked first, inside `product_photo_reader` (MEH-3498 test), so a spent site day does not spend her count. The site ceiling and the shared count fail open like the other owner-assistant counters; the photo count is a plain limiter hit, as in menu_import.
+
 ## 17c. Outside production, no message reaches a real person (MEH-3402)
 
 The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by a marked row in every environment; this guard covers the row nobody marked — a staging business built from real data, or a restored production backup.

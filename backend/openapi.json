@@ -2433,6 +2433,29 @@
         "title": "Body_admin_upload_product_image_upload_product_image__product_id__post",
         "type": "object"
       },
+      "Body_owner_product_photo_chat_owner_product_photo_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "locale": {
+            "default": "he",
+            "enum": [
+              "he",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_owner_product_photo_chat_owner_product_photo_post",
+        "type": "object"
+      },
       "Body_read_my_menu_producers_me_menu_import_read_post": {
         "properties": {
           "files": {
@@ -12713,6 +12736,68 @@
           "status_token"
         ],
         "title": "OwnerOrderCreatedOut",
+        "type": "object"
+      },
+      "OwnerPhotoOut": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "product",
+                  "menu",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "failed",
+              "offline",
+              "limit"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url",
+          "status"
+        ],
+        "title": "OwnerPhotoOut",
         "type": "object"
       },
       "OwnerProductOut": {
@@ -36283,6 +36368,52 @@
           }
         ],
         "summary": "Owner Chat",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/chat/owner/product-photo": {
+      "post": {
+        "operationId": "owner_product_photo_chat_owner_product_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_owner_product_photo_chat_owner_product_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerPhotoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Owner Product Photo",
         "tags": [
           "chat"
         ]

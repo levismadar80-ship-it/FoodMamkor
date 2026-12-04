@@ -537,6 +537,7 @@
       "kashrut_cert_image_unreadable": "We could not open the certificate image",
       "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
       "kashrut_cert_business_missing": "We could not find the business",
+      "owner_photo_daily": "You've reached today's number of photos. You can continue tomorrow.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners. This account is not linked to a business.",
       "campaign_not_found": "Campaign not found",
@@ -5023,7 +5024,8 @@
       "category_request": "The request is sent to us for review and is not published on the site.",
       "newsletter": "Your email is used only to send the updates.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site.",
-      "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing."
+      "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing.",
+      "owner_chat": "What you write or attach here is sent to Anthropic to draft the reply."
     },
     "sections": {
       "operator": {
@@ -9523,6 +9525,20 @@
     "nudge": {
       "body": "{count, plural, one {One thing is left} other {# things are left}} before you send your page for review. The assistant can help with that, right here.",
       "cta": "Finish with the assistant"
+    },
+    "photo": {
+      "attach": "Attach a product photo",
+      "sent": "{count, plural, one {I attached a product photo} other {I attached # product photos}}",
+      "reading": "{count, plural, one {Looking at the photo…} other {Looking at the photos…}}",
+      "ready": "{count, plural, one {I prepared a suggestion from the photo. Check the name and description, add a price and tap Add.} other {I prepared a suggestion from each photo. Check the names and descriptions, add prices and tap Add.}}",
+      "failed": "{count, plural, one {The photo is saved, but I could not suggest a name for it.} other {The photos are saved, but I could not suggest a name for all of them.}} Write a name and a price and tap Add.",
+      "offline": "Suggesting a name from a photo isn't available right now. {count, plural, one {The photo is saved,} other {The photos are saved,}} so write a name and a price and tap Add.",
+      "limit": "I've prepared all the suggestions I can for today. {count, plural, one {The photo is saved,} other {The photos are saved,}} so write a name and a price and tap Add.",
+      "menu": "This looks like a menu or price list. Upload it here and I'll show you all the products to check.",
+      "upload_failed": "I couldn't upload the photo. Try again, or choose another photo.",
+      "too_many": "You can attach up to {max} photos at a time. I took the first {max}.",
+      "alt": "Product photo",
+      "not_uploaded": "{count, plural, one {One photo did not upload; you can attach it again.} other {# photos did not upload; you can attach them again.}}"
     }
   },
   "order_repeat": {

@@ -90,6 +90,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/category_requests.py` | MEH-141: Category request flow — public submit + admin review. |
 | `routers/chat.py` | Chat assistant router — answers questions about mehamakor.co.il via Claude. |
 | `routers/chat_owner.py` | POST /chat/owner — the assistant inside the business owner's dashboard. It knows her business (status, what still blocks «שליחה לבדיקה», empty fields), the … |
+| `routers/chat_owner_photo.py` | POST /chat/owner/product-photo — the owner attaches a photo of a product in her dashboard assistant; … |
 | `routers/cities.py` | MEH-213: GET /cities — autocomplete endpoint backed by the canonical cities table. … |
 | `routers/events.py` | Events feature — sits on top of producers. |
 | `routers/experiences.py` | Public + authenticated routes for the experiences (community workshops) feature. |
@@ -387,6 +388,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_sweeper.py` | Close the requests nobody answered in time: a 'pending' or 'change_proposed' order past its 'expires_at' becomes 'expired', moved by the system, and the buyer … |
 | `services/product_order_views.py` | Turn an order row into what its two readers may see: the buyer (opened with a token: phone masked, no street address, the pickup code only while it is usable) … |
 | `services/product_organize.py` | One implementation of product groups and product order for a business, shared by the owner's routes (/producers/me/...) and the admin's … |
+| `services/product_photo_reader.py` | Look at ONE photo the owner attached in her dashboard assistant and suggest a product name and a short description, or say the photo is a menu. … |
 | `services/product_restock.py` | «לעדכן אותי» (MEH-4000 follow-up, Sapir 29/11): who may ask to hear when a product is back, how many wait for each product, and the one email each of them … |
 | `services/product_source.py` | «מבית» — what a product's page may say about the business that makes it: that business's name and slug, only while it is a live business (approved, not an … |
 | `services/product_source_match.py` | Find products that look like another business's: the product's name, description or ingredients name a live business on the site by its name, Instagram, … |
@@ -625,6 +627,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `owner-notes.js` | Save a business's private notes (MEH-4038): the note on one order and the note on one customer. The buyer never sees either. |
 | `owner-page-updated.js` | Tell the open dashboard screen that the business was saved from somewhere else on the page (the dashboard assistant's fill), so it reads the business again … |
 | `owner-pages.js` | The dashboard paths the owner assistant may link to, which screen a dashboard URL belongs to, and the function that splits an answer into text and links to … |
+| `owner-photos.js` | The owner attaches product photos in her dashboard assistant (MEH-4013): send each one to POST /chat/owner/product-photo, and turn the answers into the chat's … |
 | `owner-preview.js` | One rule for "an owner or admin is opening an item that may not be public yet" (MEH-2977 follow-up). … |
 | `page-fill.js` | «ספרו לנו על העסק» (MEH-3483): turn the server's draft of the page fields into preview rows, and the rows the owner kept into the writes that save them. |
 | `pagination.js` | Pagination helpers (MEH-23). Pure functions — no React, no DOM. |
@@ -1069,6 +1072,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `owner-assistant/OwnerAssistantCard.jsx` | What an assistant answer opens inside the chat: the page-fields review, the product rows read from her text, the menu upload, the photos card, or the WhatsApp … |
 | `owner-assistant/OwnerAssistantNudge.jsx` | The assistant speaks first: on the dashboard home of a business in draft that still has items before «שליחה לבדיקה», one line says how many are left and a … |
 | `owner-assistant/OwnerAssistantPanel.jsx` | The conversation inside the owner's dashboard assistant: her messages, the answers (with links to the right screen or card), questions to tap for the screen … |
+| `owner-assistant/OwnerAssistantPhotoCard.jsx` | The card a product photo opens in the dashboard assistant (MEH-4013): each photo with the suggested name and description to edit and an empty price she must … |
 | `owner-assistant/OwnerAssistantText.jsx` | One owner-assistant answer, with the dashboard screens, edit cards and site pages it names turned into links. |
 | `producer/BusinessQrCard.jsx` | — אין כותרת — |
 | `producer/CommunityRow.jsx` | The fixed «קבוצת העדכונים לבתי עסק» row on the dashboard home, right above «מה חדש במהמקור»: a permanent way into the WhatsApp community for an approved … |

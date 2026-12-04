@@ -5309,6 +5309,18 @@ export const OwnerChatChatOwnerPostResponse = /*#__PURE__*/ zod.object({
 
 
 /**
+ * @summary Owner Product Photo
+ */
+export const OwnerProductPhotoChatOwnerProductPhotoPostResponse = /*#__PURE__*/ zod.object({
+  "description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "image_url": /*#__PURE__*/ zod.string(),
+  "kind": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['product', 'menu', 'other']),/*#__PURE__*/ zod.null()])),
+  "name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.enum(['ok', 'failed', 'offline', 'limit'])
+})
+
+
+/**
  * Autocomplete: cities table (canonical) ∪ live business cities,
  * with the static list as the unseeded-env fallback (MEH-1349).
  *
