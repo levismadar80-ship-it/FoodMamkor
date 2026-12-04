@@ -50,7 +50,8 @@ def test_initialize_echoes_a_supported_version_and_names_the_server(client):
 
 
 def test_initialize_with_an_unknown_version_answers_the_newest(client):
-    reply = _rpc(client, "initialize", {"protocolVersion": "1999-01-01"})
+    params = {**INIT["params"], "protocolVersion": "1999-01-01"}
+    reply = _rpc(client, "initialize", params)
     assert reply["result"]["protocolVersion"] == "2025-11-25"
 
 
@@ -238,28 +239,49 @@ def test_non_object_body_and_non_object_arguments_are_refused(client):
     resp = client.post(
         "/mcp", content=b"null", headers={"content-type": "application/json"}
     )
+    # The SDK answers a body that is no JSON-RPC message with 400 and an
+    # error object (it names it invalid params, -32602).
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] == -32602
     reply = _rpc(client, "tools/call", {"name": "list_categories", "arguments": [1]})
     assert reply["error"]["code"] == -32602
 
 
-def test_an_oversized_body_is_a_parse_error_not_a_crash(client):
-    big = (
-        b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"'
-        + b"a" * 70_000
-        + b'"}}'
-    )
+BIG = (
+    b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"' + b"a" * 70_000 + b'"}}'
+)
+
+
+def test_an_oversized_body_is_413_not_a_crash(client):
     resp = client.post(
-        "/mcp", content=big, headers={"content-type": "application/json"}
+        "/mcp", content=BIG, headers={"content-type": "application/json"}
     )
-    assert resp.status_code in (400, 413)
+    assert resp.status_code == 413
+
+
+def test_an_oversized_chunked_body_is_413_too(client):
+    # No Content-Length: the cap counts the streamed chunks.
+    def chunks():
+        for start in range(0, len(BIG), 8192):
+            yield BIG[start : start + 8192]
+
+    resp = client.post(
+        "/mcp", content=chunks(), headers={"content-type": "application/json"}
+    )
+    assert resp.status_code == 413
+
+
+def test_initialize_can_negotiate_the_oldest_version_the_sdk_speaks(client):
+    params = {**INIT["params"], "protocolVersion": "2024-11-05"}
+    assert (
+        _rpc(client, "initialize", params)["result"]["protocolVersion"] == "2024-11-05"
+    )
 
 
 def test_a_batch_is_refused(client):
     resp = client.post("/mcp", json=[INIT])
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] == -32602
 
 
 def test_get_answers_405_with_allow_post(client):

@@ -14,7 +14,7 @@ business page already shows. Card: MEH-2109.
 | URL | `https://mehamakor.co.il/api/mcp` |
 | Transport | Streamable HTTP, stateless; every answer is plain JSON (no SSE stream) |
 | Auth | none |
-| Protocol versions | `2025-11-25` (default), `2025-06-18`, `2025-03-26` |
+| Protocol versions | `2026-07-28` (per-request era, no handshake), `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`: every version the official SDK (`mcp` 2.x) speaks, one list (`SUPPORTED_VERSIONS` in `mcp_sdk.py`) for initialize, the header check and the server card |
 | Limit | 60 requests a minute per IP (one tool call = one request) |
 
 - **Claude (claude.ai / Claude Desktop):** Settings → Connectors → Add custom
@@ -45,9 +45,17 @@ directory). A recurring experience whose first date has passed answers
 An argument the caller can fix (an unknown category, a weekday not in the
 Hebrew list, an unknown slug) comes back as a tool result with `isError: true`
 and a sentence the model can act on, per the spec. So is an argument the tool does not know (it is refused, never silently
-dropped). A protocol mistake (unknown method or tool, malformed JSON, a body
-over 64 KB, a batch) is a JSON-RPC error. A notification or a client's response
-gets `202` with no body.
+dropped). A protocol mistake (unknown method or tool, malformed JSON, a batch, a list
+nested past the parser's depth, a lone surrogate) is a JSON-RPC error,
+answered by the SDK. A body over 64 KB, with or without Content-Length, is a
+plain `413`. A notification gets `202` with no body.
+
+The SDK holds clients to the transport spec more strictly than our own
+dispatcher did: no `Accept` header, or one without `application/json` or
+`*/*`, is `406`; a missing or non-JSON `Content-Type` is a plain `400`;
+`initialize` without `capabilities` or `clientInfo` is `-32602`. Claude,
+ChatGPT and the WebMCP tool (`frontend/components/WebMcpTools.jsx`) send all
+of these.
 
 **Browser clients are not supported.** The route sends no CORS headers, so an
 MCP client that runs inside a web page on another origin is refused by the
@@ -98,8 +106,9 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 | File | What |
 |---|---|
 | `backend/app/routers/mcp.py` | `POST /mcp` (+ `GET` → 405), rate limit |
-| `backend/app/services/mcp_protocol.py` | JSON-RPC: initialize, ping, tools/list, tools/call; tool schemas; argument check, crash handling, one log line per call |
-| `backend/app/services/mcp_transport.py` | the HTTP half both servers share: Origin and MCP-Protocol-Version checks, body parsing, reply → response |
+| `backend/app/services/mcp_protocol.py` | tool schemas, `McpServer`, `call_tool`: argument check, crash handling, one log line per call |
+| `backend/app/services/mcp_sdk.py` | the only file that imports the official SDK: our servers as SDK servers, a fresh stateless session manager per request |
+| `backend/app/services/mcp_transport.py` | the HTTP checks every server runs before the SDK: Origin, MCP-Protocol-Version, bearer token, 401 challenge |
 | `backend/app/services/mcp_directory.py` | the three business tools |
 | `backend/app/services/mcp_activities.py` | the five activity tools |
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
@@ -115,10 +124,10 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
   Inspector), and the AI apps' web origins. Absent is served: Claude and
   ChatGPT connectors call from their servers and send none. On `/mcp/owner`
   this runs before the token check.
-* **MCP-Protocol-Version.** Not a date, or older than our oldest version
-  (2025-03-26) → 400 with the supported list. A newer date is served as our
-  newest, the way `initialize` already answers it, so a newer client keeps
-  working.
+* **MCP-Protocol-Version.** Any value not in our list (malformed, older or
+  newer) → 400 `-32600` with the supported list, whatever the body's era.
+  Since the SDK (04/12/2026) a newer date is refused, as the spec asks; before
+  it was served as our newest.
 * **Arguments.** Checked against the tool's own `inputSchema` (jsonschema-rs)
   before the handler. A null value counts as absent (OpenAI strict function
   calling sends one for every optional argument). A broken argument is a tool
@@ -133,21 +142,30 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
 
-**Why not the official `mcp` SDK.** Mounted inside our app, its HTTP app needs
-`session_manager.run()` in the host lifespan, also in stateless mode (SDK docs
-«Add to an existing app»), which means editing `main.py` (a central component).
-A mounted app also bypasses route decorators, so slowapi's per-route limit
-would have to move to a middleware in front of it. Remote MCP servers of larger
-companies limit per user or token, usually at a gateway before tool dispatch
-(Buildkite 50/min per user; MongoDB Atlas 500/min per user and 2,000/min per
-IP), which is what our per-connection and per-IP limits already do. The
-stateless JSON subset of the transport that the spec allows fits in one small
-module. Checked 04/12/2026: SDK v2 is out with the 2026-07-28 protocol; we
-serve a newer client as 2025-11-25. Switch when the server needs sessions,
-streaming, MCP Apps or the 2026-07-28 features.
-A monthly scheduled task (1st of the month, 11:23 Israel time, set up 04/12/2026)
-checks each new `mcp` release against these points and opens a Linear card when
-one changes.
+**Built on the official `mcp` SDK (2.x, since 04/12/2026).** The SDK speaks
+the protocol: initialize, tools/list, tools/call, ping, errors, and both the
+2025 handshake era and the 2026-07-28 per-request era. Our code keeps the tools,
+the argument check, the log line, auth and the rate limits. Each router runs
+its own checks (Origin, version, token, slowapi) and then hands the raw request
+to `services/mcp_sdk.serve`, which starts a fresh stateless session manager for
+that one request. The SDK docs mount its app and enter `session_manager.run()`
+in the host lifespan; a per-request manager is the stateless equivalent, so
+`main.py` is untouched and FastAPI's route decorators still apply.
+
+How it stays current, the way larger services keep a dependency current:
+
+* Dependabot (uv, weekly, 7-day cooldown, 14 for a major) proposes each new
+  `mcp` release as a PR, and the MCP tests run on it. A release that changes
+  behaviour turns them red before it can merge.
+* Only `services/mcp_sdk.py` imports the SDK, so an update or a replacement
+  touches that one file.
+* A monthly scheduled task (1st of the month, 11:23 Israel time, set up
+  04/12/2026) reads the SDK release notes and the spec, and opens a Linear card
+  for a new protocol version or a major SDK change worth adopting.
+
+Rate limits match larger remote MCP servers, which limit per user or token
+before tool dispatch (Buildkite 50/min per user; MongoDB Atlas 500/min per user
+and 2,000/min per IP): ours are per connection and per IP.
 
 ## In the browser (WebMCP) and discovery
 

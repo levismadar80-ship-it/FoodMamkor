@@ -21,7 +21,7 @@ import pytest
 
 import app.routers as routers_pkg
 import app.services as services_pkg
-from app.services.mcp_protocol import McpServer, handle_message
+from app.services.mcp_protocol import McpServer, call_tool
 
 HINTS = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
 NAME = re.compile(r"^[a-z]+(_[a-z]+)+$")
@@ -175,16 +175,8 @@ PUBLIC = [p for p in TOOLS if p.values[0] is SERVERS["mehamakor"]]
 def test_an_unknown_argument_is_a_tool_error_not_a_crash(db, server, tool):
     """Every public tool, called through the shared core with a key its
     schema does not have, answers isError with a message the model can read."""
-    reply = handle_message(
-        db,
-        {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "tools/call",
-            "params": {"name": tool["name"], "arguments": {"not_a_field": 1}},
-        },
-        server,
-    )
-    assert reply is not None and "result" in reply, reply
-    assert reply["result"]["isError"] is True
-    assert "not_a_field" in reply["result"]["content"][0]["text"]
+    # The SDK (services/mcp_sdk.py) speaks the protocol; call_tool is the
+    # shared core every server's tools/call goes through.
+    result = call_tool(server, db, tool["name"], {"not_a_field": 1})
+    assert result["isError"] is True
+    assert "not_a_field" in result["content"][0]["text"]

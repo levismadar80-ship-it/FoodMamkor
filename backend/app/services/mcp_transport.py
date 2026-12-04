@@ -1,25 +1,23 @@
 """
 Module:   mcp_transport
-Purpose:  The HTTP half every MCP route here shares: the Origin and
-          MCP-Protocol-Version checks the Streamable HTTP transport asks for,
-          reading one JSON-RPC message from the body, and turning a reply into
-          the HTTP response.
+Purpose:  The HTTP checks every MCP route here runs before the SDK sees the
+          request: the Origin and MCP-Protocol-Version checks the Streamable
+          HTTP transport asks for, the bearer token and the 401 challenge.
 Touches:  nothing (pure request/response shaping).
 Does NOT: decide whether a token is valid (services/oauth_server.py), rate-limit (each route's
           slowapi decorator) or answer the JSON-RPC method
-          (services/mcp_protocol.py).
+          (the SDK, services/mcp_sdk.py).
 Related:  routers/mcp.py · routers/mcp_owner.py ·
           https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
           («Security Warning»: a present, invalid Origin → 403; «Protocol
           Version Header»: an invalid or unsupported version → 400).
 History:  MEH-2109 core hardening (04/12/2026): moved here from the two
-          routers, which each carried the body cap and the parse error.
+          routers. Move to the SDK (04/12/2026): body parsing, the body cap
+          and reply shaping went to the SDK.
 """
 
-import json
 import re
 from collections.abc import Callable
-from typing import Any
 from urllib.parse import urlsplit
 
 from fastapi import Request, Response
@@ -27,15 +25,9 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.rate_limit import get_real_client_ip
-from app.services.mcp_protocol import (
-    INVALID_REQUEST,
-    PARSE_ERROR,
-    SUPPORTED_VERSIONS,
-)
+from app.services.mcp_protocol import INVALID_REQUEST
+from app.services.mcp_sdk import SUPPORTED_VERSIONS
 from app.services.one_time_secret import token_hash
-
-# A tool call is a few hundred bytes; anything near this is not a client.
-MAX_BODY_BYTES = 64 * 1024
 
 # Origins that may send a request with an Origin header. Our own site comes
 # first: the WebMCP tool (frontend/components/WebMcpTools.jsx) POSTs to
@@ -63,7 +55,6 @@ AI_APP_ORIGINS = frozenset(
 # developer's own machine, and neither server trusts a cookie, so a page
 # there gains nothing a curl from the same machine would not.
 _LOCAL_ORIGIN = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d{1,5})?$")
-_VERSION = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def _frontend_origin() -> str:
@@ -80,10 +71,11 @@ def _origin_allowed(origin: str) -> bool:
 
 
 def _version_allowed(version: str) -> bool:
-    # A version newer than ours is served as our newest, as initialize already
-    # answers it: refusing it would break a client that works today. Older
-    # than the oldest we speak, or not a version at all, is refused.
-    return bool(_VERSION.match(version)) and version >= min(SUPPORTED_VERSIONS)
+    # Spec «Protocol Version Header»: an invalid or unsupported version → 400.
+    # Since the SDK (04/12/2026) a version we do not speak is refused here,
+    # newer ones included: the SDK refuses them too, with a message that
+    # depends on the body's era, and this answer names the ones we speak.
+    return version in SUPPORTED_VERSIONS
 
 
 def transport_refusal(request: Request) -> Response | None:
@@ -148,32 +140,3 @@ def unauthorized(metadata_url: str, scopes: tuple[str, ...], invalid: bool) -> R
         status_code=401,
         headers={"WWW-Authenticate": challenge},
     )
-
-
-def parse_error() -> JSONResponse:
-    return JSONResponse(
-        {
-            "jsonrpc": "2.0",
-            "id": None,
-            "error": {"code": PARSE_ERROR, "message": "Parse error"},
-        },
-        status_code=400,
-    )
-
-
-async def read_message(request: Request) -> Any:
-    """The body's one JSON value, or a 400 Parse error response."""
-    body = await request.body()
-    try:
-        if len(body) > MAX_BODY_BYTES:
-            raise ValueError("body too large")
-        return json.loads(body)
-    except (ValueError, UnicodeDecodeError, RecursionError):
-        return parse_error()
-
-
-def reply_response(reply: dict[str, Any] | None) -> Response:
-    if reply is None:
-        return Response(status_code=202)  # notification: accepted, no body
-    status = 400 if reply.get("id") is None and "error" in reply else 200
-    return JSONResponse(reply, status_code=status)

@@ -17,8 +17,9 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/mcp.py` — הנתיב וה-rate limit.
-* `backend/app/services/mcp_protocol.py` — הפרוטוקול (JSON-RPC) וההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
-* `backend/app/services/mcp_transport.py` — מה ששני השרתים בודקים ב-HTTP: ‏Origin, גרסת הפרוטוקול, קריאת הגוף.
+* `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
+* `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
+* `backend/app/services/mcp_transport.py` — מה ששני השרתים בודקים ב-HTTP: ‏Origin, גרסת הפרוטוקול, טוקן Bearer, מפתח הגבלת קצב לחיבור. את הגוף קורא ה-SDK (`backend/app/services/mcp_sdk.py`).
 * `backend/app/services/mcp_directory.py` — שלושת כלי בתי העסק, מעל אותם קוראים של הקטלוג באתר.
 * `backend/app/services/mcp_orders.py` — שני כלי ההזמנה (תפריט והצעת מחיר), מעל `backend/app/services/product_order_menu_view.py` (התפריט שגיליון ההזמנה בדף העסק קורא) ו-`backend/app/services/product_order_quote.py`.
 * `backend/app/services/mcp_activities.py` — חמשת כלי הפעילות (אירועים, חוויות, רכישות קבוצתיות, שקיות הצלה, מתכונים), כל אחד מעל השאילתה של הרשימה הציבורית שלו באתר.

@@ -6600,7 +6600,7 @@ export const McpGetMcpGetResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
- * One JSON-RPC message per POST; the answer is plain JSON (no SSE).
+ * One JSON-RPC message per POST; the SDK answers it as plain JSON.
  * @summary Mcp Post
  */
 export const McpPostMcpPostResponse = /*#__PURE__*/ zod.unknown()

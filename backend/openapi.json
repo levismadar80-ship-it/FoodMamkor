@@ -39508,7 +39508,7 @@
         ]
       },
       "post": {
-        "description": "One JSON-RPC message per POST; the answer is plain JSON (no SSE).",
+        "description": "One JSON-RPC message per POST; the SDK answers it as plain JSON.",
         "operationId": "mcp_post_mcp_post",
         "responses": {
           "200": {

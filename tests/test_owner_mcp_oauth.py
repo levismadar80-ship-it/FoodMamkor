@@ -356,7 +356,16 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
     headers = {"authorization": f"Bearer {tokens['access_token']}"}
     init = client.post(
         "/mcp/owner",
-        json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "pytest", "version": "0"},
+            },
+        },
         headers=headers,
     ).json()["result"]
     assert init["serverInfo"]["name"] == "mehamakor-owner"
