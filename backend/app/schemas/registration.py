@@ -596,6 +596,39 @@ class DraftMergeOut(BaseModel):
     products_moved: int
 
 
+class OwnedMergeRequest(BaseModel):
+    """MEH-3885: the other page of the same business, to merge INTO the page in
+    the path (both have an owner; routers/admin_owned_merge.py)."""
+
+    other_producer_id: UUID
+
+
+class OwnedMergeOut(BaseModel):
+    producer_id: UUID
+    status: str
+    products_moved: int
+    accounts_unlinked: int
+    # False when the kept page was already reviewed: only the duplicate went.
+    content_moved: bool
+
+
+class AdminIdentityMatchOut(BaseModel):
+    """MEH-3885: one business that shares a strong signal with this one."""
+
+    producer_id: UUID
+    name: str
+    status: str | None
+    owner_email: str | None
+    reasons: list[str]
+    # The server's answer to «may it be merged into this page?», and why not.
+    can_merge: bool
+    merge_blocked: str | None = None
+
+
+class AdminIdentityMatchesOut(BaseModel):
+    matches: list[AdminIdentityMatchOut]
+
+
 class ProducerClaimNewLinkOut(BaseModel):
     # MEH-3122: always the same body — see request_new_claim_link.
     ok: bool

@@ -1591,6 +1591,23 @@ POST   /admin/producers/{draft_id}/merge-owner  admin — 30/hour. MEH-3865. Bod
                                                      deleted through admin_delete_producer in the same transaction. Pending stays pending only if the merged page passes submission_missing_items.
                                                      Background: the owner's email (send_owner_draft_merged). → {producer_id, status, products_moved}.
                                                      Once she owns the page the products are hers, edited from /producers/me/products only.
+GET    /admin/producers/{producer_id}/identity-matches  admin — 120/minute. MEH-3885. Every business that shares a strong signal (phone, email,
+                                                     Instagram, website, Facebook — `services/business_identity.py` matches_for_producer) with this one, any status,
+                                                     with an owner or without → {matches: [{producer_id, name, status, owner_email (full, admin only), reasons,
+                                                     can_merge, merge_blocked}]}. `can_merge` / `merge_blocked` come from the same refusal list as the merge below.
+POST   /admin/producers/{keep_id}/merge-owned  admin — 30/hour. MEH-3885. Body {other_producer_id}: another page of the same business, BOTH with an owner.
+                                                     Every refusal before any write (409, `api_error_detail` code `merge_*`): same row · the other page was ever
+                                                     public (status not draft/pending; or a rejection / resubmission on record; or any review, favourite or order) ·
+                                                     different kind or is_test · either side without an owner · an admin account linked to the other page · the other
+                                                     has open orders · caps after the merge · the other page is not in matches_for_producer(keep) (no shared signal).
+                                                     The kept page wins (`services/owned_merge_policy.py`): while it is draft / pending the other fills only blanks
+                                                     (contacts, text, place as one group, logo / photo, gallery within the cap), adds products (same name → the kept
+                                                     one's wins), delivery areas / pickup points when the kept page has none of its own (their settings columns only when the kept page's own switches are also off), events / group buys / recipes / kashrut
+                                                     and category requests. A reviewed kept page takes NOTHING (no unreviewed content or contact route goes live).
+                                                     Staff, order settings, offers and billing never move. The kept page's status does not change. The other page's
+                                                     accounts are unlinked (→ consumer) BEFORE its row is deleted through admin_delete_producer (no «deleted» email);
+                                                     other shops' products sourced from it point at the kept page. Background: an email to each account on each side
+                                                     (send_other_owner_merged / send_keep_owner_merged). → {producer_id, status, products_moved, accounts_unlinked, content_moved}.
 ```
 
 ### Draft preview link + publish with recorded consent (`app/routers/producer_draft_preview.py`) — MEH-3377
