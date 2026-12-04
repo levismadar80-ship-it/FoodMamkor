@@ -581,11 +581,15 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     no strip, no row. The «+N» panel and badge tooltips avoid the strip, so
     they open above it, over the photo. (MEH-3321, 15/11, had moved the whole
     row into the body; it added rows to the card and was reversed.)
-  - **Fact lines (MEH-3508):** below the category, every fact is a plain 12px
-    line with one 14px icon, in this order: delivery (truck; one fact, one
-    line — a delivery-only business reads «משלוחים בלבד» and its fee stays on
-    the business page, as MEH-2744 did for the threshold; no pill), order
-    window (clock, `primary`), then offer and favourites. No pills in the body
+  - **Fact lines (MEH-3508; MEH-4222, Sapir 03/12/2026):** below the category,
+    first «איך מקבלים» — one 12px muted line, no icon, the map card's facts
+    (`lib/fulfillment-tags.js`) joined by « · », the fee on the delivery word
+    («משלוח: 29₪ · איסוף עצמי · חנות»; `components/CardFulfillmentLine.jsx`).
+    Then «הזמנה במהמקור» in `primary`, bold, with a bag, only for a business
+    that takes site orders (Sapir: «אני רוצה שיזמינו באתר»; every business can
+    switch it on for free, so ADR-042 holds). Then order window (clock,
+    `primary`), offer and favourites. The card's badges leave out «חדש» and
+    «משלוח» (`CARD_HIDDEN_BADGES`, `lib/badges.js`). No pills in the body
     except TrustBadge.
   - **No photo plate, history:** it replaces the MEH-643 leaf glyph + wordmark on
     `green-50`, which read as a template when most cards had no photo.

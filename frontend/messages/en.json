@@ -330,7 +330,7 @@
             "required": "Tick at least one option",
             "multi_hint": "You can tick both",
             "areas_note": "You set your delivery areas in the dashboard",
-            "hours_hint": "Have opening hours? Your card will show “Buy on site”. Without hours it shows “By arrangement”. Add hours in your dashboard.",
+            "hours_hint": "Have opening hours? Your card will show “Shop”. Without hours it shows “By arrangement”. Add hours in your dashboard.",
             "whatsapp_note": "WhatsApp orders reach you through the contact button on your page."
           },
           "city_label": "City",
@@ -521,7 +521,9 @@
       "product_source_not_live": "The business you picked is not on the site",
       "kashrut_cert_image_unreadable": "We could not open the certificate image",
       "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
-      "kashrut_cert_business_missing": "We could not find the business"
+      "kashrut_cert_business_missing": "We could not find the business",
+      "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
+      "oauth_no_business": "This connection is for business owners. This account is not linked to a business."
     }
   },
   "home": {
@@ -857,6 +859,10 @@
       "description": "Everything a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch.",
       "og_title": "All the tools for businesses",
       "og_description": "What a business gets on Mehamakor, tool by tool."
+    },
+    "oauth_authorize": {
+      "title": "Connect an AI assistant",
+      "description": "Approve a Claude or ChatGPT connection to your business page on Mehamakor."
     }
   },
   "producer": {
@@ -1806,7 +1812,8 @@
         "delivery_only": "Delivery",
         "pickup_only": "Self-pickup",
         "arranged": "By arrangement",
-        "on_site": "Buy on site",
+        "on_site": "Shop",
+        "delivery_nationwide": "Ships nationwide",
         "partner_stores": "Sold in stores"
       }
     },
@@ -2275,7 +2282,7 @@
       },
       "claim": {
         "title": "Invite link for the business owner",
-        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review. A new link cancels the earlier one; only the latest link works.",
+        "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review, unless you publish it with her consent. Then the link keeps working and the page stays on the site. A new link cancels the earlier one; only the latest link works.",
         "create": "Create link",
         "creating": "Creating link…",
         "url_label": "Link",
@@ -6342,7 +6349,7 @@
         "subtitle": "How customers get your products: buy or pick up from you, delivery, or both.",
         "scope_helper": "Your business address is set in the location card — here you only pick where deliveries go. The list is shown to customers on your page.",
         "map_preview_label": "Your map card will show:",
-        "map_preview_arranged_hint": "To show \"Delivery\", \"Pickup\" or \"Buy on site\" instead, add delivery areas, a pickup point or opening hours.",
+        "map_preview_arranged_hint": "To show \"Delivery\", \"Pickup\" or \"Shop\" instead, add delivery areas, a pickup point or opening hours.",
         "place_onsite": "Buy or pick up from you",
         "place_when": "When can they come?",
         "when_onsite": "At set hours",
@@ -7739,10 +7746,11 @@
       "group_diet": "Diet",
       "diet_scope": "Businesses that have such products in their catalog",
       "group_quality": "Source & quality",
-      "group_service": "Service & trust",
+      "group_service": "How you get it",
+      "group_ordering": "How to order",
       "apply": "Show {count} businesses",
       "clear": "Clear all",
-      "group_happenings": "Events & workshops"
+      "group_offers": "What's on at the businesses"
     }
   },
   "whats_this": {
@@ -7969,6 +7977,7 @@
     "loading": "Loading the page…",
     "kicker": "We prepared a page for you on Mehamakor",
     "explainer": "The page is not on the site yet. Once it is yours, complete it and send it for review.",
+    "explainer_live": "The page is already on the site. Once it is yours, you can update it from the dashboard.",
     "invalid": {
       "title": "This link is not active",
       "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",
@@ -8585,11 +8594,7 @@
     },
     "pickup_points": {
       "label": "Self-pickup",
-      "subtext": "Businesses with a self-pickup point or a market stall"
-    },
-    "on_site": {
-      "label": "Buy in person",
-      "subtext": "A physical shop with regular opening hours"
+      "subtext": "A pickup point, a market stall or a walk-in shop"
     },
     "site_orders": {
       "label": "Order on Mehamakor",
@@ -8817,7 +8822,7 @@
       },
       "product_orders": {
         "label": "Pre-orders from your page",
-        "tip": "Customers pick products and a pickup or delivery time, and send a request. You confirm, suggest a change or decline from your dashboard. They pay you directly."
+        "tip": "Customers pick products and a pickup or delivery time, and send a request. You confirm, suggest a change or decline from your dashboard. Each day has its own sheet: what to pack and who picks up where. They pay you directly."
       },
       "wa_group": {
         "label": "A WhatsApp group for updates from your business"
@@ -9521,5 +9526,25 @@
     "wa_delivery": "I'd like to order a delivery. What can I order?",
     "wa_pickup_plain_dated": "I'd like to order for pickup on {date}. What can I order?",
     "wa_pickup_plain": "I'd like to order for pickup. What can I order?"
+  },
+  "oauth_authorize": {
+    "loading": "Checking the request…",
+    "invalid_title": "This connection link is not valid",
+    "invalid_body": "Start the connection again from Claude or ChatGPT.",
+    "title": "{app} wants to connect to your business page",
+    "login_body": "To approve, sign in to your business account on Mehamakor.",
+    "login_cta": "Sign in to the business",
+    "can_heading": "What the connection allows",
+    "scope_read": "Read your page details and products",
+    "scope_write": "Update your page and products for you. Every change goes through the same check as in the dashboard.",
+    "ends_note": "The connection ends when you change your password or sign out of all devices.",
+    "account_note": "Signed in as {email}",
+    "return_note": "After you approve, you'll go back to {host}.",
+    "approve": "Approve the connection",
+    "cancel": "Don't approve",
+    "not_owner_title": "This connection is for business owners",
+    "not_owner_body": "The account {email} is not linked to a business on Mehamakor.",
+    "switch_account": "Sign in with another account",
+    "error_generic": "We couldn't approve the connection. Try again."
   }
 }

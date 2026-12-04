@@ -51,6 +51,8 @@ const FLAGS = {
   no_added_sugar: "has_no_added_sugar_products",
   on_site: "sells_on_site",
   grass_fed: "grass_fed",
+  verified: "verified_at", // MEH-4237: gated at 1
+  kosher: "kashrut_verified_at", // MEH-4237: gated at 1
 };
 
 function catalog(n, extra = {}) {
@@ -119,9 +121,13 @@ describe("MEH-2767 — 2. gating: the same catalog yields the same chips everywh
     expect(empty).not.toContain("open_for_orders_now");
     expect(full).toContain("vegan");
     expect(full).toContain("grass_fed");
+    expect(full).toContain("kosher");
     expect(full).toContain("open_for_orders_now");
+    // MEH-4237: kosher and verified are gated at 1 now, so they go with the rest.
+    expect(empty).not.toContain("kosher");
+    expect(empty).not.toContain("verified");
     // Ungated axes survive an empty catalog.
-    for (const key of ["kosher", "verified", "has_delivery", "pickup_points"]) {
+    for (const key of ["has_delivery", "pickup_points"]) {
       expect(empty).toContain(key);
     }
   });
@@ -151,7 +157,7 @@ describe("MEH-2767 — 2b. a failed snapshot keeps the listing guards", () => {
     );
     expect(visible).not.toContain("open_for_orders_now");
     expect(visible).not.toContain("vegan");
-    expect(visible).toContain("kosher");
+    expect(visible).toContain("has_delivery"); // MEH-4237: kosher is gated now
   });
 
   it("with no fallback (/map) a failed snapshot hides nothing — unknown is not zero", () => {
