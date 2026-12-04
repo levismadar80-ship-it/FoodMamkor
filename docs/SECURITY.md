@@ -591,6 +591,10 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
 - Every call re-checks the owner: blocked, password changed, signed out
   everywhere, or no longer the owner → 401 and the row is deleted.
 - Tools take no business id; the business comes from the connection.
+- A grant carries an audience (`owner` | `customer`, MEH-2109 step 2a).
+  `/mcp/owner` reads only `audience='owner'`, and a CHECK ties an owner grant
+  to a business and a customer grant to none, so a customer's connection can
+  never open a business, even when she owns one.
 
 Details: [MCP.md «The owner server»](./MCP.md).
 
