@@ -96,6 +96,8 @@ def test_menu_of_a_business_that_takes_orders(client, db, flag_on):
         "2026-11-16T11:00+02:00",
     ]
     assert {s["fulfilment"] for s in menu["slots"]} == {"pickup"}
+    # What a buyer is shown before ordering on the order sheet (§14ג).
+    assert menu["business_id_number"] == "512345678"
 
 
 @pytest.mark.parametrize(
@@ -106,7 +108,9 @@ def test_menu_of_a_business_that_takes_orders(client, db, flag_on):
     ],
     ids=["ordering-switched-off", "no-business-number"],
 )
-def test_menu_says_only_no_when_the_order_sheet_says_no(client, db, flag_on, shop_kwargs):
+def test_menu_says_only_no_when_the_order_sheet_says_no(
+    client, db, flag_on, shop_kwargs
+):
     producer, _ = _shop(db, **shop_kwargs)
     menu = _ok(client, "get_order_menu", {"slug": producer.slug})
     assert menu == {
@@ -119,7 +123,9 @@ def test_menu_says_only_no_when_the_order_sheet_says_no(client, db, flag_on, sho
 def test_menu_says_no_while_the_feature_is_off(client, db, monkeypatch):
     monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: False)
     producer, _ = _shop(db)
-    assert _ok(client, "get_order_menu", {"slug": producer.slug})["takes_orders"] is False
+    assert (
+        _ok(client, "get_order_menu", {"slug": producer.slug})["takes_orders"] is False
+    )
 
 
 def test_quote_equals_the_sites_quote_route(client, db, flag_on):
@@ -175,7 +181,11 @@ def test_quote_refuses_an_id_that_is_not_from_the_menu(client, db, flag_on):
     result = _call(
         client,
         "quote_order",
-        {"slug": producer.slug, "items": [{"product_id": "abc", "qty": 1}], "fulfilment": "pickup"},
+        {
+            "slug": producer.slug,
+            "items": [{"product_id": "abc", "qty": 1}],
+            "fulfilment": "pickup",
+        },
     )
     assert result["isError"] is True
     assert "get_order_menu" in result["content"][0]["text"]
