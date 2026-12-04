@@ -103,6 +103,9 @@ def test_both_are_maps_on_the_same_route():
     assert {r.path for r in form_fill.router.routes} == {
         "/producers/me/ai-fill/{form}",
         "/admin/producers/{producer_id}/ai-fill/{form}",  # the admin's twin
+        # a post's photo to its text, for any form (04/12)
+        "/producers/me/ai-fill-image",
+        "/admin/producers/{producer_id}/ai-fill-image",
     }
     for form in ("experience", "group_buy"):
         fmap = form_filler.load_map(form)

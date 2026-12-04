@@ -376,7 +376,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           /admin/producers/{id}/ai-fill/event. Create only. */}
       {!isEdit && (
         <div className="mb-5">
-          <FormFillBox form="event" title={tForm("fill.title")} intro={tForm("fill.intro")} onDraft={onDraft} producerId={adminProducerId} />
+          <FormFillBox form="event" title={tForm("fill.title")} intro={tForm("fill.intro")} onDraft={onDraft} producerId={adminProducerId} photo />
         </div>
       )}
 
