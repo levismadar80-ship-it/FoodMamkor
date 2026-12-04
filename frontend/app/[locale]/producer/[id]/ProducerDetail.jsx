@@ -118,8 +118,13 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // MEH-3216 stage 5b: the buyer's picks, shared by the product rows and the
   // order bar. Reads the menu only for a business that takes orders.
   const orderCart = useOrderCart(producer);
+  // MEH-3691 (04/12): the business's own account does not buy from itself
+  // (the order route answers 403), so on its own page it gets no «הוספה»,
+  // no order bar and no sheet, and a line to add an order in the dashboard.
+  const isOwner = Boolean(user?.producer_id) && user.producer_id === producer?.id;
+  const cartCount = isOwner ? 0 : orderCart.count;
   // MEH-4002: shuts when the cart empties («−» on the last line in the sheet).
-  const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(orderCart.count);
+  const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(cartCount);
 
   // MEH-1693: the post-save AlertPrefsPanel is owned HERE, not by either heart.
   // The page has two hearts on different surfaces — the hero overlay circle
@@ -201,7 +206,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`max-w-6xl mx-auto px-4 pt-6 ${orderCart.count > 0 ? "pb-24" : "pb-6"}`}
+      className={`max-w-6xl mx-auto px-4 pt-6 ${cartCount > 0 ? "pb-24" : "pb-6"}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in
@@ -356,9 +361,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             groupBuys={activities.groupBuys}
             recipes={activities.recipes}
             sectionRefs={sectionRefs}
-            isOwner={user?.producer_id === producer.id}
+            isOwner={isOwner}
             onReviewsTotalChange={setReviewsCount}
-            orderCart={orderCart}
+            orderCart={isOwner ? null : orderCart}
+            ownerTakesOrders={isOwner && Boolean(orderCart.menu)}
           />
         </div>
 
@@ -378,7 +384,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       {/* StickyContactBar — mobile only, IO-driven. MEH-3216 stage 5b: once
           the buyer picked a product, the order bar takes its place and keeps
           the contact button beside it as a round icon. */}
-      {orderCart.count > 0 ? (
+      {cartCount > 0 ? (
         <OrderBar
           producer={producer}
           count={orderCart.count}
@@ -392,7 +398,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           isBarVisible={isBarVisible}
         />
       )}
-      {orderSheetOpen && orderCart.menu && orderCart.count > 0 && (
+      {orderSheetOpen && orderCart.menu && cartCount > 0 && (
         <OrderSheet
           producer={producer}
           menu={orderCart.menu}

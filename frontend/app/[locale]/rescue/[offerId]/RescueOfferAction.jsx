@@ -18,6 +18,7 @@ import { bagDay, rescueCancelText, israelTime, shekels, worthAgorot } from "@/li
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { addressLine } from "@/lib/address-line";
+import { useOptionalAuth } from "@/lib/auth-context"; // MEH-3691
 
 const STATE_KEY = {
   sold_out: "offer_page.state_sold_out",
@@ -57,7 +58,11 @@ export default function RescueOfferAction({ offer, reservation }) {
   // comes up only once the card's own button has scrolled away (the event
   // page rule), so the two buttons are never on screen together.
   const buttonRef = useRef(null);
-  const available = !order && offer.state === "available";
+  // MEH-3691 (04/12): the business's own account does not reserve its own
+  // bag (the reserve route answers 403); it gets a line to the dashboard.
+  const user = useOptionalAuth()?.user;
+  const ownBag = Boolean(user?.producer_id) && user.producer_id === offer.producer?.id;
+  const available = !order && !ownBag && offer.state === "available";
   const buttonInView = useInView(buttonRef, available);
   const pickupLine = addressLine(offer.producer?.location_address, offer.producer?.location_city) || null;
 
@@ -120,7 +125,12 @@ export default function RescueOfferAction({ offer, reservation }) {
 
       <PriceRow offer={offer} price={price} t={t} />
 
-      {available ? (
+      {ownBag && !order ? (
+        <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-own-bag">
+          {t("offer_page.own_bag")}{" "}
+          <Link href="/producer/dashboard/rescue" className="text-primary font-semibold underline">{t("offer_page.own_bag_link")}</Link>
+        </p>
+      ) : available ? (
         <>
           <RescueErrorLine errorKey={errorKey} />
           <div ref={buttonRef}>{button(t("section.cta"), "rescue-reserve")}</div>
