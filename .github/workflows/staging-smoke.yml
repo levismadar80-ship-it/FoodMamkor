@@ -74,7 +74,10 @@ jobs:
           railway --version
 
       - name: Optional pre-wait for redeploy
-        run: sleep "${{ github.event.inputs.pre_wait_seconds || '0' }}"
+        # MEH-4250: the input reaches the shell as an env var, not script text.
+        env:
+          PRE_WAIT: ${{ github.event.inputs.pre_wait_seconds || '0' }}
+        run: sleep "$PRE_WAIT"
 
       - name: Run smoke
         env:
