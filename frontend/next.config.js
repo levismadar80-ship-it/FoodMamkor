@@ -182,6 +182,18 @@ const nextConfig = {
     // soft-404). Official Next mechanism for a root layout nested under a
     // top-level dynamic segment; Next also injects noindex on the 404.
     globalNotFound: true,
+    // MEH-4088: every prefetch segment is its own request. With inlining on
+    // (Next 16.4's default), a parent segment under 2 KB gzipped rides inside
+    // its child's response. Once the business page's [slug] layout lost its
+    // messages it fell under that size, so the layout that carries
+    // [slug]/loading.js came only inside each card's page response, and on a
+    // slow phone the click showed the site-wide blank loader first (CI:
+    // first try failed 3 of 6 on home in nav-throttled.spec.ts, 16–23 blank
+    // frames, the card's own prefetch done 1.3 s before the click). Off: 0
+    // blank frames, whole suite green. In the build's prefetch-hints.json no
+    // other detail route's loading layout was inlined into its page.
+    // DO NOT turn this back on without that spec green on several CI runs.
+    prefetchInlining: false,
   },
   images: {
     remotePatterns: [

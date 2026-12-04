@@ -101,6 +101,8 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whatsapp",
   ],
+  // MEH-4088: the recipe page used to inherit the whole business-page set.
+  "[slug]/recipes/[recipe_id]": ["favorites", "group_buys", "handover_choice", "opening_hours", "price_unit", "product_variants", "recipes", "report"],
   "about": ["about", "about_badges", "badges", "common", "contact", "kashrut", "process", "story", "trust"],
   "about/badges": ["rescue"],
   "about/for-businesses/guides/asking-for-reviews": ["google_profile", "settings"],
@@ -293,6 +295,47 @@ export function routeScopedMessages(messages) {
 export function routeMessages(route) {
   const namespaces = ROUTE_NAMESPACES[/** @type {keyof typeof ROUTE_NAMESPACES} */ (route)];
   if (!namespaces) throw new Error(`routeMessages: no ROUTE_NAMESPACES entry for "${route}"`);
+  // MEH-4088: what the page mounts itself stays out of the layout's segment.
+  const own = new Set(PAGE_NAMESPACES[route] ?? []);
+  const layout = namespaces.filter((ns) => !own.has(ns));
+  return (/** @type {Record<string, any>} */ messages) => pickNamespaces(messages, layout);
+}
+
+/**
+ * MEH-4088: what the business page's folder layout still provides — what its
+ * loading.js and not-found read beyond CORE. RouteMessagesScope.test.jsx
+ * names any gap. «common» (~0.3 KB gzipped) is read by the page frame
+ * [slug]/loading.js (MEH-3983), which renders above the page and so never
+ * sees the page's own messages. The recipe page under it has its own layout
+ * and entry.
+ */
+const SLUG_LAYOUT_NAMESPACES = ["common"];
+
+/**
+ * MEH-4088: namespaces a route's PAGE provides itself, inside its per-request
+ * part, instead of its folder layout. A folder layout is one segment that
+ * Next prefetches for every card linking into the route — on /producers the
+ * business page's layout (~32 KB gzipped of messages, identical for every
+ * business) was fetched three times on each load, racing itself, and once
+ * more on home. In the page, the messages travel with the business page
+ * itself: once per visit, never on a card's prefetch.
+ * Every entry here is also in ROUTE_NAMESPACES[route] (the list of what the
+ * route reads); the layout provides the rest — what its loading, not-found
+ * and nested routes read. __tests__/RouteMessagesScope.test.jsx checks both
+ * halves and that the page mounts the provider after it awaits its params.
+ * @type {Record<string, string[]>}
+ */
+export const PAGE_NAMESPACES = {
+  "[slug]": ROUTE_NAMESPACES["[slug]"].filter((ns) => !SLUG_LAYOUT_NAMESPACES.includes(ns)),
+};
+
+/**
+ * MEH-4088: the pick a route's page mounts itself (PAGE_NAMESPACES).
+ * @param {string} route
+ */
+export function routePageMessages(route) {
+  const namespaces = PAGE_NAMESPACES[route];
+  if (!namespaces) throw new Error(`routePageMessages: no PAGE_NAMESPACES entry for "${route}"`);
   return (/** @type {Record<string, any>} */ messages) => pickNamespaces(messages, namespaces);
 }
 
