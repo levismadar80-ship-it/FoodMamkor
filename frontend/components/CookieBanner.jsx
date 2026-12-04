@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 // MEH-2578: locale-aware Link — the banner shows on every page for a first
 // visit, and next/link dropped the /en prefix on its /privacy link.
 import { Link } from "@/i18n/navigation";
+import Button from "@/components/ui/Button";
 // MEH-2850: every Link element in the site chrome carries prefetch={false}. The
 // chrome is on screen on EVERY page, and since #4260 its targets (/, /about,
 // /privacy, /login, /register) are static, so Next prefetches them IN FULL —
@@ -120,22 +121,24 @@ export default function CookieBanner() {
           })}
         </p>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => accept("all")}
             data-testid="cookie-accept-all"
-            className="bg-primary text-white font-medium text-xs px-4 py-2 rounded-full hover:bg-primary-dark transition whitespace-nowrap inline-flex items-center justify-center min-h-touch focus-ring"
+            className="!text-xs whitespace-nowrap"
           >
             {t("accept_all")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outlined"
+            size="sm"
             onClick={() => accept("essential")}
             data-testid="cookie-essential-only"
-            className="text-primary font-medium text-xs px-4 py-2 rounded-full border border-primary hover:bg-green-50 transition whitespace-nowrap inline-flex items-center justify-center min-h-touch focus-ring"
+            className="!text-xs whitespace-nowrap"
           >
             {t("essential_only")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
