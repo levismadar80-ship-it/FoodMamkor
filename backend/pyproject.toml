@@ -353,6 +353,7 @@ files = [
     "app/services/outreach_lead_registration.py",
     "app/services/rescue_reads.py",  # MEH-3541
     "app/services/kashrut_cert_proxy.py",  # MEH-3559
+    "app/services/kashrut_cert_reader.py",  # MEH-4238
     "app/services/producer_catalog.py",  # MEH-3559
     "app/services/producer_detail.py",  # MEH-3559
     "app/services/rescue_writes.py",  # MEH-3554

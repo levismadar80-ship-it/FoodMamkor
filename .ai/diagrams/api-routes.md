@@ -198,6 +198,7 @@ graph TD
     Producers --> AdminEdit[PATCH /admin/producers/{id}<br/>🛡️ any field]
     Producers --> GrantVerified[POST /admin/producers/{id}/grant-verified<br/>🛡️ MEH-762 stamp verified_at + doc_type;<br/>MEH-2459: 409 for kind=organizer;<br/>MEH-3524: called from AdminVerifiedPanel on the edit page]
     Producers --> GrantKashrut[POST /admin/producers/{id}/kashrut<br/>🛡️ MEH-3081: attach a certificate + badge for a business with no account;<br/>called from AdminKashrutPanel on the edit page]
+    Producers --> ReadKashrutCert[POST /admin/kashrut/read-cert<br/>🛡️ MEH-4238: AI reads a certificate photo for the approval dialog;<br/>advisory, stores nothing, 503 = admin types the date]
     Producers --> ProductStamps[GET /admin/product-stamps · POST …/{id}/approve · …/{id}/reject<br/>🛡️ MEH-4254 product package stamps pending review, on /admin/kashrut;<br/>approve may correct the body name; never the business kashrut badge (ADR-022)]
     Producers --> HolidayCampaigns[GET/POST /admin/holiday-campaigns · PUT …/{id} · POST …/{id}/approve · …/{id}/cancel · GET …/audience<br/>🛡️ MEH-4210: holiday emails to consented subscribers; only an approved campaign is sent, by the hourly job; no Shabbat/holiday send_at]
     HolidayCampaigns --> NewsletterOneClick[POST /newsletter/unsubscribe/one-click?token=<br/>MEH-4210: RFC 8058 target of the campaign List-Unsubscribe header; GET only redirects]

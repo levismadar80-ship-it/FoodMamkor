@@ -302,6 +302,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/job_heartbeat.py` | Give every APScheduler job a Sentry Crons heartbeat. When a job stops running (the scheduler did not start after a deploy, the thread died, a run hangs), … |
 | `services/job_staleness.py` | Free replacement for the Sentry cron monitors the $0 plan does not allow. Every @heartbeat job records its last successful run; … |
 | `services/kashrut_cert_proxy.py` | Decide which kashrut certificates a public page may show, and stream one of them from Cloudinary without ever handing out its address. |
+| `services/kashrut_cert_reader.py` | Read a kashrut (or other) certificate photo with Claude and return what is printed on it — issuing body, level, business name, expiry — plus whether that name … |
 | `services/kashrut_grant.py` | Turn a kashrut badge on for a business, with the expiry printed on its certificate. … |
 | `services/license_validation.py` | Single source of truth for the conditional-required check on 'producer_license_number'. … |
 | `services/mcp_activities.py` | The five read-only "what is on" tools of the public MCP server: upcoming events, experiences (workshops, tours), open group buys, today's rescue bags and … |
@@ -985,6 +986,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/DraftPreviewLinkPanel.jsx` | — אין כותרת — |
 | `admin/DraftProductsPanel.jsx` | — אין כותרת — |
 | `admin/ExtensionPhotoPicker.jsx` | On the admin «בית עסק חדש» form opened by the «הוסף למהמקור» extension: the photos it brought from Instagram / Maps, to tick and send to the gallery (at most … |
+| `admin/KashrutCertReading.jsx` | KashrutCertReading — what the AI read on a certificate, inside the admin's «אישור תג כשרות» dialog (MEH-4238, Sapir 03/12/2026). |
 | `admin/OwnerDetachControl.jsx` | — אין כותרת — |
 | `admin/OwnerInvitePanel.jsx` | — אין כותרת — |
 | `admin/ProducerForm.jsx` | — אין כותרת — |

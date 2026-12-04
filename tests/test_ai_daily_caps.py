@@ -77,6 +77,9 @@ NOT_GENERATION = {
     "app.services.chat_intent_router": "visitor chat, global ceiling MEH-3498",
     # The shared helper itself; its callers are classified above.
     "app.services.ai_text": "shared helper",
+    # MEH-4238: admin-only certificate reading in the approval dialog
+    # (require_admin, 20/minute); shares the global "menu" daily tier.
+    "app.services.kashrut_cert_reader": "admin-only certificate reading, global menu tier",
 }
 
 # The reference route: capped per business per day since MEH-3401.

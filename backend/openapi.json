@@ -8829,6 +8829,110 @@
         "title": "KashrutApproveIn",
         "type": "object"
       },
+      "KashrutCertReadIn": {
+        "properties": {
+          "cert_url": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Cert Url",
+            "type": "string"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "cert_url"
+        ],
+        "title": "KashrutCertReadIn",
+        "type": "object"
+      },
+      "KashrutCertReadOut": {
+        "properties": {
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "expiry_in_range": {
+            "title": "Expiry In Range",
+            "type": "boolean"
+          },
+          "expiry_uncertain": {
+            "title": "Expiry Uncertain",
+            "type": "boolean"
+          },
+          "is_certificate": {
+            "title": "Is Certificate",
+            "type": "boolean"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "name_match": {
+            "title": "Name Match",
+            "type": "string"
+          },
+          "packaging_stamp": {
+            "title": "Packaging Stamp",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_certificate",
+          "packaging_stamp",
+          "expiry_uncertain",
+          "name_match",
+          "expired",
+          "expiry_in_range"
+        ],
+        "title": "KashrutCertReadOut",
+        "type": "object"
+      },
       "KashrutCertRef": {
         "description": "MEH-1672: a badge whose approved certificate photo can be served.\n\nIntentionally ONE field. The certificate is fetched through\n`GET /producers/{producer_id}/kashrut-cert/{badge_code}`, which re-checks\napproval + expiry + producer status on every request. No URL crosses the\nwire, so revocation is immediate and the permanent Cloudinary address is\nnever published.",
         "properties": {
@@ -29174,6 +29278,53 @@
           }
         ],
         "summary": "Kashrut Expiry Reminders",
+        "tags": [
+          "admin-kashrut"
+        ]
+      }
+    },
+    "/admin/kashrut/read-cert": {
+      "post": {
+        "description": "MEH-4238: what the AI reads on a certificate, for the approval dialog.\n\nAdvisory only: nothing is stored and no badge moves. 404 when the\nbusiness is gone, 422 when the image cannot be fetched (not Cloudinary,\nnot an image), 503 when the AI cannot read it (fail-open: the admin\ntypes the date herself).",
+        "operationId": "read_kashrut_cert_admin_kashrut_read_cert_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KashrutCertReadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KashrutCertReadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Kashrut Cert",
         "tags": [
           "admin-kashrut"
         ]

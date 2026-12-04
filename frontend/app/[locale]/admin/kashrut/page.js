@@ -22,6 +22,7 @@ import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
+import KashrutCertReading from "@/components/admin/KashrutCertReading";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -64,6 +65,8 @@ export default function AdminKashrutPage() {
   const [reminders, setReminders] = useState(null);
   const [remindersSent, setRemindersSent] = useState(false);
   const [remindersBusy, setRemindersBusy] = useState(false);
+
+  const approveRow = approveModal ? rows.find((r) => r.id === approveModal) : null;
 
   const load = useCallback(() => {
     setLoading(true);
@@ -341,6 +344,19 @@ export default function AdminKashrutPage() {
           onClose={() => setApproveModal(null)}
         >
             <h2 id="kashrut-approve-title" className="font-semibold text-lg mb-3">{t("kashrut.approve_modal.title")}</h2>
+            {/* MEH-4238: the AI reads the certificate and fills the date she would type. */}
+            {approveRow && (
+              <KashrutCertReading
+                key={approveRow.id}
+                producerId={approveRow.producer_id}
+                certUrl={approveRow.cert_url}
+                onExpiry={(iso) => {
+                  if (approveDate) return false;
+                  setApproveDate(iso);
+                  return true;
+                }}
+              />
+            )}
             <label htmlFor="kashrut-expires-on" className="text-sm font-medium block mb-1.5">
               {t("kashrut.approve_modal.date_label")}
             </label>
@@ -354,6 +370,10 @@ export default function AdminKashrutPage() {
               onChange={(e) => setApproveDate(e.target.value)}
               className="w-full min-h-touch"
             />
+            {/* MEH-4238: an empty date field shows today's date on an iPhone; say it is empty. */}
+            {!approveDate && (
+              <p className="text-xs text-error mt-2" data-testid="kashrut-no-date">{t("kashrut.approve_modal.no_date")}</p>
+            )}
             <p className="text-xs text-fg-muted mt-2">{t("kashrut.approve_modal.hint")}</p>
             <div className="flex gap-3 mt-4">
               <button
