@@ -30,6 +30,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `data_ownership.py` | Machine-readable half of the data-ownership registry — the set of Producer fields whose OWNER write path was deliberately closed, so a later change cannot … |
 | `database.py` | — אין כותרת — |
 | `db_bulkhead.py` | Keep the server answering under a burst: at most N requests run inside the app at once; … |
+| `diet_tags.py` | The one closed list of diet tags a product can carry, and who may set each one (MEH-4237 §6). … |
 | `limits.py` | The one place that says how much of each thing a business (or a request) may hold. … |
 | `logging_config.py` | — אין כותרת — |
 | `main.py` | — אין כותרת — |
@@ -397,6 +398,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_source.py` | «מבית» — what a product's page may say about the business that makes it: that business's name and slug, only while it is a live business (approved, not an … |
 | `services/product_source_match.py` | Find products that look like another business's: the product's name, description or ingredients name a live business on the site by its name, Instagram, … |
 | `services/product_source_scan.py` | Once a night, find where one business on the site seems to sell another's products, and put each case not reported before in the admin's 08:00 digest («כדאי … |
+| `services/product_tags.py` | Keep 'product_tags' in step with a product's diet ticks when the business saves her product (MEH-4237 §6, part A dual-write). |
 | `services/product_variants.py` | The rules every surface shares about a product's sizes or flavours: which variants can be ordered, what one unit of each costs, and which variant an order … |
 | `services/product_weekdays.py` | Refuses an order whose slot falls, on the Israel clock, on a day one of its products is not made ('products.available_weekdays', the bitmask of … |
 | `services/push.py` | MEH-54: Web Push notification sender (VAPID-based). |

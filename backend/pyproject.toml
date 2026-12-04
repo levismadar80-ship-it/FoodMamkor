@@ -213,6 +213,8 @@ files = [
     "app/site_pages.py",
     "app/services/chat_site_knowledge.py",
     "app/allergens.py",
+    "app/diet_tags.py",  # MEH-4237
+    "app/services/product_tags.py",  # MEH-4237
     "app/auth.py",
     "app/body_limit.py",
     "app/cloudinary_utils.py",

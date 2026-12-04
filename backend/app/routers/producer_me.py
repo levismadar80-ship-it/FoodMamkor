@@ -50,6 +50,7 @@ from app.services.packaging_stamp import (
     refresh_stamp_status,
     stamp_snapshot,
 )  # MEH-4254
+from app.services.product_tags import sync_owner_tags, tag_columns  # MEH-4237
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
@@ -402,6 +403,7 @@ def create_my_product(
     )
     product = Product(producer_id=user.producer_id, **data.model_dump())
     refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
+    sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
     db.add(product)
     db.commit()
     db.refresh(product)
@@ -439,6 +441,10 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
+    # MEH-4237: lock the row, so two saves at once (a double tap) cannot both
+    # insert the same product_tags row and 500 on its unique constraint.
+    db.refresh(product, with_for_update=True)
+    tags_before = tag_columns(product)
     payload = data.model_dump(exclude_unset=True)
     assert_own_new_images(user, payload.get("image_url"), product.image_url)  # MEH-3247
     assert_own_upload(  # MEH-4254: strict, ours only
@@ -455,6 +461,7 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     before = stamp_snapshot(product)  # MEH-4254
     apply_product_update(product, payload)  # MEH-3569
     refresh_stamp_status(product, before)  # MEH-4254
+    sync_owner_tags(product, user.id, tags_before)  # type: ignore[arg-type]  # MEH-4237
     db.commit()
     db.refresh(product)
     return product

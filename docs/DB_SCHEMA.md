@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-74 tables, 913 columns.
+75 tables, 911 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -69,7 +69,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 134 | products, users |
+| `producers` | 125 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -77,6 +77,7 @@
 | `product_order_repeats` | 18 | producer_locations, producers, users |
 | `product_orders` | 37 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
+| `product_tags` | 7 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 33 | producers |
 | `registrations` | 17 | events, experiences |
@@ -1187,15 +1188,6 @@
 | `owner_photo_url` | `VARCHAR(500)` | yes |  |  | business |
 | `logo_url` | `VARCHAR(500)` | yes |  |  | business |
 | `established_year` | `INTEGER` | yes |  |  | business |
-| `video_provider` | `VARCHAR(20)` | yes |  |  | business |
-| `video_id` | `VARCHAR(100)` | yes |  |  | business |
-| `video_verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `video_pending_provider` | `VARCHAR(20)` | yes |  |  | business |
-| `video_pending_id` | `VARCHAR(100)` | yes |  |  | business |
-| `video_pending_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `video_rejection_reason` | `TEXT` | yes |  |  | business |
-| `video_status` | `VARCHAR(20)` | NOT NULL | server: `'unchecked'`<br>app: `'unchecked'` |  | business |
-| `video_checked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `plan` | `VARCHAR(20)` | yes | app: `'free'` |  | business |
 | `slug` | `VARCHAR(100)` | yes |  | UNIQUE | business |
 | `google_place_id` | `VARCHAR(300)` | yes |  |  | business |
@@ -1520,6 +1512,31 @@
 **Indexes**
 
 - `ix_product_restock_requests_product_id` (product_id)
+
+### `product_tags`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `product_id` | `UUID` | NOT NULL |  | FK → `products.id` ON DELETE CASCADE | business |
+| `code` | `TEXT` | NOT NULL |  |  | business |
+| `source` | `TEXT` | NOT NULL |  |  | business |
+| `confirmed_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | business |
+| `confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+
+**CHECK**
+
+- `product_tags_source_check`: `source IN ('owner', 'team', 'suggested', 'unknown')`
+
+**UNIQUE**
+
+- `uq_product_tags_product_code`: (product_id, code)
+
+**Indexes**
+
+- `ix_product_tags_code` (code)
+- `ix_product_tags_confirmed_by` (confirmed_by)
 
 ### `product_variants`
 

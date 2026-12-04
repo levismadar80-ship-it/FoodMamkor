@@ -695,6 +695,13 @@ product_orders.status	orders	an order from a business
 product_orders.status_token_hash	orders	an order from a business
 product_orders.updated_at	orders	an order from a business
 product_orders.user_id	orders	an order from a business
+product_tags.code	business	a diet tag on a product a business lists (MEH-4237)
+product_tags.confirmed_at	business	when the business declared the diet tag
+product_tags.confirmed_by	business	the account of the business owner who declared the diet tag; kept so a medical tag (gluten-free) shows it came from her
+product_tags.created_at	business	a diet tag on a product a business lists
+product_tags.id	business	a diet tag on a product a business lists
+product_tags.product_id	business	a diet tag on a product a business lists
+product_tags.source	business	who set the diet tag: the business, the team, a suggestion, or unknown; a fixed value
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists

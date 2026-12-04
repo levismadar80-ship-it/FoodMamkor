@@ -1328,6 +1328,7 @@ from app.models.catalog import (  # noqa: E402
     ProducerLocation as ProducerLocation,
     ProducerOffer as ProducerOffer,
     Product as Product,
+    ProductTag as ProductTag,  # MEH-4237
     ProductVariant as ProductVariant,  # MEH-3617
 )
 from app.models.engagement import (  # noqa: E402
