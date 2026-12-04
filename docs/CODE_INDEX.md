@@ -24,7 +24,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `body_limit.py` | No request body above MAX_BODY_BYTES enters the app. A declared Content-Length above the cap is answered 413 before a byte is read; … |
 | `cloudinary_utils.py` | Cloudinary helpers for orphan-image cleanup (MEH-375). |
 | `config.py` | — אין כותרת — |
-| `constants.py` | Shared cross-cutting constants used by multiple services / routers. Single source of truth for category-name lists and format regexes that the frontend … |
+| `constants.py` | Shared cross-cutting constants used by multiple services / routers. Single source of truth for category-name lists and format regexes that the frontend reads … |
 | `data/cities.py` | Static Israeli city + neighborhood fallback list (~100 entries) used by GET /cities ONLY while the cities table is unseeded (MEH-1349 baseline, demoted to … |
 | `data/regions.py` | Region -> cities, so a search for «נגב», «הצפון» or «השרון» reaches the businesses in (or delivering to) that region's cities. |
 | `data_ownership.py` | Machine-readable half of the data-ownership registry — the set of Producer fields whose OWNER write path was deliberately closed, so a later change cannot … |
@@ -46,6 +46,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `models/events.py` | Events, workshops (experiences), their registrations and group buys. |
 | `models/home_products.py` | Home-kitchen products posted by neighbours, their WhatsApp clicks and ratings. |
 | `models/models.py` | The core tables every other model module points at: City, Producer, User, RetiredSlug, AdminSetting, StaticPage, Category, ProducerCategory. |
+| `models/oauth.py` | The table behind «חיבור עוזרת AI»: a business owner lets Claude or ChatGPT reach her own page through the owner MCP server (/api/mcp/owner), by OAuth 2.1 as … |
 | `models/producer_staff.py` | Who besides the owner may handle a business's orders. One row per invite; an accepted invite is the staff member's access. |
 | `models/product_order_notes.py` | A business's private note on one of its customers (MEH-4038), e.g. «אלרגיה לאגוזים». … |
 | `models/product_order_repeats.py` | A buyer's weekly repeat of an order (MEH-3933, Fischgrund bakery 27/11): the same lines, the same weekday and time on the Israel clock, the same way to get … |
@@ -99,8 +100,10 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/holiday_mode.py` | — אין כותרת — |
 | `routers/marketing.py` | Marketing-facing endpoints: homepage stats, newsletter signup, contact form. |
 | `routers/mcp.py` | POST /mcp — the public, read-only MCP endpoint AI assistants connect to (https://mehamakor.co.il/api/mcp through the Next.js /api rewrite). |
+| `routers/mcp_owner.py` | POST /mcp/owner — the MCP server a business owner connects to Claude or ChatGPT (https://mehamakor.co.il/api/mcp/owner). … |
 | `routers/menu_import.py` | The owner uploads a menu (photos or a PDF), gets product rows back to review, and publishes the rows she approved. MEH-3430. |
 | `routers/my_orders_any.py` | MEH-3698 — whether «ההזמנות שלי» has anything to show the caller: a product order, a group buy or a surprise bag. … |
+| `routers/oauth.py` | The HTTP face of the OAuth 2.1 server that lets a business owner connect Claude or ChatGPT to her page (owner MCP): GET … |
 | `routers/organizers.py` | The public face of a markets / events organizer (kind='organizer', ADR-036): its page (/organizers/{slug}) and the slug list the sitemap reads. … |
 | `routers/page_fill.py` | «ספרו לנו על העסק» (MEH-3483): the owner (or the admin, for a business) sends free text and gets a draft of the page fields back. |
 | `routers/page_freshness.py` | POST /page-freshness/confirm — the «כן, הכול נכון» button behind the monthly email. … |
@@ -167,6 +170,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/identity_check.py` | Body and answer of POST /producer-identity-check — the sign-up form asks whether the business being registered already has a page (MEH-3884). |
 | `schemas/menu_import.py` | The menu reader's rows (what the owner reviews) and the publish body (what the owner approved). MEH-3430. |
 | `schemas/my_orders_any.py` | The answer of GET /users/me/orders/any (MEH-3698): whether «ההזמנות שלי» has anything to show the caller. |
+| `schemas/oauth.py` | The bodies our own consent page sends: the authorize request it read from its address (check and approve), and what the check answers. |
 | `schemas/order_cutoff.py` | One rule for «מזמינים עד יום X בשעה HH:MM» wherever a row carries its own cutoff (a pickup point, MEH-3512; … |
 | `schemas/owner_chat.py` | The owner-dashboard assistant's request and answer: her chat, the screen she is on and her interface language; … |
 | `schemas/owner_detach.py` | Request body for the admin's «ניתוק בעלים» (MEH-3256, grill retro D9). |
@@ -293,6 +297,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/license_validation.py` | Single source of truth for the conditional-required check on 'producer_license_number'. … |
 | `services/mcp_activities.py` | The five read-only "what is on" tools of the public MCP server: upcoming events, experiences (workshops, tours), open group buys, today's rescue bags and … |
 | `services/mcp_directory.py` | The three read-only tools of the public MCP server: search the approved businesses, read one business, list the categories. … |
+| `services/mcp_owner_tools.py` | The tools of the owner MCP server (/api/mcp/owner): what an AI app the business owner connected may read or do on HER page. … |
 | `services/mcp_protocol.py` | A stateless Model Context Protocol server over JSON-RPC 2.0, the "Streamable HTTP" transport answered with plain JSON: initialize, ping, tools/list and … |
 | `services/menu_reader.py` | Read a business's menu / price list (photos or a PDF) with Claude and return product ROWS for the owner to review. Nothing is saved here. |
 | `services/moderation_common.py` | The parts the AI pre-moderation services share: building the Anthropic client, reading the JSON verdict out of a reply, and the fast-model call with its … |
@@ -303,6 +308,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/newsletter_sync.py` | Mirror newsletter subscribers into Resend Contacts (MEH-2611). |
 | `services/next_handover.py` | The coming pickup or delivery dates of one pickup point or one delivery area, each with the moment it stops taking orders, so the business page, the WhatsApp … |
 | `services/nightly_reported.py` | What a nightly admin scan shares: one advisory lock so two processes never queue the same digest lines, and the list of cases already reported, kept as a JSON … |
+| `services/oauth_clients.py` | Who may ask a business owner for a connection: the AI apps (Claude, ChatGPT) that reach the owner MCP server. … |
+| `services/oauth_server.py` | The OAuth 2.1 authorization server behind the owner MCP server, as the MCP authorization spec (2025-11-25) asks: the two metadata documents (RFC 9728, RFC … |
 | `services/oauth_verifiers.py` | OAuth provider verification + Google avatar re-host. |
 | `services/offer_supply.py` | Which businesses have something on today besides their products: a surprise bag today, an open group buy, an upcoming event, a listed experience (MEH-3824). … |
 | `services/onboarding_day30_numbers.py` | The numbers block of the day-30 onboarding email («חודש איתנו»): the business's last 30 days of page views, WhatsApp clicks, contact clicks and saves, so the … |
@@ -402,7 +409,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/sanitization.py` | HTML sanitization helper — defense-in-depth per ASVS V13 (MEH-329). |
 | `services/share_links.py` | Mint and resolve the short code behind a draft's preview link (/v/<code>) and claim link (/c/<code>) — MEH-3896. … |
 | `services/signup_fill_digest.py` | Once a week (Sunday, Israel clock) check what share of the businesses that signed up in the last 7 days have a referral source («מאיפה שמעתם») and a location, … |
-| `services/signup_race.py` | Commit a brand-new signup, and tell the caller when a parallel signup with the same email committed first, so both signup routes answer with the same … |
+| `services/signup_race.py` | Commit a brand-new account (email signup or first Google / Apple login) and, when a parallel request with the same email committed first, answer from the … |
 | `services/staff_emails.py` | The email a business sends to invite someone to handle its orders. |
 | `services/staff_membership.py` | When an account becomes a business owner, end its active order-staff membership and the pending staff invites sent to its address, so no team list or 5-seat … |
 | `services/staging_reset_job.py` | Once a week, put the STAGING database back to the seed recipe by running 'scripts/reset_staging.py --confirm', so E2E users and hand-made test rows stop … |
@@ -571,7 +578,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `my-orders-merge.js` | MEH-3698 — turn the three buyer lists (product orders, group buys, surprise bags) into the one «ההזמנות שלי» list: one row shape, a kind per row, split into … |
 | `my-orders-nav-cache.js` | MEH-3698 — the session cache key of the «ההזמנות שלי» menu gate, and the one call that drops it after an order, a group-buy join or a bag reservation. |
 | `nav-links.js` | The one place that builds "navigate there" links (Waze + Google Maps) — from a map point, or from a text address when there is no point. … |
-| `nav-progress.js` | The one record of "a navigation to another page has started and not yet arrived", for the top bar (components/NavigationProgress). |
 | `nav-registry.js` | MEH-1703 chunk 1 — one declaration per navigation item, covering the four nav surfaces (desktop pill, desktop avatar dropdown, mobile bottom pill, mobile … |
 | `nav-supply-context.js` | MEH-4060 — carry the server's answer to "does this hub have anything to show?" down to the nav gate hooks, so the Header, the BottomNav, the Footer and the … |
 | `nav-supply-rules.js` | MEH-4060 — turn the four hub counts into the four yes/no answers the conditional nav links need («אירועים», «חוויות», «קבוצות רכישה», «סלי הפתעה»), with one … |
@@ -860,7 +866,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `MiniMap.jsx` | <reference path="../types/leaflet-plugins.d.ts" /> |
 | `NationwideZones.jsx` | Under «משלוחים לכל הארץ»: the areas on other terms (MEH-3511) — e.g. «גוש דן, אקספרס»: its cities, fee, minimum, delivery time, own order cutoff and next … |
 | `NavAppGlyphs.jsx` | — אין כותרת — |
-| `NavigationProgress.jsx` | A thin bar along the top of the window from the moment a navigation to another page starts until that page is on screen. |
 | `NextDeliveryLine.jsx` | «המשלוח הבא: יום שלישי 24.11» under a delivery day heading, and «המשלוח הבא לחיפה: …» under the «מגיעים אלייך?» answer (MEH-3485). |
 | `OAuthTermsLine.jsx` | — אין כותרת — |
 | `OfferBadge.jsx` | Render a business's single active offer: a 'line' under the status in the business-page header (MEH #2659; … |
@@ -1221,6 +1226,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/my-orders/MyOrdersRow.jsx` | MEH-3698 — one row of «ההזמנות שלי»: the business's photo, what was ordered, the business and the date, a kind tag and a status tag, linking to the item's own … |
 | `[locale]/newsletter/confirm/ConfirmClient.jsx` | — אין כותרת — |
 | `[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx` | — אין כותרת — |
+| `[locale]/oauth/authorize/OAuthAuthorizeClient.jsx` | The consent page of the owner MCP server: Claude or ChatGPT sends a business owner here to connect to her page; … |
 | `[locale]/order/[id]/OrderAccountOffer.jsx` | On the order page of a buyer who ordered as a guest: a short offer to open an account, so her next orders wait in one place and she can repeat an order every … |
 | `[locale]/order/[id]/OrderBusinessLinks.jsx` | MEH-3755 — on the buyer's order page: the business's name as a link to its page, its contact button (the channel it chose), and Waze / Google Maps for the … |
 | `[locale]/order/[id]/OrderProblemHelp.jsx` | MEH-4118 — «יש בעיה בהזמנה?» on the buyer's order page, closed by default. Open, it sends her to the business first (its own contact button, with a WhatsApp … |

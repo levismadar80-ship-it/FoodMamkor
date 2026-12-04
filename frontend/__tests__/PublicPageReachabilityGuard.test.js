@@ -140,6 +140,7 @@ const ROUTES = {
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },
   "/staff-invite": { kind: "noindex" }, // MEH-3526
+  "/oauth/authorize": { kind: "noindex" }, // owner MCP consent page (refs MEH-2109)
   "/staff-invite/[token]": { kind: "noindex" },
   "/recommend": { kind: "noindex" },
   "/register": { kind: "noindex" },

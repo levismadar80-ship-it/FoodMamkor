@@ -12,10 +12,11 @@
  */
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import SHARED from "@/lib/server-constants.json";
 
-// Mirrors backend MIN_BUSINESS_DAYS / MAX_BUSINESS_DAYS (schemas/delivery_time.py).
-const MIN_DAYS = 1;
-const MAX_DAYS = 30;
+// Backend MIN_BUSINESS_DAYS / MAX_BUSINESS_DAYS (schemas/delivery_time.py), via lib/server-constants.json.
+const MIN_DAYS = SHARED.delivery_min_business_days;
+const MAX_DAYS = SHARED.delivery_max_business_days;
 
 /**
  * @param {{ min: string | number, max: string | number, testid: string,

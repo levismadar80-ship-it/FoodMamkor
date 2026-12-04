@@ -13,6 +13,24 @@ export const RootGetResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
+ * @summary Authorization Server
+ */
+export const AuthorizationServerWellKnownOauthAuthorizationServerGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Protected Resource
+ */
+export const ProtectedResourceWellKnownOauthProtectedResourceGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Protected Resource
+ */
+export const ProtectedResourceWellKnownOauthProtectedResourceApiMcpOwnerGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
  * Compact analytics for the admin dashboard.
  * @summary Get Analytics
  */
@@ -4762,6 +4780,7 @@ export const SendOwnerInviteCodeExistingAuthOwnerInviteEmailCodeExistingPostResp
  * @summary Get Owner Invite
  */
 export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneCategoryNamesDefault = [];
+export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneIsLiveDefault = false;
 export const getOwnerInviteAuthOwnerInviteTokenGetResponseWillPublishDefault = false;
 
 export const GetOwnerInviteAuthOwnerInviteTokenGetResponse = /*#__PURE__*/ zod.object({
@@ -4770,6 +4789,7 @@ export const GetOwnerInviteAuthOwnerInviteTokenGetResponse = /*#__PURE__*/ zod.o
   "category_names": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneCategoryNamesDefault),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "image": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "is_live": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneIsLiveDefault),
   "name": /*#__PURE__*/ zod.string(),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }),/*#__PURE__*/ zod.null()])),
@@ -6092,6 +6112,19 @@ export const McpPostMcpPostResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
+ * No server-sent stream; the spec's answer for that is 405.
+ * @summary Mcp Owner Get
+ */
+export const McpOwnerGetMcpOwnerGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Mcp Owner Post
+ */
+export const McpOwnerPostMcpOwnerPostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
  * MEH-3300 (D13): double opt-in. Nothing is written here.
  *
  * A new address gets a confirmation email; the row, the Resend sync and the
@@ -6122,6 +6155,55 @@ export const ConfirmNewsletterNewsletterConfirmPostResponse = /*#__PURE__*/ zod.
  * @summary Unsubscribe Newsletter
  */
 export const UnsubscribeNewsletterNewsletterUnsubscribePostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Authorize Approve
+ */
+export const AuthorizeApproveOauthAuthorizeApprovePostResponse = /*#__PURE__*/ zod.object({
+  "redirect_to": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * Public: the page shows the app's name before asking anyone to sign in.
+ * @summary Authorize Check
+ */
+export const authorizeCheckOauthAuthorizeCheckPostResponseScopesDefault = [];
+
+export const AuthorizeCheckOauthAuthorizeCheckPostResponse = /*#__PURE__*/ zod.object({
+  "client_host": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "client_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "ok": /*#__PURE__*/ zod.boolean(),
+  "redirect_to": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "scopes": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), authorizeCheckOauthAuthorizeCheckPostResponseScopesDefault)
+}).check(/*#__PURE__*/ zod.describe('ok → show the consent; otherwise either redirect_to (back to the app\nwith an error) or neither (show our own error).'))
+
+
+/**
+ * @summary Authorize Deny
+ */
+export const AuthorizeDenyOauthAuthorizeDenyPostResponse = /*#__PURE__*/ zod.object({
+  "redirect_to": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * @summary Oauth Register
+ */
+export const OauthRegisterOauthRegisterPostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Oauth Revoke
+ */
+export const OauthRevokeOauthRevokePostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Oauth Token
+ */
+export const OauthTokenOauthTokenPostResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
@@ -6249,11 +6331,13 @@ export const RequestNewClaimLinkProducerClaimNewLinkRequestPostResponse = /*#__P
  * @summary Preview Claim
  */
 export const previewClaimProducerClaimPreviewPostResponseCategoryNamesDefault = [];
+export const previewClaimProducerClaimPreviewPostResponseIsLiveDefault = false;
 
 export const PreviewClaimProducerClaimPreviewPostResponse = /*#__PURE__*/ zod.object({
   "category_names": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), previewClaimProducerClaimPreviewPostResponseCategoryNamesDefault),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "image": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "is_live": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), previewClaimProducerClaimPreviewPostResponseIsLiveDefault),
   "name": /*#__PURE__*/ zod.string(),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })

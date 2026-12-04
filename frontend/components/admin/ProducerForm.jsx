@@ -40,16 +40,16 @@ import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
-// primary (drives categories[0] on the card/map pin). Mirrors the backend cap
+// primary (drives categories[0] on the card/map pin). Reads the backend cap
 // (schemas.MAX_PRODUCER_CATEGORIES) and the register CategorySelector.
-const MAX_CATEGORIES = 5;
+const MAX_CATEGORIES = SHARED.max_producer_categories;
 
-// MEH-1506: candidates under this review count are shown with a note that the
-// public rating line won't render for them (mirrors backend MIN_REVIEWS=10).
-// Still selectable — the admin decides.
-const GOOGLE_MIN_REVIEWS = 10;
+// MEH-1506: under this review count (backend MIN_REVIEWS) the public rating line
+// won't render, so candidates show a note. Still selectable — the admin decides.
+const GOOGLE_MIN_REVIEWS = SHARED.google_min_reviews;
 
 /**
  * MEH-530: license-number input with the same required/optional branching

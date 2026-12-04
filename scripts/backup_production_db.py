@@ -13,9 +13,13 @@ Usage:
 Required env (already set in Railway production for MEH-408 Phase 2):
   DATABASE_URL          Postgres connection string (the DB to back up)
   R2_ACCOUNT_ID         Cloudflare account ID
-  R2_ACCESS_KEY_ID      R2 access key (Cloudflare → R2 → Manage R2 API tokens)
-  R2_SECRET_ACCESS_KEY  R2 secret key
-  R2_BUCKET_NAME        e.g. mehamakor-backups
+  R2_BACKUP_ACCESS_KEY_ID      R2 access key of the backup bucket
+                               (Cloudflare → R2 → Manage R2 API tokens)
+  R2_BACKUP_SECRET_ACCESS_KEY  its secret
+  R2_BACKUP_BUCKET             e.g. mehamakor-backups
+  (MEH-4234: until the contract step, the legacy names R2_ACCESS_KEY_ID,
+  R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME are read when the new ones are
+  unset; the log says which.)
   R2_ENDPOINT           e.g. https://<account>.r2.cloudflarestorage.com
   ENV                   production | staging | development
                         (used as filename prefix so dumps from different
@@ -82,9 +86,9 @@ PG_DUMP_TIMEOUT_SEC = 600
 REQUIRED_ENV_VARS = (
     "DATABASE_URL",
     "R2_ACCOUNT_ID",
-    "R2_ACCESS_KEY_ID",
-    "R2_SECRET_ACCESS_KEY",
-    "R2_BUCKET_NAME",
+    "R2_BACKUP_ACCESS_KEY_ID",
+    "R2_BACKUP_SECRET_ACCESS_KEY",
+    "R2_BACKUP_BUCKET",
     "R2_ENDPOINT",
     "ENV",
 )
@@ -199,13 +203,38 @@ def send_failure_event(code: int) -> bool:
         return False
 
 
+# MEH-4234: the backup's R2 credentials get names that say they are the
+# backup's (`R2_BACKUP_*`), next to the images' `R2_IMAGES_*`. Expand step:
+# the new name wins, the old one still works, and the log names which one was
+# read (never the value). The contract step drops this map once the new names
+# have run clean. Kept inline: Dockerfile.cron copies this one file only.
+# Same map as in scripts/restore_from_backup.py; the contract step removes both.
+LEGACY_ENV_VARS = {
+    "R2_BACKUP_ACCESS_KEY_ID": "R2_ACCESS_KEY_ID",
+    "R2_BACKUP_SECRET_ACCESS_KEY": "R2_SECRET_ACCESS_KEY",
+    "R2_BACKUP_BUCKET": "R2_BUCKET_NAME",
+}
+
+
+def _resolve_env(name: str) -> tuple[str, str]:
+    """(value, the variable it came from) for `name` or its legacy name."""
+    legacy = LEGACY_ENV_VARS.get(name)
+    if os.environ.get(name) or not legacy:
+        return os.environ.get(name, ""), name
+    return os.environ.get(legacy, ""), f"{legacy} (legacy name)"
+
+
 def load_config() -> dict[str, str] | None:
     """Read and validate required env vars. Returns None on missing var."""
-    missing = [v for v in REQUIRED_ENV_VARS if not os.environ.get(v)]
+    resolved = {v: _resolve_env(v) for v in REQUIRED_ENV_VARS}
+    missing = [v for v, (value, _src) in resolved.items() if not value]
     if missing:
         log.error("Missing required env vars: %s", ", ".join(missing))
         return None
-    return {v: os.environ[v] for v in REQUIRED_ENV_VARS}
+    for v, (_value, src) in resolved.items():
+        if src != v:
+            log.info("Env %s read from %s", v, src)
+    return {v: value for v, (value, _src) in resolved.items()}
 
 
 def build_filename(env: str, now: datetime | None = None) -> str:
@@ -261,16 +290,16 @@ def upload_to_r2(local_path: Path, filename: str, cfg: dict[str, str]) -> bool:
     import boto3
     from botocore.exceptions import BotoCoreError, ClientError
 
-    log.info("Uploading %s → r2://%s/%s", local_path, cfg["R2_BUCKET_NAME"], filename)
+    log.info("Uploading %s → r2://%s/%s", local_path, cfg["R2_BACKUP_BUCKET"], filename)
     try:
         s3 = boto3.client(
             "s3",
             endpoint_url=cfg["R2_ENDPOINT"],
-            aws_access_key_id=cfg["R2_ACCESS_KEY_ID"],
-            aws_secret_access_key=cfg["R2_SECRET_ACCESS_KEY"],
+            aws_access_key_id=cfg["R2_BACKUP_ACCESS_KEY_ID"],
+            aws_secret_access_key=cfg["R2_BACKUP_SECRET_ACCESS_KEY"],
             region_name="auto",  # R2 requires this; default us-east-1 mis-signs
         )
-        s3.upload_file(str(local_path), cfg["R2_BUCKET_NAME"], filename)
+        s3.upload_file(str(local_path), cfg["R2_BACKUP_BUCKET"], filename)
     except (BotoCoreError, ClientError) as exc:
         log.error("R2 upload failed: %s", exc)
         return False
