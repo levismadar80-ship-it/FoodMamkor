@@ -14,6 +14,7 @@
  *           MEH-2383 — `israelTime` / `israelDayKey` derive from
  *           lib/order-window-status.js `israelNowParts` instead of carrying a second
  *           private Asia/Jerusalem formatter (israel-clock-guard.sh).
+ *           MEH-3961 — `takesSiteOrders`: the pre-order branch.
  */
 
 import { DAY_KEYS } from "@/lib/hours";
@@ -47,6 +48,8 @@ export function israelDayKey(date) {
  *   1 vacation            → gold-deep, copy unchanged
  *   (2 full/full_this_week → muted — REMOVED, MEH-2759: pause-only states)
  *   3 order window closed → muted, "orders closed now · reopening {day} at {time}"
+ *     3a …and the business takes orders on the site → muted, "pre-order ·
+ *        taking orders again {day} at {time}" (MEH-3961)
  *   4 order window open   → primary, "open for orders · until {time}"
  *   5 no order window     → null: NOTHING renders (MEH-4052, Sapir 30/11). The
  *                           always-open default «מקבל הזמנות» told the customer
@@ -70,7 +73,7 @@ export function israelDayKey(date) {
  * it, and it maps to branch 4. The "until {time}" suffix carries the cutoff
  * honestly — no urgency styling, no countdown.
  */
-export function resolveHeaderStatus({ isVacation, orderStatus }) {
+export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders = false }) {
   if (isVacation) {
     return { branch: "vacation", tone: "text-gold-deep", testid: "status-vacation" };
   }
@@ -82,6 +85,22 @@ export function resolveHeaderStatus({ isVacation, orderStatus }) {
     // format null as the epoch (rendering a bogus Thursday 02:00). With no
     // reopening time to state, degrade to the plain closed copy rather than
     // inventing one.
+    // MEH-3961: a business that takes orders on the site still takes them
+    // while its order hours are closed — the order form builds its slots from
+    // the delivery windows, not from `order_window` (MEH-3792 keeps the two
+    // apart on purpose). «ההזמנות סגורות עכשיו» beside an open «להזמנה»
+    // button was a contradiction; Wolt shows «הזמנה מראש» in that state.
+    // Muted like the closed branch: the order hours ARE closed.
+    if (takesSiteOrders) {
+      return orderStatus.nextChange
+        ? {
+            branch: "preorder",
+            tone: "text-muted",
+            testid: "status-preorder",
+            nextChange: orderStatus.nextChange,
+          }
+        : { branch: "preorder_no_time", tone: "text-muted", testid: "status-preorder" };
+    }
     if (!orderStatus.nextChange) {
       return { branch: "closed", tone: "text-muted", testid: "status-closed" };
     }

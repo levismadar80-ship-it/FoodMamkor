@@ -146,7 +146,10 @@ describe("unsaved sections hold «שמרו שינויים» (MEH-3915)", () => {
     await waitFor(() => expect(formPuts()).toHaveLength(1));
   });
 
-  it("leaving the page asks first only while a section is unsaved", async () => {
+  // MEH-4240: no native «לעזוב את האתר?» on the admin page. That dialog froze
+  // every mehamakor tab in Sapir's Chrome (27/11, 03/12) while threads drove
+  // it; the in-page list of unsaved sections is the admin's warning.
+  it("an unsaved section never arms the browser's leave dialog; the page names it instead", async () => {
     mount(<Page />);
     await screen.findByText(FORM.sections.basic);
     const leave = () => {
@@ -154,9 +157,20 @@ describe("unsaved sections hold «שמרו שינויים» (MEH-3915)", () => {
       window.dispatchEvent(e);
       return e.defaultPrevented;
     };
-    expect(leave()).toBe(false);
     typeFee("25");
-    await waitFor(() => expect(leave()).toBe(true));
+    submit();
+    await screen.findByTestId("unsaved-sections-error");
+    expect(leave()).toBe(false);
+    // …and a link click out of the page opens no window.confirm either.
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const a = document.createElement("a");
+    a.href = "/he/admin/producers";
+    a.addEventListener("click", (e) => e.preventDefault());
+    document.body.appendChild(a);
+    fireEvent.click(a);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    a.remove();
+    confirmSpy.mockRestore();
   });
 });
 

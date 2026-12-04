@@ -290,8 +290,7 @@ an image viewer) uses the hook.
 ## A root provider's update during hydration throws the page back to the loader (MEH-3828)
 
 **Symptom:** on a slow phone the whole page turns into the route loader
-(`app/[locale]/loading.js`, removed in MEH-2109; a nested client Suspense
-fallback can still do it) about 5 s after load, then mounts again. The
+(`app/[locale]/loading.js`) about 5 s after load, then mounts again. The
 footer jumps by about a screen (≈ 1.0 CLS) and data the page read is read
 twice. No console error.
 
