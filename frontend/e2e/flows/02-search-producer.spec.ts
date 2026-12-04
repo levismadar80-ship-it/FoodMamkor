@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
 
 test.describe("Search", () => {
   test("submitting hero search navigates to /producers?q=", async ({ page }) => {
@@ -23,6 +24,13 @@ test.describe("Search", () => {
     // 3 failed / 2 passed over 5 unfixed runs; 5/5 pass with `.first()`.
     const searchInput = page.locator('[data-testid="hero-search"]').first();
     await expect(searchInput).toBeVisible({ timeout: 15_000 });
+    // MEH-4176: fill only once React owns the field and the button. Filled
+    // while the server copy was unhydrated, the text was reset to "" by
+    // hydration and the submit found an empty query; clicked before
+    // hydration, the button had no handler. Either way nothing navigated
+    // (20 s, then 2.6 s on retry).
+    await hydrated(searchInput, "the hero search field");
+    await hydrated(page.locator('[data-testid="hero-search-submit"]').first(), "the hero search button");
 
     await searchInput.fill("חלב");
     // Click the submit button directly — avoids the autocomplete dropdown

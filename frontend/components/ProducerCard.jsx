@@ -8,14 +8,14 @@ import { useTranslations, useLocale } from "next-intl";
 import { categoryLabel } from "@/lib/category-label";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
-import { Clock, HeartStraight, Truck } from "@phosphor-icons/react";
+import { Clock, HeartStraight } from "@phosphor-icons/react";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
+import CardFulfillmentLine from "./CardFulfillmentLine";
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { highlightMatch } from "@/lib/highlight-match";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
-import { formatPrice } from "@/lib/utils";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // MEH-1880: imported from the producer PAGE's lib on purpose. `israelTime` is
 // the canonical Israel-local "HH:MM" formatter and the card interpolates it
@@ -27,7 +27,7 @@ import { israelTime } from "@/app/[locale]/producer/[id]/lib/order-status";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
-import { allBadges, badgeCount } from "@/lib/badges";
+import { cardBadges, badgeCount } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import { deriveAvailability } from "@/lib/availability";
@@ -49,43 +49,6 @@ import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import useImageLoads from "@/lib/use-image-loads";
-
-// MEH-1678: bidi-safe amount interpolation, mirroring the pattern
-// DeliveryBlock.jsx's AreaRow already uses for the identical problem — the
-// amount sits INSIDE a Hebrew sentence ("משלוח: {amount}"), so it needs a
-// `<bdi>` wrapper rather than the whole string forced `dir="ltr"`, which
-// would reorder the surrounding Hebrew words. Not imported from
-// DeliveryBlock.jsx because it isn't exported there and duplicating five
-// lines is cheaper than widening that file's public surface for one caller.
-const AMOUNT_SENTINEL = "\u0000";
-function splitAroundAmount(text) {
-  const [before, after = ""] = text.split(AMOUNT_SENTINEL);
-  return { before, after };
-}
-
-// MEH-2676: «חינם מעל ₪150» / «משלוח חינם מעל ₪150» on the card's delivery
-// row. Shekels use formatPrice so the threshold reads exactly like the fee
-// beside it; other units reuse the offer's own plural-aware amount strings.
-function FreeAboveText({ t, freeAbove, keyName, nowrap = false }) {
-  const amount =
-    freeAbove.unit === "ils"
-      ? formatPrice(freeAbove.value)
-      : t(`producer.offer.unit_amount.${freeAbove.unit}`, { count: freeAbove.value });
-  const { before, after } = splitAroundAmount(t(keyName, { amount: AMOUNT_SENTINEL }));
-  // The word before the amount («מעל») stays on the amount's line: at 375 the
-  // row wraps, and «מעל» alone at a line end with «₪150» below reads broken.
-  const [, lead = "", lastWord = before] = before.match(/^(.*\s)?(\S+\s*)$/) || [];
-  return (
-    <span className={`font-semibold text-primary ${nowrap ? "whitespace-nowrap" : ""}`} data-testid="card-free-above">
-      {lead}
-      <span className="whitespace-nowrap">
-        {lastWord}
-        <bdi>{amount}</bdi>
-        {after}
-      </span>
-    </span>
-  );
-}
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -283,6 +246,7 @@ function useBadgesThatFit(lineRef, earned) {
 /** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
 export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
+  const tMap = useTranslations("map.producer_card");
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
   const cardFee = resolveDeliveryFee(
@@ -296,7 +260,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-3894: a logo that fails to load falls back to the seed, not a broken image.
   const logoSrc = useImageLoads(producer.logo_url ? optimizeCloudinary(producer.logo_url, { width: 112 }) : null);
   const freeAbove = freeDeliveryThreshold(producer.active_offer, today);
-  const alwaysFree = cardFee.fee === 0 && !cardFee.from;
   // Same namespace BadgeRow.jsx and KashrutBadgeStrip.jsx:115 use, so the
   // overflow rows read the identical `kashrut.badges.*.label` strings the
   // visible pills and the detail page read.
@@ -325,7 +288,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-3321/3508: neither strip renders empty — the body's pill row would
   // still cost a gap in its flex column.
   const showTrust = (producer.trust_tier ?? 1) >= 4;
-  const showDeliveryOnly = producer.has_physical_location === false && !!producer.offers_delivery;
   const hasMetaPills = showTrust;
   useEffect(() => {
     setLocalFavCount(producer.favorites_count ?? 0);
@@ -699,7 +661,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   visible cap, the MEH-1714 heading and the MEH-1593 overlay
                   behaviour are all unaffected. */}
               <span className="flex flex-col gap-2" role="list">
-                {allBadges(producer, now)
+                {cardBadges(producer, now)
                   .slice(shownBadges)
                   .map(withBadgeCopy)
                   .map((b) => {
@@ -820,77 +782,17 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           </p>
         )}
 
-        {/* MEH-1678: producer-level delivery fee, a row (not a BADGE_CONFIG
-            entry — see PR body for why: MEH-1753's labels-contract scope
-            doesn't cover this object, and a plain text row needs no
-            disclosure popover under labels.md's indicator rule the way a
-            truncated badge would).
-
-            NOT the MEH-1210 "no price on discovery cards" case below: that
-            rule is about product/menu pricing ("how much does the bread
-            cost"), which stays a marketplace signal reserved for the
-            product level inside /producer. A delivery fee is logistics
-            information about reaching the business at all — the same
-            category DoorDash/Wolt show at listing level (MEH-1577's own
-            evidence) — not a price on what she sells. Distinguished
-            explicitly here so a future reader doesn't read this as MEH-1210
-            being quietly reversed.
-
-            `!= null`, not truthy: delivery_fee=0 is a VALUE ("משלוח חינם"),
-            not an absence (same distinction DeliveryBlock.jsx's AreaRow and
-            MEH-1942 already pin for the per-area field). Renders nothing
-            when delivery_fee is null/undefined — no "no delivery" row. */}
-        {/* MEH-2602: the same resolver as DeliveryBlock's top line — per-area
-            overrides included — so card and page state one price. */}
-        {/* MEH-3508: «משלוחים בלבד» is no longer a pill: it IS this fact
-            line. One delivery fact per card, on one line, the truck standing
-            for the word (MEH-2744's rule, Wolt/Uber Eats) — so for a
-            delivery-only business the fee moves to the business page, the
-            same trade MEH-2744 made for the free-above threshold. */}
-        {(cardFee.fee != null || freeAbove || showDeliveryOnly) && (
-          <p className="flex items-start gap-1 text-xs text-fg-muted" data-testid="card-delivery-fee">
-            <Truck size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
-            <span className="min-w-0">
-              {showDeliveryOnly ? (
-                <span data-testid="card-delivery-only">
-                  {t("producer.card.badges.delivery_only")}
-                </span>
-              ) : (
-              <span>
-              {alwaysFree ? (
-                t("group_buys.delivery.fee_free")
-              ) : freeAbove ? (
-                // MEH-2744: with a free-delivery threshold the row states that
-                // one fact, and the truck stands for the word «משלוח» (Sapir
-                // picked option D, 6/11). «משלוח מ-20₪ · חינם מעל 200₪» needs
-                // ~162px against 114–146px at 375–440, so it broke on every
-                // phone and left the «·» hanging. The fee itself stays on the
-                // business page. Screen readers still hear «משלוח».
-                <>
-                  <span className="sr-only">{t("producer.offer.card_delivery_sr")} </span>
-                  <FreeAboveText t={t} freeAbove={freeAbove} keyName="producer.offer.card_free_above" nowrap />
-                </>
-              ) : (
-                (() => {
-                  const { before, after } = splitAroundAmount(
-                    t(cardFee.from ? "group_buys.delivery.fee_from" : "group_buys.delivery.fee", {
-                      amount: AMOUNT_SENTINEL,
-                    }),
-                  );
-                  return (
-                    <>
-                      {before}
-                      <bdi>{formatPrice(cardFee.fee)}</bdi>
-                      {after}
-                    </>
-                  );
-                })()
-              )}
-              </span>
-              )}
-            </span>
-          </p>
-        )}
+        {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
+            card's facts (the fee kept on the delivery word, MEH-1678/2602/
+            2744), and «הזמנה במהמקור» in green when she can order here.
+            Replaces MEH-3508's truck row and «משלוחים בלבד». */}
+        <CardFulfillmentLine
+          producer={producer}
+          t={t}
+          tMap={tMap}
+          fee={cardFee}
+          freeAbove={freeAbove}
+        />
 
         {/* MEH-1880: rendered ONLY when the declared window is open right now.
             Closed, absent, or pre-mount → this whole node is absent, so a card
