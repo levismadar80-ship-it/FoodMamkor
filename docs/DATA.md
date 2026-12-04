@@ -1070,7 +1070,7 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > - The send (`services/product_restock.take_due`, decided by state): after `PUT /producers/me/products/{product_id}/ordering`, `PUT /products/{product_id}/variants`, `PUT /producers/me/order-settings` (every waited product of the business) and a buyer's own PUT, a product that is in stock and on an open menu has its requests deleted (`DELETE … RETURNING`, so two racing saves take each row once) and one `email_outbox` row per verified buyer is owed in the same transaction (kind `back_in_stock`, sent and retried by the outbox drain). Ordering off: no email, the requests stay until ordering reopens.
 > - `GET /producers/me/products/ordering` items gain `restock_waiting` (int, buyers waiting for that product).
 
-> **MEH-3746 — the owner's preview of her order menu (24/11/2026):** `GET /producers/me/order-menu/preview` 👤 producer, 60/minute, 404 while `PRODUCT_ORDERS_ENABLED` is off. The same body as `GET /producers/{producer_id}/order-menu` (one builder, `_menu_body` in `app/routers/product_order_offer.py`), for the caller's own business only (no id in the request), **without** the `takes_orders()` gate: ordering may be off and the business number missing (then `business_id_number` is `""`). A business that never saved settings gets the defaults of `product_orders._defaults`, unsaved (nothing is written). Read only; the dashboard page `/producer/dashboard/orders/preview` reads it.
+> **MEH-3746 — the owner's preview of her order menu (24/11/2026):** `GET /producers/me/order-menu/preview` 👤 producer, 60/minute, 404 while `PRODUCT_ORDERS_ENABLED` is off. The same body as `GET /producers/{producer_id}/order-menu` (one builder, `menu_body` in `app/services/product_order_menu_view.py`, shared with the MCP tool `get_order_menu` since 04/12), for the caller's own business only (no id in the request), **without** the `takes_orders()` gate: ordering may be off and the business number missing (then `business_id_number` is `""`). A business that never saved settings gets the defaults of `product_orders._defaults`, unsaved (nothing is written). Read only; the dashboard page `/producer/dashboard/orders/preview` reads it.
 
 > **MEH-3216 stage 5b — the business page learns whether it takes orders (19/11/2026):** `GET /producers/{producer_id}` and `GET /producers/by-slug/{slug}` carry `takes_site_orders` (bool, default false), set by `services/product_order_menu.py::attach_takes_site_orders`: false while `PRODUCT_ORDERS_ENABLED` is off (no query runs), otherwise the same answer as the order menu (`takes_orders`: a public business, not a test row, ordering switched on) and, since 29/11, at least one product the menu lists (`menu_product_clause`). The page reads `GET /producers/{producer_id}/order-menu` only when it is true, so a business that takes no orders costs no extra read.
 
@@ -2724,7 +2724,8 @@ POST /mcp               public — one JSON-RPC 2.0 message (Model Context Proto
                                  Methods: initialize · ping · tools/list · tools/call.
                                  Tools: search_businesses · get_business · list_categories ·
                                  search_events · search_experiences · search_group_buys ·
-                                 search_rescue_bags · search_recipes
+                                 search_rescue_bags · search_recipes ·
+                                 get_order_menu · quote_order (04/12, read-only)
                                  (read-only, approved non-test businesses only).
                                  Notification → 202, malformed JSON / batch → 400.
                                  rate-limited 60/minute per IP

@@ -9735,7 +9735,7 @@
       },
       "tools": {
         "title": "What you can search",
-        "intro": "The server has eight tools, all read-only:",
+        "intro": "The server has ten tools, all read-only:",
         "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
         "item_get_business": "one business: hours, delivery areas, contact links and products",
         "item_list_categories": "every category on the site",
@@ -9743,7 +9743,9 @@
         "item_search_experiences": "experiences and workshops run by businesses",
         "item_search_group_buys": "open group buys",
         "item_search_rescue_bags": "surprise bags of surplus food, for today and tomorrow, in the pilot towns",
-        "item_search_recipes": "recipes from businesses"
+        "item_search_recipes": "recipes from businesses",
+        "item_get_order_menu": "what can be ordered from a business, when and at what price",
+        "item_quote_order": "what an order costs, before it is sent"
       },
       "data": {
         "title": "What it shows, and what it doesn't",
