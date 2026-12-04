@@ -3,29 +3,35 @@
 
 /**
  * Module:   LinkEverywhere
- * Purpose:  MEH-3331 — «קישור אחד לכל מקום»: four places a business puts its
+ * Purpose:  MEH-3331 — «קישור אחד לכל מקום»: the places a business puts its
  *           page link once (Instagram bio, Facebook page button, Google
- *           profile, WhatsApp Business profile). Each row: where, one how-to
- *           line, a copy button with a tracked link, and «עשיתי».
+ *           profile, WhatsApp Business profile, and since MEH-2854 its own
+ *           website). Each row: where, one how-to line, a copy button with a
+ *           tracked link, and «עשיתי». The website row copies the HTML of our
+ *           badge (lib/share-post.js badgeSnippet) and shows the badge.
  * Touches:  browser localStorage (`mehamakor.link-everywhere.<producer id>`):
  *           which rows she ticked. A per-device reminder, not a record — a
  *           cleared or blocked storage just shows every row unticked.
  * Does NOT: count the visits (backend share_visits, ShareVisitsLine.jsx), or
  *           build the link (lib/share-post.js trackedLink).
  * Related:  components/producer/ShareKitSection.jsx (the only mount point).
- * History:  MEH-3331 (creation).
+ * History:  MEH-3331 (creation); MEH-2854 (website row + badge).
  */
 
 import { useState } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Check, Copy } from "@phosphor-icons/react";
 import { copyText } from "@/lib/clipboard";
-import { trackedLink } from "@/lib/share-post";
+import { badgeSnippet, SITE_BADGE_PATH, trackedLink } from "@/lib/share-post";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 
-/** The four places, in the order a business usually fills them. */
-export const LINK_PLACES = ["instagram", "facebook", "google", "whatsapp"];
+/** The places, in the order a business usually fills them. `website` copies
+ *  the badge's HTML instead of a bare link (MEH-2854). */
+export const LINK_PLACES = ["instagram", "facebook", "google", "whatsapp", "website"];
+const BADGE_W = 180;
+const BADGE_H = 40;
 const COPIED_MS = 2500;
 
 /** @param {string} id */
@@ -57,8 +63,10 @@ function PlaceRow({ place, slug, done, onToggle }) {
   const t = useTranslations("story.canvas.owner.links");
   const tError = useTranslations("error");
   const [copied, setCopied] = useState(false);
+  const isSite = place === "website";
+  const text = isSite ? badgeSnippet(slug, t("website.badge_alt")) : trackedLink(slug, place);
   const copy = () =>
-    copyText(trackedLink(slug, place)).then((ok) => {
+    copyText(text).then((ok) => {
       if (!ok) return showToast.error(tError("generic"));
       setCopied(true);
       setTimeout(() => setCopied(false), COPIED_MS);
@@ -68,9 +76,12 @@ function PlaceRow({ place, slug, done, onToggle }) {
     <li data-testid={`link-place-${place}`} className="py-3 border-b border-border last:border-b-0">
       <p className={`font-semibold ${done ? "text-fg-muted" : "text-text"}`}>{t(`${place}.label`)}</p>
       <p className="text-sm text-fg-muted">{t(`${place}.how`)}</p>
+      {isSite && (
+        <Image src={SITE_BADGE_PATH} alt={t("website.badge_alt")} width={BADGE_W} height={BADGE_H} unoptimized className="mt-2" data-testid="link-website-badge" />
+      )}
       <div className="flex flex-wrap gap-2 mt-2">
         <Button variant="outlined" size="sm" leadingIcon={<Copy size={16} aria-hidden="true" />} onClick={copy} data-testid={`link-copy-${place}`}>
-          {copied ? t("copied") : t("copy")}
+          {copied ? t("copied") : t(isSite ? "website.copy" : "copy")}
         </Button>
         <Button
           variant={done ? "primary" : "outlined"}

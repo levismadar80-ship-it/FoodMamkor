@@ -63,6 +63,27 @@ export function trackedLink(slug, source) {
   return `${SITE_URL}/p/${encodeURIComponent(slug || "")}?${q.toString()}`;
 }
 
+/** The badge image a business shows on its own website (public/site-badge.svg). */
+export const SITE_BADGE_PATH = "/site-badge.svg";
+
+/**
+ * MEH-2854 — the HTML a business pastes into its own website: our badge,
+ * linking to its page. Plain `<a><img></a>`, no script, so any site builder
+ * takes it. The link goes straight to the canonical page (not the /p/ redirect
+ * stub, which is a 307 + noindex) and carries `from=share`, so the visits it
+ * brings are counted with the other shared links. The anchor holds only the
+ * brand image with a brand alt text: Google treats keyword-rich links in
+ * widgets as link spam.
+ * @param {string} slug
+ * @param {string} alt  the badge text, from the locale (he: «מופיעים במהמקור»)
+ * @returns {string}
+ */
+export function badgeSnippet(slug, alt) {
+  const query = new URLSearchParams({ from: SHARE_FROM, utm_source: "badge", utm_medium: "owner_share" });
+  const href = `${SITE_URL}/${encodeURIComponent(slug || "")}?${query.toString().replaceAll("&", "&amp;")}`;
+  return `<a href="${href}" target="_blank" rel="noopener"><img src="${SITE_URL}${SITE_BADGE_PATH}" alt="${String(alt).replaceAll('"', "&quot;")}" width="180" height="40"></a>`;
+}
+
 /**
  * «לחם כפרי (28₪), באגט (14₪)» — the products line inside a caption.
  * @param {PostProduct[]} items

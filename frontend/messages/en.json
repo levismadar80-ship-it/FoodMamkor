@@ -4735,6 +4735,12 @@
             "label": "WhatsApp Business profile",
             "how": "In business settings: Profile → Website."
           },
+          "website": {
+            "label": "Your website",
+            "how": "Paste the code into your site, and the badge leads to your page on Mehamakor.",
+            "copy": "Copy the code",
+            "badge_alt": "Featured on Mehamakor"
+          },
           "copy": "Copy the link",
           "copied": "Copied",
           "done": "Done"
