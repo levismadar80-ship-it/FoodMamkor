@@ -77,7 +77,7 @@ export default function RescueHomeModule({ city = "" }) {
         {t("home.lead")}
       </p>
       <ul
-        className="mt-4 border-t border-border lg:grid lg:grid-cols-3 lg:gap-x-6"
+        className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3"
         data-testid="rescue-list-rows"
       >
         {shown.map((offer) => (

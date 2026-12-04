@@ -4,7 +4,7 @@
 import { Link } from "@/i18n/navigation";
 import { rescueOfferPath } from "@/lib/producer-path";
 import { useTranslations } from "next-intl";
-import { Basket } from "@phosphor-icons/react";
+import { Basket, Star } from "@phosphor-icons/react";
 
 import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -15,6 +15,9 @@ import { useNow } from "@/lib/use-israel-today";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
+// The cover is full card width: 2× a 390 phone's card, and the logo disc at 2×.
+const COVER_WIDTH = 720;
+const LOGO_WIDTH = 72;
 
 /** True when pickup starts within the next hour (and has not started yet). */
 function startsSoon(iso, now) {
@@ -27,10 +30,10 @@ function startsSoon(iso, now) {
 
 /**
  * Module:   BagRow
- * Purpose:  One rescue bag as a row in the events-list language (#3976):
- *           a pickup-time block on the start side with the green rule, then
- *           who, what is usually inside, how much is left, price against the
- *           declared worth, and the business photo on the end side.
+ * Purpose:  One rescue bag as a card (Sapir 04/12/2026, «כמו Too Good To
+ *           Go»): the business photo on top with how many are left and who
+ *           packs it, then what is usually inside, the pickup window, the
+ *           rating, and the price against the declared worth.
  * Does NOT: reserve anything. The row is a link to the bag's own page
  *           (MEH-3586, the Too Good To Go pattern), which carries the details
  *           and the reserve button.
@@ -39,6 +42,7 @@ function startsSoon(iso, now) {
  * History:  MEH-2648 (creation) · rescue-home redesign (events-row language)
  *           · MEH-3586 (opens the bag page, was the business page)
  *           · MEH-3823 (contents on two lines; worth read aloud with the price)
+ *           · 04/12/2026 photo card (was a row in the events-list language)
  *
  * @param {{ offer: import("@/types/entities").RescueOffer, headingTag?: "h2" | "h3" }} props
  */
@@ -49,7 +53,10 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   // MEH-3894: a photo that fails to load shows the basket tile, not a grey box.
   // Called before the early return (rules of hooks).
   const image = useImageLoads(
-    producer?.image_url ? optimizeCloudinary(producer.image_url, { aspectRatio: "1:1", width: 160 }) : null,
+    producer?.image_url ? optimizeCloudinary(producer.image_url, { aspectRatio: "16:9", width: COVER_WIDTH }) : null,
+  );
+  const logo = useImageLoads(
+    producer?.logo_url ? optimizeCloudinary(producer.logo_url, { aspectRatio: "1:1", width: LOGO_WIDTH }) : null,
   );
   if (!producer) return null;
 
@@ -66,61 +73,92 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   // h3 under the home block's h2; h2 on /rescue, whose only heading is the h1.
   const Heading = headingTag;
   const thumbBg = image ? { backgroundImage: cssUrl(image) } : undefined;
+  // MEH-3704: the public rating; none yet = no star, never «0».
+  const rating = typeof producer.avg_rating === "number" && producer.avg_rating > 0 ? producer.avg_rating.toFixed(1) : null;
 
   return (
     <Link
       href={rescueOfferPath(offer) || "/rescue"}
       data-testid="rescue-bag-row"
-      className="relative grid grid-cols-[64px_minmax(0,1fr)_auto] md:grid-cols-[88px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="group block h-full rounded-xl overflow-hidden border border-border bg-surface-card shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      {/* Start-edge tick, full height — EventEntryRow's, same colour. */}
-      <span aria-hidden="true" className="absolute start-0 inset-y-0 w-[3px] bg-primary" />
-
-      {/* Pickup rail — the events row's date rail, with the time as the numeral. */}
+      {/* The cover (Sapir 04/12/2026: «כמו Too Good To Go»): the business
+          photo, how many are left, and who packs the bag. Decorative image;
+          the link is named by the heading. No photo gets the brand tile with
+          the basket, never an empty box. */}
       <div
-        className="py-4 grid justify-items-center content-start gap-0.5"
-        data-testid="rescue-row-pickup"
+        data-testid="rescue-row-image"
+        className={`relative h-36 md:h-40 bg-cover bg-center ${image ? "bg-border" : "bg-primary text-white grid place-items-center"}`}
+        style={thumbBg}
       >
-        <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
-        {from && (
-          <span dir="ltr" className="font-headline-display font-black text-2xl md:text-3xl leading-none text-text numeric">
-            {from}
-          </span>
-        )}
-        {until && (
-          <span className="text-2xs text-fg-muted mt-0.5">{t("row.until", { time: until })}</span>
-        )}
+        {image ? null : <Basket aria-hidden="true" size={40} weight="regular" className="opacity-80 -mt-6" />}
+        {/* The only gold on the card: the stock count is what makes someone hurry. */}
+        <span
+          className="absolute top-2 start-2 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-gold-deep shadow-sm"
+          data-testid="rescue-row-stock"
+        >
+          {t("row.left_short", { count: offer.qty_left })}
+        </span>
         {soon && (
-          <span className="text-2xs font-bold text-primary" data-testid="rescue-row-soon">
+          <span
+            className="absolute top-2 end-2 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-white shadow-sm"
+            data-testid="rescue-row-soon"
+          >
             {t("row.soon")}
           </span>
         )}
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 to-transparent" />
+        <div className="absolute bottom-2 start-3 end-3 flex items-center gap-2 min-w-0">
+          {logo && (
+            <span
+              aria-hidden="true"
+              className="w-9 h-9 shrink-0 rounded-full bg-white bg-cover bg-center border-2 border-white"
+              style={{ backgroundImage: cssUrl(logo) }}
+            />
+          )}
+          <Heading
+            className="font-headline-md text-lg font-bold text-white leading-snug truncate drop-shadow"
+            data-testid="rescue-row-name"
+          >
+            {producer.name}
+          </Heading>
+        </div>
       </div>
 
-      <div className="py-4 ps-3 pe-4 min-w-0">
-        <Heading className="font-headline-md text-lg font-bold text-text leading-snug truncate" data-testid="rescue-row-name">
-          {producer.name}
-        </Heading>
+      <div className="p-3">
         {/* MEH-3823: two lines, not one — a single truncated line cut the
             contents mid-word («בער…»). */}
-        <p className="text-sm text-fg-muted mt-1 line-clamp-2 break-words" data-testid="rescue-row-where">
+        <p className="text-sm text-text font-semibold line-clamp-2 break-words" data-testid="rescue-row-where">
           {items}
           {items && (hasDistance || where) ? " · " : null}
-          {hasDistance ? (
-            <span data-testid="rescue-row-distance">
-              {/* A km figure is LTR inside RTL text, or "2.4" renders reversed. */}
-              <bdi dir="ltr">{offer.distance_km}</bdi> {t("row.km")}
-              {minutes !== null ? ` · ${t("row.walk", { minutes })}` : null}
-            </span>
-          ) : (
-            where
-          )}
-        </p>
-        <div className="flex items-baseline gap-2 mt-2 flex-wrap">
-          {/* The only gold on the row: the stock count is what makes someone hurry. */}
-          <span className="text-xs font-bold text-gold-deep" data-testid="rescue-row-stock">
-            {t("row.left_short", { count: offer.qty_left })}
+          <span className="font-normal text-fg-muted">
+            {hasDistance ? (
+              <span data-testid="rescue-row-distance">
+                {/* A km figure is LTR inside RTL text, or "2.4" renders reversed. */}
+                <bdi dir="ltr">{offer.distance_km}</bdi> {t("row.km")}
+                {minutes !== null ? ` · ${t("row.walk", { minutes })}` : null}
+              </span>
+            ) : (
+              where
+            )}
           </span>
+        </p>
+        <p className="text-sm text-fg-muted mt-1" data-testid="rescue-row-pickup">
+          {t("row.pickup_label")}{" "}
+          {from && (
+            <bdi dir="ltr" className="font-semibold text-text numeric">
+              {from}
+            </bdi>
+          )}
+          {until && <> {t("row.until", { time: until })}</>}
+        </p>
+        <div className="flex items-baseline gap-2 mt-2">
+          {rating && (
+            <span className="flex items-center gap-1 text-sm text-text" data-testid="rescue-row-rating">
+              <Star aria-hidden="true" size={14} weight="fill" className="text-gold-deep self-center" />
+              <bdi dir="ltr" className="numeric">{rating}</bdi>
+            </span>
+          )}
           {price !== null && (
             <span className="ms-auto flex items-baseline gap-1.5">
               {worth !== null && (
@@ -133,7 +171,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
               <span
                 dir="ltr"
                 aria-hidden={worth !== null ? "true" : undefined}
-                className="font-english italic font-semibold text-primary numeric"
+                className="font-english italic font-semibold text-lg text-primary numeric"
                 data-testid="rescue-row-price"
               >
                 {t("row.price", { price })}
@@ -148,17 +186,6 @@ export default function BagRow({ offer, headingTag = "h3" }) {
             </span>
           )}
         </div>
-      </div>
-
-      {/* Decorative: the row is a link already named by the business. Never an
-          empty box — no photo gets the basket tile, as events get a category tile. */}
-      <div
-        aria-hidden="true"
-        data-testid="rescue-row-image"
-        className={`my-4 me-4 w-16 h-16 md:w-20 md:h-20 rounded-md bg-cover bg-center grid place-items-center ${image ? "bg-border" : "bg-green-50 text-primary"}`}
-        style={thumbBg}
-      >
-        {image ? null : <Basket size={24} weight="regular" />}
       </div>
     </Link>
   );

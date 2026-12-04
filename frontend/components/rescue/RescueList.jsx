@@ -197,7 +197,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
                   {tHub(group.key === "tomorrow" ? "when_tomorrow" : "when_today")}
                 </p>
               )}
-              <ul className="border-t border-border" data-testid="rescue-list-rows">
+              <ul className="grid gap-3 md:grid-cols-2" data-testid="rescue-list-rows">
                 {group.rows.map((offer) => (
                   <li key={offer.id}>
                     <BagRow offer={offer} headingTag={rowTag} />
