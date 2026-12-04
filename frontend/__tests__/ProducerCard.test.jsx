@@ -996,35 +996,27 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
     expect(chip).toHaveAttribute("aria-label", "הצגת עוד 2 תגיות");
   });
 
-  // MEH-1508 chunk 3ב-2 (axe `target-size`, CI mobile /producers): the +N keeps
-  // a 44×44 hit area (min-h/min-w 44) inside a 24px layout box by pulling it
-  // back with a negative margin. That margin once reached into a wrapped row
-  // above and covered «חדש» (41.5×19.3, below WCAG 2.2 2.5.8's 24×24).
-  // MEH-3508: the strip is back on the photo and holds ONLY the no-wrap badge
-  // line, so there is no row above to cover — the strip must not wrap — and the
-  // pull-back must stay inside the photo: bottom inset ≥ pull-back.
-  // Read off the Tailwind spacing scale (1 unit = 4px).
-  it("+N keeps a 44px target whose pull-back stays on one line, inside the photo", () => {
+  // MEH-4300: the +N's hit area is its own 24×24 box (WCAG 2.5.8 AA), with no
+  // invisible reach. Its old 44px target (min-h/min-w 44 pulled back with a
+  // -m-2.5 margin, MEH-1508) put a 10px ring on the photo link around the chip,
+  // and a tap there opened the overflow popover instead of the business page
+  // (prod sweep 04/12: «badge-overflow over a» on /he and /he/producers).
+  it("+N's hit area is its own 24px box, with no reach past the chip, on one line", () => {
     render(<ProducerCard producer={overflowProducer} />);
     const chip = screen.getByTestId("badge-overflow");
     const chipClasses = chip.className.split(/\s+/);
-    expect(chipClasses).toContain("min-h-touch");
-    expect(chipClasses).toContain("min-w-touch");
+    expect(chipClasses).toContain("min-h-[24px]");
+    expect(chipClasses).toContain("min-w-[24px]");
+    for (const c of chipClasses) {
+      expect(c, "no 44px target on the +N (MEH-4300)").not.toMatch(/^min-[hw]-touch$/);
+      expect(c, "no negative margin reaching past the chip (MEH-4300)").not.toMatch(/^-m[xytbse]?-/);
+      expect(c, "no invisible ::before ring (MEH-4300)").not.toMatch(/^(tap-area|before:-?inset)/);
+    }
     const strip = chip.closest('[data-testid="card-badge-strip"]');
     expect(strip, "the +N must sit in the badge strip").not.toBeNull();
-    const stripClasses = strip.className.split(/\s+/);
-    expect(stripClasses, "the photo strip is one line").not.toContain("flex-wrap");
+    expect(strip.className.split(/\s+/), "the photo strip is one line").not.toContain("flex-wrap");
     const line = chip.closest("[data-badge-line]");
     expect(line.className.split(/\s+/)).toContain("flex-nowrap");
-    const units = (re, classes) => {
-      const hit = classes.map((c) => re.exec(c)).find(Boolean);
-      return hit ? Number(hit[1]) : null;
-    };
-    const pullBack = units(/^-m[ty]?-(\d+(?:\.\d+)?)$/, chipClasses);
-    expect(pullBack, "the +N's vertical negative margin must be readable").not.toBeNull();
-    const inset = units(/^bottom-(\d+(?:\.\d+)?)$/, stripClasses);
-    expect(inset, "the strip's bottom inset must be readable").not.toBeNull();
-    expect(inset).toBeGreaterThanOrEqual(pullBack);
   });
 
   it("tapping +N opens a popover listing ONLY the hidden badge labels (MEH-1547)", () => {

@@ -285,11 +285,15 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
     reply_to: str | None = None,
     test_cause: bool = False,
     kind: str | None = None,
+    headers: dict[str, str] | None = None,
 ) -> str:
     """MEH-3296: `send_email`, answering what happened, for a caller that
     retries (the order outbox): "sent", "failed" (worth another try),
     "skipped_test", "unconfigured", "no_address" or "skipped" (a reserved
-    test domain). Same fail-open contract: it never raises."""
+    test domain). Same fail-open contract: it never raises.
+
+    MEH-4210: `headers` as in send_email (the holiday campaign's
+    List-Unsubscribe), so a bulk sender can count what really left."""
     if test_cause:
         logger.info(
             "[EMAIL] skipped: caused by a test row (to=%s, subject=%r)",
@@ -299,7 +303,7 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
         return "skipped_test"
     if _skipped_in_scheduled_job(to, subject):
         return "skipped"
-    return _deliver(to, subject, body, html, reply_to, kind=kind)
+    return _deliver(to, subject, body, html, reply_to, headers, kind=kind)
 
 
 def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)

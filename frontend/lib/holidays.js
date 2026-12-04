@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * MEH-55: Israel food holiday calendar.
- * Holidays include advance window (7 days before) and active period.
+ * Holidays include advance window (21 days before, MEH-4283) and active period.
  * Used by: HomeHolidayShelf (homepage), producer dashboard hint.
  * `color` is read by the dashboard hint only (dashboard/page.js:741); the
  * homepage shelf uses brand tokens (MEH-3993).
@@ -39,13 +39,19 @@ const HOLIDAY_META = {
   rosh_hashana: { icon: "Jar", searchParams: { q: "דבש" }, categorySlug: "honey", color: "#B45309" },
   sukkot: { icon: "Leaf", searchParams: { q: "פירות" }, categorySlug: "fruit", color: "#15803D" },
   chanuka: { icon: "Flame", searchParams: { q: "שמן זית" }, categorySlug: "oil", color: "#1D4ED8" },
-  tu_bishvat: { icon: "Tree", searchParams: { q: "דבש" }, categorySlug: "honey", color: "#15803D" },
+  // MEH-4283: Tu Bishvat is dried fruit and the fruit of the land, not honey.
+  // There is no dried-fruit category, so the fruit category comes first and
+  // the whole phrase «פירות יבשים» fills the rest (lib/holiday-shelf-rows.js).
+  tu_bishvat: { icon: "Tree", searchParams: { q: "פירות יבשים" }, categorySlug: "fruit", color: "#15803D" },
+  // MEH-4283: mishloach manot — sweets and chocolate first, then businesses
+  // that write «משלוח מנות» word for word.
+  purim: { icon: "Gift", searchParams: { q: "משלוח מנות" }, categorySlug: "chocolate", color: "#B45309" },
   pesach: { icon: "Sparkle", searchParams: { q: "כשר לפסח" }, color: "#B45309" }, // amber-700
   shavuot: { icon: "Cheese", searchParams: { q: "גבינות" }, categorySlug: "dairy", color: "#1D4ED8" }, // blue-700
 };
 
 /**
- * The holiday table in force on an Israel day ("YYYY-MM-DD"): the six
+ * The holiday table in force on an Israel day ("YYYY-MM-DD"): the seven
  * holidays of the current Hebrew year until its Shavuot is over, then the
  * next year's. Same shape the hand-typed table had: { key: { icon, start,
  * end, searchParams, color } }. Empty when the runtime has no Hebrew calendar.
@@ -64,8 +70,13 @@ export function holidaysOn(isoDay = israelToday()) {
 // scan on every page load). Anything that needs dates calls holidaysOn(day).
 export const HOLIDAYS = HOLIDAY_META;
 
-const BANNER_ADVANCE_DAYS = 7;
-const DASHBOARD_ADVANCE_DAYS = 14;
+// MEH-4283: the shelf opens three weeks ahead — when people start shopping
+// for the holiday and searching for it. The owner's hint opens a week before
+// that, so a business can add its holiday products before customers look.
+// Windows never overlap in practice except Rosh Hashana → Sukkot, where the
+// key order (calendar order) shows Rosh Hashana until it ends.
+const BANNER_ADVANCE_DAYS = 21;
+const DASHBOARD_ADVANCE_DAYS = 28;
 
 function parseLocalDate(dateStr) {
   const [y, m, d] = dateStr.split("-").map(Number);

@@ -58,7 +58,10 @@ def test_tools_list_names_exactly_the_read_only_tools(client):
     tools = _rpc(client, "tools/list")["result"]["tools"]
     assert sorted(t["name"] for t in tools) == [
         "get_business",
+        # MEH-2109 (04/12): order menu and quote, tests/test_meh2109_mcp_orders.py
+        "get_order_menu",
         "list_categories",
+        "quote_order",
         "search_businesses",
         # MEH-2109 (03/12): the activity tools, tests/test_meh2109_mcp_activities.py
         "search_events",

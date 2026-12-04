@@ -184,34 +184,28 @@ test.describe("Map", () => {
     });
   });
 
-  // MEH-2408: the page is streamed. React leaves the server copy in a hidden
-  // `S:n` div until its reveal script (`$RV`) runs, while a context update can
-  // client-render the same page first. For up to ~300ms the DOM holds two
-  // `h1`s, one of them hidden, and a strict `locator("h1")` throws. This test
-  // holds `$RV` back 1.5s so the hidden copy stays in the DOM that long. It
-  // checks the assertion the specs use (expectOneVisibleH1) AND that the page
-  // still ends with exactly one h1. Measured 11/11 on staging: the old
-  // one-line assertion failed 3/3 with this delay ("strict mode violation",
-  // 2 h1), passed 3/3 without it.
-  test("MEH-2408: a slow streamed reveal still ends with one visible h1", async ({ page }) => {
+  // MEH-2408: a streamed page left the server copy in a hidden `S:n` div until
+  // its reveal script (`$RV`) ran, while a context update could client-render
+  // the same page first, so the DOM briefly held two `h1`s and a strict
+  // `locator("h1")` threw. This test held `$RV` back 1.5s to keep that window
+  // open. MEH-2109 removed the route loading.js files: the business page is
+  // no longer behind a fallback, so its h1 is never in a hidden copy and the
+  // window cannot open. The test now pins that (with `$RV` still held, so a
+  // fallback that comes back is caught while it is open) and still checks the
+  // page ends with exactly one visible h1.
+  test("MEH-2408 · MEH-2109: the business page's h1 never sits in a hidden streamed copy", async ({ page }) => {
     test.setTimeout(90_000);
     await page.addInitScript(() => {
       let real: ((...a: unknown[]) => void) | undefined;
-      const w = window as unknown as { __rvHeldH1: boolean };
+      const w = window as unknown as { __rvHeldH1: boolean; __rvCalls: number };
       w.__rvHeldH1 = false;
+      w.__rvCalls = 0;
       Object.defineProperty(window, "$RV", {
         configurable: true,
         get: () => real,
         set(fn: (...a: unknown[]) => void) {
           real = function (this: unknown, ...a: unknown[]) {
-            // Record whether the PAGE (an h1) sat in a hidden server copy
-            // while this reveal was held, not just a metadata boundary, which
-            // also streams. MEH-3983: read at the moment the held reveal
-            // fires, anywhere in the DOM. With the business page's own
-            // loading.js the h1 is in a nested boundary: the held batch is
-            // the outer frame, and the h1 joins the hidden copy only after
-            // `$RV` was called, so a check of the batch at call time saw no
-            // h1 although the window was open.
+            w.__rvCalls += 1;
             setTimeout(() => {
               if (document.querySelector("[hidden] h1")) w.__rvHeldH1 = true;
               fn.apply(this, a);
@@ -222,11 +216,12 @@ test.describe("Map", () => {
     });
     await page.goto("/ruach-hasadeh");
     await expectOneVisibleH1(page);
-    // The instrument, not the subject: if the page's h1 never went through a
-    // delayed `$RV` (React renamed it, or the page stopped streaming), this
-    // test proved nothing. Fail loudly instead of passing on a closed window.
+    // Let any reveal still held (1.5s) run and record before it is read.
+    await expect
+      .poll(() => page.evaluate(() => document.querySelectorAll("[hidden] h1").length), { timeout: 5_000 })
+      .toBe(0);
     const held = await page.evaluate(() => (window as unknown as { __rvHeldH1: boolean }).__rvHeldH1);
-    expect(held, "the page's h1 never sat hidden behind a delayed $RV: the window did not open").toBe(true);
+    expect(held, "the business page's h1 sat in a hidden streamed copy: a Suspense fallback is above the page again (MEH-2109)").toBe(false);
   });
   // ── MEH-2170 — the five diet toggles are gated on /map from the mount
   // catalog (option ב׳). Data-independent: the expected set is derived from

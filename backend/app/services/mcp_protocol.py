@@ -24,11 +24,11 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.schemas.schemas import DELIVERY_DAYS
-from app.services import mcp_activities, mcp_directory
+from app.services import mcp_activities, mcp_directory, mcp_orders
 from app.services.mcp_directory import ToolInputError
 
 SUPPORTED_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
-SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.1.0"}
+SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
 INSTRUCTIONS = (
     "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
     "food businesses in Israel: farms, bakeries, home kitchens with a licence, "
@@ -36,7 +36,10 @@ INSTRUCTIONS = (
     "a person. Besides the businesses it lists their upcoming events, open "
     "group buys, rescue bags of surplus food and recipes. Search in Hebrew for best results (e.g. query 'גבינות', city "
     "'חיפה'). Always give the user the business page URL from the result; "
-    "orders and contact happen with the business itself."
+    "orders and contact happen with the business itself. For a business that "
+    "takes orders on the site, get_order_menu shows what can be ordered and "
+    "when, and quote_order prices a cart; the order itself is sent on the "
+    "business page, where the business approves it and is paid directly."
 )
 
 PARSE_ERROR = -32700
@@ -72,14 +75,17 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "category": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "A category name or slug from list_categories.",
                 },
                 "city": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "Hebrew city name. Businesses located there or delivering there.",
                 },
                 "region": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "Hebrew region word, e.g. 'הצפון', 'השרון', 'הנגב', 'גוש דן'. Businesses located in its towns.",
                 },
                 "kosher": {
@@ -109,6 +115,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "slug": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "The slug from search_businesses (the last part of the page URL).",
                 }
             },
@@ -129,6 +136,7 @@ TOOLS: list[dict[str, Any]] = [
         "annotations": _READ_ONLY,
     },
     *mcp_activities.TOOLS,  # MEH-2109: events, group buys, rescue bags, recipes
+    *mcp_orders.TOOLS,  # MEH-2109: order menu and price quote (read-only)
 ]
 
 _HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
@@ -136,6 +144,7 @@ _HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
     "get_business": mcp_directory.get_business,
     "list_categories": mcp_directory.all_categories,
     **mcp_activities.HANDLERS,
+    **mcp_orders.HANDLERS,
 }
 
 

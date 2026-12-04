@@ -17,6 +17,8 @@ import ProductPrice from "@/components/ProductPrice";
 import { PRICE_UNITS } from "@/lib/product-price";
 import { clientMessagesFor } from "@/lib/client-messages";
 
+// MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
+vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));

@@ -420,7 +420,8 @@ def test_the_business_gets_the_approved_new_order_text_by_email(db, monkeypatch)
     owe_now(db, due_order(db, shop), "new_order", "email")
     outbox.dispatch_due(db)
     to, subject, body, _ = wire.mail[0]
-    assert to == shop.owner.email and subject == outbox.NEW_ORDER_SUBJECT
+    assert to == shop.owner.email
+    assert subject == f"{shop.producer.name}: {outbox.NEW_ORDER_SUBJECT}"
     assert body.startswith("הזמנה חדשה ממהמקור: דנה לוי, ")
     assert "/he/producer/dashboard/orders" in body
 
@@ -596,7 +597,7 @@ def test_an_auto_confirmed_order_is_not_announced_as_waiting(db, monkeypatch):
     assert outcome_of(db, wa) == ("skipped", "auto_confirmed", 0)
     assert wire.wa == []
     _, subject, body, _ = wire.mail[0]
-    assert subject == outbox.NEW_ORDER_AUTO_SUBJECT
+    assert subject == f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT}"
     assert "לאישור" not in body and "פרטים: " in body
 
 
@@ -618,7 +619,7 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
     owe_now(db, due_order(db, shop, "cancelled"), "buyer_cancelled", "email")
     outbox.dispatch_due(db)
     _, subject, body, _ = wire.mail[0]
-    assert subject == "הזמנה בוטלה"
+    assert subject == f"{shop.producer.name}: הזמנה בוטלה"
     assert body.startswith("ההזמנה של דנה לוי ל")
     assert " בוטלה. פרטים: " in body
 

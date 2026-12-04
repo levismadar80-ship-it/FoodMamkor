@@ -11,7 +11,6 @@ dashboard.producer.images.add_cta	6	button
 dashboard.producer.name_change.submit_cta	4	button
 holidays.rosh_hashana.cta	4	button
 holidays.shavuot.cta	4	button
-holidays.tu_bishvat.cta	4	button
 map.filter.day_bridge_cta	7	button
 owner_invite.submit	4	button
 phone_verify.resend_cta	5	button

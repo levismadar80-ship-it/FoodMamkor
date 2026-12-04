@@ -119,7 +119,11 @@ export default function MyOrdersClient() {
 
   return (
     <main className="max-w-2xl mx-auto px-4 py-8" data-testid="my-orders">
-      <h1 className="text-2xl font-bold text-text mb-6">{t("title")}</h1>
+      {/* MEH-3691: a business account reads «הקניות שלי». Held invisible (same
+          height) until the account is known, so the title never flips. */}
+      <h1 className={`text-2xl font-bold text-text mb-6${authLoading ? " invisible" : ""}`}>
+        {t(user?.producer_id ? "title_business" : "title")}
+      </h1>
       {allFailed || (empty && state.failed > 0) ? (
         <div data-testid="my-orders-error" className="space-y-3">
           <InlineMessage>{t("load_error")}</InlineMessage>

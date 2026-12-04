@@ -27,8 +27,28 @@ import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
 import { findFlashes, recordStrips } from "./_flash-detect";
 
-type BackFrame = { y: number; cards: number; height: number; same: boolean; cardTop: number | null };
+type BackFrame = {
+  y: number;
+  cards: number;
+  height: number;
+  same: boolean;
+  cardTop: number | null;
+  /** Wall clock, to line a frame up with a pixel flash. */
+  at: number;
+  /** What is under five points down the middle of the screen (MEH-2109 diagnostic). */
+  under: string;
+};
 
+/**
+ * MEH-2109: a flash the pixels saw and the DOM checks did not explain was
+ * red on CI only (Vercel preview, 3 of 8 runs) and never in 72 local runs, and
+ * the artifact could not be read from the sandbox. Each frame now names what
+ * is under five points down the middle of the screen, and a flash failure
+ * prints the frames around it, so the red run says what flashed.
+ */
+const UNDER_POINTS = [0.15, 0.3, 0.45, 0.6, 0.75];
+/** Frames printed either side of a flash. */
+const FLASH_CONTEXT_MS = 120;
 /** Frames recorded after Back; ~2 s at 60 fps. */
 const BACK_FRAMES = 120;
 /** MEH-2714's own tolerance for a restored scroll position. */
@@ -61,6 +81,24 @@ const PAINT_CONTROL_BAND = `new Promise((done) => {
   const tick = () => { n += 1; if (n === 3) b.remove(); if (n < 9) requestAnimationFrame(tick); else done(true); };
   requestAnimationFrame(tick);
 })`;
+
+/**
+ * The recorded frames within FLASH_CONTEXT_MS of each flash, one line per
+ * change of what is on screen, as `+ms y=… under`.
+ */
+function framesAround(frames: BackFrame[], flashAt: number[]): string {
+  const lines: string[] = [];
+  for (const t of flashAt) {
+    let last = "";
+    for (const f of frames) {
+      if (Math.abs(f.at - t) > FLASH_CONTEXT_MS) continue;
+      const row = `y=${f.y} ${f.under}`;
+      if (row !== last) lines.push(`${Math.round(f.at - t)}ms ${row}`);
+      last = row;
+    }
+  }
+  return lines.join("\n") || "(no recorded frame near the flash)";
+}
 
 test.describe("MEH-3987 Back to a list shows the list she left", () => {
   let slugs: string[] = [];
@@ -132,8 +170,16 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       expect(before!.cardTop, "the card she tapped was found").not.toBeNull();
 
       await page.evaluate(
-        ({ gridSel, cardSel, n }) => {
+        ({ gridSel, cardSel, n, points }) => {
           const w = window as unknown as { __meh3987back: BackFrame[] };
+          const name = (el: Element | null): string => {
+            if (!el) return "-";
+            const tid = el.closest("[data-testid]")?.getAttribute("data-testid") ?? el.tagName.toLowerCase();
+            const img = el instanceof HTMLImageElement ? `:img${el.complete && el.naturalWidth > 0 ? "" : "(loading)"}` : "";
+            const busy = el.closest('[aria-busy="true"], .animate-pulse') ? ":busy" : "";
+            const hidden = el.closest('[hidden], [style*="display: none"]') ? ":hidden" : "";
+            return tid + img + busy + hidden;
+          };
           w.__meh3987back = [];
           window.addEventListener(
             "popstate",
@@ -153,6 +199,10 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
                   cards: shown ? document.querySelectorAll(cardSel).length : 0,
                   height: document.documentElement.scrollHeight,
                   same: shown && el!.__meh3987 === true,
+                  at: Date.now(),
+                  under: points
+                    .map((f: number) => name(document.elementFromPoint(innerWidth / 2, innerHeight * f)))
+                    .join(" | "),
                 });
                 i += 1;
                 if (i < n) requestAnimationFrame(tick);
@@ -162,7 +212,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
             { once: true },
           );
         },
-        { gridSel, cardSel, n: BACK_FRAMES },
+        { gridSel, cardSel, n: BACK_FRAMES, points: UNDER_POINTS },
       );
       // MEH-4167: the pixels too, in Chromium. Gated on the browser, never on the page.
       // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the browser, a constant of the project
@@ -183,7 +233,9 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       const settled = frames.slice(1);
       expect(
         settled.every((f) => f.same),
-        "the list on screen after Back is the element she left, on every frame",
+        `the list on screen after Back is the element she left, on every frame (first other: ${
+          settled.find((f) => !f.same)?.under ?? "none"
+        })`,
       ).toBe(true);
       // A floor, not an equality: other specs add and remove businesses on
       // the same backend, and a kept list may refresh itself.
@@ -213,10 +265,11 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       if (pixels) {
         const flashes = findFlashes(pixels.strips, FLASH_FPS, FLASH_MS);
         const at = (f: { t: number }) => pixels.start + f.t * 1000;
+        const duringBack = flashes.filter((f) => at(f) < controlAt - STRIP_MS);
         // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
         expect(
-          flashes.filter((f) => at(f) < controlAt - STRIP_MS),
-          "no strip of the screen flashes during Back",
+          duringBack,
+          `no strip of the screen flashes during Back. Frames around it:\n${framesAround(frames, duringBack.map(at))}`,
         ).toEqual([]);
         // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
         expect(

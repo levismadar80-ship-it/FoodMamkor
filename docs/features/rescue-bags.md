@@ -26,7 +26,7 @@
 **קבצים מרכזיים**
 * `backend/app/routers/rescue.py` · `backend/app/routers/rescue_pilot.py` — אילו נקודות איסוף של העסק ביישוב פיילוט, לפני הטופס (MEH-2921)
 * `backend/app/services/rescue_reads.py` — מה שמסכי הסלים קוראים: רשימת הסלים של היום, השריונים של הקונה, ההזמנות והסלים של בית העסק היום, «בדרך כלל», ומספרי הפיילוט לאדמין. ה-handlers ב-`backend/app/routers/rescue.py` קוראים את השעון ואת ערי הפיילוט ומעבירים אותם (MEH-3541).
-* `backend/app/services/rescue_writes.py` — מה שמסכי הסלים כותבים: פרסום סל, ביטול, שריון, מסירה, אי-הגעה, ביטול של קונה, ביקורת, סלים שנתרמו וניקוי חסימה. ה-router מעביר את נעילת השורה (`_offer_for_update`), את השעון ואת בדיקת עיר הפיילוט (MEH-3554).
+* `backend/app/services/rescue_writes.py` — מה שמסכי הסלים כותבים: פרסום סל, ביטול, שריון, מסירה, אי-הגעה, ביטול של קונה, ביקורת (הכוכבים וההערה נכתבים גם כביקורת על בית העסק דרך `backend/app/routers/reviews.py`, MEH-4242; כאן נשמרים רק תגי התוכן והתמונה), סלים שנתרמו וניקוי חסימה. ה-router מעביר את נעילת השורה (`_offer_for_update`), את השעון ואת בדיקת עיר הפיילוט (MEH-3554).
 * `backend/app/services/rescue_notify.py` — מה שנשלח אחרי שהכתיבה נשמרה: ההתראה לעוקבים על סל להיום, מייל השריון ומייל הביטול לקונה, ומייל לכל קונה כשבית העסק מבטל. ה-router מעביר את השעון, ומשאיר את ה-`try` שמונע ממייל שנכשל להפוך פעולה שנשמרה לשגיאה (MEH-3537).
 * `backend/app/services/rescue_routine_writes.py` — הכללים של הלוח הקבוע מאחורי `/producers/me/rescue`: נקודת האיסוף של העסק, שמירה ועצירה של הלוח, דילוג על יום וביטול הדילוג, והשורה שהלוח קורא. ביטול הסל של יום שדילגו עליו נשאר ב-router, עם הנעילה שלו (MEH-3537).
 * `frontend/components/rescue/RescueSection.jsx` — הסל בדף העסק: כרטיס אחד שכולו קישור לדף הסל, עם החץ של כרטיס קבוצת הרכישה. אין עליו כפתור «לשריין», ביטול, אלרגנים או קישור נוסף; כל אלה בדף הסל (Sapir 22/11, MEH-3586). שומר: `frontend/__tests__/OfferCardOneOwnerGuard.test.jsx`.
@@ -45,6 +45,7 @@
 **טסטים**
 * `tests/test_rescue.py` · `tests/test_rescue_pilot.py` · `tests/test_rescue_migration.py`
 * `tests/test_meh2943_rescue_idor.py` — בדיקת בעלות.
+* `tests/test_meh3691_no_self_bag.py` · `frontend/__tests__/RescueOfferPage.test.jsx` — החשבון של בית העסק לא משריין סל של עצמו (403, המלאי לא זז), ובדף הסל שלו אין כפתור שריון אלא שורה לניהול הסלים (MEH-3691).
 * `tests/test_meh3586_rescue_offer_detail.py` · `frontend/__tests__/RescueOfferPage.test.jsx` — דף הסל: ארבעת המצבים ומה מוסתר ב-404.
 * `tests/test_meh3593_pickup_note.py` — «הוראות איסוף» על נקודת האיסוף: שמירה, ניקוי, PUT בלי השדה לא מוחק, עסק אחר לא כותב, הדף והמייל (MEH-3593).
 * `tests/test_meh2679_rescue_utc_times.py` · `tests/test_meh2808_rescue_bag_window.py` — חלון האיסוף.

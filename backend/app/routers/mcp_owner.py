@@ -27,7 +27,7 @@ from app.rate_limit import get_real_client_ip, limiter
 from app.services import oauth_server
 from app.services.mcp_owner_tools import OWNER_SERVER, OwnerContext
 from app.services.mcp_protocol import PARSE_ERROR, handle_message
-from app.services.product_order_create import token_hash
+from app.services.one_time_secret import token_hash
 
 router = APIRouter(tags=["mcp"])
 

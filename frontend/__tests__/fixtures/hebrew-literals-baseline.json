@@ -15,7 +15,7 @@
   "lib/distance.js": 2,
   "lib/errors.js": 1,
   "lib/holiday-shelf-rows.js": 10,
-  "lib/holidays.js": 6,
+  "lib/holidays.js": 7,
   "lib/home-categories.js": 10,
   "lib/map-chips.js": 18,
   "lib/nav-registry.js": 1,

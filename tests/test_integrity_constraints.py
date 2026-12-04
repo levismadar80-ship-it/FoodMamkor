@@ -16,6 +16,7 @@ precedent in app/routers/reviews.py.
 
 from datetime import timedelta
 
+from app.services import one_time_secret
 import pytest
 from sqlalchemy.exc import IntegrityError
 
@@ -69,7 +70,7 @@ class TestProducerDeleteIntegrity:
             PhoneOtpToken(
                 producer_id=producer.id,
                 phone="0501234567",
-                code="123456",
+                code_hash=one_time_secret.code_hash(str("0501234567"), "123456"),
                 expires_at=utc_now() + timedelta(minutes=10),
             )
         )
