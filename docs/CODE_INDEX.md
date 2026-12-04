@@ -1279,7 +1279,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/order/[id]/OrderAccountOffer.jsx` | On the order page of a buyer who ordered as a guest: a short offer to open an account, so her next orders wait in one place and she can repeat an order every … |
 | `[locale]/order/[id]/OrderBusinessLinks.jsx` | MEH-3755 — on the buyer's order page: the business's name as a link to its page, its contact button (the channel it chose), and Waze / Google Maps for the … |
 | `[locale]/order/[id]/OrderProblemHelp.jsx` | MEH-4118 — «יש בעיה בהזמנה?» on the buyer's order page, closed by default. Open, it sends her to the business first (its own contact button, with a WhatsApp … |
-| `[locale]/order/[id]/OrderProgress.jsx` | MEH-4119 — the order's four steps on the buyer's order page (נשלחה · אושרה · מוכנה · נמסרה), the current one marked. … |
+| `[locale]/order/[id]/OrderProgress.jsx` | MEH-4119 — the order's steps on the buyer's order page (נשלחה · אושרה · מוכנה · נמסרה; a delivery has no מוכנה), the current one marked. … |
 | `[locale]/order/[id]/OrderRepeatBlock.jsx` | On the buyer's status page, for an order of a weekly repeat (MEH-3933): the day and time it repeats on, and the stop button. Once stopped, it says so. |
 | `[locale]/order/[id]/OrderStatusClient.jsx` | The buyer's status page for one on-site order: where it stands, when and where to collect it, the pickup code, what to pay, and the two things she can do — … |
 | `[locale]/owner-invite/OwnerInviteClient.jsx` | — אין כותרת — |

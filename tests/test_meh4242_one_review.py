@@ -247,15 +247,19 @@ def test_the_owner_rating_her_own_bag_writes_no_review_and_keeps_the_comment(
     rescue_on,  # noqa: F811
 ):
     """Guard 2 (her own business) skips the business review; the bag row
-    is saved and keeps the comment, so no text is lost."""
+    is saved and keeps the comment, so no text is lost.
+
+    Since MEH-3691 the route refuses an owner's own bag, so the order is
+    placed by a buyer and then handed to the owner: it stands for a bag she
+    reserved before that guard shipped, which the review route still meets."""
+    from app.models.rescue import RescueOrder
+
     owner = shop["owner"]
-    offer = _seed_offer(db, shop["location"], qty_total=2)
-    order = client.post(
-        "/rescue/orders",
-        json={"offer_id": str(offer.id), "qty": 1},
-        headers=auth_header(owner),
-    ).json()
-    client.post(f"/rescue/orders/{order['id']}/handed", headers=auth_header(owner))
+    _buyer, order = _handed_order(client, db, shop, "bag-own@example.com")
+    db.query(RescueOrder).filter(RescueOrder.id == order["id"]).update(
+        {"user_id": owner.id}
+    )
+    db.commit()
     r = _rate(client, owner, order, comment="בדיקה של הסל שלי")
     assert r.status_code == 201, r.text
     assert _business_reviews(db, shop) == []

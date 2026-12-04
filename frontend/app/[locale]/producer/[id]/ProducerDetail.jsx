@@ -19,6 +19,7 @@ import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useAuth } from "@/lib/auth-context";
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 import useOrderSheetOpen from "@/lib/use-order-sheet-open"; // MEH-4002
+import { useOwnerOrderMenu } from "@/lib/preview-mode"; // MEH-3746
 
 import ContactCard from "./components/ContactCard";
 import ContactSidebar from "./components/ContactSidebar";
@@ -122,8 +123,12 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // MEH-3691 (04/12): the business's own account does not buy from itself
   // (the order route answers 403), so on its own page it gets no «הוספה»,
   // no order bar and no sheet, and a line to add an order in the dashboard.
+  // Her own order preview and «הוספת הזמנה» (MEH-3746 · MEH-4200) keep the
+  // cart: there the sheet quotes and sends on her own routes, not the buy route.
   const isOwner = ownsBusiness(user, producer?.id);
-  const cartCount = isOwner ? 0 : orderCart.count;
+  const ownerOrderMenu = useOwnerOrderMenu();
+  const noCart = isOwner && !ownerOrderMenu;
+  const cartCount = noCart ? 0 : orderCart.count;
   // MEH-4002: shuts when the cart empties («−» on the last line in the sheet).
   const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(cartCount);
 
@@ -365,8 +370,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             sectionRefs={sectionRefs}
             isOwner={isOwner}
             onReviewsTotalChange={setReviewsCount}
-            orderCart={isOwner ? null : orderCart}
-            ownerTakesOrders={isOwner && Boolean(orderCart.menu)}
+            orderCart={noCart ? null : orderCart}
+            ownerTakesOrders={noCart && Boolean(orderCart.menu)}
           />
         </div>
 

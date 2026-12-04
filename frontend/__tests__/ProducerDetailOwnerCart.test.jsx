@@ -51,6 +51,7 @@ vi.mock("@/app/[locale]/producer/[id]/hooks/useStickyBar", () => ({
 }));
 
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
+import { PreviewModeProvider } from "@/lib/preview-mode";
 
 afterEach(() => {
   cleanup();
@@ -82,6 +83,22 @@ describe("ProducerDetail — the owner's own page", () => {
     state.user = null;
     render(<ProducerDetail />);
     expect(sectionProps.at(-1).orderCart?.count).toBe(2);
+    expect(screen.getByTestId("order-bar")).toBeTruthy();
+  });
+
+  // Train 3 (04/12): «הוספת הזמנה» renders this page for the owner inside
+  // PreviewModeProvider manualOrder; hiding the cart there left no «הוספה» at
+  // all (flows/61 red). Shown red: noCart without the ownerOrderMenu term.
+  it("the owner's own «הוספת הזמנה» page: the cart and the order bar stay", () => {
+    state.user = { id: "u1", producer_id: "p1" };
+    render(
+      <PreviewModeProvider ownerOrderMenu manualOrder>
+        <ProducerDetail />
+      </PreviewModeProvider>,
+    );
+    const props = sectionProps.at(-1);
+    expect(props.orderCart?.count).toBe(2);
+    expect(props.ownerTakesOrders).toBe(false);
     expect(screen.getByTestId("order-bar")).toBeTruthy();
   });
 });
