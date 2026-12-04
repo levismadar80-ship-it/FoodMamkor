@@ -76,6 +76,16 @@ vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   SealCheck: (props) => <span data-testid="icon-seal" {...props} />,
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
+  // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
+  Basket: (props) => <span data-icon="Basket" {...props} />,
+  Gauge: (props) => <span data-icon="Gauge" {...props} />,
+  Gear: (props) => <span data-icon="Gear" {...props} />,
+  Heart: (props) => <span data-icon="Heart" {...props} />,
+  Lock: (props) => <span data-icon="Lock" {...props} />,
+  Receipt: (props) => <span data-icon="Receipt" {...props} />,
+  SignIn: (props) => <span data-icon="SignIn" {...props} />,
+  SignOut: (props) => <span data-icon="SignOut" {...props} />,
+  Storefront: (props) => <span data-icon="Storefront" {...props} />,
 }));
 vi.mock("@/i18n/navigation", () => ({
   // MEH-2578: the chrome now takes Link from here, not next/link.

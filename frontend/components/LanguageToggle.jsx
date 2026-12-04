@@ -40,9 +40,12 @@ import { useRouter, usePathname } from "@/i18n/navigation";
  *           redirected on mount to the saved locale, which also bounced a
  *           visitor off a shared link in the other language).
  *
- * @param {{ variant?: string, className?: string, children?: import("react").ReactNode }} props
+ * MEH-4315: `role` + `tabIndex` let the desktop account menu make the toggle
+ * one of its menu items (APG roving tab stop); `onAfterToggle` closes it.
+ *
+ * @param {{ variant?: string, className?: string, children?: import("react").ReactNode, role?: string, tabIndex?: number, onAfterToggle?: () => void }} props
  */
-function LanguageToggleInner({ variant = "default", className = "", children }) {
+function LanguageToggleInner({ variant = "default", className = "", children, role, tabIndex, onAfterToggle }) {
   const t = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
@@ -63,6 +66,7 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
     const hash = typeof window !== "undefined" ? window.location.hash : "";
     const href = `${pathname}${search}${hash}`;
     router.replace(href, { locale: nextLocale });
+    onAfterToggle?.();
   };
 
   // MEH-1279: `variant="bare"` strips the standalone 36px circle chip so the
@@ -78,6 +82,8 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
   return (
     <button
       type="button"
+      role={role}
+      tabIndex={tabIndex}
       onClick={onToggle}
       aria-label={ariaLabel}
       data-testid="language-toggle"

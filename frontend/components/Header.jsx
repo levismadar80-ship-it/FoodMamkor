@@ -18,7 +18,8 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
-import { MagnifyingGlass, SealCheck } from "@phosphor-icons/react";
+import { MagnifyingGlass, SealCheck, SignOut } from "@phosphor-icons/react";
+import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useEventsNavGateState } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGateState } from "@/lib/use-experiences-nav-gate";
 import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
@@ -98,6 +99,11 @@ function orderedForSurface(surface, state, order) {
  * backdrop-filter inside the sticky header dropped the pill's content for a
  * few frames on Back while the blur kept painting (WebKit bug 298709). Only
  * the <header> band still differs (transparent over the hero at rest).
+ *
+ * MEH-4315 (04/12): the avatar dropdown (UserMenu) has the phone sheet's
+ * look — name and photo on top, an icon per row from the shared
+ * components/account-menu-icons.js — and the language switch moved from the
+ * pill into it as a row. A signed-out desktop visitor switches from the footer.
  *
  * HISTORY (pre-MEH-4161, kept for context — not current behaviour):
  * Two surface states (reuse MEH-29 scroll machinery verbatim). MEH-890 chunk 2
@@ -562,16 +568,11 @@ export default function Header() {
             >
               <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
             </button>
-            {/* MEH-1698: desktop language toggle restored. MEH-896 (b7919b39,
-                21/06) removed it "until the EN i18n wave (MEH-472)"; MEH-472
-                never reinstated it, so for 5 weeks the ONLY mount was the
-                AccountSheet mobile row (AccountSheet.jsx:191, variant="bare")
-                and /en was a one-way door on desktop. `variant="default"` is
-                the standalone 36px circle chip (LanguageToggle.jsx:75-77) —
-                the bare variant belongs to the menu row, not to the pill. */}
-            <span className="hidden md:inline-flex">
-              <LanguageToggle variant="default" />
-            </span>
+            {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
+                this pill into the account menu (its own row, as on the phone
+                sheet); a signed-out visitor switches from the footer link.
+                MEH-1698 still holds: desktop is never without a switch —
+                NavRegistryParity counts the menu row. */}
 
             {user ? (
               <UserMenu
@@ -733,6 +734,12 @@ function RegisterAccount({ label }) {
 // down have no reading direction to follow.
 const MENU_ARROW_DELTA = { ArrowDown: 1, ArrowUp: -1 };
 
+// MEH-4315: one row shape for every UserMenu item — icon, then label; the
+// ink is added per row (text-text / text-error), never in the base, so a
+// later class cannot override the other (the MEH-4306 lesson).
+const MENU_ROW =
+  "flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
+
 function UserMenu({ user, logout, open, setOpen, menuRef }) {
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
@@ -765,6 +772,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
     .filter(({ item }) => item.dataGate !== "orders-on" || ordersOn)
     .filter(({ item }) => item.dataGate !== "staff-of" || Boolean(user.staff_of))
     .map(({ item, surface }) => ({
+      id: item.id, // MEH-4315: picks the row's icon
       // MEH-3024: an unapproved business's /producer/<id> is a real 404, so
       // its owner's «צפייה בדף» goes to the dashboard preview — the same rule
       // as DashboardLayoutClient (MEH-2916). producer_status rides /auth/me.
@@ -890,37 +898,68 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       </button>
 
       {open && (
+        // MEH-4315 (Sapir 04/12): the same look as the phone AccountSheet —
+        // name and photo on top, an icon on every row (one map,
+        // components/account-menu-icons.js), «התנתקות» in red. The head sits
+        // outside role="menu" so the menu holds only its items (APG).
         <div
-          role="menu"
-          ref={menuListRef}
-          onKeyDown={onMenuKeyDown}
-          className="absolute top-11 bg-surface-card border border-border rounded-md shadow-lg py-1 z-user-menu"
-          style={{ minWidth: 160, insetInlineStart: 0 }}
+          data-testid="user-menu-panel"
+          className="absolute top-11 bg-surface-card border border-border rounded-xl shadow-lg p-2 z-user-menu"
+          style={{ minWidth: 240, insetInlineStart: 0 }}
         >
-          {items.map((item, i) => (
-            <Link prefetch={false}
-              key={item.label}
+          <div className="flex items-center gap-3 px-2 pt-1 pb-3 mb-1 border-b border-border">
+            <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary shrink-0">
+              <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" decorative />
+            </span>
+            <div className="min-w-0">
+              <p className="font-bold text-base text-text m-0 truncate">{user.name}</p>
+              <p className="text-xs text-fg-muted mt-0.5 m-0">{t("account.sheet.connected")}</p>
+            </div>
+          </div>
+          <div role="menu" ref={menuListRef} onKeyDown={onMenuKeyDown}>
+            {items.map((item, i) => {
+              const Icon = ACCOUNT_MENU_ICONS[item.id];
+              return (
+                <Link prefetch={false}
+                  key={item.label}
+                  role="menuitem"
+                  // MEH-2199: roving tab stop — exactly one item is in the tab
+                  // order, and it follows arrow focus.
+                  tabIndex={i === activeItem ? 0 : -1}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={MENU_ROW + " text-text"}
+                >
+                  <Icon size={20} weight="regular" className="text-primary shrink-0" aria-hidden="true" data-icon={item.id} />
+                  {item.label}
+                </Link>
+              );
+            })}
+            {/* MEH-4315: the language row, the same as the phone sheet's
+                (bare globe + «עברית / English»). A menu item like the rest. */}
+            <LanguageToggle
+              variant="bare"
               role="menuitem"
-              // MEH-2199: roving tab stop — exactly one item is in the tab
-              // order, and it follows arrow focus.
-              tabIndex={i === activeItem ? 0 : -1}
-              href={item.href}
-              onClick={() => setOpen(false)}
-              className="block px-4 py-2 text-sm text-text hover:bg-background transition-colors duration-fast ease-quart"
+              tabIndex={items.length === activeItem ? 0 : -1}
+              onAfterToggle={() => setOpen(false)}
+              className={MENU_ROW + " text-fg-muted [&>svg]:text-primary [&>svg]:shrink-0"}
             >
-              {item.label}
-            </Link>
-          ))}
-          <div className="h-px bg-border my-1" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={items.length === activeItem ? 0 : -1}
-            onClick={() => { setOpen(false); logout(); }}
-            className="w-full text-start px-4 py-2 text-sm text-error hover:bg-background transition-colors duration-fast ease-quart"
-          >
-            {t("account.menu.logout")}
-          </button>
+              <span className="font-english" dir="ltr" aria-hidden="true">
+                עברית / English
+              </span>
+            </LanguageToggle>
+            <div className="h-px bg-border my-1" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={items.length + 1 === activeItem ? 0 : -1}
+              onClick={() => { setOpen(false); logout(); }}
+              className={MENU_ROW + " text-error"}
+            >
+              <SignOut size={20} weight="regular" className="text-error shrink-0" aria-hidden="true" data-icon="logout" />
+              {t("account.menu.logout")}
+            </button>
+          </div>
         </div>
       )}
     </div>

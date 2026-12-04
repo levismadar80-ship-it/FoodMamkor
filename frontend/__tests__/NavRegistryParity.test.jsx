@@ -512,7 +512,12 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     expect(screen.getAllByLabelText(search.surfaces.header.labelKey)).toHaveLength(
       search.surfaces.header.mounts,
     );
-    expect(screen.getAllByTestId("language-toggle")).toHaveLength(1);
+    // MEH-4315: the language switch left the pill for the account menu
+    // (registry: no `header` surface for `language`), so a signed-out header
+    // draws none — its desktop switch is the footer link.
+    const language = NAV_ITEMS.find((i) => i.id === "language");
+    expect(language.surfaces.header).toBeUndefined();
+    expect(screen.queryAllByTestId("language-toggle")).toHaveLength(0);
   });
 });
 
@@ -551,6 +556,16 @@ describe("MEH-1703 — Header avatar dropdown matches the registry", () => {
     render(<Header />);
     openUserMenu();
     expect(screen.getByText("account.menu.logout")).toBeInTheDocument();
+  });
+
+  it("renders the language row the registry declares, once, as a menu item (MEH-4315)", () => {
+    const language = NAV_ITEMS.find((i) => i.id === "language");
+    expect(language.surfaces.headerMenu).toBeDefined();
+    userRef.current = STATES.consumer.user;
+    render(<Header />);
+    expect(screen.queryAllByTestId("language-toggle")).toHaveLength(0); // closed
+    openUserMenu();
+    expect(screen.getAllByTestId("language-toggle")).toHaveLength(1);
   });
 });
 
