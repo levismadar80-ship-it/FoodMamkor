@@ -1,7 +1,7 @@
 """one-time secrets are stored as hashes only
 
 Revision ID: f2a8c4e6b9d1
-Revises: e5b8d2f4a6c1
+Revises: f2a6c8e0b4d7
 Create Date: 2026-12-04 02:00:00.000000+00:00
 
 Approved by Sapir 03/12/2026 (decision card «קודי אימות וקישורי איפוס יישמרו
@@ -39,7 +39,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "f2a8c4e6b9d1"
-down_revision: Union[str, None] = "e5b8d2f4a6c1"
+down_revision: Union[str, None] = "f2a6c8e0b4d7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
