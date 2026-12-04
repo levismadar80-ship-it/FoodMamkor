@@ -103,3 +103,4 @@ meh-4250-pr-checks-env	pending	.github/workflows/pr-checks.yml	BRANCH="$GITHUB_H
 meh-4250-cls-measure-env	pending	.github/workflows/cls-measure.yml	IN_URL: ${{ inputs.url }}	2026-12-03	CC prepared 03/12; apply via Claude in Chrome
 meh-4250-staging-smoke-env	pending	.github/workflows/staging-smoke.yml	PRE_WAIT:	2026-12-03	CC prepared 03/12; apply via Claude in Chrome
 meh-4250-post-deploy-checks-env	pending	.github/workflows/post-deploy-checks.yml	"$GITHUB_REF_NAME" = "main"	2026-12-03	CC prepared 03/12; apply via Claude in Chrome
+meh-4250-scorecard	pending	.github/workflows/scorecard.yml	ossf/scorecard-action@	2026-12-04	staged docs/ci/meh-4250-scorecard.yml; applied by the Chrome keeper
