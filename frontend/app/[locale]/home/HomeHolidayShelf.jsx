@@ -33,7 +33,7 @@ import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
 import { loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
-import { holidayPageHref } from "@/lib/holiday-pages";
+import { HOLIDAY_PAGE_MIN, holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import api from "@/lib/api";
@@ -54,7 +54,7 @@ export default function HomeHolidayShelf() {
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
   // heading while the new request is in flight.
-  const [result, setResult] = useState(/** @type {{ query: string | null, href: string | null, rows: any[] }} */ ({ query: null, href: null, rows: [] }));
+  const [result, setResult] = useState(/** @type {{ query: string | null, href: string | null, rows: any[], categoryCount?: number }} */ ({ query: null, href: null, rows: [] }));
 
   useEffect(() => {
     // MEH-882: the date-based holiday resolves without the network; the admin
@@ -81,7 +81,7 @@ export default function HomeHolidayShelf() {
     // MEH-4051: the holiday's category first, then businesses that name the
     // holiday's phrase word for word (lib/holiday-shelf-rows.js).
     loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX)
-      .then(({ rows, href }) => ({ query, href, rows }))
+      .then(({ rows, href, categoryCount }) => ({ query, href, rows, categoryCount }))
       .catch(() => ({ query, href: null, rows: [] }))
       .then((next) => { if (alive) setResult(next); });
     return () => { alive = false; };
@@ -103,11 +103,12 @@ export default function HomeHolidayShelf() {
   // already has: heading → name, subline → tagline, link → cta.
   const heading = tHoliday.has(`${key}.shelf_heading`) ? tHoliday(`${key}.shelf_heading`) : name;
   const eyebrow = holiday.upcoming ? t("eyebrow", { name }) : name;
-  // MEH-4285: when the rows came from the holiday's category, the link goes to
-  // the holiday's own page (the one URL per holiday that Google ranks; it lists
-  // that category). When the category is missing and the rows came from the
-  // free text, that page would be empty, so the link keeps the search.
-  const pageHref = result.href.startsWith("/producers?category=") ? holidayPageHref(key) : null;
+  // MEH-4285: when the holiday's category alone holds enough businesses for
+  // its page to be indexed, the link goes to the holiday's own page (the one
+  // URL per holiday that Google ranks; it lists that category). When the
+  // shelf was topped up from the free text, that page would be thin or empty,
+  // so the link keeps the category list or the search.
+  const pageHref = (result.categoryCount ?? 0) >= HOLIDAY_PAGE_MIN ? holidayPageHref(key) : null;
   const href = pageHref ?? result.href;
 
   return (

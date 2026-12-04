@@ -16,6 +16,7 @@
  * History:  MEH-4285 (creation, 04/12/2026).
  */
 import { HOLIDAYS, holidaysOn } from "@/lib/holidays";
+import { eveDays } from "@/lib/hebrew-holidays";
 
 /**
  * Below this many businesses in the holiday's category the page still renders
@@ -77,21 +78,29 @@ export function getHolidayPage(slug) {
 
 const DAY_MS = 86400000;
 
+/** @param {string} isoDay @param {number} n */
+function plusDays(isoDay, n) {
+  // guard-ok: a stored calendar day plus n, not a clock read.
+  return new Date(Date.parse(`${isoDay}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+}
+
 /**
- * The first day of the holiday's next occurrence, on or after `today` (it is
- * still "this year's" while the holiday is on). After it ends, the table in
- * force (lib/holidays.js) keeps this year's date until Shavuot, so the next
- * one is read from the table that starts the day after Shavuot.
+ * The first FESTIVAL day of the holiday's next occurrence (the day after the
+ * eve for Rosh Hashana, Sukkot and Shavuot), counted as "this year's" while
+ * the holiday (eve included) is still on. After it ends, the table in force
+ * (lib/holidays.js) keeps this year's dates until Shavuot, so the next one is
+ * read from the table that starts the day after Shavuot.
  * @param {string} key @param {string} today Israel day "YYYY-MM-DD"
  * @returns {string | null}
  */
-export function nextHolidayStart(key, today) {
+export function nextHolidayDay(key, today) {
   const table = holidaysOn(today);
   const h = table[key];
-  if (h && h.end >= today) return h.start;
-  const shavuotEnd = table.shavuot?.end;
-  if (!shavuotEnd) return null;
-  // guard-ok: a stored calendar day plus one, not a clock read.
-  const after = new Date(Date.parse(`${shavuotEnd}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
-  return holidaysOn(after)[key]?.start ?? null;
+  let start = h && h.end >= today ? h.start : null;
+  if (!start) {
+    const shavuotEnd = table.shavuot?.end;
+    if (!shavuotEnd) return null;
+    start = holidaysOn(plusDays(shavuotEnd, 1))[key]?.start ?? null;
+  }
+  return start ? plusDays(start, eveDays(key)) : null;
 }

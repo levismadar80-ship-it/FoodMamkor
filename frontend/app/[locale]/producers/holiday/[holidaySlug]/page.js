@@ -35,7 +35,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { producerPath } from "@/lib/producer-path";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
-import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayStart } from "@/lib/holiday-pages";
+import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
 
 // Same opt-out as the diet and region pages (Cache Components adoption).
 export const instant = false;
@@ -144,14 +144,15 @@ export default async function HolidayLandingPage({ params }) {
   // under cacheComponents needs connection(), and connection() before
   // notFound() turns the 404 into a 200 (app/[locale]/layout.js).
   await connection();
-  const start = nextHolidayStart(entry.key, israelToday());
-  const dateLine = start ? tP("date_line", { name, date: formatDate(start, locale, "long") }) : "";
+  const day = nextHolidayDay(entry.key, israelToday());
+  const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "long") }) : "";
   const path = holidayPagePath(entry.slug);
   const listHref = categoryId ? `/producers?category=${categoryId}` : null;
 
   // The diet page's ItemList + BreadcrumbList builder: label, url, intro and
   // items are all it reads; no FAQ here, so no FAQPage entity is emitted.
-  const jsonLd = buildDietPageJsonLd({
+  // No ItemList for an empty page (it is noindex anyway).
+  const jsonLd = items.length === 0 ? null : buildDietPageJsonLd({
     label: heading,
     pageUrl: urlForLocalePath(path, locale),
     intro: tagline,

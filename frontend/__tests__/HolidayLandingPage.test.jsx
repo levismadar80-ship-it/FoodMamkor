@@ -31,7 +31,14 @@ vi.mock("next/navigation", () => ({
     throw new NotFoundError("NEXT_NOT_FOUND");
   },
 }));
-vi.mock("next/server", () => ({ connection: async () => {} }));
+// A spy: connection() before notFound() would turn the 404 into a 200.
+const connection = vi.fn(async () => {});
+vi.mock("next/server", () => ({ connection: () => connection() }));
+// The request's Israel day, fixed so the date line is checkable.
+vi.mock("@/lib/israel-date", async (importOriginal) => ({
+  ...(await importOriginal()),
+  israelToday: () => "2026-12-04",
+}));
 vi.mock("next/cache", () => ({ cacheLife: () => {} }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, className }) => <a href={href} className={className}>{children}</a>,
@@ -57,8 +64,9 @@ import {
   getHolidayPage,
   holidayPageHref,
   holidayPages,
-  nextHolidayStart,
+  nextHolidayDay,
 } from "@/lib/holiday-pages";
+import { formatDate } from "@/lib/format-date";
 
 const CATEGORIES = [
   { id: 7, slug: "chocolate" },
@@ -106,11 +114,20 @@ describe("config — lib/holiday-pages", () => {
     expect(holidayPageHref("nope")).toBeNull();
   });
 
-  it("next date: this year's while it is still ahead or on, next year's once it has ended", () => {
-    expect(nextHolidayStart("purim", "2026-12-04")).toBe("2027-03-23");
-    expect(nextHolidayStart("purim", "2027-03-23")).toBe("2027-03-23");
-    // Purim 5787 is over; the 5788 one (12/03/2028) is next.
-    expect(nextHolidayStart("purim", "2027-04-01")).toBe("2028-03-12");
+  // Dates typed from the published calendar, not from the code under test.
+  it.each([
+    ["purim", "2026-12-04", "2027-03-23"], // ahead
+    ["purim", "2027-03-23", "2027-03-23"], // on the day
+    ["purim", "2027-04-01", "2028-03-12"], // over: 5788
+    // Rosh Hashana 5787 ended 13/09/2026; 5788 is 02/10/2027 (the festival
+    // day, not the eve of 01/10).
+    ["rosh_hashana", "2026-12-04", "2027-10-02"],
+    ["rosh_hashana", "2027-10-01", "2027-10-02"], // on the eve
+    ["shavuot", "2027-06-11", "2027-06-11"], // the day itself stays this year's
+    ["shavuot", "2027-06-12", "2028-05-31"], // the day after: next table
+    ["sukkot", "2026-12-04", "2027-10-16"],
+  ])("%s on %s → %s", (key, today, day) => {
+    expect(nextHolidayDay(key, today)).toBe(day);
   });
 });
 
@@ -151,15 +168,32 @@ describe("count gate — generateMetadata + page", () => {
     expect(serverFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("the date line carries the next date of the holiday", async () => {
+  it("the date line carries the next festival day, formatted", async () => {
     backend(HOLIDAY_PAGE_MIN);
-    expect(await render("purim")).toContain('data-testid="holiday-date-line"');
+    const html = await render("purim");
+    expect(html).toContain('data-testid="holiday-date-line"');
+    expect(html).toContain(`&quot;date&quot;:&quot;${formatDate("2027-03-23", "he", "long")}&quot;`);
   });
 
-  it("unknown slug: 404 without a request", async () => {
+  it("unknown slug: 404 without a request, and the page reads no clock before it", async () => {
+    connection.mockClear();
     await expect(generateMetadata(params("pesach"))).rejects.toBeInstanceOf(NotFoundError);
     await expect(generateMetadata(params("xmas"))).rejects.toBeInstanceOf(NotFoundError);
+    await expect(HolidayLandingPage(params("xmas"))).rejects.toBeInstanceOf(NotFoundError);
     expect(serverFetch).not.toHaveBeenCalled();
+    expect(connection).not.toHaveBeenCalled();
+  });
+
+  it("MEH-1754: a failed /categories throws, never an empty state", async () => {
+    serverFetch.mockResolvedValue({ ok: false, status: 503, statusText: "Service Unavailable" });
+    const err = await generateMetadata(params("purim")).catch((e) => e);
+    expect(err).not.toBeInstanceOf(NotFoundError);
+    expect(err.status).toBe(503);
+  });
+
+  it("an empty page emits no ItemList", async () => {
+    backend(0);
+    expect(await render("purim")).not.toContain("application/ld+json");
   });
 
   it("MEH-1754: a failed listing throws, never an empty state", async () => {
@@ -207,9 +241,12 @@ describe("middleware status", () => {
     }));
     vi.doMock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
     middleware = (await import("@/middleware")).default;
-    global.fetch = vi.fn(async () => ({ ok: true, status: 200, headers: { get: () => "0" } }));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, headers: { get: () => "0" } })));
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   const req = (pathname) => {
     const nextUrl = { pathname, clone() { return { ...nextUrl, clone: nextUrl.clone }; } };
@@ -219,7 +256,7 @@ describe("middleware status", () => {
 
   it("a known holiday passes through without a backend request (not the region-cell check)", async () => {
     expect(was404(await middleware(req("/he/producers/holiday/purim")))).toBe(false);
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("an unknown holiday slug is a real 404", async () => {

@@ -439,13 +439,13 @@ async function buildSitemap() {
     // API unavailable during build — skip group-buy pages.
   }
 
-  const holidayPages = await holidaySitemapPages();
+  const holidayUrls = await holidaySitemapPages();
 
   return [
     ...staticPages,
     ...producerIndexPages,
     ...dietPages,
-    ...holidayPages,
+    ...holidayUrls,
     ...regionPages,
     ...producerPages,
     ...recipePages,

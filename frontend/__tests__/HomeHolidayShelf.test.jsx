@@ -152,7 +152,9 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(textCalls()[0][1]).toEqual({ params: { q: "שמן זית", limit: 20 } });
     expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "סנדרה"]);
     expect(screen.queryByText("מאפייה")).toBeNull();
-    expect(shelf().querySelector("a[href]").getAttribute("href")).toBe("/producers/holiday/hanukkah");
+    // MEH-4285: only 2 from the category — the holiday page would be thin
+    // (noindex), so the link keeps the category list.
+    expect(shelf().querySelector("a[href]").getAttribute("href")).toBe("/producers?category=19");
   });
 
   it("text that says it does NOT sell the phrase, or uses it as an ingredient, does not fill the shelf", async () => {

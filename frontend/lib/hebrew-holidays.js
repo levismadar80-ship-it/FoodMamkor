@@ -88,6 +88,16 @@ function hebrewPartsOf(t) {
 const cache = new Map();
 
 /**
+ * Days from a holiday's `start` (the eve for Rosh Hashana, Sukkot, Pesach and
+ * Shavuot) to its first festival day; 0 for a holiday with no eve. MEH-4285:
+ * the holiday page prints the festival day, not the eve.
+ * @param {string} key
+ */
+export function eveDays(key) {
+  return -(HOLIDAY_RULES[key]?.startOffset ?? 0);
+}
+
+/**
  * The seven holidays of one Hebrew year, as ISO dates.
  * Returns `{}` when the runtime has no Hebrew calendar, so the banner stays
  * quiet instead of showing a wrong date.
