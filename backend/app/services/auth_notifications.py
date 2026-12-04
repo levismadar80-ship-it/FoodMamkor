@@ -266,12 +266,14 @@ def notify_admin_new_recipe(
 
 
 def notify_admin_claim_link_requested(
-    producer_name: str, city: str | None, test_cause: bool = False
+    producer_name: str, city: str | None, test_cause: bool = False, live: bool = False
 ) -> None:
     """MEH-3122: the owner of a draft opened a claim link that is no longer
     active and pressed «שלחו לי קישור חדש». Tell the admin, who mints and sends
     the new link from the admin panel as before — nothing is sent to the
-    owner from here, and no link is created.
+    owner from here, and no link is created. MEH-3947: `live` — the page was
+    published with consent while the link was out; a claim link is minted
+    only for a draft, so the notice points at the owner invite.
 
     REUSES: notify_admin_producer_resubmit below — same admin email
     (email only since MEH-3589), fire-and-forget.
@@ -285,8 +287,19 @@ def notify_admin_claim_link_requested(
     message = (
         f"העסק {safe_name} פתח קישור לדרישת בעלות שכבר לא פעיל, וביקש קישור חדש."
         f"\nעיר: {safe_city}"
-        f"\nלשליחת קישור חדש: {settings.frontend_url}/admin/producers"
     )
+    if live:
+        # MEH-3947: the page went live with her consent while the link was
+        # out. A claim link can be minted only for a draft, so the hand-over
+        # from here is the owner invite, on the business's edit page.
+        message += (
+            "\nהעמוד כבר באתר, ולכן אין קישור חדש לדרישת בעלות."
+            " במקום זה שלחי לבעלי העסק הזמנת בעלים מעמוד העריכה של העסק:"
+            f" {settings.frontend_url}/admin/producers"
+        )
+    else:
+        message += f"\nלשליחת קישור חדש: {settings.frontend_url}/admin/producers"
+
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
     try:
         if settings.admin_email:

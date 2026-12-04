@@ -2,19 +2,36 @@
 
 [![Coverage](https://coverage-badge.samuelcolvin.workers.dev/show/levismadar80-ship-it/FoodMamkor.svg)](https://github.com/levismadar80-ship-it/FoodMamkor/actions/workflows/pr-checks.yml)
 
-> Israeli directory of local food producers and home cooks.
+> במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.
+>
+> Find food from local businesses in Israel, near home, in one place.
 
-A "Google Maps for real food in Israel" — grass-fed meat, sourdough, raw dairy,
-organic veg, natural skincare. Surface the small producers and home cooks who
-were previously stuck in scattered WhatsApp groups, and let them sell directly
-to people who care. Hebrew RTL, feminine voice (`-י`), warm farmers-market
-aesthetic — never tech-startup.
+[mehamakor.co.il](https://mehamakor.co.il) is a hand-curated Hebrew directory of
+local food businesses: farms, bakeries, cheese makers, honey, olive oil,
+licensed home kitchens and more. Every business is approved by a person before
+it appears. A basic page is free; money never buys ranking, a badge or
+verification. Hebrew RTL throughout.
+
+## For AI assistants (MCP)
+
+A public, read-only [Model Context Protocol](https://modelcontextprotocol.io/)
+server, no login:
+
+```
+https://mehamakor.co.il/api/mcp
+```
+
+Tools: search the businesses, read one business, list the categories, and find
+their upcoming events, experiences and workshops, open group buys, surplus-food
+rescue bags and recipes. Every answer carries the page URL on the site. Details:
+[docs/MCP.md](./docs/MCP.md). Registry entry:
+[docs/mcp/server.json](./docs/mcp/server.json) (`io.github.levismadar80-ship-it/mehamakor`).
 
 ## Stack
 
 | Layer | Tech |
 |---|---|
-| Frontend | Next.js 14 (App Router) + Tailwind + Framer Motion + Leaflet |
+| Frontend | Next.js 16 (App Router) + Tailwind + Framer Motion + Leaflet |
 | Backend | FastAPI + SQLAlchemy + Pydantic v2 |
 | DB | PostgreSQL on Railway — stock, no PostGIS (Haversine in SQL) |
 | Hosting | Vercel (frontend) + Railway (backend + DB) |
@@ -71,4 +88,4 @@ git commit --no-verify
 
 ## License
 
-Private. © 2026 מהמקור.
+© 2026 מהמקור. All rights reserved. The source is public to read; no licence to reuse it is granted.

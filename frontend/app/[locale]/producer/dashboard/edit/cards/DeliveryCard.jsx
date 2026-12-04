@@ -36,11 +36,11 @@ import DeliveryDefaultTerms from "./DeliveryDefaultTerms";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import DeliveryFill from "./DeliveryFill"; // MEH-4057
+import SHARED from "@/lib/server-constants.json";
 
-// MEH-1577: mirrors backend/app/schemas/schemas.py MAX_DELIVERY_MONEY. Not
-// importable across the Python/JS boundary, so kept in sync by hand — the
-// ceiling exists to catch a typo before the round-trip 422, not as security.
-const MAX_DELIVERY_MONEY = 1_000_000;
+// MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
+// exists to catch a typo before the round-trip 422, not as security.
+const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
 
 // ============================================================
 // MEH-1242 PR5: producer-facing location-mode + delivery editor. Mirrors the
@@ -192,6 +192,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       storeWithHours: form.hasPhysical && !form.byArrangement && !!resolveStoreHours(profile),
       byArrangement: form.hasPhysical && form.byArrangement,
       partnerStores: form.partnerStores.length > 0, // MEH-3977
+      nationwide: form.offersDelivery && form.nationwide, // MEH-4222: same tag as the map card
     },
     tMap,
   );

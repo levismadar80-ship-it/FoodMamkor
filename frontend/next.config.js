@@ -292,6 +292,22 @@ const nextConfig = {
         source: "/api/:path*",
         destination: `${target}/:path*`,
       },
+      // Owner MCP: the OAuth discovery documents live at the site root
+      // (RFC 9728 / RFC 8414 well-known URIs), served by the backend
+      // (backend/app/routers/oauth.py). public/.well-known/security.txt is a
+      // file and is served before these rewrites.
+      {
+        source: "/.well-known/oauth-protected-resource/:path*",
+        destination: `${target}/.well-known/oauth-protected-resource/:path*`,
+      },
+      {
+        source: "/.well-known/oauth-protected-resource",
+        destination: `${target}/.well-known/oauth-protected-resource`,
+      },
+      {
+        source: "/.well-known/oauth-authorization-server",
+        destination: `${target}/.well-known/oauth-authorization-server`,
+      },
     ];
   },
 };

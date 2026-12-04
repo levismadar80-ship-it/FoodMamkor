@@ -122,10 +122,20 @@ describe("DaySheetClient", () => {
     prep.mockResolvedValue([{ day: "2026-12-04", lines: [{ product_id: "p1", variant_id: null, name: "חלה", variant_name: null, confirmed: 6, waiting: 1, limit: null }] }]);
   });
 
+  it("a weighed order still owed says its sum is an estimate (MEH-4186)", async () => {
+    accepted.mockResolvedValue([
+      order({ owed: true, estimated_total_agorot: 5600, has_estimate: true, final_total_agorot: null }),
+    ]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 56 ₪");
+    expect(screen.getByTestId("order-day-estimate")).toHaveTextContent("מחיר משוער");
+  });
+
   it("shows what to pack, the places, and a delivery with Waze and a call", async () => {
     accepted.mockResolvedValue([
       order({ place_label: "שוק הנמל" }),
-      order({ place_label: "החנות בכפר", owed: true }),
+      order({ place_label: "החנות בכפר", owed: true, estimated_total_agorot: 5600 }),
       delivery("חיפה", "הנביאים 3"),
       order({ slot_start: "2026-12-06T07:00:00Z" }),
     ]);
@@ -138,6 +148,10 @@ describe("DaySheetClient", () => {
     expect(within(pickups).getAllByTestId("order-day-group")).toHaveLength(2);
     expect(within(pickups).getByText(/החנות בכפר\u2069? \(1\)/)).toBeInTheDocument();
     expect(within(pickups).getAllByTestId("order-day-owed")).toHaveLength(1);
+    // MEH-4186: whoever hands it over knows how much to collect (2 × 28 ₪).
+    expect(within(pickups).getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 56 ₪");
+    expect(within(pickups).getAllByTestId("order-day-to-pay")).toHaveLength(1);
+    expect(within(pickups).queryByTestId("order-day-estimate")).toBeNull();
     const deliveries = screen.getByTestId("order-day-deliveries");
     expect(within(deliveries).getByTestId("order-day-address")).toHaveTextContent("הנביאים 3");
     expect(within(deliveries).getByTestId("order-day-nav").querySelector("a").getAttribute("href")).toContain("waze.com/ul?q=");

@@ -1026,6 +1026,7 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
 | WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
 | pytest / vitest | 3 shards each | 1 shard each |
+| Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
 
 In private mode a red staging is seen only by the nightly run, so
 `Staging health` (rule 41) can lag a staging break by up to a day. The jobs'
@@ -1908,7 +1909,7 @@ Create the cron service once after this PR merges to staging.
    - Dockerfile Path: `Dockerfile.cron`
 4. **Settings → Service Variables** — add:
    - `DATABASE_URL` → use the **internal** form (`postgresql://…@postgres.railway.internal:5432/…`), NOT the public proxy host. Internal networking is faster and removes the egress cost.
-   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT` — copy from production env (already configured during Phase 1 prep).
+   - `R2_ACCOUNT_ID`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_BACKUP_BUCKET`, `R2_ENDPOINT` — copy from the backup-cron service, production (MEH-4234; until the rename finishes the old names `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` still work).
    - `ENV=production`
    - `SENTRY_DSN` → the reference `${{FoodMamkor.BACKEND_SENTRY_DSN}}`. The backend service has no variable named `SENTRY_DSN`; its DSN is `BACKEND_SENTRY_DSN` (`backend/app/sentry.py`). A reference keeps the two equal. Without it the run reports nothing to Sentry (MEH-3533, [BACKUPS.md](./BACKUPS.md)). Set in production on 21/11/2026.
 5. **Settings → Cron Schedule**: `0 23 * * *` (UTC).
@@ -1946,9 +1947,9 @@ docker build -f Dockerfile.cron -t meh-cron-test .
 cat > .env.staging <<'EOF'
 DATABASE_URL=postgresql://postgres:<password>@<public-host>:<port>/<db>
 R2_ACCOUNT_ID=<from Cloudflare dashboard>
-R2_ACCESS_KEY_ID=<from R2 → Manage R2 API tokens>
-R2_SECRET_ACCESS_KEY=<from R2 → Manage R2 API tokens>
-R2_BUCKET_NAME=mehamakor-backups
+R2_BACKUP_ACCESS_KEY_ID=<from R2 → Manage R2 API tokens>
+R2_BACKUP_SECRET_ACCESS_KEY=<from R2 → Manage R2 API tokens>
+R2_BACKUP_BUCKET=mehamakor-backups
 R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 ENV=staging
 EOF

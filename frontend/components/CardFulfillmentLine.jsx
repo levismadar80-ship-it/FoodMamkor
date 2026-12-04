@@ -1,0 +1,141 @@
+// @ts-check
+/**
+ * Module:   CardFulfillmentLine
+ * Purpose:  The list card's two fact lines (MEH-4222, Sapir 03/12 «הכל צריך
+ *           להיות סיבה»): «איך מקבלים» — the same facts as the map card
+ *           (lib/fulfillment-tags.js), joined by « · » — and, when the
+ *           business takes orders on the site, «הזמנה במהמקור» in green and
+ *           bold (Sapir 03/12: «אני רוצה שיזמינו באתר»).
+ * Does NOT: decide which services a business offers (fulfillmentTags does)
+ *           or price a delivery (lib/delivery-fee.js resolveDeliveryFee).
+ * Related:  components/MapProducerCard.jsx (the map twin, same tags),
+ *           components/ProducerCard.jsx (the only caller).
+ * History:  MEH-1678 fee row; MEH-2676/2744 free-above threshold; MEH-3508
+ *           «משלוחים בלבד» as the fact line; MEH-4222 one shared line.
+ */
+import { Fragment } from "react";
+import { ShoppingBag } from "@phosphor-icons/react";
+import { fulfillmentTags } from "@/lib/fulfillment-tags";
+import { formatPrice } from "@/lib/utils";
+
+// MEH-1678: bidi-safe amount interpolation — the amount sits INSIDE a Hebrew
+// sentence ("משלוח: {amount}"), so it gets a `<bdi>` rather than the whole
+// string forced `dir="ltr"`, which would reorder the Hebrew words.
+const AMOUNT_SENTINEL = "\u0000";
+/** @param {string} text */
+function splitAroundAmount(text) {
+  const [before, after = ""] = text.split(AMOUNT_SENTINEL);
+  return { before, after };
+}
+
+/** @param {{ t: (key: string, values?: object) => string, freeAbove: { unit: string, value: number } }} props */
+function FreeAboveText({ t, freeAbove }) {
+  const amount =
+    freeAbove.unit === "ils"
+      ? formatPrice(freeAbove.value)
+      : t(`producer.offer.unit_amount.${freeAbove.unit}`, { count: freeAbove.value });
+  const { before, after } = splitAroundAmount(
+    t("producer.offer.card_free_above", { amount: AMOUNT_SENTINEL }),
+  );
+  return (
+    <span className="font-semibold text-primary whitespace-nowrap" data-testid="card-free-above">
+      {before}
+      <bdi>{amount}</bdi>
+      {after}
+    </span>
+  );
+}
+
+/**
+ * The delivery fragment: free / free-above / the fee / the tag's own word.
+ * MEH-4222: the word «משלוח» is visible again before a free-above threshold —
+ * MEH-2744 let the truck icon stand for it, and the shared line has no icon.
+ * A nationwide shipper says «משלוח לכל הארץ», with its own fee when stated;
+ * its zones are on other terms (MEH-3968), so a zone's fee is never shown.
+ * @param {{ t: (key: string, values?: object) => string, label: string, fee: { fee: number | null, from?: boolean }, freeAbove: any, nationwide: boolean }} props
+ */
+function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
+  // Free and free-above win over the nationwide wording: «חינם» is the fact a
+  // shopper acts on (review finding, MEH-4222).
+  if (fee.fee === 0 && !fee.from) {
+    return <span data-testid="card-delivery-fee">{t("group_buys.delivery.fee_free")}</span>;
+  }
+  if (freeAbove) {
+    return (
+      <span data-testid="card-delivery-fee">
+        {nationwide ? label : t("producer.offer.card_delivery_sr")} <FreeAboveText t={t} freeAbove={freeAbove} />
+      </span>
+    );
+  }
+  if (nationwide) {
+    return (
+      <span data-testid="card-delivery-fee">
+        {label}
+        {typeof fee.fee === "number" && fee.fee > 0 && (
+          <>
+            {": "}
+            <bdi>{formatPrice(fee.fee)}</bdi>
+          </>
+        )}
+      </span>
+    );
+  }
+  if (typeof fee.fee !== "number") return <>{label}</>;
+  const { before, after } = splitAroundAmount(
+    t(fee.from ? "group_buys.delivery.fee_from" : "group_buys.delivery.fee", { amount: AMOUNT_SENTINEL }),
+  );
+  return (
+    <span data-testid="card-delivery-fee">
+      {before}
+      <bdi>{formatPrice(fee.fee)}</bdi>
+      {after}
+    </span>
+  );
+}
+
+/** @param {{ producer: any, t: (key: string, values?: object) => string, tMap: (key: string) => string, fee: { fee: number | null, from?: boolean }, freeAbove: any }} props */
+export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbove }) {
+  const nationwide = !!p.delivery_nationwide;
+  const tags = fulfillmentTags(
+    {
+      delivers: !!p.delivers,
+      offersPickup: !!p.offers_pickup,
+      storeWithHours: !!p.sells_on_site,
+      byArrangement: !!p.by_arrangement && p.has_physical_location !== false,
+      partnerStores: Array.isArray(p.partner_stores) && p.partner_stores.length > 0,
+      nationwide,
+    },
+    tMap,
+  );
+  return (
+    <>
+      <p className="text-xs text-fg-muted" data-testid="card-fulfillment">
+        {tags.map((tag, i) => (
+          // Each fact keeps its leading «· » with it (nowrap), and the plain
+          // space before it is the only break: a wrap never leaves a dot
+          // hanging at a line end (seen at 390, 03/12).
+          <Fragment key={tag.key}>
+            {i > 0 && " "}
+            <span data-testid={`card-fulfillment-${tag.key}`} className="whitespace-nowrap">
+              {i > 0 && "· "}
+              {!tag.key.startsWith("delivery") ? (
+                tag.label
+              ) : (
+                <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
+              )}
+            </span>
+          </Fragment>
+        ))}
+      </p>
+      {p.takes_site_orders && (
+        <p
+          className="flex items-center gap-1 text-xs font-semibold text-primary"
+          data-testid="card-site-orders"
+        >
+          <ShoppingBag size={14} weight="bold" aria-hidden="true" className="shrink-0" />
+          {t("filter_axes.site_orders.label")}
+        </p>
+      )}
+    </>
+  );
+}
