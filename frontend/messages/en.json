@@ -1562,7 +1562,10 @@
         "pickup_window_end": "Until",
         "pickup_window_helper": "Shown on the card and the group page, so people know when to come.",
         "pickup_window_both": "Fill in both the start and the end of pickup",
-        "pickup_window_order": "Pickup must end after it starts"
+        "pickup_window_order": "Pickup must end after it starts",
+        "fill": {
+          "title": "Have a post about the group buy?"
+        }
       },
       "status_deadline_passed": "Deadline passed",
       "actions": {
@@ -3892,7 +3895,10 @@
       "course_add": "Add a meeting",
       "course_max": "You can add up to 20 meetings.",
       "course_remove": "Remove meeting",
-      "course_error": "Add at least 2 meetings, each with a date and a time."
+      "course_error": "Add at least 2 meetings, each with a date and a time.",
+      "fill": {
+        "title": "Have a post about the experience?"
+      }
     }
   },
   "errors": {

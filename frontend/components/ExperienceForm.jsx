@@ -27,7 +27,10 @@
  *           that business through POST /admin/producers/{id}/experiences and
  *           PUT /admin/experiences/{id}, with a required «בית העסק אישר» box
  *           whose value goes out as `owner_consent: true` — the EventForm
- *           shape of MEH-3873).
+ *           shape of MEH-3873);
+ *           MEH-3751 follow-up, 04/12 (create mode opens with «יש לכם מודעה
+ *           על החוויה?», FormFillBox form=experience; nothing saved until
+ *           the owner submits).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -48,6 +51,8 @@ import Button from "@/components/ui/Button";
 import ExperienceSessionsField, { isHalfSession, courseMeetingsPayload, COURSE_MIN } from "@/components/ExperienceSessionsField";
 import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
+import FormFillBox from "@/components/FormFillBox";
+import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -294,6 +299,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const tAdmin = useTranslations("admin"); // MEH-3876
+  const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
   // MEH-3876: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
   const [form, setForm] = useState(() => seed(initial));
@@ -315,6 +321,18 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     setForm((f) => ({ ...f, [name]: value }));
     // A field being corrected stops shouting at the owner (GOV.UK).
     setFieldErrors((errs) => (errs[name] ? { ...errs, [name]: undefined } : errs));
+  };
+
+  // MEH-3751 follow-up (04/12): a draft replaces what it fills, the same as
+  // EventForm's onDraft; a filled field stops showing its old error.
+  const onDraft = (draft) => {
+    const filled = experienceDraftKeys(draft);
+    setForm((f) => applyExperienceDraft(f, draft));
+    setFieldErrors((errs) => {
+      const next = { ...errs };
+      for (const key of filled) delete next[key];
+      return next;
+    });
   };
 
   const setCityField = useCallback((value) => {
@@ -500,6 +518,12 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
         <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-3 text-sm">{serverError}</div>
+      )}
+
+      {/* MEH-3751 follow-up: the paste-to-fill box, where EventForm has it —
+          create only, and not for an admin (it reads /producers/me). */}
+      {!isEdit && !adminProducerId && (
+        <FormFillBox form="experience" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} />
       )}
 
       <Input

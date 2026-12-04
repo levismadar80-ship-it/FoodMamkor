@@ -11,6 +11,7 @@
 * `frontend/app/[locale]/group-buys/[id]/` — קבוצה אחת. אורחת שלוחצת «כניסה להצטרפות» מקבלת את חלונית הכניסה המשותפת (`frontend/components/LoginPromptModal.jsx`); כניסה עם Google שם מצרפת אותה לבד, באותה כמות, בלי לעזוב את הדף, ו«היכנסו» עדיין לוקח ל-/login וחזרה (MEH-3679).
 * `frontend/app/[locale]/my-group-buys/` — היה «הקבוצות שלי» (MEH-3609). מאז MEH-3698 הקבוצות מופיעות ברשימה האחת «ההזמנות שלי» (`frontend/app/[locale]/my-orders/`), שקוראת `GET /users/me/group-buys` (`backend/app/routers/group_buy_mine.py`), והכתובת הזאת מפנה לשם. אין לה שורה משלה בתפריט.
 * `frontend/app/[locale]/producer/dashboard/group-buys/` — הניהול של בית העסק.
+* `backend/app/data/form_maps/group_buy.json` · `frontend/lib/group-buy-draft.js` — «יש לכם מודעה על קבוצת הרכישה?» (04/12, ההמשך של MEH-3751) בראש טופס היצירה: פוסט נהיה טיוטה של הטופס, בלי שמירה (`POST /producers/me/ai-fill/group_buy`). מחיר רק בשקלים שלמים וליד ₪/ש״ח, מספר משתתפים רק ליד מילה כמו «משתתפים». הדדליין מתמלא רק כשיש גם יום וגם שעה. חלון האיסוף, האלרגנים ונקודת האיסוף לא נכנסים לטיוטה. הטסטים: `tests/test_meh3751_experience_group_buy_fill.py` · `frontend/__tests__/GroupBuyAiFill.test.jsx`.
 * `frontend/app/[locale]/admin/group-buys/` — המסך של הניהול.
 
 **קבצים מרכזיים**
