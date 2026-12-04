@@ -21,6 +21,8 @@
  * under a code is plain text on purpose.
  */
 
+import SeedMark from "@/components/brand/SeedMark";
+
 export const PRINT_FORMATS = /** @type {const} */ (["a6", "poster", "table", "sticker"]);
 const STICKER_COUNT = 12;
 
@@ -48,15 +50,14 @@ function QrBox({ svg, className, testId }) {
 function BrandLine({ className = "" }) {
   return (
     <p className={`flex items-center justify-center gap-[1.5mm] font-body-sm text-fg-muted ${className}`} dir="ltr">
-      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG mark; next/image adds nothing on paper */}
-      <img src="/logo.svg" alt="" className="w-[1.4em] h-[1.4em]" />
+      <SeedMark size={18} className="w-[1.4em] h-[1.4em]" />
       <span>mehamakor.co.il</span>
     </p>
   );
 }
 
 /** MEH-4298: the code sits in a rounded brand-green frame. */
-const QR_FRAME = "rounded-2xl border-[2.5px] border-primary p-[2mm] bg-surface";
+const QR_FRAME = "print-kit-frame rounded-2xl border-[2.5px] border-primary p-[2mm] bg-surface";
 
 /** MEH-4298: a brand-green bar across the top edge of a card or poster. */
 function TopBar() {
