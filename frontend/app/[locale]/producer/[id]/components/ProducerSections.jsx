@@ -2,6 +2,7 @@
 import RescueSection from "@/components/rescue/RescueSection";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
@@ -180,6 +181,7 @@ export default function ProducerSections({
   isOwner = false,
   onReviewsTotalChange,
   orderCart = null,
+  ownerTakesOrders = false,
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -522,6 +524,16 @@ export default function ProducerSections({
               {t("producer.detail.order_cart.open_line")}
             </p>
           )}
+          {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
+              took by phone is added in the dashboard (MEH-4200). */}
+          {gridProducts.length > 0 && ownerTakesOrders && (
+            <p className="text-sm text-fg-muted mb-3" data-testid="order-owner-line">
+              {t("producer.detail.order_cart.owner_line")}{" "}
+              <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold underline">
+                {t("producer.detail.order_cart.owner_link")}
+              </LocaleLink>
+            </p>
+          )}
           {gridProducts.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-border">
               {(productsCollapsed ? gridProducts.slice(0, PRODUCTS_PREVIEW_DESKTOP) : gridProducts).map((product, idx) => {
@@ -684,6 +696,7 @@ export default function ProducerSections({
               producer={producer}
               index={openIndex}
               total={sheetTotal}
+              listHasPhoto={sheetProducts.some((p) => Boolean(p.image_url))}
               onPrev={goPrevProduct}
               onNext={goNextProduct}
               onClose={closeSheet}

@@ -9,6 +9,7 @@ Coverage:
 from datetime import timedelta
 from unittest.mock import patch
 
+from app.services import one_time_secret
 from app.auth import hash_password, verify_password
 from app.models.models import User
 from conftest import make_user
@@ -65,7 +66,7 @@ class TestResetPassword:
     def _plant_token(self, db, user, *, expired=False):
         """Write a reset token directly into the DB."""
         token = "test-reset-token-abc123xyz"
-        user.reset_token = token
+        user.reset_token = one_time_secret.token_hash(token)
         user.reset_token_expires_at = (
             utc_now() - timedelta(seconds=1)
             if expired

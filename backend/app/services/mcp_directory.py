@@ -195,9 +195,9 @@ def _delivery_summary(detail: Any) -> dict[str, Any]:
     }
 
 
-def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
-    """One approved business: what it sells, where, how to reach it."""
-    _reject_unknown(arguments, frozenset({"slug"}))
+def business_by_slug(db: Session, arguments: dict[str, Any]) -> Any:
+    """The approved business named by the tool's `slug` argument, or a tool
+    error; shared by every tool that takes a slug (mcp_orders too)."""
     slug = _optional_text(arguments, "slug")
     if not slug:
         raise ToolInputError("slug is required (the last part of the business URL).")
@@ -208,6 +208,13 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     # by-slug serves a seeded test row (MEH-2952); the MCP server never does.
     if not is_business_row(producer):
         raise ToolInputError(f"No business with slug {slug!r}.")
+    return producer
+
+
+def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """One approved business: what it sells, where, how to reach it."""
+    _reject_unknown(arguments, frozenset({"slug"}))
+    producer = business_by_slug(db, arguments)
     detail = detail_payload(db, producer)
     summary = _summary(detail)
     summary["description"] = _clip(detail.description)
@@ -228,5 +235,6 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def all_categories(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Every category, with the name to pass to search_businesses."""
+    _reject_unknown(arguments, frozenset())
     rows = db.query(Category).order_by(Category.id).all()
     return {"categories": [{"name": c.name, "slug": c.slug} for c in rows]}

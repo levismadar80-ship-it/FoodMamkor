@@ -10,7 +10,7 @@
       "displayName": "מהמקור — MCP directory search",
       "type": "application/mcp-server-card+json",
       "url": "https://mehamakor.co.il/.well-known/mcp/server-card.json",
-      "description": "Read-only MCP server over the approved local food businesses on Mehamakor (Israel, Hebrew). Search by text, category, city or region; read one business; list categories; find their upcoming events, experiences, open group buys, rescue bags and recipes. Every result links to the business page.",
+      "description": "Read-only MCP server over the approved local food businesses on Mehamakor (Israel, Hebrew). Search by text, category, city or region; read one business; list categories; find their upcoming events, experiences, open group buys, rescue bags and recipes; read a business's order menu and price a cart. Every result links to the business page.",
       "capabilities": [
         "search_businesses",
         "get_business",
@@ -19,7 +19,9 @@
         "search_experiences",
         "search_group_buys",
         "search_rescue_bags",
-        "search_recipes"
+        "search_recipes",
+        "get_order_menu",
+        "quote_order"
       ],
       "representativeQueries": [
         "Where can I buy sourdough bread from a local bakery near Haifa?",

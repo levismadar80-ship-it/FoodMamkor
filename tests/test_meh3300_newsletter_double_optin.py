@@ -13,6 +13,7 @@ import pytest
 from joserfc import jwt as jose_jwt
 
 from app.config import settings
+from app.utils.clock import utc_now
 from app.models import NewsletterSubscriber
 from app.routers import marketing
 from app.routers.marketing import (
@@ -212,3 +213,47 @@ class TestConfirm:
         assert r.status_code == 200, r.text
         assert state["raised"]
         assert mail["sent"] == []  # the winner sent the welcome, not us
+
+
+class TestConsentProof:
+    """MEH-4210: the confirm click is the consent record a campaign relies on."""
+
+    def test_confirm_records_when_and_which_wording(self, client, db, mail):
+        before = utc_now()
+        r = client.post(
+            "/newsletter/confirm",
+            json={"token": create_confirm_token("proof@gmail.com")},
+        )
+        after = utc_now()
+        assert r.status_code == 200, r.text
+        row = db.query(NewsletterSubscriber).filter_by(email="proof@gmail.com").one()
+        assert row.consent_version == marketing.NEWSLETTER_CONSENT_VERSION
+        assert before <= row.consented_at <= after
+
+    def test_second_click_keeps_the_first_consent(self, client, db, mail, monkeypatch):
+        token = create_confirm_token("twice@gmail.com")
+        client.post("/newsletter/confirm", json={"token": token})
+        first = (
+            db.query(NewsletterSubscriber).filter_by(email="twice@gmail.com").one()
+        ).consented_at
+        monkeypatch.setattr(marketing, "NEWSLETTER_CONSENT_VERSION", "later-wording")
+        db.expire_all()
+        client.post("/newsletter/confirm", json={"token": token})
+        row = db.query(NewsletterSubscriber).filter_by(email="twice@gmail.com").one()
+        assert row.consented_at == first
+        assert row.consent_version != "later-wording"
+
+    def test_a_grandfathered_row_is_unproven_until_it_confirms(self, client, db, mail):
+        db.add(NewsletterSubscriber(email="old@gmail.com"))
+        db.commit()
+        row = db.query(NewsletterSubscriber).filter_by(email="old@gmail.com").one()
+        assert row.consented_at is None and row.consent_version is None
+        client.post(
+            "/newsletter/confirm",
+            json={"token": create_confirm_token("old@gmail.com")},
+        )
+        db.expire_all()
+        row = db.query(NewsletterSubscriber).filter_by(email="old@gmail.com").one()
+        assert row.consent_version == marketing.NEWSLETTER_CONSENT_VERSION
+        assert row.consented_at is not None
+        assert mail["sent"] == []  # no second welcome for an existing row

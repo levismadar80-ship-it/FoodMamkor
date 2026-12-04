@@ -32,6 +32,16 @@ when the line has moved.
   `product_order_actions.release_unaccepted_orders`, which moves its
   `pending` and `change_proposed` orders to `cancelled` as the system
   (MEH-3768); `confirmed` and `ready` stay open.
+  Day orders (MEH-4012, `time_coordinated`): `pending` → `confirmed` is never
+  automatic, and the business's confirm, or its `change_proposed` (which the
+  buyer's yes turns into `confirmed`), must carry the hand-over hour
+  (`services/product_order_handover.py::set_handover`). Such an order can be
+  agreed until its day's span ends (`answer_by`), and the buyer's cancel cutoff
+  and the business's `no_show` run from the agreed hour (`agreed_start`,
+  `agreed_end`), not the span.
+  MEH-4034: `confirmed → ready` exists for a pickup only. `apply_transition`
+  refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
+  asks; a delivery goes from `confirmed` straight to `handed`.
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any
@@ -211,7 +221,7 @@ funded on purpose: the owner fulfils or cancels it.
 | Thing | States | Written by |
 |---|---|---|
 | Recipe | `published` × `moderation_status`; a real APPROVED on create, or on a content edit of an approved recipe, goes straight to approved + published, FLAGGED / fail-open to pending (MEH-4150, `services/content_publish.py` `publish_recipe`, shared with the admin approve) | owner, admin (`routers/producer_recipes.py`, `routers/admin_recipes.py`) |
-| Review | visible · hidden, plus the business's rating aggregate; the owner reply carries its own AI verdict APPROVED · FLAGGED, cleared with the reply by `PUT /admin/reviews/{id}/clear-reply` (MEH-3259) | author, owner reply, admin (`routers/reviews.py`) |
+| Review | visible · hidden, plus the business's rating aggregate; the owner reply carries its own AI verdict APPROVED · FLAGGED, cleared with the reply by `PUT /admin/reviews/{id}/clear-reply` (MEH-3259) | author, owner reply, admin (`routers/reviews.py`); a rated rescue bag writes one too, through the same writer (MEH-4242, `POST /rescue/orders/{id}/review` → `review_from_rescue_bag`) |
 | WhatsApp message (`outbound_messages`) | accepted → sent → delivered / failed; a stuck `accepted` counts as undelivered; outside production a dropped send is born and stays `blocked_nonprod` (MEH-3402 follow-up, `services/whatsapp.py:_record_blocked`), never undelivered | webhook (`routers/whatsapp_webhook.py`, `services/whatsapp.py`) |
 | Newsletter | subscribed (row) · gone | form, signed unsubscribe link (`routers/marketing.py`) |
 | Weekly summary to owners | on · opted out (one way, by link) | `routers/marketing.py` |
@@ -219,6 +229,7 @@ funded on purpose: the owner fulfils or cancels it.
 | Queued email (`email_outbox.outcome`, MEH-3535) | pending → sent / skipped (a final non-send answer, or `stale` after 2 days) / failed (5 tries, a provider error or a crash on the row each spending one); a try that fails keeps it pending with a later `send_after` | the outbox dispatcher (`services/email_outbox.py:dispatch_due`), run by the worker or the web scheduler; except rows of `kind="admin_digest"` (MEH-4148), which `_claim` skips and only `services/admin_digest.py:send_morning_digest` moves pending → sent, all together, when its 08:00 email was sent |
 | Order staff (`producer_staff.status`, MEH-3526) | pending → active (the invited person accepts: one conditional UPDATE, `routers/producer_staff.py` `accept_staff_invite`; the token is cleared) · active → revoked (the owner removes, `remove_staff`; the staff member leaves, `leave_staff`; the account becomes a business owner through a claim, an owner invite or a business registration, `services/staff_membership.py` `end_staff_membership`) · a pending invite the owner withdraws is deleted, not revoked (`remove_staff`), so withdrawn invites leave no rows; a pending invite is also deleted when the account of the invited address becomes a business owner, once that address is proved (claim, owner invite, a verified business registration, or `verify_email` for an owner who registered unverified; `end_staff_membership`, MEH-4138). A pending row past `expires_at` (7 days) stays pending, stops counting toward the cap of 5 and is minted again by a new invite to the same address. An active row grants order access only while the business still has an owner (`services/order_access.py`) | owner, invited person |
 | Weekly repeat of an order (`product_order_repeats.state`, MEH-3933) | active → stopped, one way. Stopped by the buyer (`POST /product-orders/status/repeat/stop`), by the business or its staff (`POST /producers/me/product-orders/{id}/repeat/stop`), or by the job after 3 weeks in a row it could not make (`stopped_by` = customer · business · system). Born active only from an order sent with `repeat_weekly`. While active, the hourly job (09:00–20:00 Israel) makes next week's order once this week's slot has begun, through `create_order`; a week the business cannot take, or last week's order declined or expired, adds one to `skipped_in_row`, a made one resets it, Shabbat for an observant business waits, weeks missed while the job did not run are passed over uncounted. Born only from a logged-in buyer's order without alcohol. Deleted, not stopped, when the buyer deletes her account | buyer, business, `services/product_order_repeat.py` |
+| Holiday campaign (`holiday_campaigns.status`, MEH-4210) | draft → approved (admin, `POST /admin/holiday-campaigns/{id}/approve`, refused for a send time in the past or in a Shabbat/festival window) → sending (the hourly job claims it with one conditional UPDATE, `services/holiday_campaigns.py` `_claim_campaign`, and stamps `sent_at`) → sent (after one email to each subscriber with a `consent_version`; `recipients_count` = how many Resend accepted, the row is finished even when a send raises). sending → sent with `recipients_count` NULL (the job, `_close_stuck`: a run that died mid-send, 2 h after the claim; never re-sent). draft or approved → cancelled (admin, a conditional UPDATE: 409 if the job claimed it first). approved → cancelled (the job, `_cancel_stale`: still unsent 48 h after `send_at`, the holiday has passed). An approved campaign that is due on Shabbat or a festival, or past the cap of 2 sending or sent in 30 days, stays approved and is retried the next hour. Only a draft can be edited | admin (`routers/admin_holiday_campaigns.py`), the job (`services/holiday_campaigns.py` `send_due`) |
 | Billing ledger (`billable_events`) | counted · voided | `services/billing_ledger.py`, on sign-up, handover, group-buy fulfilment; voided when the booking is cancelled |
 
 ## Every status column
@@ -238,6 +249,7 @@ section above when it has transitions worth drawing.
 | `rescue_offers.status` | 4 |
 | `rescue_orders.status` | 4 |
 | `group_buys.status` | 5 |
+| `holiday_campaigns.status` | 6 |
 | `producer_recipes.moderation_status` | 6 |
 | `producer_reviews.ai_moderation_status` | 6 |
 | `producer_reviews.reply_ai_moderation_status` | 6 |
@@ -257,6 +269,7 @@ section above when it has transitions worth drawing.
 | `producer_name_change_requests.status` | pending → approved / rejected, admin only (`routers/producer_name_requests.py`) |
 | `reports.status` | open → resolved / dismissed, admin only (`routers/reports.py`). The reports page resolves a business's open reports after «השהה עסק», only when toggle-status answered `inactive` (MEH-3524) |
 | `outreach_leads.status` | admin's own pipeline label (`routers/admin_outreach.py`); → `registered` automatically when the owner signs up through the lead's prefill link (`services/outreach_lead_registration.py`, MEH-3026), which also burns the link (MEH-4105) |
+| `producers.video_status` | liveness of the approved video only: `unchecked` (set on every approve, admin set or remove) → `ok` / `broken` by a liveness check that is phase 2 of MEH-339 and NOT built yet (today nothing writes `ok` or `broken`); `broken` hides the video (`Producer.video`, models.py). The review loop is not a status column: `video_pending_*` set by the owner (`PUT /producers/me/video`) → copied to `video_provider`/`video_id` on approve, or cleared with `video_rejection_reason` on reject (`routers/producer_video.py`, MEH-339). The live video stays until a new one is approved |
 
 ## Combinations that are still open
 

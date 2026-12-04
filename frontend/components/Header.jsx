@@ -24,7 +24,7 @@ import { useExperiencesNavGateState } from "@/lib/use-experiences-nav-gate";
 import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
 import { useHubNavGateState } from "@/lib/use-hub-nav-gate";
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
-import { itemsForSurface } from "@/lib/nav-registry";
+import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import LanguageToggle from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 
@@ -773,7 +773,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         user.producer_status !== "approved"
           ? "/producer/dashboard/preview"
           : item.href.replace(":producerId", user.producer_id ?? ""),
-      label: t(surface.labelKey),
+      label: t(labelKeyFor(surface, user)), // MEH-3691
     }));
 
   // MEH-1310 (why the favorites row exists at all, preserved from the list this

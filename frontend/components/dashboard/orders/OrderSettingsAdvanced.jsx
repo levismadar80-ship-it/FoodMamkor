@@ -10,7 +10,8 @@
  *           fields while closed (they stay in the form and in the PUT body).
  * Related:  OrderSettingsCard.jsx (opens this panel when an error or an
  *           order-setup draft concerns a field in it).
- * History:  MEH-4009 (creation: three fields in view, the rest here).
+ * History:  MEH-4009 (creation: three fields in view, the rest here);
+ *           MEH-4012 («יום שלם, השעה בתיאום» and «כמה זמן קדימה»).
  */
 
 import { useId } from "react";
@@ -23,6 +24,22 @@ import HoursChoice from "./HoursChoice";
 import { Helped, SwitchRow } from "./OrderSettingsFields";
 
 const SLOT_MINUTES = [30, 60, 120];
+// MEH-4012: the fourth choice of «אורך כל מועד» — a day, the hour agreed on
+// confirming. It writes time_mode, not slot_minutes, so her length is kept.
+const DAY_CHOICE = "day";
+// MEH-4012: how far ahead orders are taken (the server's 14..60).
+const HORIZON_DAYS = [14, 21, 30, 45, 60];
+
+/**
+ * «יום שלם, השעה בתיאום» switches the mode; a length switches back to slots.
+ * @param {(key: string, value: any) => void} set
+ * @param {string} picked
+ */
+function pickLength(set, picked) {
+  if (picked === DAY_CHOICE) return set("time_mode", DAY_CHOICE);
+  set("time_mode", "slots");
+  return set("slot_minutes", Number(picked));
+}
 
 /**
  * @param {{ form: any, set: (key: string, value: any) => void, hours: number[],
@@ -52,12 +69,23 @@ export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle
           <Input id={`${uid}min`} inputMode="decimal" dir="ltr" value={form.minimum} onChange={(e) => set("minimum", e.target.value)} data-testid="orders-min-order" />
         </Helped>
         <Helped id={`${uid}slot`} field="slot_minutes" label={t("slot_minutes")}>
-          <Select id={`${uid}slot`} value={form.slot_minutes} onChange={(e) => set("slot_minutes", Number(e.target.value))}>
+          <Select id={`${uid}slot`} value={form.time_mode === DAY_CHOICE ? DAY_CHOICE : form.slot_minutes}
+            onChange={(e) => pickLength(set, e.target.value)} data-testid="orders-slot-length">
             {SLOT_MINUTES.map((minutes) => (
               <option key={minutes} value={minutes}>{t(`slot_${minutes}`)}</option>
             ))}
+            <option value={DAY_CHOICE}>{t("slot_day")}</option>
           </Select>
         </Helped>
+        {form.time_mode === DAY_CHOICE && (
+          <p className="text-xs text-fg-muted" data-testid="orders-day-hint">{t("slot_day_hint")}</p>
+        )}
+        <Select id={`${uid}horizon`} label={t("horizon")} value={form.horizon_days ?? HORIZON_DAYS[0]}
+          onChange={(e) => set("horizon_days", Number(e.target.value))} data-testid="orders-horizon">
+          {HORIZON_DAYS.map((days) => (
+            <option key={days} value={days}>{t(`horizon_${days}`)}</option>
+          ))}
+        </Select>
       </div>
     </div>
   );

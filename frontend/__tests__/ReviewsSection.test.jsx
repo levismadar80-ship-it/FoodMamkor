@@ -554,7 +554,9 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
       expect(star.getAttribute("href")).toBeNull();
     }
     expect(within(group).getAllByTestId("icon-star")).toHaveLength(5);
-    expect(hint).toHaveTextContent("invite_title");
+    // MEH-4301: the visible line drops the name (it sits right under the
+    // assistant box that already says it); the star group's label keeps it.
+    expect(within(hint).getByTestId("reviews-invite-title").textContent).toBe("invite_title_on_page");
     expect(hint).toHaveTextContent("invite_hint");
     expect(following(body, hint)).toBe(true);
     // No white box: a hairline on top, no card surface.

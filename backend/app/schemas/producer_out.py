@@ -31,6 +31,7 @@ from app.schemas.catalog import (
 from app.schemas.registration import ProducerOwnerSummary
 from app.schemas.producer import normalize_google_place_id
 from app.schemas.rescue import RescueTodayOut
+from app.schemas.producer_video import VideoOut
 
 
 class KashrutCertRef(BaseModel):
@@ -506,6 +507,9 @@ class ProducerDetailOut(ProducerListOut):
     # from the DOM. Inherited by ProducerAdminOut + ProducerOwnerOut (admin table
     # + owner dashboard prefill read the same value).
     established_year: int | None = None
+    # MEH-339: the approved, still-reachable video, or None. Read from the model
+    # property `Producer.video`, never from the pending columns.
+    video: VideoOut | None = None
 
     model_config = {"from_attributes": True}
 

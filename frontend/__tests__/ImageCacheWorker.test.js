@@ -1,0 +1,92 @@
+// MEH-4190: the img.mehamakor.co.il Worker (infra/cloudflare/image-cache/worker.js)
+// run against a fake R2 binding. It serves our R2 copy, sends a missing copy to
+// Cloudinary with a 302 (never fetches or caches Cloudinary: AUP §4.2), and
+// answers 404 to anything that is not a copy key.
+import { describe, expect, it } from "vitest";
+import worker from "../../infra/cloudflare/image-cache/worker.js";
+
+const HOST = "https://img.mehamakor.co.il";
+const PATH = "v1733/mehamakor/u/ab/cd.jpg";
+
+function bucket(keys, { fail = false } = {}) {
+  const seen = [];
+  return {
+    seen,
+    IMAGES: {
+      async get(key) {
+        seen.push(key);
+        if (fail) throw new Error("R2 down");
+        if (!keys.includes(key)) return null;
+        return {
+          body: "webp-bytes",
+          httpEtag: '"e1"',
+          writeHttpMetadata: (h) => h.set("Content-Type", "image/webp"),
+        };
+      },
+    },
+  };
+}
+
+const call = (path, env, method = "GET") =>
+  worker.fetch(new Request(`${HOST}${path}`, { method }), env);
+
+describe("image-cache Worker (MEH-4190)", () => {
+  it("serves an existing copy, immutable, as WebP", async () => {
+    const env = bucket([`4x3/w640/${PATH}`]);
+    const res = await call(`/4x3/w640/${PATH}`, env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("image/webp");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(await res.text()).toBe("webp-bytes");
+  });
+
+  it("answers HEAD with no body", async () => {
+    const res = await call(`/o/w320/${PATH}`, bucket([`o/w320/${PATH}`]), "HEAD");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("");
+  });
+
+  it.each([
+    ["o", "c_limit"],
+    ["4x3", "c_fill,g_auto,ar_4:3"],
+    ["16x10", "c_fill,g_auto,ar_16:10"],
+    ["1x1", "c_fill,g_auto,ar_1:1"],
+    ["16x9", "c_fill,g_auto,ar_16:9"],
+  ])("redirects a missing %s copy to the same shape on Cloudinary", async (crop, tx) => {
+    const res = await call(`/${crop}/w640/${PATH}`, bucket([]));
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe(
+      `https://res.cloudinary.com/dfzpscjks/image/upload/f_auto,q_auto,${tx},w_640/${PATH}`
+    );
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+
+  it("falls back to Cloudinary when R2 throws", async () => {
+    const res = await call(`/o/w640/${PATH}`, bucket([], { fail: true }));
+    expect(res.status).toBe(302);
+  });
+
+  it.each([
+    ["the old proxy path", `/dfzpscjks/image/upload/f_auto/${PATH}`],
+    ["a done marker", `/done/v1/${PATH}`],
+    ["an unknown crop", `/3x2/w640/${PATH}`],
+    ["an inherited property name", `/constructor/w640/${PATH}`],
+    ["an upper-case crop", `/4X3/w640/${PATH}`],
+    ["a width that is not stored", `/o/w800/${PATH}`],
+    ["a path with ..", `/o/w640/v1733/../secret.jpg`],
+    ["an encoded slash", `/o/w640/v1733/a%2fb.jpg`],
+    ["a non-image extension", `/o/w640/v1733/a.html`],
+    ["the bucket root", `/`],
+  ])("404s %s without reading R2", async (_name, path) => {
+    const env = bucket([`o/w640/${PATH}`]);
+    const res = await call(path, env);
+    expect(res.status).toBe(404);
+    expect(env.seen).toEqual([]);
+  });
+
+  it("refuses a write method", async () => {
+    const res = await call(`/o/w640/${PATH}`, bucket([]), "PUT");
+    expect(res.status).toBe(405);
+  });
+});

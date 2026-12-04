@@ -31,6 +31,7 @@ erDiagram
     producers ||--o{ share_links : "short preview / claim links (MEH-3896)"
     producers ||--o{ oauth_grants : "AI apps the owner connected (owner MCP)"
     users ||--o{ oauth_grants : "the owner who approved"
+    users ||--o{ holiday_campaigns : "approved (MEH-4210)"
     producers ||--o| products : "features (top_product_id, ON DELETE SET NULL — MEH-2137)"
     producers ||--o{ delivery_areas : "delivers_to"
     producers ||--o{ producer_offers : "declares (max 1 ACTIVE)"
@@ -65,6 +66,8 @@ erDiagram
         boolean coverage_cta_enabled "NOT NULL, server_default true — MEH-1677; the business's opt-out for the coverage-request CTA. No toggle UI ships with it (MEH-1676)"
         string slug UK "nullable"
         string google_place_id "nullable — MEH-1490 admin map; only Google datum stored"
+        string video_provider "nullable — MEH-339 youtube|instagram|facebook; with video_id = the approved video"
+        string video_status "NOT NULL default unchecked — MEH-339 liveness, phase 2 not built (ok|broken hides it)"
         uuid top_product_id FK "nullable — MEH-2137, FK products.id ON DELETE SET NULL; featured-product vote by IDENTITY. NULL when the legacy top_product_name matched two products or none — deliberately not guessed"
         string description
         string city
@@ -203,6 +206,8 @@ erDiagram
         int min_order_agorot "nullable"
         int slot_minutes "MEH-3262: 30|60|120, default 60"
         int lead_time_hours "MEH-3262: 0..168, default 24"
+        string time_mode "MEH-4012: slots|day, default slots"
+        int horizon_days "MEH-4012: 14..60, default 14"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
         timestamp created_at
@@ -251,6 +256,9 @@ erDiagram
         string delivery_address "nullable"
         timestamp slot_start
         timestamp slot_end
+        boolean time_coordinated "MEH-4012: a day order, hour agreed on confirm"
+        timestamp handover_start "MEH-4012: nullable, the agreed hour"
+        timestamp handover_end "MEH-4012: nullable"
         text note
         int estimated_total_agorot
         int final_total_agorot "nullable until the business confirms"
@@ -396,6 +404,15 @@ erDiagram
         uuid variant_id FK "nullable, SET NULL (MEH-3617)"
         string variant_name "copied at order time (MEH-3617)"
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
+    }
+
+    product_tags {
+        uuid id PK "MEH-4237"
+        uuid product_id FK "CASCADE"
+        string code "app/diet_tags.py, unique per product"
+        string source "owner, team, suggested, unknown"
+        uuid confirmed_by FK "users, SET NULL"
+        timestamptz confirmed_at "nullable"
     }
 
     product_variants {
@@ -689,7 +706,7 @@ erDiagram
         int stars "1-5"
         text comment
         timestamp created_at
-        string source "MEH-1428: click | invite_link — NOT NULL default 'click' (rev 3f9a7c2e5d18)"
+        string source "MEH-1428: click | invite_link | order (MEH-4242) — NOT NULL default 'click' (rev 3f9a7c2e5d18, e4b7d2a9c1f3)"
         string ai_moderation_status "MEH-2349: APPROVED | FLAGGED | NULL (no verdict: predates column or fail-open, MEH-2390) — AI verdict on the body at the last write; CHECK ck_producer_reviews_ai_moderation_status (rev c4e81a2f9b6d)"
         string reply_ai_moderation_status "MEH-3259: APPROVED | FLAGGED | NULL — AI verdict on the owner reply; CHECK ck_producer_reviews_reply_ai_moderation_status (rev f2c7a9d4b1e6)"
         timestamp edited_after_hidden_at "MEH-2381: author changed body/stars while hidden; NULL after hide/unhide (rev d7a3f5c1e2b8)"
@@ -781,6 +798,23 @@ erDiagram
     newsletter_subscribers {
         uuid id PK
         string email UK
+        timestamp created_at
+        timestamp consented_at "nullable — MEH-4210; when she clicked confirm. NULL = consent not proven, gets no campaign"
+        string consent_version "nullable — MEH-4210; key of the wording she saw (marketing.NEWSLETTER_CONSENT_VERSION)"
+    }
+
+    holiday_campaigns {
+        uuid id PK
+        string holiday_key "MEH-4210"
+        string subject "stored without the «פרסומת:» prefix"
+        text body
+        string cta_path
+        timestamp send_at
+        string status "draft|approved|sending|sent|cancelled (CHECK)"
+        timestamp approved_at "nullable"
+        uuid approved_by FK "nullable, SET NULL"
+        timestamp sent_at "nullable"
+        int recipients_count "nullable"
         timestamp created_at
     }
 
@@ -882,6 +916,7 @@ erDiagram
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
+    products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"
     product_variants |o--o{ product_order_items : "SET NULL on delete; name copied"
 
     rescue_offers {
@@ -924,7 +959,7 @@ erDiagram
         json contents_tags "JSONB, nullable"
         json highlight_tags "JSONB, nullable"
         string photo_url "nullable (500)"
-        text comment "nullable"
+        text comment "nullable; MEH-4242: only when no business review was written from it"
         timestamp created_at
     }
 
@@ -1015,3 +1050,10 @@ erDiagram
 - **IPs are always hashed.** `producer_page_views.viewer_ip_hash` is SHA-256 of `ip + settings.secret_key[:32]` — never raw IP, per Privacy Law amendment 13 (2025) and `docs/SECURITY.md` §8a.
 - **Cached rating aggregates.** `producers.avg_rating` + `producers.reviews_count` are cached from `producer_reviews` to avoid a JOIN on every producer detail request. Update them transactionally when writing/deleting a review. MEH-3258: they also exclude conflict-of-interest reviews, so they are recomputed when an author starts or stops owning a business (claim, registration upgrade, admin delete) and when a business's categories change or it is approved — `services/review_conflicts.py`.
 - **Experience vs Event moderation are different flows.** Events: direct admin approval. Experiences: Claude Haiku pre-check → admin queue → approval. Don't conflate them (see `docs/MODERATION.md`).
+
+> **One-time secrets stored as hashes (03/12/2026, migration `f2a8c4e6b9d1`):**
+> `users.reset_token` and `users.email_verify_token` hold sha256 of the token
+> (same columns, hashed in place). `phone_otp_tokens` and `user_phone_otp_tokens`
+> gain `code_hash` (HMAC of phone:code); their `code` is NULL and waits for its
+> drop; `phone_otp_tokens` gains `attempts`. One module:
+> `backend/app/services/one_time_secret.py`.

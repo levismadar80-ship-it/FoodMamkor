@@ -28,7 +28,8 @@ const REVEAL_VIEWPORTS = 2;
 // contending for the same bottom-END corner (rtl.md corner-ownership rule).
 // Mobile mirrors ChatWidget's own calc — safe-area + pill-clearance(88px) +
 // the live cookie-banner height — then adds the FAB's own height + a gap (60px)
-// to sit just above it. Desktop mirrors the FAB's fixed 24px bottom + 60px.
+// to sit just above it. Desktop mirrors the FAB's 24px bottom + 60px, and
+// both ride above the cookie banner while it is up (MEH-4282).
 // MEH-2148: derived, mirroring ChatWidget's own calc term for term. The +60px
 // (the FAB's height plus a gap) is this component's own and stays literal --
 // it is a stacking offset above the FAB, not a copy of the nav geometry.
@@ -39,7 +40,7 @@ const REVEAL_VIEWPORTS = 2;
 // of floating 60px above nothing. max(... − 4px, 0px) turns 64 → 60, 0 → 0.
 const BOTTOM_MOBILE =
   `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px) + max(var(--chat-fab-clearance, 0px) - 4px, 0px))`;
-const BOTTOM_DESKTOP = "84px";
+const BOTTOM_DESKTOP = "calc(84px + var(--cookie-banner-h, 0px))";
 
 export default function BackToTop() {
   const t = useTranslations("a11y");

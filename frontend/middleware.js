@@ -6,6 +6,7 @@ import { isOwnerPreview } from "./lib/owner-preview";
 import { routing } from "./i18n/routing";
 import { isSlugShaped, decodeSlugParam } from "./lib/slug";
 import { DIET_PAGE_MIN, getDietPage, isDietPageBacked } from "./lib/diet-pages";
+import { getHolidayPage } from "./lib/holiday-pages";
 import {
   PERMANENT_REDIRECT, movedSlugOf, producerIdTarget, producerSlugUrl, recipeExists, regionCellExists,
 } from "./lib/middleware-exists"; // MEH-2977 siblings
@@ -362,6 +363,11 @@ export default async function middleware(request) {
     exists = await producerIdTarget(API_URL, decodeSlugParam(segs[1]), report);
   } else if (segs.length === 3 && segs[0] === "producers" && segs[1] === "diet") {
     exists = await dietPageExists(decodeSlugParam(segs[2]));
+  } else if (segs.length === 3 && segs[0] === "producers" && segs[1] === "holiday") {
+    // MEH-4285: a known holiday always has a page (thin → noindex, not 404), so
+    // only an unknown slug is absent — read from config, no fetch. DO NOT let
+    // this fall to the region-cell branch below: "holiday" is not a category.
+    exists = getHolidayPage(decodeSlugParam(segs[2])) !== null;
   } else if (segs.length === 3 && segs[0] === "producers" && !isPrefetch(request)) {
     // MEH-2977 sibling: category × region pages (lib/middleware-exists.js).
     exists = await regionCellExists(API_URL, decodeSlugParam(segs[1]), decodeSlugParam(segs[2]), report);

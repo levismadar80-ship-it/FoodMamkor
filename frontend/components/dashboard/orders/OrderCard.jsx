@@ -27,7 +27,7 @@ import { getWhatsAppHref } from "@/lib/utils";
 import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
-import { dayLabel, estimateKind, hhmm, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { dayLabel, estimateKind, handoverOf, hhmm, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
@@ -87,11 +87,14 @@ function OrderHead({ order }) {
       <div className="min-w-0">
         <p className="font-bold text-text">{order.customer_name}</p>
         <p className="text-sm text-fg-muted" data-testid="order-slot">
-          {t("card.slot", {
-            kind: tWindows(order.fulfilment),
-            day: dayLabel(order.slot_start, locale),
-            ...rangeEnds(order.slot_start, order.slot_end),
-          })}
+          {/* MEH-4012: a day order shows its agreed hour, or «השעה בתיאום». */}
+          {handoverOf(order).open
+            ? t("card.slot_day", { kind: tWindows(order.fulfilment), day: dayLabel(order.slot_start, locale) })
+            : t("card.slot", {
+                kind: tWindows(order.fulfilment),
+                day: dayLabel(order.slot_start, locale),
+                ...rangeEnds(handoverOf(order).start, handoverOf(order).end),
+              })}
         </p>
         {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
         {order.place_label && (

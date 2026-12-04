@@ -402,11 +402,15 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   // MEH-1135: logical inline-end (was physical `right`). Distances (16/24) and
   // the MEH-850 vertical calc are unchanged — only the horizontal axis flips
   // from physical to logical, so the FAB tracks the inline-END corner per locale.
+  // MEH-4282: desktop clears the cookie banner too. At 24px flat the launcher
+  // covered the banner's «רק הכרחיים» at 1280, so refusing cookies was harder
+  // than accepting them. The var is 0 once the banner is gone.
+  const DESKTOP_BOTTOM = "calc(24px + var(--cookie-banner-h, 0px))";
   /** @type {import("react").CSSProperties} */
   const launcherStyle = {
     position: "fixed", zIndex: "var(--z-chat)",
     insetInlineEnd: isDesktop ? 24 : 16,
-    bottom: isDesktop ? 24 : MOBILE_LAUNCHER_BOTTOM,
+    bottom: isDesktop ? DESKTOP_BOTTOM : MOBILE_LAUNCHER_BOTTOM,
   };
   // MEH-2499: on mobile the launcher sits just above the BottomNav pill and
   // BackToTop (z-1000) but BELOW every sheet/prompt that can cover the same
@@ -428,7 +432,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   /** @type {import("react").CSSProperties} */
   const panelStyle = {
     position: "fixed", zIndex: "var(--z-chat)",
-    bottom: isDesktop ? 24 : 0,
+    bottom: isDesktop ? DESKTOP_BOTTOM : 0,
     insetInlineEnd: isDesktop ? 24 : 0,
     insetInlineStart: isDesktop ? "auto" : 0,
     width: isDesktop ? 360 : "100%",

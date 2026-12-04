@@ -27,7 +27,7 @@ from app.config import settings
 from app.rate_limit import get_real_client_ip
 from app.services.mcp_protocol import INVALID_REQUEST
 from app.services.mcp_sdk import SUPPORTED_VERSIONS
-from app.services.product_order_create import token_hash
+from app.services.one_time_secret import token_hash
 
 # Origins that may send a request with an Origin header. Our own site comes
 # first: the WebMCP tool (frontend/components/WebMcpTools.jsx) POSTs to

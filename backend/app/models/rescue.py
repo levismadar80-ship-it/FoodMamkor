@@ -275,10 +275,12 @@ class RescueReview(Base):
     containment query stays cheap, matching producers.order_window
     (models.py:434). Chunk 4 writes the contents chips into the first.
 
-    Does NOT: feed the public business rating. `ProducerReview` owns that;
-              this is bag feedback for the pilot and is read by the chunk-5
-              metrics endpoint only.
-    History:  MEH-2644 (creation)
+    Does NOT: hold her rating of the business. Since MEH-4242 the same stars
+              and the comment are written to `ProducerReview` (routers/
+              reviews.py `review_from_rescue_bag`), which owns the public
+              rating; this row keeps what is about the bag. `comment` is set
+              only when no business review was written from it.
+    History:  MEH-2644 (creation); MEH-4242 (one review system)
     """
 
     __tablename__ = "rescue_reviews"

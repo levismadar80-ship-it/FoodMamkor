@@ -430,3 +430,24 @@ describe("RescueOfferPage — reserving", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
   });
 });
+
+// MEH-3691 (04/12): the business's own account does not reserve its own bag
+// (the route answers 403), so its page shows a line to the dashboard instead.
+describe("RescueOfferPage — the business's own account", () => {
+  it("its own bag: no reserve button or bar, a line to manage the bags", async () => {
+    authUser = { id: "u1", producer_id: "p1" };
+    await renderWith(offer());
+    expect(screen.queryByTestId("rescue-reserve")).toBeNull();
+    expect(screen.queryByTestId("rescue-reserve-bar")).toBeNull();
+    const line = screen.getByTestId("rescue-own-bag");
+    expect(line.textContent).toContain(lookup("rescue.offer_page.own_bag"));
+    expect(line.querySelector("a").getAttribute("href")).toBe("/producer/dashboard/rescue");
+  });
+
+  it("another business's owner reserves like any buyer", async () => {
+    authUser = { id: "u2", producer_id: "p2" };
+    await renderWith(offer());
+    expect(screen.getAllByTestId("rescue-reserve")).toHaveLength(1);
+    expect(screen.queryByTestId("rescue-own-bag")).toBeNull();
+  });
+});

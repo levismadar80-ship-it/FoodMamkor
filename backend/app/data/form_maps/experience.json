@@ -1,0 +1,32 @@
+{
+  "form": "experience",
+  "subject": "a post or a message about a workshop, a class, a food tour or a tasting that a small Israeli food business is offering to the public",
+  "fields": [
+    {"key": "title", "type": "text", "max": 300, "ai": true,
+     "prompt": "the workshop's name, in Hebrew, as the text gives it"},
+    {"key": "description", "type": "text", "max": 2000, "ai": true, "claims": true,
+     "prompt": "two or three plain Hebrew sentences: what participants do and learn, who it suits; only from the text"},
+    {"key": "category", "type": "enum", "values": ["בישול", "תזונה", "סיור אוכל", "חקלאות", "טעימות", "סדנה", "אחר"], "ai": true,
+     "prompt": "one of: בישול (cooking or baking), תזונה (nutrition), סיור אוכל (a food tour), חקלאות (farming or picking), טעימות (a tasting), סדנה (any other hands-on workshop), אחר (anything else); null if unclear"},
+    {"key": "event_date", "type": "date", "ai": true,
+     "prompt": "the day of the (first) meeting, YYYY-MM-DD; work out a weekday or «מחר» from today's date; null if the text gives no day"},
+    {"key": "event_time", "type": "time", "ai": true,
+     "prompt": "the start time, HH:MM in 24 hours; null if not given"},
+    {"key": "duration_minutes", "type": "int", "min": 15, "max": 1440, "ai": true,
+     "units": ["דקות", "דקה", "דק׳", "דק'", "דק"], "hours": true,
+     "prompt": "how long one meeting lasts, in minutes, only if the text gives its length (not a start and end time)"},
+    {"key": "city", "type": "city", "ai": true,
+     "prompt": "the Israeli city or town, in Hebrew, as written; null if not given"},
+    {"key": "address", "type": "text", "max": 300, "ai": true,
+     "prompt": "the street address or the name of the place, as written; null if not given"},
+    {"key": "price_per_person", "type": "int", "min": 0, "max": 100000, "ai": true,
+     "units": ["₪", "ש״ח", "ש\"ח", "ש''ח", "שח", "שקלים", "שקל", "NIS"], "zero_words": ["בחינם", "חינם", "ללא תשלום", "אין תשלום", "ללא עלות", "כניסה חופשית"],
+     "prompt": "the price per participant in shekels; 0 only if the text says it is free; null if not given"},
+    {"key": "max_participants", "type": "int", "min": 1, "max": 500, "ai": true,
+     "units": ["משתתפים", "משתתפות", "מקומות", "אנשים", "איש"],
+     "prompt": "the most people who can take part, only if the text gives that number; never the minimum needed to open"},
+    {"key": "requirements", "type": "text", "max": 1000, "ai": true,
+     "prompt": "what to bring or what participants need to know before, as written; null if not given"},
+    {"key": "image_url", "type": "image", "ai": false}
+  ]
+}

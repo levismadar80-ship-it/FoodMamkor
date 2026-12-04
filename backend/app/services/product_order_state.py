@@ -17,11 +17,12 @@ History:  MEH-3218 (creation; stage 1 of MEH-3216); MEH-3263 (the system may
 """
 
 from dataclasses import dataclass
-from typing import Final
+from typing import Any, Final
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.product_orders import (
     PRODUCT_ORDER_ACTORS,
     PRODUCT_ORDER_STATUSES,
@@ -86,6 +87,13 @@ TERMINAL_STATUSES: Final = frozenset(
 )
 
 INVALID_TRANSITION_DETAIL: Final = "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
+# MEH-4034: a delivery goes from «אושרה» straight to «נמסר ללקוח»; «ready» says
+# «מוכנה לאיסוף» to the buyer, so it is refused for a delivery whoever asks.
+# MEH-1943: names two buttons, so the copy lives in he.json.
+READY_NOT_FOR_DELIVERY_DETAIL: Final = api_error_detail(
+    "order_ready_not_for_delivery",
+    "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסר ללקוח».",
+)
 ACTOR_NOT_ALLOWED_DETAIL: Final = "אין הרשאה לבצע את הפעולה הזאת בהזמנה"
 
 
@@ -109,7 +117,9 @@ class InvalidTransition(Exception):
     without composing copy of its own.
     """
 
-    def __init__(self, detail: str, *, forbidden: bool = False) -> None:
+    def __init__(
+        self, detail: str | dict[str, Any], *, forbidden: bool = False
+    ) -> None:
         super().__init__(detail)
         self.detail = detail
         self.forbidden = forbidden
@@ -151,6 +161,8 @@ def apply_transition(
         raise InvalidTransition(INVALID_TRANSITION_DETAIL)
     if actor.kind not in allowed:
         raise InvalidTransition(ACTOR_NOT_ALLOWED_DETAIL, forbidden=True)
+    if to_status == "ready" and str(order.fulfilment) == "delivery":
+        raise InvalidTransition(READY_NOT_FOR_DELIVERY_DETAIL)
 
     order.status = to_status  # type: ignore[assignment]
     _stamp(order, to_status)

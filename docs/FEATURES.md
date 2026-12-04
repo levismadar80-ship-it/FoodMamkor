@@ -38,6 +38,7 @@ left in v1" vs "what's planned for v2".
 | `/producers` | All businesses list with filters (6 category groups, delivery, diet, open now) |
 | `/producers/[category]/[region]` | SEO landing page: one category in one region |
 | `/producers/diet/[dietSlug]` | SEO landing page: businesses by diet (vegan, gluten-free …) |
+| `/producers/holiday/[holidaySlug]` | SEO landing page per holiday, same URL every year (MEH-4285) |
 | `/[slug]` | Business page (canonical vanity URL): about, products, order/contact, delivery checker, reviews, events, recipes, mini-map |
 | `/[slug]/recipes/[recipe_id]` | A business's recipe, with servings scaler and ingredient checklist |
 | `/producer/[id]` | Business page by id (legacy entry; same component as `/[slug]`). A business with a slug answers a 308 to `/{slug}` (MEH-3708); `?preview=1` keeps the id page |
@@ -164,6 +165,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/producers/new` | Add a business by hand |
 | `/admin/producers/[id]/edit` | Edit a business |
 | `/admin/name-change-requests` | Business name change requests |
+| `/admin/videos` | Business video review queue (MEH-339) |
 | `/admin/category-requests` | New category requests |
 | `/admin/kashrut` | Kashrut certificate review |
 | `/admin/reviews` | Review moderation |

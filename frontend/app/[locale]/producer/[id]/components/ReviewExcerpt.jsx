@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 

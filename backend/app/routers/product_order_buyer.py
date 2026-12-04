@@ -44,7 +44,8 @@ from app.schemas.product_order_buy import (
 from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
 from app.services import whatsapp
-from app.services.product_order_create import create_order, token_hash
+from app.services.one_time_secret import token_hash
+from app.services.product_order_create import create_order
 from app.services.product_order_quote import quote_order
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_buyer_scope import (
