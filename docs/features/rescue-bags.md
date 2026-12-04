@@ -32,6 +32,7 @@
 * `frontend/components/rescue/RescueSection.jsx` — הסל בדף העסק: כרטיס אחד שכולו קישור לדף הסל, עם החץ של כרטיס קבוצת הרכישה. אין עליו כפתור «לשריין», ביטול, אלרגנים או קישור נוסף; כל אלה בדף הסל (Sapir 22/11, MEH-3586). שומר: `frontend/__tests__/OfferCardOneOwnerGuard.test.jsx`.
 * `frontend/components/rescue/RescueList.jsx` — רשימת הסלים של היום בלשונית «הזדמנויות». בזמן טעינה: שלד של שלוש שורות; כשאין סלים: `EmptyState` עם אייקון סל, כותרת, שורת משנה והתראה, כמו בקבוצות הרכישה (MEH-3626). שומר: `frontend/__tests__/RescueBuyerFlow.test.jsx`.
 * מיון הרשימה (MEH-3704): «לפי שעת האיסוף» (ברירת המחדל, הסדר של השרת), «הכי קרוב» (רק כשיש מיקום שמור, ואז הרשימה נשלחת עם lat/lng), «הכי זול», «הדירוג הכי גבוה». הבקרה מופיעה רק משני סלים. הסדר ב-`frontend/lib/rescue-sort.js`.
+* מסנני הרשימה (04/12/2026): שורת צ'יפים מתחת לשדה העיר: היום, מחר, כשר, טבעוני, ארוחות, מאפים ועוגות, מעדנייה, ירקות ופירות. «כשר» הוא תעודה מאומתת שלא פגה בלבד (`kosher_verified`). «טבעוני» הוא `vegan_scope == "all"` בלבד (`vegan_all`). סוג הסל נגזר מהקטגוריה הראשית של בית העסק (`category_slug`). השלושה נשלחים מ-`_public_row` ב-`backend/app/services/rescue_reads.py`. הסינון והספירה קורים בדפדפן על הרשימה שנטענה (`frontend/lib/rescue-filters.js`). צ'יפ מופיע רק כשהקשה עליו תשאיר לפחות סל אחד (`dropZeroChips`). פחות משני צ'יפים = אין שורה, וגם בבית (`limit`) אין שורה. הרכיב: `frontend/components/rescue/RescueFilterRow.jsx`.
 * `frontend/components/rescue/ShareCodeButton.jsx` — «לשלוח לחבר שיאסוף» באישור השריון, כל עוד הסל משוריין: קוד, בית העסק, החלון, הכתובת ומה אומרים בקופה. גיליון השיתוף של הטלפון, ובלעדיו ווטסאפ (MEH-3704). השריון לא עובר לאדם אחר: מי שאומר את הקוד אוסף. שומר: `frontend/__tests__/RescueShareSort.test.jsx`.
 * `frontend/app/[locale]/rescue/[offerId]/RescueOfferAction.jsx` — הכרטיס בדף הסל, המקום היחיד שבו משריינים. מתחת לכפתור «לשריין» שורה (`frontend/components/public/NotAPartyLine.jsx`): מול איזה בית עסק העסקה ושמהמקור לא צד לה (MEH-3570).
 * `frontend/lib/use-rescue-reservation.js` — שריון, קריאה חוזרת אחרי טעינה, ביטול. רק דף הסל משתמש בו (MEH-3586).
@@ -57,6 +58,7 @@
 * `tests/test_meh2703_rescue_donated.py` · `tests/test_meh2716_rescue_saving_badge.py` · `tests/test_meh2752_rescue_allergens.py`
 * `tests/test_meh3824_rescue_today_on_map.py` · `frontend/__tests__/MapRescueOnMap.test.jsx` — הסל של היום בכרטיס של בית העסק במפה (`rescue_today`, `attach_rescue_today` ב-`backend/app/services/producer_queries.py`).
 * `frontend/__tests__/HubFaq.test.jsx` — «שאלות נפוצות» בתחתית רשימת הסלים (`frontend/components/HubFaq.jsx`): שורה סגורה לכל שאלה, ואותן שאלות ב-JSON-LD של FAQPage (MEH-3737).
+* `tests/test_rescue_list_filters.py` · `frontend/__tests__/rescue-filters.test.js` · `frontend/__tests__/RescueListFilters.test.jsx` — מסנני הרשימה: השדות מהשרת, OR בתוך קבוצה ו-AND בין קבוצות, צ'יפ שהיה מרוקן את הרשימה לא מופיע, 0/1/הרבה סלים.
 * `frontend/__tests__/HubFaqLink.test.jsx` — קישור ל«שאלות נפוצות» מעל הרשימה ובדף הסל (`frontend/components/HubFaqLink.jsx`), כי הרשימה בלי עמודים ומי שלא גוללת עד הסוף לא מגיעה לשאלות (MEH-3949).
 
 **מזהי רישום שזה מכסה.** `rescue_bags`.

@@ -8254,7 +8254,18 @@
       "sort_time": "לפי שעת האיסוף",
       "sort_near": "הכי קרוב",
       "sort_cheap": "הכי זול",
-      "sort_rating": "הדירוג הכי גבוה"
+      "sort_rating": "הדירוג הכי גבוה",
+      "filters": {
+        "all": "הכל",
+        "today": "היום",
+        "tomorrow": "מחר",
+        "kosher": "כשר",
+        "vegan": "טבעוני",
+        "meal": "ארוחות",
+        "bakery": "מאפים ועוגות",
+        "deli": "מעדנייה",
+        "produce": "ירקות ופירות"
+      }
     },
     "row": {
       "left": "{count, plural, one {נשאר סל אחד} two {נשארו שני סלים} other {נשארו # סלים}}",

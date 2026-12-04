@@ -8258,7 +8258,18 @@
       "sort_time": "By pickup time",
       "sort_near": "Closest",
       "sort_cheap": "Cheapest",
-      "sort_rating": "Highest rated"
+      "sort_rating": "Highest rated",
+      "filters": {
+        "all": "All",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "kosher": "Kosher",
+        "vegan": "Vegan",
+        "meal": "Meals",
+        "bakery": "Pastry & cakes",
+        "deli": "Deli",
+        "produce": "Fruit & veg"
+      }
     },
     "row": {
       "left": "{count, plural, one {one left} other {# left}}",

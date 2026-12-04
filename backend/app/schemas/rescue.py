@@ -251,6 +251,10 @@ class RescueProducerSummary(BaseModel):
     # MEH-3704: the list's «דירוג» sort. None = no reviews yet. Optional, so
     # a row written before this field (a stub, a cached payload) still parses.
     avg_rating: float | None = None
+    # The /rescue filter chips. Defaults keep an older payload parsing.
+    kosher_verified: bool = False
+    vegan_all: bool = False
+    category_slug: str | None = None
 
     model_config = {"from_attributes": True}
 

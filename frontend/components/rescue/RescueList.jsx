@@ -11,6 +11,8 @@ import HubAlertHint from "@/components/HubAlertHint";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Select from "@/components/ui/Select";
+import RescueFilterRow from "@/components/rescue/RescueFilterRow";
+import { filterBags, filterCounts, toggleFilter } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
 import { sortBags } from "@/lib/rescue-sort";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -38,6 +40,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const [offers, setOffers] = useState(null); // null = not loaded yet
   const [failed, setFailed] = useState(false);
   // MEH-3704: "time" is the server's order, so the default list is unchanged.
+  // The filter chips (rescue-filters, 04/12/2026). Reset on every new load:
+  // a choice made for one town's bags means nothing for another's.
+  const [filters, setFilters] = useState(() => new Set());
   const [sort, setSort] = useState(/** @type {import("@/lib/rescue-sort").RescueSort} */ ("time"));
   // A saved location (GPS or a picked town) makes the rows carry distance_km,
   // which «הכי קרוב» sorts by. Without one the option is not offered.
@@ -54,6 +59,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     const ticket = ++latest.current;
     setFailed(false);
     setOffers(null);
+    setFilters(new Set());
     try {
       const rows = await fetchOffers({ city: nextCity || undefined, ...at });
       if (ticket !== latest.current) return;
@@ -92,15 +98,19 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     load(cityRef.current, { lat, lng });
   }, [load, lat, lng]);
 
-  const shown = limit && offers ? offers.slice(0, limit) : offers;
+  // The full page filters; the home module (`limit`) shows a plain slice.
+  const dayOf = (/** @type {any} */ o) => bagDay(o.date, day);
+  const withChips = !limit && offers && offers.length > 1;
+  const counts = withChips ? filterCounts(offers, filters, dayOf) : null;
+  const shown = limit && offers ? offers.slice(0, limit) : offers && filterBags(offers, filters, dayOf);
   const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");
   // «הכי קרוב» picked, then the location went away: fall back to the server's
   // order rather than sorting every row as "distance unknown".
   const order = sort === "near" && !hasDistance ? "time" : sort;
   // MEH-3702: today's bags, then tomorrow's. The day headings appear only once
   // a tomorrow bag is listed, so a list of today's bags looks as it did.
-  const today = sortBags((shown || []).filter((o) => bagDay(o.date, day) === "today"), order);
-  const tomorrow = sortBags((shown || []).filter((o) => bagDay(o.date, day) === "tomorrow"), order);
+  const today = sortBags((shown || []).filter((o) => dayOf(o) === "today"), order);
+  const tomorrow = sortBags((shown || []).filter((o) => dayOf(o) === "tomorrow"), order);
   const groups = tomorrow.length
     ? [
         { key: "today", rows: today },
@@ -166,6 +176,10 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           {/* MEH-3117: the way out of «no bags» — the follower alert. */}
           <HubAlertHint kind="rescue" className="-mt-6 pb-12" />
         </div>
+      )}
+
+      {withChips && counts && (
+        <RescueFilterRow counts={counts} active={filters} onToggle={(key) => setFilters((cur) => toggleFilter(cur, key))} />
       )}
 
       {shown && shown.length > 0 && (

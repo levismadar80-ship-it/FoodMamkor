@@ -25646,6 +25646,17 @@
             ],
             "title": "Avg Rating"
           },
+          "category_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Slug"
+          },
           "city": {
             "anyOf": [
               {
@@ -25672,6 +25683,11 @@
               }
             ],
             "title": "Image Url"
+          },
+          "kosher_verified": {
+            "default": false,
+            "title": "Kosher Verified",
+            "type": "boolean"
           },
           "location_address": {
             "anyOf": [
@@ -25762,6 +25778,11 @@
               }
             ],
             "title": "Slug"
+          },
+          "vegan_all": {
+            "default": false,
+            "title": "Vegan All",
+            "type": "boolean"
           }
         },
         "required": [
@@ -25784,6 +25805,17 @@
               }
             ],
             "title": "Avg Rating"
+          },
+          "category_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Slug"
           },
           "city": {
             "anyOf": [
@@ -25811,6 +25843,11 @@
               }
             ],
             "title": "Image Url"
+          },
+          "kosher_verified": {
+            "default": false,
+            "title": "Kosher Verified",
+            "type": "boolean"
           },
           "location_address": {
             "anyOf": [
@@ -25859,6 +25896,11 @@
               }
             ],
             "title": "Slug"
+          },
+          "vegan_all": {
+            "default": false,
+            "title": "Vegan All",
+            "type": "boolean"
           }
         },
         "required": [
