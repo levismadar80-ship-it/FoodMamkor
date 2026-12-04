@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Activity } from "react";
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import RealBackToTop from "@/components/BackToTop";
@@ -74,7 +74,7 @@ describe("BackToTop", () => {
 
   // MEH-3983: shown at depth, hidden (another page), shown again at the top.
   // The kept state says visible; the effect's re-run must read the scroll anew.
-  it("is gone when its page is shown again at the top (Activity re-show)", () => {
+  it("is gone when its page is shown again at the top (Activity re-show)", async () => {
     const Page = ({ mode }) => (
       <Activity mode={mode}>
         <BackToTop />
@@ -83,10 +83,12 @@ describe("BackToTop", () => {
     setViewport(667, 2119);
     const { rerender } = render(<Page mode="visible" />);
     expect(screen.queryByLabelText(LABEL), "visible at depth").toBeInTheDocument();
-    act(() => rerender(<Page mode="hidden" />));
+    await act(async () => rerender(<Page mode="hidden" />));
     setViewport(667, 0);
-    act(() => rerender(<Page mode="visible" />));
-    expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument();
+    // The re-shown subtree's effects can run at a lower priority than the
+    // commit that shows it: wait for them rather than read the same tick.
+    await act(async () => rerender(<Page mode="visible" />));
+    await waitFor(() => expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument());
   });
 
   it("appears only after scrolling past two viewport heights", () => {
