@@ -79,7 +79,6 @@ function ReminderLink(/** @type {{ order: any }} */ { order }) {
   );
 }
 
-/** @param {{ order: any }} props */
 /**
  * MEH-4299: an empty box to tick by hand on the printed day sheet («ready»,
  * «packed»). Paper only: on screen the row has its own actions.
@@ -95,6 +94,7 @@ export function PrintCheckbox({ className = "" }) {
   );
 }
 
+/** @param {{ order: any }} props */
 export default function OrderDayRow({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const tPaid = useTranslations("dashboard.producer.orders.paid");

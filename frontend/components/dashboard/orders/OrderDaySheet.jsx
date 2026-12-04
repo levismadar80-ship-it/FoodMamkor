@@ -24,7 +24,7 @@ import OrderDayRow, { PrintCheckbox } from "./OrderDayRow";
 
 /** MEH-4299: section headings in brand green over a light rule, on screen and paper.
  *  `!` because Heading's own `text-text` is emitted later in the CSS. */
-const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary/30 pb-1";
+const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary/30 pb-1 print:break-after-avoid";
 
 /** @param {{ lines: any[] | null, failed: boolean }} props */
 function PackList({ lines, failed }) {

@@ -270,6 +270,8 @@ describe("DaySheetClient", () => {
   });
   // MEH-4299: the printed sheet — a box to tick for every order and every
   // pack line (paper only), and the brand line at its head, paper only too.
+  // jsdom applies no CSS, so «paper only» is read off the classes; the print
+  // look itself is checked on the rendered PDF (PR evidence).
   it.each([
     [1, "one order"],
     [3, "three orders"],
