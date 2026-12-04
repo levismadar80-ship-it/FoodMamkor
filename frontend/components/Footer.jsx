@@ -342,7 +342,15 @@ export default function Footer({ year }) {
             >
               {t("nav.footer.newsletter_heading")}
             </h3>
-            <form onSubmit={handleSubscribe} className="relative">
+            {/* MEH-4307: the arrow sits BESIDE the field, not over its end. As an
+                absolute 44px button inside the field it took taps on the
+                field's last 44px (prod tap sweep 04/12). The underline moved
+                from the input to the row, so it still runs under the arrow. */}
+            <form
+              onSubmit={handleSubscribe}
+              className="flex items-center"
+              style={{ borderBottom: "1px solid rgba(255,255,255,0.35)" }}
+            >
               <label htmlFor="footer-newsletter-email" className="sr-only">
                 {t("nav.footer.newsletter_label")}
               </label>
@@ -354,15 +362,15 @@ export default function Footer({ year }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t("nav.footer.newsletter_placeholder")}
-                /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
-                className="w-full bg-transparent text-white placeholder:text-white/40 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
-                style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
+                /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL, typed Latin email resolves LTR. MEH-4307: the arrow is a sibling now, so no pe-11 is reserved inside the field. */
+                className="min-w-0 flex-1 bg-transparent text-white placeholder:text-white/40 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 min-h-touch"
+                style={{ unicodeBidi: "plaintext" }}
               />
               <button
                 type="submit"
                 disabled={status === "loading"}
                 aria-label={t("nav.footer.newsletter_submit")}
-                className="absolute end-0 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-white/60 hover:text-white transition disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-white/60 hover:text-white transition disabled:opacity-50"
               >
                 {status === "loading" ? (
                   <ButtonSpinner />

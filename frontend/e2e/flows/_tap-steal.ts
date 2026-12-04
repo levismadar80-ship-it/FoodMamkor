@@ -20,16 +20,16 @@ import type { Page } from "@playwright/test";
  * control is then made `pointer-events: none` for one more `elementFromPoint`:
  * if a different control is under it, the margin steals that control's tap.
  *
- * Allowed on purpose (both return before counting):
- * - the card heart's 6px ring (MEH-3195). A tap that close to the heart is
- *   aimed at the heart, and the heart answers by filling in, in place;
- * - a form's submit button over a field of its own form (the newsletter arrow
- *   inside the email box). That is the inline-submit pattern: the button IS
- *   the end of the field.
+ * Nothing is allowed. The two cases that looked deliberate on 04/12, the card
+ * heart's 6px ring (MEH-3195) and the newsletter arrow drawn inside the email
+ * field, were fixed instead (MEH-4307, Sapir: «תתקן את הכל»). A future
+ * exception goes here as a named predicate with its card, never as a skip.
+ *
+ * The whole page is swept (to `maxScroll`), so the site footer is covered.
  */
 export type TapSteal = { steals: string; points: number; sample: [number, number] };
 
-export async function findTapSteals(page: Page, maxScroll = 6000): Promise<TapSteal[]> {
+export async function findTapSteals(page: Page, maxScroll = 15000): Promise<TapSteal[]> {
   return page.evaluate(async (max) => {
     const CTL = 'a[href], button, [role="button"], [role="link"], input, select, textarea, summary, label';
     const STEP = 6;
@@ -66,9 +66,6 @@ export async function findTapSteals(page: Page, maxScroll = 6000): Promise<TapSt
       const t = h.dataset?.testid || h.dataset?.badge || el.getAttribute("aria-label") || (el.textContent || "").trim().slice(0, 25);
       return `${el.tagName.toLowerCase()}${t ? `[${t}]` : ""}`;
     };
-    const allowed = (c: Element, d: Element) =>
-      c.matches('[data-testid="card-heart"]') ||
-      (c instanceof HTMLButtonElement && c.type === "submit" && !!c.form && c.form.contains(d));
     const vh = innerHeight;
     const vw = innerWidth;
     const height = Math.min(document.documentElement.scrollHeight, max);
@@ -88,7 +85,7 @@ export async function findTapSteals(page: Page, maxScroll = 6000): Promise<TapSt
           el.style.pointerEvents = "none";
           const d = document.elementFromPoint(x, y)?.closest(CTL);
           el.style.pointerEvents = prev;
-          if (!d || d === c || c.contains(d) || allowed(c, d)) continue;
+          if (!d || d === c || c.contains(d)) continue;
           const key = `${label(c)} over ${label(d)}`;
           const f = out.get(key) ?? { n: 0, sample: [x, Math.round(y + scrollY)] as [number, number] };
           f.n++;
