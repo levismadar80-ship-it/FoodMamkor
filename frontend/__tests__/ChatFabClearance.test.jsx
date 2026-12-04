@@ -76,6 +76,19 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
     expect(root()).toBe("");
   });
 
+  // MEH-4282: at 1280 the launcher sat 24px from the bottom, over the cookie
+  // banner's «רק הכרחיים». It now clears the banner as it does on phones.
+  it("desktop launcher and panel sit above the cookie banner (MEH-4282)", () => {
+    mockMatchMedia(true);
+    render(withIntl(<ChatWidget />));
+    const launcher = screen.getByTestId("chat-launcher");
+    expect(launcher.style.bottom).toContain("var(--cookie-banner-h, 0px)");
+    expect(launcher.style.bottom).toContain("24px");
+    fireEvent.click(launcher);
+    const panel = screen.getByRole("dialog");
+    expect(panel.style.bottom).toContain("var(--cookie-banner-h, 0px)");
+  });
+
   it("a page that keeps the launcher off phones (hideOnMobile) → not published", () => {
     mockMatchMedia(false);
     render(withIntl(<ChatWidget hideOnMobile />));
