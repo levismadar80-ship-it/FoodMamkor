@@ -34,7 +34,6 @@ import {
   DropSlash,
   Cube,
   Clock,
-  Storefront,
   HandHeart,
   Basket,
   UsersThree,
@@ -50,7 +49,6 @@ const CHIP_ICON_COMPONENTS = {
   verified: SealCheck,
   has_delivery: Truck,
   pickup_points: Package,  // MEH-2046
-  on_site: Storefront,  // MEH-2598
   site_orders: ShoppingBag,  // MEH-4000
   // MEH-3824: the offer switches — the glyphs the site already uses for each
   // kind (Basket on the bag row, the rest as in the mocks Sapir picked).

@@ -26,8 +26,8 @@ const MAP_KEYS = TOGGLE_CHIPS.map((c) => c.key);
 
 describe("lib/filter-url", () => {
   it("reads ?<key>=1 from URLSearchParams and from a server searchParams record", () => {
-    expect(chipsFromQuery(new URLSearchParams("on_site=1&pickup_points=1"), MAP_KEYS)).toEqual({
-      on_site: true,
+    expect(chipsFromQuery(new URLSearchParams("site_orders=1&pickup_points=1"), MAP_KEYS)).toEqual({
+      site_orders: true,
       pickup_points: true,
     });
     expect(chipsFromQuery({ has_delivery: "1", q: "לחם" }, MAP_KEYS)).toEqual({ has_delivery: true });
@@ -38,17 +38,17 @@ describe("lib/filter-url", () => {
   });
 
   it("drops an axis the receiving surface does not offer, and off values", () => {
-    expect(chipsFromQuery(new URLSearchParams("on_site=1&kosher=0"), ["has_delivery"])).toEqual({});
+    expect(chipsFromQuery(new URLSearchParams("site_orders=1&kosher=0"), ["has_delivery"])).toEqual({});
   });
 
   it("writes one spelling, skips categoryKeys and off axes, and is empty when nothing is on", () => {
-    const q = chipsToQuery({ categoryKeys: ["bread"], has_delivery: true, on_site: true, kosher: false });
-    expect(new URLSearchParams(q.slice(1))).toEqual(new URLSearchParams("has_delivery=1&on_site=1"));
+    const q = chipsToQuery({ categoryKeys: ["bread"], has_delivery: true, site_orders: true, kosher: false });
+    expect(new URLSearchParams(q.slice(1))).toEqual(new URLSearchParams("has_delivery=1&site_orders=1"));
     expect(chipsToQuery({ has_delivery: false })).toBe("");
   });
 
   it("round-trips: what /producers or home writes is what /map reads", () => {
-    const chips = { has_delivery: true, pickup_points: true, on_site: true };
+    const chips = { has_delivery: true, pickup_points: true, site_orders: true };
     expect(chipsFromQuery(new URLSearchParams(chipsToQuery(chips).slice(1)), MAP_KEYS)).toEqual(chips);
   });
 });
@@ -71,8 +71,8 @@ describe("/map chip state ⇄ URL", () => {
   };
 
   it("starts with the chips the URL carried, pressed", () => {
-    const result = setup("?on_site=1");
-    expect(result.current.chipState.on_site).toBe(true);
+    const result = setup("?site_orders=1");
+    expect(result.current.chipState.site_orders).toBe(true);
     expect(result.current.chipState.has_delivery).toBe(false);
   });
 
@@ -87,8 +87,8 @@ describe("/map chip state ⇄ URL", () => {
   });
 
   it("ignores off values and non-axis params, and leaves them alone", () => {
-    const result = setup("?on_site=0&foo=1");
-    expect(result.current.chipState.on_site).toBe(false);
+    const result = setup("?site_orders=0&foo=1");
+    expect(result.current.chipState.site_orders).toBe(false);
     expect(new URLSearchParams(window.location.search).get("foo")).toBe("1");
   });
 
@@ -109,13 +109,13 @@ describe("/map feed with filters from the URL", () => {
     apiGet.mockImplementation((path, { params } = {}) => {
       if (path === "/categories") return Promise.resolve({ data: [] });
       calls.push(params);
-      const data = params?.on_site ? [{ id: "f", name: "filtered" }] : [{ id: "a", name: "all" }, { id: "b", name: "b" }];
+      const data = params?.site_orders ? [{ id: "f", name: "filtered" }] : [{ id: "a", name: "all" }, { id: "b", name: "b" }];
       return Promise.resolve({ data });
     });
-    const { result } = renderHook(() => useProducersFeed({ readInitialParams: () => ({ on_site: true }) }));
+    const { result } = renderHook(() => useProducersFeed({ readInitialParams: () => ({ site_orders: true }) }));
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls[0]).toEqual({});
-    expect(calls[1]).toEqual({ on_site: true });
+    expect(calls[1]).toEqual({ site_orders: true });
     await waitFor(() => expect(result.current.allProducers.map((p) => p.id)).toEqual(["f"]));
     expect(result.current.catalogSnapshot.map((p) => p.id)).toEqual(["a", "b"]);
     expect(calls).toHaveLength(2);
@@ -126,10 +126,10 @@ describe("/map feed with filters from the URL", () => {
     apiGet.mockImplementation((path, { params } = {}) => {
       if (path === "/categories") return Promise.resolve({ data: [] });
       calls.push(params);
-      if (path === "/producers" && !params?.on_site) return Promise.reject(new Error("snapshot down"));
+      if (path === "/producers" && !params?.site_orders) return Promise.reject(new Error("snapshot down"));
       return Promise.resolve({ data: [{ id: "f", name: "filtered" }] });
     });
-    const { result } = renderHook(() => useProducersFeed({ readInitialParams: () => ({ on_site: true }) }));
+    const { result } = renderHook(() => useProducersFeed({ readInitialParams: () => ({ site_orders: true }) }));
     await waitFor(() => expect(result.current.allProducers.map((p) => p.id)).toEqual(["f"]));
     expect(calls).toHaveLength(2);
     expect(result.current.catalogSnapshot).toBeNull();
@@ -154,9 +154,9 @@ describe("producersToMapQuery (MEH-3075)", () => {
   });
 
   it("carries chips and the category GROUP keys, dropping keys /map does not know", () => {
-    const q = producersToMapQuery({ chips: { on_site: true }, categoryKeys: new Set(["bread", "123"]) });
+    const q = producersToMapQuery({ chips: { site_orders: true }, categoryKeys: new Set(["bread", "123"]) });
     const sp = new URLSearchParams(q.slice(1));
-    expect(sp.get("on_site")).toBe("1");
+    expect(sp.get("site_orders")).toBe("1");
     expect(sp.getAll("category_group")).toEqual(["bread"]);
   });
 

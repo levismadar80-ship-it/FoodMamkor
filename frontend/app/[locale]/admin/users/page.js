@@ -29,6 +29,12 @@ export default function AdminUsersPage() {
   // MEH-2096: a failed fetch used to call setUsers([]), which renders the very
   // same "no users" row as a genuinely empty result. The two are now distinct.
   const [loadError, setLoadError] = useState(false);
+  // MEH-4168: the skeleton is for the first read only. A reload (a filter, a
+  // search, a block or a role change) keeps the rows on screen, dimmed, until
+  // the answer replaces them: swapping 25 rows for a 5-row skeleton shrank the
+  // table, pulled the footer and the pager up, and pushed them back down when
+  // the rows returned (CLS 0.25, load guard).
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
   const [expanded, setExpanded] = useState(null);
@@ -56,12 +62,17 @@ export default function AdminUsersPage() {
     if (search) params.search = search;
     if (role !== "all") params.role = role;
     setLoading(true);
-    setLoadError(false);
+    // MEH-4168: the error row stays (dimmed) during a retry and goes when the
+    // answer arrives, like the rows do.
     api.get("/admin/users", { params })
       .then((r) => { setUsers(r.data); setLoadError(false); })
       .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        setLoadedOnce(true);
+      });
   };
+  const firstLoad = loading && !loadedOnce;
 
   // MEH-228: role change routes through useAdminAction — per-key in-flight
   // lock (no double-promote) + central error toast (previously the failure was
@@ -192,27 +203,29 @@ export default function AdminUsersPage() {
                 <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.actions")}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody aria-busy={loading} className={loading && !firstLoad ? "opacity-60 transition-opacity" : undefined}>
               {/* MEH-1656: loading row (copy per admin/category-requests) so the
                   empty row cannot flash while the fetch is in flight. */}
-              {loading && (
-                <tr>
+              {firstLoad && (
+                // data-route-loader: the footer waits while the first read is
+                // in flight (globals.css, MEH-3878), so the rows do not push it.
+                <tr data-route-loader="">
                   <td colSpan={7} className="py-2"><SkeletonTable rows={5} cols={5} label={t("common.loading_f")} /></td>
                 </tr>
               )}
-              {!loading && loadError && (
+              {!firstLoad && loadError && (
                 <tr>
                   <td colSpan={7} className="py-6">
                     <AdminLoadError onRetry={load} testId="admin-users-load-error" />
                   </td>
                 </tr>
               )}
-              {!loading && !loadError && users.length === 0 && (
+              {!firstLoad && !loadError && users.length === 0 && (
                 <tr>
                   <td colSpan={7} className="text-center py-8 text-muted">{t("users.empty")}</td>
                 </tr>
               )}
-              {!loading && pagedUsers.map((u) => (
+              {!firstLoad && pagedUsers.map((u) => (
                 <>
                   <tr key={u.id} className={`border-t ${u.is_blocked ? "bg-danger-50" : ""}`}>
                     <td className="px-4 py-3 font-medium">{u.name}</td>

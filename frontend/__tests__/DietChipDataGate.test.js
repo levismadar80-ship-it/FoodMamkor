@@ -56,7 +56,6 @@ describe("MEH-1934 — diet chip data gate", () => {
         "group_buy",
         "lactose_free",
         "no_added_sugar",
-        "on_site",
         "rescue_today",
         "site_orders", // MEH-4000: gated at 1, on takes_site_orders
         "vegan",

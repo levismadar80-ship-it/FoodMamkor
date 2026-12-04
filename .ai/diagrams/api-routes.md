@@ -63,7 +63,7 @@ graph LR
     App --> Marketing[marketing.router<br/>/stats, /newsletter, /contact, /cities]
     App --> BizSuggest[business_suggestions.router<br/>POST /business-suggestions]
     App --> Chat[chat.router<br/>/chat/*]
-    App --> Mcp[mcp.router<br/>POST /mcp — public read-only MCP server for AI assistants, MEH-2109<br/>3 tools over the catalog readers · 60/min per IP]
+    App --> Mcp[mcp.router<br/>POST /mcp — public read-only MCP server for AI assistants, MEH-2109<br/>8 tools over the catalog and public-list readers · 60/min per IP]
     App --> McpOwner[mcp_owner.router<br/>POST /mcp/owner — the owner MCP server, OAuth bearer token<br/>tools act on the connected owner's business only · 120/min per connection]
     App --> OAuth[oauth.router<br/>/.well-known/oauth-* · /oauth/register · /oauth/authorize/check·approve·deny · /oauth/token · /oauth/revoke<br/>OAuth 2.1 for the owner MCP, table oauth_grants]
     App --> Admin[admin_decisions.router then admin.router<br/>/admin/producers/* (decisions first: its static /pending and /rejection-presets must match before /:producer_id, MEH-3267)]

@@ -38,6 +38,12 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.34 (04/12): «מתוצרת» links a shop's product to the business that makes
+  // it (#5751) and «אולי מבית:» suggests it before the page goes live (#5756,
+  // nightly scan in the admin digest #5759), the five ?from= tags kept
+  // (#5754), the public read-only MCP server (#5760); the pending list is
+  // empty, so items: 0.
+  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 0 },
   // 1.5.33 (03/12): delivery days (day sheet, phone orders, WhatsApp reminder,
   // market stall as a pickup place, hours that reach the buyer's city, behind
   // PRODUCT_ORDERS_ENABLED), draft events go live with the page (MEH-4181), the
