@@ -4762,6 +4762,7 @@ export const SendOwnerInviteCodeExistingAuthOwnerInviteEmailCodeExistingPostResp
  * @summary Get Owner Invite
  */
 export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneCategoryNamesDefault = [];
+export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneIsLiveDefault = false;
 export const getOwnerInviteAuthOwnerInviteTokenGetResponseWillPublishDefault = false;
 
 export const GetOwnerInviteAuthOwnerInviteTokenGetResponse = /*#__PURE__*/ zod.object({
@@ -4770,6 +4771,7 @@ export const GetOwnerInviteAuthOwnerInviteTokenGetResponse = /*#__PURE__*/ zod.o
   "category_names": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneCategoryNamesDefault),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "image": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "is_live": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneIsLiveDefault),
   "name": /*#__PURE__*/ zod.string(),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }),/*#__PURE__*/ zod.null()])),
@@ -6249,11 +6251,13 @@ export const RequestNewClaimLinkProducerClaimNewLinkRequestPostResponse = /*#__P
  * @summary Preview Claim
  */
 export const previewClaimProducerClaimPreviewPostResponseCategoryNamesDefault = [];
+export const previewClaimProducerClaimPreviewPostResponseIsLiveDefault = false;
 
 export const PreviewClaimProducerClaimPreviewPostResponse = /*#__PURE__*/ zod.object({
   "category_names": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), previewClaimProducerClaimPreviewPostResponseCategoryNamesDefault),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "image": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "is_live": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), previewClaimProducerClaimPreviewPostResponseIsLiveDefault),
   "name": /*#__PURE__*/ zod.string(),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
