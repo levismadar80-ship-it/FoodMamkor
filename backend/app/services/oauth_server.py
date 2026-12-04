@@ -13,7 +13,9 @@ Does NOT: register clients or fetch client metadata (services/oauth_clients.py),
 Related:  app/models/oauth.py · app/services/share_links.py:52 (the same
           stored-hash pattern) · app/auth.py:353-384 (the password-change and
           token_version checks this mirrors for a connection) · docs/MCP.md.
-History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
+History:  owner MCP chunk A (03/12/2026, refs MEH-2109); customer audience
+          (MEH-2109 step 2b, 04/12/2026): one server, two resources. The
+          `resource` a client names decides who the connection is for.
 
 A connection ends, with nothing for the owner to do, when: she revokes it, her
 account is blocked or deleted, she changes her password or signs out of every
@@ -24,6 +26,7 @@ checked on every call, so a stolen token dies with the cause, not an hour later.
 from __future__ import annotations
 
 import base64
+import os
 import hashlib
 import re
 import secrets
@@ -61,6 +64,31 @@ _VERIFIER_RE = re.compile(r"^[A-Za-z0-9\-._~]{43,128}$")
 _CHALLENGE_RE = re.compile(r"^[A-Za-z0-9\-_]{43}$")
 MCP_OWNER_PATH = "/api/mcp/owner"
 
+# MEH-2109 step 2b: the customer server (/api/mcp/customer). A customer grant
+# names no business and opens only her own orders.
+OWNER = "owner"
+CUSTOMER = "customer"
+CUSTOMER_SCOPES = ("orders:read", "orders:write")
+MCP_CUSTOMER_PATH = "/api/mcp/customer"
+MAX_CUSTOMER_CONNECTIONS = 10
+_PATHS = {OWNER: MCP_OWNER_PATH, CUSTOMER: MCP_CUSTOMER_PATH}
+_RESOURCE_NAMES = {
+    OWNER: "Mehamakor — my business page",
+    CUSTOMER: "Mehamakor — my orders",
+}
+_TRUTHY = {"1", "true", "yes", "on"}
+
+
+def customer_enabled() -> bool:
+    """The customer server's own switch (env MCP_CUSTOMER_ENABLED, off unless
+    set). Off: no customer connection can start, and existing customer tokens
+    answer 401. Separate from PRODUCT_ORDERS_ENABLED on purpose (review.md)."""
+    return os.getenv("MCP_CUSTOMER_ENABLED", "").strip().lower() in _TRUTHY
+
+
+def scopes_for(audience: str) -> tuple[str, ...]:
+    return CUSTOMER_SCOPES if audience == CUSTOMER else SCOPES
+
 
 class OAuthError(Exception):
     """An RFC 6749 §5.2 error answer: {"error", "error_description"}."""
@@ -83,22 +111,22 @@ def issuer() -> str:
     return settings.frontend_url.rstrip("/")
 
 
-def resource_url() -> str:
-    return issuer() + MCP_OWNER_PATH
+def resource_url(audience: str = OWNER) -> str:
+    return issuer() + _PATHS[audience]
 
 
-def resource_metadata_url() -> str:
+def resource_metadata_url(audience: str = OWNER) -> str:
     # RFC 9728 §3.1: the well-known segment goes between host and path.
-    return issuer() + "/.well-known/oauth-protected-resource" + MCP_OWNER_PATH
+    return issuer() + "/.well-known/oauth-protected-resource" + _PATHS[audience]
 
 
-def protected_resource_metadata() -> dict[str, Any]:
+def protected_resource_metadata(audience: str = OWNER) -> dict[str, Any]:
     return {
-        "resource": resource_url(),
+        "resource": resource_url(audience),
         "authorization_servers": [issuer()],
-        "scopes_supported": list(SCOPES),
+        "scopes_supported": list(scopes_for(audience)),
         "bearer_methods_supported": ["header"],
-        "resource_name": "Mehamakor — my business page",
+        "resource_name": _RESOURCE_NAMES[audience],
     }
 
 
@@ -110,7 +138,8 @@ def authorization_server_metadata() -> dict[str, Any]:
         "token_endpoint": base + "/api/oauth/token",
         "registration_endpoint": base + "/api/oauth/register",
         "revocation_endpoint": base + "/api/oauth/revoke",
-        "scopes_supported": list(SCOPES),
+        "scopes_supported": list(SCOPES)
+        + (list(CUSTOMER_SCOPES) if customer_enabled() else []),
         "response_types_supported": ["code"],
         "grant_types_supported": ["authorization_code", "refresh_token"],
         "token_endpoint_auth_methods_supported": ["none"],
@@ -121,11 +150,21 @@ def authorization_server_metadata() -> dict[str, Any]:
     }
 
 
-def _same_resource(value: Any) -> bool:
-    """RFC 8707: a `resource` the client names must be this server."""
+def _same_resource(value: Any, audience: str = OWNER) -> bool:
+    """RFC 8707: a `resource` the client names must be this server. No
+    resource at all is read as the owner server, as before step 2b."""
     if value in (None, ""):
-        return True
-    return isinstance(value, str) and value.rstrip("/") == resource_url()
+        return audience == OWNER
+    return isinstance(value, str) and value.rstrip("/") == resource_url(audience)
+
+
+def _audience_of(value: Any) -> str | None:
+    """Which server an authorize request is for, from its `resource`."""
+    if _same_resource(value, OWNER):
+        return OWNER
+    if customer_enabled() and _same_resource(value, CUSTOMER):
+        return CUSTOMER
+    return None
 
 
 # --- the authorize request ------------------------------------------------
@@ -138,6 +177,7 @@ class AuthorizeRequest:
     state: str | None
     code_challenge: str
     scope: str
+    audience: str = OWNER
 
 
 def _error_redirect(redirect_uri: str, state: str | None, error: str, desc: str) -> str:
@@ -162,15 +202,16 @@ class RedirectableError(Exception):
         self.url = url
 
 
-def _parse_scope(value: Any) -> str | None:
+def _parse_scope(value: Any, audience: str = OWNER) -> str | None:
+    allowed = scopes_for(audience)
     if value in (None, ""):
-        return " ".join(SCOPES)
+        return " ".join(allowed)
     if not isinstance(value, str):
         return None
     asked = value.split()
-    if not asked or any(s not in SCOPES for s in asked):
+    if not asked or any(s not in allowed for s in asked):
         return None
-    return " ".join(s for s in SCOPES if s in asked)
+    return " ".join(s for s in allowed if s in asked)
 
 
 def check_authorize(params: dict[str, Any]) -> AuthorizeRequest:
@@ -196,12 +237,15 @@ def check_authorize(params: dict[str, Any]) -> AuthorizeRequest:
         )
     if not _CHALLENGE_RE.match(challenge):
         raise fail("invalid_request", "code_challenge is not a S256 challenge")
-    scope = _parse_scope(params.get("scope"))
-    if scope is None:
-        raise fail("invalid_scope", "supported scopes: " + " ".join(SCOPES))
-    if not _same_resource(params.get("resource")):
+    audience = _audience_of(params.get("resource"))
+    if audience is None:
         raise fail("invalid_target", "resource must be " + resource_url())
-    return AuthorizeRequest(client, redirect_uri, state, challenge, scope)
+    scope = _parse_scope(params.get("scope"), audience)
+    if scope is None:
+        raise fail(
+            "invalid_scope", "supported scopes: " + " ".join(scopes_for(audience))
+        )
+    return AuthorizeRequest(client, redirect_uri, state, challenge, scope, audience)
 
 
 def _make_room(db: Session, producer_id: uuid.UUID) -> None:
@@ -218,26 +262,37 @@ def _make_room(db: Session, producer_id: uuid.UUID) -> None:
         db.delete(grant)
 
 
-def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
-    """The owner said yes: one connection per (owner, business, app) — a new
-    approval replaces the old one. Returns the redirect URL with the code."""
-    # Serialize approvals of one owner, so two tabs cannot leave two rows.
-    db.query(User).filter(User.id == user.id).with_for_update().one()
+def _make_customer_room(db: Session, user_id: uuid.UUID) -> None:
+    """At most MAX_CUSTOMER_CONNECTIONS per customer, least recently used out."""
+    grants = (
+        db.query(OAuthGrant)
+        .filter(OAuthGrant.user_id == user_id, OAuthGrant.audience == CUSTOMER)
+        .order_by(func.coalesce(OAuthGrant.last_used_at, OAuthGrant.created_at).desc())
+        .all()
+    )
+    for grant in grants[MAX_CUSTOMER_CONNECTIONS - 1 :]:
+        db.delete(grant)
+
+
+def _approve_customer(db: Session, user: User, req: AuthorizeRequest) -> str:
+    """A customer said yes: one connection per (customer, app)."""
     db.query(OAuthGrant).filter(
         OAuthGrant.user_id == user.id,
-        OAuthGrant.audience == "owner",
-        OAuthGrant.producer_id == user.producer_id,
+        OAuthGrant.audience == CUSTOMER,
         OAuthGrant.client_id == req.client.client_id,
     ).delete(synchronize_session=False)
-    # The legacy Column-style User model types this as Column[UUID].
-    _make_room(db, cast(uuid.UUID, user.producer_id))
+    _make_customer_room(db, cast(uuid.UUID, user.id))
+    return _add_grant(db, user, req, producer_id=None)
+
+
+def _add_grant(db: Session, user: User, req: AuthorizeRequest, producer_id: Any) -> str:
     code = secrets.token_urlsafe(32)
     now = utc_now()
     db.add(
         OAuthGrant(
             user_id=user.id,
-            audience="owner",
-            producer_id=user.producer_id,
+            audience=req.audience,
+            producer_id=producer_id,
             client_id=req.client.client_id,
             client_name=req.client.name,
             scope=req.scope,
@@ -254,6 +309,25 @@ def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
     if req.state:
         query["state"] = req.state
     return _append_query(req.redirect_uri, query)
+
+
+def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
+    """The user said yes: one connection per (owner, business, app), or per
+    (customer, app) — a new approval replaces the old one. Returns the
+    redirect URL with the code."""
+    # Serialize approvals of one user, so two tabs cannot leave two rows.
+    db.query(User).filter(User.id == user.id).with_for_update().one()
+    if req.audience == CUSTOMER:
+        return _approve_customer(db, user, req)
+    db.query(OAuthGrant).filter(
+        OAuthGrant.user_id == user.id,
+        OAuthGrant.audience == "owner",
+        OAuthGrant.producer_id == user.producer_id,
+        OAuthGrant.client_id == req.client.client_id,
+    ).delete(synchronize_session=False)
+    # The legacy Column-style User model types this as Column[UUID].
+    _make_room(db, cast(uuid.UUID, user.producer_id))
+    return _add_grant(db, user, req, producer_id=user.producer_id)
 
 
 def deny_url(req: AuthorizeRequest) -> str:
@@ -316,8 +390,13 @@ def exchange_code(db: Session, form: dict[str, str]) -> dict[str, Any]:
         raise OAuthError("invalid_grant", "redirect_uri does not match")
     if not _verify_pkce(form.get("code_verifier"), grant.code_challenge):
         raise OAuthError("invalid_grant", "PKCE verification failed")
-    if not _same_resource(form.get("resource")):
-        raise OAuthError("invalid_target", "resource must be " + resource_url())
+    # The grant already knows its server; a client that omits `resource`
+    # at this step is not refused, one that names another server is.
+    resource = form.get("resource")
+    if resource not in (None, "") and not _same_resource(resource, grant.audience):
+        raise OAuthError(
+            "invalid_target", "resource must be " + resource_url(grant.audience)
+        )
     if grant.code_used_at is not None:
         # RFC 6749 §4.1.2: a code used twice ends what it produced. Checked
         # only after the caller proved it holds the client and the verifier,
@@ -360,7 +439,7 @@ def refresh_tokens(db: Session, form: dict[str, str]) -> dict[str, Any]:
         raise OAuthError("invalid_grant", "refresh token was issued to another client")
     if grant.refresh_expires_at is None or grant.refresh_expires_at < utc_now():
         raise OAuthError("invalid_grant", "refresh token expired")
-    if _owner_problem(db, grant) is not None:
+    if _grant_problem(db, grant) is not None:
         db.delete(grant)
         db.commit()
         raise OAuthError("invalid_grant", "the connection has ended")
@@ -401,8 +480,9 @@ class OwnerSession:
         return scope in (self.grant.scope or "").split()
 
 
-def _owner_problem(db: Session, grant: OAuthGrant) -> str | None:
-    """Why this connection may no longer act for the owner, or None."""
+def _user_problem(db: Session, grant: OAuthGrant) -> str | None:
+    """Why this connection may no longer act for its user, or None: what
+    ends any connection, owner or customer."""
     user = db.get(User, grant.user_id)
     if user is None or user.is_blocked:
         return "account"
@@ -416,9 +496,26 @@ def _owner_problem(db: Session, grant: OAuthGrant) -> str | None:
             > grant.created_at.replace(tzinfo=timezone.utc).timestamp()
         ):
             return "password"
-    if user.role != "producer" or user.producer_id != grant.producer_id:
+    return None
+
+
+def _owner_problem(db: Session, grant: OAuthGrant) -> str | None:
+    """Why this connection may no longer act for the owner, or None."""
+    problem = _user_problem(db, grant)
+    if problem is not None:
+        return problem
+    user = db.get(User, grant.user_id)
+    if user is None or user.role != "producer" or user.producer_id != grant.producer_id:
         return "not_owner"
     return None
+
+
+def _grant_problem(db: Session, grant: OAuthGrant) -> str | None:
+    if grant.audience == CUSTOMER:
+        if not customer_enabled():
+            return "switched_off"
+        return _user_problem(db, grant)
+    return _owner_problem(db, grant)
 
 
 def owner_session_for_token(db: Session, token: str | None) -> OwnerSession | None:
@@ -456,7 +553,58 @@ def owner_session_for_token(db: Session, token: str | None) -> OwnerSession | No
     return OwnerSession(grant, user, producer)
 
 
+@dataclass(frozen=True)
+class CustomerSession:
+    grant: OAuthGrant
+    user: User
+
+    def has_scope(self, scope: str) -> bool:
+        return scope in (self.grant.scope or "").split()
+
+
+def customer_session_for_token(
+    db: Session, token: str | None
+) -> CustomerSession | None:
+    """The customer session behind a bearer token, or None (→ 401). Only a
+    customer grant: an owner's token never opens her orders as a buyer."""
+    if not customer_enabled() or not token or not token.startswith(ACCESS_PREFIX):
+        return None
+    grant = (
+        db.query(OAuthGrant)
+        .filter(
+            OAuthGrant.access_token_hash == token_hash(token),
+            OAuthGrant.audience == CUSTOMER,
+        )
+        .first()
+    )
+    now = utc_now()
+    if (
+        grant is None
+        or grant.access_expires_at is None
+        or grant.access_expires_at < now
+    ):
+        return None
+    if _user_problem(db, grant) is not None:
+        db.delete(grant)
+        db.commit()
+        return None
+    user = db.get(User, grant.user_id)
+    if user is None:
+        return None
+    if grant.last_used_at is None or now - grant.last_used_at > LAST_USED_THROTTLE:
+        grant.last_used_at = now
+        db.commit()
+    return CustomerSession(grant, user)
+
+
 __all__ = [
+    "CUSTOMER",
+    "CUSTOMER_SCOPES",
+    "CustomerSession",
+    "OWNER",
+    "customer_enabled",
+    "customer_session_for_token",
+    "scopes_for",
     "SCOPES",
     "AuthorizeRequest",
     "ClientError",

@@ -185,6 +185,8 @@ files = [
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
     "app/routers/oauth.py",  # MEH-2109 owner MCP
     "app/routers/mcp_owner.py",  # MEH-2109 owner MCP
+    "app/services/mcp_customer_tools.py",  # MEH-2109 customer MCP
+    "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/api_errors.py",  # MEH-1943
     "app/services/cert_badges.py",  # MEH-4159

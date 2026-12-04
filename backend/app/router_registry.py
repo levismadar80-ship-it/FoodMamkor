@@ -43,6 +43,7 @@ from app.routers import (
     holiday_mode,
     marketing,
     mcp,
+    mcp_customer,
     mcp_owner,
     oauth,
     organizers,
@@ -149,6 +150,7 @@ def _include_search(app: FastAPI) -> None:
     # token-protected MCP server a business owner connects to Claude/ChatGPT.
     app.include_router(oauth.router)
     app.include_router(mcp_owner.router)
+    app.include_router(mcp_customer.router)
 
 
 def _include_admin(app: FastAPI) -> None:

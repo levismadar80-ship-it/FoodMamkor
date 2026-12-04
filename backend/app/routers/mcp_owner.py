@@ -18,7 +18,6 @@ History:  owner MCP chunk A (03/12/2026, refs MEH-2109); core hardening
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -27,9 +26,11 @@ from app.services import oauth_server
 from app.services.mcp_owner_tools import OWNER_SERVER, OwnerContext
 from app.services.mcp_protocol import handle_message
 from app.services.mcp_transport import (
+    bearer_token,
     read_message,
     reply_response,
     transport_refusal,
+    unauthorized,
 )
 from app.services.product_order_create import token_hash
 
@@ -37,27 +38,12 @@ router = APIRouter(tags=["mcp"])
 
 
 def _unauthorized(invalid: bool) -> Response:
-    # RFC 9728 §5.1 + MCP authorization §«Protected Resource Metadata
-    # Discovery»: point the client at our metadata and say which scopes.
-    challenge = (
-        f'Bearer resource_metadata="{oauth_server.resource_metadata_url()}", '
-        f'scope="{" ".join(oauth_server.SCOPES)}"'
-    )
-    if invalid:
-        challenge += ', error="invalid_token"'
-    return JSONResponse(
-        {"error": "invalid_token" if invalid else "unauthorized"},
-        status_code=401,
-        headers={"WWW-Authenticate": challenge},
+    return unauthorized(
+        oauth_server.resource_metadata_url(), oauth_server.SCOPES, invalid
     )
 
 
-def _bearer(request: Request) -> str | None:
-    header = request.headers.get("authorization", "")
-    scheme, _, token = header.partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
-        return None
-    return token.strip()
+_bearer = bearer_token
 
 
 def _connection_key(request: Request) -> str:

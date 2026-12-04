@@ -196,6 +196,7 @@ def test_a_tampered_client_id_is_unknown(client):
         "client_name": None,
         "client_host": None,
         "scopes": [],
+        "audience": "owner",
         "redirect_to": None,
     }
 
@@ -443,6 +444,7 @@ def test_a_non_ascii_client_id_is_refused_not_a_crash(client):
             "client_name": None,
             "client_host": None,
             "scopes": [],
+            "audience": "owner",
             "redirect_to": None,
         }
 

@@ -2725,6 +2725,32 @@ POST /oauth/revoke                           form — RFC 7009; ends the connect
 The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
 Details: `docs/MCP.md` «The owner server».
 
+### Customer MCP server (`app/routers/mcp_customer.py`, MEH-2109 step 2b)
+
+A customer connects Claude or ChatGPT to her own account, to order from the
+businesses inside the chat. Same authorization server and table as the owner's;
+the `resource` the app names decides the audience (`oauth_grants.audience =
+'customer'`, `producer_id` NULL). Off unless env `MCP_CUSTOMER_ENABLED` is set:
+while off every route below answers 404 and a customer `resource` is
+`invalid_target`.
+
+```
+POST /mcp/customer                           bearer (customer OAuth token) — same JSON-RPC
+                                             protocol. No/invalid token → 401 + WWW-Authenticate
+                                             naming …/api/mcp/customer, scope orders:read
+                                             orders:write. An owner's token → 401. Tools today:
+                                             the public catalog tools. 120/minute per connection
+GET  /mcp/customer                           405, Allow: POST
+GET  /.well-known/oauth-protected-resource/api/mcp/customer   RFC 9728 metadata
+POST /oauth/authorize/check                  + audience ("owner" | "customer")
+POST /oauth/authorize/approve                owner resource → require_producer as before;
+                                             customer resource → any signed-in account; one
+                                             connection per (customer, app), at most 10
+```
+
+A customer connection ends when she revokes it, is blocked, changes her
+password or signs out everywhere, and when the switch is turned off.
+
 ### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
 
 A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grants`

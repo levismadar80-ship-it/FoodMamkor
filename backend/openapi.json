@@ -1842,6 +1842,11 @@
       "AuthorizeCheckOut": {
         "description": "ok → show the consent; otherwise either redirect_to (back to the app\nwith an error) or neither (show our own error).",
         "properties": {
+          "audience": {
+            "default": "owner",
+            "title": "Audience",
+            "type": "string"
+          },
           "client_host": {
             "anyOf": [
               {
@@ -27588,6 +27593,26 @@
         ]
       }
     },
+    "/.well-known/oauth-protected-resource/api/mcp/customer": {
+      "get": {
+        "description": "MEH-2109 step 2b: the customer server's metadata; 404 while it is off.",
+        "operationId": "protected_resource_customer__well_known_oauth_protected_resource_api_mcp_customer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Protected Resource Customer",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
     "/.well-known/oauth-protected-resource/api/mcp/owner": {
       "get": {
         "operationId": "protected_resource__well_known_oauth_protected_resource_api_mcp_owner_get",
@@ -37855,6 +37880,43 @@
           }
         },
         "summary": "Mcp Post",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/mcp/customer": {
+      "get": {
+        "description": "No server-sent stream; the spec's answer for that is 405.",
+        "operationId": "mcp_customer_get_mcp_customer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Customer Get",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "operationId": "mcp_customer_post_mcp_customer_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Customer Post",
         "tags": [
           "mcp"
         ]

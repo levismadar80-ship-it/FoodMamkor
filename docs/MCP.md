@@ -136,6 +136,9 @@ group, which means editing `main.py` (a central component), and it cannot carry
 slowapi's per-route limit. The stateless JSON subset of the transport that the
 spec allows fits in one small module. If the server ever needs sessions,
 streaming or MCP Apps, switch to the SDK then.
+A monthly scheduled task (1st of the month, 11:23 Israel time, set up 04/12/2026)
+checks each new `mcp` release against these two blockers and the spec version,
+and opens a Linear card when one is lifted.
 
 ## In the browser (WebMCP) and discovery
 
@@ -212,6 +215,24 @@ Checked on every call, so a stolen token dies with its cause:
 
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
+
+## The customer server (MEH-2109, being built)
+
+`https://mehamakor.co.il/api/mcp/customer` is for a customer, to order from the
+businesses inside the chat. It uses the same authorization server as the owner
+server. The `resource` the app names at authorize decides who the connection is
+for, and the grant records it (`oauth_grants.audience`). A customer grant names
+no business.
+
+| | |
+|---|---|
+| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, and existing customer tokens stop working |
+| Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
+| Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
+| Connections | one per customer × app, at most 10 per customer (least recently used goes) |
+| Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
+| Tools today | the public catalog tools; her order tools come next (design: `/mnt/project-files/mcp-ordering/design.md`) |
+| Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere, the switch |
 
 ## Decisions and why
 

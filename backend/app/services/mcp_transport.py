@@ -5,7 +5,7 @@ Purpose:  The HTTP half every MCP route here shares: the Origin and
           reading one JSON-RPC message from the body, and turning a reply into
           the HTTP response.
 Touches:  nothing (pure request/response shaping).
-Does NOT: authenticate (routers/mcp_owner.py), rate-limit (each route's
+Does NOT: decide whether a token is valid (services/oauth_server.py), rate-limit (each route's
           slowapi decorator) or answer the JSON-RPC method
           (services/mcp_protocol.py).
 Related:  routers/mcp.py · routers/mcp_owner.py ·
@@ -107,6 +107,29 @@ def transport_refusal(request: Request) -> Response | None:
             status_code=400,
         )
     return None
+
+
+def bearer_token(request: Request) -> str | None:
+    """The token of an `Authorization: Bearer …` header, or None."""
+    header = request.headers.get("authorization", "")
+    scheme, _, token = header.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        return None
+    return token.strip()
+
+
+def unauthorized(metadata_url: str, scopes: tuple[str, ...], invalid: bool) -> Response:
+    """401 with the challenge the MCP authorization spec asks for: RFC 9728
+    §5.1 + «Protected Resource Metadata Discovery» point the client at our
+    metadata and say which scopes."""
+    challenge = f'Bearer resource_metadata="{metadata_url}", scope="{" ".join(scopes)}"'
+    if invalid:
+        challenge += ', error="invalid_token"'
+    return JSONResponse(
+        {"error": "invalid_token" if invalid else "unauthorized"},
+        status_code=401,
+        headers={"WWW-Authenticate": challenge},
+    )
 
 
 def parse_error() -> JSONResponse:
