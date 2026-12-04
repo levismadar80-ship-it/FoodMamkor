@@ -50,6 +50,26 @@ describe("BackToTop", () => {
     expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument();
   });
 
+  // MEH-3983: the button lives in the layout. On Back to a list restored
+  // mid-page it must be in the DOM when the scroll's animation frame returns,
+  // not a React render later. Run outside act(), as the browser runs it.
+  it("is in the DOM when the scroll's animation frame returns (MEH-3983)", () => {
+    const frames = [];
+    window.requestAnimationFrame = (cb) => frames.push(cb);
+    render(<BackToTop />);
+    const actEnv = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      setViewport(667, 2119);
+      window.dispatchEvent(new Event("scroll"));
+      expect(frames, "the scroll asked for one animation frame").toHaveLength(1);
+      frames[0](performance.now());
+      expect(screen.queryByLabelText(LABEL)).toBeInTheDocument();
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = actEnv;
+    }
+  });
+
   it("appears only after scrolling past two viewport heights", () => {
     render(<BackToTop />);
     // Just under 2 viewports — still hidden.
