@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-04 — ימי משלוח ונקודות איסוף: בדיקה לכל תפקיד והשקה (PR #5793, #5810)
+
+**שורה אחת:** ‏ארבעה ספקים לכל תפקיד (`frontend/e2e/flows/60-…63-delivery-days-*.spec.ts`) רצים על seed מקומי (`backend/scripts/seed_delivery_days_demo.py`, נטען ב-`scripts/e2e/start-local-backend.sh`). משלוח בשעות המשותפות נושא את שם האזור ב-`place_label`. ההשקה ממתינה כשלוש שורות ב-`docs/release/whats-new-pending.md`.
+
+**מה צריך לדעת לפני עבודה:** ‏הספקים מחכים ל-`LOCAL_BACKEND`, ולכן ב-staging הם מדלגים. ב-staging אין בית עסק עם נקודות. הרצה חוזרת על אותו DB מקומי נתקלת במגבלות: 120 בקריאה לדקה לרשימת ההזמנות, ו-60 בשעה להוספה ידנית. לכן מריצים על DB חדש עם `--workers=2`. `delivery_zone_name` נשאר האזור של המועד, כי מגבלת המועד, שינוי שעה וחזרה שבועית מתאימים לפיו.
+
+**הצעד הבא:** ‏פיילוט עם בית עסק אחד אחרי ש-1.5.x עולה ל-production. לכתוב בכרטיס MEH-4186 איפה נתקעו, ואז לסגור אותו.
+
 ## 2026-12-02 — דיווח על פריטים, ובדיקת AI לאירועים וקבוצות רכישה (PR #5707, #5709, #5711)
 
 **שורה אחת:** ‏מבקרת מחוברת יכולה לדווח על מתכון, חוויה, אירוע או קבוצת רכישה (`backend/app/routers/reports.py`). אירועים וקבוצות רכישה של עסק מאושר עוברים בדיקת AI (`backend/app/services/approved_edit_moderation.py`). כל פרסום אוטומטי מקבל שורה בדייג'סט.
