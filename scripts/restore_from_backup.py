@@ -20,8 +20,10 @@ Examples:
       postgresql://localhost/mehamakor_dr_test
 
 Required env (same as backup_production_db.py):
-  R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
-  R2_BUCKET_NAME, R2_ENDPOINT
+  R2_ACCOUNT_ID, R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY,
+  R2_BACKUP_BUCKET, R2_ENDPOINT (legacy R2_ACCESS_KEY_ID /
+  R2_SECRET_ACCESS_KEY / R2_BUCKET_NAME still read until MEH-4234's
+  contract step)
 
 Exit codes:
   0 — download + pg_restore succeeded
@@ -77,9 +79,9 @@ PG_RESTORE_TIMEOUT_SEC = 1800  # 30 min — restore can be slower than dump
 
 REQUIRED_ENV_VARS = (
     "R2_ACCOUNT_ID",
-    "R2_ACCESS_KEY_ID",
-    "R2_SECRET_ACCESS_KEY",
-    "R2_BUCKET_NAME",
+    "R2_BACKUP_ACCESS_KEY_ID",
+    "R2_BACKUP_SECRET_ACCESS_KEY",
+    "R2_BACKUP_BUCKET",
     "R2_ENDPOINT",
 )
 
@@ -96,12 +98,37 @@ logging.basicConfig(
 log = logging.getLogger("meh408.restore")
 
 
+# MEH-4234: the backup's R2 credentials get names that say they are the
+# backup's (`R2_BACKUP_*`), next to the images' `R2_IMAGES_*`. Expand step:
+# the new name wins, the old one still works, and the log names which one was
+# read (never the value). The contract step drops this map once the new names
+# have run clean. Kept inline: Dockerfile.cron copies this one file only.
+# REUSES: scripts/backup_production_db.py LEGACY_ENV_VARS; the contract step removes both.
+LEGACY_ENV_VARS = {
+    "R2_BACKUP_ACCESS_KEY_ID": "R2_ACCESS_KEY_ID",
+    "R2_BACKUP_SECRET_ACCESS_KEY": "R2_SECRET_ACCESS_KEY",
+    "R2_BACKUP_BUCKET": "R2_BUCKET_NAME",
+}
+
+
+def _resolve_env(name: str) -> tuple[str, str]:
+    """(value, the variable it came from) for `name` or its legacy name."""
+    legacy = LEGACY_ENV_VARS.get(name)
+    if os.environ.get(name) or not legacy:
+        return os.environ.get(name, ""), name
+    return os.environ.get(legacy, ""), f"{legacy} (legacy name)"
+
+
 def load_config() -> dict[str, str] | None:
-    missing = [v for v in REQUIRED_ENV_VARS if not os.environ.get(v)]
+    resolved = {v: _resolve_env(v) for v in REQUIRED_ENV_VARS}
+    missing = [v for v, (value, _src) in resolved.items() if not value]
     if missing:
         log.error("Missing required env vars: %s", ", ".join(missing))
         return None
-    return {v: os.environ[v] for v in REQUIRED_ENV_VARS}
+    for v, (_value, src) in resolved.items():
+        if src != v:
+            log.info("Env %s read from %s", v, src)
+    return {v: value for v, (value, _src) in resolved.items()}
 
 
 def is_production_target(target_url: str) -> bool:
@@ -123,18 +150,18 @@ def find_latest_backup(cfg: dict[str, str]) -> str | None:
         s3 = boto3.client(
             "s3",
             endpoint_url=cfg["R2_ENDPOINT"],
-            aws_access_key_id=cfg["R2_ACCESS_KEY_ID"],
-            aws_secret_access_key=cfg["R2_SECRET_ACCESS_KEY"],
+            aws_access_key_id=cfg["R2_BACKUP_ACCESS_KEY_ID"],
+            aws_secret_access_key=cfg["R2_BACKUP_SECRET_ACCESS_KEY"],
             region_name="auto",
         )
-        resp = s3.list_objects_v2(Bucket=cfg["R2_BUCKET_NAME"])
+        resp = s3.list_objects_v2(Bucket=cfg["R2_BACKUP_BUCKET"])
     except (BotoCoreError, ClientError) as exc:
         log.error("R2 list failed: %s", exc)
         return None
 
     contents = resp.get("Contents") or []
     if not contents:
-        log.error("Bucket %s is empty — no backups to restore", cfg["R2_BUCKET_NAME"])
+        log.error("Bucket %s is empty — no backups to restore", cfg["R2_BACKUP_BUCKET"])
         return None
 
     # LastModified is a tz-aware datetime; sort desc.
@@ -146,16 +173,16 @@ def download_from_r2(filename: str, local_path: Path, cfg: dict[str, str]) -> bo
     import boto3
     from botocore.exceptions import BotoCoreError, ClientError
 
-    log.info("Downloading r2://%s/%s → %s", cfg["R2_BUCKET_NAME"], filename, local_path)
+    log.info("Downloading r2://%s/%s → %s", cfg["R2_BACKUP_BUCKET"], filename, local_path)
     try:
         s3 = boto3.client(
             "s3",
             endpoint_url=cfg["R2_ENDPOINT"],
-            aws_access_key_id=cfg["R2_ACCESS_KEY_ID"],
-            aws_secret_access_key=cfg["R2_SECRET_ACCESS_KEY"],
+            aws_access_key_id=cfg["R2_BACKUP_ACCESS_KEY_ID"],
+            aws_secret_access_key=cfg["R2_BACKUP_SECRET_ACCESS_KEY"],
             region_name="auto",
         )
-        s3.download_file(cfg["R2_BUCKET_NAME"], filename, str(local_path))
+        s3.download_file(cfg["R2_BACKUP_BUCKET"], filename, str(local_path))
     except (BotoCoreError, ClientError) as exc:
         log.error("R2 download failed: %s", exc)
         return False
