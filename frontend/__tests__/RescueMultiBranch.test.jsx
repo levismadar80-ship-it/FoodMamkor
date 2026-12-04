@@ -160,6 +160,33 @@ describe("copy a routine to the other points", () => {
   });
 });
 
+describe("after a copy, and with unsaved edits", () => {
+  it("the point copied to shows the copied routine, so its own save cannot write the old fields back", async () => {
+    get.mockResolvedValue({ data: [row(), row({ producer_location_id: L2, label: "הדוכן", schedule: null })] });
+    put.mockImplementation((url) =>
+      Promise.resolve({ data: row({ producer_location_id: url.split("/")[5], label: "הדוכן", schedule: routine({ skip_dates: [] }) }) }),
+    );
+    render(<Form today={THU} />);
+    const qtys = await screen.findAllByTestId("rescue-schedule-qty");
+    fireEvent.change(qtys[1], { target: { value: "9" } }); // an edit on the target, never saved
+    fireEvent.click(screen.getByTestId("rescue-schedule-copy"));
+    await waitFor(() => expect(screen.getAllByTestId("rescue-schedule-price")[1].value).toBe("15"));
+    expect(screen.getAllByTestId("rescue-schedule-qty")[1].value).toBe("4");
+    expect(screen.getAllByTestId("rescue-schedule-worth")[1].value).toBe("30");
+  });
+
+  it("waits for the save while the source has unsaved edits", async () => {
+    get.mockResolvedValue({ data: [row(), row({ producer_location_id: L2, label: "הדוכן", schedule: null })] });
+    render(<Form today={THU} />);
+    const copy = await screen.findByTestId("rescue-schedule-copy");
+    expect(copy.disabled).toBe(false);
+    expect(screen.queryByTestId("rescue-schedule-copy-save-first")).toBeNull();
+    fireEvent.change(screen.getAllByTestId("rescue-schedule-qty")[0], { target: { value: "7" } });
+    expect(screen.getByTestId("rescue-schedule-copy").disabled).toBe(true);
+    expect(screen.getByTestId("rescue-schedule-copy-save-first").textContent).toBe(s.copy_save_first);
+  });
+});
+
 describe("skip tomorrow at every point", () => {
   it("not offered with one point to skip", async () => {
     get.mockResolvedValue({ data: [row({ schedule: routine({ skip_dates: [] }) }), row({ producer_location_id: L2, label: "הדוכן" })] });

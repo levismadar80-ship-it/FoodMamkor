@@ -101,8 +101,8 @@ function draftOf(schedule) {
   };
 }
 
-/** @param {{ row: any, today: string, onSaved: (row: any) => void, others?: any[] }} props */
-function PointRoutine({ row, today, onSaved, others = [] }) {
+/** @param {{ row: any, today: string, onSaved: (row: any) => void, others?: any[], onCopied?: (ids: string[]) => void }} props */
+function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} }) {
   const t = useTranslations("rescue.schedule");
   const tf = useTranslations("rescue.dashboard.field");
   const tw = useTranslations("product_weekdays");
@@ -171,18 +171,25 @@ function PointRoutine({ row, today, onSaved, others = [] }) {
       others.map((o) => api.put(`/producers/me/rescue/locations/${o.producer_location_id}/schedule`, body)),
     );
     const failed = [];
-    let copied = 0;
+    const copiedIds = [];
     results.forEach((r, i) => {
       if (r.status === "fulfilled") {
-        copied += 1;
+        copiedIds.push(others[i].producer_location_id);
         onSaved(r.value.data);
       } else failed.push(placeOf(others[i]));
     });
+    const copied = copiedIds.length;
+    // The forms of the points just copied to show what they now hold, so a
+    // save there cannot write the old fields back over the copy.
+    onCopied(copiedIds);
     setBusy(false);
     if (failed.length) setNote({ tone: "error", text: t("copy_failed", { places: failed.join(", ") }) });
     else setNote({ tone: "success", text: t("copied", { n: copied }) });
   }
   const overwritten = others.filter((o) => o.schedule).map(placeOf);
+  // The copy sends the saved routine; with edits not yet saved it would send
+  // something other than what is on screen, so it waits for the save.
+  const dirty = Boolean(row.schedule) && JSON.stringify(draft) !== JSON.stringify(draftOf(row.schedule));
 
   const place = placeOf(row);
   const daysId = `rescue-schedule-days-${id}`;
@@ -277,12 +284,15 @@ function PointRoutine({ row, today, onSaved, others = [] }) {
           </Button>
         )}
       </div>
+      {row.schedule && others.length > 0 && !askCopy && dirty && (
+        <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-schedule-copy-save-first">{t("copy_save_first")}</p>
+      )}
       {row.schedule && others.length > 0 && !askCopy && (
         <Button
           type="button"
           variant="text"
           size="sm"
-          disabled={busy}
+          disabled={busy || dirty}
           onClick={() => (overwritten.length ? setAskCopy(true) : copyToOthers())}
           data-testid="rescue-schedule-copy"
           className="underline"
@@ -344,6 +354,9 @@ export default function RescueScheduleForm({ today }) {
   const ta = useTranslations("a11y");
   const [rows, setRows] = useState(/** @type {any[] | null} */ (null));
   const [failed, setFailed] = useState(false);
+  // Bumped for a point a routine was copied to, so its form starts again
+  // from what it now holds.
+  const [copies, setCopies] = useState(/** @type {Record<string, number>} */ ({}));
   const fallbackDay = useIsraelToday(); // MEH-3861: when no `today` is passed
   const day = today || fallbackDay;
 
@@ -387,10 +400,11 @@ export default function RescueScheduleForm({ today }) {
       </section>
       {rows.map((row) => (
         <PointRoutine
-          key={row.producer_location_id}
+          key={`${row.producer_location_id}:${copies[row.producer_location_id] || 0}`}
           row={row}
           today={day}
           onSaved={replace}
+          onCopied={(ids) => setCopies((c) => Object.fromEntries([...Object.entries(c), ...ids.map((x) => [x, (c[x] || 0) + 1])]))}
           others={row.exact ? exactRows.filter((r) => r.producer_location_id !== row.producer_location_id) : []}
         />
       ))}
