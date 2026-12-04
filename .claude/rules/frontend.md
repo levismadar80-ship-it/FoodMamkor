@@ -74,6 +74,20 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 
 ---
 
+## A server limit or list is read, never copied (03/12/2026)
+
+A number or list the server enforces (a cap, a max length, the categories that
+need a licence, the statuses an order can be paid in) comes from
+`frontend/lib/server-constants.json`, which `scripts/shared_constants.py`
+writes from the backend module that owns it. Don't type the value again in a
+component. A new one: add a line to the script, run it, import
+`@/lib/server-constants.json`. `tests/test_shared_constants.py` fails on a
+stale file and `scripts/checks/server-constants-guard.sh` on a hand-edited
+one. Page names a business can't take go the other way, frontend → backend
+(`scripts/site_route_names.py`).
+
+---
+
 ## Cloudinary
 
 All image URLs go through `lib/cloudinary.js`. The helper injects
