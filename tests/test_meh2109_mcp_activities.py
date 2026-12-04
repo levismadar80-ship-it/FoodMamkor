@@ -1,0 +1,476 @@
+"""MEH-2109: the public MCP server's activity tools — events, group buys,
+rescue bags and recipes.
+
+Behaviour only: JSON-RPC to the real /mcp route, reading what an MCP client
+reads back. Each tool gets a case that must show up and a case the public
+site hides (an unapproved business, a draft, a past date), so a tool that
+forgot the site's public filter goes red.
+"""
+
+from datetime import timedelta
+
+import pytest
+
+from app.config import settings
+from app.models import Event, Experience
+from app.models.events import GroupBuy
+from app.models.models import ProducerLocation, RescueOffer
+from app.models.recipes import ProducerRecipe
+from app.routers import rescue as rescue_module
+from app.utils.clock import israel_today, utc_now
+from tests.conftest import make_producer, make_user
+
+SITE = settings.frontend_url.rstrip("/")
+
+
+def _call(client, name, arguments=None):
+    body = {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {"name": name, "arguments": arguments or {}},
+    }
+    resp = client.post("/mcp", json=body)
+    assert resp.status_code == 200, resp.text
+    return resp.json()["result"]
+
+
+def _ok(client, name, arguments=None):
+    result = _call(client, name, arguments)
+    assert result["isError"] is False, result["content"][0]["text"]
+    return result["structuredContent"]
+
+
+def _business(db, name, slug, *, status="approved", city="חיפה"):
+    producer = make_producer(db, name=name, city=city, status=status)
+    producer.slug = slug
+    db.commit()
+    return producer
+
+
+def test_tools_list_adds_the_activity_tools_all_read_only(client):
+    resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    tools = {t["name"]: t for t in resp.json()["result"]["tools"]}
+    for name in (
+        "search_events",
+        "search_experiences",
+        "search_group_buys",
+        "search_rescue_bags",
+        "search_recipes",
+    ):
+        assert tools[name]["annotations"]["readOnlyHint"] is True
+        assert tools[name]["annotations"]["destructiveHint"] is False
+        assert tools[name]["inputSchema"]["additionalProperties"] is False
+
+
+# ---------- events ----------
+
+
+def _event(db, producer, title, *, days=3, **fields):
+    fields = {"city": "חיפה", "category": "שוק", **fields}
+    event = Event(
+        producer_id=producer.id,
+        title=title,
+        description="דוכנים של בתי עסק מקומיים",
+        event_date=israel_today() + timedelta(days=days),
+        price=0,
+        is_active=True,
+        **fields,
+    )
+    db.add(event)
+    db.commit()
+    return event
+
+
+def test_search_events_lists_upcoming_public_events_with_page_url(client, db):
+    live = _business(db, "שוק האיכרים", "farmers-market")
+    hidden = _business(db, "עסק ממתין", "pending-biz", status="pending")
+    shown = _event(db, live, "שוק חורף")
+    _event(db, live, "שוק שעבר", days=-2)
+    _event(db, hidden, "אירוע של עסק לא מאושר")
+
+    found = _ok(client, "search_events")["results"]
+
+    assert [e["title"] for e in found] == ["שוק חורף"]
+    assert found[0]["url"] == f"{SITE}/events/{shown.id}"
+    assert found[0]["business"]["url"] == f"{SITE}/farmers-market"
+    assert found[0]["date"] == (israel_today() + timedelta(days=3)).isoformat()
+
+
+def test_search_events_filters_by_text_city_and_category(client, db):
+    biz = _business(db, "חוות הגליל", "galil-farm")
+    _event(db, biz, "קטיף תותים", category="קטיף", city="צפת")
+    _event(db, biz, "שוק חורף", category="שוק", city="חיפה")
+
+    by_text = _ok(client, "search_events", {"query": "תותים"})["results"]
+    by_city = _ok(client, "search_events", {"city": "חיפה"})["results"]
+    by_cat = _ok(client, "search_events", {"category": "קטיף"})["results"]
+
+    assert [e["title"] for e in by_text] == ["קטיף תותים"]
+    assert [e["title"] for e in by_city] == ["שוק חורף"]
+    assert [e["title"] for e in by_cat] == ["קטיף תותים"]
+
+
+def test_search_events_refuses_an_unknown_category_readably(client, db):
+    result = _call(client, "search_events", {"category": "סדנה"})
+    assert result["isError"] is True
+    assert "קטיף" in result["content"][0]["text"]
+
+
+def test_search_events_refuses_a_malformed_date(client, db):
+    result = _call(client, "search_events", {"from_date": "31/12/2026"})
+    assert result["isError"] is True
+    assert "YYYY-MM-DD" in result["content"][0]["text"]
+
+
+def test_search_events_to_date_bounds_the_window(client, db):
+    biz = _business(db, "חוות הגליל", "galil-farm")
+    _event(db, biz, "קרוב", days=1)
+    _event(db, biz, "רחוק", days=40)
+    cutoff = (israel_today() + timedelta(days=10)).isoformat()
+    found = _ok(client, "search_events", {"to_date": cutoff})["results"]
+    assert [e["title"] for e in found] == ["קרוב"]
+
+
+# ---------- experiences ----------
+
+
+def _host(db, producer, email):
+    user = make_user(db, role="producer", email=email)
+    user.producer_id = producer.id
+    db.commit()
+    return user
+
+
+def _experience(db, host, title, *, days=5, **fields):
+    fields = {"category": "בישול", "status": "approved", "city": "חיפה", **fields}
+    ex = Experience(
+        host_user_id=host.id,
+        title=title,
+        description="סדנה בבית העסק",
+        event_date=israel_today() + timedelta(days=days),
+        is_active=True,
+        price_per_person=120,
+        **fields,
+    )
+    db.add(ex)
+    db.commit()
+    return ex
+
+
+def test_search_experiences_lists_public_ones_with_page_url(client, db):
+    live = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    hidden = _host(
+        db,
+        _business(db, "עסק ממתין", "pending-biz", status="pending"),
+        "h2@example.com",
+    )
+    shown = _experience(db, live, "סדנת פסטה")
+    _experience(db, live, "סדנה שעברה", days=-3)
+    _experience(db, live, "סדנה בבדיקה", status="pending")
+    _experience(db, hidden, "סדנה של עסק לא מאושר")
+
+    found = _ok(client, "search_experiences")["results"]
+
+    assert [e["title"] for e in found] == ["סדנת פסטה"]
+    row = found[0]
+    assert row["url"] == f"{SITE}/experiences/{shown.id}"
+    assert row["business"]["url"] == f"{SITE}/galil-kitchen"
+    assert row["price_per_person_ils"] == 120.0
+    assert row["date"] == (israel_today() + timedelta(days=5)).isoformat()
+
+
+def test_search_experiences_filters_by_text_city_and_category(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    _experience(db, host, "סדנת פסטה", city="חיפה")
+    _experience(db, host, "סיור בשוק", city="עכו", category="סיור אוכל")
+
+    by_text = _ok(client, "search_experiences", {"query": "פסטה"})["results"]
+    by_city = _ok(client, "search_experiences", {"city": "עכו"})["results"]
+    by_cat = _ok(client, "search_experiences", {"category": "סיור אוכל"})["results"]
+
+    assert [e["title"] for e in by_text] == ["סדנת פסטה"]
+    assert [e["title"] for e in by_city] == ["סיור בשוק"]
+    assert [e["title"] for e in by_cat] == ["סיור בשוק"]
+
+
+def test_search_experiences_by_arrangement_has_no_date(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    _experience(db, host, "סדנה בתיאום", by_arrangement=True, is_recurring=True)
+    row = _ok(client, "search_experiences")["results"][0]
+    assert row["by_arrangement"] is True
+    assert row["date"] is None
+
+
+def test_search_experiences_refuses_an_unknown_category(client, db):
+    result = _call(client, "search_experiences", {"category": "ריקוד"})
+    assert result["isError"] is True
+    assert "בישול" in result["content"][0]["text"]
+
+
+# ---------- group buys ----------
+
+
+def _group_buy(db, producer, title, *, days=7, **fields):
+    fields = {"status": "open", "city": "חיפה", **fields}
+    gb = GroupBuy(
+        producer_id=producer.id,
+        title=title,
+        description='שק 25 ק"ג',
+        product_name="קמח מלא",
+        unit="שק",
+        price_per_unit_regular=120,
+        price_per_unit_group=90,
+        min_participants=5,
+        deadline=utc_now() + timedelta(days=days),
+        **fields,
+    )
+    db.add(gb)
+    db.commit()
+    return gb
+
+
+def test_search_group_buys_lists_open_ones_of_live_businesses(client, db):
+    live = _business(db, "טחנת הקמח", "flour-mill")
+    hidden = _business(db, "עסק מושהה", "suspended-biz", status="pending")
+    open_gb = _group_buy(db, live, "רכישת קמח")
+    _group_buy(db, live, "רכישה שנסגרה", status="fulfilled")
+    _group_buy(db, live, "רכישה שהדדליין שלה עבר", days=-1)
+    _group_buy(db, hidden, "רכישה של עסק לא מאושר")
+
+    found = _ok(client, "search_group_buys")["results"]
+
+    assert [g["title"] for g in found] == ["רכישת קמח"]
+    row = found[0]
+    assert row["url"] == f"{SITE}/group-buys/{open_gb.id}"
+    assert row["business"]["url"] == f"{SITE}/flour-mill"
+    assert row["price_per_unit"] == {"regular": 120.0, "group": 90.0, "currency": "ILS"}
+    assert row["participants"] == {"joined": 0, "needed": 5}
+
+
+def test_search_group_buys_filters_by_text_and_city(client, db):
+    biz = _business(db, "טחנת הקמח", "flour-mill")
+    _group_buy(db, biz, "רכישת קמח", city="חיפה")
+    _group_buy(db, biz, "רכישת שמן זית", city="עכו")
+
+    by_text = _ok(client, "search_group_buys", {"query": "זית"})["results"]
+    by_city = _ok(client, "search_group_buys", {"city": "חיפה"})["results"]
+
+    assert [g["title"] for g in by_text] == ["רכישת שמן זית"]
+    assert [g["title"] for g in by_city] == ["רכישת קמח"]
+
+
+# ---------- rescue bags ----------
+
+
+@pytest.fixture
+def rescue_on(monkeypatch):
+    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
+    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+
+
+def _bag(db, producer, *, city="חיפה", qty_left=3):
+    location = ProducerLocation(
+        producer_id=producer.id,
+        kind="branch",
+        is_primary=True,
+        city=city,
+        address="הנביאים 10",
+        lat=32.794,
+        lng=34.9896,
+        location_precision="exact",
+    )
+    db.add(location)
+    db.flush()
+    now = utc_now()
+    offer = RescueOffer(
+        producer_location_id=location.id,
+        date=israel_today(),
+        qty_total=3,
+        qty_left=qty_left,
+        price_agorot=1500,
+        pickup_start=now + timedelta(hours=1),
+        pickup_end=now + timedelta(hours=3),
+        cancel_until=now + timedelta(minutes=30),
+        status="active",
+    )
+    db.add(offer)
+    db.commit()
+    return offer
+
+
+def test_search_rescue_bags_lists_bags_with_stock_in_pilot_towns(client, db, rescue_on):
+    live = _business(db, "מאפיית הנביאים", "neviim-bakery")
+    hidden = _business(db, "מאפייה ממתינה", "pending-bakery", status="pending")
+    bag = _bag(db, live)
+    _bag(db, live, qty_left=0)
+    _bag(db, hidden)
+
+    payload = _ok(client, "search_rescue_bags")
+
+    assert payload["available"] is True
+    found = payload["results"]
+    assert len(found) == 1
+    assert found[0]["url"] == f"{SITE}/rescue/{bag.id}"
+    assert found[0]["business"]["url"] == f"{SITE}/neviim-bakery"
+    assert found[0]["price"] == {"amount": 15.0, "currency": "ILS"}
+    assert found[0]["pickup"]["city"] == "חיפה"
+    # The window is given in Israel time, with its offset, never naive UTC.
+    assert found[0]["pickup"]["start"].endswith(("+02:00", "+03:00"))
+
+
+def test_search_rescue_bags_says_unavailable_while_the_pilot_is_off(
+    client, db, monkeypatch
+):
+    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: False)
+    _bag(db, _business(db, "מאפיית הנביאים", "neviim-bakery"))
+
+    payload = _ok(client, "search_rescue_bags")
+
+    assert payload["available"] is False
+    assert payload["results"] == []
+
+
+# ---------- recipes ----------
+
+
+def _recipe(db, producer, title, *, published=True, status="approved"):
+    recipe = ProducerRecipe(
+        producer_id=producer.id,
+        title=title,
+        description="מתכון של בעלת העסק",
+        ingredients="קמח כוסמין, מים, מלח, מחמצת",
+        instructions="ללוש ולאפות",
+        prep_time_min=20,
+        cook_time_min=45,
+        servings=6,
+        moderation_status=status,
+        published=published,
+    )
+    db.add(recipe)
+    db.commit()
+    return recipe
+
+
+def test_search_recipes_lists_published_approved_recipes(client, db):
+    live = _business(db, "מאפיית הכוסמין", "spelt-bakery")
+    hidden = _business(db, "עסק ממתין", "pending-biz", status="pending")
+    shown = _recipe(db, live, "לחם כוסמין")
+    _recipe(db, live, "טיוטה", published=False)
+    _recipe(db, live, "ממתין לאישור", status="pending")
+    _recipe(db, hidden, "מתכון של עסק לא מאושר")
+
+    found = _ok(client, "search_recipes")["results"]
+
+    assert [r["title"] for r in found] == ["לחם כוסמין"]
+    assert found[0]["url"] == f"{SITE}/spelt-bakery/recipes/{shown.id}"
+    assert found[0]["business"]["url"] == f"{SITE}/spelt-bakery"
+    assert found[0]["total_time_min"] == 65
+
+
+def test_search_recipes_matches_ingredients_and_business(client, db):
+    a = _business(db, "מאפיית הכוסמין", "spelt-bakery")
+    b = _business(db, "מחלבת ההר", "har-dairy")
+    _recipe(db, a, "לחם כוסמין")
+    other = _recipe(db, b, "פשטידת גבינות")
+    other.ingredients = "גבינה לבנה, ביצים"
+    db.commit()
+
+    by_ingredient = _ok(client, "search_recipes", {"query": "ביצים"})["results"]
+    by_business = _ok(client, "search_recipes", {"business": "spelt-bakery"})["results"]
+
+    assert [r["title"] for r in by_ingredient] == ["פשטידת גבינות"]
+    assert [r["title"] for r in by_business] == ["לחם כוסמין"]
+
+
+def test_search_recipes_treats_like_wildcards_as_text(client, db):
+    _recipe(db, _business(db, "מאפיית הכוסמין", "spelt-bakery"), "לחם כוסמין")
+    assert _ok(client, "search_recipes", {"query": "%"})["results"] == []
+
+
+@pytest.mark.parametrize(
+    "tool",
+    [
+        "search_events",
+        "search_experiences",
+        "search_group_buys",
+        "search_rescue_bags",
+        "search_recipes",
+    ],
+)
+def test_every_activity_tool_refuses_an_unknown_argument(client, db, tool):
+    result = _call(client, tool, {"near": "חיפה"})
+    assert result["isError"] is True
+    assert "near" in result["content"][0]["text"]
+
+
+def test_limit_caps_the_result_count(client, db):
+    biz = _business(db, "שוק האיכרים", "farmers-market")
+    for i in range(4):
+        _event(db, biz, f"שוק {i}", days=i + 1)
+    payload = _ok(client, "search_events", {"limit": 2})
+    assert payload["returned"] == 2
+    assert payload["total"] == 4
+
+
+# ---------- review round 1 (rule 5a) ----------
+
+
+def test_search_events_hides_a_test_business_and_links_an_organizer(client, db):
+    test_row = _business(db, "עסק בדיקה", "test-biz")
+    test_row.is_test = True
+    organizer = _business(db, "מארגנת השוק", "market-org")
+    organizer.kind = "organizer"
+    db.commit()
+    _event(db, test_row, "אירוע של עסק בדיקה")
+    _event(db, organizer, "שוק של מארגנת")
+
+    found = _ok(client, "search_events")["results"]
+
+    assert [e["title"] for e in found] == ["שוק של מארגנת"]
+    assert found[0]["business"]["url"] == f"{SITE}/organizers/market-org"
+
+
+def test_recurring_experience_past_its_first_date_has_no_date(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    _experience(
+        db,
+        host,
+        "סדנה שבועית",
+        days=-14,
+        is_recurring=True,
+        recurring_schedule="כל שישי 9:00",
+    )
+    row = _ok(client, "search_experiences")["results"][0]
+    assert row["date"] is None
+    assert row["recurring_schedule"] == "כל שישי 9:00"
+
+
+def test_search_recipes_skips_a_business_without_a_page(client, db):
+    slugless = make_producer(db, name="עסק בלי כתובת", city="חיפה")
+    _recipe(db, slugless, "מתכון בלי דף")
+    payload = _ok(client, "search_recipes")
+    assert payload["total"] == 0
+
+
+def test_search_rescue_bags_hides_a_bag_outside_the_pilot_towns(client, db, rescue_on):
+    _bag(db, _business(db, "מאפייה בעכו", "acre-bakery", city="עכו"), city="עכו")
+    assert _ok(client, "search_rescue_bags")["results"] == []
+
+
+def test_a_nul_character_is_a_tool_error_not_a_crash(client, db):
+    result = _call(client, "search_recipes", {"query": "a\x00b"})
+    assert result["isError"] is True
+    assert "NUL" in result["content"][0]["text"]
+
+
+def test_every_tool_states_the_three_hints_directory_review_reads(client):
+    """ChatGPT's app review needs readOnly, destructive and openWorld explicit
+    on every tool; Claude's directory needs a title and readOnly/destructive."""
+    resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    for tool in resp.json()["result"]["tools"]:
+        hints = tool["annotations"]
+        assert tool["title"], tool["name"]
+        assert hints["readOnlyHint"] is True, tool["name"]
+        assert hints["destructiveHint"] is False, tool["name"]
+        assert hints["openWorldHint"] is False, tool["name"]

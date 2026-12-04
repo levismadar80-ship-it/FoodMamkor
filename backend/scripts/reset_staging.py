@@ -128,6 +128,10 @@ def wipe(tables: list[str]) -> None:
         return
     names = ", ".join(f'"{t}"' for t in tables)
     with engine.begin() as conn:
+        # MEH-4223: TRUNCATE waits for an exclusive lock on every table while
+        # staging still serves traffic; the app engine's 15 s statement cap
+        # would cancel it. Lifted for this one transaction only.
+        conn.execute(text("SET LOCAL statement_timeout = 0"))
         conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY"))
 
 

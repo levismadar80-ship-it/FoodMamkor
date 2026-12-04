@@ -65,12 +65,25 @@ export const FULFILLMENT_ICON_PX = 13;
  * MEH-3977: `partnerStores` — sold only through other stores (no place, no
  * delivery). Said only in the "nothing else" cell, as a neutral tag: «בתיאום
  * מראש» there would be a claim nobody made, and no filter returns it.
+ *
+ * MEH-4222 (Sapir 03/12) supersedes parts of the above: the store tag reads
+ * «חנות», and its filter is now «איסוף עצמי» (the `on_site` chip left every
+ * surface). «בתיאום מראש» shows only when nothing else applies, so it no
+ * longer counts toward `solo`. `nationwide` reads «משלוח לכל הארץ». The list
+ * card (components/CardFulfillmentLine.jsx) shows these same tags.
  */
-export function fulfillmentTags({ delivers, offersPickup, storeWithHours, byArrangement, partnerStores = false }, t) {
+export function fulfillmentTags(
+  { delivers, offersPickup, storeWithHours, byArrangement, partnerStores = false, nationwide = false },
+  t,
+) {
   const arranged = { key: "arranged", label: t("fulfillment.arranged"), Icon: null, neutral: true };
-  const count = [delivers, offersPickup, storeWithHours, byArrangement].filter(Boolean).length;
+  // MEH-4222 (Sapir 3/12, «הכל צריך להיות סיבה»): «בתיאום מראש» beside a real
+  // service read as a contradiction («משלוח · בתיאום מראש») and sat on 15 of
+  // 26 map cards. It is now said only when nothing else is, so it counts
+  // toward nothing here.
+  const count = [delivers, offersPickup, storeWithHours].filter(Boolean).length;
   if (count === 0) {
-    if (partnerStores) {
+    if (partnerStores && !byArrangement) {
       return [{ key: "partner_stores", label: t("fulfillment.partner_stores"), Icon: null, neutral: true }];
     }
     return [arranged];
@@ -78,7 +91,9 @@ export function fulfillmentTags({ delivers, offersPickup, storeWithHours, byArra
   const solo = count === 1;
   const tags = [];
   if (delivers) {
-    const key = solo ? "delivery_only" : "delivery";
+    // MEH-4222: a nationwide shipper says so — for a visitor far away it is
+    // the one delivery fact that answers «will it reach me».
+    const key = nationwide ? "delivery_nationwide" : solo ? "delivery_only" : "delivery";
     tags.push({ key, label: t(`fulfillment.${key}`), Icon: Truck, neutral: false });
   }
   if (offersPickup) {
@@ -87,9 +102,6 @@ export function fulfillmentTags({ delivers, offersPickup, storeWithHours, byArra
   }
   if (storeWithHours) {
     tags.push({ key: "on_site", label: t("fulfillment.on_site"), Icon: Storefront, neutral: false });
-  }
-  if (byArrangement) {
-    tags.push(arranged);
   }
   return tags;
 }
