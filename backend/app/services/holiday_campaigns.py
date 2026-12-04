@@ -54,7 +54,7 @@ def full_subject(campaign: HolidayCampaign) -> str:
     return f"{ADVERTISING_PREFIX}{campaign.subject}"
 
 
-def is_rest_time(when_utc: datetime) -> bool:
+def in_rest_window(when_utc: datetime) -> bool:
     """Whether a naive-UTC moment falls in a Shabbat or festival window on the
     Israel clock."""
     # REUSES: services/product_order_clock.py rest_end_if_inside — one owner
@@ -129,7 +129,7 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
     return plain, html_body
 
 
-def unsubscribe_headers(token: str) -> dict[str, str]:
+def campaign_unsubscribe_headers(token: str) -> dict[str, str]:
     """List-Unsubscribe + RFC 8058 one-click, so Gmail and Yahoo show their
     own «unsubscribe» button."""
     # REUSES: services/weekly_owner_summary.py unsubscribe_headers (MEH-3212).
@@ -154,11 +154,11 @@ def _send_one(campaign: HolidayCampaign, email: str) -> str:
         plain,
         html=html_body,
         kind=EMAIL_KIND,
-        headers=unsubscribe_headers(token),
+        headers=campaign_unsubscribe_headers(token),
     )
 
 
-def _claim(db: Session, campaign_id: object, now: datetime) -> bool:
+def _claim_campaign(db: Session, campaign_id: object, now: datetime) -> bool:
     """approved → sending, atomically, so two runs never send one campaign.
     sent_at is stamped at the claim: the cap counts it from here, and a run
     that dies mid-send is found by it (_close_stuck)."""
@@ -234,7 +234,7 @@ def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
     counters = {"sent": 0, "rest": 0, "capped": 0, "stuck": 0, "stale": 0}
     counters["stuck"] = _close_stuck(db, now)
     counters["stale"] = _cancel_stale(db, now)
-    if is_rest_time(now):
+    if in_rest_window(now):
         counters["rest"] = 1
         return counters
     due = (
@@ -248,7 +248,7 @@ def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
             counters["capped"] += 1
             log.warning("[CAMPAIGN] %s held: 30-day cap reached", campaign.id)
             continue
-        if not _claim(db, campaign.id, now):
+        if not _claim_campaign(db, campaign.id, now):
             continue
         _send_campaign(db, campaign)
         counters["sent"] += 1

@@ -121,8 +121,8 @@ class TestSendDue:
 
     def test_a_second_claim_of_one_campaign_fails(self, db):
         c = _campaign(db)
-        assert svc._claim(db, c.id, WEEKDAY_NOON) is True
-        assert svc._claim(db, c.id, WEEKDAY_NOON) is False
+        assert svc._claim_campaign(db, c.id, WEEKDAY_NOON) is True
+        assert svc._claim_campaign(db, c.id, WEEKDAY_NOON) is False
 
     def test_a_campaign_another_run_is_sending_is_left_alone(self, db, sent):
         _subscriber(db, "yes@example.com")
@@ -298,7 +298,7 @@ class TestAdminRoutes:
 
         def read_then_claim(session, campaign_id):
             row = real_get(session, campaign_id)
-            svc._claim(db, c.id, WEEKDAY_NOON)
+            svc._claim_campaign(db, c.id, WEEKDAY_NOON)
             return row
 
         monkeypatch.setattr(routes, "_get", read_then_claim)

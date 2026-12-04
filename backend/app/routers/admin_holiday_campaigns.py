@@ -27,13 +27,13 @@ from app.schemas.holiday_campaigns import (
     HolidayCampaignIn,
     HolidayCampaignOut,
 )
-from app.services.holiday_campaigns import audience_counts, is_rest_time
+from app.services.holiday_campaigns import audience_counts, in_rest_window
 from app.utils.clock import utc_now
 
 router = APIRouter(prefix="/admin/holiday-campaigns", tags=["admin-holiday-campaigns"])
 
 
-def _naive_utc(value: datetime) -> datetime:
+def _campaign_naive_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value
     return value.astimezone(timezone.utc).replace(tzinfo=None)
@@ -55,7 +55,7 @@ def _check_send_at(send_at: datetime) -> None:
             status_code=422,
             detail=api_error_detail("campaign_send_at_past", "מועד השליחה כבר עבר"),
         )
-    if is_rest_time(send_at):
+    if in_rest_window(send_at):
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(
@@ -99,7 +99,7 @@ def create_campaign(
     db: Session = Depends(get_db),
 ) -> HolidayCampaign:
     data = body.model_dump()
-    data["send_at"] = _naive_utc(body.send_at)
+    data["send_at"] = _campaign_naive_utc(body.send_at)
     campaign = HolidayCampaign(**data, status="draft")
     db.add(campaign)
     db.commit()
@@ -126,7 +126,7 @@ def update_campaign(
         )
     for key, value in body.model_dump().items():
         setattr(campaign, key, value)
-    campaign.send_at = _naive_utc(body.send_at)  # type: ignore[assignment]
+    campaign.send_at = _campaign_naive_utc(body.send_at)  # type: ignore[assignment]
     db.commit()
     db.refresh(campaign)
     return campaign

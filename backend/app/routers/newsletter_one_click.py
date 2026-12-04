@@ -8,7 +8,7 @@ Touches:  newsletter_subscribers (delete), the Resend audience via
 Does NOT: own the link in the email body — that is the page
           /newsletter/unsubscribe, which POSTs to routers/marketing.py
           unsubscribe_newsletter. Does NOT send anything.
-Related:  app/services/holiday_campaigns.py unsubscribe_headers,
+Related:  app/services/holiday_campaigns.py campaign_unsubscribe_headers,
           app/routers/producer_me_weekly_summary.py one_click_unsubscribe
           (the same shape for the weekly summary).
 History:  MEH-4210 (creation, 04/12/2026)
