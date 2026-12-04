@@ -159,19 +159,26 @@ const folderOf = (p: string) => p.slice(0, p.lastIndexOf("/")).replace(/^\/(he|e
  *  home page's own segment (`/$d$locale/__PAGE__`) is not one. */
 const SHARED_PAGE_SEGMENT = /^\/\$d\$[^/]+\/(?:.*\/)?\$d\$[^/]+\/__PAGE__$/;
 
+// DIAG (temporary, MEH-4088 diagnosis branch — never merged)
+const DIAG: string[] = [];
+let T0 = Date.now();
 function recordPrefetches(page: Page): RscLog {
   const log: RscLog = { pending: new Map(), tree: new Set(), body: new Set(), shared: new Set(), waitMs: new Map() };
   const path = (url: string) => new URL(url).pathname;
   const isRsc = (h: Record<string, string>) => h["rsc"] === "1";
   const bump = (p: string, by: number) => log.pending.set(p, (log.pending.get(p) ?? 0) + by);
   page.on("request", (req) => {
-    if (isRsc(req.headers())) bump(path(req.url()), 1);
+    if (isRsc(req.headers())) {
+      bump(path(req.url()), 1);
+      DIAG.push(`${Date.now() - T0} start ${path(req.url())} ${req.headers()["next-router-segment-prefetch"] ?? (req.headers()["next-router-prefetch"] ? "prefetch" : "nav")}`);
+    }
   });
   const settle = (req: import("@playwright/test").Request, ok: boolean) => {
     const h = req.headers();
     if (!isRsc(h)) return;
     const p = path(req.url());
     bump(p, -1);
+    DIAG.push(`${Date.now() - T0} end${ok ? "" : "-FAIL"} ${p} ${h["next-router-segment-prefetch"] ?? (h["next-router-prefetch"] ? "prefetch" : "nav")}`);
     if (!ok) return;
     // Time to first byte, for the throttle control (`expectThrottled`).
     const ttfb = req.timing().responseStart;
@@ -297,6 +304,8 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       // and a run that reaches this one is already failing.
       test.setTimeout(180_000);
       await throttle(page);
+      DIAG.length = 0;
+      T0 = Date.now();
       const prefetched = recordPrefetches(page);
 
       await page.goto(list.path);
@@ -341,6 +350,7 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       await waitForPrefetch(page, prefetched, list, href);
       expectThrottled(list, prefetched, href as string);
 
+      DIAG.push(`${Date.now() - T0} CLICK`);
       await startSampler(page);
       await card.click();
       await expect
@@ -356,6 +366,10 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       // (c) Any loader that painted was the detail page's own frame, not the
       // blank site-wide one (MEH-3983).
       const blank = blankFrames(samples);
+      if (list.name === "home") {
+        const tl = samples.map((x) => (x.blank ? "B" : x.loader ? "L" : ".")).join("");
+        process.stdout.write(`DIAG ${list.name} href=${href} blank=${blank} timeline=${tl}\n${DIAG.map((l) => "DIAG " + l).join("\n")}\n`);
+      }
       expect(blank, `${list.name}: the site-wide blank loader was on screen for ${blank} of ${samples.length} frames — the detail page lost its own loading.js`).toBe(0);
 
       await page.goBack();
