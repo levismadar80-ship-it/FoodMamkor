@@ -50,11 +50,15 @@ jobs:
       - name: Measure CLS (control first, then 3 loads x 2 viewports)
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          # MEH-4250: inputs reach the shell as env vars, not pasted script text.
+          IN_URL: ${{ inputs.url }}
+          IN_PATH: ${{ inputs.path }}
+          IN_RUNS: ${{ inputs.runs }}
         run: |
           node e2e/qa-meh1853-cls.mjs \
-            --url "${{ inputs.url }}" \
-            --path "${{ inputs.path }}" \
-            --runs "${{ inputs.runs }}" \
+            --url "$IN_URL" \
+            --path "$IN_PATH" \
+            --runs "$IN_RUNS" \
             --out cls-results.json
 
       - name: Upload numbers
