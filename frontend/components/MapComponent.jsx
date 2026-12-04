@@ -211,7 +211,9 @@ function createCategoryMarker(
     // the pin reads as a clean coloured circle rather than the full empty
     // state. Inline handlers DO fire here: next.config.js:84 ships
     // script-src 'unsafe-inline' (checked, not assumed).
-    ? `<img src="${imgUrl}" loading="lazy" alt="${escapeHtmlAttr(producer.name)}" onerror="this.style.display='none';this.parentNode.style.background='${categoryColor}'" style="width:100%;height:100%;object-fit:cover;display:block;" />`
+    // MEH-4280: the URL is escaped too. The server accepts only Cloudinary
+    // URLs today; a quote in one must still not open a new attribute here.
+    ? `<img src="${escapeHtmlAttr(imgUrl)}" loading="lazy" alt="${escapeHtmlAttr(producer.name)}" onerror="this.style.display='none';this.parentNode.style.background='${categoryColor}'" style="width:100%;height:100%;object-fit:cover;display:block;" />`
     : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${categoryColor};">${categoryGlyphSvg(GlyphIcon)}</div>`;
 
   // Verified badge — tiny white-on-green checkmark, bottom-right.
