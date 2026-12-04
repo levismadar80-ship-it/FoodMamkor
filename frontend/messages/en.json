@@ -2371,8 +2371,13 @@
       },
       "draft_products": {
         "title": "Products in this draft",
-        "intro": "Until the owner takes the page over, you can add and delete products here. She sets the diet labels herself after the claim.",
-        "empty": "No products in this draft yet."
+        "intro": "Until the owner takes the page over, you can add, rename and delete products here. She sets the diet labels herself after the claim.",
+        "empty": "No products in this draft yet.",
+        "live_title": "Products on this page",
+        "live_intro": "This page has no owner yet, so you can add, rename and delete products here. Changes show on the live page within a few minutes. The owner sets the diet labels herself after the claim.",
+        "live_empty": "No products on this page yet.",
+        "rename": "Rename",
+        "rename_aria": "Rename {name}"
       },
       "owner_invite": {
         "empty": "This business has no connected owner yet.",
