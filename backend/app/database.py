@@ -81,6 +81,15 @@ class _ObservableQueuePool(QueuePool):
             raise
 
 
+# MEH-4223: the longest a single SQL statement may run on the app's engine.
+# The slowest request path measured is GET /producers at ~2 s at peak
+# (MEH-3625); 15 s is the value GitLab runs its web nodes with. A code
+# constant, not an env var: changing it is a reviewed decision. A job that
+# genuinely needs longer runs `SET LOCAL statement_timeout = 0` in its own
+# transaction (backend/scripts/reset_staging.py `wipe`).
+STATEMENT_TIMEOUT_MS = 15_000
+
+
 def _engine_kwargs_for(database_url: str) -> dict[str, Any]:
     """MEH-770 (SEN-001): assemble ``create_engine`` kwargs.
 
@@ -97,7 +106,14 @@ def _engine_kwargs_for(database_url: str) -> dict[str, Any]:
     kwargs: dict[str, Any] = {"pool_pre_ping": True}
     if database_url.startswith(("postgresql", "postgres")):
         kwargs.update(
-            connect_args={"connect_timeout": 10},
+            connect_args={
+                "connect_timeout": 10,
+                # MEH-4223: every statement on the app's connections is cut
+                # off at STATEMENT_TIMEOUT_MS, so one stuck query cannot hold
+                # a pool slot forever. Migrations build their own engine from
+                # migration_database_url() and are not affected.
+                "options": f"-c statement_timeout={STATEMENT_TIMEOUT_MS}",
+            },
             poolclass=_ObservableQueuePool,
             pool_size=DB_POOL_SIZE,
             max_overflow=DB_MAX_OVERFLOW,
