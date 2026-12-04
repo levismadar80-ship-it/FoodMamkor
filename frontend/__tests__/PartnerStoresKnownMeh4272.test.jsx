@@ -98,4 +98,12 @@ describe("PartnerStoresField — known-store chips", () => {
     fireEvent.change(screen.getByDisplayValue("פארמרים"), { target: { value: "פארמרים, שוק" } });
     expect(onChange).toHaveBeenLastCalledWith(["פארמרים", "שוק"]);
   });
+
+  it("at the server's cap of stores: no chips, even with known stores left", async () => {
+    const ten = Array.from({ length: 10 }, (_, i) => `חנות ${i}`);
+    wrap(ten);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText(P.known_label)).toBeNull();
+  });
 });

@@ -38,3 +38,22 @@ def test_names_from_live_businesses_follow_the_seed_most_used_first(client, db):
 def test_a_pending_business_does_not_leak_its_stores(client, db):
     _with_stores(db, ["חנות סודית"], status="pending", name="משק ממתין")
     assert "חנות סודית" not in client.get("/partner-stores").json()
+
+
+def test_organizer_and_test_rows_do_not_leak(client, db):
+    org = _with_stores(db, ["חנות של מארגן"], name="מארגן שוק")
+    org.kind = "organizer"
+    hidden = _with_stores(db, ["חנות של בדיקה"], name="עסק בדיקה")
+    hidden.is_test = True
+    db.commit()
+    names = client.get("/partner-stores").json()
+    assert "חנות של מארגן" not in names
+    assert "חנות של בדיקה" not in names
+
+
+def test_the_list_is_capped(client, db):
+    from app.routers.partner_stores import MAX_KNOWN_STORES
+
+    for i in range(6):
+        _with_stores(db, [f"חנות {i}{j}" for j in range(10)], name=f"משק {i}")
+    assert len(client.get("/partner-stores").json()) == MAX_KNOWN_STORES

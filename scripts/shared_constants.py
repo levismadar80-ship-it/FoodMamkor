@@ -40,6 +40,7 @@ def build() -> dict[str, object]:
         catalog,
         cities_match,
         delivery_time,
+        partner_stores,
         product_order_buy,
         recipes_outreach,
     )
@@ -76,6 +77,7 @@ def build() -> dict[str, object]:
         "delivery_max_business_days": delivery_time.MAX_BUSINESS_DAYS,
         "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
+        "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
         "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
         "max_city_name": cities_match.MAX_CITY_NAME,
         "zone_name_max": catalog.ZONE_NAME_MAX,

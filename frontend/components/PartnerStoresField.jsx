@@ -24,9 +24,13 @@ import { KnownPartnerStoresSchema as KnownStoresSchema } from "@/lib/api-respons
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-4272: enough to cover the usual stores without a wall of chips.
 const MAX_CHIPS = 8;
+// The server's cap (schemas/partner_stores.py): at the cap a tap could only
+// earn a 422 on save, so the chips go away.
+const MAX_STORES = SHARED.max_partner_stores;
 
 /** "פארמרים, הענתיות ,," → ["פארמרים", "הענתיות"]. */
 export function parsePartnerStores(text) {
@@ -66,13 +70,14 @@ function useKnownStores(open) {
 
 /**
  * Chips for the known stores not already in the list (case-insensitive).
- * 0 left → nothing at all, not an empty heading.
+ * 0 left, or the cap already reached → nothing at all, not an empty heading.
  * @param {{ known: string[], chosen: string[], onPick: (name: string) => void, testId: string }} props
  */
 function KnownStoreChips({ known, chosen, onPick, testId }) {
   const t = useTranslations("partner_stores");
-  const taken = new Set(chosen.map((s) => s.toLocaleLowerCase()));
-  const left = known.filter((s) => !taken.has(s.toLocaleLowerCase())).slice(0, MAX_CHIPS);
+  if (chosen.length >= MAX_STORES) return null;
+  const taken = new Set(chosen.map((s) => s.toLowerCase()));
+  const left = known.filter((s) => !taken.has(s.toLowerCase())).slice(0, MAX_CHIPS);
   if (left.length === 0) return null;
   return (
     <div role="group" aria-label={t("known_label")} className="mt-2" data-testid={`${testId}-known`}>
