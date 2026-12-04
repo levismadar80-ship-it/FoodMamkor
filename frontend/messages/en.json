@@ -9528,6 +9528,52 @@
     "wa_pickup_plain_dated": "I'd like to order for pickup on {date}. What can I order?",
     "wa_pickup_plain": "I'd like to order for pickup. What can I order?"
   },
+  "mcp_docs": {
+    "meta_title": "Mehamakor for AI assistants (MCP)",
+    "meta_description": "How to connect Claude, ChatGPT or any MCP client to search Mehamakor's local food businesses. Read-only, no login.",
+    "heading": "Mehamakor for AI assistants",
+    "date_label": "Public MCP server, read-only",
+    "sections": {
+      "about": {
+        "title": "What it is",
+        "body": "Find food from local businesses in Israel, near home, in one place. An AI assistant that speaks the Model Context Protocol (MCP) can search the site directly: businesses, events, experiences, group buys, surprise bags and recipes. Every answer about a business or an activity links to its page on the site."
+      },
+      "address": {
+        "title": "Server URL",
+        "body": "A Streamable HTTP server. No login and no API key."
+      },
+      "connect": {
+        "title": "How to connect",
+        "item_claude": "Claude: in Settings open Connectors, choose Add custom connector and paste the URL.",
+        "item_chatgpt": "ChatGPT: in Settings open Apps & Connectors in Developer mode, create a connector and paste the URL.",
+        "item_other": "Any other MCP client: add a <code>streamable-http</code> server with the URL above."
+      },
+      "tools": {
+        "title": "What you can search",
+        "intro": "The server has eight tools, all read-only:",
+        "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
+        "item_get_business": "one business: hours, delivery areas, contact links and products",
+        "item_list_categories": "every category on the site",
+        "item_search_events": "upcoming events: markets, picking days, tastings",
+        "item_search_experiences": "experiences and workshops run by businesses",
+        "item_search_group_buys": "open group buys",
+        "item_search_rescue_bags": "surprise bags of surplus food, for today and tomorrow, in the pilot towns",
+        "item_search_recipes": "recipes from businesses"
+      },
+      "data": {
+        "title": "What it shows, and what it doesn't",
+        "body": "The server is read-only: nothing can be ordered, booked or changed through it. It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
+      },
+      "limits": {
+        "title": "Limits",
+        "body": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
+      },
+      "contact": {
+        "title": "Questions and problems",
+        "body": "Write to us:"
+      }
+    }
+  },
   "oauth_authorize": {
     "loading": "Checking the request…",
     "invalid_title": "This connection link is not valid",
