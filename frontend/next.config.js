@@ -179,9 +179,8 @@ const nextConfig = {
     // slow phone the click showed the site-wide blank loader first (CI:
     // first try failed 3 of 6 on home in nav-throttled.spec.ts, 16–23 blank
     // frames, the card's own prefetch done 1.3 s before the click). Off: 0
-    // blank frames, whole suite green. Every other detail route kept its
-    // loading layout separate only because it was over 2 KB. Separate
-    // segments are also not copied into every card's response.
+    // blank frames, whole suite green. In the build's prefetch-hints.json no
+    // other detail route's loading layout was inlined into its page.
     // DO NOT turn this back on without that spec green on several CI runs.
     prefetchInlining: false,
   },
