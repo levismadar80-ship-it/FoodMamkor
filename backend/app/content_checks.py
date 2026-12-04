@@ -291,12 +291,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/me/ai-fill/{form}": (d("ai_read", "text", SUGGEST, ITEM_CHECK),),
     # MEH-4242 (train 1.5.35): photo readers that landed after the declarations.
-    "POST /producers/me/ai-fill-image": (
-        d("ai_read", "<file>", SUGGEST, ITEM_CHECK),
-    ),
-    "POST /chat/owner/product-photo": (
-        d("ai_read", "<file>", SUGGEST, PRODUCT_CHECK),
-    ),
+    "POST /producers/me/ai-fill-image": (d("ai_read", "<file>", SUGGEST, ITEM_CHECK),),
+    "POST /chat/owner/product-photo": (d("ai_read", "<file>", SUGGEST, PRODUCT_CHECK),),
     "PUT /producers/me/video": (
         d(
             "admin_review",
