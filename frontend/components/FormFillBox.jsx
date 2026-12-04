@@ -121,8 +121,14 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
     let found = "";
     try {
       found = (await readPhoto(file, producerId)).slice(0, TEXT_MAX);
-    } catch {
-      found = "";
+    } catch (err) {
+      // A file the server refused (type, size) or a used-up day says why;
+      // anything else is «could not read the photo».
+      const res = /** @type {any} */ (err)?.response;
+      if (res && res.status !== 503 && detailToMessage(res.data?.detail)) {
+        setError(detailToMessage(res.data.detail));
+        return;
+      }
     } finally {
       setPhotoReading(false);
     }
@@ -163,6 +169,7 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
           maxLength={TEXT_MAX}
           value={text}
           onChange={(/** @type {any} */ e) => setText(e.target.value)}
+          disabled={photoReading}
           data-testid={`form-fill-${form}-text`}
         />
         {photo && (

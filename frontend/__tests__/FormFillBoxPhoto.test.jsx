@@ -86,6 +86,16 @@ describe("FormFillBox photo", () => {
     expect(onDraft).not.toHaveBeenCalled();
   });
 
+  it("a file the server refuses shows the server's reason, not «could not read»", async () => {
+    const reason = "אפשר להעלות תמונות JPG/PNG/WebP או קובץ PDF";
+    apiMock.state.photoError = { response: { status: 415, data: { detail: reason } } };
+    renderBox();
+    upload();
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.queryByText(PF.photo_failed)).toBeNull();
+    expect(textCalls()).toHaveLength(0);
+  });
+
   it("reads through the admin's routes for an admin", async () => {
     const onDraft = renderBox({ producerId: "p-9" });
     upload();

@@ -163,7 +163,7 @@ async def read_my_post_image(
 @router.post(
     "/admin/producers/{producer_id}/ai-fill-image", response_model=FormFillImageOut
 )
-@limiter.limit("30/hour")
+@limiter.limit("30/hour;100/day")  # paid calls: a day cap too (review 04/12)
 async def admin_read_post_image(
     request: Request,  # required by slowapi
     producer_id: UUID,
