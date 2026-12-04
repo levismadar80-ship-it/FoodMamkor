@@ -33,13 +33,17 @@ const MIN_HEBREW_YEAR = 5000;
  * table (MEH-2263): `start` = the eve (erev), `end` = the last festival day,
  * both inclusive. Chanuka and Tu Bishvat have no eve in that table: they start
  * on the day itself.
- * @type {Record<string, { month: string, day: number, startOffset: number, endOffset: number }>}
+ * @type {Record<string, { month: string | string[], day: number, startOffset: number, endOffset: number }>}
  */
 const HOLIDAY_RULES = {
   rosh_hashana: { month: "Tishri", day: 1, startOffset: -1, endOffset: 1 },
   sukkot: { month: "Tishri", day: 15, startOffset: -1, endOffset: 7 }, // to Shemini Atzeret
   chanuka: { month: "Kislev", day: 25, startOffset: 0, endOffset: 7 },
   tu_bishvat: { month: "Shevat", day: 15, startOffset: 0, endOffset: 0 },
+  // MEH-4283: Purim is 14 Adar; in a leap year ICU names that month "Adar II"
+  // (and the first one "Adar I"), so the rule lists both and takes the one
+  // the year has. The day itself, no eve, like Chanuka and Tu Bishvat.
+  purim: { month: ["Adar II", "Adar"], day: 14, startOffset: 0, endOffset: 0 },
   pesach: { month: "Nisan", day: 15, startOffset: -1, endOffset: 6 },
   shavuot: { month: "Sivan", day: 6, startOffset: -1, endOffset: 0 },
 };
@@ -84,7 +88,7 @@ function hebrewPartsOf(t) {
 const cache = new Map();
 
 /**
- * The six holidays of one Hebrew year, as ISO dates.
+ * The seven holidays of one Hebrew year, as ISO dates.
  * Returns `{}` when the runtime has no Hebrew calendar, so the banner stays
  * quiet instead of showing a wrong date.
  * @param {number} hebrewYear e.g. 5787
@@ -113,7 +117,8 @@ export function holidayDatesForYear(hebrewYear) {
   /** @type {Record<string, { start: string, end: string }>} */
   const out = {};
   for (const [key, rule] of Object.entries(HOLIDAY_RULES)) {
-    const t = anchors.get(`${rule.month} ${rule.day}`);
+    const months = Array.isArray(rule.month) ? rule.month : [rule.month];
+    const t = months.map((m) => anchors.get(`${m} ${rule.day}`)).find((x) => x !== undefined);
     if (t === undefined) {
       cache.set(hebrewYear, {}); // no usable Hebrew calendar — say nothing, and don't rescan
       return {};

@@ -57,13 +57,13 @@ describe("holiday dates never run out (MEH-2998, MEH-3017)", () => {
     expect(misses, "lib/hebrew-holidays.js returned no upcoming holiday on these days").toEqual([]);
   });
 
-  it("every one of the next ten Hebrew years has all six holidays", () => {
+  it("every one of the next ten Hebrew years has all seven holidays", () => {
     const year = Number(
       new Intl.DateTimeFormat("en-u-ca-hebrew", { year: "numeric", timeZone: "UTC" }).format(new Date()),
     );
     for (let y = year; y < year + YEARS_AHEAD; y++) {
       expect(Object.keys(holidayDatesForYear(y)).sort(), `Hebrew year ${y}`).toEqual(
-        ["chanuka", "pesach", "rosh_hashana", "shavuot", "sukkot", "tu_bishvat"],
+        ["chanuka", "pesach", "purim", "rosh_hashana", "shavuot", "sukkot", "tu_bishvat"],
       );
     }
   });

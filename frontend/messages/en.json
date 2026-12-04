@@ -3074,7 +3074,8 @@
         "holiday_rosh_hashana": "Rosh Hashanah",
         "holiday_sukkot": "Sukkot",
         "holiday_chanuka": "Hanukkah",
-        "holiday_tu_bishvat": "Tu Bishvat"
+        "holiday_tu_bishvat": "Tu Bishvat",
+        "holiday_purim": "Purim"
       },
       "tests": {
         "not_configured": "✗ Not configured",
@@ -8561,9 +8562,17 @@
     },
     "tu_bishvat": {
       "name": "Tu BiShvat",
-      "tagline": "Honey, dried fruit and fruit of the land",
-      "cta": "Show Tu BiShvat products",
-      "dashboard_hint": "Tu BiShvat is coming — produce of the land: update your catalog"
+      "shelf_heading": "Fruit for Tu BiShvat",
+      "tagline": "Dried fruit and fruit of the land, from people who grow it near you.",
+      "cta": "All fruit",
+      "dashboard_hint": "Tu BiShvat is coming: do you sell dried fruit? Add it now"
+    },
+    "purim": {
+      "name": "Purim",
+      "shelf_heading": "Mishloach manot from local businesses",
+      "tagline": "Chocolate, sweets and gift boxes, from people who make them near you.",
+      "cta": "All chocolate and sweets",
+      "dashboard_hint": "Purim is coming: do you make mishloach manot boxes? Add them now"
     }
   },
   "badges": {
