@@ -912,6 +912,15 @@ producer_customer_notes.note	orders	what the business wrote about the customer (
 producer_customer_notes.updated_at	orders	when the business last changed the note
 product_orders.paid_at	orders	an order from a business
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
+producers.video_provider	business	a business page video link and its review state (MEH-339)
+producers.video_id	business	a business page video link and its review state (MEH-339)
+producers.video_verified_at	business	a business page video link and its review state (MEH-339)
+producers.video_pending_provider	business	a business page video link and its review state (MEH-339)
+producers.video_pending_id	business	a business page video link and its review state (MEH-339)
+producers.video_pending_at	business	a business page video link and its review state (MEH-339)
+producers.video_rejection_reason	business	a business page video link and its review state (MEH-339)
+producers.video_status	business	a business page video link and its review state (MEH-339)
+producers.video_checked_at	business	a business page video link and its review state (MEH-339)
 oauth_grants.id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.user_id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.producer_id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)

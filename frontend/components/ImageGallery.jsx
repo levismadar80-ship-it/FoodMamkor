@@ -11,6 +11,7 @@ import BusinessLogo from "./BusinessLogo";
 import FavoriteButton from "./FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import ShareButton from "./ShareButton";
+import VideoChip from "./VideoChip"; // MEH-339
 import Lightbox from "./Lightbox";
 import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
@@ -30,7 +31,7 @@ import { getVerifiedPopoverBody } from "./BadgeRow";
 // to match this component's existing prop style (producerId / producerName /
 // verified are all scalars). Absent → getVerifiedPopoverBody falls back to the
 // generic dateless sentence, which is still true, just less specific.
-export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null }) {
+export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const t = useTranslations("gallery");
   // MEH-3395: alt names the business («סנדרה…, תמונה 1») so search, AI answers
@@ -227,6 +228,8 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                 </LocaleLink>
               </Popover>
             )}
+            {/* MEH-339: no photo → the chip sits beside the name. */}
+            <VideoChip video={video} producerName={producerName} />
           </div>
         </div>
         {/* MEH-1693: imageless masthead — same two-circle hero cluster as the
@@ -441,6 +444,14 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         )}
       </div>
     )}
+    {/* MEH-339: «סרטון» on the cover. Phone: bottom-end (logo bottom-start,
+        circles top-end). md+: top-start of the hero, the one free corner
+        there («כל התמונות» is bottom-end, the counter is phone-only). */}
+    <VideoChip
+      video={video}
+      producerName={producerName}
+      className="absolute bottom-4 end-4 md:bottom-auto md:end-auto md:top-5 md:start-5 z-20"
+    />
     {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
         ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
         corner is free on both layouts: the photo counter is top-start, the

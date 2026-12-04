@@ -202,6 +202,7 @@ graph TD
     Producers --> ProductStamps[GET /admin/product-stamps · POST …/{id}/approve · …/{id}/reject<br/>🛡️ MEH-4254 product package stamps pending review, on /admin/kashrut;<br/>approve may correct the body name; never the business kashrut badge (ADR-022)]
     Producers --> HolidayCampaigns[GET/POST /admin/holiday-campaigns · PUT …/{id} · POST …/{id}/approve · …/{id}/cancel · GET …/audience<br/>🛡️ MEH-4210: holiday emails to consented subscribers; only an approved campaign is sent, by the hourly job; no Shabbat/holiday send_at]
     HolidayCampaigns --> NewsletterOneClick[POST /newsletter/unsubscribe/one-click?token=<br/>MEH-4210: RFC 8058 target of the campaign List-Unsubscribe header; GET only redirects]
+    Producers --> Video[PUT /producers/me/video → GET /admin/videos/pending → POST /admin/producers/{id}/video/approve or /reject<br/>MEH-339: one video link per business, live only after approval]
     Producers --> RevokeVerified[POST /admin/producers/{id}/revoke-verified<br/>🛡️ MEH-762 clear verified tier]
     Producers --> LicenseExpiry[GET /admin/license-expiry-reminders<br/>🛡️ MEH-2072 approved producers whose licence expires within 30d; read-only, no send, no auto-hide; excludes NULL and already-lapsed]
     Producers --> AdminGetOne[GET /admin/producers/{producer_id}<br/>🛡️ MEH-2072 the FULL ProducerAdminOut for one producer — the edit page was loading the PUBLIC serializer and writing admin-only fields back as blanks. Declared AFTER /pending and /rejection-presets, or the param route swallows both literals]

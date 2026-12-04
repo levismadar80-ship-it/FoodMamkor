@@ -164,6 +164,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/producers/new` | Add a business by hand |
 | `/admin/producers/[id]/edit` | Edit a business |
 | `/admin/name-change-requests` | Business name change requests |
+| `/admin/videos` | Business video review queue (MEH-339) |
 | `/admin/category-requests` | New category requests |
 | `/admin/kashrut` | Kashrut certificate review |
 | `/admin/reviews` | Review moderation |

@@ -8,11 +8,9 @@
 
 **מתכונים וחוויות (MEH-4150):** מה שה-AI אישר באמת מתפרסם מיד, ואז לא נשלחים `notify_admin_new_recipe` / `notify_admin_new_submission` למנהלת, ולא `notify_recipe_approved` / `notify_host_approved` לבעלת העסק (היא רואה את התוצאה על המסך). המיילים האלה נשלחים רק כשהפריט מחכה לאדמין (FLAGGED או fail-open) וכשהאדמין מאשרת ביד. **MEH-4188:** במקום מייל, כל פרסום אוטומטי (יצירה ועריכה) מוסיף שורה אחת לסיכום הבוקר של 08:00, תחת «פורסמו אוטומטית (אושרו ב-AI)», עם קישור ל-`/admin/recipes` או `/admin/experiences`.
 
-**מיילים שלא מגיעים לבית עסק (MEH-4259):** כש-Resend מדווח שמייל לבעלים של בית עסק חזר, סומן כספאם או נחסם, נכנסת שורה אחת לסיכום הבוקר של המנהלת (`backend/app/services/email_failure_digest.py`), לכל היותר אחת לבית עסק ביממה, עם השם ובלי הכתובת. זו לא שליחה חדשה, ולכן אין לה שורה בטבלה.
-
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-97 send sites · 94 on a single channel.
+96 send sites · 93 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -61,10 +59,10 @@
 | `services/content_notifications.py` | `notify_recipe_changes_requested` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_reviewer_reply` | מייל | לקוחה |
+| `services/content_notifications.py` | `notify_video_approved` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_video_rejected` | מייל | בעלת העסק |
 | `services/delivery_waitlist.py` | `_notify_cities` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `send_host_confirmation` | מייל | לקוחה |
-| `services/draft_merge_emails.py` | `send_keep_owner_merged` | מייל | בית עסק / מנהלת |
-| `services/draft_merge_emails.py` | `send_other_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
 | `services/email_outbox.py` | `_handle` | מייל | בלי שורת עסק |
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
@@ -83,7 +81,6 @@
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
-| `services/holiday_campaigns.py` | `_send_one` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |

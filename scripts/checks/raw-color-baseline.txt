@@ -40,6 +40,7 @@ frontend/app/[locale]/admin/recipes/page.js:bg-gray-100
 frontend/app/[locale]/admin/recipes/page.js:text-gray-600
 frontend/app/[locale]/admin/users/page.js:bg-gray-100
 frontend/app/[locale]/admin/users/page.js:text-gray-700
+frontend/app/[locale]/admin/videos/page.js:bg-black
 frontend/app/[locale]/admin/whatsapp-failures/page.jsx:bg-gray-100
 frontend/app/[locale]/admin/whatsapp-failures/page.jsx:text-gray-700
 frontend/app/[locale]/contact/ContactClient.jsx:arb:#25d366
@@ -169,6 +170,7 @@ frontend/components/StoryCardCanvas.jsx:hex:#e0b266
 frontend/components/StoryCardCanvas.jsx:hex:#e8823a
 frontend/components/StoryCardCanvas.jsx:hex:#ffffff
 frontend/components/SupportContactSheet.jsx:arb:#25d366
+frontend/components/VideoChip.jsx:bg-black
 frontend/components/admin/AdminRowMenu.jsx:bg-gray-100
 frontend/components/ui/GoogleButton.jsx:hex:#34a853
 frontend/components/ui/GoogleButton.jsx:hex:#4285f4

@@ -60,6 +60,7 @@ from app.routers import (
     producer_access_request,
     producer_identity_check,
     producer_name_requests,
+    producer_video,
     producer_owner_invite,
     producer_owner_invite_existing,
     producer_owner_detach,
@@ -269,6 +270,15 @@ def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
     app.include_router(newsletter_one_click.router)  # MEH-4210 one-click
 
 
+def _include_moderated_owner_edits(app: FastAPI) -> None:
+    """Owner edits that wait for an admin before they reach the page."""
+    # MEH-1872: the re-moderated name-change route. Deliberately NOT part of
+    # producer_me — that router's writable-field set is what MEH-1851 closed.
+    app.include_router(producer_name_requests.router)
+    # MEH-339: the business video (owner + admin).
+    app.include_router(producer_video.router)
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -330,9 +340,7 @@ def register_routers(app: FastAPI) -> None:
     # MEH-2633: public community suggestions (POST /business-suggestions).
     app.include_router(business_suggestions.router)
     app.include_router(category_requests.router)
-    # MEH-1872: the re-moderated name-change route. Deliberately NOT part of
-    # producer_me — that router's writable-field set is what MEH-1851 closed.
-    app.include_router(producer_name_requests.router)
+    _include_moderated_owner_edits(app)
     app.include_router(group_buys.router)
     app.include_router(group_buys.admin_router)
     # MEH-2437: GET /producers/me/group-buys.

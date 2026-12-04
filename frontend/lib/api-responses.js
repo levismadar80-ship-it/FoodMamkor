@@ -45,6 +45,8 @@
 import * as zod from "zod/mini";
 import {
   AdminCreateDraftProductAdminProducersProducerIdProductsPostResponse,
+  GetMyVideoProducersMeVideoGetResponse,
+  ListPendingVideosAdminVideosPendingGetResponse,
   AdminCreateProducerAdminProducersPostResponse,
   AuthorizeApproveOauthAuthorizeApprovePostResponse,
   AuthorizeCheckOauthAuthorizeCheckPostResponse,
@@ -261,3 +263,7 @@ export const KashrutCertReadingSchema = ReadKashrutCertAdminKashrutReadCertPostR
 
 // MEH-4254: the package stamps waiting for review (/admin/kashrut).
 export const PendingProductStampsSchema = ListPendingProductStampsAdminProductStampsGetResponse;
+/** MEH-339: the owner's video card (every /producers/me/video answer has this shape). */
+export const OwnerVideoSchema = GetMyVideoProducersMeVideoGetResponse;
+/** MEH-339: the admin's video review queue. */
+export const PendingVideosSchema = ListPendingVideosAdminVideosPendingGetResponse;

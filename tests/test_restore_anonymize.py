@@ -56,6 +56,7 @@ EXEMPT: dict[str, str] = {
     "product_order_repeats.delivery_zone_name": "public zone name the repeat was for (MEH-4157)",
     "producers.owner_photo_url": "photo the business published",
     "producers.rejection_reason_code": "admin enum, no personal data",
+    "producers.video_rejection_reason": "admin text about a video link (MEH-339)",
     "producers.primary_contact_method": "enum (whatsapp/phone/…), no value",
     "producers.recommended_note": "editorial note, public",
     "holiday_campaigns.body": "MEH-4210 campaign copy an admin wrote for every subscriber, no personal data",

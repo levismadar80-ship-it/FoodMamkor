@@ -67,6 +67,8 @@ export const BUSINESS_FEATURE_GROUPS = [
 export const BUSINESS_FEATURES = [
   // ── page ────────────────────────────────────────────────────────────────
   { id: "gallery_story", group: "page", status: "live", tile: { icon: "Image" }, codeRef: ["frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx", "frontend/components/ImageGallery.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"] },
+  // MEH-339: one video link per business, approved by the admin first.
+  { id: "video", group: "page", status: "live", codeRef: ["frontend/components/VideoChip.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/VideoCard.jsx", "backend/app/routers/producer_video.py"] },
   // MEH-3483: «ספרו לנו על העסק» — the page drafted from the owner's own text, on the edit hub.
   { id: "page_fill", group: "page", status: "live", codeRef: ["frontend/components/PageFillPanel.jsx", "frontend/lib/page-fill.js"] },
   // MEH-3902: the dashboard assistant — answers, fills the page, adds products, sends for review from the chat.

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-73 tables, 889 columns.
+74 tables, 913 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -49,6 +49,7 @@
 | `inbound_messages` | 9 | — |
 | `kashrut_badge_requests` | 9 | producers, users |
 | `newsletter_subscribers` | 3 | — |
+| `oauth_grants` | 20 | producers, users |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 19 | — |
 | `phone_otp_tokens` | 7 | producers |
@@ -59,7 +60,7 @@
 | `producer_locations` | 19 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
-| `producer_order_settings` | 15 | producers |
+| `producer_order_settings` | 13 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
 | `producer_recipe_products` | 2 | producer_recipes, products |
@@ -68,13 +69,13 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 125 | products, users |
+| `producers` | 134 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 40 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 37 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_variants` | 7 | products |
 | `products` | 33 | producers |
@@ -699,6 +700,43 @@
 
 - (email)
 
+### `oauth_grants`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
+| `client_id` | `VARCHAR(1024)` | NOT NULL |  |  | technical |
+| `client_name` | `VARCHAR(200)` | NOT NULL |  |  | technical |
+| `scope` | `VARCHAR(200)` | NOT NULL |  |  | technical |
+| `token_version` | `INTEGER` | NOT NULL | app: `0` |  | technical |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `last_used_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `code_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
+| `code_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `code_used_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `code_challenge` | `VARCHAR(128)` | yes |  |  | technical |
+| `redirect_uri` | `VARCHAR(512)` | NOT NULL |  |  | technical |
+| `access_token_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
+| `access_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `refresh_token_hash` | `VARCHAR(64)` | yes |  | UNIQUE | technical |
+| `refresh_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+| `previous_refresh_hash` | `VARCHAR(64)` | yes |  |  | technical |
+| `refreshed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
+
+**UNIQUE**
+
+- (access_token_hash)
+- (code_hash)
+- (refresh_token_hash)
+
+**Indexes**
+
+- `ix_oauth_grants_previous_refresh_hash` (previous_refresh_hash)
+- `ix_oauth_grants_producer_id` (producer_id)
+- `ix_oauth_grants_user_id` (user_id)
+
 ### `outbound_messages`
 
 | column | type | null | default | key | privacy |
@@ -922,8 +960,6 @@
 | `slot_minutes` | `INTEGER` | NOT NULL | server: `60`<br>app: `60` |  | business |
 | `lead_time_hours` | `INTEGER` | NOT NULL | server: `24`<br>app: `24` |  | business |
 | `alcohol_licensed` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
-| `time_mode` | `VARCHAR(10)` | NOT NULL | server: `'slots'`<br>app: `'slots'` |  | business |
-| `horizon_days` | `SMALLINT` | NOT NULL | server: `14`<br>app: `14` |  | business |
 | `business_id_number` | `VARCHAR(9)` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
@@ -932,12 +968,10 @@
 
 - `producer_order_settings_business_id_check`: `business_id_number IS NULL OR business_id_number ~ '^[0-9]{9}$'`
 - `producer_order_settings_cutoff_check`: `cancel_cutoff_hours >= 0 AND cancel_cutoff_hours <= 168`
-- `producer_order_settings_horizon_check`: `horizon_days >= 14 AND horizon_days <= 60`
 - `producer_order_settings_lead_time_check`: `lead_time_hours >= 0 AND lead_time_hours <= 168`
 - `producer_order_settings_min_order_check`: `min_order_agorot IS NULL OR min_order_agorot >= 0`
 - `producer_order_settings_slot_cap_check`: `auto_confirm_slot_cap IS NULL OR auto_confirm_slot_cap >= 1`
 - `producer_order_settings_slot_minutes_check`: `slot_minutes IN (30, 60, 120)`
-- `producer_order_settings_time_mode_check`: `time_mode IN ('slots', 'day')`
 
 ### `producer_order_windows`
 
@@ -1153,6 +1187,15 @@
 | `owner_photo_url` | `VARCHAR(500)` | yes |  |  | business |
 | `logo_url` | `VARCHAR(500)` | yes |  |  | business |
 | `established_year` | `INTEGER` | yes |  |  | business |
+| `video_provider` | `VARCHAR(20)` | yes |  |  | business |
+| `video_id` | `VARCHAR(100)` | yes |  |  | business |
+| `video_verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `video_pending_provider` | `VARCHAR(20)` | yes |  |  | business |
+| `video_pending_id` | `VARCHAR(100)` | yes |  |  | business |
+| `video_pending_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `video_rejection_reason` | `TEXT` | yes |  |  | business |
+| `video_status` | `VARCHAR(20)` | NOT NULL | server: `'unchecked'`<br>app: `'unchecked'` |  | business |
+| `video_checked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `plan` | `VARCHAR(20)` | yes | app: `'free'` |  | business |
 | `slug` | `VARCHAR(100)` | yes |  | UNIQUE | business |
 | `google_place_id` | `VARCHAR(300)` | yes |  |  | business |
@@ -1403,9 +1446,6 @@
 | `place_label` | `VARCHAR(255)` | yes |  |  | orders |
 | `slot_start` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `slot_end` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
-| `time_coordinated` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
-| `handover_start` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
-| `handover_end` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
 | `estimated_total_agorot` | `INTEGER` | NOT NULL |  |  | orders |
 | `final_total_agorot` | `INTEGER` | yes |  |  | orders |
@@ -1444,7 +1484,6 @@
 
 - `product_orders_amounts_check`: `estimated_total_agorot >= 0 AND delivery_fee_agorot >= 0 AND (final_total_agorot IS NULL OR final_total_agorot >= 0)`
 - `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
-- `product_orders_handover_check`: `(handover_start IS NULL AND handover_end IS NULL) OR (handover_start IS NOT NULL AND handover_end > handover_start)`
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
 - `product_orders_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
