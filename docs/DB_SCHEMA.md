@@ -1125,7 +1125,7 @@
 
 - `ck_producer_reviews_ai_moderation_status`: `ai_moderation_status IN ('APPROVED', 'FLAGGED')`
 - `ck_producer_reviews_reply_ai_moderation_status`: `reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')`
-- `ck_producer_reviews_source`: `source IN ('click', 'invite_link')`
+- `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order')`
 
 **UNIQUE**
 
