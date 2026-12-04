@@ -210,7 +210,7 @@ def _make_room(db: Session, producer_id: uuid.UUID) -> None:
     the allowlist alone (rule-5a review)."""
     grants = (
         db.query(OAuthGrant)
-        .filter(OAuthGrant.producer_id == producer_id)
+        .filter(OAuthGrant.producer_id == producer_id, OAuthGrant.audience == "owner")
         .order_by(func.coalesce(OAuthGrant.last_used_at, OAuthGrant.created_at).desc())
         .all()
     )
@@ -225,6 +225,7 @@ def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
     db.query(User).filter(User.id == user.id).with_for_update().one()
     db.query(OAuthGrant).filter(
         OAuthGrant.user_id == user.id,
+        OAuthGrant.audience == "owner",
         OAuthGrant.producer_id == user.producer_id,
         OAuthGrant.client_id == req.client.client_id,
     ).delete(synchronize_session=False)
@@ -235,6 +236,7 @@ def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
     db.add(
         OAuthGrant(
             user_id=user.id,
+            audience="owner",
             producer_id=user.producer_id,
             client_id=req.client.client_id,
             client_name=req.client.name,
@@ -425,7 +427,12 @@ def owner_session_for_token(db: Session, token: str | None) -> OwnerSession | No
         return None
     grant = (
         db.query(OAuthGrant)
-        .filter(OAuthGrant.access_token_hash == token_hash(token))
+        .filter(
+            OAuthGrant.access_token_hash == token_hash(token),
+            # MEH-2109: a customer's token never opens the owner server, even
+            # when she owns a business too (test_meh2109_customer_grant_schema).
+            OAuthGrant.audience == "owner",
+        )
         .first()
     )
     now = utc_now()
