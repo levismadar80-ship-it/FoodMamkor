@@ -151,6 +151,12 @@ export default function EditProducerPage() {
     );
   }
 
+  // MEH-4286: where the admin may add / rename / delete products — a draft,
+  // or a live page that no account owns yet. Same rule as the server
+  // (producer_claim._admin_products_editable).
+  const productsEditable =
+    producer.status === "draft" || (producer.status === "approved" && producer.has_owner === false);
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
@@ -167,14 +173,21 @@ export default function EditProducerPage() {
         <TestBusinessToggle producerId={String(id)} />
       </div>
       {draftImport.notice}
-      {/* MEH-2326: the catalogue the owner receives with the claim link. Only a
-          draft; once she has claimed it the server answers 409, shown verbatim. */}
-      {producer.status === "draft" && (
-        <DraftProductsPanel producerId={id} initialProducts={producer.products || []} />
+      {/* MEH-2326: the catalogue the owner receives with the claim link. A
+          draft; once she has claimed it the server answers 409, shown verbatim.
+          MEH-4286: also a live page with no owner yet (e.g. published with
+          consent) — strictly `has_owner === false`, so a response that did not
+          hydrate it keeps the read-only panel below. */}
+      {productsEditable && (
+        <DraftProductsPanel
+          producerId={id}
+          initialProducts={producer.products || []}
+          live={producer.status !== "draft"}
+        />
       )}
-      {/* MEH-3456: any other status (Sandra's page is live) gets the same
-          photo button per product; the draft panel above already carries it. */}
-      {producer.status !== "draft" && (
+      {/* MEH-3456: any other page (Sandra's page is live and hers) gets the
+          same photo button per product; the panel above already carries it. */}
+      {!productsEditable && (
         <AdminProductImagesPanel
           // A new product list (after approving drafts) remounts it, so it
           // never shows a stale list.

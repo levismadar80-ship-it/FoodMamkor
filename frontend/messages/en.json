@@ -2346,7 +2346,11 @@
       "draft_products": {
         "title": "Products in this draft",
         "intro": "Until the owner takes the page over, you can add and delete products here. She sets the diet labels herself after the claim.",
-        "empty": "No products in this draft yet."
+        "empty": "No products in this draft yet.",
+        "live_title": "Products on this page",
+        "live_intro": "This page has no owner yet, so you can add, rename and delete products here. Every change shows on the live page right away. The owner sets the diet labels herself after the claim.",
+        "live_empty": "No products on this page yet.",
+        "rename": "Rename"
       },
       "owner_invite": {
         "title": "Owner",

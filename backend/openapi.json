@@ -1467,6 +1467,31 @@
         "title": "AdminProductPriceIn",
         "type": "object"
       },
+      "AdminProductRenameIn": {
+        "description": "MEH-4286: the admin renames a product on a page with no owner yet\n(draft or live). `name` is required; `description` omitted = unchanged,\nnull clears. Nothing else moves: photo, price and order stay.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AdminProductRenameIn",
+        "type": "object"
+      },
       "AdminProductSourceIn": {
         "description": "MEH-3977: the admin sets («מבית») or clears (null) the business on the\nsite that makes a product. A required key, so an empty body is a 422.",
         "properties": {
@@ -32111,6 +32136,72 @@
           }
         ],
         "summary": "Admin Delete Draft Product",
+        "tags": [
+          "producer-claim"
+        ]
+      },
+      "patch": {
+        "operationId": "admin_rename_product_admin_producers__producer_id__products__product_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductRenameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Rename Product",
         "tags": [
           "producer-claim"
         ]

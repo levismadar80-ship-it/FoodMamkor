@@ -3836,6 +3836,62 @@ export const AdminDeleteDraftProductAdminProducersProducerIdProductsProductIdDel
 
 
 /**
+ * @summary Admin Rename Product
+ */
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsGlutenFreeDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsLactoseFreeDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsLowCarbDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsNoAddedSugarDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsVeganDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsVegetarianDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseNoAllergensDefault = false;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseVariantsItemInStockDefault = true;
+export const adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseVariantsDefault = [];
+
+export const AdminRenameProductAdminProducersProducerIdProductsProductIdPatchResponse = /*#__PURE__*/ zod.object({
+  "allergens": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
+  "available_weekdays": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "gluten_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "group_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "ingredients": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "is_gluten_free": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsGlutenFreeDefault),
+  "is_lactose_free": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsLactoseFreeDefault),
+  "is_low_carb": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsLowCarbDefault),
+  "is_no_added_sugar": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsNoAddedSugarDefault),
+  "is_vegan": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsVeganDefault),
+  "is_vegetarian": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseIsVegetarianDefault),
+  "lead_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "may_contain": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
+  "name": /*#__PURE__*/ zod.string(),
+  "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseNoAllergensDefault),
+  "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
+  "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "price_range": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "price_unit": /*#__PURE__*/ zod.string(),
+  "source_producer": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "name": /*#__PURE__*/ zod.string(),
+  "slug": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3977: the business a product comes from, as the page links to it.')),/*#__PURE__*/ zod.null()])),
+  "storage_info": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "variants": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "in_stock": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseVariantsItemInStockDefault),
+  "name": /*#__PURE__*/ zod.string(),
+  "price_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]))
+})), adminRenameProductAdminProducersProducerIdProductsProductIdPatchResponseVariantsDefault)
+})
+
+
+/**
  * @summary Admin Set Product Group
  */
 export const adminSetProductGroupAdminProducersProducerIdProductsProductIdGroupPutResponseIsGlutenFreeDefault = false;
