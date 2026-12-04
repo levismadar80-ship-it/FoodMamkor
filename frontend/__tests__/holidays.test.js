@@ -12,6 +12,9 @@
  * פסח 22/04 + 28/04 · שבועות 11/06/27. Tu Bishvat is not in the card's list
  * and is derived from the same chain: 25 Kislev = 05/12 → 1 Tevet = 11/12
  * (Kislev has 30 days in 5787) → 1 Shevat = 09/01/27 → 15 Shevat = 23/01/27.
+ * Purim (MEH-4283): 5787 is a leap year, so it is 14 Adar II = 23/03/27, the
+ * anchor above. 5788 is not: 14 Adar = 12/03/28, which is 30 days before
+ * 15 Nisan (11/04/28), as 14 Adar always is.
  */
 import { describe, it, expect } from "vitest";
 import { HOLIDAYS, holidaysOn, getActiveHoliday, getUpcomingHoliday } from "@/lib/holidays";
@@ -21,6 +24,7 @@ const EXPECTED_5787 = {
   sukkot: { start: "2026-09-25", end: "2026-10-03" },
   chanuka: { start: "2026-12-05", end: "2026-12-12" },
   tu_bishvat: { start: "2027-01-23", end: "2027-01-23" },
+  purim: { start: "2027-03-23", end: "2027-03-23" },
   pesach: { start: "2027-04-21", end: "2027-04-28" },
   shavuot: { start: "2027-06-10", end: "2027-06-11" },
 };
@@ -35,6 +39,7 @@ const EXPECTED_5788 = {
   sukkot: { start: "2027-10-15", end: "2027-10-23" },
   chanuka: { start: "2027-12-25", end: "2028-01-01" },
   tu_bishvat: { start: "2028-02-12", end: "2028-02-12" },
+  purim: { start: "2028-03-12", end: "2028-03-12" },
   pesach: { start: "2028-04-10", end: "2028-04-17" },
   shavuot: { start: "2028-05-30", end: "2028-05-31" },
 };
@@ -47,7 +52,7 @@ const datesOf = (table) =>
 const israelNoon = (isoDay) => new Date(`${isoDay}T12:00:00+03:00`);
 
 describe("holidays.js — computed dates (MEH-2263, MEH-3017)", () => {
-  it("covers exactly the six entries this test pins — no silent additions", () => {
+  it("covers exactly the seven entries this test pins — no silent additions", () => {
     expect(Object.keys(HOLIDAYS).sort()).toEqual(Object.keys(EXPECTED_5787).sort());
   });
 
@@ -119,10 +124,30 @@ describe("categorySlug per holiday (MEH-4051)", () => {
   const SEEDED_SLUGS = ["meat", "dairy", "eggs", "bread", "oil", "veg", "fruit", "ferments", "prepared", "herbs", "care", "cosmetics", "candles", "drinks", "spices", "chocolate", "honey", "fish"];
   it("maps each holiday to its category, and pesach to none", () => {
     const got = Object.fromEntries(Object.entries(HOLIDAYS).map(([k, h]) => [k, h.categorySlug ?? null]));
-    expect(got).toEqual({ rosh_hashana: "honey", sukkot: "fruit", chanuka: "oil", tu_bishvat: "honey", pesach: null, shavuot: "dairy" });
+    expect(got).toEqual({ rosh_hashana: "honey", sukkot: "fruit", chanuka: "oil", tu_bishvat: "fruit", purim: "chocolate", pesach: null, shavuot: "dairy" });
     for (const slug of Object.values(got).filter(Boolean)) expect(SEEDED_SLUGS).toContain(slug);
   });
   it("getActiveHoliday carries the slug through", () => {
     expect(getActiveHoliday("chanuka").categorySlug).toBe("oil");
+  });
+});
+
+// MEH-4283: the shelf opens three weeks before a holiday, the owner's hint
+// four. Winter dates, so Israel is +02:00.
+describe("three-week window (MEH-4283)", () => {
+  const israelWinterNoon = (isoDay) => new Date(`${isoDay}T12:00:00+02:00`);
+  it("announces Tu BiShvat (23/01/27) on 02/01/27, 21 days ahead, and not on 01/01/27", () => {
+    expect(getActiveHoliday(null, israelWinterNoon("2027-01-02"))).toMatchObject({ key: "tu_bishvat", upcoming: true });
+    expect(getActiveHoliday(null, israelWinterNoon("2027-01-01"))?.key).not.toBe("tu_bishvat");
+  });
+  it("announces Purim (23/03/27) on 02/03/27 and not on 01/03/27", () => {
+    expect(getActiveHoliday(null, israelWinterNoon("2027-03-02"))).toMatchObject({ key: "purim", upcoming: true });
+    expect(getActiveHoliday(null, israelWinterNoon("2027-03-01"))).toBeNull();
+  });
+  it("the owner's hint reaches Purim 28 days ahead, a week before the shelf", () => {
+    expect(getUpcomingHoliday(undefined, israelWinterNoon("2027-02-23"))).toMatchObject({ key: "purim", daysUntil: 28 });
+  });
+  it("Purim has its words, its icon and its shelf category", () => {
+    expect(getActiveHoliday("purim")).toMatchObject({ icon: "Gift", categorySlug: "chocolate", searchParams: { q: "משלוח מנות" } });
   });
 });
