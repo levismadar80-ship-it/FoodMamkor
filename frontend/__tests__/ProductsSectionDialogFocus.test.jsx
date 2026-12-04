@@ -89,9 +89,15 @@ describe("product delete confirmed — focus lands on the section (MEH-2491)", (
     fireEvent.click(confirm);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByText(NAME)).toBeNull();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement.getAttribute("tabindex")).toBe("-1");
-    expect(document.activeElement.contains(screen.getByText(P.section_heading))).toBe(true);
+    // MEH-4294: the delete resolves outside act(), so React commits the close
+    // and runs useDialogFocus's cleanup (a passive effect) a moment later.
+    // waitFor wakes on the DOM mutation, inside that moment, when focus is
+    // still on <body> (measured: <body> at the instant the dialog leaves).
+    // Wait for the focus itself, as GroupBuyOwnerActions does (MEH-4142).
+    // React Aria (rAF) and Radix (setTimeout 0) also return focus after the
+    // commit, so the moment is not ours to remove.
+    const section = () => screen.getByText(P.section_heading).closest('[tabindex="-1"]');
+    await waitFor(() => expect(document.activeElement).toBe(section()));
   });
 });
 
