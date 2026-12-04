@@ -746,6 +746,10 @@ def _save_review(
     return review
 
 
+# MEH-4242: ReviewCreate.body min_length (schemas/reviews.py).
+_MIN_BODY = 10
+
+
 def review_from_rescue_bag(
     db: Session,
     background_tasks: BackgroundTasks,
@@ -765,8 +769,10 @@ def review_from_rescue_bag(
     The bag chips are saved by the caller either way. A comment the moderator
     rejects is the 422 of the review form, raised before anything is written.
 
-    Returns whether her business review was written; when it was not, the
-    caller keeps the comment with the bag, so no text is lost.
+    Returns whether her comment became the body of that review. When it did
+    not (no review was written, or the comment is shorter than the form's 10
+    characters, so the review is stars only), the caller keeps the comment
+    with the bag, so no text is lost.
     """
     try:
         _check_reviewable(db, producer_id, user)
@@ -775,12 +781,14 @@ def review_from_rescue_bag(
     if _own_review(db, producer_id, user) is not None:
         return False
     body = sanitize_text(bag.comment, max_length=500) if bag.comment else None
+    if body is not None and len(body.strip()) < _MIN_BODY:
+        body = None  # the review form's minimum; the bag keeps the text
     # The bag was handed over, so the proof of contact is an order.
     target = _ReviewTarget(
         producer_id=producer_id, user=user, source="order", edit_on_race=False
     )
     _save_review(db, background_tasks, target, _BagRating(bag.rating, body), None)
-    return True
+    return body is not None
 
 
 # ---------------------------------------------------------------------------

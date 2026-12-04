@@ -12,9 +12,15 @@ source="order". `rescue_reviews` keeps only what is about the bag
 (contents chips, highlight chips, photo).
 """
 
+from datetime import timedelta
+
+import pytest
+
 from conftest import auth_header, make_user
 
 from app.models.models import Producer, ProducerReview, RescueReview
+from app.models.product_orders import ProductOrder
+from app.utils.clock import utc_now
 from app.routers import reviews as reviews_mod
 
 # Fixtures and the seed helper of the rescue suite, reused rather than copied.
@@ -153,6 +159,73 @@ def test_a_reserved_bag_does_not_open_the_form(client, db, shop, rescue_on):  # 
         headers=auth_header(buyer),
     )
     assert r.status_code == 403
+
+
+def _product_order(db, shop, buyer, status):  # noqa: F811
+    now = utc_now()
+    db.add(
+        ProductOrder(
+            producer_id=shop["producer"].id,
+            user_id=buyer.id,
+            customer_name="דנה לוי",
+            customer_phone="+972501234567",
+            fulfilment="pickup",
+            slot_start=now - timedelta(days=1),
+            slot_end=now - timedelta(days=1, hours=-1),
+            estimated_total_agorot=5600,
+            status=status,
+        )
+    )
+    db.commit()
+
+
+@pytest.mark.parametrize("case", [("handed", 201), ("confirmed", 403)])
+def test_a_handed_product_order_opens_the_business_review_form(
+    client,
+    db,
+    shop,  # noqa: F811
+    monkeypatch,
+    case,
+):
+    """The product-order half of the gate: only an order she received."""
+    status, expected = case
+    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    buyer = make_user(db, email=f"po-{status}@example.com")
+    db.commit()
+    _product_order(db, shop, buyer, status)
+    r = client.post(
+        f"/producers/{shop['producer'].id}/reviews",
+        json={"stars": 5, "body": "הזמנתי עוגה והיא הייתה מצוינת"},
+        headers=auth_header(buyer),
+    )
+    assert r.status_code == expected, r.text
+    if expected == 201:
+        assert _business_reviews(db, shop)[0].source == "order"
+
+
+def test_a_short_bag_comment_stays_with_the_bag(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+    monkeypatch,
+):
+    """Under the review form's 10 characters the business review is stars
+    only, and the text is kept with the bag, not dropped and not published."""
+    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    buyer, order = _handed_order(client, db, shop, "bag-short@example.com")
+    r = _rate(client, buyer, order, comment="טעים")
+    assert r.status_code == 201, r.text
+    assert [(rv.stars, rv.body) for rv in _business_reviews(db, shop)] == [(4, None)]
+    assert db.query(RescueReview).one().comment == "טעים"
+
+
+def test_a_bag_comment_over_500_is_refused(client, db, shop, rescue_on):  # noqa: F811
+    """The form's 500, so nothing is cut silently."""
+    buyer, order = _handed_order(client, db, shop, "bag-long@example.com")
+    r = _rate(client, buyer, order, comment="א" * 501)
+    assert r.status_code == 422
+    assert _business_reviews(db, shop) == []
 
 
 def test_a_second_rating_of_the_bag_leaves_the_review_alone(

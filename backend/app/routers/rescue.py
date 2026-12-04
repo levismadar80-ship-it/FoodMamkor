@@ -603,7 +603,8 @@ def cancel_order(
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_rescue_enabled)],
 )
-@limiter.limit("20/minute")
+# MEH-4242: each call can reach the AI moderator, so the review form's 20/day.
+@limiter.limit("20/day")
 def create_review(  # noqa: PLR0913 — all 6 args are FastAPI-injected; MEH-4242 added BackgroundTasks for the owner mail
     request: Request,
     order_id: UUID,
@@ -627,14 +628,14 @@ def create_review(  # noqa: PLR0913 — all 6 args are FastAPI-injected; MEH-424
     # Two commits, no transaction across them: if the bag row fails after the
     # business review was written, a retry finds her review, skips it and
     # saves the chips (only the owner mail of the failed request is lost).
-    reviewed = review_from_rescue_bag(
+    comment_taken = review_from_rescue_bag(
         db,
         background_tasks,
         order.offer.location.producer_id,
         current_user,
         body,
     )
-    return add_review(db, order=order, body=body, keep_comment=not reviewed)
+    return add_review(db, order=order, body=body, keep_comment=not comment_taken)
 
 
 @admin_router.post(
