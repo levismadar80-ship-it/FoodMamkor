@@ -6,6 +6,8 @@ import {
   allBadges,
   topBadges,
   badgeCount,
+  cardBadges,
+  CARD_HIDDEN_BADGES,
 } from "@/lib/badges";
 
 describe("BADGE_PRIORITY", () => {
@@ -365,13 +367,14 @@ describe("allBadges", () => {
       // MEH-1846: the second earned badge was "products" until it was removed;
       // "new" replaces it so this still asserts a MULTI-badge producer (a
       // single-badge fixture could not detect a stale count at all).
+      // MEH-4222: "new" left the card, so "recommended" is the second badge.
       const p = {
         ...deliveryOnly,
         verification_tier: "verified",
-        days_since_created: 3,
+        is_recommended: true,
       };
       expect(badgeCount(p)).toBe(2);
-      expect(topBadges(p, 5).map((b) => b.key)).toEqual(["verified", "new"]);
+      expect(topBadges(p, 5).map((b) => b.key)).toEqual(["verified", "recommended"]);
     });
   });
 
@@ -477,11 +480,13 @@ describe("topBadges", () => {
       has_producer_license: true,
       days_since_created: 5,
     };
-    expect(topBadges(p, 4).map((b) => b.key)).toEqual([
+    // MEH-4222: the card set leaves «חדש» out; the full set keeps it.
+    expect(allBadges(p).map((b) => b.key)).toEqual([
       "verified",
       "recommended",
       "new",
     ]);
+    expect(topBadges(p, 4).map((b) => b.key)).toEqual(["verified", "recommended"]);
     expect(topBadges(p, 2).map((b) => b.key)).toEqual(["verified", "recommended"]);
   });
 });
@@ -532,7 +537,16 @@ describe("badgeCount", () => {
         delivers: true,
         products_count: 7,
       }),
-    ).toBe(4);
+      // MEH-4222: the card count leaves «חדש» and «משלוח» out (4 → 2).
+    ).toBe(2);
+  });
+
+  it("MEH-4222: the card leaves «חדש» and «משלוח» out, the full set keeps them", () => {
+    const p = { verification_tier: "verified", days_since_created: 5, delivers: true, delivery_count: 1 };
+    const full = allBadges(p).map((b) => b.key);
+    expect(full).toEqual(expect.arrayContaining(["new", "delivery"]));
+    expect(cardBadges(p).map((b) => b.key)).toEqual(["verified"]);
+    expect(CARD_HIDDEN_BADGES).toEqual(["new", "delivery"]);
   });
 
   it("counts the new Phase B badges (organic no longer counts — MEH-1259)", () => {

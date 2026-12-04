@@ -168,7 +168,14 @@ const NEVER_OPEN_WINDOW = {};
 function items(n, extra = 0, window = WINDOW) {
   const rows = [];
   for (let i = 0; i < n; i += 1) {
-    rows.push({ id: `w${i}`, name: `עם חלון ${i}`, categories: [], order_window: window });
+    // MEH-4237: kosher (this file's control chip) is gated at 1 now.
+    rows.push({
+      id: `w${i}`,
+      name: `עם חלון ${i}`,
+      categories: [],
+      order_window: window,
+      kashrut_verified_at: "2026-11-25T10:00:00Z",
+    });
   }
   for (let i = 0; i < extra; i += 1) {
     rows.push({ id: `n${i}`, name: `בלי חלון ${i}`, categories: [], order_window: null });

@@ -63,6 +63,15 @@ def test_link_previews_after_consent_publish(client, db):
     r = client.post(PREVIEW, json={"token": code})
     assert r.status_code == 200, r.text
     assert r.json()["name"] == p.name
+    # MEH-3947: the claim page reads this to drop «העמוד עוד לא באתר».
+    assert r.json()["is_live"] is True
+
+
+def test_draft_preview_is_not_live(client, db):
+    _, _, code = _draft_with_link(client, db)
+    r = client.post(PREVIEW, json={"token": code})
+    assert r.status_code == 200, r.text
+    assert r.json()["is_live"] is False
 
 
 def test_link_claims_after_consent_publish_and_page_stays_live(client, db):
