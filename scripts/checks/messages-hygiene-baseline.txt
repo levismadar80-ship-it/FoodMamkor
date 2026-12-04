@@ -185,7 +185,6 @@ duplicate	2	להרשמה ←
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
-duplicate	2	לכל בתי העסק
 duplicate	2	לכל בתי העסק ←
 duplicate	2	ללוח הבקרה
 duplicate	2	למדיניות הפרטיות
@@ -393,6 +392,7 @@ duplicate	3	כשרות מאומתת
 duplicate	3	כתבו ביקורת
 duplicate	3	להשלמת העמוד
 duplicate	3	לחמים ואפייה
+duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
 duplicate	3	לנסות שוב
 duplicate	3	מאושר
@@ -510,7 +510,6 @@ duplicate	7	מאומת
 duplicate	7	סיסמה
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
-duplicate	8	בתי עסק
 duplicate	8	מוצרים
 duplicate	8	מחיקה
 duplicate	8	סלי הפתעה
@@ -518,6 +517,7 @@ duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	8	קטגוריות
+duplicate	9	בתי עסק
 duplicate	9	וואטסאפ
 duplicate	9	חוויות
 duplicate	9	סגור

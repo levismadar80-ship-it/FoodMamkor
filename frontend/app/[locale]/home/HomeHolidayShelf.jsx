@@ -21,7 +21,8 @@
  *           (the self-hiding section and the 3-business rule this repeats),
  *           HomeWhatsOn.jsx (the near-viewport fetch and the sideways row).
  * History:  MEH-55 (banner) · MEH-879 (single-slot) · MEH-3986 (dismissal) ·
- *           MEH-3993 (shelf) · MEH-4051 (category, not free text).
+ *           MEH-3993 (shelf) · MEH-4051 (category, not free text) ·
+ *           MEH-4285 (link to the holiday page).
  */
 "use client";
 
@@ -32,6 +33,7 @@ import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
 import { loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
+import { holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import api from "@/lib/api";
@@ -101,7 +103,12 @@ export default function HomeHolidayShelf() {
   // already has: heading → name, subline → tagline, link → cta.
   const heading = tHoliday.has(`${key}.shelf_heading`) ? tHoliday(`${key}.shelf_heading`) : name;
   const eyebrow = holiday.upcoming ? t("eyebrow", { name }) : name;
-  const href = result.href;
+  // MEH-4285: when the rows came from the holiday's category, the link goes to
+  // the holiday's own page (the one URL per holiday that Google ranks; it lists
+  // that category). When the category is missing and the rows came from the
+  // free text, that page would be empty, so the link keeps the search.
+  const pageHref = result.href.startsWith("/producers?category=") ? holidayPageHref(key) : null;
+  const href = pageHref ?? result.href;
 
   return (
     <section

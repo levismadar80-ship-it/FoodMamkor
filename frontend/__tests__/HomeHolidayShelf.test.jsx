@@ -125,7 +125,8 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(screen.getByText("כתית מעולה, ישר מבית הבד.")).toBeTruthy();
     expect(shelf().querySelectorAll("li")).toHaveLength(3);
     const all = screen.getByRole("link", { name: /לכל השמנים/ });
-    expect(all.getAttribute("href")).toBe("/producers?category=19");
+    // MEH-4285: rows from the category → the holiday's own page.
+    expect(all.getAttribute("href")).toBe("/producers/holiday/hanukkah");
   });
 
   it("MEH-4088: the link to all results loads /producers on intent, not on sight", async () => {
@@ -135,7 +136,7 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(all.getAttribute("data-prefetch")).toBe("false");
     expect(routerPrefetch).not.toHaveBeenCalled();
     fireEvent.touchStart(all);
-    expect(routerPrefetch).toHaveBeenCalledWith("/producers?category=19");
+    expect(routerPrefetch).toHaveBeenCalledWith("/producers/holiday/hanukkah");
   });
 
   it("asks for the holiday's category (by its id here) with a limit of 5; a full category needs no free text; shows at most 5", async () => {
@@ -151,7 +152,7 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(textCalls()[0][1]).toEqual({ params: { q: "שמן זית", limit: 20 } });
     expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "סנדרה"]);
     expect(screen.queryByText("מאפייה")).toBeNull();
-    expect(shelf().querySelector("a[href]").getAttribute("href")).toBe("/producers?category=19");
+    expect(shelf().querySelector("a[href]").getAttribute("href")).toBe("/producers/holiday/hanukkah");
   });
 
   it("text that says it does NOT sell the phrase, or uses it as an ingredient, does not fill the shelf", async () => {

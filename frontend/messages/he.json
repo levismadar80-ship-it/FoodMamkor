@@ -7903,6 +7903,14 @@
       "rescue": "סלי הפתעה"
     }
   },
+  "holiday_pages": {
+    "meta_title": "{name}: {heading}",
+    "date_line": "מועד {name}: {date}",
+    "empty": "עוד אין כאן בתי עסק ל{name}. בינתיים אפשר לראות את כל בתי העסק באתר.",
+    "showing": "מוצגים {shown} מתוך {total} בתי עסק",
+    "breadcrumb_producers": "בתי עסק",
+    "back_to_hub": "לכל בתי העסק"
+  },
   "diet_pages": {
     "meta_title": "{label} — בתי עסק מקומיים",
     "breadcrumb_producers": "בתי עסק",
