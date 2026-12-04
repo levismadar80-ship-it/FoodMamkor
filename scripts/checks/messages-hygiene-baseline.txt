@@ -8,14 +8,16 @@
 #                             cross-cutting refactor, not done before launch.
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
 duplicate	10	בשליחה…
-duplicate	11	השמירה נכשלה. נסו שוב.
+duplicate	10	וואטסאפ
+duplicate	10	פייסבוק
 duplicate	11	משלוח
-duplicate	12	אינסטגרם
+duplicate	12	השמירה נכשלה. נסו שוב.
+duplicate	13	אינסטגרם
 duplicate	14	בטעינה…
 duplicate	14	נשמר
 duplicate	14	שמירה
 duplicate	15	טלפון
-duplicate	17	מייל
+duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
 duplicate	2	2–3 תמונות של העסק או המוצרים
@@ -50,12 +52,14 @@ duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
 duplicate	2	בדוק
+duplicate	2	בדף עכשיו
 duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בחיפוש…
 duplicate	2	בחירת מוצר
 duplicate	2	ביטול שינויים
 duplicate	2	ביצים
 duplicate	2	בישול ואפייה
+duplicate	2	בית עסק לא נמצא
 duplicate	2	בית עסק מאומת
 duplicate	2	במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.
 duplicate	2	במחיקה…
@@ -78,6 +82,8 @@ duplicate	2	הבא ←
 duplicate	2	הגעתם למספר ההצעות האפשרי כרגע. אפשר לנסות שוב מאוחר יותר.
 duplicate	2	ההבדל
 duplicate	2	ההודעה הועתקה
+duplicate	2	ההזמנה מוכנה
+duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
@@ -150,6 +156,8 @@ duplicate	2	טעינת מפה…
 duplicate	2	טעינת תוצאות…
 duplicate	2	טקסטים באתר
 duplicate	2	ט״ו בשבט
+duplicate	2	יום אחרי המסירה
+duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
@@ -185,7 +193,6 @@ duplicate	2	להרשמה ←
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
-duplicate	2	לכל בתי העסק
 duplicate	2	לכל בתי העסק ←
 duplicate	2	ללוח הבקרה
 duplicate	2	למדיניות הפרטיות
@@ -230,6 +237,7 @@ duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון בתי עסק
 duplicate	2	מיון:
 duplicate	2	מיקום על המפה
+duplicate	2	ממתין לאישור
 duplicate	2	ממתינות
 duplicate	2	ממתינים
 duplicate	2	מנות
@@ -267,6 +275,7 @@ duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סננו לפי עיר
 duplicate	2	ספרו לנו עליו. אנחנו בודקים כל המלצה, פונים לבית העסק ומצרפים אותו רק אחרי שבדקנו את הפרטים.
+duplicate	2	סרטון
 duplicate	2	עד {date}
 duplicate	2	עדכון
 duplicate	2	עדכונים בוואטסאפ
@@ -277,6 +286,7 @@ duplicate	2	עסק של מילואימניקים
 duplicate	2	עריכת מתכון
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
+duplicate	2	פורים
 duplicate	2	פחות
 duplicate	2	פחות מ-10 ביקורות — השורה לא תוצג
 duplicate	2	פייבוקס
@@ -318,7 +328,6 @@ duplicate	2	שישי
 duplicate	2	שיתוף
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
-duplicate	2	שליחה מחדש
 duplicate	2	שליחת הודעה בוואטסאפ
 duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר
@@ -343,7 +352,7 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	23	ביטול
+duplicate	24	ביטול
 duplicate	3	FAQ לבתי עסק
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין
@@ -353,7 +362,6 @@ duplicate	3	אירוע חדש
 duplicate	3	בטלו
 duplicate	3	גלו בתי עסק במפה
 duplicate	3	דגים
-duplicate	3	דחייה
 duplicate	3	דירוג
 duplicate	3	הגדרות
 duplicate	3	הגיעה ליעד
@@ -392,6 +400,7 @@ duplicate	3	כשרות מאומתת
 duplicate	3	כתבו ביקורת
 duplicate	3	להשלמת העמוד
 duplicate	3	לחמים ואפייה
+duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
 duplicate	3	לנסות שוב
 duplicate	3	מאושר
@@ -444,6 +453,7 @@ duplicate	4	ביקורות
 duplicate	4	בית עסק
 duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
+duplicate	4	דחייה
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
@@ -475,7 +485,6 @@ duplicate	4	שומרת…
 duplicate	4	תהליך הקבלה
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
-duplicate	5	אישור
 duplicate	5	גראס פד
 duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
@@ -493,12 +502,12 @@ duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
+duplicate	6	אישור
 duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הוסיפו את העסק שלכם
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק
-duplicate	6	סגירה
 duplicate	6	סגרו
 duplicate	6	עריכה
 duplicate	6	תאריך
@@ -506,10 +515,10 @@ duplicate	7	אירועים
 duplicate	7	בתיאום מראש
 duplicate	7	הועתק
 duplicate	7	מאומת
+duplicate	7	סגירה
 duplicate	7	סיסמה
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
-duplicate	8	בתי עסק
 duplicate	8	מוצרים
 duplicate	8	מחיקה
 duplicate	8	סלי הפתעה
@@ -517,10 +526,9 @@ duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	8	קטגוריות
-duplicate	9	וואטסאפ
+duplicate	9	בתי עסק
 duplicate	9	חוויות
 duplicate	9	סגור
-duplicate	9	פייסבוק
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו
 unused	about.consumer.contact.email_direct

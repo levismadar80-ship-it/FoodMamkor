@@ -111,6 +111,7 @@ FACTORIES = [
     ("app.services.approved_edit_moderation", "_get_client", "_client"),
     ("app.services.bio_generator", "_get_client", "_client"),
     ("app.services.menu_reader", "_get_client", "_client"),
+    ("app.services.kashrut_cert_reader", "_reader_client", "_client"),  # MEH-4238
 ]
 
 

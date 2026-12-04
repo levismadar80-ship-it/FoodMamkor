@@ -47,6 +47,8 @@ export async function generateMetadata(props) {
   // notFound() alone streams 200 + 404 UI, because the shared
   // app/[locale]/loading.js boundary flushes the shell first — bots would
   // keep crawling a soft 404. (MEH-1045 established this on the slug route.)
+  // MEH-2109: that loading.js is gone; a page-level notFound() now answers a
+  // real 404 as well (local build, 03/12). The early call stays: it is cheaper.
   if (!event) notFound();
   const entityName = event?.title;
 

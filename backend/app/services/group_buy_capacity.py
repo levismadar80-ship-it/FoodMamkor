@@ -24,6 +24,7 @@ from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import Session, object_session
 
 from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
+from app.services import own_business  # MEH-3691
 from app.services.group_buy_notifications import (
     send_late_joiner_to_producer,
     send_waitlist_place,
@@ -56,8 +57,7 @@ def refuse_own_group(gb: GroupBuy, user: User) -> None:
     for a place in it. A self-join counted towards the minimum and misled the
     other buyers; a waitlist row held a freed place for someone who cannot
     take it."""
-    if user.producer_id is not None and user.producer_id == gb.producer_id:
-        raise HTTPException(status_code=403, detail=OWN_GROUP)
+    own_business.refuse_own_business(user, gb.producer_id, OWN_GROUP)
 
 
 def counts(db: Session, gb_id: Any) -> tuple[int, int]:

@@ -242,6 +242,12 @@ class AlertPrefsOut(BaseModel):
     has_push: bool
 
 
+class AlertReachOut(BaseModel):
+    """MEH-4281: how many customers a new item of each kind would reach now."""
+
+    new_product: int
+
+
 class AlertContent(BaseModel):
     """MEH-447: collapse (title, body, url) into a single payload object so
     fire_alerts stays under PLR0913's 5-arg threshold without losing

@@ -96,8 +96,7 @@ def customer_messages(producer: Producer) -> list[CustomerMessage]:
         business_name=name,
         fulfilment=outbox._FULFILMENT[str(order.fulfilment)],  # noqa: SLF001
         day=outbox._day(order.slot_start),  # noqa: SLF001
-        starts=outbox._hhmm(order.slot_start),  # noqa: SLF001
-        ends=outbox._hhmm(order.slot_end),  # noqa: SLF001
+        hours=outbox._hours_text(order),  # noqa: SLF001
         total=shekels_text(SAMPLE_TOTAL_AGOROT),
         items="",
         link=link,
@@ -120,8 +119,7 @@ def customer_messages(producer: Producer) -> list[CustomerMessage]:
     ready = outbox.READY_BODY[str(order.fulfilment)].format(
         business_name=name,
         day=outbox._day(order.slot_start),  # noqa: SLF001
-        starts=outbox._hhmm(order.slot_start),  # noqa: SLF001
-        ends=outbox._hhmm(order.slot_end),  # noqa: SLF001
+        hours=outbox._hours_text(order),  # noqa: SLF001
         to_pay=outbox.READY_TO_PAY.format(total=shekels_text(SAMPLE_TOTAL_AGOROT)),
         items="",
         link=link,

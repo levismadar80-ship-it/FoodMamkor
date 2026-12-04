@@ -31,7 +31,7 @@ from app.services.mcp_transport import (
     reply_response,
     transport_refusal,
 )
-from app.services.product_order_create import token_hash
+from app.services.one_time_secret import token_hash
 
 router = APIRouter(tags=["mcp"])
 

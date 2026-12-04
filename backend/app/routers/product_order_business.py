@@ -205,7 +205,13 @@ def confirm_order(  # noqa: PLR0913
     db: Session = Depends(get_db),
 ) -> Any:
     own = _own_order_id(db, order_id, access)
-    order = actions.business_confirm(db, own, _actor(access), body.final_total_agorot)
+    order = actions.business_confirm(
+        db,
+        own,
+        _actor(access),
+        body.final_total_agorot,
+        (body.handover_from, body.handover_to),  # MEH-4012
+    )
     return _done(db, response, order)
 
 
@@ -221,7 +227,13 @@ def propose_order_change(  # noqa: PLR0913
 ) -> Any:
     own = _own_order_id(db, order_id, access)
     order = actions.business_propose_change(
-        db, own, _actor(access), body.slot_start, body.total_agorot, body.note
+        db,
+        own,
+        _actor(access),
+        body.slot_start,
+        body.total_agorot,
+        body.note,
+        (body.handover_from, body.handover_to),
     )
     return _done(db, response, order)
 

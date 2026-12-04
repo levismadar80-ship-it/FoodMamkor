@@ -28,6 +28,7 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import {
   CORE_NAMESPACES,
+  PAGE_NAMESPACES,
   ROUTE_NAMESPACES,
   ROUTE_SCOPED_NAMESPACES,
   SERVER_ONLY_NAMESPACES,
@@ -117,14 +118,20 @@ const routeDirs = [
   ...new Set(files.filter((f) => f.startsWith(LOCALE + path.sep) && BOUNDARY.test(path.basename(f))).map(path.dirname)),
 ].filter((d) => d !== LOCALE && !FULL_CATALOG.test(key(d)));
 
+/** What the folder layouts give `dir` (MEH-4088: minus what a page mounts itself). */
 function providedFor(dir) {
   const have = new Set(CORE_NAMESPACES);
   for (let d = dir; d.startsWith(LOCALE + path.sep); d = path.dirname(d)) {
     const k = providedKey(d);
-    if (k) for (const ns of ROUTE_NAMESPACES[k] ?? []) have.add(ns);
+    const own = new Set(PAGE_NAMESPACES[k] ?? []);
+    if (k) for (const ns of ROUTE_NAMESPACES[k] ?? []) if (!own.has(ns)) have.add(ns);
   }
   return have;
 }
+
+/** MEH-4088: the namespaces this folder's own page mounts (PAGE_NAMESPACES). */
+const pageOwn = (dir) => PAGE_NAMESPACES[providedKey(dir)] ?? [];
+const isPage = (f) => /^page\.(js|jsx)$/.test(path.basename(f));
 
 describe("route message namespaces (MEH-4088)", () => {
   it("control: the walk sees what the business page reads", () => {
@@ -154,7 +161,16 @@ describe("route message namespaces (MEH-4088)", () => {
     const gaps = [];
     for (const dir of routeDirs) {
       const have = providedFor(dir);
-      const missing = [...reads(boundaryFiles(dir))].filter((ns) => !have.has(ns));
+      // MEH-4088: the page also has what it mounts itself; loading, error,
+      // not-found and nested routes do not.
+      const pageHave = new Set([...have, ...pageOwn(dir)]);
+      const files = boundaryFiles(dir);
+      const missing = [
+        ...new Set([
+          ...[...reads(files.filter((f) => !isPage(f)))].filter((ns) => !have.has(ns)),
+          ...[...reads(files.filter(isPage))].filter((ns) => !pageHave.has(ns)),
+        ]),
+      ];
       if (missing.length) {
         const own = providedKey(dir);
         gaps.push(`${key(dir)}: ${missing.join(", ")}${own ? "" : " (the folder has no routeMessagesLayout)"}`);
@@ -175,6 +191,24 @@ describe("route message namespaces (MEH-4088)", () => {
         expect(CORE_NAMESPACES, `${route}: ${ns} is already core`).not.toContain(ns);
         expect(NOT_CLIENT.has(ns), `${route}: ${ns} is not a client namespace`).toBe(false);
       }
+    }
+  });
+
+  // MEH-4088: a page-mounted namespace sits in the per-request part only if
+  // the page mounts its provider after it awaits its params; above that, it
+  // would be in the static shell every card prefetch fetches again.
+  it("a route's PAGE_NAMESPACES are its own, and its page mounts them after awaiting params", () => {
+    expect(Object.keys(PAGE_NAMESPACES).length).toBeGreaterThan(0);
+    for (const [route, list] of Object.entries(PAGE_NAMESPACES)) {
+      expect(list.length, route).toBeGreaterThan(0);
+      for (const ns of list) expect(ROUTE_NAMESPACES[route], `${route}: ${ns}`).toContain(ns);
+      const page = ["page.js", "page.jsx"].map((n) => path.join(LOCALE, route, n)).find((f) => src.has(f));
+      const text = src.get(page);
+      const mounted = text.indexOf("<RouteMessagesProvider");
+      expect(text, route).toMatch(new RegExp(`routePageMessages\\(\\s*"${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s*\\)`));
+      expect(mounted, `${route}: the page does not mount RouteMessagesProvider`).toBeGreaterThan(-1);
+      expect(text.indexOf("await props.params"), `${route}: params are awaited before the provider`).toBeGreaterThan(-1);
+      expect(text.indexOf("await props.params")).toBeLessThan(mounted);
     }
   });
 

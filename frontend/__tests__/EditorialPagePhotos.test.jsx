@@ -56,8 +56,9 @@ describe.each([
     expect(img.getAttribute("alt")).toBe("");
     expect(img.dataset.priority).toBe(priority);
     expect(img.getAttribute("src")).toContain(asset);
-    expect(img.getAttribute("src")).toContain("ar_16:9");
-    expect(img.getAttribute("src")).toContain("w_1200");
+    // MEH-4190: a 16:9 photo at ≤ 1200 is served from our R2 copy (16x9/w1200).
+    // A versioned upload of our cloud goes to R2; any other stays on Cloudinary, same shape.
+    expect(img.getAttribute("src")).toMatch(/img\.mehamakor\.co\.il\/16x9\/w1200\/|\/upload\/[^/]*ar_16:9[^/]*w_1200/);
   });
 });
 

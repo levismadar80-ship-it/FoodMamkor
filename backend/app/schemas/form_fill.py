@@ -33,3 +33,11 @@ class FormFillOut(BaseModel):
         str,
         str | int | list[str] | list[dict[str, str | int | list[str] | None]] | None,
     ]
+
+
+class FormFillImageOut(BaseModel):
+    """MEH-3751 follow-up (04/12): the text read off a post's photo. The
+    screen puts it in the box and reads the draft from it as from pasted
+    text; "" = the photo had no readable text."""
+
+    text: str

@@ -205,7 +205,12 @@ def test_link_stays_dead_after_hide_then_live_again(client, db):
     assert client.post(PREVIEW, json={"token": code}).status_code == 409
 
 
-def test_admin_still_cannot_edit_products_on_a_consent_published_page(client, db):
+def test_admin_edits_products_on_a_consent_published_page_until_it_is_claimed(
+    client, db
+):
+    """MEH-4286 reverses this file's earlier rule (Sapir 04/12): while the
+    consent-published page has no owner, the admin may add products; once
+    the business claims it, the products are hers and the admin gets 409."""
     admin, p, code = _draft_with_link(client, db)
     _publish(client, admin, p)
     r = client.post(
@@ -213,4 +218,13 @@ def test_admin_still_cannot_edit_products_on_a_consent_published_page(client, db
         json={"name": "לחם", "price_min": "32"},
         headers=auth_header(admin),
     )
-    assert r.status_code == 409
+    assert r.status_code == 201, r.text
+    owner = make_user(db, role="producer")
+    owner.producer_id = p.id
+    db.commit()
+    r = client.post(
+        f"/admin/producers/{p.id}/products",
+        json={"name": "עוגה", "price_min": "32"},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 409, r.text

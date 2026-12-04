@@ -50,7 +50,11 @@ _READ_ONLY = {
     "idempotentHint": True,
 }
 _QUERY = {"type": "string", "maxLength": 200}
-_CITY = {"type": "string", "description": "Hebrew city name, e.g. 'חיפה'."}
+_CITY = {
+    "type": "string",
+    "maxLength": 100,
+    "description": "Hebrew city name, e.g. 'חיפה'.",
+}
 _LIMIT = {"type": "integer", "minimum": 1, "maximum": 20}
 # REUSES: backend/app/routers/events.py:79 — the event categories.
 EVENT_CATEGORIES = ("שוק", "קטיף", "טעימות", "אחר")
@@ -435,11 +439,13 @@ TOOLS: list[dict[str, Any]] = [
                 "from_date": {
                     "type": "string",
                     "format": "date",
+                    "maxLength": 10,
                     "description": "YYYY-MM-DD; default today.",
                 },
                 "to_date": {
                     "type": "string",
                     "format": "date",
+                    "maxLength": 10,
                     "description": "YYYY-MM-DD, inclusive.",
                 },
                 "limit": _LIMIT,
@@ -520,6 +526,7 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "business": {
                     "type": "string",
+                    "maxLength": 100,
                     "description": "A business slug from search_businesses.",
                 },
                 "limit": _LIMIT,

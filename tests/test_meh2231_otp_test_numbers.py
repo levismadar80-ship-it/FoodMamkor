@@ -32,6 +32,7 @@ import pytest
 
 from tests.conftest import auth_header, make_producer, make_user
 
+from app.services import one_time_secret
 from app import config
 from app.models.models import PhoneOtpToken, Producer
 from app.routers import producer_me_review as producer_me
@@ -84,13 +85,15 @@ def _warnings(caplog) -> list[str]:
     ]
 
 
-def _stored_code(db, producer_id) -> str:
+def _stored_matches(db, producer_id, code) -> bool:
+    """The live token holds only an HMAC (one_time_secret); True when it is
+    the HMAC of `code` for the token's phone."""
     token = (
         db.query(PhoneOtpToken)
         .filter(PhoneOtpToken.producer_id == producer_id, PhoneOtpToken.used.is_(False))
         .one()
     )
-    return token.code
+    return one_time_secret.code_matches(token.code_hash, str(token.phone), code)
 
 
 # ── DoD row 1 — exploit: fails-before / passes-after ─────────────────────
@@ -102,7 +105,7 @@ def test_listed_number_gets_fixed_code_and_confirms(client, db, monkeypatch, cap
         r = client.post("/producers/me/verify-phone", headers=auth_header(user))
     assert r.status_code == 200, r.text
     assert rec.calls == [], "a TEST number must never reach WhatsApp"
-    assert _stored_code(db, producer.id) == FIXED
+    assert _stored_matches(db, producer.id, FIXED)
     # The bypass is an audit event: exactly one WARNING, naming the producer
     # and never the phone or the code.
     hits = [m for m in _warnings(caplog) if "OTP test mode" in m]
@@ -138,7 +141,7 @@ def test_unlisted_number_still_gets_a_random_code_and_a_send(
     assert len(sent) == 6 and sent.isdigit()
     # No `sent != FIXED` here: a random 6-digit code equals FIXED once in
     # 10^6 runs (reviewer, PR #3393). The round-trip below is the invariant.
-    assert _stored_code(db, producer.id) == sent
+    assert _stored_matches(db, producer.id, sent)
 
 
 # ── DoD row 3 — production refusal: the ONE assertion that makes this RED ─
@@ -153,7 +156,7 @@ def test_production_refuses_even_a_listed_number(client, db, monkeypatch, caplog
     assert len(rec.calls) == 1, "production must take the normal path"
     # No `!= FIXED` on the random code (same 1-in-10^6 reasoning as the
     # separation test); the send itself is the discriminating fact.
-    assert _stored_code(db, producer.id) == rec.calls[0][1]
+    assert _stored_matches(db, producer.id, rec.calls[0][1])
     # And no bypass event was logged — the refusal is exhaustive, not
     # inferred from the send count alone (reviewer round 7, PR #3393).
     assert not [m for m in _warnings(caplog) if "OTP test mode" in m]
@@ -187,7 +190,7 @@ def test_empty_config_is_off(client, db, monkeypatch):
     r = client.post("/producers/me/verify-phone", headers=auth_header(user))
     assert r.status_code == 200, r.text
     assert len(rec.calls) == 1
-    assert _stored_code(db, producer.id) == rec.calls[0][1]
+    assert _stored_matches(db, producer.id, rec.calls[0][1])
 
 
 # One test per malformed value, not a loop: /verify-phone is limited to
@@ -206,6 +209,6 @@ def test_malformed_code_turns_the_feature_off(client, db, monkeypatch, bad):
     # Not `!= bad` — no 6-digit string can equal any of these three, so
     # that read as coverage and could not fail (reviewer, PR #3393).
     # A real OTP was stored instead: six digits, and the one that went out.
-    stored = _stored_code(db, producer.id)
+    stored = rec.calls[0][1]
     assert len(stored) == 6 and stored.isdigit(), bad
-    assert stored == rec.calls[0][1], bad
+    assert _stored_matches(db, producer.id, stored), bad

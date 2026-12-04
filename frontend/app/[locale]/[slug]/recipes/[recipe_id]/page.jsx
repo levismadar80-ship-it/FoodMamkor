@@ -46,6 +46,8 @@ export const instant = false;
 // הזה" and a backend 500 renders "משהו השתבש — נסו שוב" (both verified at
 // 375 + 1440 against a stub backend). Do not restate the sibling resolver's
 // "the response carries a 5xx" for this route without re-measuring it.
+// MEH-2109 removed app/[locale]/loading.js; the not-found case now answers a
+// real 404 (local build, 03/12). The 500 case was not re-measured.
 //
 // REUSES: frontend/app/[locale]/[slug]/page.js:26-42 (getProducerBySlug,
 // MEH-1754/PR #2514) — same split, same reason. This route is the sibling the

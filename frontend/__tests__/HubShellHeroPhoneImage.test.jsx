@@ -32,7 +32,9 @@ function heroLayer(props = {}) {
 describe("HubShell hero image per width", () => {
   it("gives the phone a w_900 file and md+ the w_1920 one", () => {
     const el = heroLayer();
-    expect(el.style.getPropertyValue("--hub-hero-phone")).toMatch(/\/upload\/[^/]*w_900\//);
+    // MEH-4190: the phone width is ≤ 1200, so it is served from our R2 copy
+    // (img.mehamakor.co.il/<crop>/w<width>/…); the wide one has no copy and stays on Cloudinary.
+    expect(el.style.getPropertyValue("--hub-hero-phone")).toMatch(/^url\("https:\/\/img\.mehamakor\.co\.il\/16x9\/w1200\//);
     expect(el.style.getPropertyValue("--hub-hero-wide")).toMatch(/\/upload\/[^/]*w_1920\//);
     expect(el.className).toContain("bg-[image:var(--hub-hero-phone)]");
     expect(el.className).toContain("md:bg-[image:var(--hub-hero-wide)]");

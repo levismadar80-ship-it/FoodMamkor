@@ -24,6 +24,9 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("framer-motion", () => ({
   useInView: () => true,
   motion: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
+  // MEH-4277: BottomNav's indicator is an `m.div` under LazyMotion.
+  m: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
+  LazyMotion: ({ children }) => children,
 }));
 vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false, useEventsNavGateState: () => ({ visible: !!(false), settled: true }) }));
 vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => false, useExperiencesNavGateState: () => ({ visible: !!(false), settled: true }) }));

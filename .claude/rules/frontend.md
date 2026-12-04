@@ -252,9 +252,14 @@ component under `app/[locale]/**/page` must be right on that second run:
 - **"Now" in a component body is `useNow()` or `useIsraelToday()`**
   (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a client
   component that reads the clock while a page is prerendered is left out of
-  the server HTML with everything in its Suspense boundary, and under
-  `loading.js` that is the whole page. `59-page-content-in-server-html.spec.ts`
-  reads the raw HTML for it.
+  the server HTML with everything in its Suspense boundary.
+  `59-page-content-in-server-html.spec.ts` reads the raw HTML for it.
+- **No route `loading.js` under `app/[locale]`** (MEH-2109). With a fallback
+  above it, React sends a finished page as a `<div hidden id="S:N">` segment
+  behind the loader, so a reader without JavaScript (AI assistants, link
+  previews) gets only the loader. Navigation feedback is
+  `components/NavigationProgress.jsx`; spec 59 fails when a page's heading sits
+  in a hidden segment. A loader inside a client component is fine.
 - **A loader carries `data-route-loader`; what follows the page carries
   `data-after-page`** (MEH-3878 · MEH-4111/4112). While a shown loader is on
   screen, `globals.css` hides the site footer and every `[data-after-page]`,

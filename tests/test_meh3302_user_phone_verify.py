@@ -10,6 +10,7 @@ consent.
 
 from datetime import timedelta
 
+from app.services import one_time_secret
 import pytest
 
 from app.models import (
@@ -66,7 +67,7 @@ class TestSendAndConfirm:
         assert tok.phone == CANON  # bound to the canonical number
         r = client.post(
             "/users/me/verify-phone/confirm",
-            json={"code": tok.code},
+            json={"code": sent[-1][1]},
             headers=auth_header(u),
         )
         assert r.status_code == 200, r.text
@@ -100,7 +101,7 @@ class TestSendAndConfirm:
         u = _user(db)
         client.post("/users/me/verify-phone", headers=auth_header(u))
         tok = _code(db, u)
-        wrong = "000000" if tok.code != "000000" else "111111"
+        wrong = "000000" if sent[-1][1] != "000000" else "111111"
         for _ in range(5):
             r = client.post(
                 "/users/me/verify-phone/confirm",
@@ -112,7 +113,7 @@ class TestSendAndConfirm:
         assert tok.used is True and tok.attempts == 5
         r = client.post(
             "/users/me/verify-phone/confirm",
-            json={"code": tok.code},
+            json={"code": sent[-1][1]},
             headers=auth_header(u),
         )
         assert r.status_code == 400  # the right code no longer works
@@ -127,7 +128,7 @@ class TestSendAndConfirm:
         db.commit()
         r = client.post(
             "/users/me/verify-phone/confirm",
-            json={"code": tok.code},
+            json={"code": sent[-1][1]},
             headers=auth_header(u),
         )
         assert r.status_code == 400
@@ -140,7 +141,7 @@ class TestCaps:
                 UserPhoneOtpToken(
                     user_id=user_id,
                     phone=phone,
-                    code="123456",
+                    code_hash=one_time_secret.code_hash(str(phone), "123456"),
                     expires_at=utc_now(),
                     used=True,
                 )
@@ -206,7 +207,7 @@ class TestPhoneChange:
             UserPhoneOtpToken(
                 user_id=u.id,
                 phone=CANON,
-                code="123456",
+                code_hash=one_time_secret.code_hash(str(CANON), "123456"),
                 expires_at=utc_now() + timedelta(minutes=5),
             )
         )
@@ -316,20 +317,20 @@ def test_purge_drops_user_codes_a_day_after_expiry(db):
     old = UserPhoneOtpToken(
         user_id=u.id,
         phone=CANON,
-        code="123456",
+        code_hash=one_time_secret.code_hash(str(CANON), "123456"),
         expires_at=utc_now() - timedelta(days=2),
     )
     fresh = UserPhoneOtpToken(
         user_id=u.id,
         phone=CANON,
-        code="654321",
+        code_hash=one_time_secret.code_hash(str(CANON), "654321"),
         expires_at=utc_now() - timedelta(hours=1),
     )
     db.add_all([old, fresh])
     db.commit()
     run_purge(db)
-    left = {t.code for t in db.query(UserPhoneOtpToken).filter_by(user_id=u.id)}
-    assert left == {"654321"}
+    left = {t.code_hash for t in db.query(UserPhoneOtpToken).filter_by(user_id=u.id)}
+    assert left == {one_time_secret.code_hash(CANON, "654321")}
 
 
 def test_after_remove_a_new_code_restores_consent(client, db, sent):
@@ -348,7 +349,7 @@ def test_after_remove_a_new_code_restores_consent(client, db, sent):
     assert len(sent) == 1  # a code went out; not «already verified»
     r = client.post(
         "/users/me/verify-phone/confirm",
-        json={"code": _code(db, u).code},
+        json={"code": sent[-1][1]},
         headers=auth_header(u),
     )
     assert r.status_code == 200, r.text
@@ -367,7 +368,7 @@ def test_capped_number_that_said_remove_answers_429_like_any_capped(client, db, 
             UserPhoneOtpToken(
                 user_id=u.id,
                 phone=CANON,
-                code="000000",
+                code_hash=one_time_secret.code_hash(str(CANON), "000000"),
                 expires_at=utc_now() + timedelta(minutes=10),
                 used=True,
             )
