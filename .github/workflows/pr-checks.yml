@@ -79,7 +79,10 @@ jobs:
     steps:
       - name: Assert branch name matches the locked convention (MEH-1141)
         run: |
-          BRANCH="${{ github.head_ref }}"
+          # MEH-4250: the runner's own $GITHUB_HEAD_REF, never an expression inside
+          # run: — a branch named `a$(cmd)` would otherwise run `cmd` (zizmor
+          # template-injection).
+          BRANCH="$GITHUB_HEAD_REF"
           if ! printf '%s' "$BRANCH" | grep -Eq '^(feature|levismadar80)/meh-[0-9]+(-[a-z0-9]+)*$|^dependabot/.*'; then
             echo "::error::Branch '$BRANCH' violates the locked naming convention (workflow rule 3, MEH-1141)."
             echo "Allowed: feature/meh-{N}-{slug} | levismadar80/meh-{N}-{slug} | dependabot/*"
