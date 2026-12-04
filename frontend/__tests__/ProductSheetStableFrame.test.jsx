@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 /**
  * Stable frame while paging (Sapir 04/12): paging through a business's products
  * must not resize the picture. A list with any photo gives every product the
- * same 4:3 frame; the sheet's height only grows while paging.
+ * same 4:3 frame, and a paging sheet has one fixed height.
  */
 
 vi.mock("next-intl", () => ({
@@ -43,11 +43,11 @@ const sheet = (product, extra = {}) => (
     {...extra}
   />
 );
+// The fixed height, not the `max-h-[85vh]` cap every sheet has.
+const FIXED_H = /(^|\s)h-\[85vh\]/;
 const frameCls = () => screen.getByTestId("product-sheet-media").className;
 
 describe("ProductSheet — stable frame while paging", () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it("a no-photo product in a list with photos gets the same 4:3 frame as a photo", () => {
     const { rerender } = render(sheet(withPhoto, { listHasPhoto: true }));
     expect(frameCls()).toContain("aspect-[4/3]");
@@ -67,19 +67,15 @@ describe("ProductSheet — stable frame while paging", () => {
     expect(frameCls()).toContain("h-28");
   });
 
-  it("while paging the sheet never shrinks: min-height holds the tallest height seen", () => {
-    let h = 600;
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => h);
+  it("while paging the sheet has one fixed height, whatever the product", () => {
     const { rerender } = render(sheet(withPhoto, { listHasPhoto: true }));
-    expect(screen.getByTestId("product-sheet").style.minHeight).toBe("min(600px, 85vh)");
-    h = 420; // a shorter product
+    expect(screen.getByTestId("product-sheet").className).toMatch(FIXED_H);
     rerender(sheet(noPhoto, { listHasPhoto: true }));
-    expect(screen.getByTestId("product-sheet").style.minHeight).toBe("min(600px, 85vh)");
+    expect(screen.getByTestId("product-sheet").className).toMatch(FIXED_H);
   });
 
-  it("a single product sets no min-height", () => {
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => 600);
+  it("a single product keeps the content-sized sheet", () => {
     render(sheet(withPhoto, { total: 1 }));
-    expect(screen.getByTestId("product-sheet").style.minHeight).toBe("");
+    expect(screen.getByTestId("product-sheet").className).not.toMatch(FIXED_H);
   });
 });

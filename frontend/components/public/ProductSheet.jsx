@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   WhatsappLogo,
@@ -208,17 +208,6 @@ export default function ProductSheet({
   const nextRef = useRef(null);
   const pageFocus = useRef(null); // which chevron last held focus
   const touchRef = useRef(null);
-  // Stable frame while paging: the panel's tallest height so far. While
-  // paging it is the panel's min-height, so a product with a short
-  // description does not shrink the sheet and drag the photo up or down (the
-  // panel sits on the bottom edge on a phone, so every height change moved its
-  // top). Resets on close: the caller unmounts the sheet.
-  const [pagedMinH, setPagedMinH] = useState(0);
-  useLayoutEffect(() => {
-    if (!canPage) return;
-    const h = dialogRef.current?.offsetHeight ?? 0;
-    if (h > pagedMinH) setPagedMinH(h);
-  }, [canPage, product?.id, pagedMinH]);
   useEffect(() => {
     const active = document.activeElement;
     if (active && active !== document.body && dialogRef.current?.contains(active)) return;
@@ -437,8 +426,14 @@ export default function ProductSheet({
         aria-label={product.name}
         data-testid="product-sheet"
         onClick={(e) => e.stopPropagation()}
-        className="vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl"
-        style={canPage && pagedMinH ? { minHeight: `min(${pagedMinH}px, 85vh)` } : undefined}
+        // Stable frame while paging: a sheet that pages has ONE height, its
+        // 85vh cap, so a short description no longer shrinks it. The panel
+        // sits on the bottom edge on a phone, so every height change used to
+        // move its top, and the photo with it. A single product keeps the
+        // content-sized sheet.
+        className={`vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
+          canPage ? "h-[85vh]" : ""
+        }`}
         data-frame={fullFrame ? "full" : "band"}
       >
         <IconButton
