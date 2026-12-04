@@ -150,6 +150,7 @@ left in v1" vs "what's planned for v2".
 | `/accessibility` | Accessibility statement (IS 5568) |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |
+| `/mcp` | How to connect an AI assistant (Claude, ChatGPT, any MCP client) to the public MCP server; the documentation URL the connector directories link to (MEH-2109) |
 
 ### Admin (`/admin`, admin role only)
 
