@@ -57,6 +57,7 @@ EXEMPT: dict[str, str] = {
     "producers.rejection_reason_code": "admin enum, no personal data",
     "producers.primary_contact_method": "enum (whatsapp/phone/…), no value",
     "producers.recommended_note": "editorial note, public",
+    "holiday_campaigns.body": "MEH-4210 campaign copy an admin wrote for every subscriber, no personal data",
     "producer_locations.label": "public pickup point label",
     "products.name": "public product name",
     "product_order_items.name": "product name snapshot",

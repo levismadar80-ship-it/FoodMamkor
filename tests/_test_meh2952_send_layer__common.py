@@ -577,6 +577,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "newsletter double opt-in confirm link (MEH-3300) — no business or account",
     ),
+    ("services/holiday_campaigns.py", "_send_one", "send_email_result"): (
+        1,
+        NONE,
+        "holiday campaign to newsletter subscribers (MEH-4210) — no business or account",
+    ),
     ("routers/marketing.py", "_send_contact_email", "send_email"): (
         1,
         NONE,
