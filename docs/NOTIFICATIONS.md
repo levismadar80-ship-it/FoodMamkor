@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-94 send sites · 91 on a single channel.
+96 send sites · 93 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -54,13 +54,13 @@
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
-| `services/content_notifications.py` | `notify_video_approved` | מייל | בעלת העסק |
-| `services/content_notifications.py` | `notify_video_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_owner_new_review` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_changes_requested` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_reviewer_reply` | מייל | לקוחה |
+| `services/content_notifications.py` | `notify_video_approved` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_video_rejected` | מייל | בעלת העסק |
 | `services/delivery_waitlist.py` | `_notify_cities` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `send_host_confirmation` | מייל | לקוחה |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
