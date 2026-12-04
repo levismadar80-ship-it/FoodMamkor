@@ -999,6 +999,8 @@
           "vacation": "בחופשה · חוזרים ב־{date}",
           "vacation_no_date": "בחופשה",
           "orders_closed": "ההזמנות סגורות עכשיו · נפתחות {day} ב־{time}",
+          "preorder": "הזמנה מראש · שעות ההזמנות מ{day} ב־{time}",
+          "preorder_no_time": "הזמנה מראש",
           "orders_open": "פתוח להזמנות · עד {time}"
         },
         "excerpt_footer": "מתוך הביקורות",

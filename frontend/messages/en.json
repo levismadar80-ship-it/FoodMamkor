@@ -999,6 +999,8 @@
           "vacation": "On break · back on {date}",
           "vacation_no_date": "On break",
           "orders_closed": "Orders are closed now · reopening {day} at {time}",
+          "preorder": "Pre-order · Order hours from {day} at {time}",
+          "preorder_no_time": "Pre-order",
           "orders_open": "Open for orders · until {time}"
         },
         "excerpt_footer": "From the reviews",
