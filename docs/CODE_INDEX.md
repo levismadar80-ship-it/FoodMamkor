@@ -262,6 +262,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/email.py` | Email delivery via Resend HTTP API. |
 | `services/email_branding.py` | The brand header shared by every HTML email (MEH-2834 PR 2). |
 | `services/email_change_guard.py` | The password gate on an account-email change (PATCH /users/me): a per-ACCOUNT cap on wrong passwords, and the messages for an account that has no password at … |
+| `services/email_failure_digest.py` | A business owner whose email bounced, was marked as spam or is on Resend's suppression list becomes one line in the admin's morning digest, so a business that … |
 | `services/email_layout.py` | The ONE branded frame every email is sent in (MEH-3587). Logo on the public origin, white card on the site's warm background, RTL, viewport, the green heading … |
 | `services/email_outbox.py` | The durable email queue. A caller writes the email with 'enqueue_email' in the same transaction as the thing that caused it; … |
 | `services/experience_interest.py` | MEH-4019 — a workshop «בתיאום מראש» (no fixed date). While it has no upcoming date, «אני רוצה להשתתף» stores an 'interested' row instead of a sign-up, and the … |
