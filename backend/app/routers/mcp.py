@@ -7,24 +7,24 @@ Does NOT: authenticate (nothing here is private), stream, or write. The
           protocol lives in services/mcp_protocol.py.
 Related:  services/mcp_protocol.py · docs/MCP.md · producers.py:117 (the
           same catalog under the same per-IP limiter).
-History:  MEH-2109 (creation).
+History:  MEH-2109 (creation); core hardening 04/12/2026: transport
+          checks and body parsing moved to services/mcp_transport.py.
 """
-
-import json
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.rate_limit import limiter
-from app.services.mcp_protocol import PARSE_ERROR, handle_message
+from app.services.mcp_protocol import handle_message
+from app.services.mcp_transport import (
+    read_message,
+    reply_response,
+    transport_refusal,
+)
 
 router = APIRouter(tags=["mcp"])
-
-# A tool call is a few hundred bytes; anything near this is not a client.
-MAX_BODY_BYTES = 64 * 1024
 
 # DO NOT add a write tool behind this route — it is public and unauthenticated
 # by design (MEH-2109: read-only, approved businesses only).
@@ -37,26 +37,14 @@ MAX_BODY_BYTES = 64 * 1024
 @limiter.limit("60/minute")
 async def mcp_post(request: Request, db: Session = Depends(get_db)) -> Response:
     """One JSON-RPC message per POST; the answer is plain JSON (no SSE)."""
-    body = await request.body()
-    try:
-        if len(body) > MAX_BODY_BYTES:
-            raise ValueError("body too large")
-        message = json.loads(body)
-    except (ValueError, UnicodeDecodeError, RecursionError):
-        return JSONResponse(
-            {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": PARSE_ERROR, "message": "Parse error"},
-            },
-            status_code=400,
-        )
+    refusal = transport_refusal(request)
+    if refusal is not None:
+        return refusal
+    message = await read_message(request)
+    if isinstance(message, Response):
+        return message
     # The catalog queries are synchronous SQLAlchemy: off the event loop.
-    reply = await run_in_threadpool(handle_message, db, message)
-    if reply is None:
-        return Response(status_code=202)  # notification: accepted, no body
-    status = 400 if reply.get("id") is None and "error" in reply else 200
-    return JSONResponse(reply, status_code=status)
+    return reply_response(await run_in_threadpool(handle_message, db, message))
 
 
 @router.get("/mcp", response_model=None)

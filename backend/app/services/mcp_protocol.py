@@ -14,13 +14,19 @@ History:  MEH-2109 (creation); owner MCP chunk A (03/12/2026): McpServer, so
           declined: its HTTP app needs its own lifespan task group in
           main.py (a central component) and cannot carry slowapi's per-route
           limit; the stateless JSON subset the spec allows is this file.
+          Core hardening (04/12/2026): arguments checked against each
+          inputSchema (jsonschema-rs), a crash answers -32603 and is logged,
+          one log line per tool call; the HTTP checks are mcp_transport.py.
 """
 
 import json
+import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+import jsonschema_rs
 from sqlalchemy.orm import Session
 
 from app.schemas.schemas import DELIVERY_DAYS
@@ -43,6 +49,10 @@ PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
+INTERNAL_ERROR = -32603
+ERROR_TEXT_MAX = 300
+
+logger = logging.getLogger(__name__)
 
 # MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
 # destructive and openWorld set on every tool (apps-sdk submission guidelines).
@@ -150,6 +160,18 @@ class McpServer:
     handlers: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]]
     instructions: str
     server_info: dict[str, str] = field(default_factory=lambda: SERVER_INFO)
+    validators: dict[str, Any] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        # MEH-2109: one compiled validator per tool, built once at import.
+        object.__setattr__(
+            self,
+            "validators",
+            {
+                tool["name"]: jsonschema_rs.validator_for(tool["inputSchema"])
+                for tool in self.tools
+            },
+        )
 
 
 PUBLIC_SERVER = McpServer(TOOLS, _HANDLERS, INSTRUCTIONS)
@@ -185,22 +207,76 @@ def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
     return result
 
 
+def _schema_error(
+    server: McpServer, name: str, arguments: dict[str, Any]
+) -> str | None:
+    """The first way `arguments` breaks the tool's inputSchema, or None."""
+    validator = server.validators.get(name)
+    if validator is None:
+        return None
+    try:
+        for error in validator.iter_errors(arguments):
+            where = "/".join(str(part) for part in error.instance_path)
+            text = f"{where}: {error.message}" if where else error.message
+            # The message quotes the offending value; a 60 KB value would
+            # come back whole into the model's context (rule-5a review).
+            return text[:ERROR_TEXT_MAX] + ("…" if len(text) > ERROR_TEXT_MAX else "")
+    except (ValueError, UnicodeError):
+        # jsonschema-rs refuses a value it cannot convert: a list nested
+        # past its recursion limit, a lone surrogate. Still a tool error.
+        return "arguments could not be read; send plain JSON values"
+    return None
+
+
+def _run_tool(
+    server: McpServer, ctx: Any, msg_id: Any, name: str, arguments: dict[str, Any]
+) -> tuple[dict[str, Any], str]:
+    """The reply and its outcome word for the log line."""
+    problem = _schema_error(server, name, arguments)
+    if problem is not None:
+        return _result(
+            msg_id, _tool_result({"error": problem}, is_error=True)
+        ), "input_error"
+    try:
+        payload = server.handlers[name](ctx, arguments)
+    except ToolInputError as exc:
+        # A tool-level error the model can read and correct (spec: isError).
+        return _result(
+            msg_id, _tool_result({"error": str(exc)}, is_error=True)
+        ), "input_error"
+    except Exception:
+        # MEH-2109: a crash is a JSON-RPC internal error, never an HTTP 500.
+        # logger.exception is ERROR, which Sentry's LoggingIntegration sends.
+        logger.exception(
+            "mcp tool crashed server=%s tool=%s", server.server_info["name"], name
+        )
+        return _error(msg_id, INTERNAL_ERROR, "Internal error"), "crash"
+    return _result(msg_id, _tool_result(payload, is_error=False)), "ok"
+
+
 def _call_tool(
     server: McpServer, ctx: Any, msg_id: Any, params: dict[str, Any]
 ) -> dict[str, Any]:
     name = params.get("name")
-    handler = server.handlers.get(name) if isinstance(name, str) else None
-    if handler is None:
+    if not isinstance(name, str) or name not in server.handlers:
         return _error(msg_id, INVALID_PARAMS, f"Unknown tool: {name!r}")
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
         return _error(msg_id, INVALID_PARAMS, "arguments must be an object")
-    try:
-        payload = handler(ctx, arguments)
-    except ToolInputError as exc:
-        # A tool-level error the model can read and correct (spec: isError).
-        return _result(msg_id, _tool_result({"error": str(exc)}, is_error=True))
-    return _result(msg_id, _tool_result(payload, is_error=False))
+    # OpenAI strict function calling sends null for an optional argument;
+    # the schemas read it as absent, as most handlers already did.
+    arguments = {key: value for key, value in arguments.items() if value is not None}
+    started = time.monotonic()
+    reply, outcome = _run_tool(server, ctx, msg_id, name, arguments)
+    # Never the arguments: a search text or an owner's reply can be personal.
+    logger.info(
+        "mcp tool call server=%s tool=%s outcome=%s ms=%d",
+        server.server_info["name"],
+        name,
+        outcome,
+        (time.monotonic() - started) * 1000,
+    )
+    return reply
 
 
 def handle_message(
