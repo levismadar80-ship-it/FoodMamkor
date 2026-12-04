@@ -1,7 +1,7 @@
 """product_tags: diet tags with who set them
 
 Revision ID: 4237a1d0c9e2
-Revises: c7e3a9d1f5b2
+Revises: e5b8d2f4a6c1
 Create Date: 2026-12-03 23:00:00.000000+00:00
 
 MEH-4237 §6 part A (Sapir 03/12/2026, «מאשרת הכל»): one row per diet tag on a
@@ -30,7 +30,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "4237a1d0c9e2"
-down_revision: Union[str, None] = "c7e3a9d1f5b2"
+down_revision: Union[str, None] = "e5b8d2f4a6c1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

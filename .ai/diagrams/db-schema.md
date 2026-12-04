@@ -29,6 +29,8 @@ erDiagram
     producers ||--o{ products : "sells"
     producers ||--o{ products : "makes (source_producer_id, MEH-3977)"
     producers ||--o{ share_links : "short preview / claim links (MEH-3896)"
+    producers ||--o{ oauth_grants : "AI apps the owner connected (owner MCP)"
+    users ||--o{ oauth_grants : "the owner who approved"
     producers ||--o| products : "features (top_product_id, ON DELETE SET NULL — MEH-2137)"
     producers ||--o{ delivery_areas : "delivers_to"
     producers ||--o{ producer_offers : "declares (max 1 ACTIVE)"
@@ -353,6 +355,17 @@ erDiagram
         string resend_email_id
         string detail "bounce type/subType; never server text"
         timestamp created_at "deleted after 30 days"
+    }
+
+    oauth_grants {
+        uuid id PK
+        uuid user_id FK "CASCADE"
+        uuid producer_id FK "CASCADE"
+        string client_id "signed DCR id or CIMD URL"
+        string scope "business:read business:write"
+        string code_hash UK "sha256, single use, 5 min"
+        string access_token_hash UK "sha256, 1 h"
+        string refresh_token_hash UK "sha256, 30 days, rotated"
     }
 
     share_links {

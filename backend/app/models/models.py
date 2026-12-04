@@ -1369,3 +1369,4 @@ import app.models.product_restock  # noqa: E402,F401
 
 # MEH-4038: a business's private note on a customer (own module, same reason).
 import app.models.product_order_notes  # noqa: E402,F401
+import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
