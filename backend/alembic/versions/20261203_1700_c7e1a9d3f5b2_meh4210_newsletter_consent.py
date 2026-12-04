@@ -1,7 +1,7 @@
 """newsletter consent proof
 
 Revision ID: c7e1a9d3f5b2
-Revises: c7e3a9d1f5b2
+Revises: e5b8d2f4a6c1
 Create Date: 2026-12-03 17:00:00.000000+00:00
 
 Holiday campaigns, part A (MEH-4210, Sapir 03/12/2026). Section 30A of the
@@ -25,7 +25,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c7e1a9d3f5b2"
-down_revision: Union[str, None] = "c7e3a9d1f5b2"
+down_revision: Union[str, None] = "e5b8d2f4a6c1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

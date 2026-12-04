@@ -1,0 +1,96 @@
+"""MEH-4186: the PR E2E backend's delivery-days businesses. The seed is a step
+of the shared seed chain (start-local-backend.sh and reset_staging.SEED_CHAIN),
+so the property that keeps staging safe is tested here: on a host that is not
+local it writes nothing and returns. On a local DB the two-point business
+offers each point its own hours and each zone its own, the one-point business
+offers the shared week at its point (what flows/60-63 read), and a second run
+creates nothing new.
+"""
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+from app.models import Category, Producer, User
+from app.models.product_orders import ProducerOrderWindow
+from app.services import product_order_menu
+
+SCRIPT = (
+    Path(__file__).resolve().parents[1] / "backend/scripts/seed_delivery_days_demo.py"
+)
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("seed_delivery_days_demo", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture
+def category(db):
+    seed = _load()
+    found = db.query(Category).filter(Category.name == seed.CATEGORY_NAME).first()
+    if found is None:
+        found = Category(name=seed.CATEGORY_NAME)
+        db.add(found)
+        db.commit()
+    return found
+
+
+def _windows(db, producer):
+    return db.query(ProducerOrderWindow).filter_by(producer_id=producer.id).all()
+
+
+def test_both_businesses_take_orders_with_their_places(db, category, monkeypatch):
+    seed = _load()
+    many, one = seed.seed_delivery_days(db, "pw-4186-x")
+    monkeypatch.setattr(product_order_menu.settings, "product_orders_enabled", True)
+    for producer in (many, one):
+        assert product_order_menu.takes_site_orders(db, producer) is True
+
+    rows = _windows(db, many)
+    assert len({r.location_id for r in rows if r.location_id}) == len(seed.POINTS)
+    assert {r.zone_name for r in rows if r.zone_name} == {
+        z["name"] for z in seed.ZONES if z.get("own")
+    }
+    # The one-point business keeps the shared week (no point rows): what her
+    # hours card writes with one point, so her card shows no points section.
+    assert all(r.location_id is None for r in _windows(db, one))
+
+    for producer, email in ((many, seed.MANY_OWNER), (one, seed.ONE_OWNER)):
+        owner = db.query(User).filter(User.email == email).one()
+        assert owner.producer_id == producer.id
+
+
+def test_a_second_run_creates_nothing_new(db, category):
+    seed = _load()
+    many, one = seed.seed_delivery_days(db, "pw-4186-x")
+    count = len(_windows(db, many)) + len(_windows(db, one))
+    again = seed.seed_delivery_days(db, "pw-4186-y")
+    assert (again[0].id, again[1].id) == (many.id, one.id)
+    assert (
+        db.query(Producer)
+        .filter(Producer.slug.in_([seed.MANY_SLUG, seed.ONE_SLUG]))
+        .count()
+        == 2
+    )
+    assert len(_windows(db, many)) + len(_windows(db, one)) == count
+
+
+@pytest.mark.parametrize("host", ["staging-db.railway.internal", ""])
+def test_on_a_host_that_is_not_local_it_writes_nothing(db, monkeypatch, capsys, host):
+    seed = _load()
+    monkeypatch.setattr(seed, "_db_host", lambda: host)
+    monkeypatch.delenv(seed.PASSWORD_ENV, raising=False)
+
+    def no_session():
+        raise AssertionError("opened a DB session on a non-local host")
+
+    monkeypatch.setattr(seed, "SessionLocal", no_session)
+    seed.main()
+    assert "skipped" in capsys.readouterr().out
+    assert db.query(Producer).filter(Producer.slug == seed.MANY_SLUG).count() == 0

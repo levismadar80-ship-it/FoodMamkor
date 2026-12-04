@@ -163,7 +163,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *           `geo-empty-notice` · `producers-counter` · `day-empty-suggestion` ·
  *           `region-fallback` · `fallback-day-caption` · `empty-generic` ·
  *           `producer-card` · `location-line` · `chip-<key>` ·
- *           `chip-info-<key>` · `friday-delivery-strip` · `cookie-banner` ·
+ *           `chip-subtext-<key>` · `friday-delivery-strip` · `cookie-banner` ·
  *           `bottom-nav`. Added under this chunk (ATTRIBUTE-ONLY, zero
  *           behaviour change) — the file:line list is in the PR body.
  *
@@ -392,8 +392,17 @@ export const P5 = producer(5, LONG_NAME, CAT_B, {
 // MEH-2677 that pair is a card badge only (no sheet pill), so this row is what
 // makes the sheet's "no whole-business pill" assertion discriminate.
 const SCOPE_ALL_DECLARED = { vegan_scope: "all", vegetarian_scope: "all" };
+// MEH-4237: «כשרות מאומתת» is gated at one business with a checked
+// certificate (filter-taxonomy.js gateMin 1, the server's ?kosher filter), so
+// one row carries one, or the sheet has no kosher row to assert on.
+const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01T00:00:00Z" };
 const REST = [6, 7, 8, 9, 10].map((n) =>
-  producer(n, `עסק לדוגמה ${n}`, CAT_B, n === 6 ? SCOPE_ALL_DECLARED : {}),
+  producer(
+    n,
+    `עסק לדוגמה ${n}`,
+    CAT_B,
+    n === 6 ? SCOPE_ALL_DECLARED : n === 7 ? KASHRUT_CHECKED : {},
+  ),
 );
 export const PRODUCERS: Producer[] = [P1, P2, P3, P4, P5, ...REST];
 export const PAGE_SIZE = 8; // use-home-page.js:48

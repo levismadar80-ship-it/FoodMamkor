@@ -13,13 +13,13 @@ rule (one sender at a time) still applies on top of this one.
   reuses one, so a thread that navigates five times can leave five tabs.
 - `tabs_close_mcp` closes only the calling session's tabs. A thread that ends
   without closing leaves a window **no other thread can close**.
-- A dirty admin or dashboard edit tab holds a native dialog:
-  `useUnsavedGuard` (`frontend/hooks/useUnsavedGuard.js`, used by the admin
-  edit page through `frontend/components/admin/AdminDeliveryPaymentPanel.jsx`)
-  adds `beforeunload`
-  («לעזוב את האתר?») and a `window.confirm` on any link click. While it is
-  open, every mehamakor.co.il tab in that Chrome hangs on «בטעינה…» (one
-  renderer), and `tabs_close_mcp` cannot close it.
+- A dirty edit tab held a native dialog: `useUnsavedGuard`
+  (`frontend/hooks/useUnsavedGuard.js`) adds `beforeunload` («לעזוב את
+  האתר?») and a `window.confirm` on any link click. While it is open, every
+  mehamakor.co.il tab in that Chrome hangs on «בטעינה…» (one renderer), and
+  `tabs_close_mcp` cannot close it. It froze Chrome again on 03/12, rule or
+  no rule, so since MEH-4240 the admin edit page no longer uses it (the
+  in-page list of unsaved sections stays). The owner's dashboard still does.
 - Nothing capped how many threads drove the browser at once.
 
 ## 1. Use her Chrome last
@@ -66,12 +66,17 @@ by the thread id suffix: `<suffix>.lease`, holding three lines:
 ## 4. Edit pages: save before you leave
 
 - Never `navigate`, close, reload or click a link in a tab with unsaved edits
-  on `/admin/producers/<id>/edit` or `/producer/dashboard/edit|offer`. Save
+  on `/producer/dashboard/edit|offer` (staging demo owner; it still has the
+  dialog) or `/admin/producers/<id>/edit` (no dialog since MEH-4240, but the
+  edits are lost). Save
   every section you touched (its own «שמירה», and «שמרו שינויים»), read the
   saved value back, then leave.
 - To give up an edit, put the field back to its saved value first. If a dialog is already up, stop: the reply says «דיאלוג "לעזוב את
   האתר?" פתוח בלשונית <id>», and the thread does not open another tab to get
   around it.
+- Two admin clicks still open a native `confirm`: delete on `/admin/outreach`
+  and save on `/admin/settings`. Click them only when that is the task, and
+  answer the dialog in the same step.
 - One `javascript_tool` call stays under 30 s (one file or one field per call).
 - Prod admin: open the edit URL directly (`/admin/producers/<id>/edit`), not
   the list.

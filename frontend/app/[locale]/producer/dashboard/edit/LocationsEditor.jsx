@@ -51,6 +51,7 @@ import {
 
 import api from "@/lib/api";
 import { detailToMessage, sameCityLabelParams } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch"]);
@@ -88,7 +89,7 @@ const KINDS = ["branch", "pickup", "market_stand"];
 // value, and this name is only used to label the state locally.
 const SAME_CITY_CODE = "location_same_city_needs_label";
 // MEH-3593: same bound as PICKUP_NOTE_MAX in backend/app/schemas/catalog.py.
-const PICKUP_NOTE_MAX = 200;
+const PICKUP_NOTE_MAX = SHARED.pickup_note_max;
 
 const EMPTY_FORM = {
   kind: "branch",

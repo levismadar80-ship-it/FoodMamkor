@@ -685,7 +685,12 @@ test.describe("Visual parity — MEH-991", () => {
   // vrt-regen:home reaches it. Same fixed/sticky hiding as the events shot.
   test("home trust band", async ({ page }) => {
     await preparePage(page);
-    await page.goto("/");
+    // MEH-4164: `domcontentloaded`, not the default `load`. The band is gated
+    // below on its own count and on settle(); `load` also waits for every
+    // image and third-party script of the whole home page, and once on CI
+    // that never came within the 30 s test budget (page.goto timeout, run
+    // 46882184244, 3.0 s on retry). settle() waits for the fonts.
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     // MEH-3209: scoped to #main-content. During the page-transition window a
     // second copy of the page tree exists briefly OUTSIDE the landmark (the
     // MEH-1792 shape, _home-shared.ts:201-209), and a page-wide locator then
