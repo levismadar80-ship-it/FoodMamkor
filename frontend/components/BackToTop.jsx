@@ -61,9 +61,12 @@ export default function BackToTop() {
 
   // rAF-throttled scroll listener — one state write per frame at most.
   // MEH-3983: a change is committed inside the frame that read the scroll
-  // (flushSync), not a React render later. This button lives in the layout:
-  // on Back to a list the browser restores mid-page, it was read as hidden on
-  // the business page and appeared one or more frames after the restored list.
+  // (flushSync), not a React render later. The button is mounted per page
+  // (home, /producers) and kept in an <Activity> while hidden, so this effect
+  // re-runs when the list is shown again: on Back the browser restores the
+  // list mid-page and the button appeared one or more frames after it.
+  // The mount read always writes state: the kept state may be stale from the
+  // last time the page was shown.
   useEffect(() => {
     if (typeof window === "undefined") return;
     let ticking = false;
@@ -72,7 +75,7 @@ export default function BackToTop() {
     // `inFrame`: flushSync only from the animation frame, never inside this effect.
     const apply = (inFrame) => {
       const next = window.scrollY > window.innerHeight * REVEAL_VIEWPORTS;
-      if (next === shown) return;
+      if (inFrame && next === shown) return;
       shown = next;
       if (inFrame) flushSync(() => setVisible(next));
       else setVisible(next);

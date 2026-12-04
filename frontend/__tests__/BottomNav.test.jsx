@@ -225,9 +225,6 @@ describe("BottomNav", () => {
     expect(current).toEqual([]);
   });
 
-  // MEH-1202: on the public producer detail page the StickyContactBar is the
-  // single bottom chrome layer — BottomNav gates itself off so mobile shows one
-  // bottom bar, not two.
   // MEH-3983: the scroll listener's effect is cleaned up and run again
   // (StrictMode does it on mount). The cleanup cancelled the pending frame but
   // left its handle set, so the new listener saw a frame "in flight" forever
@@ -271,6 +268,9 @@ describe("BottomNav", () => {
     }
   });
 
+  // MEH-1202: on the public producer detail page the StickyContactBar is the
+  // single bottom chrome layer — BottomNav gates itself off so mobile shows one
+  // bottom bar, not two.
   it("renders null on /producer/[id] (StickyContactBar is the sole bottom bar)", () => {
     pathnameRef.current = "/producer/123";
     const { container } = render(<BottomNav />);
