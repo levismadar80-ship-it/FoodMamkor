@@ -570,6 +570,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `handover-week-share.js` | The text of «הימים הקרובים»: the next pickup and delivery date of each point and zone, with its order cutoff, for a business that takes orders on WhatsApp to … |
 | `hebrew-holidays.js` | Computes the Israeli dates of the food holidays from the Hebrew calendar, for any year, so nobody has to type next year's table (MEH-3017). … |
 | `highlight-match.js` | highlightMatch(text, query) — MEH-99 Enhancement 3. |
+| `holiday-pages.js` | Single owner of the holiday pages (MEH-4283 · MEH-4285): holiday key → English slug → page path, and the count below which a page is kept out of Google. … |
 | `holiday-shelf-rows.js` | The businesses on the homepage holiday shelf (MEH-4051): first the holiday's own category (chanuka → שמנים), then, to fill up to the shelf's max, businesses … |
 | `holidays.js` | MEH-55: Israel food holiday calendar. Holidays include advance window (21 days before, MEH-4283) and active period. … |
 | `home-categories.js` | Category card data for the homepage category grid. Pure module (no React imports) so it can be consumed by both the HomeCategoryGrid component … |

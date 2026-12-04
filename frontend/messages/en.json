@@ -8042,6 +8042,14 @@
       "rescue": "Surprise bags"
     }
   },
+  "holiday_pages": {
+    "meta_title": "{name}: {heading}",
+    "date_line": "Next {name}: {date}",
+    "empty": "No businesses here for {name} yet. In the meantime, see all the businesses on the site.",
+    "showing": "Showing {shown} of {total} businesses",
+    "breadcrumb_producers": "Businesses",
+    "back_to_hub": "All businesses"
+  },
   "diet_pages": {
     "meta_title": "{label} — local food businesses",
     "breadcrumb_producers": "Businesses",

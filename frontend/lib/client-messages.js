@@ -36,6 +36,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "seo",
   "accessibility",
   "region_pages",
+  // MEH-4285: the holiday pages, a server page.
+  "holiday_pages",
   // MEH-2109: the /mcp docs page, a server page.
   "mcp_docs",
 ];
@@ -207,6 +209,9 @@ export const ROUTE_NAMESPACES = {
     "whatsapp",
   ],
   "producers": ["badges", "category_names", "common", "filter_axes", "filters", "group_buys", "home", "kashrut", "map", "map_category_chips", "opening_hours", "search", "trust"],
+  // MEH-4285: the holiday page's name, heading and tagline (server-read, but
+  // its loading / not-found screens sit under the same layout).
+  "producers/holiday": ["holidays"],
   "recommend": ["contact", "home", "recommend", "search"],
   "register": ["forms"],
   "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search"],

@@ -237,6 +237,7 @@ _ALLOWED_REFERRERS = frozenset(
         "story",
         "region-landing",
         "diet-landing",
+        "holiday-landing",  # MEH-4285
     }
 )
 
