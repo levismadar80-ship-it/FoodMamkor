@@ -3561,7 +3561,7 @@
   "events": {
     "list": {
       "title": "What's on near you",
-      "subtitle": "What's on this month — weekend after weekend, straight from the source",
+      "subtitle": "Weekend after weekend, straight from the source",
       "subtitle_experiences": "Learn, taste, and discover — food experiences at local businesses",
       "eyebrow_events": "EVENTS · Close to home",
       "eyebrow_experiences": "EXPERIENCES",
@@ -4340,6 +4340,7 @@
     "error_body_too_short": "Reviews need at least 10 characters",
     "saved_toast": "Your review was saved",
     "invite_title": "How was {name}?",
+    "invite_title_on_page": "How was it?",
     "invite_hint": "Every review here follows a real contact with the business",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
