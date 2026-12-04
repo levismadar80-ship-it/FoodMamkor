@@ -714,7 +714,7 @@ outstanding. Source MEH-760 / ADR-022 / Brief Q1+Q3.
 | `process.closing.quote` | `אני רוצה לדעת ממי אני קונה. בניתי מקום שבו גם אתם יודעים.` | ✅ **LOCKED verbatim** |
 | `process.closing.attrib` | `— ספיר` | ✅ **LOCKED verbatim** |
 | `process.hero.eyebrow` / `.sub` | `תהליך הקבלה` / `לפני שעסק עולה לאתר…` | ⏳ draft (Sapir-as-drafted) |
-| `process.steps.s1–4.*` + `badge_aside_*` | 4-step process + the "separate optional badge" aside | ⏳ draft (s4 MUST stay separate from badge) |
+| `process.steps.s1–3.*` + `badge_aside_*` | 3-step process (MEH-4321, Sapir 05/12: the visit step removed, there are no visits; marker «הבדיקה», s3 «עלייה לאתר — אחרי הבדיקה») + the "separate optional badge" aside | ⏳ draft (the last step MUST stay separate from badge) |
 | `process.everyone.*` | `מה נבדק אצל כל בית עסק` + 3 cards (זהות · סיפור · שיחה) | ⏳ draft |
 | `process.badge.oneliner` | `תג "מאומת" אומר דבר אחד… ואנחנו בדקנו אותו.` | ⏳ draft (gold `<em>` on closing clause) |
 | `process.badge.absence_h3 / _body / _kicker` | `אין תג מאומת? זה לא אומר פחות` / explainer / `התג מסמן מסמך נוסף — לא אמון נוסף.` | ⏳ draft — **3 separate keys, NOT collapsed** |

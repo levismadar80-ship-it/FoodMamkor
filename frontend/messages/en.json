@@ -7815,19 +7815,17 @@
     "hero": {
       "eyebrow": "Our acceptance process",
       "h1": "Every business here goes through us — <em>a manual check</em>.",
-      "sub": "Before a business goes live, we get to know the person behind it — we hear the story, understand how they work, and sometimes we come to visit."
+      "sub": "Before a business goes live, we go over the details and the story, and get in touch if needed."
     },
     "steps": {
-      "marker": "The introduction",
-      "lead": "Four steps, one person on the other side. This is how it works from the request to going live.",
+      "marker": "The check",
+      "lead": "Three steps, one person on the other side. This is how it works from the request to going live.",
       "s1_title": "The request reaches us",
       "s1_body": "It all starts with a short form — what's made, from which ingredients, and where. Every request is read by a person, from the very first word.",
       "s2_title": "Getting to know the business",
       "s2_body": "We go over the details, the story and the photos: who stands behind the business, what a workday looks like, and where the raw ingredients come from. When needed, we talk on WhatsApp or by phone.",
-      "s3_title": "A visit, if needed",
-      "s3_body": "Sometimes we travel. When it helps us understand the place — we come to see the kitchen, the farm, or the hive with our own eyes.",
-      "s4_title": "Going live — after we've met",
-      "s4_body": "We've gotten to know them, there's a fit — the business goes live. That's it: now you can find it and message it directly.",
+      "s3_title": "Going live — after the check",
+      "s3_body": "We've checked, there's a fit — the business goes live. That's it: now you can find it and message it directly.",
       "badge_aside_title": "The \"Verified\" badge is a separate step — and optional",
       "badge_aside_body": "It's added when an official licensing or exemption document is submitted, and we review it. Without the badge, the business is still here, and still went through the same manual check as everyone else."
     },
