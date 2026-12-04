@@ -63,7 +63,7 @@ graph LR
     App --> Marketing[marketing.router<br/>/stats, /newsletter, /contact, /cities]
     App --> BizSuggest[business_suggestions.router<br/>POST /business-suggestions]
     App --> Chat[chat.router<br/>/chat/*]
-    App --> Mcp[mcp.router<br/>POST /mcp — public read-only MCP server for AI assistants, MEH-2109<br/>3 tools over the catalog readers · 60/min per IP]
+    App --> Mcp[mcp.router<br/>POST /mcp — public read-only MCP server for AI assistants, MEH-2109<br/>8 tools over the catalog and public-list readers · 60/min per IP]
     App --> Admin[admin_decisions.router then admin.router<br/>/admin/producers/* (decisions first: its static /pending and /rejection-presets must match before /:producer_id, MEH-3267)]
     App --> AdminLocations[admin_producer_locations.router<br/>/admin/producers/:producer_id/locations (MEH-3333, invariants imported from producer_me_locations)]
     App --> AdminBusinessContent[admin_business_content.router<br/>/admin/producers/:producer_id/events + /experiences (GET lists both, MEH-3876), /admin/events/:id, /admin/experiences/:id (MEH-3873, owner_consent on every save — except an event on an ownerless draft, MEH-4181; writes through events/experiences shared writers)]

@@ -58,7 +58,7 @@ This page links to those and does not repeat their numbers.
 | Backend | Google OAuth token endpoint | swaps the one-time code from our own Google button for an ID token (`POST /auth/google/code`, MEH-3690); needs `GOOGLE_CLIENT_SECRET` | Google sign-in fails with a message (502, or 503 without the secret); email and Apple sign-in are unaffected |
 | Backend | Google Places | a business's Google rating | the rating line disappears |
 | Backend | Google Places | the owner's «הפרופיל שלכם בגוגל» tool (MEH-3641): search, link check, live comparison; only the place_id is stored; 10/hour per route | the tool says «לא זמין» (503); nothing else depends on it |
-| AI assistants (any MCP client: Claude, ChatGPT and others) | Backend, `POST /mcp` via `https://mehamakor.co.il/api/mcp` (MEH-2109) | read-only search of the approved businesses, one business, the categories (`services/mcp_protocol.py`, `services/mcp_directory.py`); 60/min per IP | the assistant gets no answer from us; nothing else depends on it |
+| AI assistants (any MCP client: Claude, ChatGPT and others) | Backend, `POST /mcp` via `https://mehamakor.co.il/api/mcp` (MEH-2109) | read-only search of the approved businesses, one business, the categories, and their events, experiences, open group buys, rescue bags and recipes (`services/mcp_protocol.py`, `services/mcp_directory.py`, `services/mcp_activities.py`); 60/min per IP | the assistant gets no answer from us; nothing else depends on it |
 | An AI agent in the visitor's browser (WebMCP) | Browser, `document.modelContext` → the same `POST /api/mcp` (MEH-2109) | one read-only tool, `search_businesses`, registered on every page by `frontend/components/WebMcpTools.jsx`; discovery: `frontend/public/.well-known/mcp/server-card.json`, `frontend/public/.well-known/ard.json` (+ `ai-catalog.json` alias) and `/llms.txt` |
 | Meta | Backend | WhatsApp webhook (HMAC-checked) | delivery status stays "accepted" |
 | Resend (via Svix) | Backend | `POST /webhook/resend`, signature-checked, MEH-3839: delivery, bounce, spam-complaint, suppression and click events of the emails we sent | no new rows in `email_events`; email still goes out. Off (503, Resend keeps retrying) until `RESEND_WEBHOOK_SECRET` is set |
@@ -134,6 +134,10 @@ inventory.
    Claude answers.
    A request body above 6 MB is refused with 413 before it reaches the
    bulkhead (`backend/app/body_limit.py`), so it never holds a slot.
+   Every statement on the app's connections is cancelled after 15 s
+   (`STATEMENT_TIMEOUT_MS` in `backend/app/database.py`, MEH-4223), so one
+   stuck query frees its slot instead of holding it; the migrations connect
+   through their own engine and have no cap.
    `GET /producers?order_date=` (MEH-4074, «למתי?») runs the slot engine in
    the request for every business that takes site orders and could open that
    day (`backend/app/services/order_date_filter.py`): six queries whatever the

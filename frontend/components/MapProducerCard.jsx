@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
-import { CaretRight } from "@phosphor-icons/react";
+import { CaretRight, ShoppingBag } from "@phosphor-icons/react";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 import { styleForProducer } from "@/lib/category-registry";
@@ -228,6 +228,8 @@ export default function MapProducerCard({ producer, active, onClick }) {
               byArrangement: !!p.by_arrangement && p.has_physical_location !== false,
               // MEH-3977: sold only through other stores.
               partnerStores: Array.isArray(p.partner_stores) && p.partner_stores.length > 0,
+              // MEH-4222: «משלוח לכל הארץ», same as the list card.
+              nationwide: !!p.delivery_nationwide,
             },
             t,
           ).map((tag) => (
@@ -249,6 +251,19 @@ export default function MapProducerCard({ producer, active, onClick }) {
               {tag.label}
             </span>
           ))}
+          {/* MEH-4222: «הזמנה במהמקור», the filter's own words, in the green
+              wash and bold (Sapir 3/12: «אני רוצה שיזמינו באתר»). Not against
+              ADR-042: every business can switch it on for free and it moves
+              no ranking. */}
+          {p.takes_site_orders && (
+            <span
+              data-testid="map-site-orders"
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap font-semibold ${FULFILLMENT_WASH_GREEN}`}
+            >
+              <ShoppingBag size={FULFILLMENT_ICON_PX} weight="regular" aria-hidden="true" className="shrink-0" />
+              {tRoot("filter_axes.site_orders.label")}
+            </span>
+          )}
         </div>
       </div>
 

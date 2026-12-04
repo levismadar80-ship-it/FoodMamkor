@@ -13,7 +13,6 @@ import { clientTracesSampleRate } from "./lib/sentry-sampling";
 import { replayAllowed } from "./lib/sentry-replay-gate";
 import { hasFullCookieConsent, COOKIE_CONSENT_EVENT } from "./lib/cookie-consent";
 import { clientSentryEnvironment, shouldDropClientEvent } from "./lib/sentry-environment";
-import { navigationStarted } from "./lib/nav-progress";
 
 const currentNavigator = () => (typeof navigator !== "undefined" ? navigator : undefined);
 
@@ -84,10 +83,5 @@ if (dsn) {
   }
 }
 
-// Navigation spans for the App Router (Sentry's instrumentation-client hook),
-// and the top progress bar (MEH-2109: no route loading.js any more).
-/** @param {string} url @param {"push" | "replace" | "traverse"} type */
-export function onRouterTransitionStart(url, type) {
-  navigationStarted(url, type);
-  Sentry.captureRouterTransitionStart(url, type);
-}
+// Navigation spans for the App Router (Sentry's instrumentation-client hook).
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

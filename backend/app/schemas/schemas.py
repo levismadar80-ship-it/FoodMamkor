@@ -60,7 +60,7 @@ EMAIL_MAX_LENGTH = 200
 # MEH-1869: a day may carry several disjoint ranges (morning + evening, the
 # Israeli lunch-break and Friday/Saturday-night patterns). Capped so the editor stays a
 # form rather than a scheduler.
-_MAX_ORDER_RANGES_PER_DAY = 3
+MAX_ORDER_RANGES_PER_DAY = 3
 
 
 def _validate_order_day(day: str, hours: Any) -> list[dict[str, str]]:
@@ -78,10 +78,8 @@ def _validate_order_day(day: str, hours: Any) -> list[dict[str, str]]:
     ranges = [hours] if isinstance(hours, dict) else hours
     if not isinstance(ranges, list) or not ranges:
         raise ValueError(f"היום {day} חייב לכלול לפחות טווח אחד")
-    if len(ranges) > _MAX_ORDER_RANGES_PER_DAY:
-        raise ValueError(
-            f"אפשר להגדיר עד {_MAX_ORDER_RANGES_PER_DAY} טווחים ביום {day}"
-        )
+    if len(ranges) > MAX_ORDER_RANGES_PER_DAY:
+        raise ValueError(f"אפשר להגדיר עד {MAX_ORDER_RANGES_PER_DAY} טווחים ביום {day}")
 
     day_ranges: list[dict[str, str]] = []
     prev_close: str | None = None
@@ -227,10 +225,11 @@ def _order_window_validator(v: Any) -> dict[str, Any] | None:
     return normalized
 
 
-# MEH-1889 chunk A. Cap mirrors _MAX_ORDER_RANGES_PER_DAY's reasoning: the
+# MEH-1889 chunk A. Cap mirrors MAX_ORDER_RANGES_PER_DAY's reasoning: the
 # editor stays a form, not a scheduler. A year of holidays is ~20 dates; 60
 # leaves room without letting the column become an unbounded log.
-_MAX_SPECIAL_DATES = 60
+MAX_SPECIAL_DATES = 60
+SPECIAL_NOTE_MAX_LENGTH = 200  # a special date's note (the dashboard reads it too)
 # MEH-1889 chunk B (ruling ג): how far back a special date may reach on WRITE.
 # 30 days lets an owner re-save a form that still carries last week's holiday
 # without a 422, while keeping the column from becoming an unbounded log.
@@ -273,7 +272,7 @@ def _validate_special_date(key: Any, entry: Any) -> dict[str, Any]:
     if note is not None:
         if not isinstance(note, str):
             raise ValueError(f"הערה לא תקינה לתאריך {key}")
-        cleaned = sanitize_text(note, max_length=200)
+        cleaned = sanitize_text(note, max_length=SPECIAL_NOTE_MAX_LENGTH)
         if cleaned:
             day["note"] = cleaned
     return day
@@ -319,8 +318,8 @@ def _special_hours_validator(v: Any) -> dict[str, Any] | None:
         return None
     if not isinstance(v, dict):
         raise ValueError("שעות מיוחדות חייבות להיות אובייקט של תאריכים")
-    if len(v) > _MAX_SPECIAL_DATES:
-        raise ValueError(f"אפשר להגדיר עד {_MAX_SPECIAL_DATES} תאריכים מיוחדים")
+    if len(v) > MAX_SPECIAL_DATES:
+        raise ValueError(f"אפשר להגדיר עד {MAX_SPECIAL_DATES} תאריכים מיוחדים")
     normalized = {key: _validate_special_date(key, entry) for key, entry in v.items()}
     oldest_allowed = israel_today() - timedelta(days=_SPECIAL_HOURS_RETENTION_DAYS)
     for key in normalized:
