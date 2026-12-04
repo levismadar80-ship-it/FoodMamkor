@@ -231,6 +231,21 @@ function getVerifiedTooltip(producer, t) {
  * S12 verified chip/seal — gold seal glyph; the word "מאומת" only on the
  * hero surface (cards drop to icon-only so the name stays the hero).
  */
+/**
+ * The hit area of a badge chip, per surface.
+ * Business page ("hero"): `.tap-area` grows the chip to 44×44 (MEH-3827).
+ * Card ("card"): the chip's own box only, at least 24×24 (WCAG 2.5.8 AA).
+ * DO NOT add `.tap-area` back on the card — the chips sit over the card's
+ * photo link, and the 44px band (12px above and below a row of pills) took
+ * taps meant for the photo: each one opened or closed the badge popover
+ * instead of the business page, «4 taps until it opened» on prod 04/12
+ * (MEH-4162).
+ * @param {string} surface
+ */
+function badgeHitArea(surface) {
+  return surface === "card" ? "" : "tap-area ";
+}
+
 function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
   const tCommon = useTranslations("common.aria"); // MEH-3271: sheet ✕
   const tooltip = getVerifiedTooltip(producer, t);
@@ -250,7 +265,7 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
       type="button"
       aria-label={ariaLabel}
       data-badge="verified"
-      className="tap-area group inline-flex items-center justify-center min-h-[24px] min-w-[24px] focus:outline-none"
+      className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] focus:outline-none`}
     >
       <span
         className={
@@ -413,7 +428,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
             type="button"
             aria-label={`${badge.label} — ${badge.tooltip}`}
             data-badge={badge.key}
-            className="tap-area group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none"
+            className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >
             <span className={`inline-flex items-center max-w-full ${compact ? "gap-0.5 px-2" : "gap-1 px-2.5"} text-xs py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
               {/* MEH-2584: same glyph as the filter chip (lib/chip-icons.js),
