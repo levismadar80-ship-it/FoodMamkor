@@ -379,7 +379,10 @@ products       (id, producer_id FK, name, description,
                 storage_info Text NULL,                          -- MEH-3444: «אחסון ותוקף», owner free text, ≤300 chars on input, bleached; NULL = not shown. Migration b4d8e2f6a1c3
                 gluten_detail Text NULL,                         -- MEH-3442: «איזה דגן?», ≤80 chars, bleached; dropped when gluten is in neither list (detail_if_declared). Migration c9e1a5d3f7b2
                 nuts_detail Text NULL,                           -- MEH-3442: «איזה אגוז?», same rule for tree_nuts
-                no_allergens Boolean NOT NULL DEFAULT false)     -- MEH-3445: «אין במוצר אלרגנים מהרשימה»; never true while a code is in allergens/may_contain
+                no_allergens Boolean NOT NULL DEFAULT false,     -- MEH-3445: «אין במוצר אלרגנים מהרשימה»; never true while a code is in allergens/may_contain
+                packaging_supervisor Text NULL,                  -- MEH-4254: the supervising body as printed on the package («על האריזה: בהשגחת X»); a product fact, never the business kashrut badge. Migration e5b7d9f1a3c6
+                packaging_stamp_url Text NULL,                   -- MEH-4254: the owner's photo of the package stamp (Cloudinary)
+                packaging_stamp_status String(10) NULL)          -- MEH-4254: pending / approved / rejected, NULL = nothing submitted; public only on approved; CHECK products_packaging_stamp_status_check
 producer_offers (id, producer_id FK CASCADE, offer_type text NOT NULL,
                  threshold_value int nullable, threshold_unit text nullable,
                  headline text nullable, starts_at date nullable,
@@ -2233,6 +2236,22 @@ POST   /admin/producers/{producer_id}/kashrut  admin — MEH-3081: body {badge_c
                                                business → 404; organizer → 409 (the proxy never serves its cert,
                                                ADR-036). 201 + the row.
                                                POST /upload/kashrut-cert accepts an admin with no business (her folder).
+GET    /admin/product-stamps                   admin — MEH-4254: product package stamps waiting for review
+                                               (packaging_stamp_status='pending', drafts excluded, ≤200):
+                                               [{product_id, product_name, producer_id, producer_name, supervisor,
+                                               stamp_url, status}]. 60/minute. routers/admin_product_stamps.py.
+POST   /admin/product-stamps/{id}/approve      admin — body {supervisor, stamp_url}: the name to show (the owner's or a
+                                               correction, ≤120, bleached, the standalone word «כשר»/kosher → 422) and the
+                                               photo admin saw; the row is locked and a different stored photo → 409
+                                               product_stamp_changed. pending → approved; else 404 product_stamp_not_pending.
+                                               Never touches kashrut_badges / kashrut_verified_at (ADR-022). 120/hour.
+POST   /admin/product-stamps/{id}/reject       admin — pending → rejected; else 404. 120/hour.
+                                               Owner side: POST/PUT /producers/me/products take packaging_supervisor
+                                               (≤120, no «כשר») + packaging_stamp_url (strict: only her own upload in our cloud, else 403); a change to either resets
+                                               the status to pending (both set) or NULL (services/packaging_stamp.py).
+                                               Owner routes answer OwnerProductOut (raw 3 fields); every public product
+                                               read carries only packaging_stamp {supervisor, stamp_url}, set when
+                                               approved — «על האריזה: בהשגחת X», never «כשר».
 GET    /admin/producers/rejection-presets      admin — MEH-226: the 5 canonical rejection reasons as [{key,label}].
                                                Backend is the single owner of the Hebrew labels; the admin reject
                                                modal renders this list rather than carrying its own copy, so the
