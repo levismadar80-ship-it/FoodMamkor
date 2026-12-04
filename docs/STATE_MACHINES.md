@@ -32,6 +32,13 @@ when the line has moved.
   `product_order_actions.release_unaccepted_orders`, which moves its
   `pending` and `change_proposed` orders to `cancelled` as the system
   (MEH-3768); `confirmed` and `ready` stay open.
+  Day orders (MEH-4012, `time_coordinated`): `pending` → `confirmed` is never
+  automatic, and the business's confirm, or its `change_proposed` (which the
+  buyer's yes turns into `confirmed`), must carry the hand-over hour
+  (`services/product_order_handover.py::set_handover`). Such an order can be
+  agreed until its day's span ends (`answer_by`), and the buyer's cancel cutoff
+  and the business's `no_show` run from the agreed hour (`agreed_start`,
+  `agreed_end`), not the span.
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any

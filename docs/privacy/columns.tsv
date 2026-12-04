@@ -430,6 +430,8 @@ producer_order_settings.producer_id	business	a business's order settings
 producer_order_settings.shabbat_observant	business	a business's order settings
 producer_order_settings.slot_minutes	business	a business's order settings
 producer_order_settings.updated_at	business	a business's order settings
+producer_order_settings.time_mode	business	a business's order settings
+producer_order_settings.horizon_days	business	a business's order settings
 producer_order_windows.created_at	business	a business's order hours
 producer_order_windows.end_time	business	a business's order hours
 producer_order_windows.fulfilment	business	a business's order hours
@@ -930,3 +932,6 @@ oauth_grants.refresh_token_hash	technical	a business owner's connection of an AI
 oauth_grants.refresh_expires_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.previous_refresh_hash	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.refreshed_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+product_orders.time_coordinated	orders	an order from a business
+product_orders.handover_start	orders	an order from a business
+product_orders.handover_end	orders	an order from a business

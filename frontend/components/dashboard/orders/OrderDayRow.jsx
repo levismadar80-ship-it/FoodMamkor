@@ -28,7 +28,7 @@ import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { addressNavLinks } from "@/lib/nav-links";
 import { isOwed } from "@/lib/order-paid";
-import { estimateKind, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { estimateKind, handoverOf, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";
 import { reminderText } from "@/lib/order-reminder";
@@ -54,8 +54,11 @@ function DeliveryWhere({ order }) {
 }
 
 /** «09:00–10:00», one left-to-right run (lib/product-orders.js rangeEnds). */
-function slotText(/** @type {any} */ order) {
-  const { from, until } = rangeEnds(order.slot_start, order.slot_end);
+function slotText(/** @type {any} */ order, /** @type {string} */ coordinated) {
+  // MEH-4012: a day order whose hour is not agreed yet.
+  const when = handoverOf(order);
+  if (when.open) return coordinated;
+  const { from, until } = rangeEnds(when.start, when.end);
   return `${from}–${until}`;
 }
 
@@ -93,7 +96,7 @@ export default function OrderDayRow({ order }) {
         {order.customer_phone && <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>}
       </div>
       <p className="text-xs text-fg-muted">
-        {slotText(order)}
+        {slotText(order, t("time_coordinated"))}
         {isOwed(order) && (
           <span className="ms-2" data-testid="order-day-owed">
             <Badge variant="accent" size="sm">{tPaid("unpaid")}</Badge>

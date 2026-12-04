@@ -2662,6 +2662,30 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
           "has_estimate": {
             "title": "Has Estimate",
             "type": "boolean"
@@ -2780,6 +2804,11 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "time_coordinated": {
+            "default": false,
+            "title": "Time Coordinated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3023,6 +3052,30 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3185,6 +3238,11 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "time_coordinated": {
+            "default": false,
+            "title": "Time Coordinated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3731,6 +3789,30 @@
               }
             ],
             "title": "Final Total Agorot"
+          },
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
+          },
+          "handover_to": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover To"
           }
         },
         "title": "ConfirmIn",
@@ -10301,6 +10383,30 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -10467,6 +10573,11 @@
           "status_token": {
             "title": "Status Token",
             "type": "string"
+          },
+          "time_coordinated": {
+            "default": false,
+            "title": "Time Coordinated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -10737,6 +10848,11 @@
             },
             "title": "Stock",
             "type": "array"
+          },
+          "time_mode": {
+            "default": "slots",
+            "title": "Time Mode",
+            "type": "string"
           }
         },
         "required": [
@@ -12588,6 +12704,30 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
           "has_estimate": {
             "title": "Has Estimate",
             "type": "boolean"
@@ -12710,6 +12850,11 @@
           "status_token": {
             "title": "Status Token",
             "type": "string"
+          },
+          "time_coordinated": {
+            "default": false,
+            "title": "Time Coordinated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -18962,6 +19107,13 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "horizon_days": {
+            "default": 14,
+            "maximum": 60.0,
+            "minimum": 14.0,
+            "title": "Horizon Days",
+            "type": "integer"
+          },
           "lead_time_hours": {
             "maximum": 168.0,
             "minimum": 0.0,
@@ -18988,6 +19140,15 @@
           "slot_minutes": {
             "title": "Slot Minutes",
             "type": "integer"
+          },
+          "time_mode": {
+            "default": "slots",
+            "enum": [
+              "slots",
+              "day"
+            ],
+            "title": "Time Mode",
+            "type": "string"
           }
         },
         "required": [
@@ -19044,6 +19205,11 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "horizon_days": {
+            "default": 14,
+            "title": "Horizon Days",
+            "type": "integer"
+          },
           "lead_time_hours": {
             "title": "Lead Time Hours",
             "type": "integer"
@@ -19071,6 +19237,11 @@
           "slot_minutes": {
             "title": "Slot Minutes",
             "type": "integer"
+          },
+          "time_mode": {
+            "default": "slots",
+            "title": "Time Mode",
+            "type": "string"
           }
         },
         "required": [
@@ -23532,6 +23703,30 @@
       "ProposeChangeIn": {
         "additionalProperties": false,
         "properties": {
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
+          },
+          "handover_to": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover To"
+          },
           "note": {
             "maxLength": 500,
             "title": "Note",

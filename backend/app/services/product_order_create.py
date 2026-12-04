@@ -357,6 +357,9 @@ def _may_auto_confirm(
     under it, and a total that is already final."""
     if not row.auto_confirm or row.auto_confirm_slot_cap is None or has_estimate:
         return False
+    if order.time_coordinated:
+        # MEH-4012: a day order waits for the business to agree an hour.
+        return False
     # MEH-4196: counted at the order's own place, as the menu counts it.
     load = order_places.load_between(
         db,
@@ -599,6 +602,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         ),
         slot_start=slot.start,
         slot_end=slot.end,
+        # MEH-4012: a day order; the business agrees the hour on confirming.
+        time_coordinated=row.time_mode == "day",
         note=body.note,
         estimated_total_agorot=subtotal,
         delivery_fee_agorot=fee,
@@ -606,7 +611,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         # MEH-3296: 24 hours counted outside Shabbat and the festivals.
         # MEH-3956: and never after the slot starts.
         expires_at=answer_deadline(
-            now, ANSWER_WINDOW.total_seconds() / 3600, slot.start
+            now,
+            ANSWER_WINDOW.total_seconds() / 3600,
+            # MEH-4012: a day order can be agreed until its day's span ends.
+            slot.end if row.time_mode == "day" else slot.start,
         ),
         status_token_hash=token_hash(token),
         idempotency_key=key,

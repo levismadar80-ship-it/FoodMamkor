@@ -373,6 +373,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_customers.py` | «הלקוחות שלכם» — who ordered from a business through the site, one row per customer: the name on their latest order, the phone, how many orders and when the … |
 | `services/product_order_delivery.py` | Decide whether a business delivers an order to a city, and what the delivery costs, from the delivery facts the business already keeps. |
 | `services/product_order_guards.py` | Rules about orders that other parts of the app must respect. Today one: a business with an open order cannot be hard-deleted. |
+| `services/product_order_handover.py` | The hour a business agrees for a day order («יום שלם, השעה בתיאום») when it confirms it: checked, then stored in product_orders.handover_start/end (naive UTC). |
 | `services/product_order_history.py` | «היסטוריית ההזמנה» — one order's status changes, oldest first, with who made each one, for the business's order card. |
 | `services/product_order_menu.py` | The two reads that both the public order menu and the order route need: whether a business takes orders, and the slots it offers now. |
 | `services/product_order_month.py` | How many product orders a business handed over in one Israel calendar month, and their value, for the dashboard's «החודש הגיעו דרך האתר» line (MEH-3980). |

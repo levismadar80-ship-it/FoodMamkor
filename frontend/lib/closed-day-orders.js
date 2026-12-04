@@ -16,7 +16,7 @@
  * History:  MEH-3770 (creation)
  */
 
-import { dayLabel, israelDay, loadAcceptedOrders } from "@/lib/product-orders";
+import { dayLabel, handoverOf, israelDay, loadAcceptedOrders } from "@/lib/product-orders";
 import { showToast } from "@/lib/toast";
 
 /** How many orders the toast names before the count speaks for the rest. */
@@ -42,7 +42,10 @@ export function onClosedDays(orders, closed) {
   return orders.filter((order) => {
     const day = order?.slot_start ? israelDay(order.slot_start) : null;
     if (!day) return false;
-    if (Date.parse(order.slot_start) < now) return false; // already passed today
+    // Already passed today. MEH-4012: a day order by its agreed hour, or, with
+    // the hour still open, only once its day's span is over.
+    const when = handoverOf(order);
+    if (Date.parse(when.open ? when.end : when.start) < now) return false;
 
     if (dates.has(day)) return true;
     if (!closed.from || day < closed.from) return false;

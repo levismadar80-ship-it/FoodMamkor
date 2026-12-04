@@ -204,6 +204,8 @@ erDiagram
         int min_order_agorot "nullable"
         int slot_minutes "MEH-3262: 30|60|120, default 60"
         int lead_time_hours "MEH-3262: 0..168, default 24"
+        string time_mode "MEH-4012: slots|day, default slots"
+        int horizon_days "MEH-4012: 14..60, default 14"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
         timestamp created_at
@@ -251,6 +253,9 @@ erDiagram
         string delivery_address "nullable"
         timestamp slot_start
         timestamp slot_end
+        boolean time_coordinated "MEH-4012: a day order, hour agreed on confirm"
+        timestamp handover_start "MEH-4012: nullable, the agreed hour"
+        timestamp handover_end "MEH-4012: nullable"
         text note
         int estimated_total_agorot
         int final_total_agorot "nullable until the business confirms"

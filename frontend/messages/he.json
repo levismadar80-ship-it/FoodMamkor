@@ -505,6 +505,11 @@
       "distance_sort_needs_location": "כדי למיין לפי מרחק צריך לשתף את המיקום",
       "email_change_needs_password": "לחשבון הזה אין עדיין סיסמה. כדי לשנות את המייל, קודם הגדירו סיסמה דרך «שכחתי סיסמה» בדף ההתחברות.",
       "order_no_show_too_early": "אפשר לסמן «לא הגיעו» רק אחרי שעבר מועד ההזמנה",
+      "order_handover_needed": "בהזמנה הזאת נבחר יום בלבד. צריך לקבוע שעת מסירה לפני שמאשרים אותה",
+      "order_handover_passed": "שעת המסירה כבר עברה. צריך לבחור שעה מאוחרת יותר",
+      "order_handover_rest": "שעת המסירה נופלת בשבת או בחג",
+      "order_handover_order": "שעת סיום המסירה צריכה להיות אחרי שעת ההתחלה",
+      "order_handover_night": "בהזמנה עם אלכוהול אי אפשר למסור בין 23:00 ל-07:00",
       "order_paid_mark_not_payable": "אפשר לסמן «שולם» רק בהזמנה שאישרתם",
       "order_window_unknown_point": "נקודת האיסוף לא נמצאה אצל בית העסק",
       "order_window_unknown_zone": "אזור המשלוח לא נמצא אצל בית העסק",
@@ -1178,6 +1183,7 @@
         "where": "מאיפה לאסוף?",
         "more_days": "ימים נוספים",
         "other_time": "צריכים שעה אחרת?",
+        "day_only_hint": "השעה בתיאום עם בית העסק אחרי האישור.",
         "other_time_note": "אשמח לתאם שעה אחרת: ",
         "manual_send": "הוספת ההזמנה",
         "manual_send_total": "הוספת ההזמנה · {total} ₪",
@@ -6816,6 +6822,24 @@
           "slot_30": "חצי שעה",
           "slot_60": "שעה",
           "slot_120": "שעתיים",
+
+          "slot_day": "יום שלם, השעה בתיאום",
+
+          "time_coordinated": "השעה בתיאום",
+
+          "slot_day_hint": "הלקוחות בוחרים יום, ואת השעה קובעים איתם כשמאשרים את ההזמנה.",
+
+          "horizon": "כמה זמן קדימה אפשר להזמין",
+
+          "horizon_14": "שבועיים",
+
+          "horizon_21": "3 שבועות",
+
+          "horizon_30": "חודש",
+
+          "horizon_45": "6 שבועות",
+
+          "horizon_60": "חודשיים",
           "lead_time": "כמה זמן מראש לקוחות צריכים להזמין",
           "lead_hours": "{hours, plural, =0 {בלי מינימום} =72 {3 ימים מראש} =96 {4 ימים מראש} =120 {5 ימים מראש} =168 {שבוע מראש} one {שעה מראש} two {שעתיים מראש} other {# שעות מראש}}",
           "other_option": "אחר…",
@@ -6863,6 +6887,7 @@
         "retry": "לנסות שוב",
         "card": {
           "slot": "{kind} ב{day} {from}–{until}",
+          "slot_day": "{kind} ב{day}, השעה בתיאום",
           "place_pickup": "נקודת איסוף: {place}",
           "place_delivery": "אזור משלוח: {place}",
           "line": "{qty} × {name}",
@@ -6902,6 +6927,7 @@
           "final_price": "מחיר סופי אחרי שקילה",
           "final_price_range": "מחיר סופי",
           "final_price_help": "עד {max} ₪ על המוצרים, הסכום שהוצג ללקוח. לסכום גבוה יותר שולחים הצעת שינוי.",
+          "handover_time": "שעת מסירה",
           "decline_title": "למה לדחות את ההזמנה?",
           "reason_stock": "אזל המלאי",
           "reason_full": "המועד מלא",
@@ -9249,6 +9275,9 @@
     "when_delivery": "משלוח ב{day}, {from}–{until}",
     "requested_pickup": "ביקשתם איסוף ב{day}, {from}–{until}",
     "requested_delivery": "ביקשתם משלוח ב{day}, {from}–{until}",
+    "requested_pickup_day": "ביקשתם איסוף ב{day}, השעה בתיאום",
+    "requested_delivery_day": "ביקשתם משלוח ב{day}, השעה בתיאום",
+    "when_day": "{day}, השעה בתיאום",
     "proposal": "בית העסק מציע שינוי",
     "accept": "מתאים לי",
     "cancel": "לבטל את ההזמנה",

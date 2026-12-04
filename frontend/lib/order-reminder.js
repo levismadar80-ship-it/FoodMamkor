@@ -16,7 +16,7 @@
  * History:  MEH-4202 (creation; delivery days stage 3d)
  */
 
-import { dayLabel, hhmm, israelDay } from "@/lib/product-orders";
+import { dayLabel, handoverOf, hhmm, israelDay } from "@/lib/product-orders";
 
 /** «דנה כהן» → «דנה». A name typed with no space is used whole (MEH-4035). */
 export function replyName(/** @type {string | null | undefined} */ full) {
@@ -49,8 +49,9 @@ export function reminderText(order, { today, locale, t }) {
     name: replyName(order.customer_name),
     when: dayKind(day, today),
     date: dayLabel(order.slot_start, locale),
-    from: hhmm(order.slot_start),
-    until: hhmm(order.slot_end),
+    // MEH-4012: the hour agreed for a day order, when there is one.
+    from: hhmm(handoverOf(order).start),
+    until: hhmm(handoverOf(order).end),
     place: (order.place_label ?? "").trim(),
   };
   if (order.fulfilment === "delivery") return t("delivery", values);

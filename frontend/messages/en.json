@@ -505,6 +505,11 @@
       "distance_sort_needs_location": "To sort by distance, share your location",
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
       "order_no_show_too_early": "You can mark «Didn't show» only after the order time has passed",
+      "order_handover_needed": "This order is for a day only. Set a hand-over time before confirming it",
+      "order_handover_passed": "That hand-over time has passed. Choose a later time",
+      "order_handover_rest": "That hand-over time falls on Shabbat or a holiday",
+      "order_handover_order": "The end time must be after the start time",
+      "order_handover_night": "An order with alcohol cannot be handed over between 23:00 and 07:00",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
       "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
@@ -1178,6 +1183,7 @@
         "where": "Where do you pick up?",
         "more_days": "More days",
         "other_time": "Need a different time?",
+        "day_only_hint": "The time is arranged with the business after it confirms.",
         "other_time_note": "I'd like to arrange a different time: ",
         "manual_send": "Add the order",
         "manual_send_total": "Add the order · ₪{total}",
@@ -6820,6 +6826,24 @@
           "slot_30": "Half an hour",
           "slot_60": "An hour",
           "slot_120": "Two hours",
+
+          "slot_day": "A whole day, time by arrangement",
+
+          "time_coordinated": "Time by arrangement",
+
+          "slot_day_hint": "Customers pick a day, and you agree the time with them when you confirm the order.",
+
+          "horizon": "How far ahead customers can order",
+
+          "horizon_14": "Two weeks",
+
+          "horizon_21": "3 weeks",
+
+          "horizon_30": "A month",
+
+          "horizon_45": "6 weeks",
+
+          "horizon_60": "Two months",
           "lead_time": "How far ahead customers must order",
           "lead_hours": "{hours, plural, =0 {No minimum} =72 {3 days ahead} =96 {4 days ahead} =120 {5 days ahead} =168 {A week ahead} one {An hour ahead} other {# hours ahead}}",
           "other_option": "Other…",
@@ -6867,6 +6891,7 @@
         "retry": "Try again",
         "card": {
           "slot": "{kind} on {day} {from}–{until}",
+          "slot_day": "{kind} on {day}, time by arrangement",
           "place_pickup": "Pickup point: {place}",
           "place_delivery": "Delivery zone: {place}",
           "line": "{qty} × {name}",
@@ -6906,6 +6931,7 @@
           "final_price": "Final price after weighing",
           "final_price_range": "Final price",
           "final_price_help": "Up to {max} ₪ for the products, the amount the customer saw. For a higher amount, propose a change.",
+          "handover_time": "Hand-over time",
           "decline_title": "Why decline the order?",
           "reason_stock": "Out of stock",
           "reason_full": "The slot is full",
@@ -9253,6 +9279,9 @@
     "when_delivery": "Delivery on {day}, {from}–{until}",
     "requested_pickup": "You asked for pickup on {day}, {from}–{until}",
     "requested_delivery": "You asked for delivery on {day}, {from}–{until}",
+    "requested_pickup_day": "You asked for pickup on {day}, time by arrangement",
+    "requested_delivery_day": "You asked for delivery on {day}, time by arrangement",
+    "when_day": "{day}, time by arrangement",
     "proposal": "The business suggests a change",
     "accept": "Works for me",
     "cancel": "Cancel the order",

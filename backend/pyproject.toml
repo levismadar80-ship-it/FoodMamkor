@@ -473,6 +473,7 @@ files = [
     "app/services/one_time_secret.py",
     "app/services/product_order_privacy.py",
     "app/services/product_order_slots.py",
+    "app/services/product_order_handover.py",  # MEH-4012
     "app/services/order_delivery_days.py",
     "app/services/order_places.py",
     "app/services/product_order_state.py",
