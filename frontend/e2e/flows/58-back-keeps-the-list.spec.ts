@@ -233,7 +233,9 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       const settled = frames.slice(1);
       expect(
         settled.every((f) => f.same),
-        "the list on screen after Back is the element she left, on every frame",
+        `the list on screen after Back is the element she left, on every frame (first other: ${
+          settled.find((f) => !f.same)?.under ?? "none"
+        })`,
       ).toBe(true);
       // A floor, not an equality: other specs add and remove businesses on
       // the same backend, and a kept list may refresh itself.
