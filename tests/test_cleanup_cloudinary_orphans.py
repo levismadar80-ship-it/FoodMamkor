@@ -190,7 +190,7 @@ class TestPrefixDefaultPostFill:
 
 
 class TestSourceConstants:
-    """Lock the source list (12 since MEH-3247). Drift in either tuple = silent miss in cleanup."""
+    """Lock the source list (12 since MEH-3247, 13 since MEH-4254). Drift in either tuple = silent miss in cleanup."""
 
     def test_scalar_sources_is_the_shared_registry(self):
         # Compare on InstrumentedAttribute identity via .key attribute, which
@@ -202,6 +202,7 @@ class TestSourceConstants:
             ("User", "avatar_url"),
             ("Producer", "story_card_url"),
             ("Product", "image_url"),
+            ("Product", "packaging_stamp_url"),  # MEH-4254: the package-stamp photo
             ("HomeProduct", "photo"),
             ("Event", "image_url"),
             ("Experience", "image_url"),
@@ -222,10 +223,10 @@ class TestSourceConstants:
             ("HomeProduct", "images"),
         ]
 
-    def test_total_source_count_is_fourteen(self):
+    def test_total_source_count_is_fifteen(self):
         # MEH-3247: 10 scalar + 2 array = 12 (was 8). MEH-3377: +1 scalar.
-        # MEH-3611: +1 scalar (the business logo).
-        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 14
+        # MEH-3611: +1 scalar (the business logo). MEH-4254: +1 (stamp photo).
+        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 15
 
 
 class TestAddScalarUrls:

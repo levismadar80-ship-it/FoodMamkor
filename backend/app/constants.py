@@ -162,6 +162,25 @@ REFERRAL_SOURCE_KEYS: tuple[str, ...] = (
 )
 
 
+# The channels a business may pick as its main contact button
+# (producers.primary_contact_method, MEH-17 / MEH-296). The ORDER is the
+# fallback order of the button: when the chosen channel has no data, the first
+# channel in this order that has data is used (frontend/lib/contact-method.js
+# getResolvedMethod, services/chat_business_extras.py contact_channel). The
+# frontend reads this tuple from frontend/lib/server-constants.json (03/12/2026).
+# DO NOT add a channel here without its href in contact-method.js contactHref
+#        and its label under contact_cta.<key> in messages/{he,en}.json.
+CONTACT_METHODS: tuple[str, ...] = (
+    "whatsapp",
+    "phone",
+    "website",
+    "email",
+    "instagram",
+    "facebook",
+    "external_order",
+)
+
+
 # MEH-2210 — how many times a REJECTED business may send itself back to the
 # review queue (POST /producers/me/request-review from status "rejected").
 # Server-side, in addition to the 3/hour rate limit (MEH-1236). After the cap

@@ -28,17 +28,17 @@ from app.schemas.schemas import (
 
 # --- Experiences (community-submitted workshops) ---
 # MEH-2602: the wire values the forms send (frontend/lib/event-categories.js
-# EXPERIENCE_CATEGORIES) — the same Hebrew-enum shape as events.py
+# EXPERIENCE_CATEGORIES, generated from the table below) — the same Hebrew-enum shape as events.py
 # VALID_CATEGORIES. Unchecked, the API stored «workshop» verbatim and the
 # experience page printed that raw word (staging sweep 29/10).
-EXPERIENCE_CATEGORIES = frozenset(
-    {"בישול", "תזונה", "סיור אוכל", "חקלאות", "טעימות", "סדנה", "אחר"}
-)
-
-
+#
 # The English filter keys (messages events.experience_categories) a client
 # may still send, and that rows saved before this check may hold — mapped, so
 # an owner re-saving such a row is not refused for a value she never chose.
+# The same table, in this order, is the form's options and the filter chips:
+# the frontend reads it from frontend/lib/server-constants.json (03/12/2026).
+# DO NOT add a second English alias for a value already here: the site would
+# show two chips for it (frontend/__tests__/ServerCodesHaveCopy.test.js fails).
 _EXPERIENCE_CATEGORY_KEYS = {
     "cooking": "בישול",
     "nutrition": "תזונה",
@@ -48,6 +48,7 @@ _EXPERIENCE_CATEGORY_KEYS = {
     "workshop": "סדנה",
     "other": "אחר",
 }
+EXPERIENCE_CATEGORIES = frozenset(_EXPERIENCE_CATEGORY_KEYS.values())
 
 
 def _experience_category(value: str | None) -> str | None:

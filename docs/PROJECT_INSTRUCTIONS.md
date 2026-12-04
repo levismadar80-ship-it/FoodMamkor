@@ -1,6 +1,6 @@
 # Claude project instructions — the source Sapir pastes from
 
-**Last reviewed:** 2026-11-20 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
+**Last reviewed:** 2026-12-04 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
 
 The block below is the text of the Claude project's instructions. **Edit it here,
 in a PR, then paste it into the project.** Never edit the pasted copy first:
@@ -66,6 +66,8 @@ LOCK (שינוי רק ב-ADR חדש)
 - קופי חדש למשתמשות — מאושר מילה במילה על ידי לפני שנכנס לקוד.
 - פיצ'ר UI חדש — מחקר מיקום לפני קוד (workflow.md כלל 37); אני בוחרת מיקום.
 - נתקעת אחרי 2 ניסיונות — עוצרת ומתארת. כל טענה על קוד עם file:line.
+- Chrome שלי: רק השרשור «לנהל את Chrome» משתמש בו. כל שרשור אחר שולח לו את
+  המשימה (.claude/rules/browser.md).
 - חיסכון בטוקנים: לא לבדוק CI/CD שוב ושוב בזמן המתנה (לחכות להתראה או לבדוק
   פעם אחת בסוף), לא לשלוח הודעות ביניים, לא לקרוא קבצים שלמים כשמספיק חלק,
   ולא לחזור על עבודה שכבר נעשתה.

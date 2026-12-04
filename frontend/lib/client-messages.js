@@ -36,6 +36,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "seo",
   "accessibility",
   "region_pages",
+  // MEH-2109: the /mcp docs page, a server page.
+  "mcp_docs",
 ];
 
 /**

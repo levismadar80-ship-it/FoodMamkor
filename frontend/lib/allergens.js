@@ -1,26 +1,10 @@
 // @ts-check
 import ALLERGEN_DATA from "./allergen-words.json";
-// MEH-2662: the closed allergen list, in the same canonical order as
-// backend/app/allergens.py ALLERGEN_CODES. __tests__/ProductsSectionAllergens.test.jsx
-// ("matches backend/app/allergens.py exactly") reads the backend file and
-// fails if the two lists ever differ.
-export const ALLERGEN_CODES = [
-  "gluten",
-  "milk",
-  "eggs",
-  "tree_nuts",
-  "peanuts",
-  "sesame",
-  "soy",
-  "fish",
-  "crustaceans",
-  "molluscs",
-  "celery",
-  "mustard",
-  "sulphites",
-  "lupin",
-  "fava_beans", // MEH-3439: Israel-specific, G6PD
-];
+import SHARED from "@/lib/server-constants.json";
+// MEH-2662: the closed allergen list, in canonical order. The server's
+// (backend/app/allergens.py ALLERGEN_CODES), read from the generated
+// server-constants.json.
+export const ALLERGEN_CODES = SHARED.allergen_codes;
 
 /**
  * MEH-3585: did the owner say ANYTHING about this product's allergens —

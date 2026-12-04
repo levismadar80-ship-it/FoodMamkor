@@ -9,6 +9,7 @@ from pydantic import (
     Field,
 )
 
+from app.constants import CONTACT_METHODS
 from app.services.sanitization import sanitize_text
 from app.utils.clock import israel_today
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
@@ -387,15 +388,7 @@ def _min_alnum_validator(value: str | None) -> str | None:
 # `str | None` (no Pydantic HttpUrl — would change response types repo-wide)
 # but reject non-http(s) schemes (javascript:/data:) as defense-in-depth
 # layered with services/sanitization.py (MEH-329).
-_ALLOWED_CONTACT_METHODS = {
-    "whatsapp",
-    "phone",
-    "instagram",
-    "email",
-    "website",
-    "facebook",
-    "external_order",
-}
+_ALLOWED_CONTACT_METHODS = frozenset(CONTACT_METHODS)
 
 
 def _contact_method_validator(value: str | None) -> str | None:

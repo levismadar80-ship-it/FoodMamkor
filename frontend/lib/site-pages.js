@@ -6,8 +6,8 @@
  * Touches:  nothing — pure data + a pure function.
  * Does NOT: hold the list's names for the model (backend/app/site_pages.py)
  *           or the link labels (messages `chat.pages.<key>`).
- * Related:  backend/app/site_pages.py (the same paths; the pytest
- *           tests/test_site_pages_registry.py fails when the two differ) ·
+ * Related:  backend/app/site_pages.py (the owner of the paths, read here
+ *           from the generated server-constants.json) ·
  *           components/ChatMessageText.jsx (renders the parts).
  * History:  20/11 — the assistant named «מחירון» with no link.
  *
@@ -15,27 +15,11 @@
  * widget never renders a link that can 404.
  */
 
-/** @type {Readonly<Record<string, string>>} path → label key */
-export const SITE_PAGES = Object.freeze({
-  "/map": "map",
-  "/events": "events",
-  "/experiences": "experiences",
-  "/group-buys": "group_buys",
-  "/favorites": "favorites",
-  "/register": "register",
-  "/login": "login",
-  "/join": "join",
-  "/register/producer": "register_business",
-  "/join/pricing": "pricing",
-  "/producer/dashboard": "dashboard",
-  "/recommend": "recommend",
-  "/about": "about",
-  "/contact": "contact",
-  "/terms": "terms",
-  "/privacy": "privacy",
-  "/accessibility": "accessibility",
-  "/rescue": "rescue",
-});
+import SHARED from "@/lib/server-constants.json";
+
+/** @type {Readonly<Record<string, string>>} path → label key, the server's list
+ * (backend/app/site_pages.py SITE_PAGES + RESCUE_PAGE) via server-constants.json */
+export const SITE_PAGES = Object.freeze(SHARED.site_pages);
 
 // A site path: "/" then lowercase segments. Not preceded by a letter, digit,
 // "/" or ":" so "https://x.com/map" and "a/map" are left alone. One flat
