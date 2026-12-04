@@ -6999,7 +6999,7 @@
         "history": {
           "title": "היסטוריית ההזמנה",
           "created": "ההזמנה התקבלה",
-          "row": "{status} · {who} · {when}",
+          "meta": "{who} · {when}",
           "who_customer": "הלקוח",
           "who_business": "בית העסק",
           "who_admin": "צוות מהמקור",

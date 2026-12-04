@@ -7003,7 +7003,7 @@
         "history": {
           "title": "Order history",
           "created": "Order received",
-          "row": "{status} · {who} · {when}",
+          "meta": "{who} · {when}",
           "who_customer": "Customer",
           "who_business": "The business",
           "who_admin": "Mehamakor team",
