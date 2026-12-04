@@ -171,6 +171,8 @@ const nextConfig = {
     // soft-404). Official Next mechanism for a root layout nested under a
     // top-level dynamic segment; Next also injects noindex on the 404.
     globalNotFound: true,
+    // DIAG (MEH-4088 diagnosis branch): every segment its own prefetch request.
+    prefetchInlining: false,
   },
   images: {
     remotePatterns: [
