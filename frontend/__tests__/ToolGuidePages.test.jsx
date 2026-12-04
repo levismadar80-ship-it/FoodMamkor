@@ -20,6 +20,7 @@ import { BUSINESS_FEATURES } from "@/lib/business-features";
 import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH, rescueGuideLive } from "@/lib/tool-guides";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { pricingCopyValues } from "@/lib/pricing";
+import { liveSitemapStaticPages } from "@/lib/sitemap-static";
 
 /** @type {Record<string, any>} */
 const MESSAGES = { he, en };
@@ -127,6 +128,16 @@ describe("flag and registry", () => {
   it.each([undefined, "", "true", "false", "1"])("rescueGuideLive agrees with rescueBagsEnabled for %s", (value) => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", value);
     expect(rescueGuideLive()).toBe(rescueBagsEnabled());
+  });
+
+  // Spec 57 and app/sitemap.js read this list: a 404 page must never be in it.
+  it("the sitemap offers /join/rescue only while the bags flag is on", () => {
+    const paths = () => liveSitemapStaticPages().map((p) => p.path);
+    vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
+    expect(paths()).not.toContain(RESCUE_GUIDE_PATH);
+    expect(paths()).toContain(GROUP_BUYS_GUIDE_PATH);
+    vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
+    expect(paths()).toContain(RESCUE_GUIDE_PATH);
   });
 
   it("the tool registry points the two tools at these pages", () => {

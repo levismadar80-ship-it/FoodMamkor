@@ -7,10 +7,14 @@
  * Does NOT: hold the supply-gated hubs (lib/listing-supply.js HUBS) or any
  *           data-driven family (businesses, recipes, organizers, diet and
  *           region pages) — those stay in app/sitemap.js.
- * History:  MEH-3265 (moved out of app/sitemap.js unchanged).
+ * History:  MEH-3265 (moved out of app/sitemap.js unchanged) · MEH-4316 (a
+ *           page behind a flag carries `live`; liveSitemapStaticPages drops
+ *           it while the flag is off, so the sitemap never lists a 404).
  */
 
-/** @type {ReadonlyArray<{path: string, priority: number, changeFrequency: "daily" | "weekly" | "monthly" | "yearly"}>} */
+import { rescueGuideLive } from "./tool-guides.js";
+
+/** @type {ReadonlyArray<{path: string, priority: number, changeFrequency: "daily" | "weekly" | "monthly" | "yearly", live?: () => boolean}>} */
 export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "", priority: 1.0, changeFrequency: "daily" },
   { path: "/map", priority: 0.9, changeFrequency: "daily" },
@@ -40,7 +44,7 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   // MEH-3981: how a business takes orders.
   { path: "/join/orders", priority: 0.5, changeFrequency: "monthly" },
   // MEH-4316: how a business sells surprise bags / runs a group buy.
-  { path: "/join/rescue", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/join/rescue", priority: 0.5, changeFrequency: "monthly", live: rescueGuideLive },
   { path: "/join/group-buys", priority: 0.5, changeFrequency: "monthly" },
   { path: "/register/producer", priority: 0.7, changeFrequency: "monthly" },
   // MEH-803: /register, /login, /contact intentionally NOT listed (/search
@@ -64,3 +68,8 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "/about/for-businesses/guides/seasonal-calendar", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/delivery-days", priority: 0.4, changeFrequency: "monthly" },
 ]);
+
+/** The pages to offer now: the list minus any whose flag is off. */
+export function liveSitemapStaticPages() {
+  return SITEMAP_STATIC_PAGES.filter((p) => !p.live || p.live());
+}
