@@ -983,6 +983,15 @@ share_links (id uuid PK, code_hash varchar(64) UNIQUE (sha256 of the code,
                         never the code), scope draft_preview|producer_claim
                         (CHECK), producer_id FK→producers CASCADE, expires_at,
                         created_at, created_by FK→users SET NULL)    -- MEH-3896
+oauth_grants (id uuid PK, user_id FK→users CASCADE, producer_id FK→producers
+                        CASCADE, client_id varchar(1024), client_name, scope,
+                        token_version int, created_at, last_used_at,
+                        code_hash/access_token_hash/refresh_token_hash
+                        varchar(64) UNIQUE (sha256 only), code_expires_at,
+                        code_used_at, code_challenge, redirect_uri,
+                        access_expires_at, refresh_expires_at,
+                        previous_refresh_hash (index), refreshed_at)
+                        -- owner MCP, one AI app an owner connected (refs MEH-2109)
 producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         user_id FK→users CASCADE nullable (set on accept),
                         invited_email varchar(255), role 'orders',
@@ -2632,6 +2641,38 @@ compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or
 (`services/mcp_activities.py`) start from each public list's own query (events feed,
 experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
 approved recipes of a live business). Details: `docs/MCP.md`.
+
+### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
+
+A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grants`
+(one row per owner × business × AI app; codes and tokens stored as SHA-256 only).
+
+```
+POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
+                                             same JSON-RPC protocol as /mcp. No/invalid token →
+                                             401 + WWW-Authenticate: Bearer resource_metadata=…
+                                             Tools: get_my_business. 120/minute per IP
+GET  /mcp/owner                              405, Allow: POST
+GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
+GET  /.well-known/oauth-protected-resource/api/mcp/owner
+GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
+POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
+                                             client_id; redirect URIs only the published
+                                             callbacks of claude.ai, claude.com,
+                                             chatgpt.com. 300/hour per IP
+POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
+                                             client_host, scopes, redirect_to?}. 60/minute
+POST /oauth/authorize/approve                require_producer — creates the grant, returns
+                                             {redirect_to} with code + state + iss. 20/hour
+POST /oauth/authorize/deny                   public — {redirect_to} with error=access_denied
+POST /oauth/token                            form — authorization_code (+PKCE S256) or
+                                             refresh_token (rotates both tokens). 600/minute
+                                             per IP (all owners share the vendor's IPs)
+POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
+```
+
+The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
+Details: `docs/MCP.md` «The owner server».
 
 ### Chat widget (`app/routers/chat.py`)
 
