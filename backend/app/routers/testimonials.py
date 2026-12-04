@@ -25,6 +25,9 @@ from app.auth import require_admin, require_producer
 from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
+from app.routers.product_organize import (  # REUSES: the owner's business, 404 Hebrew
+    _my_producer,
+)
 from app.routers.upload import (  # REUSES: one size cap, one sniff, one folder rule
     _upload_to_own_folder,
     read_validated_image,
@@ -38,18 +41,6 @@ from app.services import testimonials as svc
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 admin_router = APIRouter(prefix="/admin", tags=["admin"])
-
-
-def _my_producer(user: User, db: Session) -> Producer:
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if producer is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail(
-                "testimonial_business_not_found", "בית העסק לא נמצא"
-            ),
-        )
-    return producer
 
 
 @router.get("/testimonials", response_model=list[TestimonialOut])

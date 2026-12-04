@@ -7118,6 +7118,16 @@
         "copy": "Copy the message",
         "copied": "Message copied. Paste it into any chat.",
         "copy_failed": "Couldn't copy. Select the text above and copy it."
+      },
+      "testimonials": {
+        "title": "Praise you received",
+        "hint": "Up to 10 screenshots. Under privacy law, hide the customer's name and photo before uploading. We approve every screenshot.",
+        "upload_cta": "Upload a screenshot",
+        "pending": "Waiting for our approval",
+        "approved": "On your page",
+        "rejected": "Not approved: a customer's name or photo is visible",
+        "nudge": "Want it to count as a review? Send her the link to write one.",
+        "image_alt": "Screenshot of customer praise"
       }
     },
     "page_preview": {

@@ -1,0 +1,140 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   TestimonialsCard
+ * Purpose:  «המלצות שקיבלת» — the owner uploads screenshots of customer praise
+ *           (WhatsApp, Facebook), sees each one's status, and deletes her own.
+ *           An approved one appears on her page under «עליי» (MEH-4271).
+ * Touches:  GET / POST / DELETE /producers/me/testimonials.
+ * Does NOT: approve anything (admin, /admin/testimonials), or turn a
+ *           screenshot into a review — the nudge after an upload points her
+ *           to RequestReviewCard's link, which sits above this card.
+ * Related:  backend/app/routers/testimonials.py · app/[locale]/producer/
+ *           dashboard/reviews/page.js (where it mounts).
+ * History:  MEH-4271 (creation, chunk 3).
+ */
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Quotes } from "@phosphor-icons/react";
+import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { MyTestimonialSchema, MyTestimonialsSchema } from "@/lib/api-responses";
+import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
+
+// backend/app/limits.py MAX_TESTIMONIAL_IMAGES, read from the generated constants.
+const MAX = SHARED.max_testimonial_images;
+
+/** @param {{ item: { id: string, url: string, status: string }, onDelete: (id: string) => void, busy: boolean }} props */
+function Shot({ item, onDelete, busy }) {
+  const t = useTranslations("dashboard.producer.testimonials");
+  const tProducer = useTranslations("dashboard.producer");
+  const tone = item.status === "approved" ? "text-primary" : item.status === "rejected" ? "text-error" : "text-fg-muted";
+  return (
+    <li className="w-28 shrink-0" data-testid="testimonial-item" data-status={item.status}>
+      {/* raw img: an uploaded preview that may be the local placeholder fallback (as AdminLogoField). */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={item.url} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
+      <p className={`text-2xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
+      <Button variant="text" size="sm" type="button" disabled={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
+        {tProducer("manage_events.action_delete")}
+      </Button>
+    </li>
+  );
+}
+
+export default function TestimonialsCard() {
+  const t = useTranslations("dashboard.producer.testimonials");
+  // Shared words reuse their existing keys (messages-hygiene-guard).
+  const tProducer = useTranslations("dashboard.producer");
+  const tError = useTranslations("error");
+  const [items, setItems] = useState(/** @type {any[] | null} */ (null));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const [nudge, setNudge] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/producers/me/testimonials")
+      .then((r) => {
+        const parsed = MyTestimonialsSchema.safeParse(r.data); // rule 19
+        if (alive) parsed.success ? setItems(parsed.data) : setError(tError("generic"));
+      })
+      .catch(() => alive && setError(tError("generic")));
+    return () => {
+      alive = false;
+    };
+  }, [tError]);
+
+  /** @param {unknown} err */
+  const fail = (err) => setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tError("generic"));
+
+  /** @param {import("react").ChangeEvent<HTMLInputElement>} e */
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await api.post("/producers/me/testimonials", fd);
+      const parsed = MyTestimonialSchema.safeParse(r.data);
+      if (!parsed.success) throw new Error("bad testimonial payload");
+      setItems((rows) => [...(rows || []), parsed.data]);
+      setNudge(true);
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** @param {string} id */
+  const handleDelete = async (id) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.delete(`/producers/me/testimonials/${id}`);
+      setItems((rows) => (rows || []).filter((r) => r.id !== id));
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const count = items?.length ?? 0;
+  return (
+    <section data-testid="testimonials-card" className="bg-surface border border-border rounded-lg p-5 mt-6">
+      <Quotes size={24} className="text-primary mb-2" aria-hidden="true" />
+      <div className="flex items-baseline justify-between gap-2 mb-1">
+        <h2 className="font-headline-md text-lg font-bold">{t("title")}</h2>
+        {items && <span className="text-xs text-fg-muted tabular-nums" data-testid="testimonials-count">{tProducer("staff.count", { count, max: MAX })}</span>}
+      </div>
+      <p className="text-xs text-fg-muted mb-4">{t("hint")}</p>
+      {items && items.length > 0 && (
+        <ul className="flex gap-3 overflow-x-auto pb-2 mb-3" data-testid="testimonials-list">
+          {items.map((it) => (
+            <Shot key={it.id} item={it} onDelete={handleDelete} busy={busy} />
+          ))}
+        </ul>
+      )}
+      {items && count < MAX && (
+        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
+          <input type="file" accept="image/*" className="sr-only" onChange={handleFile} disabled={busy} data-testid="testimonials-input" />
+          <span className="cursor-pointer whitespace-nowrap rounded-full bg-primary text-on-primary px-4 py-2 text-sm font-medium">
+            {busy ? tProducer("kashrut.uploading") : t("upload_cta")}
+          </span>
+        </label>
+      )}
+      {nudge && <p className="text-sm text-text mt-3" data-testid="testimonials-nudge">{t("nudge")}</p>}
+      {error && <InlineMessage tone="error" className="mt-2">{error}</InlineMessage>}
+    </section>
+  );
+}
