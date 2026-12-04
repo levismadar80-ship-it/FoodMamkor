@@ -9117,8 +9117,29 @@
     "action_decline_body": "If you can't make it",
     "owner_estimate": "Products sold by weight show “Estimated price”. You write the final price after weighing.",
     "after_title": "After you approve",
-    "after_body": "When the order is ready, tap <b>“Ready for pickup”</b>. When the customer has it, tap <b>“Handed over”</b>. If they didn't come, tap <b>“The customer did not come”</b> and confirm. We send the messages to the customer, and a reminder the day before.",
-    "after_wa_label": "What the customer gets when you approve",
+    "after_intro": "From here the order moves through these steps. We send the messages to the customer; you only tap the right button.",
+    "after_steps": {
+      "approved": {
+        "title": "You approve",
+        "body": "The customer gets this message on WhatsApp. A customer with an account on the site also gets it by email."
+      },
+      "day_before": {
+        "title": "The day before",
+        "body": "If the slot is more than a day away, we send the customer a WhatsApp reminder. You don't need to do anything."
+      },
+      "ready": {
+        "title": "The order is ready for pickup",
+        "body": "Tap <b>“{ready}”</b>, and the customer gets a message. Deliveries skip this step."
+      },
+      "handed": {
+        "title": "The customer has the order",
+        "body": "Tap <b>“{handed}”</b>. The customer didn't come by the end of the slot? Tap <b>“{no_show}”</b> and confirm."
+      },
+      "review": {
+        "title": "The day after",
+        "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one sees “{write_review}” on their order page."
+      }
+    },
     "after_wa": "Hello, your order from Ruach HaSadeh Bakery was approved.\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTotal to pay: ₪92. Payment is made directly with the business, not through the site.",
     "setup_title": "Getting started: 5 steps",
     "setup_lead": "Sign in and tap “Orders” in the top row. A list of what's missing is waiting there, and every step you finish gets a check mark.",

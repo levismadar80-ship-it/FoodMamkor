@@ -78,6 +78,7 @@ duplicate	2	הבא ←
 duplicate	2	הגעתם למספר ההצעות האפשרי כרגע. אפשר לנסות שוב מאוחר יותר.
 duplicate	2	ההבדל
 duplicate	2	ההודעה הועתקה
+duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
