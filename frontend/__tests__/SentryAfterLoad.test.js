@@ -15,9 +15,13 @@ import path from "node:path";
 const init = vi.fn();
 const captureException = vi.fn();
 const routerStart = vi.fn();
+const captureMessage = vi.fn();
+const setTag = vi.fn();
 vi.mock("@sentry/nextjs", () => ({
   init: (...args) => init(...args),
   captureException: (...args) => captureException(...args),
+  captureMessage: (...args) => captureMessage(...args),
+  setTag: (...args) => setTag(...args),
   addIntegration: () => {},
   replayIntegration: () => ({}),
   captureRouterTransitionStart: (...args) => routerStart(...args),
@@ -36,6 +40,8 @@ describe("browser Sentry after load (MEH-4277)", () => {
     vi.resetModules();
     init.mockClear();
     captureException.mockClear();
+    captureMessage.mockClear();
+    setTag.mockClear();
     routerStart.mockClear();
     process.env.NEXT_PUBLIC_SENTRY_DSN = "https://k@o.ingest.sentry.io/1";
     vi.spyOn(window, "addEventListener").mockImplementation((type, fn, opts) => {
@@ -117,6 +123,48 @@ describe("browser Sentry after load (MEH-4277)", () => {
     expect(o.beforeSend({ message: "x" })).toBeNull();
     expect(o.beforeSendTransaction({ transaction: "/x" })).toBeNull();
     delete navigator.webdriver;
+  });
+
+  // Reviewer finding: an error boundary's captureException ran before the SDK
+  // had loaded and was dropped. Through lib/sentry-capture.js it is queued,
+  // loads the SDK at once, and arrives — in order, with the other calls.
+  it("a report made through sentry-capture before load starts Sentry and arrives", async () => {
+    setReadyState("loading");
+    await import("../instrumentation-client.js");
+    const capture = await import("../lib/sentry-capture.js");
+    const boom = new Error("boundary");
+    capture.setTag("launch_cohort", "m1");
+    capture.captureException(boom);
+    capture.captureMessage("schema drift", { level: "warning" });
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(captureException).toHaveBeenCalledWith(boom));
+    expect(setTag).toHaveBeenCalledWith("launch_cohort", "m1");
+    expect(captureMessage).toHaveBeenCalledWith("schema drift", { level: "warning" });
+    expect(setTag.mock.invocationCallOrder[0]).toBeLessThan(captureException.mock.invocationCallOrder[0]);
+    // After the hand-off a call goes straight through.
+    capture.captureMessage("later");
+    expect(captureMessage).toHaveBeenLastCalledWith("later");
+  });
+
+  it("with no DSN a report through sentry-capture loads nothing and throws nothing", async () => {
+    delete process.env.NEXT_PUBLIC_SENTRY_DSN;
+    setReadyState("complete");
+    await import("../instrumentation-client.js");
+    const capture = await import("../lib/sentry-capture.js");
+    expect(() => capture.captureException(new Error("x"))).not.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(init).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("a page that throws in a loop before load does not queue without bound", async () => {
+    setReadyState("loading");
+    const capture = await import("../lib/sentry-capture.js");
+    for (let i = 0; i < 100; i++) capture.captureMessage(`m${i}`);
+    const sdk = { captureException: vi.fn(), captureMessage: vi.fn(), setTag: vi.fn() };
+    capture.attachSentry(sdk);
+    expect(sdk.captureMessage).toHaveBeenCalledTimes(30);
+    expect(sdk.captureMessage).toHaveBeenNthCalledWith(1, "m0");
   });
 });
 

@@ -3,7 +3,7 @@
 
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useEffect, useRef, useState } from "react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
 import HistoryBackLink from "@/components/HistoryBackLink";
 import BackLink from "@/components/ui/BackLink";

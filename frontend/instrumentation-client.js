@@ -14,16 +14,19 @@
 // unhandled errors, and the SDK later — after the `load` event and an idle
 // moment, or at once when the first error arrives. The init itself lives in
 // lib/sentry-browser.js.
-// Does NOT queue a captureException() called before the SDK has loaded (one
-// in lib/api.js, say): that call reaches an SDK with no client and is dropped,
-// as it always was before init. Unhandled errors and rejections are queued.
+// App code reports through lib/sentry-capture.js, never `@sentry/nextjs`
+// directly: a call made before the SDK has loaded is queued there and loads it
+// now. Unhandled errors and rejections are queued here.
 // MEH-3733: first, before anything that could parse — turns off Zod's eval probe.
 import "./lib/zod-csp";
+import { onFirstCapture } from "./lib/sentry-capture";
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 // Idle after load, but never later than this (ms) on a page that stays busy.
 const IDLE_TIMEOUT_MS = 3000;
+// Errors kept until the SDK arrives; a page that throws in a loop stops here.
+const MAX_EARLY = 20;
 
 /** @type {null | ((...args: any[]) => void)} */
 let routerHook = null;
@@ -35,11 +38,11 @@ if (dsn && typeof window !== "undefined") {
   // client navigation may leave it before the SDK arrives.
   const openedOn = window.location.pathname;
   const onError = (/** @type {ErrorEvent} */ e) => {
-    early.push(e.error ?? e.message);
+    if (early.length < MAX_EARLY) early.push(e.error ?? e.message);
     start();
   };
   const onRejection = (/** @type {PromiseRejectionEvent} */ e) => {
-    early.push(e.reason);
+    if (early.length < MAX_EARLY) early.push(e.reason);
     start();
   };
   let started = false;
@@ -60,6 +63,7 @@ if (dsn && typeof window !== "undefined") {
   };
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onRejection);
+  onFirstCapture(start);
   const whenIdle = () =>
     "requestIdleCallback" in window
       ? window.requestIdleCallback(start, { timeout: IDLE_TIMEOUT_MS })

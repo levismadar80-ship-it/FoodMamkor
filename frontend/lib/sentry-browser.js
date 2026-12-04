@@ -18,6 +18,7 @@ import { clientTracesSampleRate } from "./sentry-sampling";
 import { replayAllowed } from "./sentry-replay-gate";
 import { hasFullCookieConsent, COOKIE_CONSENT_EVENT } from "./cookie-consent";
 import { clientSentryEnvironment, shouldDropClientEvent } from "./sentry-environment";
+import { attachSentry } from "./sentry-capture";
 
 const currentNavigator = () => (typeof navigator !== "undefined" ? navigator : undefined);
 
@@ -94,7 +95,10 @@ export function startSentry({ dsn, openedOn, early = [] }) {
     window.addEventListener(COOKIE_CONSENT_EVENT, maybeAddReplay);
   }
 
-  // MEH-4277: what the page threw before the SDK arrived, reported now, as
+  // MEH-4277: the calls the app made through lib/sentry-capture.js while the
+  // SDK loaded go out now, and later ones go straight through.
+  attachSentry(Sentry);
+  // What the page threw before the SDK arrived, reported now, as
   // Sentry's own Loader Script does with the errors it queues.
   for (const error of early) {
     Sentry.captureException(error, { mechanism: { type: "onerror", handled: false } });

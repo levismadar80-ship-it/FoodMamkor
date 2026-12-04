@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { WarningCircle } from "@phosphor-icons/react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations } from "next-intl";
 import { BRAND_NAME } from "@/lib/constants";
 import Button from "@/components/ui/Button";
