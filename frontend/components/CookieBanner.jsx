@@ -113,7 +113,7 @@ export default function CookieBanner() {
         <p className="text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (
-              <Link prefetch={false} href="/privacy" className="underline text-primary hover:text-primary-dark">
+              <Link prefetch={false} href="/privacy" className="underline text-primary hover:text-primary-dark focus-ring rounded-sm">
                 {chunks}
               </Link>
             ),
@@ -124,7 +124,7 @@ export default function CookieBanner() {
             type="button"
             onClick={() => accept("all")}
             data-testid="cookie-accept-all"
-            className="bg-primary text-white font-medium text-xs px-4 py-2 rounded-full hover:bg-primary-dark transition whitespace-nowrap inline-flex items-center justify-center min-h-touch"
+            className="bg-primary text-white font-medium text-xs px-4 py-2 rounded-full hover:bg-primary-dark transition whitespace-nowrap inline-flex items-center justify-center min-h-touch focus-ring"
           >
             {t("accept_all")}
           </button>
@@ -132,7 +132,7 @@ export default function CookieBanner() {
             type="button"
             onClick={() => accept("essential")}
             data-testid="cookie-essential-only"
-            className="text-primary font-medium text-xs px-4 py-2 rounded-full border border-primary hover:bg-green-50 transition whitespace-nowrap inline-flex items-center justify-center min-h-touch"
+            className="text-primary font-medium text-xs px-4 py-2 rounded-full border border-primary hover:bg-green-50 transition whitespace-nowrap inline-flex items-center justify-center min-h-touch focus-ring"
           >
             {t("essential_only")}
           </button>

@@ -34,6 +34,8 @@ describe("cookie banner surface", () => {
     render(<CookieBanner />);
     const banner = screen.getByTestId("cookie-banner");
     expect(has(banner, "bg-surface-card")).toBe(true);
+    // light on light: the top hairline and the shadow are what set it off the page
+    expect(has(banner, "border-t") && has(banner, "border-border")).toBe(true);
     expect([...banner.classList].some((c) => /^bg-(primary-dark|green-9|green-7)/.test(c))).toBe(false);
   });
 
@@ -43,5 +45,9 @@ describe("cookie banner surface", () => {
     const essential = screen.getByTestId("cookie-essential-only");
     expect(has(all, "bg-primary") && has(all, "text-white")).toBe(true);
     expect(has(essential, "text-primary") && has(essential, "border-primary")).toBe(true);
+    // equal weight (MEH-3196): same size and tap height, both with a visible focus ring
+    for (const cls of ["text-xs", "min-h-touch", "focus-ring"]) {
+      expect(has(all, cls) && has(essential, cls)).toBe(true);
+    }
   });
 });
