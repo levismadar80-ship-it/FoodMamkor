@@ -178,6 +178,17 @@ describe("states from the preview", () => {
     expect(screen.getByText(PREVIEW.short_description)).toBeInTheDocument();
     expect(screen.getByTestId("claim-explainer")).toHaveTextContent(C.explainer);
   });
+
+  // MEH-3947: a link that outlived publish-with-consent (MEH-3945) opens a
+  // page that is already on the site; «העמוד עוד לא באתר» would be false.
+  it("says the page is already on the site when the preview is live", async () => {
+    previewOk({ ...PREVIEW, is_live: true });
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-preview");
+    const line = screen.getByTestId("claim-explainer");
+    expect(line).toHaveTextContent(C.explainer_live);
+    expect(line).not.toHaveTextContent(C.explainer);
+  });
 });
 
 describe("who is looking", () => {
