@@ -8394,6 +8394,7 @@
         "cancel_twelve_hours": "12 hours before pickup",
         "worth": "Bag worth (₪)",
         "worth_help": "What the bag would cost at full price. Optional. When it is above the price, buyers see it struck through beside the price.",
+        "point": "Pickup point",
         "from_hour": "Pickup start, hour",
         "from_minute": "Pickup start, minutes",
         "to_hour": "Pickup end, hour",
@@ -8438,6 +8439,7 @@
       "allergens_count": "{count, plural, one {one marked} other {# marked}}",
       "offers_title_today": "Today's bags",
       "cancel_offer_row": "Pickup {window} · {count, plural, one {one bag} other {# bags}}",
+      "cancel_offer_row_at": "{place} · pickup {window} · {count, plural, one {one bag} other {# bags}}",
       "cancel_offer_aria": "Cancel the bag, pickup {window}"
     },
     "counter_card": {
@@ -8518,7 +8520,7 @@
       }
     },
     "schedule": {
-      "lead": "Pick the days and hours once, and the bag goes up on its own the day before. On a day with nothing left, skip it.",
+      "lead": "Set once, for each pickup point, the days and hours, how many bags and the price.",
       "failed": "We couldn't load the schedule. Try again in a moment.",
       "no_points": "To set a schedule you need a pickup point with an exact address.",
       "no_points_cta": "Add an address",
@@ -8544,7 +8546,18 @@
       "skip_yes": "Skip and cancel",
       "skip_no": "Keep the bag",
       "setup_link": "Publish like this every week",
-      "edit_link": "Weekly schedule"
+      "edit_link": "Weekly schedule",
+      "know_title": "Good to know",
+      "know_auto": "The bag goes up on its own, a day ahead, from the routine. No need to log in and publish.",
+      "know_auto_many": "Each pickup point publishes on its own from its routine, a day ahead. No need to publish at every branch.",
+      "know_skip": "On a day with no surplus, skip it in one tap: «Skip tomorrow» on the bags tab, or a day in the upcoming list here. If someone already reserved, we ask first.",
+      "copy_all": "Copy this routine to the other points",
+      "copy_ask": "This replaces the routine you already set at: {places}.",
+      "copy_yes": "Copy and replace",
+      "copy_no": "Don't copy",
+      "copied": "{n, plural, one {Copied to one point.} other {Copied to # points.}} You can still change each point on its own.",
+      "copy_failed": "Could not copy to: {places}.",
+      "skip_all_tomorrow": "Skip tomorrow at every point"
     },
     "share": {
       "button": "Send to a friend",

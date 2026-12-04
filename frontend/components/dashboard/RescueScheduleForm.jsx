@@ -13,6 +13,9 @@
  *           app/[locale]/producer/dashboard/rescue/schedule/page.js (the page)
  * History:  MEH-3703 (creation); follow-up: 24-hour hour/minute selects
  *           (ui/TimeOfDaySelect) and the bag's worth, as on the publish form.
+ *           Several branches (04/12): «כדאי לדעת» names the two things each
+ *           point does on its own, and a saved routine can be copied to every
+ *           other point in one action (one PUT per point, the same route).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -61,6 +64,28 @@ export function upcomingDays(mask, today) {
   return out;
 }
 
+/**
+ * The routine as the save route takes it, without the days skipped: a skip
+ * belongs to one point, so a copy never carries it.
+ * @param {any} schedule
+ */
+export function routineBody(schedule) {
+  return {
+    weekdays: schedule.weekdays,
+    pickup_start: schedule.pickup_start,
+    pickup_end: schedule.pickup_end,
+    cancel_minutes: schedule.cancel_minutes,
+    qty: schedule.qty,
+    price_agorot: schedule.price_agorot,
+    value_min_agorot: schedule.value_min_agorot ?? null,
+    value_max_agorot: schedule.value_max_agorot ?? null,
+    paused: Boolean(schedule.paused),
+  };
+}
+
+/** @param {any} row */
+const placeOf = (row) => row.label || row.address || "";
+
 /** @param {any} schedule @returns {Draft} */
 function draftOf(schedule) {
   if (!schedule) return { ...DEFAULTS };
@@ -76,14 +101,15 @@ function draftOf(schedule) {
   };
 }
 
-/** @param {{ row: any, today: string, onSaved: (row: any) => void }} props */
-function PointRoutine({ row, today, onSaved }) {
+/** @param {{ row: any, today: string, onSaved: (row: any) => void, others?: any[] }} props */
+function PointRoutine({ row, today, onSaved, others = [] }) {
   const t = useTranslations("rescue.schedule");
   const tf = useTranslations("rescue.dashboard.field");
   const tw = useTranslations("product_weekdays");
   const [draft, setDraft] = useState(() => draftOf(row.schedule));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(/** @type {{ tone: "error" | "success", text: string } | null} */ (null));
+  const [askCopy, setAskCopy] = useState(false);
   const id = row.producer_location_id;
   const set = (/** @type {Partial<Draft>} */ patch) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -133,7 +159,32 @@ function PointRoutine({ row, today, onSaved }) {
       "",
     );
 
-  const place = row.label || row.address || "";
+  // Copy the SAVED routine (not the fields being edited) to every other
+  // point with an exact address. One request per point: a point the server
+  // refuses (outside the pilot, say) is named, the others are still copied.
+  async function copyToOthers() {
+    setBusy(true);
+    setNote(null);
+    setAskCopy(false);
+    const body = routineBody(row.schedule);
+    const results = await Promise.allSettled(
+      others.map((o) => api.put(`/producers/me/rescue/locations/${o.producer_location_id}/schedule`, body)),
+    );
+    const failed = [];
+    let copied = 0;
+    results.forEach((r, i) => {
+      if (r.status === "fulfilled") {
+        copied += 1;
+        onSaved(r.value.data);
+      } else failed.push(placeOf(others[i]));
+    });
+    setBusy(false);
+    if (failed.length) setNote({ tone: "error", text: t("copy_failed", { places: failed.join(", ") }) });
+    else setNote({ tone: "success", text: t("copied", { n: copied }) });
+  }
+  const overwritten = others.filter((o) => o.schedule).map(placeOf);
+
+  const place = placeOf(row);
   const daysId = `rescue-schedule-days-${id}`;
   const worthHelpId = `rescue-schedule-worth-help-${id}`;
   const fromId = `rescue-schedule-from-label-${id}`;
@@ -226,6 +277,32 @@ function PointRoutine({ row, today, onSaved }) {
           </Button>
         )}
       </div>
+      {row.schedule && others.length > 0 && !askCopy && (
+        <Button
+          type="button"
+          variant="text"
+          size="sm"
+          disabled={busy}
+          onClick={() => (overwritten.length ? setAskCopy(true) : copyToOthers())}
+          data-testid="rescue-schedule-copy"
+          className="underline"
+        >
+          {t("copy_all")}
+        </Button>
+      )}
+      {askCopy && (
+        <div className="space-y-2" data-testid="rescue-schedule-copy-ask">
+          <p className="font-body-sm text-sm text-text">{t("copy_ask", { places: overwritten.join(", ") })}</p>
+          <div className="flex gap-2">
+            <Button type="button" variant="primary" size="sm" disabled={busy} onClick={copyToOthers} data-testid="rescue-schedule-copy-yes">
+              {t("copy_yes")}
+            </Button>
+            <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => setAskCopy(false)} data-testid="rescue-schedule-copy-no">
+              {t("copy_no")}
+            </Button>
+          </div>
+        </div>
+      )}
       {note && (
         <InlineMessage tone={note.tone} data-testid="rescue-schedule-note">
           {note.text}
@@ -297,10 +374,25 @@ export default function RescueScheduleForm({ today }) {
   }
   const replace = (/** @type {any} */ next) =>
     setRows((all) => (all || []).map((r) => (r.producer_location_id === next.producer_location_id ? next : r)));
+  // A copy goes only where a bag can be published: an exact address.
+  const exactRows = rows.filter((r) => r.exact);
   return (
     <div className="space-y-4">
+      <section className="rounded-md bg-surface-card border border-border px-4 py-3 space-y-1" data-testid="rescue-schedule-know">
+        <p className="font-body-sm text-sm font-bold text-text">{t("know_title")}</p>
+        <ul className="list-disc ps-5 space-y-1 font-body-sm text-sm text-text">
+          <li data-testid="rescue-schedule-know-auto">{t(rows.length > 1 ? "know_auto_many" : "know_auto")}</li>
+          <li data-testid="rescue-schedule-know-skip">{t("know_skip")}</li>
+        </ul>
+      </section>
       {rows.map((row) => (
-        <PointRoutine key={row.producer_location_id} row={row} today={day} onSaved={replace} />
+        <PointRoutine
+          key={row.producer_location_id}
+          row={row}
+          today={day}
+          onSaved={replace}
+          others={row.exact ? exactRows.filter((r) => r.producer_location_id !== row.producer_location_id) : []}
+        />
       ))}
     </div>
   );
