@@ -10,7 +10,8 @@ Does NOT: destroy anything (cloudinary_utils.destroy_image, which also skips an
           were already on the row (grandfathered, so old rows still save).
 Related:  backend/app/routers/upload.py (folder_for), services/image_refs.py
           (the column registry), tests/test_meh3247_own_uploads_only.py.
-History:  MEH-3247 part 2 (grill B2 follow-up). Folder ownership instead of an
+History:  MEH-4254 (is_own_upload, strict, for the package-stamp photo).
+          MEH-3247 part 2 (grill B2 follow-up). Folder ownership instead of an
           upload ledger: no migration, and the URL path IS the asset, so a URL
           in your own folder can only point at your own upload.
 """
@@ -44,6 +45,11 @@ _CANONICAL = re.compile(
     r"(?:v\d+/)?(?P<pid>[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*)"
     r"\.(?:jpg|jpeg|png|webp|gif|heic)$"
 )
+
+
+def _not_hers() -> HTTPException:
+    # One owner of the 403 copy for both checks below.
+    return HTTPException(status_code=403, detail=OWN_IMAGE_DETAIL)
 
 
 def owner_key(user_id: object) -> str:
@@ -100,6 +106,39 @@ def is_allowed_new_url(user: Any, url: object) -> bool:
     return _is_owned(pid, own_prefixes(user))
 
 
+def is_own_upload(user: Any, url: object) -> bool:
+    """Strict: `url` is exactly an upload of hers to OUR cloud, nothing else.
+
+    MEH-4254 (rule-5a finding): the package-stamp photo is shown as evidence
+    of what is printed on a package, so it must be bytes we hold. A URL on any
+    other host could be swapped after admin approved it, and next/image throws
+    on a host outside next.config's list. No grandfathering, no external host,
+    no other cloud (when the cloud name is configured).
+    """
+    if not isinstance(url, str):
+        return False
+    match = _CANONICAL.match(url)
+    if match is None:
+        return False
+    pid = match.group("pid")
+    if extract_public_id(url, bypass_reserved=True) != pid:
+        return False
+    cloud = settings.cloudinary_cloud_name
+    if cloud and not url.startswith(f"https://res.cloudinary.com/{cloud}/"):
+        return False
+    return _is_owned(pid, own_prefixes(user))
+
+
+def assert_own_upload(user: Any, new: object, old: object = None) -> None:
+    """403 unless `new` is None, unchanged from `old`, or her own upload.
+
+    Admins pass (they correct, they do not upload for the owner here)."""
+    if new is None or new == old or getattr(user, "role", None) == "admin":
+        return
+    if not is_own_upload(user, new):
+        raise _not_hers()
+
+
 def _as_list(value: object) -> list[object]:
     if value is None:
         return []
@@ -119,4 +158,4 @@ def assert_own_new_images(user: Any, new: object, old: object = None) -> None:
     previous = set(_as_list(old))
     added: Iterable[object] = (u for u in _as_list(new) if u not in previous)
     if not all(is_allowed_new_url(user, url) for url in added):
-        raise HTTPException(status_code=403, detail=OWN_IMAGE_DETAIL)
+        raise _not_hers()

@@ -518,6 +518,8 @@
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
+      "product_stamp_changed": "The business replaced the photo meanwhile. Reload the page and check again.",
+      "product_stamp_not_pending": "This stamp is no longer waiting for review. Reload the page.",
       "product_source_not_live": "The business you picked is not on the site",
       "kashrut_cert_image_unreadable": "We could not open the certificate image",
       "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
@@ -963,7 +965,10 @@
             "may_contain": "May contain: {list}",
             "no_allergens": "None of the listed allergens",
             "storage_heading": "Storage and shelf life",
-            "declared_by_business": "As declared by the business"
+            "declared_by_business": "As declared by the business",
+            "packaging_stamp": "On the package: supervised by {supervisor}",
+            "packaging_stamp_source": "From the package photo the business uploaded",
+            "packaging_stamp_photo_alt": "Photo of the stamp on the package"
           },
           "sheet_close_aria": "Close product details",
           "sheet_prev_aria": "Previous product",
@@ -2893,6 +2898,15 @@
           "date_uncertain": "The date is uncertain, check it against the certificate.",
           "out_of_range": "The date read is too far out, check it against the certificate."
         }
+      },
+      "stamps": {
+        "title": "Stamps on product packages",
+        "subtitle": "The line «On the package: supervised by …» appears on the business page only after approval. Check that the name in the field matches what is printed in the photo.",
+        "empty": "No stamps waiting for review",
+        "name_label": "The supervising body, as printed",
+        "approved_toast": "Stamp approved",
+        "rejected_toast": "Stamp rejected",
+        "load_error": "We couldn't load the stamps. Try refreshing."
       }
     },
     "reports": {
@@ -5744,6 +5758,11 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_34": {
+            "i0": "A page for each handover day: what to pack, who collects at each pickup point, and deliveries in driving order. Open it from «All orders for…» under «What to prepare» in the «Orders» tab, and you can print it.",
+            "i1": "In the «When orders are handed over» card, each pickup point can have its own hours, and customers choose a point when they order. The order card shows which point or area it belongs to. A business with one pickup place sees no change.",
+            "i2": "«Add an order»: an order you got by phone, on WhatsApp or at your stall goes into the same list as the orders from the site. On the handover day it has a reminder ready to send on WhatsApp."
+          },
           "v1_5_27": {
             "i0": "Next to each dish in an order, customers can write a «Note for this dish», like «no sesame», and you see it on the order card.",
             "i1": "In the event form you can choose «No sign-up»: people just come, without registering in advance.",
@@ -6394,7 +6413,8 @@
         "save_error": "Save failed. Please try again.",
         "errors": {
           "excluded_requires_nationwide": "Excluded cities are only possible with nationwide delivery",
-          "nationwide_requires_delivery": "\"Nationwide\" is ticked but \"Delivery\" is not. Tick \"Delivery\", or untick \"Nationwide\"."
+          "nationwide_requires_delivery": "\"Nationwide\" is ticked but \"Delivery\" is not. Tick \"Delivery\", or untick \"Nationwide\".",
+          "location_mode_required": "Choose at least one: a place customers come to, delivery, or other stores that sell your products"
         },
         "zones_label": "Delivery zones",
         "zones_hint": "Group several cities into one zone with the same days, minimum and fee. A city outside every zone keeps its own settings.",
@@ -7379,6 +7399,12 @@
         "no_allergens_label": "None of the listed allergens",
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
+        "stamp_label": "Supervision on the package (optional)",
+        "stamp_help": "If a supervising body is printed on the product's package, write its name as printed and upload a photo of the stamp. We check the photo before the line appears.",
+        "stamp_placeholder": "e.g.: Badatz Chabad community, Bat Hefer",
+        "stamp_upload_cta": "Upload a photo of the stamp",
+        "stamp_status_pending": "In review",
+        "stamp_status_rejected": "Not approved. Upload a sharp photo of the stamp and type the name exactly as printed.",
         "gluten_detail_label": "Which cereal?",
         "gluten_detail_placeholder": "e.g.: spelt",
         "nuts_detail_label": "Which nut?",
@@ -9526,6 +9552,52 @@
     "wa_delivery": "I'd like to order a delivery. What can I order?",
     "wa_pickup_plain_dated": "I'd like to order for pickup on {date}. What can I order?",
     "wa_pickup_plain": "I'd like to order for pickup. What can I order?"
+  },
+  "mcp_docs": {
+    "meta_title": "Mehamakor for AI assistants (MCP)",
+    "meta_description": "How to connect Claude, ChatGPT or any MCP client to search Mehamakor's local food businesses. Read-only, no login.",
+    "heading": "Mehamakor for AI assistants",
+    "date_label": "Public MCP server, read-only",
+    "sections": {
+      "about": {
+        "title": "What it is",
+        "body": "Find food from local businesses in Israel, near home, in one place. An AI assistant that speaks the Model Context Protocol (MCP) can search the site directly: businesses, events, experiences, group buys, surprise bags and recipes. Every answer about a business or an activity links to its page on the site."
+      },
+      "address": {
+        "title": "Server URL",
+        "body": "A Streamable HTTP server. No login and no API key."
+      },
+      "connect": {
+        "title": "How to connect",
+        "item_claude": "Claude: in Settings open Connectors, choose Add custom connector and paste the URL.",
+        "item_chatgpt": "ChatGPT: in Settings open Apps & Connectors in Developer mode, create a connector and paste the URL.",
+        "item_other": "Any other MCP client: add a <code>streamable-http</code> server with the URL above."
+      },
+      "tools": {
+        "title": "What you can search",
+        "intro": "The server has eight tools, all read-only:",
+        "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
+        "item_get_business": "one business: hours, delivery areas, contact links and products",
+        "item_list_categories": "every category on the site",
+        "item_search_events": "upcoming events: markets, picking days, tastings",
+        "item_search_experiences": "experiences and workshops run by businesses",
+        "item_search_group_buys": "open group buys",
+        "item_search_rescue_bags": "surprise bags of surplus food, for today and tomorrow, in the pilot towns",
+        "item_search_recipes": "recipes from businesses"
+      },
+      "data": {
+        "title": "What it shows, and what it doesn't",
+        "body": "The server is read-only: nothing can be ordered, booked or changed through it. It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
+      },
+      "limits": {
+        "title": "Limits",
+        "body": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
+      },
+      "contact": {
+        "title": "Questions and problems",
+        "body": "Write to us:"
+      }
+    }
   },
   "oauth_authorize": {
     "loading": "Checking the request…",

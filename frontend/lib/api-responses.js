@@ -72,6 +72,7 @@ import {
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
   ProducerAccessRequestProducerAccessRequestPostResponse,
   RandomProducerProducersRandomGetResponse,
+  ListPendingProductStampsAdminProductStampsGetResponse, // MEH-4254
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
   GoogleCodeAuthGoogleCodePostResponse,
   MatchCitiesCitiesMatchPostResponse,
@@ -252,3 +253,6 @@ export const AdminProductSourceSuggestionsSchema =
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse;
 /** MEH-4238: what the AI read on a kashrut certificate (approval dialog). */
 export const KashrutCertReadingSchema = ReadKashrutCertAdminKashrutReadCertPostResponse;
+
+// MEH-4254: the package stamps waiting for review (/admin/kashrut).
+export const PendingProductStampsSchema = ListPendingProductStampsAdminProductStampsGetResponse;

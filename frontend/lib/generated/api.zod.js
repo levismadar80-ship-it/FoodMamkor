@@ -1415,6 +1415,10 @@ export const ListProducersAdminProducersGetResponseItem = /*#__PURE__*/ zod.obje
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -1772,6 +1776,10 @@ export const AdminCreateProducerAdminProducersPostResponse = /*#__PURE__*/ zod.o
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -2126,6 +2134,10 @@ export const PendingProducersAdminProducersPendingGetResponseItem = /*#__PURE__*
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -2553,6 +2565,10 @@ export const AdminGetProducerAdminProducersProducerIdGetResponse = /*#__PURE__*/
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -2907,6 +2923,10 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -3626,6 +3646,10 @@ export const AdminMoveProductsBetweenGroupsAdminProducersProducerIdProductGroups
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminMoveProductsBetweenGroupsAdminProducersProducerIdProductGroupsAssignPutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -3710,6 +3734,10 @@ export const AdminSetProductOrderAdminProducersProducerIdProductOrderPutResponse
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminSetProductOrderAdminProducersProducerIdProductOrderPutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -3776,6 +3804,10 @@ export const AdminCreateDraftProductAdminProducersProducerIdProductsPostResponse
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateDraftProductAdminProducersProducerIdProductsPostResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -3834,6 +3866,10 @@ export const AdminSetProductGroupAdminProducersProducerIdProductsProductIdGroupP
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminSetProductGroupAdminProducersProducerIdProductsProductIdGroupPutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -3886,6 +3922,10 @@ export const AdminSetProductPriceAdminProducersProducerIdProductsProductIdPriceP
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminSetProductPriceAdminProducersProducerIdProductsProductIdPricePutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -3938,6 +3978,10 @@ export const AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourc
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -4083,6 +4127,49 @@ export const UploadStoryCardAdminProducersProducerIdStoryCardPostResponse = /*#_
  * @summary Toggle Producer Status
  */
 export const ToggleProducerStatusAdminProducersProducerIdToggleStatusPostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary List Pending Product Stamps
+ */
+export const ListPendingProductStampsAdminProductStampsGetResponseItem = /*#__PURE__*/ zod.object({
+  "producer_id": /*#__PURE__*/ zod.string(),
+  "producer_name": /*#__PURE__*/ zod.string(),
+  "product_id": /*#__PURE__*/ zod.string(),
+  "product_name": /*#__PURE__*/ zod.string(),
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('One product stamp in the admin review list (/admin/kashrut).'))
+export const ListPendingProductStampsAdminProductStampsGetResponse = /*#__PURE__*/ zod.array(ListPendingProductStampsAdminProductStampsGetResponseItem)
+
+
+/**
+ * @summary Approve Product Stamp
+ */
+export const ApproveProductStampAdminProductStampsProductIdApprovePostResponse = /*#__PURE__*/ zod.object({
+  "producer_id": /*#__PURE__*/ zod.string(),
+  "producer_name": /*#__PURE__*/ zod.string(),
+  "product_id": /*#__PURE__*/ zod.string(),
+  "product_name": /*#__PURE__*/ zod.string(),
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('One product stamp in the admin review list (/admin/kashrut).'))
+
+
+/**
+ * @summary Reject Product Stamp
+ */
+export const RejectProductStampAdminProductStampsProductIdRejectPostResponse = /*#__PURE__*/ zod.object({
+  "producer_id": /*#__PURE__*/ zod.string(),
+  "producer_name": /*#__PURE__*/ zod.string(),
+  "product_id": /*#__PURE__*/ zod.string(),
+  "product_name": /*#__PURE__*/ zod.string(),
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('One product stamp in the admin review list (/admin/kashrut).'))
 
 
 /**
@@ -6636,6 +6723,10 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -7178,6 +7269,10 @@ export const GetProducerBySlugProducersBySlugSlugGetResponse = /*#__PURE__*/ zod
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -7501,6 +7596,10 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -7817,6 +7916,10 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8529,6 +8632,10 @@ export const MoveProductsBetweenGroupsProducersMeProductGroupsAssignPutResponseI
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), moveProductsBetweenGroupsProducersMeProductGroupsAssignPutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8596,6 +8703,10 @@ export const SetMyProductOrderProducersMeProductOrderPutResponseItem = /*#__PURE
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), setMyProductOrderProducersMeProductOrderPutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -9351,6 +9462,13 @@ export const ListMyProductsProducersMeProductsGetResponseItem = /*#__PURE__*/ zo
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listMyProductsProducersMeProductsGetResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp_status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_supervisor": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -9367,7 +9485,7 @@ export const ListMyProductsProducersMeProductsGetResponseItem = /*#__PURE__*/ zo
   "name": /*#__PURE__*/ zod.string(),
   "price_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]))
 })), listMyProductsProducersMeProductsGetResponseVariantsDefault)
-})
+}).check(/*#__PURE__*/ zod.describe('MEH-4254: the owner\'s own product — ProductOut plus the stamp as she\nsubmitted it and its review state («בבדיקה»). Only the owner routes use it.'))
 export const ListMyProductsProducersMeProductsGetResponse = /*#__PURE__*/ zod.array(ListMyProductsProducersMeProductsGetResponseItem)
 
 
@@ -9404,6 +9522,13 @@ export const CreateMyProductProducersMeProductsPostResponse = /*#__PURE__*/ zod.
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), createMyProductProducersMeProductsPostResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp_status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_supervisor": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -9420,7 +9545,7 @@ export const CreateMyProductProducersMeProductsPostResponse = /*#__PURE__*/ zod.
   "name": /*#__PURE__*/ zod.string(),
   "price_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]))
 })), createMyProductProducersMeProductsPostResponseVariantsDefault)
-})
+}).check(/*#__PURE__*/ zod.describe('MEH-4254: the owner\'s own product — ProductOut plus the stamp as she\nsubmitted it and its review state («בבדיקה»). Only the owner routes use it.'))
 
 
 /**
@@ -9491,6 +9616,13 @@ export const UpdateMyProductProducersMeProductsProductIdPutResponse = /*#__PURE_
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProductProducersMeProductsProductIdPutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp_status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_supervisor": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -9507,7 +9639,7 @@ export const UpdateMyProductProducersMeProductsProductIdPutResponse = /*#__PURE_
   "name": /*#__PURE__*/ zod.string(),
   "price_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]))
 })), updateMyProductProducersMeProductsProductIdPutResponseVariantsDefault)
-})
+}).check(/*#__PURE__*/ zod.describe('MEH-4254: the owner\'s own product — ProductOut plus the stamp as she\nsubmitted it and its review state («בבדיקה»). Only the owner routes use it.'))
 
 
 /**
@@ -9543,6 +9675,10 @@ export const SetMyProductGroupProducersMeProductsProductIdGroupPutResponse = /*#
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), setMyProductGroupProducersMeProductsProductIdGroupPutResponseNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -10493,6 +10629,10 @@ export const GetProducerProducersProducerIdGetResponse = /*#__PURE__*/ zod.objec
   "name": /*#__PURE__*/ zod.string(),
   "no_allergens": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseProductsItemNoAllergensDefault),
   "nuts_detail": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "packaging_stamp": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "stamp_url": /*#__PURE__*/ zod.string(),
+  "supervisor": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('What a visitor sees: the body as printed and the stamp photo.')),/*#__PURE__*/ zod.null()])),
   "position": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "price_max": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price_min": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
