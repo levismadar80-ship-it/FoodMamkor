@@ -10,28 +10,33 @@
  *           order that ended without a hand-over (no bar; the headline says
  *           how it ended).
  * Related:  ./OrderStatusClient.jsx.
- * History:  MEH-4119 (creation, buyer journey research 01/12).
+ * History:  MEH-4119 (creation, buyer journey research 01/12); MEH-4034
+ *           (a delivery has three steps, 04/12/2026).
  */
 
 import { Check } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
-import { PROGRESS_STEPS, progressStep } from "@/lib/buyer-order";
+import { PROGRESS_STEPS, progressStep, progressSteps } from "@/lib/buyer-order";
 
-/** @param {{ status: string }} props */
-export default function OrderProgress({ status }) {
+/** @param {{ status: string, fulfilment?: string }} props */
+export default function OrderProgress({ status, fulfilment }) {
   const t = useTranslations("order_status.progress");
   // The three later steps read as «ההזמנות שלי» names the same statuses
   // (one string each, messages-hygiene); «נשלחה» is this bar's own.
   const tStatus = useTranslations("my_orders.status");
-  const at = progressStep(status);
-  if (at === null) return null;
+  const step = progressStep(status);
+  if (step === null) return null;
+  // MEH-4034: a delivery never shows «מוכנה», so it is not drawn as a step
+  // the order passed without stopping.
+  const steps = progressSteps(fulfilment);
+  const at = steps.indexOf(PROGRESS_STEPS[step]);
   // role="list": Tailwind removes list-style, and Safari then drops the list
   // from VoiceOver.
   return (
     // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role (above)
     <ol role="list" className="flex items-start" aria-label={t("label")} data-testid="order-progress" data-step={at}>
-      {PROGRESS_STEPS.map((key, i) => {
+      {steps.map((key, i) => {
         const done = i < at || (i === at && key === "handed");
         const current = i === at;
         return (
