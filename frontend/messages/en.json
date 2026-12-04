@@ -9256,7 +9256,10 @@
     "added_all": "We added the items from last time to your order",
     "added_some": "We added what can be ordered now. Not available right now: {names}",
     "none_available": "The items from last time are not available right now",
-    "not_taking": "This business is not taking orders on the site right now"
+    "not_taking": "This business is not taking orders on the site right now",
+    "link_added_all": "We added the items from the link to your order",
+    "link_added_some": "We added what can be ordered now. Some items from the link are not available right now",
+    "link_none_available": "The items from the link are not available right now"
   },
   "product_variants": {
     "from": "From ",
