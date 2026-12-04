@@ -1,0 +1,10 @@
+{
+  // MEH-4190: serves R2 copies on img.mehamakor.co.il (see worker.js header).
+  "name": "image-cache",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": false,
+  "routes": [{ "pattern": "img.mehamakor.co.il", "custom_domain": true }],
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "mehamakor-images" }],
+  "observability": { "enabled": true }
+}

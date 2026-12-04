@@ -25,7 +25,7 @@ class ReviewCreateNested(BaseModel):
     # MEH-1428 chunk 1: the `rt` query param from a "request a review" link,
     # forwarded as-is. A valid token for THIS producer satisfies the
     # contact-click gate; anything else falls through to the click check.
-    # Never persisted — only `source` ("click" | "invite_link") is.
+    # Never persisted — only `source` ("click" | "invite_link" | "order") is.
     review_token: str | None = Field(default=None, max_length=2048)
 
     @field_validator("body")
@@ -108,9 +108,9 @@ class AdminReviewOut(BaseModel):
     body: str | None = None
     is_hidden: bool
     created_at: str
-    # MEH-1428: "click" | "invite_link" — how the reviewer passed the contact
+    # MEH-1428: "click" | "invite_link" | "order" (MEH-4242) — how the reviewer passed the contact
     # gate. Admin-only on purpose; the public ReviewOut does not carry it.
-    source: Literal["click", "invite_link"] = "click"
+    source: Literal["click", "invite_link", "order"] = "click"
     # MEH-2349: the AI verdict on the body. None = no body, or the review
     # predates the column. Admin-only, like `source`.
     ai_moderation_status: Literal["APPROVED", "FLAGGED"] | None = None

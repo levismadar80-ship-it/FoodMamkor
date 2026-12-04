@@ -40,6 +40,9 @@ vi.mock("framer-motion", () => ({
   useInView: () => true,
   // Strip animation-only props so they don't hit the DOM as attributes.
   motion: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
+  // MEH-4277: BottomNav's indicator is an `m.div` under LazyMotion.
+  m: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
+  LazyMotion: ({ children }) => children,
 }));
 
 // MEH-2965: BottomNav reads the listing-supply gates; closed here, so the pill

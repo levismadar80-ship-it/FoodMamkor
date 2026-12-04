@@ -373,6 +373,12 @@ class NewsletterSubscriber(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(200), unique=True, nullable=False)
     created_at = Column(DateTime, default=utc_now)
+    # MEH-4210: proof of consent for holiday campaigns (s. 30A). Written by
+    # POST /newsletter/confirm; NULL = not proven (rows from before it), and
+    # such a row gets no campaign. consent_version names the wording she saw
+    # (NEWSLETTER_CONSENT_VERSION in app/routers/marketing.py).
+    consented_at = Column(DateTime, nullable=True)
+    consent_version = Column(String(40), nullable=True)
 
 
 class ContactMessage(Base):
@@ -397,9 +403,10 @@ class ProducerReview(Base):
             "producer_id", "user_id", name="uq_one_review_per_producer_per_user"
         ),
         # MEH-1428: DB-level twin of the Pydantic Literal on `source` — added
-        # by revision 3f9a7c2e5d18 alongside the column.
+        # by revision 3f9a7c2e5d18 alongside the column. MEH-4242 added
+        # 'order' (revision e4b7d2a9c1f3).
         CheckConstraint(
-            "source IN ('click', 'invite_link')",
+            "source IN ('click', 'invite_link', 'order')",
             name="ck_producer_reviews_source",
         ),
         # MEH-2349: REJECTED is never stored (it is a 422), so only these two.
@@ -437,7 +444,9 @@ class ProducerReview(Base):
     reply_at = Column(DateTime, nullable=True)
     # MEH-1428 chunk 1: how the reviewer passed the contact gate —
     # "click" (a WhatsApp/contact click row, the pre-MEH-1428 path) or
-    # "invite_link" (a signed "request a review" token, reviews.py guard 3).
+    # "invite_link" (a signed "request a review" token, reviews.py guard 3)
+    # or, MEH-4242, "order" (an order this business handed over: a product
+    # order or a rescue bag).
     # NOT NULL with a server_default so every pre-existing row reads "click"
     # without a backfill — Expand-only (ADR-007). Alembic revision
     # 3f9a7c2e5d18 (down_revision f5b8d2c7a3e9 — re-pointed 05/09 when the

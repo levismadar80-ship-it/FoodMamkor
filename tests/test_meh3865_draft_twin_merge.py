@@ -369,6 +369,34 @@ class TestMerge:
         assert not any(str(u).endswith("her-logo.jpg") for u in destroyed)
         assert any(str(u).endswith("admin-logo.jpg") for u in destroyed), "no orphan"
 
+    def test_her_waiting_video_moves_with_its_state_and_none_keeps_the_drafts(self, client, db, no_emails):
+        # MEH-339: the video columns move as one group, never column by column.
+        admin = make_user(db, role="admin")
+        draft = _ownerless_draft(db)
+        draft.video_provider, draft.video_id, draft.video_status = "youtube", "AAAAAAAAAAA", "ok"
+        owned, _ = make_submit_ready_producer(db, status="draft", name="מאפיית ארז")
+        owned.video_pending_provider, owned.video_pending_id = "youtube", "BBBBBBBBBBB"
+        db.commit()
+        draft_id = draft.id
+        assert _merge(client, admin, draft, owned).status_code == 200
+        db.expire_all()
+        merged = db.get(Producer, draft_id)
+        assert (merged.video_pending_provider, merged.video_pending_id) == ("youtube", "BBBBBBBBBBB")
+        assert merged.video_id is None, "her group replaces the draft's: no mixed pair"
+        assert merged.video_status == "unchecked"
+
+    def test_no_video_of_hers_keeps_the_drafts(self, client, db, no_emails):
+        admin = make_user(db, role="admin")
+        draft = _ownerless_draft(db)
+        draft.video_provider, draft.video_id, draft.video_status = "youtube", "AAAAAAAAAAA", "ok"
+        owned, _ = make_submit_ready_producer(db, status="draft", name="מאפיית ארז")
+        db.commit()
+        draft_id = draft.id
+        assert _merge(client, admin, draft, owned).status_code == 200
+        db.expire_all()
+        merged = db.get(Producer, draft_id)
+        assert (merged.video_id, merged.video_status) == ("AAAAAAAAAAA", "ok")
+
     def test_sent_for_review_stays_sent_when_the_page_passes_the_gate(self, client, db, no_emails):
         admin = make_user(db, role="admin")
         draft = _ownerless_draft(db)
@@ -578,7 +606,7 @@ class TestPolicyCoverage:
 
         rules = (
             pol.OWNER_WINS, pol.FILL_IF_BLANK, pol.DELIVERY_COLUMNS, pol.PICKUP_COLUMNS, pol.PARTNER_STORES_IF_HERS,
-            pol.IMAGE_OWNER_WINS, pol.SPECIAL, pol.DRAFT_KEEPS,
+            pol.IMAGE_OWNER_WINS, pol.VIDEO_COLUMNS, pol.SPECIAL, pol.DRAFT_KEEPS,
         )
         named = [n for group in rules for n in group]
         assert len(named) == len(set(named)), "a column has two rules"

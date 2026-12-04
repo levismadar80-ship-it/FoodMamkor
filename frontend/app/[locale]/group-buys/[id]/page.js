@@ -42,7 +42,8 @@ export async function generateMetadata(props) {
   const { alternates, robots: untranslatedRobots } = buildUntranslatedEntityMeta(path, locale);
   // MEH-2101: pre-streaming, so this yields a REAL 404 status. A page-level
   // notFound() alone streams 200 + 404 UI, because the shared
-  // app/[locale]/loading.js boundary flushes the shell first — bots would
+  // app/[locale]/loading.js boundary flushed the shell first (until MEH-2109;
+  // a page-level notFound() now answers 404 too) — bots would
   // keep crawling a soft 404. (MEH-1045 established this on the slug route.)
   // Owner/admin preview (lib/owner-preview.js): the anonymous fetch cannot
   // see a pending item, so say nothing indexable and let the browser ask.

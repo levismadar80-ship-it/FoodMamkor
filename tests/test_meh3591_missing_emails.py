@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from _test_group_buys_api__common import _contact_details_in, _make_group_buy, _producer_user
+from app.services import one_time_secret
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
 
@@ -58,7 +59,7 @@ def test_changing_the_password_tells_the_account_address(client, db, sends):
 def test_using_a_reset_link_tells_the_account_address(client, db, sends):
     user = make_user(db, email="reset3591@example.com", password=OLD)
     token = secrets.token_urlsafe(32)
-    user.reset_token = token
+    user.reset_token = one_time_secret.token_hash(token)
     user.reset_token_expires_at = utc_now() + timedelta(minutes=30)
     db.commit()
     resp = client.post("/auth/reset-password", json={"token": token, "new_password": NEW})
@@ -194,7 +195,7 @@ def test_a_test_account_reset_is_marked_test(client, db, sends):
     user = make_user(db, email="qareset3591@example.com", password=OLD)
     user.is_test = True
     token = secrets.token_urlsafe(32)
-    user.reset_token = token
+    user.reset_token = one_time_secret.token_hash(token)
     user.reset_token_expires_at = utc_now() + timedelta(minutes=30)
     db.commit()
     client.post("/auth/reset-password", json={"token": token, "new_password": NEW})

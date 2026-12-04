@@ -88,6 +88,8 @@ NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
 WAITING_SUBJECT = "הזמנה מחכה לתשובה"
 NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
 BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
+# MEH-3691 (04/12): every email to the business opens with its own name.
+BUSINESS_SUBJECT = "{business_name}: {subject}"
 # MEH-3624: a service message about one order — no offer, no other business.
 REVIEW_REQUEST_SUBJECT = "איך היה אצל {business_name}?"
 REVIEW_REQUEST_BODY = (
@@ -101,7 +103,7 @@ REVIEW_REQUEST_BODY = (
 # cannot carry it, so the email does, and the order page its link opens.
 CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
 CONFIRMED_BODY = (
-    "{business_name} אישרו את ההזמנה: {fulfilment} ב{day} {starts}–{ends}, "
+    "{business_name} אישרו את ההזמנה: {fulfilment} ב{day} {hours}, "
     "לתשלום {total} ₪.\n{items}פרטי ההזמנה: {link}\n\n{seller}"
 )
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
@@ -113,7 +115,7 @@ SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ול
 RECEIVED_SUBJECT = "ההזמנה נשלחה ל{business_name}"
 RECEIVED_BODY = (
     "ההזמנה שלכם נשלחה ל{business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
-    "{fulfilment} ב{day}, {starts}–{ends}, לתשלום {total} ₪. "
+    "{fulfilment} ב{day}, {hours}, לתשלום {total} ₪. "
     "התשלום נעשה ישירות מול בית העסק.\n{items}פרטי ההזמנה: {link}"
 )
 ITEMS_HEADING = "מה הזמנתם:"
@@ -147,11 +149,11 @@ READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
 READY_BODY = {
     "pickup": (
         "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. "
-        "מחכים לכם ב{day}, {starts}–{ends}.{to_pay}\n"
+        "מחכים לכם ב{day}, {hours}.{to_pay}\n"
         "{items}פרטי ההזמנה: {link}"
     ),
     "delivery": (
-        "ההזמנה שלכם מ{business_name} מוכנה והמשלוח יגיע ב{day}, {starts}–{ends}."
+        "ההזמנה שלכם מ{business_name} מוכנה והמשלוח יגיע ב{day}, {hours}."
         "{to_pay}\n{items}פרטי ההזמנה: {link}"
     ),
 }
@@ -224,7 +226,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         # details; a guest has no address on file.
         channels = ("whatsapp", "email") if order.user_id is not None else ("whatsapp",)
         _owe(db, order, "confirmed", channels, now)
-        slot_start = order.slot_start
+        slot_start = _starts(order)  # MEH-4012: the agreed hour, if any
         if (
             isinstance(slot_start, datetime)
             and slot_start - now >= DAY_BEFORE_MIN_NOTICE
@@ -314,6 +316,37 @@ def _hhmm(at: object) -> str:
     return _local(at).strftime("%H:%M")
 
 
+# MEH-4012: a day order before its hour is agreed («יום שלם, השעה בתיאום»).
+COORDINATED_HOURS = "השעה בתיאום"
+
+
+def _starts(order: ProductOrder) -> object:
+    """The hand-over's start: the hour agreed for a day order, else the slot."""
+    return order.handover_start or order.slot_start
+
+
+def _ends(order: ProductOrder) -> object:
+    return order.handover_end or order.slot_end
+
+
+def _coordinating(order: ProductOrder) -> bool:
+    return bool(order.time_coordinated) and order.handover_start is None
+
+
+def _hours_text(order: ProductOrder) -> str:
+    """«HH:MM–HH:MM» for an email, or «השעה בתיאום» while it is open."""
+    if _coordinating(order):
+        return COORDINATED_HOURS
+    return f"{_hhmm(_starts(order))}–{_hhmm(_ends(order))}"
+
+
+def _when_day(order: ProductOrder) -> str:
+    """The day for a WhatsApp template. Its hours are fixed fields, so while
+    the hour is open the day says so and the fields carry the day's span."""
+    day = _day(order.slot_start)
+    return f"{day} ({COORDINATED_HOURS})" if _coordinating(order) else day
+
+
 def _to_pay(order: ProductOrder) -> int:
     goods = order.final_total_agorot
     if goods is None:
@@ -395,15 +428,15 @@ def _business_text(
             count=str(count),
             total=shekels_text(_to_pay(order)),
             fulfilment=_FULFILMENT[str(order.fulfilment)],
-            day=_day(order.slot_start),
-            starts=_hhmm(order.slot_start),
-            ends=_hhmm(order.slot_end),
+            day=_when_day(order),
+            starts=_hhmm(_starts(order)),
+            ends=_hhmm(_ends(order)),
             link=link,
         )
         body = (
             f"הזמנה חדשה ממהמקור: {customer}, {count} פריטים, "
             f"{shekels_text(_to_pay(order))} ₪, {_FULFILMENT[str(order.fulfilment)]} "
-            f"ב{_day(order.slot_start)} {_hhmm(order.slot_start)}–{_hhmm(order.slot_end)}. "
+            f"ב{_day(order.slot_start)} {_hours_text(order)}. "
             f"לאישור: {link}"
         )
         if str(order.status) != "pending":
@@ -426,7 +459,7 @@ def _business_text(
     # buyer_cancelled — email only; the template slot is unused.
     body = (
         f"ההזמנה של {customer} ל"
-        f"{_day(order.slot_start)} {_hhmm(order.slot_start)}–{_hhmm(order.slot_end)} "
+        f"{_day(order.slot_start)} {_hours_text(order)} "
         f"בוטלה. פרטים: {link}"
     )
     return (
@@ -443,9 +476,9 @@ def _buyer_template(
         return wt.ProductOrderConfirmedV1(
             business_name=name,
             fulfilment=_FULFILMENT[str(order.fulfilment)],
-            day=_day(order.slot_start),
-            starts=_hhmm(order.slot_start),
-            ends=_hhmm(order.slot_end),
+            day=_when_day(order),
+            starts=_hhmm(_starts(order)),
+            ends=_hhmm(_ends(order)),
             total=shekels_text(_to_pay(order)),
             link=link,
         )
@@ -455,8 +488,8 @@ def _buyer_template(
         return wt.ProductOrderTomorrowV1(
             fulfilment=_FULFILMENT[str(order.fulfilment)],
             business_name=name,
-            starts=_hhmm(order.slot_start),
-            ends=_hhmm(order.slot_end),
+            starts=_hhmm(_starts(order)),
+            ends=_hhmm(_ends(order)),
             link=link,
         )
     if kind == "closed":
@@ -465,9 +498,9 @@ def _buyer_template(
         return wt.ProductOrderReadyV1(
             business_name=name,
             fulfilment=_FULFILMENT[str(order.fulfilment)],
-            day=_day(order.slot_start),
-            starts=_hhmm(order.slot_start),
-            ends=_hhmm(order.slot_end),
+            day=_when_day(order),
+            starts=_hhmm(_starts(order)),
+            ends=_hhmm(_ends(order)),
             link=link,
         )
     # MEH-3624: an unknown kind must not fall through to «closed». A dispatcher
@@ -572,8 +605,7 @@ def _received_email(
         business_name=name,
         fulfilment=_FULFILMENT[str(order.fulfilment)],
         day=_day(order.slot_start),
-        starts=_hhmm(order.slot_start),
-        ends=_hhmm(order.slot_end),
+        hours=_hours_text(order),
         total=shekels_text(_to_pay(order)),
         items=items_block(order),
         link=link,
@@ -593,8 +625,7 @@ def _ready_email(
     body = READY_BODY[str(order.fulfilment)].format(
         business_name=name,
         day=_day(order.slot_start),
-        starts=_hhmm(order.slot_start),
-        ends=_hhmm(order.slot_end),
+        hours=_hours_text(order),
         to_pay=""
         if order.paid_at is not None
         else READY_TO_PAY.format(total=shekels_text(_to_pay(order))),
@@ -677,8 +708,7 @@ def _confirmed_email(
         business_name=name,
         fulfilment=_FULFILMENT[str(order.fulfilment)],
         day=_day(order.slot_start),
-        starts=_hhmm(order.slot_start),
-        ends=_hhmm(order.slot_end),
+        hours=_hours_text(order),
         total=shekels_text(_to_pay(order)),
         items=items_block(order),
         link=link,
@@ -740,6 +770,12 @@ def _compose(
             address = owner.email if owner is not None else None
             if row.kind == "new_order":
                 body += sold_out_line(db, order)  # daily stock (27/11)
+            # MEH-3691 (04/12): the business's own name first, as Shopify's
+            # «[Store] Order placed» does. Her inbox also holds the mails of
+            # what she bought herself (each names the business she bought from).
+            subject = BUSINESS_SUBJECT.format(
+                business_name=producer.name, subject=subject
+            )
             return (
                 _Message(_mail(str(address), subject, body, test, f"order_{row.kind}"))
                 if address

@@ -12,6 +12,7 @@ NEW address, and that link verifies it again.
 
 from unittest.mock import patch
 
+from app.services import one_time_secret
 from app.auth import require_verified_email
 from app.models.models import User
 from conftest import auth_header, make_user
@@ -47,7 +48,7 @@ class TestEmailChangeNeedsANewVerification:
         # The link goes to the address that has to be proved, never the old one.
         assert send.call_count == 1
         assert send.call_args.args[0] == "new@test.com"
-        assert send.call_args.args[2] == user.email_verify_token
+        assert one_time_secret.token_hash(send.call_args.args[2]) == user.email_verify_token
 
     def test_the_verified_only_gate_refuses_after_the_change(self, client, db):
         user = make_user(db, email="old2@test.com", email_verified=True)
@@ -64,10 +65,11 @@ class TestEmailChangeNeedsANewVerification:
 
     def test_the_mailed_link_verifies_the_new_address(self, client, db):
         user = make_user(db, email="old3@test.com", email_verified=True)
-        with patch(SEND):
+        with patch(SEND) as send:
             _patch_email(client, user, "new3@test.com")
         db.refresh(user)
-        res = client.get(f"/auth/verify-email?token={user.email_verify_token}")
+        token = send.call_args.args[2]  # only the hash is stored
+        res = client.get(f"/auth/verify-email?token={token}")
         assert res.status_code == 200
         # The link proves the address. It never signs anyone in: no browser
         # holds a signup marker for this token.
@@ -111,7 +113,7 @@ class TestEmailChangeNeedsANewVerification:
 
     def test_an_old_pending_link_dies_with_the_old_address(self, client, db):
         user = make_user(db, email="old4@test.com", email_verified=False)
-        user.email_verify_token = "example-token-changeme"
+        user.email_verify_token = one_time_secret.token_hash("example-token-changeme")
         db.commit()
         with patch(SEND):
             assert _patch_email(client, user, "new4@test.com").status_code == 200

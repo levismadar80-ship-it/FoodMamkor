@@ -1,6 +1,6 @@
 // @ts-check
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 
 import api from "@/lib/api";
 import { ProducerDetailSchema } from "@/lib/schemas";

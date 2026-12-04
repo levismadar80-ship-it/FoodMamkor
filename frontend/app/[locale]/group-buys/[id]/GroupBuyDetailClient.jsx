@@ -3,7 +3,7 @@
 
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useEffect, useRef, useState } from "react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
 import HistoryBackLink from "@/components/HistoryBackLink";
 import BackLink from "@/components/ui/BackLink";
@@ -51,6 +51,7 @@ import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
 import { useNow } from "@/lib/use-israel-today";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { addressLine } from "@/lib/address-line"; // MEH-3959
+import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 
 // MEH-975: schema bounds for GroupBuyCommitRequest.quantity
 // (backend/app/schemas/schemas.py:1602 — int, ge=1, le=100). Clamp the
@@ -335,7 +336,7 @@ export default function GroupBuyDetailClient({ id }) {
   const joinsClosed = Boolean(gb.joins_closed);
   // MEH-3691: the business's own account cannot join its group (the commit
   // route answers 403), so the owner sees no join form or waitlist.
-  const isOwner = Boolean(user?.producer_id) && user.producer_id === gb.producer_id;
+  const isOwner = ownsBusiness(user, gb.producer_id);
   const qtyMax = typeof gb.units_left === "number" ? Math.min(QTY_MAX, gb.units_left) : QTY_MAX;
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const heroSrc = gb.producer_image_url

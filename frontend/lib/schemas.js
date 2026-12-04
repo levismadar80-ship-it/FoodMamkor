@@ -528,6 +528,18 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     .array(z.object({ id: z.string(), name: z.string() }))
     .nullable()
     .optional(),
+  // MEH-339: the approved video (ProducerDetailOut.video, VideoOut). Declared
+  // because z.object strips undeclared keys: without it the «סרטון» chip
+  // never reaches the page.
+  video: z
+    .object({
+      provider: z.string(),
+      id: z.string(),
+      url: z.string(),
+      plays_in_page: z.boolean(),
+    })
+    .nullable()
+    .optional(),
 });
 
 // MEH-1752: back-compat alias. Every existing importer of `ProducerSchema`

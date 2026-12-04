@@ -64,6 +64,9 @@ const DETAIL_ONLY = [
   // MEH-2952 chunk 3: detail-only — the page's robots / JSON-LD switch, on
   // ProducerDetailOut (a model property, no column), never on a list row.
   "noindex",
+  // MEH-339: detail-only — the approved video, shown as the «סרטון» chip on
+  // the page; on ProducerDetailOut, not ProducerListOut.
+  "video",
 ];
 
 const listKeys = () => Object.keys(ProducerListSchema.shape);

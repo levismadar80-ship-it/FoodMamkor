@@ -282,6 +282,8 @@ class OrderMenuOut(BaseModel):
     min_order_agorot: int | None
     cancel_cutoff_hours: int
     lead_time_hours: int
+    # MEH-4012: "day" = the buyer picks a day; the hour is agreed on confirm.
+    time_mode: str = "slots"
     # MEH-3216: the seller's «מספר עוסק או ח״פ», for the order form's seller
     # line (distance-selling disclosure). Always set for a buyer:
     # takes_orders() needs it. MEH-3746: the owner's preview, readable before

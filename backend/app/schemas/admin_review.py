@@ -233,6 +233,31 @@ class KashrutApproveIn(BaseModel):
         return v
 
 
+# MEH-4238: the admin asks the AI to read a certificate before she decides.
+# cert_url is the pending request's own, or the photo she just uploaded on
+# the edit page; the reader fetches it from Cloudinary only.
+class KashrutCertReadIn(BaseModel):
+    producer_id: UUID
+    cert_url: str = Field(..., min_length=10, max_length=2000)
+
+
+class KashrutCertReadOut(BaseModel):
+    is_certificate: bool
+    packaging_stamp: bool
+    issuer: str | None = None
+    level: str | None = None
+    business_name: str | None = None
+    expires_on: date | None = None
+    # MEH-4238: required, no defaults: the route always sets all four, and a
+    # default would add an unused generated constant (knip ratchet).
+    expiry_uncertain: bool
+    name_match: str
+    # Computed here, not by the model: the dialog fills the date only when
+    # it would pass KashrutApproveIn.
+    expired: bool
+    expiry_in_range: bool
+
+
 class AdminKashrutGrantIn(KashrutApproveIn):
     """MEH-3081: the admin attaches a certificate the business sent her and
     turns the badge on in one step (a business with no account cannot file

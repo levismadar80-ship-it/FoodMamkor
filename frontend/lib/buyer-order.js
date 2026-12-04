@@ -86,6 +86,15 @@ const OPEN = ["pending", "change_proposed", "confirmed", "ready"];
 export const PROGRESS_STEPS = ["sent", "confirmed", "ready", "handed"];
 const PROGRESS_AT = { pending: 0, change_proposed: 0, confirmed: 1, ready: 2, handed: 3 };
 
+/**
+ * The steps this order passes: a delivery has no «מוכנה» (the business goes
+ * straight from «אושרה» to «נמסרה», OrderActions.jsx), so its bar has three.
+ * @param {string | undefined} fulfilment
+ */
+export function progressSteps(fulfilment) {
+  return fulfilment === "delivery" ? PROGRESS_STEPS.filter((key) => key !== "ready") : PROGRESS_STEPS;
+}
+
 /** The step the order is on (0–3), or null when it has no bar. */
 export function progressStep(/** @type {string} */ status) {
   return Object.hasOwn(PROGRESS_AT, status) ? PROGRESS_AT[/** @type {keyof typeof PROGRESS_AT} */ (status)] : null;

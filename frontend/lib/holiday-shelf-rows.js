@@ -135,16 +135,16 @@ async function fetchFeedOrEmpty(params, keep) {
 /**
  * @param {{ categorySlug?: string, searchParams?: { q?: string } }} holiday
  * @param {number} max
- * @returns {Promise<{ rows: any[], href: string | null }>}
+ * @returns {Promise<{ rows: any[], href: string | null, categoryCount: number }>}
  */
 export async function loadHolidayShelfRows(holiday, max) {
   const q = holiday?.searchParams?.q;
   const slug = holiday?.categorySlug;
   if (!slug) {
     // A holiday with no category (pesach's «כשר לפסח») keeps its search.
-    if (!q) return { rows: [], href: null };
+    if (!q) return { rows: [], href: null, categoryCount: 0 };
     const rows = await fetchFeed({ q, limit: max });
-    return { rows: rows.slice(0, max), href: `/producers?q=${encodeURIComponent(q)}` };
+    return { rows: rows.slice(0, max), href: `/producers?q=${encodeURIComponent(q)}`, categoryCount: 0 };
   }
   const id = await categoryIdFor(slug);
   const inCategory = id === null ? [] : await fetchFeedOrEmpty({ category: id, limit: max });
@@ -157,5 +157,7 @@ export async function loadHolidayShelfRows(holiday, max) {
     rows = [...rows, ...named].slice(0, max);
   }
   const href = id !== null ? `/producers?category=${id}` : q ? `/producers?q=${encodeURIComponent(q)}` : null;
-  return { rows, href };
+  // MEH-4285: how many rows came from the category itself — the shelf links
+  // to the holiday page only when that page has enough to be indexed.
+  return { rows, href, categoryCount: inCategory.length };
 }
