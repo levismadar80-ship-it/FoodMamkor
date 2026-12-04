@@ -14,7 +14,7 @@ business page already shows. Card: MEH-2109.
 | URL | `https://mehamakor.co.il/api/mcp` |
 | Transport | Streamable HTTP, stateless; every answer is plain JSON (no SSE stream) |
 | Auth | none |
-| Protocol versions | `2026-07-28` (per-request era, no handshake), `2025-11-25`, `2025-06-18`, `2025-03-26`; the official SDK (`mcp` 2.x) answers both eras |
+| Protocol versions | `2026-07-28` (per-request era, no handshake), `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`: every version the official SDK (`mcp` 2.x) speaks, one list (`SUPPORTED_VERSIONS` in `mcp_sdk.py`) for initialize, the header check and the server card |
 | Limit | 60 requests a minute per IP (one tool call = one request) |
 
 - **Claude (claude.ai / Claude Desktop):** Settings → Connectors → Add custom
@@ -43,9 +43,17 @@ directory). A recurring experience whose first date has passed answers
 An argument the caller can fix (an unknown category, a weekday not in the
 Hebrew list, an unknown slug) comes back as a tool result with `isError: true`
 and a sentence the model can act on, per the spec. So is an argument the tool does not know (it is refused, never silently
-dropped). A protocol mistake (unknown method or tool, malformed JSON, a body
-over 64 KB, a batch, a list nested past the parser's depth) is a JSON-RPC
-error, answered by the SDK. A notification gets `202` with no body.
+dropped). A protocol mistake (unknown method or tool, malformed JSON, a batch, a list
+nested past the parser's depth, a lone surrogate) is a JSON-RPC error,
+answered by the SDK. A body over 64 KB, with or without Content-Length, is a
+plain `413`. A notification gets `202` with no body.
+
+The SDK holds clients to the transport spec more strictly than our own
+dispatcher did: no `Accept` header, or one without `application/json` or
+`*/*`, is `406`; a missing or non-JSON `Content-Type` is a plain `400`;
+`initialize` without `capabilities` or `clientInfo` is `-32602`. Claude,
+ChatGPT and the WebMCP tool (`frontend/components/WebMcpTools.jsx`) send all
+of these.
 
 **Browser clients are not supported.** The route sends no CORS headers, so an
 MCP client that runs inside a web page on another origin is refused by the
@@ -114,9 +122,10 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
   Inspector), and the AI apps' web origins. Absent is served: Claude and
   ChatGPT connectors call from their servers and send none. On `/mcp/owner`
   this runs before the token check.
-* **MCP-Protocol-Version.** Not a date, or older than our oldest version
-  (2025-03-26) → 400 with the supported list. A date newer than any the SDK
-  speaks → the SDK's 400 `-32022 Unsupported protocol version`.
+* **MCP-Protocol-Version.** Any value not in our list (malformed, older or
+  newer) → 400 `-32600` with the supported list, whatever the body's era.
+  Since the SDK (04/12/2026) a newer date is refused, as the spec asks; before
+  it was served as our newest.
 * **Arguments.** Checked against the tool's own `inputSchema` (jsonschema-rs)
   before the handler. A null value counts as absent (OpenAI strict function
   calling sends one for every optional argument). A broken argument is a tool

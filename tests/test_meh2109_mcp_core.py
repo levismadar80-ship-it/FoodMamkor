@@ -1,12 +1,13 @@
 """MEH-2109 core hardening: what every MCP server here does the same way.
 
 Behaviour only: each test speaks HTTP to the real routes (/mcp, /mcp/owner)
-or calls `handle_message`, and reads what a client would read back.
+or calls `call_tool`, and reads what a client would read back.
 
 - an Origin that is present and not ours or an AI app's → 403 (transport
   spec: "If the Origin header is present and invalid, servers MUST respond
   with HTTP 403");
-- a malformed or too-old MCP-Protocol-Version header → 400;
+- an MCP-Protocol-Version header we do not speak (malformed, older or
+  newer) → 400 naming the ones we do;
 - tool arguments are checked against the tool's inputSchema before the
   handler runs, and a null value counts as absent;
 - a handler that crashes answers a JSON-RPC internal error, logged at ERROR
@@ -16,12 +17,17 @@ or calls `handle_message`, and reads what a client would read back.
   is served next to the 2025 handshake era.
 """
 
+import asyncio
 import logging
+from datetime import date
 
 import pytest
 
 from app.services import mcp_protocol
 from app.services.mcp_protocol import PUBLIC_SERVER, McpServer, ToolCrash, call_tool
+from tests.conftest import make_user
+from tests.test_meh2109_customer_server import _connect_customer
+from tests.test_owner_mcp_oauth import _connect, _owner
 
 CALL = {
     "jsonrpc": "2.0",
@@ -83,7 +89,7 @@ def test_a_malformed_protocol_version_is_400(client):
 
 def test_a_version_older_than_any_we_speak_is_400(client):
     resp = client.post(
-        "/mcp", json=CALL, headers={"MCP-Protocol-Version": "2024-11-05"}
+        "/mcp", json=CALL, headers={"MCP-Protocol-Version": "2024-10-07"}
     )
     assert resp.status_code == 400
 
@@ -124,11 +130,78 @@ def test_a_2026_client_is_served_by_the_sdk(client):
     assert resp.json()["result"]["isError"] is False
 
 
-def test_a_version_newer_than_any_we_speak_is_refused(client):
-    body, headers = _modern("tools/list", {}, version="2027-01-01")
+@pytest.mark.parametrize("era", ["2026", "2025"])
+def test_a_version_newer_than_any_we_speak_is_refused(client, era):
+    # Rule-5a review: one answer whatever the body's era, naming what we speak
+    # (before, a 2025-shaped body got the SDK's «params._meta» error).
+    if era == "2026":
+        body, headers = _modern("tools/list", {}, version="2027-01-01")
+    else:
+        body, headers = CALL, {"MCP-Protocol-Version": "2027-01-01"}
     resp = client.post("/mcp", json=body, headers=headers)
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32022
+    error = resp.json()["error"]
+    assert error["code"] == mcp_protocol.INVALID_REQUEST
+    assert error["data"]["supported"][0] == "2026-07-28"
+
+
+def test_a_non_json_result_is_an_internal_error_without_its_text(client, monkeypatch):
+    # Rule-5a review: a handler returning a value JSON cannot hold reached the
+    # client as {"code": 0, "message": "Object of type date is not JSON …"}.
+    monkeypatch.setitem(
+        PUBLIC_SERVER.handlers,
+        "list_categories",
+        lambda ctx, args: {"d": date(2026, 1, 1)},
+    )
+    for body, headers in (
+        (CALL, {}),
+        _modern("tools/call", {"name": "list_categories", "arguments": {}}),
+    ):
+        resp = client.post("/mcp", json=body, headers=headers)
+        assert resp.json()["error"]["code"] == mcp_protocol.INTERNAL_ERROR, resp.text
+        assert "JSON" not in resp.text and "date" not in resp.text
+
+
+def test_a_tool_handler_runs_off_the_event_loop(client, monkeypatch):
+    # The handlers are synchronous SQLAlchemy; on the loop they would stall
+    # every other request.
+    seen = []
+
+    def where(ctx, args):
+        try:
+            asyncio.get_running_loop()
+            seen.append("loop")
+        except RuntimeError:
+            seen.append("thread")
+        return {"categories": []}
+
+    monkeypatch.setitem(PUBLIC_SERVER.handlers, "list_categories", where)
+    assert client.post("/mcp", json=CALL).status_code == 200
+    assert seen == ["thread"]
+
+
+def test_the_2026_era_reaches_the_owners_own_business(client, db):
+    # The per-request era is its own SDK code path for the request context.
+    owner, producer = _owner(db)
+    _, tokens = _connect(client, owner)
+    body, headers = _modern("tools/call", {"name": "get_my_business", "arguments": {}})
+    assert client.post("/mcp/owner", json=body, headers=headers).status_code == 401
+    headers["authorization"] = f"Bearer {tokens['access_token']}"
+    resp = client.post("/mcp/owner", json=body, headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["result"]["structuredContent"]["slug"] == producer.slug
+
+
+def test_the_2026_era_serves_a_connected_customer(client, db, monkeypatch):
+    monkeypatch.setenv("MCP_CUSTOMER_ENABLED", "1")
+    user = make_user(db, email="modern-customer@example.com")
+    _, tokens = _connect_customer(client, user)
+    body, headers = _modern("tools/list", {})
+    assert client.post("/mcp/customer", json=body, headers=headers).status_code == 401
+    headers["authorization"] = f"Bearer {tokens['access_token']}"
+    resp = client.post("/mcp/customer", json=body, headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert "search_businesses" in {t["name"] for t in resp.json()["result"]["tools"]}
 
 
 # --- central argument validation ------------------------------------------

@@ -34,6 +34,9 @@ dependencies = [
     # (services/mcp_protocol.py). MIT, Rust core, already in the lock via
     # schemathesis.
     "jsonschema-rs==0.61.2",
+    # MEH-2109 (04/12/2026): the official MCP SDK, MIT. Speaks the protocol
+    # for our three MCP servers; only services/mcp_sdk.py imports it.
+    # Dependabot proposes each release (docs/MCP.md «How it stays current»).
     "mcp==2.3.0",
 ]
 

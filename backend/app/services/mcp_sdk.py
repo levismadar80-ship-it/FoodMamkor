@@ -14,7 +14,9 @@ Related:  routers/mcp.py · routers/mcp_owner.py · routers/mcp_customer.py ·
           https://py.sdk.modelcontextprotocol.io/run/asgi/ (the documented way
           is a mounted app plus a lifespan; a per-request manager is the
           stateless equivalent that keeps FastAPI's route decorators).
-History:  MEH-2109 (04/12/2026): replaces our own JSON-RPC dispatcher.
+History:  MEH-2109 (04/12/2026): replaces our own JSON-RPC dispatcher. Rule-5a
+          review: any exception is a generic -32603, one version list, the
+          response runs its background tasks.
 """
 
 import logging
@@ -32,18 +34,21 @@ from starlette.responses import Response
 from starlette.types import Receive, Scope, Send
 
 from app.services.mcp_protocol import (
+    INTERNAL_ERROR,
     INVALID_PARAMS,
     McpServer,
     ToolCrash,
     call_tool,
 )
 
-# The versions the SDK speaks, newest first, from 2025-03-26 on: the first
-# with Streamable HTTP, which is the only transport served here. This file is
-# the only one that imports the SDK, so an SDK update touches it alone.
-SUPPORTED_VERSIONS = tuple(
-    v for v in reversed(SUPPORTED_PROTOCOL_VERSIONS) if v >= "2025-03-26"
-)
+logger = logging.getLogger(__name__)
+
+# Every version the SDK speaks, newest first. One list: initialize
+# negotiates from it (the SDK, 2024-11-05 included), the MCP-Protocol-Version
+# header is checked against it (mcp_transport) and the server card lists it.
+# This file is the only one that imports the SDK, so an SDK update touches it
+# alone.
+SUPPORTED_VERSIONS = tuple(reversed(SUPPORTED_PROTOCOL_VERSIONS))
 
 # A fresh manager per request would log "started" / "shutting down" at INFO
 # on every call; only their warnings are worth a line.
@@ -68,9 +73,11 @@ def _server_for(server: McpServer) -> Server[Any]:
         ctx: Any, params: types.CallToolRequestParams
     ) -> types.CallToolResult:
         request = ctx.request
-        tool_ctx = (
-            getattr(request.state, _CTX_KEY, None) if request is not None else None
-        )
+        if request is None:
+            # serve() always runs inside our routers; no request = no context,
+            # and a tool never runs without one.
+            raise MCPError(INTERNAL_ERROR, "Internal error")
+        tool_ctx = getattr(request.state, _CTX_KEY)
         if params.name not in server.handlers:
             raise MCPError(INVALID_PARAMS, f"Unknown tool: {params.name!r}")
         try:
@@ -78,9 +85,18 @@ def _server_for(server: McpServer) -> Server[Any]:
             result = await anyio.to_thread.run_sync(
                 call_tool, server, tool_ctx, params.name, params.arguments or {}
             )
+            return types.CallToolResult.model_validate(result)
         except ToolCrash as crash:
             raise MCPError(crash.code, "Internal error") from crash
-        return types.CallToolResult.model_validate(result)
+        except Exception as exc:
+            # Rule-5a review: anything else would reach the SDK, which answers
+            # the 2025 era with str(exc) as the message. Never our internals.
+            logger.exception(
+                "mcp call failed server=%s tool=%s",
+                server.server_info["name"],
+                params.name,
+            )
+            raise MCPError(INTERNAL_ERROR, "Internal error") from exc
 
     info = server.server_info
     return Server(
@@ -103,6 +119,8 @@ def _sdk(server: McpServer) -> Server[Any]:
     entry = _SERVERS.get(id(server))
     if entry is not None and entry[0]() is server:
         return entry[1]
+    for key in [k for k, (ref, _) in _SERVERS.items() if ref() is None]:
+        del _SERVERS[key]
     built = _server_for(server)
     _SERVERS[id(server)] = (weakref.ref(server), built)
     return built
@@ -124,6 +142,10 @@ class _SdkResponse(Response):
         )
         async with manager.run():
             await manager.handle_request(scope, receive, send)
+        # Starlette's Response.__call__ runs the attached background tasks
+        # (FastAPI puts its dependency cleanup there); this override must too.
+        if self.background is not None:
+            await self.background()
 
 
 def serve(request: Request, server: McpServer, ctx: Any) -> Response:

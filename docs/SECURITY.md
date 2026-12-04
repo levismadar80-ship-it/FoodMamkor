@@ -568,8 +568,11 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   arguments against its schema before the handler runs
   (`backend/app/services/mcp_transport.py`, `mcp_protocol.py`, 04/12/2026).
 - The protocol itself is the official SDK (`mcp` 2.x, `mcp_sdk.py`). It sees
-  a request only after Origin, version, token and rate limit have passed, and
-  its own JSON parser refuses a body over 64 KB or nested past its depth (400).
+  a request only after Origin, version, token and rate limit have passed. A
+  body over 64 KB is a 413 (streamed chunks count, so no Content-Length does
+  not get past it); its JSON parser refuses a body nested past its depth
+  (400). Any exception in a tool call answers a generic `-32603`, never its
+  text.
   Dependabot proposes each SDK release, and the MCP tests run on it.
 - An error before the redirect URI is verified is shown on our page, never
   redirected (no open redirect).

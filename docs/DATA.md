@@ -2680,10 +2680,10 @@ POST /mcp               public — one JSON-RPC 2.0 message (Model Context Proto
                                  2026-07-28 per-request era.
                                  Notification → 202, malformed JSON / batch → 400.
                                  Origin present and not ours / an AI app's /
-                                 localhost → 403; MCP-Protocol-Version malformed or
-                                 older than 2025-03-26 → 400, newer than the SDK's
-                                 → 400 -32022 (same on /mcp/owner, before the
-                                 token check). Arguments checked against
+                                 localhost → 403; MCP-Protocol-Version not one the
+                                 SDK speaks (2024-11-05 … 2026-07-28) → 400 -32600
+                                 with the list (same on /mcp/owner, before the
+                                 token check). Body over 64 KB → 413. Arguments checked against
                                  the tool's inputSchema (null = absent); a crash →
                                  JSON-RPC -32603, never 500.
                                  rate-limited 60/minute per IP

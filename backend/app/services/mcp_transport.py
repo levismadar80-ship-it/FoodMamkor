@@ -55,7 +55,6 @@ AI_APP_ORIGINS = frozenset(
 # developer's own machine, and neither server trusts a cookie, so a page
 # there gains nothing a curl from the same machine would not.
 _LOCAL_ORIGIN = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d{1,5})?$")
-_VERSION = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def _frontend_origin() -> str:
@@ -72,10 +71,11 @@ def _origin_allowed(origin: str) -> bool:
 
 
 def _version_allowed(version: str) -> bool:
-    # A version newer than ours is served as our newest, as initialize already
-    # answers it: refusing it would break a client that works today. Older
-    # than the oldest we speak, or not a version at all, is refused.
-    return bool(_VERSION.match(version)) and version >= min(SUPPORTED_VERSIONS)
+    # Spec «Protocol Version Header»: an invalid or unsupported version → 400.
+    # Since the SDK (04/12/2026) a version we do not speak is refused here,
+    # newer ones included: the SDK refuses them too, with a message that
+    # depends on the body's era, and this answer names the ones we speak.
+    return version in SUPPORTED_VERSIONS
 
 
 def transport_refusal(request: Request) -> Response | None:

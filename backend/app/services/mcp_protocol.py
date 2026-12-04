@@ -150,7 +150,8 @@ class McpServer:
     """One MCP server's face: its tools, their handlers and its instructions.
     A handler takes the server's context (the public server: the DB session;
     the owner server: services/mcp_owner_tools.OwnerContext) and the
-    arguments. The protocol below is shared, so both answer alike."""
+    arguments. The protocol around them is the SDK's (services/mcp_sdk.py), so
+    every server answers alike."""
 
     tools: list[dict[str, Any]]
     handlers: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]]
@@ -225,7 +226,9 @@ def _run_tool(
     if problem is not None:
         return _tool_result({"error": problem}, is_error=True), "input_error"
     try:
-        payload = server.handlers[name](ctx, arguments)
+        # The result is shaped inside the try: a handler that returns a value
+        # JSON cannot hold (a date) is a crash, not an error with its text.
+        return _tool_result(server.handlers[name](ctx, arguments), is_error=False), "ok"
     except ToolInputError as exc:
         # A tool-level error the model can read and correct (spec: isError).
         return _tool_result({"error": str(exc)}, is_error=True), "input_error"
@@ -236,7 +239,6 @@ def _run_tool(
             "mcp tool crashed server=%s tool=%s", server.server_info["name"], name
         )
         return None, "crash"
-    return _tool_result(payload, is_error=False), "ok"
 
 
 def call_tool(
