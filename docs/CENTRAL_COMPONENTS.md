@@ -19,11 +19,11 @@ See `.claude/central-components.json` for the authoritative list. Current entrie
 
 | File | Why it's central |
 |---|---|
-| `frontend/app/map/MapClient.jsx` | Primary map page — state corruption invisible at build time |
+| `frontend/app/[locale]/map/MapClient.jsx` | Primary map page — state corruption invisible at build time |
 | `frontend/components/MapComponent.jsx` | Leaflet wrapper — z-index, tile, marker logic shared across views |
-| `frontend/app/producers/page.jsx` | Producer detail page — auth gating, CTA layout, review section |
-| `frontend/app/page.js` | Homepage — hero, stats bar, category grid, Friday mode |
-| `frontend/app/layout.js` | Root layout — font loading, RTL dir, global providers |
+| `frontend/app/[locale]/producers/page.jsx` | Producer detail page — auth gating, CTA layout, review section |
+| `frontend/app/[locale]/page.js` | Homepage — hero, stats bar, category grid, Friday mode |
+| `frontend/app/[locale]/layout.js` | Root layout — font loading, RTL dir, global providers |
 
 ### Frontend medium (frequent co-changes, regression-prone)
 

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import {
   LOCAL_BACKEND, NO_LOCAL_BACKEND, MANY, POINT_A, POINT_B, ZONE_CARMEL, ZONE_KRAYOT,
-  ownerContext, slotTexts,
+  ownerContext, slotTexts, pickDay, israelDayPlus,
 } from "./_delivery-days-shared";
 
 /**
@@ -19,6 +19,13 @@ import {
  */
 
 const ADD = "/producer/dashboard/orders/new";
+// Every order goes on one calendar day, two days from today (Israel). The
+// day sheet names a point only when the day has two (OrderDaySheet.jsx), so
+// both pickups must share a day. "The third day offered" did not: it counts
+// from today only while today still has a slot at that place, so at 09:00 IL
+// point A (08:00–11:00) started tomorrow and point B (16:00) today, and the
+// two orders landed a day apart. Two days ahead is always a whole day.
+const ORDER_DAY = () => israelDayPlus(2);
 
 test.describe("delivery days: the business owner (MEH-4186)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page
@@ -83,9 +90,9 @@ async function openAdd(page: Page) {
   return sheet;
 }
 
-/** The third day offered and its first time, which must be `first`. */
+/** ORDER_DAY and its first time, which must be `first`. */
 async function pickSlot(sheet: ReturnType<Page["getByTestId"]>, first: string) {
-  await sheet.getByTestId("order-sheet-day").getByRole("radio").nth(2).click();
+  await pickDay(sheet, ORDER_DAY());
   expect((await slotTexts(sheet))[0]).toContain(first);
   await sheet.getByTestId("order-sheet-slot").getByRole("radio").first().click();
 }
@@ -98,7 +105,11 @@ async function finish(page: Page, sheet: ReturnType<Page["getByTestId"]>, name: 
   await expect(send).toBeEnabled({ timeout: 15_000 });
   const created = page.waitForResponse((res) => /\/product-orders\/manual$/.test(new URL(res.url()).pathname) && res.request().method() === "POST");
   await send.click();
-  const order = await (await created).json();
+  const answer = await created;
+  // Name a refused add by its status and detail (the retry of 04/12 07:19Z
+  // timed out on the «added» notice with no word on why).
+  expect(answer.status(), await answer.text()).toBe(201);
+  const order = await answer.json();
   await expect(page.getByTestId("manual-order-added")).toBeVisible({ timeout: 20_000 });
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(order.slot_start));
 }
@@ -117,7 +128,7 @@ async function addDelivery(page: Page, city: string, first: string, name: string
   await sheet.getByTestId("order-sheet-city").fill(city);
   await sheet.getByTestId("order-sheet-address").fill("שדרות ירושלים 1");
   // The business may pick any delivery hour (MEH-4207); her zone's is the one asked for.
-  await sheet.getByTestId("order-sheet-day").getByRole("radio").nth(2).click();
+  await pickDay(sheet, ORDER_DAY());
   const zoneSlot = sheet.getByTestId("order-sheet-slot").getByRole("radio").filter({ hasText: first });
   await zoneSlot.first().click();
   await finish(page, sheet, name);

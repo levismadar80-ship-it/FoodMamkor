@@ -1339,6 +1339,78 @@
         "title": "AdminOrdersOnBehalfOut",
         "type": "object"
       },
+      "AdminPackagingStampApproveIn": {
+        "description": "Approve exactly what admin reviewed: the photo she saw (`stamp_url`,\n409 if the owner replaced it meanwhile) and the body's name as it will be\nshown — the owner's, or her correction to match the print.",
+        "properties": {
+          "stamp_url": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Stamp Url",
+            "type": "string"
+          },
+          "supervisor": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Supervisor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "supervisor",
+          "stamp_url"
+        ],
+        "title": "AdminPackagingStampApproveIn",
+        "type": "object"
+      },
+      "AdminPackagingStampRow": {
+        "description": "One product stamp in the admin review list (/admin/kashrut).",
+        "properties": {
+          "producer_id": {
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "stamp_url": {
+            "title": "Stamp Url",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supervisor": {
+            "title": "Supervisor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "product_name",
+          "producer_id",
+          "producer_name",
+          "supervisor",
+          "stamp_url",
+          "status"
+        ],
+        "title": "AdminPackagingStampRow",
+        "type": "object"
+      },
       "AdminProductPriceIn": {
         "description": "MEH-3942: the admin sets or clears a product's price on any business.\nBoth bounds are required keys; null clears (the page then shows «מחיר\nמשתנה לפי עונה», MEH-2924).",
         "properties": {
@@ -9118,6 +9190,30 @@
             ],
             "title": "Nuts Detail"
           },
+          "packaging_stamp_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Stamp Url"
+          },
+          "packaging_supervisor": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Supervisor"
+          },
           "price_max": {
             "anyOf": [
               {
@@ -12363,6 +12459,322 @@
           "status_token"
         ],
         "title": "OwnerOrderCreatedOut",
+        "type": "object"
+      },
+      "OwnerProductOut": {
+        "description": "MEH-4254: the owner's own product — ProductOut plus the stamp as she\nsubmitted it and its review state («בבדיקה»). Only the owner routes use it.",
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
+          "available_weekdays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Weekdays"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "gluten_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gluten Detail"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "is_gluten_free": {
+            "default": false,
+            "title": "Is Gluten Free",
+            "type": "boolean"
+          },
+          "is_lactose_free": {
+            "default": false,
+            "title": "Is Lactose Free",
+            "type": "boolean"
+          },
+          "is_low_carb": {
+            "default": false,
+            "title": "Is Low Carb",
+            "type": "boolean"
+          },
+          "is_no_added_sugar": {
+            "default": false,
+            "title": "Is No Added Sugar",
+            "type": "boolean"
+          },
+          "is_vegan": {
+            "default": false,
+            "title": "Is Vegan",
+            "type": "boolean"
+          },
+          "is_vegetarian": {
+            "default": false,
+            "title": "Is Vegetarian",
+            "type": "boolean"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "may_contain": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Contain"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_allergens": {
+            "default": false,
+            "title": "No Allergens",
+            "type": "boolean"
+          },
+          "nuts_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nuts Detail"
+          },
+          "packaging_stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackagingStampOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "packaging_stamp_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Stamp Status"
+          },
+          "packaging_stamp_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Stamp Url"
+          },
+          "packaging_supervisor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Supervisor"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Range"
+          },
+          "price_unit": {
+            "title": "Price Unit",
+            "type": "string"
+          },
+          "source_producer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storage_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Info"
+          },
+          "variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price_unit"
+        ],
+        "title": "OwnerProductOut",
+        "type": "object"
+      },
+      "PackagingStampOut": {
+        "description": "What a visitor sees: the body as printed and the stamp photo.",
+        "properties": {
+          "stamp_url": {
+            "title": "Stamp Url",
+            "type": "string"
+          },
+          "supervisor": {
+            "title": "Supervisor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "supervisor",
+          "stamp_url"
+        ],
+        "title": "PackagingStampOut",
         "type": "object"
       },
       "PageDraft": {
@@ -21159,6 +21571,30 @@
             ],
             "title": "Nuts Detail"
           },
+          "packaging_stamp_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Stamp Url"
+          },
+          "packaging_supervisor": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Supervisor"
+          },
           "price_max": {
             "anyOf": [
               {
@@ -22065,6 +22501,16 @@
             ],
             "title": "Nuts Detail"
           },
+          "packaging_stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackagingStampOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "position": {
             "anyOf": [
               {
@@ -22397,6 +22843,30 @@
               }
             ],
             "title": "Nuts Detail"
+          },
+          "packaging_stamp_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Stamp Url"
+          },
+          "packaging_supervisor": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging Supervisor"
           },
           "price_max": {
             "anyOf": [
@@ -32343,6 +32813,142 @@
         ]
       }
     },
+    "/admin/product-stamps": {
+      "get": {
+        "operationId": "list_pending_product_stamps_admin_product_stamps_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPackagingStampRow"
+                  },
+                  "title": "Response List Pending Product Stamps Admin Product Stamps Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Pending Product Stamps",
+        "tags": [
+          "admin-kashrut"
+        ]
+      }
+    },
+    "/admin/product-stamps/{product_id}/approve": {
+      "post": {
+        "operationId": "approve_product_stamp_admin_product_stamps__product_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPackagingStampApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPackagingStampRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Approve Product Stamp",
+        "tags": [
+          "admin-kashrut"
+        ]
+      }
+    },
+    "/admin/product-stamps/{product_id}/reject": {
+      "post": {
+        "operationId": "reject_product_stamp_admin_product_stamps__product_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPackagingStampRow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reject Product Stamp",
+        "tags": [
+          "admin-kashrut"
+        ]
+      }
+    },
     "/admin/recipes": {
       "get": {
         "description": "REUSES: admin_experiences.py:37-50 — same status filter shape.\nDefault (no filter) returns all moderation states; `all` is the\nexplicit equivalent. Newest first so fresh submissions are at the\ntop of the admin queue.",
@@ -41217,7 +41823,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ProductOut"
+                    "$ref": "#/components/schemas/OwnerProductOut"
                   },
                   "title": "Response List My Products Producers Me Products Get",
                   "type": "array"
@@ -41254,7 +41860,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductOut"
+                  "$ref": "#/components/schemas/OwnerProductOut"
                 }
               }
             },
@@ -41378,7 +41984,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductOut"
+                  "$ref": "#/components/schemas/OwnerProductOut"
                 }
               }
             },

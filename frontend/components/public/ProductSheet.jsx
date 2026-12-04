@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import ProductFacts from "@/components/public/ProductFacts";
+import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import Link from "@/components/ui/Link"; // MEH-3977
 import { producerPath } from "@/lib/producer-path"; // MEH-3977
 import ShareButton from "@/components/ShareButton";
@@ -624,6 +625,9 @@ export default function ProductSheet({
                 <Link href={producerPath(product.source_producer)}>{product.source_producer.name}</Link>
               </p>
             )}
+
+            {/* MEH-4254: the package's own stamp, quoted — never «כשר». */}
+            <ProductStampLine product={product} variant="sheet" />
 
             {/* MEH-2662 · MEH-3450: what the owner declared about the food. */}
             {/* key: a row opened on one product must not stay open on the next (paging keeps the sheet mounted). */}
