@@ -23,6 +23,7 @@ import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routeMessages } from "@/lib/client-messages";
+import { HOME_FILTER_GATE_SCRIPT } from "@/lib/home-filter-gate-inline";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -132,6 +133,9 @@ export default async function HomePage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildHomeJsonLd(locale)) }}
       />
+      {/* MEH-3887: before the grid is parsed, flag a filtered URL so the
+          default list is not drawn and then swapped (lib/home-filter-gate-inline.js). */}
+      <script dangerouslySetInnerHTML={{ __html: HOME_FILTER_GATE_SCRIPT }} />
       {/* MEH-4088: the home page's own message namespaces (lib/client-messages.js). */}
       <RouteMessagesProvider pick={routeMessages("/")}>
         <HomeClient

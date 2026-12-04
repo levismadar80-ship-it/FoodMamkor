@@ -118,6 +118,7 @@ function deliveryDaysForCity(producer, city) {
 export function HomeProducersGrid({
   producers,
   producersLoading,
+  filterGatePending = false,
   visibleProducers,
   hasMore,
   visibleCount,
@@ -488,16 +489,31 @@ export function HomeProducersGrid({
           filter row above since MEH-2537),
           so `daysActive` is no longer passed here. It still reaches this
           component for the empty-state CTA further down. */}
-      <ActiveFilterChip
-        geoActive={geoActive}
-        cityActive={cityActive}
-        onClear={onClearLocation}
-      />
+      {/* MEH-3887: under html[data-home-filtered] (lib/home-filter-gate-inline.js)
+          the chip, the server's default list and every section after this one
+          are hidden, and the slot below holds one screen until the filtered
+          list lands. They come back as new boxes, which is not a layout shift. */}
+      <div data-home-filter-hide>
+        <ActiveFilterChip
+          geoActive={geoActive}
+          cityActive={cityActive}
+          onClear={onClearLocation}
+        />
+      </div>
+
+      {filterGatePending && (
+        <div data-home-filter-pending data-testid="home-filter-pending">
+          <SkeletonProducerGrid count={4} />
+        </div>
+      )}
 
       {showSkeleton ? (
-        <SkeletonProducerGrid count={8} />
+        <div data-home-filter-hide>
+          <SkeletonProducerGrid count={8} />
+        </div>
       ) : (
         <div
+          data-home-filter-hide
           data-testid="home-producers-results"
           aria-busy={producersLoading || undefined}
           className={`transition-opacity duration-base ${producersLoading ? "opacity-60" : ""}`}

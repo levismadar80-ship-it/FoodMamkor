@@ -43,6 +43,7 @@ import { findRegionForCity } from "@/data/regions";
 import { ProducerSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
+import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
 
 const PAGE_SIZE = 8;
 
@@ -230,6 +231,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // skeletons where the cards should be and the whole SSR win is invisible.
   // The skeleton still reserves the same space on the no-server-data path.
   const [producersLoading, setProducersLoading] = useState(!initialProducers);
+  // MEH-3887: a filtered URL holds a skeleton until its own list lands, so the
+  // server's default list is never swapped under the reader.
+  const filterGatePending = useHomeFilterGate(producersLoading);
   // MEH-1269: geoLoading is now real — true while getCurrentPosition + the geo
   // fetch are in flight, so the HomeHero home.hero.searching ("בחיפוש…")
   // spinner actually shows (previously a dead const with no setter).
@@ -1087,6 +1091,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     filterSheetOpen,
     visibleCount,
     producersLoading,
+    filterGatePending,
     geoLoading,
     recentlyViewed,
     showNewUserHint,
