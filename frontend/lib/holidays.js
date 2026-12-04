@@ -75,8 +75,8 @@ export const HOLIDAYS = HOLIDAY_META;
 // that, so a business can add its holiday products before customers look.
 // Windows never overlap in practice except Rosh Hashana → Sukkot, where the
 // key order (calendar order) shows Rosh Hashana until it ends.
-export const BANNER_ADVANCE_DAYS = 21;
-export const DASHBOARD_ADVANCE_DAYS = 28;
+const BANNER_ADVANCE_DAYS = 21;
+const DASHBOARD_ADVANCE_DAYS = 28;
 
 function parseLocalDate(dateStr) {
   const [y, m, d] = dateStr.split("-").map(Number);

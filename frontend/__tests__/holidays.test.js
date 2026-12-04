@@ -147,6 +147,10 @@ describe("three-week window (MEH-4283)", () => {
   it("the owner's hint reaches Purim 28 days ahead, a week before the shelf", () => {
     expect(getUpcomingHoliday(undefined, israelWinterNoon("2027-02-23"))).toMatchObject({ key: "purim", daysUntil: 28 });
   });
+  it("the one overlap, Rosh Hashana → Sukkot: Rosh Hashana until it ends, then Sukkot as upcoming", () => {
+    expect(getActiveHoliday(null, israelNoon("2026-09-12"))?.key).toBe("rosh_hashana");
+    expect(getActiveHoliday(null, israelNoon("2026-09-14"))).toMatchObject({ key: "sukkot", upcoming: true });
+  });
   it("Purim has its words, its icon and its shelf category", () => {
     expect(getActiveHoliday("purim")).toMatchObject({ icon: "Gift", categorySlug: "chocolate", searchParams: { q: "משלוח מנות" } });
   });
