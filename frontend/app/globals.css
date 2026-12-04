@@ -342,6 +342,26 @@ html:not([data-from-map]) [data-from-map-only] {
   display: none;
 }
 
+/* MEH-3887: a home URL with a filter (?city=, ?category=, a chip). The page is
+   prerendered without the query, so its HTML holds the default list; the
+   filtered one arrives after hydration. lib/home-filter-gate-inline.js sets
+   html[data-home-filtered] before the grid is parsed: the default list, the
+   location chip and every section after the grid are not drawn, and a skeleton
+   holds one screen, so nothing below can be in view. lib/use-home-filter-gate.js
+   drops the flag in the commit that renders the filtered list; those boxes are
+   new, not moved, and a new box is not a layout shift. */
+[data-home-filter-pending] {
+  display: none;
+}
+html[data-home-filtered] [data-home-filter-pending] {
+  display: block;
+  min-height: 100vh;
+}
+html[data-home-filtered] [data-home-filter-hide],
+html[data-home-filtered] #producers-grid ~ * {
+  display: none;
+}
+
 /* MEH-3944: the same for the phone's «→ חזרה» (components/HistoryBackLink.jsx).
    It is in the server HTML marked data-history-back-only, and the inline flags
    script sets html[data-came-from-site] when a page of the site is behind this

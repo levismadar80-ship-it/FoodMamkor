@@ -102,7 +102,7 @@ is `"off"` too: the guard's probe adds work to every frame it counts (MEH-3809).
 Pages that already shift are in `KNOWN_CLS`, one card each, with a ceiling of
 1.5 × the largest value measured. A listed page passes under its ceiling and
 fails above it; every other page fails at 0.1. A row can also take a `query`
-pattern, so it covers one state of a page (home with `?city=`) and not every load. The list only shrinks: a fix
+pattern, so it covers one state of a page (for example home with `?city=`) and not every load; no live row uses it since MEH-3887's was removed, and the self-test holds the matching with a row of its own. The list only shrinks: a fix
 removes its row, and a new shift gets a fix, not a row. The guard's own
 self-test is `flows/00-load-guard-selftest.spec.ts`.
 
