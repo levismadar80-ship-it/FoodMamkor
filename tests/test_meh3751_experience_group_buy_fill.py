@@ -300,3 +300,19 @@ def test_the_admin_route_takes_only_the_on_behalf_forms_and_a_real_business(
     )
     assert r.status_code == 404
     assert r.json()["detail"] == "בית העסק לא נמצא"
+
+
+def test_the_admin_route_needs_a_login_and_says_when_the_ai_is_off(
+    client, db, monkeypatch
+):
+    """401 without a token (a schema-valid body, so the 401 is the guard's);
+    503 with the owner route's words when no draft could be read — an event
+    here, the other admin form."""
+    producer = make_producer(db)
+    url = ADMIN_URL.format(pid=producer.id, form="event")
+    r = client.post(url, json={"text": WORKSHOP})
+    assert r.status_code == 401, r.text
+    monkeypatch.setattr(form_filler, "fill", lambda *_a, **_k: None)
+    r = client.post(url, json={"text": WORKSHOP}, headers=auth_header(_admin(db)))
+    assert r.status_code == 503, r.text
+    assert r.json()["detail"] == form_fill.UNAVAILABLE_DETAIL
