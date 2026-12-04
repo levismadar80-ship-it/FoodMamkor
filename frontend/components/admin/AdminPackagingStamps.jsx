@@ -14,7 +14,7 @@
  * History:  MEH-4254 (creation).
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -32,21 +32,22 @@ export default function AdminPackagingStamps() {
   const [rows, setRows] = useState(/** @type {StampRow[] | null} */ (null));
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const r = await api.get("/admin/product-stamps");
-      const parsed = PendingProductStampsSchema.safeParse(r.data);
-      if (!parsed.success) throw parsed.error;
-      setRows(parsed.data);
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-
   useEffect(() => {
-    load();
-  }, [load]);
+    let alive = true;
+    api
+      .get("/admin/product-stamps")
+      .then((r) => {
+        const parsed = PendingProductStampsSchema.safeParse(r.data);
+        if (!parsed.success) throw parsed.error;
+        if (alive) setRows(parsed.data);
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   /** @param {string} id */
   const drop = (id) => setRows((rs) => (rs || []).filter((r) => r.product_id !== id));
