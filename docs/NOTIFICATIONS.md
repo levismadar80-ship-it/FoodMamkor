@@ -8,6 +8,8 @@
 
 **מתכונים וחוויות (MEH-4150):** מה שה-AI אישר באמת מתפרסם מיד, ואז לא נשלחים `notify_admin_new_recipe` / `notify_admin_new_submission` למנהלת, ולא `notify_recipe_approved` / `notify_host_approved` לבעלת העסק (היא רואה את התוצאה על המסך). המיילים האלה נשלחים רק כשהפריט מחכה לאדמין (FLAGGED או fail-open) וכשהאדמין מאשרת ביד. **MEH-4188:** במקום מייל, כל פרסום אוטומטי (יצירה ועריכה) מוסיף שורה אחת לסיכום הבוקר של 08:00, תחת «פורסמו אוטומטית (אושרו ב-AI)», עם קישור ל-`/admin/recipes` או `/admin/experiences`.
 
+**מיילים שלא מגיעים לבית עסק (MEH-4259):** כש-Resend מדווח שמייל לבעלים של בית עסק חזר, סומן כספאם או נחסם, נכנסת שורה אחת לסיכום הבוקר של המנהלת (`backend/app/services/email_failure_digest.py`), לכל היותר אחת לבית עסק ביממה, עם השם ובלי הכתובת. זו לא שליחה חדשה, ולכן אין לה שורה בטבלה.
+
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
 94 send sites · 91 on a single channel.

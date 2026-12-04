@@ -553,6 +553,9 @@ _OWNER_DECLARED_FLAGS = {
     "storage_info",  # MEH-3444
     "gluten_detail",  # MEH-3442
     "nuts_detail",  # MEH-3442
+    # MEH-4254: the package stamp is the business's own submission, reviewed later.
+    "packaging_supervisor",
+    "packaging_stamp_url",
     "no_allergens",  # MEH-3445
 }
 

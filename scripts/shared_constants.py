@@ -25,6 +25,8 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from dataclasses import asdict
+from typing import get_args
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,19 +35,29 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 
 def build() -> dict[str, object]:
-    from app import constants, limits
+    from app import allergens, constants, limits, pricing, site_pages
     from app.models import product_order_notes, product_orders, rescue
-    from app.routers import google_rating
+    from app.routers import events, google_rating
     from app.schemas import (
         catalog,
         cities_match,
         delivery_time,
+        experiences,
         partner_stores,
+        payment_link,
         product_order_buy,
         recipes_outreach,
+        site,
     )
     from app.schemas import schemas
-    from app.services import product_order_outbox, product_order_paid, share_links
+    from app.services import (
+        delivery_validation,
+        password_policy,
+        product_order_outbox,
+        product_order_paid,
+        share_links,
+        submission_gate,
+    )
     from app.slug_utils import LATIN_SLUG_MAX
 
     values: dict[str, object] = {
@@ -53,6 +65,53 @@ def build() -> dict[str, object]:
         "license_required_categories": list(constants.LICENSE_REQUIRED_CATEGORIES),
         "farmer_declaration_categories": list(constants.FARMER_DECLARATION_CATEGORIES),
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
+        # The main contact button's channels, in fallback order.
+        "contact_methods": list(constants.CONTACT_METHODS),
+        # Event / experience categories: [wire value, label key], in form order.
+        "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
+        "experience_categories": [
+            [value, key] for key, value in experiences._EXPERIENCE_CATEGORY_KEYS.items()
+        ],
+        # Pages the chat assistants may link to: path → label key.
+        "site_pages": {
+            path: key
+            for key, path, _ in (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
+        },
+        # Product allergen codes, canonical order.
+        "allergen_codes": list(allergens.ALLERGEN_CODES),
+        # How a business takes payment (producers.payment_info).
+        "payment_methods": list(schemas.PAYMENT_METHODS),
+        "payment_timings": list(schemas.PAYMENT_TIMINGS),
+        "payment_note_max": schemas.PAYMENT_NOTE_MAX,
+        "payment_link_max": payment_link.PAYMENT_LINK_MAX,
+        "prepay_timings": list(payment_link.PREPAY_TIMINGS),
+        # Price lists, in agorot (pricing.py; the site shows them in shekels).
+        "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
+        "current_price_list_version": pricing.CURRENT_PRICE_LIST_VERSION,
+        "billing_phase": pricing.BILLING_PHASE,
+        # Delivery 422s the dashboard resolves to its own copy: code → the
+        # server's Hebrew sentence (he.json carries it word for word).
+        "delivery_errors": {
+            d["code"]: d["message"]
+            for d in (
+                delivery_validation.EXCLUDED_REQUIRES_NATIONWIDE_DETAIL,
+                delivery_validation.NATIONWIDE_REQUIRES_DELIVERY_DETAIL,
+                delivery_validation.LOCATION_MODE_DETAIL,
+            )
+        },
+        # Contact-form topics, in picker order.
+        "contact_topics": list(site.CONTACT_TOPIC_LABELS),
+        # The submit gate: what a business / an organizer still needs.
+        "submission_requirements": list(submission_gate.SUBMISSION_REQUIREMENTS),
+        "organizer_submission_requirements": list(
+            submission_gate.ORGANIZER_SUBMISSION_REQUIREMENTS
+        ),
+        "default_producer_descriptions": sorted(
+            submission_gate.DEFAULT_PRODUCER_DESCRIPTIONS, reverse=True
+        ),
+        # Password policy: the floor and the failure codes the server answers.
+        "password_min_length": password_policy.MIN_LENGTH,
+        "password_failure_codes": list(get_args(password_policy.PolicyFailure)),
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,

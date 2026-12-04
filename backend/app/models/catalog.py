@@ -9,6 +9,7 @@ every name is still importable from app.models.models.
 """
 
 import uuid
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -124,6 +125,22 @@ class Product(Base):
     no_allergens = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
+    # MEH-4254: «על האריזה: בהשגחת X» — the supervising body as PRINTED on the
+    # package, and the owner's photo of that stamp. A product fact, never the
+    # business's kashrut badge (ADR-022) and never the word «כשר» on the page.
+    # Public only while packaging_stamp_status = 'approved' (admin, /admin/kashrut);
+    # NULL status = nothing submitted. Revision e5b7d9f1a3c6.
+    packaging_supervisor = Column(Text, nullable=True)
+    packaging_stamp_url = Column(Text, nullable=True)
+    packaging_stamp_status = Column(String(10), nullable=True)
+
+    @property
+    def public_packaging_stamp(self) -> Any:
+        """MEH-4254: the approved stamp for ProductOut, or None (schemas/packaging_stamp.py)."""
+        from app.schemas.packaging_stamp import public_packaging_stamp  # noqa: PLC0415 — models must not import schemas at load
+
+        return public_packaging_stamp(self)
+
     # MEH-3218: on-site ordering (parent MEH-3216). The PRICE stays where it
     # is: `price_min == price_max` is an exact price, a real range means the
     # final price is set at confirmation. No second price column, so one owner
@@ -230,6 +247,10 @@ class Product(Base):
         CheckConstraint(
             "lead_days >= 1 AND lead_days <= 30",  # MEH-4012 (revision f4b8d2a6c1e9)
             name="products_lead_days_check",
+        ),
+        CheckConstraint(
+            "packaging_stamp_status IN ('pending', 'approved', 'rejected')",  # MEH-4254
+            name="products_packaging_stamp_status_check",
         ),
         Index(
             "idx_products_dietary",
