@@ -97,6 +97,10 @@ ORDER_NOTE = "an order note, seen only by the buyer and the business"
 SUGGEST = "the AI writes a suggestion; the owner's save is checked separately"
 PRODUCT_FIXED = "allergen codes (app/allergens.py) and the image URL"
 
+# MEH-4242: the owner MCP consent page (MEH-2109) posts OAuth parameters only.
+_OAUTH_PARAMS = "client_id code_challenge code_challenge_method redirect_uri resource response_type scope state"
+_OAUTH_WHY = "OAuth parameters (RFC 6749): ids, a redirect URI and tokens, never shown to anyone as prose"
+
 _PRODUCT_TEXT = (
     "description gluten_detail ingredients name nuts_detail price_range storage_info"
 )
@@ -403,6 +407,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
     ),
     # ── accounts ────────────────────────────────────────────────────────
+    "POST /oauth/authorize/check": (d("not_content", _OAUTH_PARAMS, _OAUTH_WHY),),
+    "POST /oauth/authorize/approve": (d("not_content", _OAUTH_PARAMS, _OAUTH_WHY),),
+    "POST /oauth/authorize/deny": (d("not_content", _OAUTH_PARAMS, _OAUTH_WHY),),
     "POST /auth/register": (
         d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),
     ),
