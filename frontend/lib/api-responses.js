@@ -72,6 +72,7 @@ import {
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
   ProducerAccessRequestProducerAccessRequestPostResponse,
   RandomProducerProducersRandomGetResponse,
+  ListPendingProductStampsAdminProductStampsGetResponse, // MEH-4254
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
   GoogleCodeAuthGoogleCodePostResponse,
   MatchCitiesCitiesMatchPostResponse,
@@ -249,3 +250,6 @@ export const AdminProductSourceSchema =
 /** Products that name a live business on the site: «אולי מבית» suggestions. */
 export const AdminProductSourceSuggestionsSchema =
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse;
+
+// MEH-4254: the package stamps waiting for review (/admin/kashrut).
+export const PendingProductStampsSchema = ListPendingProductStampsAdminProductStampsGetResponse;

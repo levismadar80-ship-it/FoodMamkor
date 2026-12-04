@@ -51,7 +51,7 @@ backend/schema.
 - `backend/app/routers/auth.py` — constants `LAUNCH_START/END` + helper
   `_compute_launch_cohort` + הוספת השדה ל-`GET /auth/me`.
 - `backend/app/schemas/schemas.py` — `UserOut.launch_cohort: str | None`.
-- `backend/tests/test_auth.py` — 3 cases.
+- `tests/test_auth.py` — 3 cases.
 
 הגרסה ה-client-side מספקת את אותו tag ל-Sentry בלי ה-round-trip; אם בעתיד
 רוצים את ה-cohort גם server-side (למשל ל-analytics endpoints), אפשר להוסיף

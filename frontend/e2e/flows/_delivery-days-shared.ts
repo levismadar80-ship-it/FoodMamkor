@@ -47,6 +47,35 @@ export async function openSheet(page: Page, slug: string) {
   return sheet;
 }
 
+/**
+ * The Israel calendar day `n` days from today, as the day row's values
+ * ("YYYY-MM-DD"). Calendar arithmetic on today's Israel date, not "now + n
+ * × 24 h", which lands on the wrong day the night the clocks change.
+ */
+export function israelDayPlus(n: number): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** Pick one calendar day in the order sheet's day row. */
+export async function pickDay(sheet: ReturnType<Page["getByTestId"]>, day: string) {
+  const pill = sheet.getByTestId("order-sheet-day").locator(`[data-value="${day}"]`);
+  await expect(pill).toBeVisible({ timeout: 15_000 });
+  await pill.click();
+}
+
+/**
+ * Pick tomorrow in the day row, then read its times. Today's first hours are
+ * gone once the clock passes them (08:00 is not offered at 07:30 IL), so a
+ * check on a place's first hour reads a whole day. Every seeded place is open
+ * every day of the week, so tomorrow always has the row and all its hours.
+ */
+export async function tomorrowSlotTexts(sheet: ReturnType<Page["getByTestId"]>): Promise<string[]> {
+  await pickDay(sheet, israelDayPlus(1));
+  return slotTexts(sheet);
+}
+
 /** The text of every time offered on the day shown (the first day by default). */
 export async function slotTexts(sheet: ReturnType<Page["getByTestId"]>): Promise<string[]> {
   const slots = sheet.getByTestId("order-sheet-slot").getByRole("radio");
