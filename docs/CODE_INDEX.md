@@ -578,6 +578,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `holiday-shelf-rows.js` | The businesses on the homepage holiday shelf (MEH-4051): first the holiday's own category (chanuka → שמנים), then, to fill up to the shelf's max, businesses … |
 | `holidays.js` | MEH-55: Israel food holiday calendar. Holidays include advance window (21 days before, MEH-4283) and active period. … |
 | `home-categories.js` | Category card data for the homepage category grid. Pure module (no React imports) so it can be consumed by both the HomeCategoryGrid component … |
+| `home-filter-gate-inline.js` | MEH-3887 — a home URL that carries a filter (?city=, ?category=, a chip) must not paint the server's default feed and then swap it. … |
 | `hours-serialize.js` | The inverse of lib/hours.parseHours — turn the structured 7-day opening-hours editor model into the canonical backend string ("Sun-Thu 09:00-18:00, Fri … |
 | `hours.js` | Parse a producer's 'opening_hours' string and compute the current open/closed status in Asia/Jerusalem time. … |
 | `hub-faq.js` | MEH-3737: which questions each hub list shows under it, in order. The keys name 'items.<key>' in the messages namespace of each list. … |
@@ -743,6 +744,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-focus-return.js` | — אין כותרת — |
 | `use-google-code-sign-in.js` | Sign-in for our own Google button (MEH-3690): open Google's popup (GIS code client), swap the one-time code at POST /auth/google/code, and hand the caller the … |
 | `use-google-sign-in.js` | The one place that adds Google's GSI <script>: loadGsiScript() for our own Google button, and preloadGsiWhenIdle() so the library is ready before a sign-in … |
+| `use-home-filter-gate.js` | MEH-3887 — the browser half of lib/home-filter-gate-inline.js. While html[data-home-filtered] is set, the default grid and the sections under it are hidden … |
 | `use-home-page.js` | — אין כותרת — |
 | `use-hub-nav-gate.js` | MEH-2858 — decide whether the footer's «קבוצות רכישה» / «סלי הפתעה» links appear. Each appears only while its hub has at least one public item, so no list on … |
 | `use-image-loads.js` | For a picture drawn as a CSS 'background-image' (no <img>, so no onError): returns the URL while it loads or has loaded, and null once the browser reports it … |

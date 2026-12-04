@@ -61,6 +61,11 @@ Mirror this shape for new flows; keep timeouts explicit, not implicit.
     about what the spec is asserting, it's a stub; if it would remove the
     thing under test, it's a mock and needs all three conditions stated in
     the spec file.
+  - **Holding a request is neither (MEH-3887).** A spec may delay the
+    subject's own request and then `route.continue()` it to the real backend,
+    to make a race happen on every run (`flows/64-home-filtered-link-no-swap.spec.ts`
+    holds the filtered feed until the reader is at the grid). The answer is
+    the real one, so no backend behaviour is hidden; only its timing is held.
   - **Rejected: routing both merged specs to a separate, deploy-target-gated
     suite instead.** `flows/22` already demonstrates where that leads — it
     skips its localhost target and does not run in CI in practice. Widening
