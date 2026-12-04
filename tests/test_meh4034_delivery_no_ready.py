@@ -16,6 +16,8 @@ from fastapi import HTTPException
 from app.models.product_orders import ProductOrderEvent
 from app.services import product_order_actions as actions
 from app.services.product_order_state import (
+    ACTOR_NOT_ALLOWED_DETAIL,
+    INVALID_TRANSITION_DETAIL,
     READY_NOT_FOR_DELIVERY_DETAIL,
     Actor,
     InvalidTransition,
@@ -32,10 +34,15 @@ def test_a_delivery_cannot_be_marked_ready(db, actor):
         apply_transition(db, order, "ready", Actor(actor))
     assert refused.value.detail == READY_NOT_FOR_DELIVERY_DETAIL
     assert not refused.value.forbidden  # 409: the move does not exist here
-    db.rollback()
-    db.refresh(order)
+    # Read before any rollback: a refused move adds no event and owes nothing.
+    db.flush()
     assert order.status == "confirmed"
-    assert db.query(ProductOrderEvent).filter_by(order_id=order.id, to_status="ready").count() == 0
+    assert (
+        db.query(ProductOrderEvent)
+        .filter_by(order_id=order.id, to_status="ready")
+        .count()
+        == 0
+    )
     assert [k for k in owed(db, order.id) if k[0].startswith("ready")] == []
 
 
@@ -59,3 +66,29 @@ def test_a_delivery_can_still_be_handed_over(db):
     apply_transition(db, order, "handed", Actor("business"))
     db.commit()
     assert order.status == "handed"
+
+
+def test_the_customer_still_gets_403_not_the_delivery_reason(db):
+    # The fulfilment check sits after the actor check: a move someone else
+    # owns answers 403 whatever the fulfilment.
+    order = due_order(db, Shop(db), "confirmed", fulfilment="delivery")
+    with pytest.raises(InvalidTransition) as refused:
+        apply_transition(db, order, "ready", Actor("customer"))
+    assert refused.value.forbidden
+    assert refused.value.detail == ACTOR_NOT_ALLOWED_DETAIL
+
+
+def test_a_pending_delivery_gets_the_plain_409(db):
+    order = due_order(db, Shop(db), "pending", fulfilment="delivery")
+    with pytest.raises(InvalidTransition) as refused:
+        apply_transition(db, order, "ready", Actor("business"))
+    assert refused.value.detail == INVALID_TRANSITION_DETAIL
+
+
+@pytest.mark.parametrize("to_status", ["handed", "cancelled"])
+def test_a_delivery_already_ready_still_moves_on(db, to_status):
+    # Rows set to «ready» before 04/12 must still close.
+    order = due_order(db, Shop(db), "ready", fulfilment="delivery")
+    apply_transition(db, order, to_status, Actor("business"))
+    db.commit()
+    assert order.status == to_status
