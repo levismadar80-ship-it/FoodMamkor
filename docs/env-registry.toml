@@ -390,6 +390,14 @@ status = "active"
 set_in = []
 purpose = "Log format and level; code defaults used."
 
+[vars.MCP_CUSTOMER_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = []
+purpose = "Turns on the customer MCP server (/mcp/customer) and customer OAuth grants (MEH-2109). Off when unset; stays off until the consent page has its customer screen."
+
 [vars.MEH_EVAL_ANTHROPIC_API_KEY]
 owner = "ops"
 integration = "anthropic"
