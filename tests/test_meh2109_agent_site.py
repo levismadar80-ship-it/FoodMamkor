@@ -5,7 +5,7 @@ really answers, with the versions it really speaks."""
 import json
 from pathlib import Path
 
-from app.services.mcp_protocol import SUPPORTED_VERSIONS
+from app.services.mcp_protocol import SERVER_INFO, SUPPORTED_VERSIONS
 from tests.conftest import auth_header, make_user
 
 CARD = (
@@ -102,3 +102,13 @@ def test_agent_catalogs_list_valid_entries_that_resolve():
         from app.services.mcp_protocol import TOOLS
 
         assert set(mcp["capabilities"]) == {t["name"] for t in TOOLS}, name
+
+
+def test_card_names_the_registry_entry_and_the_version_the_server_reports():
+    """MEH-2109: the card, the server's initialize answer and the registry entry
+    (docs/mcp/server.json, io.github.levismadar80-ship-it/mehamakor) carry one
+    name and one version, so a client that reads the card meets the server it
+    names."""
+    card = json.loads(CARD.read_text(encoding="utf-8"))
+    assert card["name"] == "io.github.levismadar80-ship-it/mehamakor"
+    assert card["version"] == SERVER_INFO["version"]

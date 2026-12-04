@@ -162,6 +162,8 @@
 >
 > **MEH-2598 (2026-10-29) — «קנייה במקום» filter:** `GET /producers?on_site=true` (`producer_listing._on_site_condition`) = `has_physical_location` AND NOT `by_arrangement` (MEH-2447) AND non-blank opening hours on the primary location, else the legacy `producers.opening_hours` (the same resolver as `frontend/lib/hours.js` `resolveStoreHours`). A third peer of the service group: OR-ed with the delivery axes and `pickup_points`, never AND-ed. No migration. `ProducerListOut.sells_on_site` (computed in `attach_badge_fields`) mirrors the predicate; `tests/test_meh2598_on_site_filter.py` asserts flag = filter membership. The map card's «קנייה במקום» tag reads `sells_on_site` and now shows beside «משלוח» / «איסוף עצמי» instead of only when neither is declared. The chip is data-gated (≥ 5 businesses) like every new axis.
 
+> **MEH-4222 (2026-12-03) — the store folds into «איסוף עצמי»:** `GET /producers?pickup_points=true` now matches a pickup / market-stand row **or** `_on_site_condition` (a walk-in store). With a delivery city or `near_city` the store arm is city-scoped too (`Producer.city` or the primary location's city). The `on_site` chip left home, /producers and /map; `?on_site=true` still answers for old links. The card tag reads «חנות». So `offers_pickup` is no longer the exact twin of `?pickup_points=true`: a store with no pickup row is in the filter with `offers_pickup = false` (`tests/test_meh2598_on_site_filter.py::test_pickup_also_matches_walk_in_stores`).
+
 > **MEH-4000 (2026-11-29) — «הזמנה במהמקור» filter:** `GET /producers?site_orders=true` (`producer_listing.site_orders_condition`) = a live business (`is_business()`) with a `producer_order_settings` row that is `enabled` and carries a `business_id_number`; nothing matches while `PRODUCT_ORDERS_ENABLED` is off. AND-ed with every other filter (not a service-group peer). **Follow-up 29/11:** the business also needs one product the order menu lists (`product_order_menu.menu_product_clause`: not a draft, orderable, priced, no alcohol unless `alcohol_licensed`), the same clause the menu route uses, so «להזמנה» never leads to a list with nothing to add. The order-menu route itself still answers on `takes_orders` alone. `ProducerListOut.takes_site_orders` (moved up from `ProducerDetailOut`) is set per page by `product_order_menu.attach_takes_site_orders_list`; `tests/test_meh4000_site_orders_filter.py` asserts flag = filter membership = the business page's answer. Not `open_for_orders_now` (the WhatsApp order window). The chip is gated at 1 business (`gateMin: 1`). No migration.
 
 > **MEH-4166 (2026-12-02) — the next pickup / delivery date, from the server:** `GET /producers/{id}` fills `upcoming` on every pickup point (`ProducerLocationOut`) and every delivery area (`DeliveryAreaOut`): up to three `{date, open_until}` items, `date` the Israel day, `open_until` the UTC instant after which an order no longer makes it (the row's own cutoff, else the business `order_window` when exactly one day is open, else 00:00 of that day). `services/next_handover.py` skips festivals (`hebrew_calendar.festival_days`), dates the owner closed in `special_hours` and her vacation (`product_order_menu.closed_days`); Shabbat is offered only when the owner chose it. The page is cached, so the browser takes the first item whose `open_until` is still ahead (`frontend/lib/next-delivery.js` `nextDeliveryDate`); `[]` means no date. Absent (`null`) on the list endpoint, where the browser computes it as before. One fixture (`tests/fixtures/next_handover_cases.json`) is read by pytest and vitest. No migration.
@@ -981,6 +983,15 @@ share_links (id uuid PK, code_hash varchar(64) UNIQUE (sha256 of the code,
                         never the code), scope draft_preview|producer_claim
                         (CHECK), producer_id FK→producers CASCADE, expires_at,
                         created_at, created_by FK→users SET NULL)    -- MEH-3896
+oauth_grants (id uuid PK, user_id FK→users CASCADE, producer_id FK→producers
+                        CASCADE, client_id varchar(1024), client_name, scope,
+                        token_version int, created_at, last_used_at,
+                        code_hash/access_token_hash/refresh_token_hash
+                        varchar(64) UNIQUE (sha256 only), code_expires_at,
+                        code_used_at, code_challenge, redirect_uri,
+                        access_expires_at, refresh_expires_at,
+                        previous_refresh_hash (index), refreshed_at)
+                        -- owner MCP, one AI app an owner connected (refs MEH-2109)
 producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         user_id FK→users CASCADE nullable (set on accept),
                         invited_email varchar(255), role 'orders',
@@ -1063,6 +1074,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > **MEH-4199 stage 3a (2026-12-03) — the business's own payment link on an unpaid order:** no schema change. `BuyerOrderOut.prepay_link` (`GET /product-orders/status` and the other buyer reads) carries the business's stored prepay link (`schemas/payment_link.prepay_link` of `payment_info`) only while the order is owed (`product_order_paid.is_owed`: taken on and not marked paid), the business's `payment_info.timing` is `advance`/`deposit`, and the total is exact (no estimate line, or `final_total_agorot` set); otherwise null; `prepay_timing` carries `advance`/`deposit` with it. Both read the business's current `payment_info`, not terms stored on the order. The order page shows it as the same «לתשלום» button as the shop page, with the pickup code. The owner's payment reminder (WhatsApp text) puts the link on its own line when the total is exact.
 
 > **MEH-4205 (2026-12-03) — the owner's view names a place only when it tells orders apart:** no schema change. `business_view` (the owner's `GET /producers/me/product-orders` and every owner action that returns an order) now returns `place_label` as null when it equals the business's only place of that kind (one `kind=pickup` point → its text; one delivery zone → its name; `order_places.only_places`, read once per list). Two or more places, or an order whose place is gone (its kept text differs from the place left), keep it. The buyer's view is unchanged. The owner's order card shows the line «נקודת איסוף / אזור משלוח: …» under the slot.
+
+> **MEH-4186 (2026-12-03) — a delivery at the shared hours names its city's zone:** no schema change. The owner's hours card writes only shared delivery hours (`zone_name` null), so such a delivery used to be stored with `place_label` null. `order_places.order_place` now takes the zone of the buyer's city (`order_delivery_days.city_days(...).zone`, via `_city_zone` in `services/product_order_create.py`) and writes it to `place_label` only. `delivery_zone_name` stays the slot's (null for shared hours), because the per-slot cap, a change of time and a weekly repeat match orders to slots by it. Pickup orders and cities in no zone are unchanged (null). When an owner adds a delivery at a shared hour for a city whose zone has hours of its own (MEH-4207 lets her pick any hour), the label is that zone while the slot stays shared.
 
 > **MEH-4197 stage 2b-3b (2026-12-03) — a renamed or deleted delivery zone:** no schema change. `DeliveryZoneIn` takes optional `previous_name` (not stored), which the owner's zone editor sends only for a zone whose name changed. `services/delivery_zones.py` `sync`, when the body sends `delivery_zones`: a rename (`previous_name` was a zone and is not one now) moves `producer_order_windows.zone_name`, `product_order_repeats.delivery_zone_name` and open future `product_orders.delivery_zone_name` to the new name (`place_label` keeps the name as placed); a zone that is gone (or delivery turned off) sets the windows' and repeats' zone to NULL, business-wide; orders keep it. A rename without `previous_name` reads as delete and add. `product_order_menu.windows` (the owner's `GET /producers/me/order-windows`, the admin on-behalf week and the public menu) reads a window whose zone is gone as business-wide, so rows written before this never offer a dead zone or fail the next save with 422.
 
@@ -1516,9 +1529,9 @@ POST   /auth/register            public  — consumer signup → RegisterAck {de
 POST   /auth/register/producer   public  — producer multi-step; non-upgrade → RegisterAck {detail}; upgrade (auth) → Token + whatsapp_sent (MEH-328 Chunk B; MEH-306 sub-A out of scope). MEH-971 chunk 2: optional body field license_pending:bool=False — when true, skips the register-time license 422 so a license-required producer can submit with NULL license into the pending queue (transient input, not persisted; downstream approval guard + status gate still enforce licensed-only). MEH-3026 F11: optional prefill_token (≤128) — when it names an unexpired outreach lead, that lead's status becomes "registered" and its prefill_token/expiry are cleared (single-use, MEH-4105) in the same commit; unknown/expired is a silent no-op (services/outreach_lead_registration.py)
 POST   /auth/login               public  — email+password → JWT (no policy validation; verifies hash only per OWASP). Limits: 5/minute per IP + 10 FAILED attempts per address in 15 minutes (429, no lockout; a successful login is not counted — MEH-3372)
 GET    /auth/me                  auth    — current user; producer_kind (MEH-2460) beside producer_status
-POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it)
+POST   /auth/google              public  — Google OAuth ID token exchange; MEH-3813: a token whose `email_verified` is not exactly true → 401 «אסימון Google לא תקין» (checked in verify_google_token, so every Google consumer refuses it). MEH-4227: a first login that loses a same-email race (a password signup, or a second tab, committed first) never answers 500: the same Google id signs in as that account, anything else is the usual 409 «מייל זה כבר רשום עם סיסמה» (services/signup_race.py commit_new_oauth_user; the same for /auth/apple and /auth/register/producer/oauth)
 POST   /auth/google/code         public  — MEH-3690: {code} (≤2048) from our own Google button (GIS code client, popup) → {id_token}. Swaps the code at oauth2.googleapis.com/token with GOOGLE_CLIENT_SECRET (redirect_uri "postmessage"), then verify_google_token (aud = our client id) and email_verified must be True. Signs nobody in: the browser posts the id_token to the route it already used. 401 refused · 502 Google unreachable · 503 client id or secret unset; 10/minute (services/google_code_exchange.py)
-POST   /auth/apple               public  — Apple Sign In ID token (App Store)
+POST   /auth/apple               public  — Apple Sign In ID token (App Store). MEH-4227: a lost same-email race on the first login → same Apple id signs in, else 409, never 500
 POST   /auth/me/delete           auth    — account deletion (App Store). MEH-3248: 403 for admins / super-admin (account_guards.assert_deletable); body {password} or, for an account without one, {id_token} — a Google/Apple token for THIS account, issued ≤5 min ago (either linked provider when both are; fails closed when the provider's client id is not configured); 5/hour. Replaces the bodyless DELETE /auth/me (removed) services/user_deletion.py; MEH-3252: also erases the email/phone-keyed rows (newsletter incl. Resend Contacts, contact_messages, delivery_waitlist, WhatsApp inbound/outbound incl. her business phone) and clears outreach_leads suggester fields
 POST   /auth/check-password      public  — MEH-306 stateless policy preview (30/min/IP), no DB write
 ```
@@ -1554,9 +1567,9 @@ POST   /admin/producers/{id}/claim-link   admin  — 30/hour. Draft-only (409 ot
                                                      (scope "producer_claim", 14 days, sha256 stored, services/share_links.py). Before MEH-3896 the link was
                                                      /claim/<HS256 JWT {producer_id, scope:"producer_claim"}>; every read route below still accepts that JWT until its exp.
                                                      MEH-4106: minting expires the draft's earlier producer_claim codes (rows kept, expires_at → now), so only the newest /c/ link works.
-POST   /producer-claim/preview {token}     public — 30/min. Token in the BODY, never a query string (it is a 14-day bearer credential; a URL reaches access logs + Sentry). → {name, city, short_description, image, category_names} ONLY (no phone/email/address/license; category names drive the grower declaration, as in registration).
+POST   /producer-claim/preview {token}     public — 30/min. Token in the BODY, never a query string (it is a 14-day bearer credential; a URL reaches access logs + Sentry). → {name, city, short_description, image, category_names, is_live} ONLY (no phone/email/address/license; category names drive the grower declaration, as in registration; `is_live` — MEH-3947 — is true for a page published with consent while its link was out, and swaps the «העמוד עוד לא באתר» line).
                                                      Any unusable link (bad signature, expired, wrong scope, deleted draft) → the same 404; claimed or not a draft → 409.
-POST   /producer-claim/new-link-request {token}  public — 5/hour (MEH-3122). For a link that is no longer active: accepts a correctly signed claim token up to 90 days past `exp` (`decode_lapsed_producer_claim_token`), and for a draft that can still be claimed tells the admin (email + WhatsApp, one notice per draft per day) so she can send a new link. Mints nothing, sends nothing to the owner. → always `{ok: true}`, whatever the token (no probing).
+POST   /producer-claim/new-link-request {token}  public — 5/hour (MEH-3122). For a link that is no longer active: accepts a correctly signed claim token up to 90 days past `exp` (`decode_lapsed_producer_claim_token`), and for a page the link can still hand over (a draft, or since MEH-3947 a page published with consent while the link was out, whose notice points at the owner invite) tells the admin (email only since MEH-3589, one notice per page per day) so she can send a new link. Mints nothing, sends nothing to the owner. → always `{ok: true}`, whatever the token (no probing).
 POST   /producer-claim                     auth + verified email (MEH-4106: `require_verified_email`, 403 {code:"email_unverified"} before the token is read) — 10/hour. Body {token, declaration_accepted, terms_accepted}. Refuses admin (403) and a user who already has a business (409);
                                                      both boxes required (422). Locks the producer row FOR UPDATE, re-checks ownerless + (draft, or MEH-3945: approved through publish-with-consent — owner_invite_consent_note + claim_link_sent_at set) (409; same rule on /preview), then sets
                                                      user.producer_id / role="producer" / is_producer, stamps producers.declared_at + declaration_version and
@@ -1634,7 +1647,7 @@ POST   /admin/producers/{id}/detach-owner          admin — 10/hour (MEH-3256 D
                                                      422 the typed name differs (spaces around it ignored), 403 the owner is an admin or the SUPER_ADMIN_EMAIL account. Mails the former owner (`services/owner_detach.send_owner_detached_email`). → {ok: true}.
 GET    /auth/owner-invite/{token}                  public — 30/hour. → {producer_name, email, requires_farmer_declaration, will_publish, preview} and nothing else.
                                                      v3: `email` is null when the invite carries none (the page renders an empty, editable field); `will_publish` is true while the
-                                                     business is hidden, which is what the submit button's copy branches on; `preview` is the same five public fields the claim
+                                                     business is hidden, which is what the submit button's copy branches on; `preview` is the claim preview fields the claim
                                                      page shows (ProducerClaimPreviewOut), built HERE rather than by pointing the page at /producers/* — a hidden business must not
                                                      become reachable through a public endpoint before its owner accepts, and holding the link is the only way to see it.
                                                      Every unusable link —
@@ -2623,7 +2636,9 @@ words: it has no field to say so, and a silent swap would misreport the page.
 POST /mcp               public — one JSON-RPC 2.0 message (Model Context Protocol,
                                  Streamable HTTP answered as plain JSON, stateless).
                                  Methods: initialize · ping · tools/list · tools/call.
-                                 Tools: search_businesses · get_business · list_categories
+                                 Tools: search_businesses · get_business · list_categories ·
+                                 search_events · search_experiences · search_group_buys ·
+                                 search_rescue_bags · search_recipes
                                  (read-only, approved non-test businesses only).
                                  Notification → 202, malformed JSON / batch → 400.
                                  rate-limited 60/minute per IP
@@ -2632,7 +2647,42 @@ GET  /mcp               public — 405, Allow: POST (no server-sent stream)
 
 Public URL: `https://mehamakor.co.il/api/mcp` (the Next.js `/api` rewrite). The tools
 compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or_raise`
-+ `is_business_row`), so they show exactly what the site shows. Details: `docs/MCP.md`.
++ `is_business_row`), so they show exactly what the site shows. The activity tools
+(`services/mcp_activities.py`) start from each public list's own query (events feed,
+experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
+approved recipes of a live business). Details: `docs/MCP.md`.
+
+### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
+
+A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grants`
+(one row per owner × business × AI app; codes and tokens stored as SHA-256 only).
+
+```
+POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
+                                             same JSON-RPC protocol as /mcp. No/invalid token →
+                                             401 + WWW-Authenticate: Bearer resource_metadata=…
+                                             Tools: get_my_business. 120/minute per IP
+GET  /mcp/owner                              405, Allow: POST
+GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
+GET  /.well-known/oauth-protected-resource/api/mcp/owner
+GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
+POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
+                                             client_id; redirect URIs only the published
+                                             callbacks of claude.ai, claude.com,
+                                             chatgpt.com. 300/hour per IP
+POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
+                                             client_host, scopes, redirect_to?}. 60/minute
+POST /oauth/authorize/approve                require_producer — creates the grant, returns
+                                             {redirect_to} with code + state + iss. 20/hour
+POST /oauth/authorize/deny                   public — {redirect_to} with error=access_denied
+POST /oauth/token                            form — authorization_code (+PKCE S256) or
+                                             refresh_token (rotates both tokens). 600/minute
+                                             per IP (all owners share the vendor's IPs)
+POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
+```
+
+The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
+Details: `docs/MCP.md` «The owner server».
 
 ### Chat widget (`app/routers/chat.py`)
 
