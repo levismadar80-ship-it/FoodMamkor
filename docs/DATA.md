@@ -2320,6 +2320,10 @@ POST   /webhook/resend       public — Resend (Svix) signed events, 300/minute.
                              signature (resend.Webhooks.verify); 200 otherwise —
                              an event type we don't keep is acknowledged and
                              dropped; a retry with the same svix-id is a no-op.
+                             MEH-4259: a new bounced / complained / suppressed
+                             event of a business owner also queues one line in
+                             the admin morning digest (section CHECK), at most
+                             one per business per 24 h (email_failure_digest).
 ```
 
 ### Admin — undelivered WhatsApp (`app/routers/admin_whatsapp.py`) — MEH-771 Chunk C
