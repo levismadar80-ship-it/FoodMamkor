@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 /**
  * Stable frame while paging (Sapir 04/12): paging through a business's products
@@ -12,7 +12,9 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
 }));
 vi.mock("next/image", () => ({
-  default: (props) => <img data-testid="sheet-image" src={props.src} alt={props.alt} />,
+  default: (props) => (
+    <img data-testid="sheet-image" src={props.src} alt={props.alt} onError={props.onError} />
+  ),
 }));
 vi.mock("@phosphor-icons/react", () => {
   const Icon = () => null;
@@ -57,9 +59,18 @@ describe("ProductSheet — stable frame while paging", () => {
     expect(screen.queryByTestId("sheet-image")).toBeNull();
   });
 
-  it("a list with no photo at all keeps the MEH-1901 short band", () => {
+  it("a list with no photo at all keeps the MEH-1901 short band, in the fixed-height sheet", () => {
     render(sheet(noPhoto, { listHasPhoto: false }));
     expect(frameCls()).toContain("h-28");
+    // Paging still holds the sheet's height: text length alone moved its top.
+    expect(screen.getByTestId("product-sheet").className).toMatch(FIXED_H);
+  });
+
+  it("a photo that fails to load keeps the 4:3 frame and shows the initial", () => {
+    render(sheet(withPhoto, { listHasPhoto: true }));
+    fireEvent.error(screen.getByTestId("sheet-image"));
+    expect(screen.queryByTestId("sheet-image")).toBeNull();
+    expect(frameCls()).toContain("aspect-[4/3]");
   });
 
   it("a single product (no paging) keeps the short band even when listHasPhoto", () => {

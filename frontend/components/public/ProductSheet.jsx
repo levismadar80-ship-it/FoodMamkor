@@ -434,7 +434,6 @@ export default function ProductSheet({
         className={`vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
           canPage ? "h-[85vh]" : ""
         }`}
-        data-frame={fullFrame ? "full" : "band"}
       >
         <IconButton
           ref={closeRef}
