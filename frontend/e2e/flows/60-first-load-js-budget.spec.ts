@@ -37,6 +37,8 @@ const BUDGET_KB: Record<string, number> = {
   "/he/producers": 450,
 };
 
+const MIN_PLAUSIBLE_KB = 150;
+
 // A string that only this library's code contains, and where it loads instead.
 const NEVER_FIRST_LOAD = [
   { lib: "@sentry/browser", marker: "sentry.javascript.", loader: "instrumentation-client.js (after load)" },
@@ -60,15 +62,20 @@ async function firstLoadJs(page: Page, path: string): Promise<Chunk[]> {
   });
   await page.goto(path, { waitUntil: "load" });
   loaded = true;
-  const chunks = (await Promise.all(pending)).filter((c): c is Chunk => c !== null);
+  const read = await Promise.all(pending);
+  const chunks = read.filter((c): c is Chunk => c !== null);
+  // A body that could not be read would drop out of the total unseen.
+  expect(read.length - chunks.length, `JS responses on ${path} whose body could not be read`).toBe(0);
   return chunks;
 }
 
 for (const [path, budget] of Object.entries(BUDGET_KB)) {
   test(`first-load JS on ${path} stays within its budget, without the lazy libraries`, async ({ page }, info) => {
     const chunks = await firstLoadJs(page, path);
-    expect(chunks.length, "the page loaded no JS at all: the measurement did not run").toBeGreaterThan(5);
     const total = chunks.reduce((sum, c) => sum + c.gzKb, 0);
+    // React + Next alone are well over 100 KB: less means the listener missed
+    // the load, not that the page got light.
+    expect(total, `only ${total.toFixed(1)} KB measured on ${path}: the measurement did not run`).toBeGreaterThan(MIN_PLAUSIBLE_KB);
     info.annotations.push({ type: "first-load-js", description: `${path}: ${total.toFixed(1)} KB gzip in ${chunks.length} files` });
     for (const { lib, marker, loader } of NEVER_FIRST_LOAD) {
       const hit = chunks.find((c) => c.body.includes(marker));

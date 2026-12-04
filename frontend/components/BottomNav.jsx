@@ -32,8 +32,24 @@ import Avatar from "@/components/ui/Avatar";
 
 // MEH-4277: the animation features load after the page, not with it. The
 // indicator draws in place at once (initial={false}) and springs from the
-// first tab change on.
-const loadMotionFeatures = () => import("@/lib/motion-features").then((mod) => mod.default);
+// first tab change on. LazyMotion calls this from a mount effect, which runs
+// at hydration, before `load` on a phone; so it waits for `load` and an idle
+// moment first (the same wait as lib/use-google-sign-in.js). A tab change
+// before then is replayed once the features arrive.
+const IDLE_TIMEOUT_MS = 3000;
+const afterPageLoad = () =>
+  new Promise((resolve) => {
+    const idle = () =>
+      "requestIdleCallback" in window
+        ? window.requestIdleCallback(() => resolve(undefined), { timeout: IDLE_TIMEOUT_MS })
+        : setTimeout(resolve, 0);
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { once: true });
+  });
+const loadMotionFeatures = () =>
+  afterPageLoad()
+    .then(() => import("@/lib/motion-features"))
+    .then((mod) => mod.default);
 
 // MEH-2359 / MEH-2431: subtrees with their own nav, where the pill never
 // renders. Shared by the render gates and the clearance publish (MEH-2490).
