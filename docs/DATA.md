@@ -869,6 +869,9 @@ search_queries (
 
 ```sql
 newsletter_subscribers (id, email unique, created_at, consented_at, consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign
+holiday_campaigns      (id uuid PK, holiday_key varchar(30), subject varchar(120), body text, cta_path varchar(200), send_at (UTC),
+                        status CHECK draft|approved|sending|sent|cancelled, approved_at, approved_by FK→users,
+                        sent_at, recipients_count, created_at)  -- MEH-4210; admin-only, nothing sends before approve
 contact_messages       (id, name, email, message text, created_at)
 admin_settings         (key text PK, value text)
 static_pages           (slug text PK, title, body, updated_at)
