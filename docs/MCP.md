@@ -131,14 +131,21 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
 
-**Why not the official `mcp` SDK.** Its HTTP app needs its own lifespan task
-group, which means editing `main.py` (a central component), and it cannot carry
-slowapi's per-route limit. The stateless JSON subset of the transport that the
-spec allows fits in one small module. If the server ever needs sessions,
-streaming or MCP Apps, switch to the SDK then.
+**Why not the official `mcp` SDK.** Mounted inside our app, its HTTP app needs
+`session_manager.run()` in the host lifespan, also in stateless mode (SDK docs
+«Add to an existing app»), which means editing `main.py` (a central component).
+A mounted app also bypasses route decorators, so slowapi's per-route limit
+would have to move to a middleware in front of it. Remote MCP servers of larger
+companies limit per user or token, usually at a gateway before tool dispatch
+(Buildkite 50/min per user; MongoDB Atlas 500/min per user and 2,000/min per
+IP), which is what our per-connection and per-IP limits already do. The
+stateless JSON subset of the transport that the spec allows fits in one small
+module. Checked 04/12/2026: SDK v2 is out with the 2026-07-28 protocol; we
+serve a newer client as 2025-11-25. Switch when the server needs sessions,
+streaming, MCP Apps or the 2026-07-28 features.
 A monthly scheduled task (1st of the month, 11:23 Israel time, set up 04/12/2026)
-checks each new `mcp` release against these two blockers and the spec version,
-and opens a Linear card when one is lifted.
+checks each new `mcp` release against these points and opens a Linear card when
+one changes.
 
 ## In the browser (WebMCP) and discovery
 
