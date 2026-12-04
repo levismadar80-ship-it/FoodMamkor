@@ -502,8 +502,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   //
   //   DRIFT: the row describes a permanent muted line UNDER each toggle. MEH-2169
   //   replaced that with two shapes, and the split is by GROUP, not by axis:
-  //     · non-diet rows  → a sibling ⓘ (`chip-info-<key>`) whose Popover carries
-  //                        the string (FilterSheet.jsx:390); `verified` has no
+  //     · non-diet rows  → MEH-4237: a line under the label (`chip-subtext-<key>`)
+  //                        carrying the string (was an ⓘ Popover) (FilterSheet.jsx:390); `verified` has no
   //                        subtext of its own and falls back to the badge tooltip
   //                        (`chipSubtext`, :68-70), so it gets one too.
   //     · the diet group → a 2-col pill grid with NO per-row ⓘ and ONE group-level
@@ -535,13 +535,10 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     for (const chip of HOME_CHIPS) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
     }
-    // Non-diet rows: the explanation is reachable through the ⓘ, by tap.
+    // Non-diet rows: MEH-4237 prints the explanation under the label, no tap.
     const withInfo = rows.find((c) => AXES[c.key]?.subtext);
     if (!withInfo) throw new Error("no non-diet home axis declares a subtext — the premise is gone");
-    const info = panel.getByTestId(`chip-info-${withInfo.key}`);
-    await expect(info).toBeVisible();
-    await info.click();
-    await expect(panel.getByTestId(`chip-info-panel-${withInfo.key}`)).toHaveText(String(AXES[withInfo.key].subtext));
+    await expect(panel.getByTestId(`chip-subtext-${withInfo.key}`)).toHaveText(String(AXES[withInfo.key].subtext));
     // The diet group carries its one shared scope line for the any-product pills
     // instead of per-row ones.
     const dietAnyProduct = diet.filter((c) => AXES[c.key]?.scope === "any-product");
@@ -554,7 +551,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     }
     await expect(panel).toContainText(he.filters.sheet.diet_scope);
     for (const chip of dietAnyProduct) {
-      await expect(panel.getByTestId(`chip-info-${chip.key}`), "an any-product diet pill carries no ⓘ of its own").toHaveCount(0);
+      await expect(panel.getByTestId(`chip-subtext-${chip.key}`), "an any-product diet pill carries no line of its own").toHaveCount(0);
     }
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
@@ -574,13 +571,14 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     const target = HOME_CHIPS.find((c) => AXES[c.key]?.group !== "diet" && AXES[c.key]?.subtext);
     if (!target) throw new Error("no non-diet home axis declares a subtext — the premise is gone");
     const row = sheetPanel(page).getByTestId(`chip-${target.key}`);
-    const name = await row.evaluate((el) => (el as HTMLElement).getAttribute("aria-label") || el.textContent || "");
-    expect(name, "the accessible name carries the label").toContain(target.label);
-    expect(name, "…and not the explanation").not.toContain(String(AXES[target.key].subtext));
+    // MEH-4237: the explanation sits inside the row, so the name is held by
+    // aria-label and the explanation is the description.
+    await expect(row, "the accessible name is the label alone").toHaveAccessibleName(target.label);
+    await expect(row).toHaveAccessibleDescription(String(AXES[target.key].subtext));
     // The glyph beside the label is hidden from the name.
     await expect(row.locator("[aria-hidden='true']").first()).toBeAttached();
-    // The explanation is nonetheless REACHABLE beside it.
-    await expect(sheetPanel(page).getByTestId(`chip-info-${target.key}`)).toBeVisible();
+    // The explanation is on screen under the label.
+    await expect(sheetPanel(page).getByTestId(`chip-subtext-${target.key}`)).toBeVisible();
   });
 
   // MT:T12:4 + MT:T12:5 — inactive vs active chip presentation. Asserted as the

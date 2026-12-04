@@ -148,8 +148,16 @@ vi.mock("@/lib/api", () => ({
 
 /** `n` plain producers — no order_window, no diet flags, so the MEH-1881 and
  *  MEH-1934 runtime gates stay CLOSED and only the ungated axes are offered. */
+// MEH-4237: verified and kosher are gated at 1 now, so the first business
+// carries both, or the sheet would rightly hide them.
+const CERTIFIED = { verified_at: "2026-11-25T10:00:00Z", kashrut_verified_at: "2026-11-25T10:00:00Z" };
 const items = (n) =>
-  Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `עסק ${i}`, categories: [] }));
+  Array.from({ length: n }, (_, i) => ({
+    id: `p${i}`,
+    name: `עסק ${i}`,
+    categories: [],
+    ...(i === 0 ? CERTIFIED : {}),
+  }));
 
 // MEH-2767: the gate counts the snapshot — make it the rendered fixture.
 const props = (initialItems) => (setCatalogSnapshot(initialItems), propsBase(initialItems));
