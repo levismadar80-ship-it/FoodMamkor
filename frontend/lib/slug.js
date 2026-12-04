@@ -42,6 +42,8 @@ const RESERVED = new Set([
   "verify-email",
   // MEH-2324: the owner-claim page.
   "claim",
+  // Owner MCP (refs MEH-2109): the AI-app consent page /oauth/authorize.
+  "oauth",
   // MEH-3216 stage 5a: the buyer's order status page /order/[id].
   "order",
   // MEH-2974: the owner-invite page — the approved-business sibling of
