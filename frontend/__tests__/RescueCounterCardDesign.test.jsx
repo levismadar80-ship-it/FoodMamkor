@@ -45,6 +45,14 @@ describe("MEH-4292 counter card design", () => {
     expect(screen.getAllByText("rescue.counter_card.step.mark_no_show")).toHaveLength(1);
   });
 
+  it("shows the brand row and the payment line", async () => {
+    const { container } = render(await CounterCardPage());
+    expect(container.querySelector('img[src="/logo.svg"]')).not.toBeNull();
+    expect(screen.getByText("rescue.counter_card.footer")).toBeTruthy();
+  });
+
+  // The @page rule is a config shape nothing else runs in vitest; the one-page
+  // A5 fit is measured on the rendered page (PDF in the PR evidence).
   it("prints on an A5 page with no margin", async () => {
     const { container } = render(await CounterCardPage());
     const css = [...container.querySelectorAll("style")].map((s) => s.textContent).join("");
