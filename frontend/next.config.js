@@ -17,6 +17,12 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.js");
 // production CSP strict. See the Vercel Live docs for the canonical
 // list of required CSP sources (script/style/frame/connect/img/font).
 const isVercelPreview = process.env.VERCEL_ENV === "preview";
+// MEH-4280: React's development build needs eval (call stacks and source
+// maps, Next's CSP guide); a production build does not. Measured 04/12 on a
+// local production build with eval blocked: 0 CSP violations on the public
+// pages, the owner dashboard and /admin. Zod's own probe is off (lib/zod-csp.js).
+// DO NOT put 'unsafe-eval' back for production to quiet one report — find the caller.
+const devEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 const vercelLiveScript = isVercelPreview ? " https://vercel.live" : "";
 const vercelLiveStyle = isVercelPreview ? " https://vercel.live" : "";
 const vercelLiveFrame = isVercelPreview ? " https://vercel.live" : "";
@@ -83,7 +89,8 @@ const securityHeaders = [
       `img-src 'self' https://img.mehamakor.co.il https://res.cloudinary.com https://images.unsplash.com https://tile.openstreetmap.org https://unpkg.com https://*.googleusercontent.com data: blob:${vercelLiveImg}`,
       // MEH-435: PostHog's EU assets host serves the remote config script and
       // any lazily loaded extension once NEXT_PUBLIC_POSTHOG_KEY is set.
-      `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://appleid.cdn-apple.com https://eu-assets.i.posthog.com${vercelLiveScript}`,
+      // MEH-4280 (MEH-3304 stage 2): no 'unsafe-eval' outside `next dev`.
+      `script-src 'self' 'unsafe-inline'${devEval} https://accounts.google.com https://appleid.cdn-apple.com https://eu-assets.i.posthog.com${vercelLiveScript}`,
       // MEH-1831: fonts.googleapis.com dropped from style-src — next/font
       // self-hosts every family, so no Google stylesheet is fetched any more
       // (neither the <link> in layout.js nor the @import that headed
@@ -126,29 +133,10 @@ const securityHeaders = [
   },
 ];
 
-// MEH-3304 stage 1: measure before enforcing. The enforced CSP above still
-// allows 'unsafe-eval'; this Report-Only twin is the same policy without it,
-// so any script that really needs eval shows up in Sentry (via the same
-// report-uri) without blocking anything for users. After a clean week the
-// enforced policy drops 'unsafe-eval' (stage 2); a nonce-based policy that
-// also drops 'unsafe-inline' is stage 3 (Google's strict-CSP rollout order).
-// Derived from the enforced value, so the two can never drift apart.
-// MEH-3286: with no NEXT_PUBLIC_SENTRY_DSN there is no report-uri, and the twin
-// is not sent at all. A Report-Only policy with nowhere to report measures
-// nothing, and WebKit logs a console error for it on every page ("delivered in
-// report-only mode, but does not specify a 'report-to'"), which reds every
-// spec that asserts a clean console on the nightly iPhone run.
-// Sentry quota: watch security reports for the first day after release; if
-// they flood, drop the twin rather than widen the enforced policy.
-const enforcedCsp = securityHeaders.find(
-  (h) => h.key === "Content-Security-Policy",
-).value;
-if (cspReportUri) {
-  securityHeaders.push({
-    key: "Content-Security-Policy-Report-Only",
-    value: enforcedCsp.replace(" 'unsafe-eval'", ""),
-  });
-}
+// MEH-3304 stage 1 sent a Report-Only twin of the CSP without 'unsafe-eval'
+// (15/11). Stage 2 (MEH-4280, 04/12) enforces that, so the twin is gone.
+// Stage 3, nonces instead of 'unsafe-inline', was declined by Sapir on 04/12:
+// it needs per-request rendering on every page (docs/SECURITY.md 8-CSP).
 
 /** @type {import('next').NextConfig} */
 // MEH-2109: the API catalog's type (lib/agent-links.cjs; the home page's Link

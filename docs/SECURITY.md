@@ -390,7 +390,7 @@ async def add_security_headers(request, call_next):
 
 > **שגיאת שרת (500) — MEH-2761.** ה-500 של חריגה לא מטופלת נבנה ב-ServerErrorMiddleware של Starlette, שיושב מחוץ לכל ה-middleware, ולכן עד 06/11 יצא בלי אף אחת מהכותרות. התיקון: `app.add_exception_handler(Exception, server_error_with_headers)` ב-`backend/app/middleware.py`, שמחיל את אותה `apply_security_headers`. החריגה עדיין נזרקת הלאה (לוגים ו-Sentry). הקוד העדכני הוא ב-`middleware.py`, לא בדוגמה שלמעלה. טסט: `tests/test_meh2761_error_security_headers.py` (גם 429).
 
-> **דוגמה היסטורית.** ה-CSP למטה הוא הגרסה המקורית; המדיניות העדכנית (כולל `'unsafe-eval'`, PostHog, Sentry ו-Report-Only) נמצאת ב-`frontend/next.config.js`, ראו 8-CSP למטה.
+> **דוגמה היסטורית.** ה-CSP למטה הוא הגרסה המקורית; המדיניות העדכנית (PostHog, Sentry, בלי `'unsafe-eval'` מ-04/12) נמצאת ב-`frontend/next.config.js`, ראו 8-CSP למטה.
 
 ```js
 // frontend: next.config.js
@@ -421,15 +421,21 @@ module.exports = {
 
 ---
 
-#### 8-CSP. Report-Only בלי `'unsafe-eval'` (MEH-3304, 15/11/2026)
+#### 8-CSP. בלי `'unsafe-eval'` (MEH-3304 שלב 1 · MEH-4280 שלב 2, 04/12/2026)
 
-ה-CSP הנאכף (`frontend/next.config.js`) עדיין מתיר `'unsafe-inline'` ו-`'unsafe-eval'`.
-שלב 1: כותרת `Content-Security-Policy-Report-Only` נגזרת ממנו בלי `'unsafe-eval'` ומדווחת
-ל-Sentry דרך אותו report-uri. שלב 2 (אחרי שבוע נקי): להוריד `'unsafe-eval'` מהנאכף.
-מקור הדיווח «Blocked unsafe eval()» בשלב 1 היה בדיקה ש-Zod עושה עם `Function("")` (MEH-3706, `zod/v4/core/util.js:218`), ולא קוד שלנו. ‏MEH-3733 מכבה אותה (`z.config({ jitless: true })` ב-`frontend/lib/zod-csp.js`, שה-import הראשון שלו הוא ב-`frontend/instrumentation-client.js`). לכן «שבוע נקי» נספר מיום המיזוג של MEH-3733.
-שלב 3: nonce + `'strict-dynamic'` במקום `'unsafe-inline'`. שלב 3 צריך לכסות גם את שני הסקריפטים ה-inline של MEH-2233: ‏`frontend/lib/prehydration-flags-inline.js` ב-`<head>` (בלי nonce עליו הדגלים לא נקבעים, באנר העוגיות מהבהב, ושליחה לפני hydration כבר לא נחסמת) ו-`frontend/lib/guest-to-login-inline.js` של `/favorites` (בלי nonce עליו אורחת מגיעה ל-`/login` רק אחרי ה-hydration, כמו קודם). וגם סקריפט שלישי, `frontend/lib/cookie-banner-height-inline.js` (MEH-3820), שבא מיד אחרי באנר העוגיות ב-HTML של השרת: בלי nonce עליו המפה בנייד שוב מתכווצת אחרי ה-hydration. `CspReportOnly.test.js` שומר
-ששתי הכותרות זהות פרט ל-`'unsafe-eval'`.
-בלי `NEXT_PUBLIC_SENTRY_DSN` אין report-uri, ולכן הכותרת Report-Only לא נשלחת בכלל (MEH-3286): מדיניות שאין לה לאן לדווח לא מודדת כלום, ו-WebKit כותב עליה שגיאה בקונסול בכל דף.
+ה-CSP הנאכף (`frontend/next.config.js`) מתיר `'unsafe-inline'` ולא מתיר `'unsafe-eval'`. החריג היחיד הוא `next dev`, כי בנייה של React לפיתוח צריכה eval.
+- **שלב 1 (15/11):** כותרת `Content-Security-Policy-Report-Only` בלי `'unsafe-eval'` דיווחה ל-Sentry. מקור הדיווח «Blocked unsafe eval()» היה בדיקה ש-Zod עושה עם `Function("")` (MEH-3706, `zod/v4/core/util.js:218`), ולא קוד שלנו. ‏MEH-3733 מכבה אותה (`z.config({ jitless: true })` ב-`frontend/lib/zod-csp.js`, שה-import הראשון שלו הוא ב-`frontend/instrumentation-client.js`).
+- **שלב 2 (MEH-4280, 04/12):** `'unsafe-eval'` ירד מהנאכף, וכותרת ה-Report-Only הוסרה. לפני השינוי נמדד build ייצור מקומי (04/12): 0 אירועי `securitypolicyviolation` ב-17 דפים, ציבוריים, של בעלת עסק ושל אדמין. בדיקת הביקורת הייתה דף עם `eval` אמיתי, שנרשם כהפרה.
+  - הודעות קונסול לא מספיקות לבדיקה כזו: Chrome לא כותב לקונסול כש-`eval` נחסם בתוך try/catch.
+  - הסקריפטים החיצוניים לא נטענים ב-build מקומי, ולכן נבדקו בנפרד, עם grep שבדיקת הביקורת שלו תפסה `eval`. אין `eval` או `new Function` ב-GSI של Google (`accounts.google.com/gsi/client`) ובקבצי `posthog-js/dist`.
+  - הסקריפט של Apple (`appleid.cdn-apple.com`) לא היה נגיש מה-sandbox, ולא נבדק. `CspNoUnsafeEval.test.js` שומר שאין `'unsafe-eval'` ב-build ייצור.
+- **שלב 3 (nonce + `'strict-dynamic'` במקום `'unsafe-inline'`): לא נעשה, בהחלטת ספיר מ-04/12 (MEH-4280).** ב-Next 16 nonce מחייב רינדור לכל בקשה בכל דף, וזה מבטל את הדפים הסטטיים ואת ה-PPR (`node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`). המחיר: טעינה ראשונה איטית יותר ועלות Vercel גבוהה יותר, וזה סותר את תיקון ה-LCP (MEH-4277). ‏`experimental.sri` לא עוזר, כי הוא מכסה רק קבצי JS חיצוניים ולא את 33 הסקריפטים ה-inline בכל דף. בגלל זה ציון Mozilla Observatory נשאר B. ההגנה מ-XSS נשענת על escaping בקוד: `serializeJsonLd`, ‏`escapeHtmlAttr` בסמני המפה, ו-semgrep נקי מ-04/12.
+- אם שלב 3 נפתח מחדש, הוא צריך לכסות גם את שלושת הסקריפטים ה-inline שלנו:
+  - `frontend/lib/prehydration-flags-inline.js` ב-`<head>` (MEH-2233).
+  - `frontend/lib/guest-to-login-inline.js` ב-`/favorites` (MEH-2233).
+  - `frontend/lib/cookie-banner-height-inline.js` (MEH-3820).
+
+**עוגיית השפה (MEH-4280):** ‏next-intl לא שולח יותר את `NEXT_LOCALE` (`localeCookie: false` ב-`frontend/i18n/routing.js`). כש-`localeDetection: false` אף אחד לא קורא אותה, והיא נשלחה בלי `Secure`. `LocaleCookieOff.test.js` שומר על זה.
 
 ### ✅ 8a. Analytics privacy (feature/producer-analytics, April 2026)
 
