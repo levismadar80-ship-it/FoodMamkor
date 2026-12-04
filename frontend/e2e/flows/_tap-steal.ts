@@ -66,8 +66,19 @@ export async function findTapSteals(page: Page, maxScroll = 15000): Promise<TapS
       walk(c);
       return rs;
     };
-    const inside = (x: number, y: number, r: DOMRect) =>
-      x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1;
+    // A drawn part smaller than 24px counts as 24px around its centre: a ring
+    // up to the WCAG 2.5.8 minimum (MEH-813: a 24px chip around a 20px pill)
+    // is the control's own target, not a steal.
+    const MIN = 24;
+    const grow = (lo: number, hi: number): [number, number] => {
+      const pad = Math.max(0, (MIN - (hi - lo)) / 2);
+      return [lo - pad, hi + pad];
+    };
+    const inside = (x: number, y: number, r: DOMRect) => {
+      const [l, rt] = grow(r.left, r.right);
+      const [t, b] = grow(r.top, r.bottom);
+      return x >= l - 1 && x <= rt + 1 && y >= t - 1 && y <= b + 1;
+    };
     const label = (el: Element) => {
       const h = el as HTMLElement;
       const t = h.dataset?.testid || h.dataset?.badge || el.getAttribute("aria-label") || (el.textContent || "").trim().slice(0, 25);
