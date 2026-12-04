@@ -1114,6 +1114,8 @@
       },
       "order_cart": {
         "open_line": "You can order on the site",
+        "owner_line": "Ordering is off on your own business page. Add an order you took by phone or WhatsApp in your dashboard.",
+        "owner_link": "Add an order here",
         "cta": "Order",
         "add": "Add",
         "add_one": "One more: {name}",
@@ -8453,6 +8455,8 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions — write to us."
     },
     "offer_page": {
+      "own_bag": "This is your own business's bag, so it can't be reserved from here.",
+      "own_bag_link": "Manage your bags",
       "eyebrow": "Surprise bag",
       "worth_range": "Estimated value ₪{min}–{max}",
       "worth_one": "Estimated value ₪{min}",
@@ -9550,6 +9554,7 @@
   },
   "my_orders": {
     "title": "My orders",
+    "title_business": "My purchases",
     "row_no_status": "{business} · {date}",
     "items_more": "{name} and {count} more",
     "empty": "You haven't ordered through Mehamakor yet.",

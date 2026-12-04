@@ -56,6 +56,7 @@ from app.schemas.product_order_buy import (
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
+from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services import product_variants  # MEH-3617
@@ -110,8 +111,8 @@ KEY_REUSED_DETAIL = "ההזמנה הזאת כבר נשלחה"
 # Approved copy (14/11): the business page line for a Shabbat-observant business.
 RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
 TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
-# MEH-3691: approved word for word by Sapir, 22/11.
-OWN_BUSINESS_DETAIL = "אי אפשר להזמין מבית עסק בבעלות החשבון הזה"
+# MEH-3691: the copy lives with the one check (services/own_business.py).
+OWN_BUSINESS_DETAIL = own_business.OWN_BUSINESS_DETAIL
 CODE_USED_DETAIL = phone_codes.CODE_WRONG_DETAIL
 
 
@@ -491,10 +492,7 @@ def _creator(user: User | None, repeat_id: Any) -> Actor:
 def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
     """MEH-3691: a business buys from others like any customer, never from
     itself. A guest is not checked: nothing ties a phone to a business."""
-    if user is not None and str(user.producer_id or "") == str(body.producer_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=OWN_BUSINESS_DETAIL
-        )
+    own_business.refuse_own_business(user, body.producer_id)
 
 
 def _check_buyer(

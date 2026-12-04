@@ -45,6 +45,7 @@
 **טסטים**
 * `tests/test_rescue.py` · `tests/test_rescue_pilot.py` · `tests/test_rescue_migration.py`
 * `tests/test_meh2943_rescue_idor.py` — בדיקת בעלות.
+* `tests/test_meh3691_no_self_bag.py` · `frontend/__tests__/RescueOfferPage.test.jsx` — החשבון של בית העסק לא משריין סל של עצמו (403, המלאי לא זז), ובדף הסל שלו אין כפתור שריון אלא שורה לניהול הסלים (MEH-3691).
 * `tests/test_meh3586_rescue_offer_detail.py` · `frontend/__tests__/RescueOfferPage.test.jsx` — דף הסל: ארבעת המצבים ומה מוסתר ב-404.
 * `tests/test_meh3593_pickup_note.py` — «הוראות איסוף» על נקודת האיסוף: שמירה, ניקוי, PUT בלי השדה לא מוחק, עסק אחר לא כותב, הדף והמייל (MEH-3593).
 * `tests/test_meh2679_rescue_utc_times.py` · `tests/test_meh2808_rescue_bag_window.py` — חלון האיסוף.

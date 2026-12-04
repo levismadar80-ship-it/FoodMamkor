@@ -2,6 +2,7 @@
 import RescueSection from "@/components/rescue/RescueSection";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
@@ -180,6 +181,7 @@ export default function ProducerSections({
   isOwner = false,
   onReviewsTotalChange,
   orderCart = null,
+  ownerTakesOrders = false,
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -520,6 +522,16 @@ export default function ProducerSections({
           {gridProducts.length > 0 && orderCart?.menu && (
             <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
               {t("producer.detail.order_cart.open_line")}
+            </p>
+          )}
+          {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
+              took by phone is added in the dashboard (MEH-4200). */}
+          {gridProducts.length > 0 && ownerTakesOrders && (
+            <p className="text-sm text-fg-muted mb-3" data-testid="order-owner-line">
+              {t("producer.detail.order_cart.owner_line")}{" "}
+              <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold underline">
+                {t("producer.detail.order_cart.owner_link")}
+              </LocaleLink>
             </p>
           )}
           {gridProducts.length > 0 && (

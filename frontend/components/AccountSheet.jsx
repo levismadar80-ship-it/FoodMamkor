@@ -9,7 +9,7 @@ import { Heart, Gear, Storefront, SignIn, SignOut, User, ArrowUpLeft, Gauge, Loc
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
 import LanguageToggle from "@/components/LanguageToggle";
-import { itemsForSurface } from "@/lib/nav-registry";
+import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
 
@@ -242,7 +242,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
             <li className={liCls}>
               <Link href={row("myOrders").item.href} onClick={onClose} className={rowCls}>
                 <Receipt size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(row("myOrders").surface.labelKey)}
+                {t(labelKeyFor(row("myOrders").surface, user))}
               </Link>
             </li>
           )}
