@@ -57,6 +57,42 @@ export function Step({ n, title, children, testId }) {
   );
 }
 
+/**
+ * MEH-4316: a line the guides say in the same words is kept once, in the
+ * page that owns it, and read from there when the page's own namespace has
+ * no such key (messages-hygiene-guard: one string, one key). Key → [namespace, key].
+ */
+const SHARED = {
+  answers_label: ["orders_guide", "answers_label"],
+  chip_pay: ["orders_guide", "chip_pay"],
+  fit: ["orders_guide", "fit"],
+  customer_title: ["orders_guide", "customer_title"],
+  owner_title: ["orders_guide", "owner_title"],
+  faq_title: ["orders_guide", "faq_title"],
+  faq_receipts_q: ["orders_guide", "faq_receipts_q"],
+  faq_receipts_a: ["orders_guide", "faq_receipts_a"],
+  answer_cost_q: ["join", "faq.q_cost"],
+  faq_prepay_q: ["rescue_guide", "faq_prepay_q"],
+};
+
+/**
+ * The page's translator, falling back to SHARED for the keys it lacks.
+ * @param {string} locale @param {string} ns
+ */
+async function guideTranslator(locale, ns) {
+  const own = await getTranslations({ locale, namespace: ns });
+  /** @type {Record<string, any>} */
+  const others = {};
+  for (const [otherNs] of Object.values(SHARED)) others[otherNs] ??= await getTranslations({ locale, namespace: otherNs });
+  /** @param {string} key */
+  const pick = (key) => (own.has(key) || !SHARED[key] ? [own, key] : [others[SHARED[key][0]], SHARED[key][1]]);
+  /** @param {string} key @param {any} [values] */
+  const t = (key, values) => { const [tr, k] = pick(key); return tr(k, values); };
+  t.rich = (/** @type {string} */ key, /** @type {any} */ values) => { const [tr, k] = pick(key); return tr.rich(k, values); };
+  t.has = (/** @type {string} */ key) => own.has(key) || Boolean(SHARED[key]);
+  return t;
+}
+
 /** @param {number} n */
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
@@ -79,7 +115,7 @@ function GuideHeader({ ctx, eyebrow }) {
       <Heading level={1} variant="hero" className="mb-4 text-balance">{t("h1")}</Heading>
       <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
       <ul className="mt-5 flex flex-wrap justify-center gap-2" data-testid={`${testId}-chips`}>
-        {["chip_1", "chip_2", "chip_3"].map((key) => (
+        {["chip_pay", "chip_2", "chip_3"].map((key) => (
           <li key={key} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 py-1 text-sm">
             <Check size={14} weight="bold" className="text-primary" aria-hidden="true" />
             {t(key)}
@@ -125,7 +161,7 @@ function Answers({ ctx, answers }) {
   return (
     <section aria-label={t("answers_label")} className={`${GUIDE_CARD} mb-12 flex flex-col gap-3 leading-relaxed`} data-testid={`${testId}-answers`}>
       {answers.map((key) => (
-        <p key={key}><b className="font-semibold">{t(`${key}_q`)}</b> {t(`${key}_a`)}</p>
+        <p key={key}><b className="font-semibold">{t(`answer_${key}_q`)}</b> {t(`answer_${key}_a`)}</p>
       ))}
     </section>
   );
@@ -187,8 +223,8 @@ function GuideFooter({ ctx, tOrders }) {
  *   setupSteps: number, handover?: string[], faq: string[],
  *   shots?: Record<string, GuideShot>,
  * }} props
- *   Keys under `<ns>`: h1 lead chip_1..3 fit cta answers_label ·
- *   `<answer>_q/_a` · customer_title customer_<n> [customer_<n>_body]
+ *   Keys under `<ns>` (a key in SHARED may be left out): h1 lead chip_pay
+ *   chip_2 chip_3 fit cta answers_label · answer_<key>_q/_a · customer_title customer_<n> [customer_<n>_body]
  *   [customer_after] · owner_title owner_<item>_title [owner_<item>_body] ·
  *   setup_title setup_lead setup_<n> [setup_<n>_body] · [handover_title
  *   handover_<key>] · faq_title faq_<key>_q/_a. A shot with the same key as
@@ -196,7 +232,7 @@ function GuideFooter({ ctx, tOrders }) {
  *   title, with `<key>_alt` as its text.
  */
 export default async function ToolGuide({ locale, ns, testId, ctaHref, answers, customerSteps, ownerItems, setupSteps, handover = [], faq, shots = {} }) {
-  const t = await getTranslations({ locale, namespace: ns });
+  const t = await guideTranslator(locale, ns);
   const tBusiness = await getTranslations({ locale, namespace: "about_business" });
   const tOrders = await getTranslations({ locale, namespace: "orders_guide" });
   /** @type {Ctx} */

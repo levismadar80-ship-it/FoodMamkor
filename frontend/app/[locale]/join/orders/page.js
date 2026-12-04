@@ -69,7 +69,7 @@ const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
 const SOMETIMES = ["day_before", "ready", "review"];
 
 /** @param {{ id: string, alt: string }} props */
-function Shot({ id, alt }) {
+function OrdersShot({ id, alt }) {
   return <GuideShot shot={SHOTS[id]} alt={alt} />;
 }
 
@@ -151,10 +151,10 @@ export default async function OrdersGuidePage({ params }) {
         <section className="mb-12" data-testid="orders-guide-customer">
           <SectionHeading className="mb-4">{t("customer_title")}</SectionHeading>
           <ol className="flex flex-col gap-4">
-            <Step n={1} title={t("customer_1")}><Shot id="customer_1" alt={t("customer_1_alt")} /></Step>
-            <Step n={2} title={t("customer_2")}><Shot id="customer_2" alt={t("customer_2_alt")} /></Step>
+            <Step n={1} title={t("customer_1")}><OrdersShot id="customer_1" alt={t("customer_1_alt")} /></Step>
+            <Step n={2} title={t("customer_2")}><OrdersShot id="customer_2" alt={t("customer_2_alt")} /></Step>
             <Step n={3} title={t("customer_3")}>
-              <Shot id="customer_3" alt={t("customer_3_alt")} />
+              <OrdersShot id="customer_3" alt={t("customer_3_alt")} />
               {after("customer_3_after")}
             </Step>
           </ol>
@@ -168,11 +168,11 @@ export default async function OrdersGuidePage({ params }) {
           </div>
           <ul className="flex flex-col gap-4">
             <Step title={t("owner_nav")}>
-              <Shot id="owner_nav" alt={t("owner_nav_alt")} />
+              <OrdersShot id="owner_nav" alt={t("owner_nav_alt")} />
               {after("owner_nav_after")}
             </Step>
             <Step title={t("owner_order")}>
-              <Shot id="owner_order" alt={t("owner_order_alt")} />
+              <OrdersShot id="owner_order" alt={t("owner_order_alt")} />
               <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
                 {ACTIONS.map((key) => (
                   <div key={key} className="rounded-md border border-border px-3 py-2">
@@ -205,26 +205,26 @@ export default async function OrdersGuidePage({ params }) {
           <p className="mb-4 leading-relaxed text-text/85">{t("setup_lead")}</p>
           <ol className="flex flex-col gap-4">
             <Step n={1} title={t("setup_1")}>
-              <Shot id="setup_1" alt={t("setup_1_alt")} />
+              <OrdersShot id="setup_1" alt={t("setup_1_alt")} />
               <p className="text-sm leading-relaxed text-text/85">{t.rich("setup_1_body", { link: linkTo("/contact", "orders-guide-contact-inline") })}</p>
             </Step>
             <Step n={2} title={t("setup_2")}>
-              <Shot id="setup_2" alt={t("setup_2_alt")} />
+              <OrdersShot id="setup_2" alt={t("setup_2_alt")} />
               {after("setup_2_body")}
               {see("setup_2_see")}
             </Step>
             <Step n={3} title={t("setup_3")}>
-              <Shot id="setup_3" alt={t("setup_3_alt")} />
+              <OrdersShot id="setup_3" alt={t("setup_3_alt")} />
               {after("setup_3_body")}
               {see("setup_3_see")}
             </Step>
             <Step n={4} title={t("setup_4")}>
-              <Shot id="setup_4" alt={t("setup_4_alt")} />
+              <OrdersShot id="setup_4" alt={t("setup_4_alt")} />
               {after("setup_4_body")}
               {see("setup_4_see")}
             </Step>
             <Step n={5} title={t("setup_5")}>
-              <Shot id="setup_5" alt={t("setup_5_alt")} />
+              <OrdersShot id="setup_5" alt={t("setup_5_alt")} />
               {after("setup_5_body")}
             </Step>
           </ol>

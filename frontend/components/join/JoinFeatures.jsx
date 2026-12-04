@@ -383,10 +383,6 @@ function scrollShelfTo(shelf, card, behavior) {
 }
 
 /**
- * @param {{ headingAs?: "h1" | "h2" }} props — "h1" on /join/tools, where the
- *   list is the page (MEH-4024); "h2" anywhere it is one section of a page.
- */
-/**
  * MEH-4316: a tool with its own explainer names it («איך מוכרים סלי הפתעה»);
  * the orders item keeps the original «איך מקבלים הזמנות».
  * @param {any} tg @param {string} id
@@ -395,6 +391,10 @@ function guideLabel(tg, id) {
   return tg.has(`guide_links.${id}`) ? tg(`guide_links.${id}`) : tg("guide_link");
 }
 
+/**
+ * @param {{ headingAs?: "h1" | "h2" }} props — "h1" on /join/tools, where the
+ *   list is the page (MEH-4024); "h2" anywhere it is one section of a page.
+ */
 export default function JoinFeatures({ headingAs = "h2" } = {}) {
   const t = useTranslations("business_features");
   const tj = useTranslations("join.features");

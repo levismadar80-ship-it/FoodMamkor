@@ -69,6 +69,8 @@ describe.each(PAGES)("/join/$name", ({ Page, ns, testId, cta, faq }) => {
       const { text } = await render(Page, locale);
       expect(text).toContain(MESSAGES[locale][ns].h1);
       expect(text).not.toMatch(/[{}]/);
+      // A missing key renders as its dotted path (a SHARED fallback gone stale).
+      expect(text).not.toMatch(/[a-z]+_[a-z_]+\.[a-z_]+/);
       expect(text).not.toMatch(/עמלה|commission/i);
       expect(text).not.toContain(String(pricingCopyValues().noticeDays));
     });
