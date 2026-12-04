@@ -162,8 +162,10 @@ describe.each(["he", "en"])("quoted labels in %s", (locale) => {
 });
 
 describe("the /join entry point", () => {
-  it("only product_orders carries the guide, and it is this page", () => {
+  // MEH-4316: the bags and group-buys tools carry their own pages (held in ToolGuidePages.test.jsx).
+  it("product_orders carries the guide, and it is this page", () => {
     const withGuide = BUSINESS_FEATURES.filter((/** @type {any} */ f) => f.guide);
-    expect(withGuide.map((/** @type {any} */ f) => [f.id, f.guide])).toEqual([["product_orders", ORDERS_GUIDE_PATH]]);
+    expect(withGuide.find((/** @type {any} */ f) => f.id === "product_orders")?.guide).toBe(ORDERS_GUIDE_PATH);
+    expect(withGuide.filter((/** @type {any} */ f) => f.guide === ORDERS_GUIDE_PATH)).toHaveLength(1);
   });
 });

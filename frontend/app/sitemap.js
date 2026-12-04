@@ -33,7 +33,7 @@ import {
 import { HUBS, getAllHubCounts, hubBelongsInSitemap } from "@/lib/listing-supply";
 // MEH-2478: one owner of "a group buy can still be joined" (open + before deadline).
 import { isGroupBuyLive } from "@/lib/seo";
-import { SITEMAP_STATIC_PAGES } from "@/lib/sitemap-static";
+import { liveSitemapStaticPages } from "@/lib/sitemap-static";
 import { storySitemapPages } from "@/lib/stories";
 import { producerPath } from "@/lib/producer-path";
 import { HOLIDAY_PAGE_MIN, holidayPagePath, holidayPages } from "@/lib/holiday-pages";
@@ -163,7 +163,7 @@ async function buildSitemap() {
 
   // MEH-3265: the fixed list lives in lib/sitemap-static.js so the
   // reachability guard reads the same array this file emits.
-  const staticDefs = SITEMAP_STATIC_PAGES.map((def) => ({ ...def }));
+  const staticDefs = liveSitemapStaticPages().map(({ live: _live, ...def }) => def);
   // MEH-2369: /events, /experiences and /group-buys used to sit in staticDefs
   // unconditionally — three empty pages offered to Google daily while
   // production had zero of each. They join only when the hub is KNOWN to list
