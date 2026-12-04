@@ -48,7 +48,10 @@ describe("OrderProgress", () => {
   // «ready» for it), so its bar has three steps.
   it.each([
     ["pending", ["current", "todo", "todo"]],
+    ["change_proposed", ["current", "todo", "todo"]],
     ["confirmed", ["done", "current", "todo"]],
+    // The API lets a delivery be marked ready; it stays on «אושרה».
+    ["ready", ["done", "current", "todo"]],
     ["handed", ["done", "done", "done"]],
   ])("delivery, %s → %j", (status, expected) => {
     render(
@@ -59,6 +62,7 @@ describe("OrderProgress", () => {
     const items = [...screen.getByTestId("order-progress").querySelectorAll("li")];
     expect(items.map((li) => li.textContent)).toEqual(["נשלחה", "אושרה", "נמסרה"]);
     expect(items.map((li) => li.dataset.state)).toEqual(expected);
+    expect(screen.getByTestId("order-progress").querySelectorAll('[aria-current="step"]')).toHaveLength(1);
   });
 
   it("pickup keeps all four steps", () => {

@@ -3,8 +3,9 @@
 
 /**
  * Module:   OrderProgress
- * Purpose:  MEH-4119 — the order's four steps on the buyer's order page
- *           (נשלחה · אושרה · מוכנה · נמסרה), the current one marked. Wolt,
+ * Purpose:  MEH-4119 — the order's steps on the buyer's order page
+ *           (נשלחה · אושרה · מוכנה · נמסרה; a delivery has no מוכנה), the
+ *           current one marked. Wolt,
  *           Domino's and Shopify's order status page show the same row.
  * Does NOT: decide the step (lib/buyer-order.js progressStep) or show an
  *           order that ended without a hand-over (no bar; the headline says
@@ -30,7 +31,10 @@ export default function OrderProgress({ status, fulfilment }) {
   // MEH-4034: a delivery never shows «מוכנה», so it is not drawn as a step
   // the order passed without stopping.
   const steps = progressSteps(fulfilment);
-  const at = steps.indexOf(PROGRESS_STEPS[step]);
+  // A delivery set to «ready» anyway (the API allows it; only the dashboard
+  // hides the button) stays on «אושרה», its last step before the hand-over.
+  const key = PROGRESS_STEPS[step];
+  const at = steps.includes(key) ? steps.indexOf(key) : steps.indexOf("confirmed");
   // role="list": Tailwind removes list-style, and Safari then drops the list
   // from VoiceOver.
   return (
