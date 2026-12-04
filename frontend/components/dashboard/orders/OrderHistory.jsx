@@ -9,7 +9,8 @@
  * Does NOT: edit anything, or name a buyer or an admin (the server sends a
  *           first name only for the business's own people).
  * Related:  backend/app/services/product_order_history.py, OrderCard.jsx
- * History:  MEH-4033 (creation; Shopify order timeline)
+ * History:  MEH-4033 (creation; Shopify order timeline); MEH-4034 (rows drawn
+ *           on ui/Timeline, 04/12/2026)
  */
 
 import { useId, useRef, useState } from "react";
@@ -17,6 +18,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import InlineMessage from "@/components/ui/InlineMessage";
 import ShowMore from "@/components/ui/ShowMore";
+import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, loadOrderHistory } from "@/lib/product-orders";
 
@@ -34,18 +36,21 @@ function HistoryRows({ events }) {
   if (events.length === 0) {
     return <p className="text-sm text-fg-muted" data-testid="order-history-empty">{t("empty")}</p>;
   }
+  // MEH-4034: one step per change on the shared timeline line, the status as
+  // the step's title and who / when under it (Shopify's order timeline).
   return (
-    <ol className="text-sm text-fg-muted space-y-0.5" data-testid="order-history-rows">
+    <Timeline className="pt-2 text-sm" testId="order-history-rows">
       {events.map((event, index) => (
-        <li key={`${event.at}-${index}`}>
-          {t("row", {
-            status: event.to_status === "pending" ? t("created") : tStatus(event.to_status),
-            who: who(event, t),
-            when: isolate(`${dayLabel(event.at, locale)} ${hhmm(event.at)}`),
-          })}
-        </li>
+        <TimelineStep
+          key={`${event.at}-${index}`}
+          title={event.to_status === "pending" ? t("created") : tStatus(event.to_status)}
+        >
+          <p className="text-xs text-fg-muted" data-testid="order-history-meta">
+            {t("meta", { who: who(event, t), when: isolate(`${dayLabel(event.at, locale)} ${hhmm(event.at)}`) })}
+          </p>
+        </TimelineStep>
       ))}
-    </ol>
+    </Timeline>
   );
 }
 

@@ -1,7 +1,7 @@
 """oauth_grants.audience + nullable producer_id; product_orders.via_app
 
 Revision ID: f3a7c9e1b5d2
-Revises: e5b7d9f1a3c6
+Revises: 4237a1d0c9e2
 Create Date: 2026-12-04 16:00:00.000000+00:00
 
 MEH-2109 step 2a (Sapir «מאשרת הכל», 04/12/2026): a customer connects Claude or
@@ -31,7 +31,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "f3a7c9e1b5d2"
-down_revision: Union[str, None] = "e5b7d9f1a3c6"
+down_revision: Union[str, None] = "4237a1d0c9e2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

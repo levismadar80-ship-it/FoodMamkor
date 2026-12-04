@@ -495,6 +495,7 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "rescue_already_reviewed": "You already rated this bag",
       "report_duplicate_recipe": "You already reported this recipe",
       "report_duplicate_experience": "You already reported this experience",
       "report_duplicate_event": "You already reported this event",
@@ -503,7 +504,13 @@
       "badge_request_pending": "A request for this badge is already waiting for approval",
       "distance_sort_needs_location": "To sort by distance, share your location",
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
+      "order_ready_not_for_delivery": "A delivery has no “Ready for pickup” step. When it has been delivered, tap “Handed over”.",
       "order_no_show_too_early": "You can mark «Didn't show» only after the order time has passed",
+      "order_handover_needed": "This order is for a day only. Set a hand-over time before confirming it",
+      "order_handover_passed": "That hand-over time has passed. Choose a later time",
+      "order_handover_rest": "That hand-over time falls on Shabbat or a holiday",
+      "order_handover_order": "The end time must be after the start time",
+      "order_handover_night": "An order with alcohol cannot be handed over between 23:00 and 07:00",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
       "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
@@ -533,8 +540,22 @@
       "merge_too_many_rows": "After the merge the page would have more events, group buys or recipes than allowed",
       "merge_too_many_products": "After the merge the page would have more than {max} products. Delete some first",
       "merge_page_not_found": "The business was not found",
+      "kashrut_cert_image_unreadable": "We could not open the certificate image",
+      "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
+      "kashrut_cert_business_missing": "We could not find the business",
+      "owner_photo_daily": "You've reached today's number of photos. You can continue tomorrow.",
+      "video_link_unsupported": "This link doesn't look like a YouTube, Instagram or Facebook video. Paste a link to one video.",
+      "video_nothing_pending": "There is no video waiting for approval.",
+      "video_business_not_found": "Business not found",
+      "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
-      "oauth_no_business": "This connection is for business owners. This account is not linked to a business."
+      "oauth_no_business": "This connection is for business owners. This account is not linked to a business.",
+      "campaign_not_found": "Campaign not found",
+      "campaign_not_draft": "Only a draft campaign can be changed",
+      "campaign_send_at_past": "The send time has already passed",
+      "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
+      "campaign_not_cancellable": "A campaign that was already sent cannot be cancelled",
+      "unsubscribe_link_invalid": "The link is invalid or has expired."
     }
   },
   "home": {
@@ -1093,6 +1114,8 @@
       },
       "order_cart": {
         "open_line": "You can order on the site",
+        "owner_line": "Ordering is off on your own business page. Add an order you took by phone or WhatsApp in your dashboard.",
+        "owner_link": "Add an order here",
         "cta": "Order",
         "add": "Add",
         "add_one": "One more: {name}",
@@ -1167,6 +1190,7 @@
         "where": "Where do you pick up?",
         "more_days": "More days",
         "other_time": "Need a different time?",
+        "day_only_hint": "The time is arranged with the business after it confirms.",
         "other_time_note": "I'd like to arrange a different time: ",
         "manual_send": "Add the order",
         "manual_send_total": "Add the order · ₪{total}",
@@ -1540,7 +1564,10 @@
         "pickup_window_end": "Until",
         "pickup_window_helper": "Shown on the card and the group page, so people know when to come.",
         "pickup_window_both": "Fill in both the start and the end of pickup",
-        "pickup_window_order": "Pickup must end after it starts"
+        "pickup_window_order": "Pickup must end after it starts",
+        "fill": {
+          "title": "Have a post about the group buy?"
+        }
       },
       "status_deadline_passed": "Deadline passed",
       "actions": {
@@ -1930,7 +1957,8 @@
         "audit_log": "Audit log",
         "settings": "Settings",
         "help": "Help",
-        "name_change_requests": "Name changes"
+        "name_change_requests": "Name changes",
+        "videos": "Videos"
       },
       "nav_sections": {
         "approvals": "Approvals",
@@ -2294,6 +2322,10 @@
         "submit_changes": "Send completion request",
         "submit_reject": "Reject and send email"
       },
+      "account_link": {
+        "label": "Account link",
+        "has_owner": "This page has an owner. It is already linked to their account, so no link is needed."
+      },
       "claim": {
         "title": "Invite link for the business owner",
         "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review, unless you publish it with her consent. Then the link keeps working and the page stays on the site. A new link cancels the earlier one; only the latest link works.",
@@ -2345,14 +2377,16 @@
       },
       "draft_products": {
         "title": "Products in this draft",
-        "intro": "Until the owner takes the page over, you can add and delete products here. She sets the diet labels herself after the claim.",
-        "empty": "No products in this draft yet."
+        "intro": "Until the owner takes the page over, you can add, rename and delete products here. She sets the diet labels herself after the claim.",
+        "empty": "No products in this draft yet.",
+        "live_title": "Products on this page",
+        "live_intro": "This page has no owner yet, so you can add, rename and delete products here. Changes show on the live page within a few minutes. The owner sets the diet labels herself after the claim.",
+        "live_empty": "No products on this page yet.",
+        "rename": "Rename",
+        "rename_aria": "Rename {name}"
       },
       "owner_invite": {
-        "title": "Owner",
         "empty": "This business has no connected owner yet.",
-        "invite": "Invite owner",
-        "invite_again": "Invite a different address",
         "status_hidden": "The page is hidden and will go live when the business owner approves it from the link.",
         "status_live": "Note: the page is already live. To have it go live only after approval, hide it before creating the link.",
         "fields": {
@@ -2367,7 +2401,7 @@
         "cancel_form": "Cancel",
         "pending": "Link created · valid until {date}",
         "pending_with_email": "Link created · valid until {date} · also sent to {email}",
-        "connected": "Connected: {name} · {email} · since {date}",
+        "connected": "Has an owner: {name} · {email} · since {date}",
         "url_label": "The link",
         "copy": "Copy link",
         "copied": "Copied",
@@ -2375,10 +2409,9 @@
         "copy_message": "Copy message",
         "message_copied": "Message copied",
         "send_whatsapp": "Send on WhatsApp",
-        "whatsapp_text": "Hi {name}, the page for {business} on Mehamakor is ready. All that is left is to review it, approve and set a password, and the page goes live: {link} (the link is valid for 7 days)",
+        "whatsapp_text": "Hi {name}, the page for {business} on Mehamakor is ready. All that is left is to review it, approve and set a password, and the page goes live: {link}",
         "expires": "Valid until {date}",
         "link_shown_once": "The link is shown once only. If it is lost, send the invite again.",
-        "resend": "Send again",
         "cancel_invite": "Cancel invite",
         "error": "We could not send the invite",
         "detach": {
@@ -2892,7 +2925,8 @@
         "date_label": "Certificate expiry (as printed on it)",
         "hint": "After this date the badge leaves the site on its own.",
         "submit": "Approve",
-        "submitting": "Approving…"
+        "submitting": "Approving…",
+        "no_date": "No date picked yet."
       },
       "revoke_modal": {
         "title": "Revoke kashrut badge",
@@ -2900,6 +2934,26 @@
         "placeholder": "Reason (e.g. the certificate was withdrawn)",
         "submit": "Revoke badge",
         "submitting": "Revoking…"
+      },
+      "cert_reading": {
+        "reading": "AI is reading the certificate…",
+        "title": "What the certificate says (per AI, please check)",
+        "issuer": "Issued by",
+        "level": "Level",
+        "business_name": "Name on certificate",
+        "expires_on": "Expiry date",
+        "filled": "The date was filled in from the certificate.",
+        "failed": "We could not read the certificate, you can type the date.",
+        "warn": {
+          "not_cert": "This does not look like a certificate.",
+          "packaging_stamp": "This is a kashrut stamp printed on a product package, not the business's certificate. The badge needs the certificate itself.",
+          "name_mismatch": "The name on the certificate does not match the business.",
+          "name_unclear": "It is not clear the certificate belongs to this business.",
+          "expired": "The certificate has expired.",
+          "no_date": "No expiry date found, please type it.",
+          "date_uncertain": "The date is uncertain, check it against the certificate.",
+          "out_of_range": "The date read is too far out, check it against the certificate."
+        }
       },
       "stamps": {
         "title": "Stamps on product packages",
@@ -3031,7 +3085,8 @@
         "holiday_rosh_hashana": "Rosh Hashanah",
         "holiday_sukkot": "Sukkot",
         "holiday_chanuka": "Hanukkah",
-        "holiday_tu_bishvat": "Tu Bishvat"
+        "holiday_tu_bishvat": "Tu Bishvat",
+        "holiday_purim": "Purim"
       },
       "tests": {
         "not_configured": "✗ Not configured",
@@ -3490,6 +3545,13 @@
           "steps": [
             "You can cancel an open group or one that reached its goal, and mark a group that reached its goal as fulfilled. A cancelled or fulfilled group stays that way."
           ]
+        },
+        "videos": {
+          "q": "How do I approve a business's video?",
+          "steps": [
+            "Each row shows the new video beside the one on the page now. A YouTube video plays here; Instagram and Facebook open in a new tab.",
+            "«Approve» puts it on the page at once. «Reject» needs a reason, which is emailed to the owner. The previous video stays on the page."
+          ]
         }
       }
     },
@@ -3556,12 +3618,31 @@
       "shown_of": "Showing {shown} of {count}",
       "more_rows": "{count} more in this group. Narrow the search.",
       "empty": "No copy matches the search"
+    },
+    "videos": {
+      "title": "Videos to approve",
+      "subtitle": "{count, plural, one {One video waiting} other {# videos waiting}}",
+      "empty": "No videos waiting",
+      "new_label": "New video",
+      "live_label": "On the page now",
+      "no_live": "No video on the page",
+      "player_title": "{name}'s video",
+      "check_owner": "Is the video from the business's own account?",
+      "check_people": "Are children or customers in it? If so, they need to have agreed.",
+      "check_plays": "Does it play, and does it fit the page?",
+      "reason_label": "Reason for rejecting (sent to the owner)",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved_toast": "The video was approved and is on the page",
+      "rejected_toast": "The video was rejected",
+      "update_error": "The update failed",
+      "load_error": "Loading the videos failed"
     }
   },
   "events": {
     "list": {
       "title": "What's on near you",
-      "subtitle": "What's on this month — weekend after weekend, straight from the source",
+      "subtitle": "Weekend after weekend, straight from the source",
       "subtitle_experiences": "Learn, taste, and discover — food experiences at local businesses",
       "eyebrow_events": "EVENTS · Close to home",
       "eyebrow_experiences": "EXPERIENCES",
@@ -3816,7 +3897,10 @@
       "course_add": "Add a meeting",
       "course_max": "You can add up to 20 meetings.",
       "course_remove": "Remove meeting",
-      "course_error": "Add at least 2 meetings, each with a date and a time."
+      "course_error": "Add at least 2 meetings, each with a date and a time.",
+      "fill": {
+        "title": "Have a post about the experience?"
+      }
     }
   },
   "errors": {
@@ -4340,6 +4424,7 @@
     "error_body_too_short": "Reviews need at least 10 characters",
     "saved_toast": "Your review was saved",
     "invite_title": "How was {name}?",
+    "invite_title_on_page": "How was it?",
     "invite_hint": "Every review here follows a real contact with the business",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
@@ -4601,7 +4686,15 @@
     "prev_aria": "Previous image",
     "next_aria": "Next image",
     "thumb_aria": "Go to image {n}",
-    "view_all": "All photos ({n})"
+    "view_all": "All photos ({n})",
+    "video_chip": "Video",
+    "video_open_aria": "Watch {name}'s video",
+    "video_external_aria": "Watch {name}'s video on {provider} (opens in a new tab)",
+    "video_dialog_title": "{name}'s video",
+    "video_close": "Close",
+    "video_provider_youtube": "YouTube",
+    "video_provider_instagram": "Instagram",
+    "video_provider_facebook": "Facebook"
   },
   "whatsapp": {
     "button": {
@@ -4734,6 +4827,12 @@
           "whatsapp": {
             "label": "WhatsApp Business profile",
             "how": "In business settings: Profile → Website."
+          },
+          "website": {
+            "label": "Your website",
+            "how": "Paste the code into your site, and the badge leads to your page on Mehamakor.",
+            "copy": "Copy the code",
+            "badge_alt": "Featured on Mehamakor"
           },
           "copy": "Copy the link",
           "copied": "Copied",
@@ -4992,7 +5091,8 @@
       "category_request": "The request is sent to us for review and is not published on the site.",
       "newsletter": "Your email is used only to send the updates.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site.",
-      "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing."
+      "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing.",
+      "owner_chat": "What you write or attach here is sent to Anthropic to draft the reply."
     },
     "sections": {
       "operator": {
@@ -5079,6 +5179,7 @@
         "intro": "We use external service providers to operate the platform. Each is subject to its own privacy policy:",
         "items": {
           "cloudinary": "<b>Cloudinary</b> — storage and processing of images uploaded by users.",
+          "cloudflare": "<b>Cloudflare</b> — storage of copies of images uploaded to the site, and showing them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, and address search (Google Places) in forms.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models.",
@@ -5763,7 +5864,9 @@
           "v1_5_34": {
             "i0": "A page for each handover day: what to pack, who collects at each pickup point, and deliveries in driving order. Open it from «All orders for…» under «What to prepare» in the «Orders» tab, and you can print it.",
             "i1": "In the «When orders are handed over» card, each pickup point can have its own hours, and customers choose a point when they order. The order card shows which point or area it belongs to. A business with one pickup place sees no change.",
-            "i2": "«Add an order»: an order you got by phone, on WhatsApp or at your stall goes into the same list as the orders from the site. On the handover day it has a reminder ready to send on WhatsApp."
+            "i2": "«Add an order»: an order you got by phone, on WhatsApp or at your stall goes into the same list as the orders from the site. On the handover day it has a reminder ready to send on WhatsApp.",
+            "i3": "You can photograph a product and attach the photo in a chat with the assistant on your dashboard. It suggests a name and a description, and all that's left is to add a price.",
+            "i4": "You can add one video to your page, as a link from YouTube, Instagram or Facebook. It appears on the main photo once we approve it."
           },
           "v1_5_27": {
             "i0": "Next to each dish in an order, customers can write a «Note for this dish», like «no sesame», and you see it on the order card.",
@@ -6787,6 +6890,24 @@
           "slot_30": "Half an hour",
           "slot_60": "An hour",
           "slot_120": "Two hours",
+
+          "slot_day": "A whole day, time by arrangement",
+
+          "time_coordinated": "Time by arrangement",
+
+          "slot_day_hint": "Customers pick a day, and you agree the time with them when you confirm the order.",
+
+          "horizon": "How far ahead customers can order",
+
+          "horizon_14": "Two weeks",
+
+          "horizon_21": "3 weeks",
+
+          "horizon_30": "A month",
+
+          "horizon_45": "6 weeks",
+
+          "horizon_60": "Two months",
           "lead_time": "How far ahead customers must order",
           "lead_hours": "{hours, plural, =0 {No minimum} =72 {3 days ahead} =96 {4 days ahead} =120 {5 days ahead} =168 {A week ahead} one {An hour ahead} other {# hours ahead}}",
           "other_option": "Other…",
@@ -6834,6 +6955,7 @@
         "retry": "Try again",
         "card": {
           "slot": "{kind} on {day} {from}–{until}",
+          "slot_day": "{kind} on {day}, time by arrangement",
           "place_pickup": "Pickup point: {place}",
           "place_delivery": "Delivery zone: {place}",
           "line": "{qty} × {name}",
@@ -6873,6 +6995,7 @@
           "final_price": "Final price after weighing",
           "final_price_range": "Final price",
           "final_price_help": "Up to {max} ₪ for the products, the amount the customer saw. For a higher amount, propose a change.",
+          "handover_time": "Hand-over time",
           "decline_title": "Why decline the order?",
           "reason_stock": "Out of stock",
           "reason_full": "The slot is full",
@@ -7003,7 +7126,7 @@
         "history": {
           "title": "Order history",
           "created": "Order received",
-          "row": "{status} · {who} · {when}",
+          "meta": "{who} · {when}",
           "who_customer": "Customer",
           "who_business": "The business",
           "who_admin": "Mehamakor team",
@@ -7012,19 +7135,20 @@
           "failed": "We couldn't load the history. Try again."
         },
         "customer_messages": {
-          "title": "What your customers receive",
-          "intro": "These are the messages customers get from us about every order. They are sent automatically, so you don't need to send them yourself.",
-          "rows": {
-            "confirmed": "When you confirm the order · WhatsApp",
-            "day_before": "The day before · WhatsApp",
-            "ready": "When you mark the order ready · WhatsApp",
-            "change_proposed": "When you propose a change · WhatsApp",
-            "closed": "When the order is declined, cancelled or not answered in time · WhatsApp",
-            "review_request": "The day after hand-over, to customers with an account · Email",
-            "received": "When an order is sent, to customers with an account · Email",
-            "closed_email": "When the order is declined, cancelled or not answered in time, to customers with an account · Email",
-            "ready_email": "When the business marks the order ready, to customers with an account · Email"
+          "title": "What customers receive",
+          "intro": "At every step of an order we send the customer a message. You don't need to send anything yourself. Tap a step to see its message.",
+          "steps": {
+            "received": { "title": "The customer sends an order", "when": "Sent automatically" },
+            "confirmed": { "title": "You confirm", "when": "When you tap «Confirm»" },
+            "day_before": { "title": "The day before", "when": "A reminder, sent automatically" },
+            "ready": { "title": "The order is ready", "when": "When you tap «Ready for pickup»" },
+            "review_request": { "title": "The day after hand-over", "when": "A request to write a review, sent automatically" },
+            "change_proposed": { "title": "You suggest a change", "when": "Another time or price. The customer accepts or not" },
+            "closed": { "title": "The order doesn't go ahead", "when": "When you decline, the customer cancels, or you didn't answer in time" }
           },
+          "side_heading": "Only if it happens",
+          "channels": { "whatsapp": "WhatsApp", "email": "Email" },
+          "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
           "failed": "We couldn't load the messages. Please try again."
         },
         "quick_replies": {
@@ -7161,6 +7285,30 @@
         "copy": "Copy the message",
         "copied": "Message copied. Paste it into any chat.",
         "copy_failed": "Couldn't copy. Select the text above and copy it."
+      },
+      "video": {
+        "label": "Video",
+        "where": "Shown on the main photo of your business page",
+        "input_label": "Video link",
+        "replace_label": "Link to a different video",
+        "hint": "A link to one video on YouTube, Instagram or Facebook. A YouTube video plays inside the page; Instagram and Facebook open there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here. Up to 90 seconds works best.",
+        "submit": "Send for approval",
+        "remove": "Remove the video",
+        "live_label": "On your page now",
+        "pending_label": "Waiting for approval",
+        "pending_hint": "We'll check the video and email you when it's on your page.",
+        "pending_hint_with_live": "Until we approve the new one, the previous video stays on your page.",
+        "rejected": "Your last video wasn't approved: {reason}",
+        "broken": "The video is no longer available at its source (deleted or hidden), so it isn't shown on your page. You can send a new link.",
+        "rights": "Send only your own video that you're allowed to show. A video with children or customers in it needs their consent.",
+        "sent": "The link was sent for approval.",
+        "removed": "The video was removed from your page.",
+        "save_error": "Saving failed. Try again.",
+        "load_error": "We couldn't load your video details. Try refreshing.",
+        "remove_confirm_live": "The video will come off the page, and a new one will need approval again.",
+        "remove_confirm": "The link waiting for approval will be deleted.",
+        "remove_yes": "Remove the video",
+        "remove_cancel": "Cancel"
       }
     },
     "page_preview": {
@@ -7349,6 +7497,10 @@
       "edit_heading": "Edit product",
       "edit_legacy_price_note": "Existing price: {range} (not in the new format — enter a numeric price to update)",
       "add_heading": "New product",
+      "alert_reach": {
+        "none": "Customers who tap «Get updates» on your page get a message when you add a new product (at most one message a day per channel).",
+        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day per channel)."
+      },
       "cancel_aria": "Cancel",
       "form": {
         "name_label": "Product name",
@@ -7868,8 +8020,7 @@
     "input_placeholder": "Type a question…",
     "send_label": "Send question",
     "business": {
-      "page_title": "Ask the assistant about {name}",
-      "page_ai_note": "An AI assistant that answers from this page",
+      "page_title": "Ask the AI assistant about {name}",
       "page_other": "Write your own question…",
       "ask_business": "Ask {name} directly",
       "ask_business_aria": "Ask {name} directly (opens in a new tab)",
@@ -7905,6 +8056,14 @@
       "accessibility": "Accessibility statement",
       "rescue": "Surprise bags"
     }
+  },
+  "holiday_pages": {
+    "meta_title": "{name}: {heading}",
+    "date_line": "Next {name}: {date}",
+    "empty": "No businesses here for {name} yet. In the meantime, see all the businesses on the site.",
+    "showing": "Showing {shown} of {total} businesses",
+    "breadcrumb_producers": "Businesses",
+    "back_to_hub": "All businesses"
   },
   "diet_pages": {
     "meta_title": "{label} — local food businesses",
@@ -8154,6 +8313,7 @@
     "review": {
       "title": "How was the bag?",
       "star": "{n} out of 5",
+      "public_note": "Your rating will appear on the business page, with your first name.",
       "contents": "What was in it?",
       "tag": {
         "bread": "Bread",
@@ -8289,11 +8449,14 @@
         "ask": "Ask the buyer for the code — four digits.",
         "check": "Check the code appears in the dashboard's reservation list.",
         "hand": "Hand over the bag.",
-        "mark": "Mark «Confirm handover» in the dashboard. Nobody came by the end of the window — «Didn't show»."
+        "mark": "Mark «Confirm handover» in the dashboard.",
+        "mark_no_show": "Nobody came by the end of the window — «Didn't show»."
       },
       "footer": "Payment at the counter, at the price on the reservation. Questions — write to us."
     },
     "offer_page": {
+      "own_bag": "This is your own business's bag, so it can't be reserved from here.",
+      "own_bag_link": "Manage your bags",
       "eyebrow": "Surprise bag",
       "worth_range": "Estimated value ₪{min}–{max}",
       "worth_one": "Estimated value ₪{min}",
@@ -8425,9 +8588,17 @@
     },
     "tu_bishvat": {
       "name": "Tu BiShvat",
-      "tagline": "Honey, dried fruit and fruit of the land",
-      "cta": "Show Tu BiShvat products",
-      "dashboard_hint": "Tu BiShvat is coming — produce of the land: update your catalog"
+      "shelf_heading": "Fruit for Tu BiShvat",
+      "tagline": "Dried fruit and fruit of the land, from people who grow it near you.",
+      "cta": "All fruit",
+      "dashboard_hint": "Tu BiShvat is coming: do you sell dried fruit? Add it now"
+    },
+    "purim": {
+      "name": "Purim",
+      "shelf_heading": "Mishloach manot from local businesses",
+      "tagline": "Chocolate, sweets and gift boxes, from people who make them near you.",
+      "cta": "All chocolate and sweets",
+      "dashboard_hint": "Purim is coming: do you make mishloach manot boxes? Add them now"
     }
   },
   "badges": {
@@ -8966,6 +9137,9 @@
       },
       "google_profile": {
         "label": "Link your Google profile and check its details match"
+      },
+      "video": {
+        "label": "A video on your page: paste a link from YouTube, Instagram or Facebook"
       }
     },
     "total_line": "{count} tools, all of them free during the launch period. Tap a card to see all its tools.",
@@ -9117,8 +9291,29 @@
     "action_decline_body": "If you can't make it",
     "owner_estimate": "Products sold by weight show “Estimated price”. You write the final price after weighing.",
     "after_title": "After you approve",
-    "after_body": "When the order is ready, tap <b>“Ready for pickup”</b>. When the customer has it, tap <b>“Handed over”</b>. If they didn't come, tap <b>“The customer did not come”</b> and confirm. We send the messages to the customer, and a reminder the day before.",
-    "after_wa_label": "What the customer gets when you approve",
+    "after_intro": "From here the order moves through these steps. We send the messages to the customer; you only tap the right button.",
+    "after_steps": {
+      "approved": {
+        "title": "You approve",
+        "body": "The customer gets this message on WhatsApp. A customer with an account on the site also gets it by email."
+      },
+      "day_before": {
+        "title": "The day before",
+        "body": "If you approved at least 26 hours before the slot, we send the customer a WhatsApp reminder. You don't need to do anything."
+      },
+      "ready": {
+        "title": "The order is ready for pickup",
+        "body": "Tap <b>“{ready}”</b>, and the customer gets a WhatsApp, and an email too if they have an account on the site. Deliveries skip this step."
+      },
+      "handed": {
+        "title": "The customer has the order",
+        "body": "Tap <b>“{handed}”</b>. The customer didn't come by the end of the slot? Tap <b>“{no_show}”</b> and confirm."
+      },
+      "review": {
+        "title": "The day after",
+        "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one sees “{write_review}” on their order page."
+      }
+    },
     "after_wa": "Hello, your order from Ruach HaSadeh Bakery was approved.\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTotal to pay: ₪92. Payment is made directly with the business, not through the site.",
     "setup_title": "Getting started: 5 steps",
     "setup_lead": "Sign in and tap “Orders” in the top row. A list of what's missing is waiting there, and every step you finish gets a check mark.",
@@ -9219,6 +9414,9 @@
     "when_delivery": "Delivery on {day}, {from}–{until}",
     "requested_pickup": "You asked for pickup on {day}, {from}–{until}",
     "requested_delivery": "You asked for delivery on {day}, {from}–{until}",
+    "requested_pickup_day": "You asked for pickup on {day}, time by arrangement",
+    "requested_delivery_day": "You asked for delivery on {day}, time by arrangement",
+    "when_day": "{day}, time by arrangement",
     "proposal": "The business suggests a change",
     "accept": "Works for me",
     "cancel": "Cancel the order",
@@ -9312,6 +9510,9 @@
     "placeholder": "For example: we're a small bakery in Haifa, baking sourdough bread and cakes. We deliver to Haifa and the Krayot on Mondays and Thursdays. Orders by WhatsApp.",
     "read": "Draft my page",
     "reading": "Reading your text…",
+    "photo": "Or upload a photo of the post",
+    "photo_reading": "Reading the photo…",
+    "photo_failed": "We couldn't read the photo. You can paste the text.",
     "cancel": "Cancel",
     "back": "Back to the text",
     "failed": "We couldn't read the text right now. You can fill in the details by hand.",
@@ -9353,6 +9554,7 @@
   },
   "my_orders": {
     "title": "My orders",
+    "title_business": "My purchases",
     "row_no_status": "{business} · {date}",
     "items_more": "{name} and {count} more",
     "empty": "You haven't ordered through Mehamakor yet.",
@@ -9491,6 +9693,20 @@
     "nudge": {
       "body": "{count, plural, one {One thing is left} other {# things are left}} before you send your page for review. The assistant can help with that, right here.",
       "cta": "Finish with the assistant"
+    },
+    "photo": {
+      "attach": "Attach a product photo",
+      "sent": "{count, plural, one {I attached a product photo} other {I attached # product photos}}",
+      "reading": "{count, plural, one {Looking at the photo…} other {Looking at the photos…}}",
+      "ready": "{count, plural, one {I prepared a suggestion from the photo. Check the name and description, add a price and tap Add.} other {I prepared a suggestion from each photo. Check the names and descriptions, add prices and tap Add.}}",
+      "failed": "{count, plural, one {The photo is saved, but I could not suggest a name for it.} other {The photos are saved, but I could not suggest a name for all of them.}} Write a name and a price and tap Add.",
+      "offline": "Suggesting a name from a photo isn't available right now. {count, plural, one {The photo is saved,} other {The photos are saved,}} so write a name and a price and tap Add.",
+      "limit": "I've prepared all the suggestions I can for today. {count, plural, one {The photo is saved,} other {The photos are saved,}} so write a name and a price and tap Add.",
+      "menu": "This looks like a menu or price list. Upload it here and I'll show you all the products to check.",
+      "upload_failed": "I couldn't upload the photo. Try again, or choose another photo.",
+      "too_many": "You can attach up to {max} photos at a time. I took the first {max}.",
+      "alt": "Product photo",
+      "not_uploaded": "{count, plural, one {One photo did not upload; you can attach it again.} other {# photos did not upload; you can attach them again.}}"
     }
   },
   "order_repeat": {
@@ -9521,6 +9737,8 @@
     "names_label": "Store names",
     "names_hint": "Separate with commas. The names appear on the business page.",
     "names_placeholder": "e.g. Farmers, Ale Habayta",
+    "known_label": "Known stores",
+    "known_add": "Add {name}",
     "page_heading": "Where to buy",
     "page_line": "The products are sold through {stores}",
     "page_line_also": "The products are also sold through {stores}"
@@ -9577,7 +9795,7 @@
       },
       "tools": {
         "title": "What you can search",
-        "intro": "The server has eight tools, all read-only:",
+        "intro": "The server has ten tools, all read-only:",
         "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
         "item_get_business": "one business: hours, delivery areas, contact links and products",
         "item_list_categories": "every category on the site",
@@ -9585,7 +9803,9 @@
         "item_search_experiences": "experiences and workshops run by businesses",
         "item_search_group_buys": "open group buys",
         "item_search_rescue_bags": "surprise bags of surplus food, for today and tomorrow, in the pilot towns",
-        "item_search_recipes": "recipes from businesses"
+        "item_search_recipes": "recipes from businesses",
+        "item_get_order_menu": "what can be ordered from a business, when and at what price",
+        "item_quote_order": "what an order costs, before it is sent"
       },
       "data": {
         "title": "What it shows, and what it doesn't",

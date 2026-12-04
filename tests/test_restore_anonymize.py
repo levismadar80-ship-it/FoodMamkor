@@ -14,6 +14,7 @@ History:  MEH-3406 (creation).
 
 from __future__ import annotations
 
+from app.services import one_time_secret
 import importlib.util
 import re
 import uuid
@@ -55,8 +56,11 @@ EXEMPT: dict[str, str] = {
     "product_order_repeats.delivery_zone_name": "public zone name the repeat was for (MEH-4157)",
     "producers.owner_photo_url": "photo the business published",
     "producers.rejection_reason_code": "admin enum, no personal data",
+    "product_tags.code": "diet tag id on a product, no personal data (MEH-4237)",
+    "producers.video_rejection_reason": "admin text about a video link (MEH-339)",
     "producers.primary_contact_method": "enum (whatsapp/phone/…), no value",
     "producers.recommended_note": "editorial note, public",
+    "holiday_campaigns.body": "MEH-4210 campaign copy an admin wrote for every subscriber, no personal data",
     "producer_locations.label": "public pickup point label",
     "products.name": "public product name",
     "product_order_items.name": "product name snapshot",
@@ -232,7 +236,7 @@ def test_after_running_no_real_email_phone_or_push_survives(db):
         NewsletterSubscriber(email="sub@gmail.com"),
         FavoriteAlert(user_id=real.id, producer_id=prod.id,
                       push_subscription={"endpoint": "https://fcm.googleapis.com/x"}),
-        PhoneOtpToken(producer_id=prod.id, phone="0549876543", code="123456",
+        PhoneOtpToken(producer_id=prod.id, phone="0549876543", code_hash=one_time_secret.code_hash("0549876543", "123456"),
                       expires_at=datetime.now(timezone.utc) + timedelta(minutes=5)),
     ])
     db.commit()

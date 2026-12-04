@@ -790,6 +790,19 @@ describe("HomeWhatsOn — rows the server already read are in the first render (
     expect(screen.queryByText("אירוע 1")).toBeNull();
   });
 
+  // Train 3 (04/12): shown red on the old `return next`, which took the whole
+  // section off the screen (flows/65 load guard, CLS 0.565 on a phone).
+  it("a refresh where every list is empty keeps the strip that is drawn", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    responses.current = {};
+    render(<HomeWhatsOn initialSeed={SEED} />);
+    await act(async () => observers[0].fire(true));
+    expect(get).toHaveBeenCalledTimes(4);
+    expect(screen.getByTestId("home-whats-on")).toBeInTheDocument();
+    expect(screen.getByText("אירוע 1")).toBeInTheDocument();
+    expect(screen.getByText("רכישה 3")).toBeInTheDocument();
+  });
+
   it("a refresh that fails keeps the rows already shown", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     get.mockImplementation(() => Promise.reject(new Error("down")));

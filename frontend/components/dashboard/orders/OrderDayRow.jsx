@@ -28,7 +28,7 @@ import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { addressNavLinks } from "@/lib/nav-links";
 import { isOwed } from "@/lib/order-paid";
-import { estimateKind, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { estimateKind, handoverOf, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";
 import { reminderText } from "@/lib/order-reminder";
@@ -54,8 +54,11 @@ function DeliveryWhere({ order }) {
 }
 
 /** «09:00–10:00», one left-to-right run (lib/product-orders.js rangeEnds). */
-function slotText(/** @type {any} */ order) {
-  const { from, until } = rangeEnds(order.slot_start, order.slot_end);
+function slotText(/** @type {any} */ order, /** @type {string} */ coordinated) {
+  // MEH-4012: a day order whose hour is not agreed yet.
+  const when = handoverOf(order);
+  if (when.open) return coordinated;
+  const { from, until } = rangeEnds(when.start, when.end);
   return `${from}–${until}`;
 }
 
@@ -79,6 +82,21 @@ function ReminderLink(/** @type {{ order: any }} */ { order }) {
   );
 }
 
+/**
+ * MEH-4299: an empty box to tick by hand on the printed day sheet («ready»,
+ * «packed»). Paper only: on screen the row has its own actions.
+ * @param {{ className?: string }} props
+ */
+export function PrintCheckbox({ className = "" }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="order-day-checkbox"
+      className={`hidden print:block w-5 h-5 shrink-0 rounded border-2 border-primary bg-surface ${className}`}
+    />
+  );
+}
+
 /** @param {{ order: any }} props */
 export default function OrderDayRow({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
@@ -87,13 +105,14 @@ export default function OrderDayRow({ order }) {
   const phone = localPhone(order.customer_phone);
   const call = order.customer_phone ? telHref(`+${order.customer_phone}`) : null;
   return (
-    <li className="py-3 space-y-1 break-inside-avoid" data-testid="order-day-row">
+    <li className="relative py-3 print:ps-9 space-y-1 break-inside-avoid" data-testid="order-day-row">
+      <PrintCheckbox className="absolute start-0 top-3.5" />
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-semibold text-text">{order.customer_name}</span>
         {order.customer_phone && <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>}
       </div>
       <p className="text-xs text-fg-muted">
-        {slotText(order)}
+        {slotText(order, t("time_coordinated"))}
         {isOwed(order) && (
           <span className="ms-2" data-testid="order-day-owed">
             <Badge variant="accent" size="sm">{tPaid("unpaid")}</Badge>

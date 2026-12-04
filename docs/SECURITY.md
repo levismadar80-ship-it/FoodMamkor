@@ -334,6 +334,11 @@ async def validate_and_upload_image(file: UploadFile) -> str:
 מאז MEH-3247 חלק 2 גם אי אפשר לשמור תמונה של מישהו אחר: העלאה נשמרת בתיקייה של
 המעלה, וכל שמירה של כתובת תמונה מסרבת (403) לכתובת Cloudinary חדשה שלא בתיקייה
 של המשתמש (`services/image_ownership.py`).
+מאז MEH-4190 לכל תמונה יש גם עותקים ב-Cloudflare R2. `destroy_image` מוחק אותם
+יחד עם המקור, והריצה הלילית מוחקת כל עותק שהמקור שלו כבר לא ב-Cloudinary. ה-Worker
+לא שומר עותק במטמון של Cloudflare, ולכן תמונה שנמחקה מפסיקה להיות מוגשת מיד
+(דפדפן שכבר הוריד אותה עדיין מחזיק אותה, בדיוק כמו ב-Cloudinary).
+תעודות כשרות לא מועתקות בכלל.
 
 ### 7. CORS — אל תאפשרי לכולם
 
@@ -385,7 +390,7 @@ async def add_security_headers(request, call_next):
 
 > **שגיאת שרת (500) — MEH-2761.** ה-500 של חריגה לא מטופלת נבנה ב-ServerErrorMiddleware של Starlette, שיושב מחוץ לכל ה-middleware, ולכן עד 06/11 יצא בלי אף אחת מהכותרות. התיקון: `app.add_exception_handler(Exception, server_error_with_headers)` ב-`backend/app/middleware.py`, שמחיל את אותה `apply_security_headers`. החריגה עדיין נזרקת הלאה (לוגים ו-Sentry). הקוד העדכני הוא ב-`middleware.py`, לא בדוגמה שלמעלה. טסט: `tests/test_meh2761_error_security_headers.py` (גם 429).
 
-> **דוגמה היסטורית.** ה-CSP למטה הוא הגרסה המקורית; המדיניות העדכנית (כולל `'unsafe-eval'`, PostHog, Sentry ו-Report-Only) נמצאת ב-`frontend/next.config.js`, ראו 8-CSP למטה.
+> **דוגמה היסטורית.** ה-CSP למטה הוא הגרסה המקורית; המדיניות העדכנית (PostHog, Sentry, בלי `'unsafe-eval'` מ-04/12) נמצאת ב-`frontend/next.config.js`, ראו 8-CSP למטה.
 
 ```js
 // frontend: next.config.js
@@ -399,7 +404,7 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "img-src 'self' https://res.cloudinary.com https://images.unsplash.com data:",
+      "img-src 'self' https://img.mehamakor.co.il https://res.cloudinary.com https://images.unsplash.com data:",
       "script-src 'self' 'unsafe-inline' https://accounts.google.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
@@ -416,15 +421,21 @@ module.exports = {
 
 ---
 
-#### 8-CSP. Report-Only בלי `'unsafe-eval'` (MEH-3304, 15/11/2026)
+#### 8-CSP. בלי `'unsafe-eval'` (MEH-3304 שלב 1 · MEH-4280 שלב 2, 04/12/2026)
 
-ה-CSP הנאכף (`frontend/next.config.js`) עדיין מתיר `'unsafe-inline'` ו-`'unsafe-eval'`.
-שלב 1: כותרת `Content-Security-Policy-Report-Only` נגזרת ממנו בלי `'unsafe-eval'` ומדווחת
-ל-Sentry דרך אותו report-uri. שלב 2 (אחרי שבוע נקי): להוריד `'unsafe-eval'` מהנאכף.
-מקור הדיווח «Blocked unsafe eval()» בשלב 1 היה בדיקה ש-Zod עושה עם `Function("")` (MEH-3706, `zod/v4/core/util.js:218`), ולא קוד שלנו. ‏MEH-3733 מכבה אותה (`z.config({ jitless: true })` ב-`frontend/lib/zod-csp.js`, שה-import הראשון שלו הוא ב-`frontend/instrumentation-client.js`). לכן «שבוע נקי» נספר מיום המיזוג של MEH-3733.
-שלב 3: nonce + `'strict-dynamic'` במקום `'unsafe-inline'`. שלב 3 צריך לכסות גם את שני הסקריפטים ה-inline של MEH-2233: ‏`frontend/lib/prehydration-flags-inline.js` ב-`<head>` (בלי nonce עליו הדגלים לא נקבעים, באנר העוגיות מהבהב, ושליחה לפני hydration כבר לא נחסמת) ו-`frontend/lib/guest-to-login-inline.js` של `/favorites` (בלי nonce עליו אורחת מגיעה ל-`/login` רק אחרי ה-hydration, כמו קודם). וגם סקריפט שלישי, `frontend/lib/cookie-banner-height-inline.js` (MEH-3820), שבא מיד אחרי באנר העוגיות ב-HTML של השרת: בלי nonce עליו המפה בנייד שוב מתכווצת אחרי ה-hydration. `CspReportOnly.test.js` שומר
-ששתי הכותרות זהות פרט ל-`'unsafe-eval'`.
-בלי `NEXT_PUBLIC_SENTRY_DSN` אין report-uri, ולכן הכותרת Report-Only לא נשלחת בכלל (MEH-3286): מדיניות שאין לה לאן לדווח לא מודדת כלום, ו-WebKit כותב עליה שגיאה בקונסול בכל דף.
+ה-CSP הנאכף (`frontend/next.config.js`) מתיר `'unsafe-inline'` ולא מתיר `'unsafe-eval'`. החריג היחיד הוא `next dev`, כי בנייה של React לפיתוח צריכה eval.
+- **שלב 1 (15/11):** כותרת `Content-Security-Policy-Report-Only` בלי `'unsafe-eval'` דיווחה ל-Sentry. מקור הדיווח «Blocked unsafe eval()» היה בדיקה ש-Zod עושה עם `Function("")` (MEH-3706, `zod/v4/core/util.js:218`), ולא קוד שלנו. ‏MEH-3733 מכבה אותה (`z.config({ jitless: true })` ב-`frontend/lib/zod-csp.js`, שה-import הראשון שלו הוא ב-`frontend/instrumentation-client.js`).
+- **שלב 2 (MEH-4280, 04/12):** `'unsafe-eval'` ירד מהנאכף, וכותרת ה-Report-Only הוסרה. לפני השינוי נמדד build ייצור מקומי (04/12): 0 אירועי `securitypolicyviolation` ב-17 דפים, ציבוריים, של בעלת עסק ושל אדמין. בדיקת הביקורת הייתה דף עם `eval` אמיתי, שנרשם כהפרה.
+  - הודעות קונסול לא מספיקות לבדיקה כזו: Chrome לא כותב לקונסול כש-`eval` נחסם בתוך try/catch.
+  - הסקריפטים החיצוניים לא נטענים ב-build מקומי, ולכן נבדקו בנפרד, עם grep שבדיקת הביקורת שלו תפסה `eval`. אין `eval` או `new Function` ב-GSI של Google (`accounts.google.com/gsi/client`) ובקבצי `posthog-js/dist`.
+  - הסקריפט של Apple (`appleid.cdn-apple.com`) לא היה נגיש מה-sandbox, ולא נבדק. `CspNoUnsafeEval.test.js` שומר שאין `'unsafe-eval'` ב-build ייצור.
+- **שלב 3 (nonce + `'strict-dynamic'` במקום `'unsafe-inline'`): לא נעשה, בהחלטת ספיר מ-04/12 (MEH-4280).** ב-Next 16 nonce מחייב רינדור לכל בקשה בכל דף, וזה מבטל את הדפים הסטטיים ואת ה-PPR (`node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`). המחיר: טעינה ראשונה איטית יותר ועלות Vercel גבוהה יותר, וזה סותר את תיקון ה-LCP (MEH-4277). ‏`experimental.sri` לא עוזר, כי הוא מכסה רק קבצי JS חיצוניים ולא את 33 הסקריפטים ה-inline בכל דף. בגלל זה ציון Mozilla Observatory נשאר B. ההגנה מ-XSS נשענת על escaping בקוד: `serializeJsonLd`, ‏`escapeHtmlAttr` בסמני המפה, ו-semgrep נקי מ-04/12.
+- אם שלב 3 נפתח מחדש, הוא צריך לכסות גם את שלושת הסקריפטים ה-inline שלנו:
+  - `frontend/lib/prehydration-flags-inline.js` ב-`<head>` (MEH-2233).
+  - `frontend/lib/guest-to-login-inline.js` ב-`/favorites` (MEH-2233).
+  - `frontend/lib/cookie-banner-height-inline.js` (MEH-3820).
+
+**עוגיית השפה (MEH-4280):** ‏next-intl לא שולח יותר את `NEXT_LOCALE` (`localeCookie: false` ב-`frontend/i18n/routing.js`). כש-`localeDetection: false` אף אחד לא קורא אותה, והיא נשלחה בלי `Secure`. `LocaleCookieOff.test.js` שומר על זה.
 
 ### ✅ 8a. Analytics privacy (feature/producer-analytics, April 2026)
 
@@ -1055,7 +1066,7 @@ A third signed link next to the claim link and the owner invite, and the weakest
 - **MEH-4181, the draft's events.** `GET /producer-preview/{token}/events` is a second unauthenticated read behind the same link: it resolves the code through the same helper as the page read (`_draft_from_link`), so it has the same 404 for every dead link and the same 60/min limit, and it returns only what the live page will show once the business says yes (active events of that draft, today onward). The admin may save an event on an ownerless draft without `owner_consent`; the route re-reads the producers row FOR UPDATE before the save, so a claim or a publish cannot land between the check and the commit, and anywhere else the box is still required (422 `owner_consent_required`). Tests: `tests/test_meh4181_draft_events.py`.
 - **MEH-3975, the claim code on the verification mail.** An owner who signs up by email from the claim page sends the stashed short code with `POST /auth/register` (`claim_code`, shape-checked by `looks_like_share_code`, 422 otherwise; `send_verify_email` drops anything else as well), and the verify link carries `&claim=<code>`. So the code now also sits in that mailbox and, briefly, in the `/verify-email` address: the page strips it with `history.replaceState` on mount (`lib/claim-return.js`), `redactClaimPath` scrubs `?claim=` (and its encoded form) from telemetry, and Sentry replay and Clarity are off on `/verify-email`. The code grants only what it did before: opening the claim page; claiming still needs a signed-in account and the owner's own consent ticks. Only short codes ride on the mail, never the old JWT links. Not carried: a re-sent verification mail (`resend-verify`) and a sign-up whose tab refused sessionStorage; both land on the home page as before. Tests: `tests/test_meh3975_claim_after_verify.py`, `frontend/__tests__/VerifyEmailReturnsToClaim.test.jsx`, `frontend/__tests__/RegisterSendsClaimCode.test.jsx`.
 - **It sits in the address bar** for as long as the page is open, unlike the claim token, which is moved to sessionStorage. So `lib/claim-token.js` redacts `/draft-preview/<jwt>` and `/producer-preview/<jwt>` from Sentry, Speed Insights and analytics events, and the page is `noindex` with `referrer: no-referrer`. The backend logs ids only, and `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redacts both paths from backend Sentry events and access-log URLs (before 18/11 it did not: the `/producer-preview/<jwt>` request path reached Sentry).
-- **Publishing is a separate admin action** (`POST /admin/producers/{id}/publish-with-consent`) and needs a written consent note; the link plays no part in it. An optional screenshot of that consent is stored as a URL (`producers.consent_screenshot_url`): the schema accepts only an `https://res.cloudinary.com/…/image/upload/…` URL, so the admin page never links elsewhere under an "approval" label, and the field is on `ProducerAdminOut` only — it shows a private person's chat. The image itself sits in Cloudinary under an unguessable id, like every uploaded image: whoever holds the URL can open it.
+- **Publishing is a separate admin action** (`POST /admin/producers/{id}/publish-with-consent`) and needs a written consent note; the link plays no part in it. An optional screenshot of that consent is stored as a URL (`producers.consent_screenshot_url`): the schema accepts only an `https://res.cloudinary.com/…/image/upload/…` URL, so the admin page never links elsewhere under an "approval" label, and the field is on `ProducerAdminOut` only — it shows a private person's chat. The image itself sits in Cloudinary under an unguessable id, like every uploaded image: whoever holds the URL can open it. Its WebP copies in R2 (MEH-4190) carry the same id in their key and are served by `img.mehamakor.co.il` one exact key at a time (the Worker never lists the bucket), so they are exactly as guessable as the original, and they are deleted with it.
 
 ## 17b-staff. Order staff: a second principal on the order routes (MEH-3526)
 
@@ -1096,6 +1107,15 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **Cost**: 10/hour + 30/day per IP (decorator) and 30/day per business (`READS_PER_BUSINESS`, on the limiter's storage), so a new IP is not a new budget. Known gap: the PDF page count is a regex and misses pages inside compressed object streams; the per-business budget bounds the cost.
 - **Publish takes the menu fields only** (`MENU_FIELDS`): a photo URL or ingredients in the body are a 422, so neither the MEH-3247 image-ownership check nor the batch text check can be skipped.
 
+## 17b-3. A product photo in the owner's assistant → an upload and a paid model call (MEH-4013)
+
+`POST /chat/owner/product-photo` (`backend/app/routers/chat_owner_photo.py`) takes one photo from a signed-in business owner. What holds it:
+- **Owner only**: `require_producer` through `chat_owner._owner_user`; an account with no business is a 404 before anything is stored.
+- **The upload path is upload.py's own**: `read_validated_image` (size cap, magic bytes) and `_upload_to_own_folder` (her own folder). Nothing else writes to Cloudinary here.
+- **Saves no product**: the card posts to `POST /producers/me/products` after «הוספה», which runs its own cap, moderation and the MEH-3247 image-ownership check, so a URL from another folder is refused there.
+- **Text in the photo is data**: the prompt says so, the output is a fixed JSON schema (kind / name / description only, no price, allergens or kashrut), and `to_guess` re-shapes and caps it. The worst a crafted photo can do is a wrong suggested name its own uploader sees and edits.
+- **Cost**: 20/hour per IP (`UPLOAD_IMAGE_LIMIT`), 40 photos/day per business (`PHOTOS_PER_BUSINESS_DAY`, on the limiter's storage, before the upload), and each read spends the shared 20/day per-business heavy count. The site-wide `ai_budget` is checked first, inside `product_photo_reader` (MEH-3498 test), so a spent site day does not spend her count. The site ceiling and the shared count fail open like the other owner-assistant counters; the photo count is a plain limiter hit, as in menu_import.
+
 ## 17c. Outside production, no message reaches a real person (MEH-3402)
 
 The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by a marked row in every environment; this guard covers the row nobody marked — a staging business built from real data, or a restored production backup.
@@ -1126,6 +1146,24 @@ The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by
 A successful `PATCH /users/me/password` or `POST /auth/reset-password` queues one email to the account address after the commit (`services/auth_emails.py::send_password_changed_notice`): no password, no token, no name, with links to `/forgot-password` and `/contact`. A refused request (wrong current password, bad or expired token, policy failure) raises before the task is queued. Spam is bounded by the routes themselves: a reset needs a single-use token, a change needs a session and the current password (5/hour).
 
 The group-buy join confirmation (same PR) goes only to a **verified** address: without that, join/leave in a loop on an account registered with someone else's unverified address would mail that address from our domain.
+
+## 17f. One-time secrets are stored as hashes (03/12/2026)
+
+Password-reset and email-verification links, owner-invite links and codes, and every
+phone code go through `backend/app/services/one_time_secret.py` (staff invites, share
+links, admin recovery codes and order-status links hash their own high-entropy
+tokens with sha256). A long token is stored as its
+sha256; a six-digit code (a phone code, or the owner-invite email code bound to the
+business id) as HMAC(server secret, subject:code), because a plain
+hash of a million values is reversed from a dump at once. A read of the database
+or a backup therefore gives no working link or code. Each phone code dies after 5
+wrong guesses (the business-phone code had no cap until then). Migration
+`f2a8c4e6b9d1` hashed the stored tokens in place, so links already mailed keep
+working, and retired the phone codes in flight. `tests/test_one_time_secrets.py`
+lists every column named like a token or code with how it is stored; a new one
+fails until it is listed. Readable on purpose: `registrations.cancel_token` and
+`outreach_leads.prefill_token` (rebuilt into links later), pickup codes (shown to
+both sides).
 
 ## 18. Skills supply chain (MEH-397)
 

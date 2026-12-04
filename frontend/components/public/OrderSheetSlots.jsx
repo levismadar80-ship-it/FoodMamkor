@@ -13,7 +13,8 @@
  * Related:  components/ui/PillChoice.jsx · components/public/OrderSheetChoices.jsx (NoteField) ·
  *           lib/product-orders.js (dayLabel, israelDay, rangeEnds)
  * History:  MEH-4010 (creation; replaced one long list of «day, from–until»
- *           buttons and «מועדים נוספים»)
+ *           buttons and «מועדים נוספים»); MEH-4012 (`dayOnly`: a day, the hour
+ *           agreed with the business)
  */
 
 import { useState } from "react";
@@ -44,10 +45,13 @@ function slotDays(slots) {
 }
 
 /**
- * @param {{ slots: Slot[], value: string, onChange: (v: string) => void, onOtherTime: () => void }} props
+ * @param {{ slots: Slot[], value: string, onChange: (v: string) => void, onOtherTime: () => void, dayOnly?: boolean }} props
  *   onChange: "" when a new day is picked that has more than one time.
+ *   dayOnly: the business takes a day and agrees the hour (MEH-4012): the
+ *   day row is always shown, under «באיזה יום?», and a day with one slot
+ *   needs no time row.
  */
-export function SlotChoice({ slots, value, onChange, onOtherTime }) {
+export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
   const days = slotDays(slots);
@@ -67,14 +71,16 @@ export function SlotChoice({ slots, value, onChange, onOtherTime }) {
     if (key !== valueDay) onChange(next?.slots.length === 1 ? next.slots[0].start : "");
   };
   const name = (/** @type {Slot} */ slot) => dayLabel(slot.start, locale);
-  const one = days.length === 1;
+  const one = days.length === 1 && !dayOnly;
+  const timesShown = !dayOnly || day.slots.length > 1;
   return (
     <div className="space-y-3">
       {!one && (
         <div>
           <PillChoice
             label={t("day")}
-            value={day.key}
+            // MEH-4012: with no time row a day reads as chosen only once it is.
+            value={dayOnly ? (valueDay ?? picked ?? "") : day.key}
             options={shownDays.map((d) => ({ value: d.key, label: name(d.slots[0]) }))}
             onChange={pickDay}
             testId="order-sheet-day"
@@ -88,7 +94,10 @@ export function SlotChoice({ slots, value, onChange, onOtherTime }) {
           )}
         </div>
       )}
-      <PillChoice
+      {dayOnly && (
+        <p className="text-sm text-fg-muted" data-testid="order-sheet-day-only-hint">{t("day_only_hint")}</p>
+      )}
+      {timesShown && <PillChoice
         label={one ? t("when") : t("time")}
         value={value}
         options={day.slots.map((slot) => {
@@ -99,10 +108,12 @@ export function SlotChoice({ slots, value, onChange, onOtherTime }) {
         onChange={onChange}
         testId="order-sheet-slot"
         required
-      />
-      <Button variant="text" size="sm" onClick={onOtherTime} className="underline" data-testid="order-sheet-other-time">
-        {t("other_time")}
-      </Button>
+      />}
+      {!dayOnly && (
+        <Button variant="text" size="sm" onClick={onOtherTime} className="underline" data-testid="order-sheet-other-time">
+          {t("other_time")}
+        </Button>
+      )}
     </div>
   );
 }

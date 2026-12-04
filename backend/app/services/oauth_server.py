@@ -45,7 +45,7 @@ from app.models import Producer, User
 from app.models.oauth import OAuthGrant
 
 # REUSES: backend/app/services/product_order_create.py:136 — sha256 hex of a token.
-from app.services.product_order_create import token_hash
+from app.services.one_time_secret import token_hash
 from app.services.oauth_clients import Client, ClientError, resolve_client
 from app.utils.clock import utc_now
 

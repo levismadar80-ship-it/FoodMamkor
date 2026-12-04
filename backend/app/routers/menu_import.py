@@ -14,7 +14,8 @@ Related:  app/schemas/menu_import.py · app/limits.py MAX_PRODUCTS ·
           app/services/approved_edit_moderation.py:check_product
 History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
           budget per business, moderation before the lock, limits that match
-          the proxy in front)
+          the proxy in front) · MEH-3751 follow-up, 04/12 (read_upload, shared
+          with the form-fill photo)
 """
 
 import asyncio
@@ -92,6 +93,21 @@ def _media_type(data: bytes) -> str:
     return _MEDIA[kind]
 
 
+async def read_upload(
+    upload: UploadFile, room: int = MAX_FILE_BYTES
+) -> tuple[str, bytes]:
+    """One uploaded file's (media type, bytes): 413 past MAX_FILE_BYTES or
+    past `room` (what the request may still carry), 415/413 by its magic
+    bytes. Also the form-fill photo's check (routers/form_fill.py)."""
+    cap = min(MAX_FILE_BYTES, room)
+    # Read one byte past the cap so an oversized file is refused without
+    # holding all of it.
+    data = await upload.read(cap + 1)
+    if len(data) > cap:
+        raise HTTPException(status_code=413, detail=_TOO_BIG)
+    return _media_type(data), data
+
+
 @router.post("/read", response_model=MenuReadOut)
 @limiter.limit("10/hour;30/day")  # each read is one paid Opus call
 async def read_my_menu(
@@ -104,13 +120,9 @@ async def read_my_menu(
     payload: list[tuple[str, bytes]] = []
     total = 0
     for upload in files:
-        # Read one byte past the cap so an oversized file is refused without
-        # holding all of it.
-        data = await upload.read(MAX_FILE_BYTES + 1)
+        media, data = await read_upload(upload, MAX_TOTAL_BYTES - total)
         total += len(data)
-        if len(data) > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
-            raise HTTPException(status_code=413, detail=_TOO_BIG)
-        payload.append((_media_type(data), data))
+        payload.append((media, data))
     if not limiter.limiter.hit(READS_PER_BUSINESS, _READ_SCOPE, str(user.producer_id)):
         raise HTTPException(status_code=429, detail=_DAILY)
     # The SDK is sync and a read takes seconds: off the event loop, as

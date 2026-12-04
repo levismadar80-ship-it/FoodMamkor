@@ -111,8 +111,9 @@ export default function QrCardPage() {
       {/* MEH-3557: the body keeps a bottom padding for the phone nav (68px),
           and it prints too: an A4 layout that fills the page then spills onto a
           second sheet. Zeroed for print on this page only. */}
+      {/* MEH-4298: the brand green (top bar, frame, ring) prints as shown. */}
       <style>
-        {`@media print { body { padding-bottom: 0 !important; min-height: 0 !important; }${
+        {`@media print { body { padding-bottom: 0 !important; min-height: 0 !important; } [data-testid="business-qr-card-print"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }${
           a4 ? " @page { size: A4; margin: 0; }" : ""
         } }`}
       </style>

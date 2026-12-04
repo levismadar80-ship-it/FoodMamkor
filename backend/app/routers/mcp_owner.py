@@ -33,6 +33,7 @@ from app.services.mcp_transport import (
     transport_refusal,
     unauthorized,
 )
+from app.services.one_time_secret import token_hash
 
 router = APIRouter(tags=["mcp"])
 

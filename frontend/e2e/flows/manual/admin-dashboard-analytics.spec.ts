@@ -108,6 +108,7 @@ function dashboard(over: Partial<Omit<Dashboard, "stats">> & { stats?: Partial<S
       pending_kashrut_requests: 0,
       pending_category_requests: 0,
       pending_name_change_requests: 0,
+      pending_videos: 0,
       undelivered_whatsapp_7d: 0,
       experiences_awaiting_review: 0,
       recipes_awaiting_review: 0,

@@ -1083,3 +1083,22 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     transform: none;
   }
 }
+
+/* MEH-2109: the top bar while the next page loads (components/NavigationProgress.jsx).
+   Nothing shows for the first 150 ms, so a prefetched page arrives with no bar;
+   then it grows from the inline start toward 85% and waits there for the page.
+   Reduced motion: a still bar at 40%, shown at once. */
+.nav-progress {
+  width: 0;
+  animation: nav-progress-grow 6s cubic-bezier(0.1, 0.6, 0.3, 1) 150ms forwards;
+}
+@keyframes nav-progress-grow {
+  from { width: 8%; }
+  to { width: 85%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    animation: none;
+    width: 40%;
+  }
+}

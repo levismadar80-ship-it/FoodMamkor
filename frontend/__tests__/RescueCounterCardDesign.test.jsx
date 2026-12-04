@@ -1,0 +1,61 @@
+/**
+ * MEH-4292 — the counter card redesign: an icon and a number per step, the
+ * four code boxes only on the «ask» step, the no-show case on its own line,
+ * and an A5 page rule for print.
+ */
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+
+vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (scope) => (key) => `${scope}.${key}`,
+}));
+vi.mock("@/lib/rescue", () => ({ rescueBagsEnabled: () => true }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+}));
+
+import CounterCardPage from "@/app/[locale]/producer/dashboard/rescue/counter-card/page";
+
+const STEPS = ["ask", "check", "hand", "mark"];
+
+describe("MEH-4292 counter card design", () => {
+  it("every step has an icon and its number, in order", async () => {
+    render(await CounterCardPage());
+    STEPS.forEach((key, i) => {
+      const icon = screen.getByTestId(`counter-step-${key}-icon`);
+      expect(icon.querySelector("svg")).not.toBeNull();
+      expect(icon.textContent).toBe(String(i + 1));
+    });
+  });
+
+  it("the four code boxes sit on the «ask» step only", async () => {
+    render(await CounterCardPage());
+    const boxes = screen.getAllByTestId("counter-code-boxes");
+    expect(boxes).toHaveLength(1);
+    expect(screen.getByTestId("counter-step-ask").contains(boxes[0])).toBe(true);
+    expect(boxes[0].children).toHaveLength(4);
+  });
+
+  it("the no-show case is its own line under «mark», nowhere else", async () => {
+    render(await CounterCardPage());
+    const mark = screen.getByTestId("counter-step-mark");
+    expect(within(mark).getByText("rescue.counter_card.step.mark")).toBeTruthy();
+    expect(within(mark).getByText("rescue.counter_card.step.mark_no_show")).toBeTruthy();
+    expect(screen.getAllByText("rescue.counter_card.step.mark_no_show")).toHaveLength(1);
+  });
+
+  it("shows the brand row and the payment line", async () => {
+    const { container } = render(await CounterCardPage());
+    expect(container.querySelector('img[src="/logo.svg"]')).not.toBeNull();
+    expect(screen.getByText("rescue.counter_card.footer")).toBeTruthy();
+  });
+
+  // The @page rule is a config shape nothing else runs in vitest; the one-page
+  // A5 fit is measured on the rendered page (PDF in the PR evidence).
+  it("prints on an A5 page with no margin", async () => {
+    const { container } = render(await CounterCardPage());
+    const css = [...container.querySelectorAll("style")].map((s) => s.textContent).join("");
+    expect(css).toMatch(/@page\s*{\s*size:\s*A5;\s*margin:\s*0;?\s*}/);
+  });
+});
