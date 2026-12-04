@@ -4,11 +4,11 @@
 /**
  * Module:   AdminProductImagesPanel
  * Purpose:  On the admin edit page of a page whose products the admin may not
- *           edit (a page with an owner, or pending / hidden / rejected), list
+ *           edit (a page with an owner, or a pending / rejected one), list
  *           its products with the photo button, so the admin can add the
  *           photos the owner sent (Sandra, 19.11).
  * Touches:  POST /upload/product-image/{product_id}, via AdminProductImageButton.
- * Does NOT: render for a draft or an ownerless live page (DraftProductsPanel
+ * Does NOT: render for a draft or an ownerless live / hidden page (DraftProductsPanel
  *           carries the same button there, MEH-4286), render with 0 products (nothing to put a photo on — the
  *           catalog import above is where products come from), or add, edit
  *           or delete a product (that is the owner's dashboard).
