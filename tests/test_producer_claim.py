@@ -269,7 +269,10 @@ class TestClaimPreview:
             "short_description",
             "image",
             "category_names",
+            # MEH-3947: whether the page is on the site, which anyone can see.
+            "is_live",
         }
+        assert body["is_live"] is False
         assert body["category_names"] == ["ירקות"]
         assert body["name"] == p.name
         assert body["image"] == "https://res.cloudinary.com/demo/image/upload/a.jpg"

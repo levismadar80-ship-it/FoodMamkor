@@ -130,13 +130,6 @@ export const KNOWN_CLS: readonly KnownCls[] = [
     card: "MEH-3875",
   },
   {
-    // MEH-3872: PR #5280 head a7e7572, mobile, flaky.
-    path: /^\/admin\/producers\/[^/]+\/edit$/,
-    ceiling: 0.23,
-    reason: "Admin business edit: the form moves once at ~0.6 s (largest 0.151, mobile, PR #5280).",
-    card: "MEH-3872",
-  },
-  {
     // MEH-3871: a late block above the delivery / reviews section. Only the
     // pages measured are listed; any other business page still fails at 0.1.
     path: /^\/ruach-hasadeh$/,
