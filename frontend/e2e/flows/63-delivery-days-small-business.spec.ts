@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { test, expect } from "./_cloudinary-stub";
 import {
   LOCAL_BACKEND, NO_LOCAL_BACKEND, ONE, NONE, NONE_FIRST, ONE_POINT,
-  openSheet, slotTexts, ownerContext, tokenOf,
+  openSheet, tomorrowSlotTexts, ownerContext, tokenOf,
 } from "./_delivery-days-shared";
 
 /**
@@ -29,7 +29,7 @@ test.describe("delivery days: the small business (MEH-4186)", () => {
     for (const [slug, first] of [[NONE.slug, NONE_FIRST], [ONE.slug, ONE_POINT.first]]) {
       const sheet = await openSheet(page, slug);
       // The menu has loaded (its times are on screen) before anything is called absent.
-      expect((await slotTexts(sheet)).join(" "), slug).toContain(first);
+      expect((await tomorrowSlotTexts(sheet)).join(" "), slug).toContain(first);
       await expect(sheet.getByTestId("order-sheet-place")).toHaveCount(0);
       await expect(sheet.getByTestId("order-sheet-city-first")).toHaveCount(0);
     }
