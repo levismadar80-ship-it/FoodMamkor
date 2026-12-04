@@ -29,6 +29,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
@@ -136,8 +138,27 @@ def _req(method: str, path: str, body: dict | None = None):
                if os.environ.get("GITHUB_TOKEN") else {}),
         },
     )
-    with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 — fixed https host
-        return json.loads(r.read() or b"null")
+    # GitHub answers 502 now and then on /actions/runs/<id>/jobs (04/12: 8 of 25
+    # runs on one read, the same call fine a few seconds later). One failed read
+    # turns the whole verdict into «unknown» and reds every PR, so a GET is
+    # tried again on a 5xx or a network error. A POST is sent once.
+    attempts = GET_ATTEMPTS if method == "GET" else 1
+    for attempt in range(1, attempts + 1):
+        try:
+            with _urlopen(req, timeout=30) as r:  # noqa: S310 — fixed https host
+                return json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as exc:
+            if exc.code < 500 or attempt == attempts:
+                raise
+        except urllib.error.URLError:
+            if attempt == attempts:
+                raise
+        _sleep(2 ** attempt)
+
+
+GET_ATTEMPTS = 4
+_urlopen = urllib.request.urlopen  # replaced in self_test
+_sleep = time.sleep
 
 
 def live_verdict(repo: str) -> Verdict:
@@ -245,6 +266,7 @@ def self_test() -> int:
         ok = got == want
         status |= not ok
         print(f"  [{'ok' if ok else 'XX'}] status {state} labels={labels} → {got}")
+    status |= _retry_self_test()
     # Anchor to the real workflow: the job-name prefix must exist in e2e.yml,
     # or every run would look like «nothing executed» and the gate reads unknown.
     wf = os.path.join(os.path.dirname(__file__), "..", "..", ".github", "workflows", E2E_WORKFLOW)
@@ -253,6 +275,55 @@ def self_test() -> int:
         anchored = prefix in text
         status |= not anchored
         print(f"  [{'ok' if anchored else 'XX'}] job-name prefix «{prefix}» present in .github/workflows/{E2E_WORKFLOW}")
+    return status
+
+
+def _retry_self_test() -> int:
+    """_req tries a GET again on a 5xx, not on a 4xx, and sends a POST once."""
+    global _urlopen, _sleep
+    saved = (_urlopen, _sleep)
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"ok": true}'
+
+    def opener(codes):
+        calls = []
+
+        def _open(req, timeout=None):
+            calls.append(req.get_method())
+            code = codes[len(calls) - 1] if len(calls) <= len(codes) else None
+            if code:
+                raise urllib.error.HTTPError(req.full_url, code, "x", {}, None)
+            return _Resp()
+        return _open, calls
+
+    status = 0
+    try:
+        _sleep = lambda s: None
+        for name, method, codes, want_ok, want_calls in [
+            ("GET 502 then 200 → read succeeds", "GET", [502], True, 2),
+            ("GET 502 ×4 → raises after 4 tries", "GET", [502] * 4, False, 4),
+            ("GET 404 → raises at once", "GET", [404], False, 1),
+            ("POST 502 → sent once", "POST", [502], False, 1),
+        ]:
+            _urlopen, calls = opener(codes)
+            try:
+                _req(method, "/x", {} if method == "POST" else None)
+                got_ok = True
+            except urllib.error.HTTPError:
+                got_ok = False
+            ok = got_ok == want_ok and len(calls) == want_calls
+            status |= not ok
+            print(f"  [{'ok' if ok else 'XX'}] retry: {name} (ok={got_ok}, calls={len(calls)})")
+    finally:
+        _urlopen, _sleep = saved
     return status
 
 

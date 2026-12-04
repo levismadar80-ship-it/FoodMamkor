@@ -110,7 +110,8 @@ export const TOGGLE_CHIPS = chipsForKeys(axisKeysFor("map", MAP_CHIP_ORDER));
 // components/PromotedServiceChips.jsx (Sapir 29/10: one row everywhere).
 // MEH-4000: + site_orders («הזמנה במהמקור», in the row in the mock Sapir
 // approved 29/11). Gated like on_site, so it shows once one business takes orders.
-export const SERVICE_CHIP_KEYS = ["has_delivery", "pickup_points", "on_site", "site_orders"];
+// MEH-4222 (Sapir 03/12): on_site left — «איסוף עצמי» covers a walk-in store.
+export const SERVICE_CHIP_KEYS = ["has_delivery", "pickup_points", "site_orders"];
 
 // MEH-2170 (option ב׳, Sapir 25/08): the diet axes are gated on /map — a
 // toggle that is guaranteed to return "0 businesses" on the current catalog is

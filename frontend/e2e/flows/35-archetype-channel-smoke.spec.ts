@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
+import { layoutSettled } from "./_layout-settled";
 
 /**
  * Spec:     35-archetype-channel-smoke
@@ -289,12 +291,12 @@ test.describe("MEH-2189 — archetype x channel primary-CTA matrix", () => {
     // hydration follows the bare href, so no beacon fires (CI run 43283502922,
     // passed on retry). React stores the props on the node under a
     // `__reactProps$…` key once it owns it; the product cannot move that.
-    await expect
-      .poll(() => waChip.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps"))), {
-        message: "the WhatsApp primary CTA never hydrated",
-        timeout: 15_000,
-      })
-      .toBe(true);
+    await hydrated(waChip, "the WhatsApp primary CTA");
+    // MEH-4169: the CTA sits in the contact card, which the late review quote
+    // pushed down 116px on a phone (fixed at the source, MEH-3950); a shift
+    // between mousedown and mouseup loses the click with no error (MEH-3449),
+    // so the click also waits for the card to be still.
+    await layoutSettled(waChip);
     await waChip.evaluate((el) => el.setAttribute("target", "_blank"));
     await waChip.click({ noWaitAfter: true });
     await expect
@@ -313,12 +315,8 @@ test.describe("MEH-2189 — archetype x channel primary-CTA matrix", () => {
     await expect(mailCta).toHaveAttribute("data-method", "email");
     // Same hydration wait as the control: a click before hydration fires no
     // beacon whatever the product does, so the 0 below would prove nothing.
-    await expect
-      .poll(() => mailCta.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps"))), {
-        message: "the email CTA never hydrated",
-        timeout: 15_000,
-      })
-      .toBe(true);
+    await hydrated(mailCta, "the email CTA");
+    await layoutSettled(mailCta);
     await mailCta.click({ noWaitAfter: true });
     // Give any stray beacon a bounded window to arrive (inverted wait — the
     // spec asserts something did NOT happen, so it must not depend on quiet).

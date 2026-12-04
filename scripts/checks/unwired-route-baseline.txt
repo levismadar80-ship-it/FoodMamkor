@@ -48,6 +48,17 @@ POST	/admin/seed-cities	ops-manual	docs/DEPLOYMENT.md
 GET	/webhook/whatsapp	webhook
 POST	/webhook/resend	webhook
 POST	/webhook/whatsapp	webhook
+# MEH-2109: the owner MCP server and its OAuth — called by AI apps (an outside client), never by the site.
+GET	/mcp/owner	webhook
+POST	/mcp/owner	webhook
+GET	/.well-known/oauth-protected-resource	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/owner	webhook
+GET	/.well-known/oauth-authorization-server	webhook
+POST	/oauth/register	webhook
+POST	/oauth/token	webhook
+POST	/oauth/revoke	webhook
+POST	/oauth/authorize/approve	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
+POST	/oauth/authorize/deny	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
 GET	/health	health
 GET	/health/places	health
 GET	/health/ai	health

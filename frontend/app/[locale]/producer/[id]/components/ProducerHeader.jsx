@@ -34,6 +34,7 @@ import { categoryLabel } from "@/lib/category-label";
 import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
 import { publicConfirmedDays } from "@/lib/availability-confirmed";
 import { humanTime } from "@/lib/time-format";
+import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
 
 // MEH-2592: the kosher chip — outlined, on the card surface, 13px text-text so
@@ -105,6 +106,7 @@ export default function ProducerHeader({
   panelKey = 0,
   onUpdatesChanged,
   updatesSignal,
+  initialReviewExcerpt = undefined,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
@@ -194,7 +196,12 @@ export default function ProducerHeader({
     ? getOrderWindowStatus(producer.order_window, new Date(), producer.special_hours)
     : null;
   // MEH-4052: null = the always-open default, which renders no line at all.
-  const status = resolveHeaderStatus({ isVacation, orderStatus });
+  // MEH-3961: the same test that puts «להזמנה» at the top of the page.
+  const status = resolveHeaderStatus({
+    isVacation,
+    orderStatus,
+    takesSiteOrders: takesSiteOrdersFirst(producer),
+  });
   const confirmedDays = publicConfirmedDays(producer.availability_confirmed_at, now); // MEH-2697
   // Before mount a business WITH a window has no status yet, but will have one
   // a frame later (getOrderWindowStatus is non-null exactly when hasOrderWindow
@@ -219,6 +226,16 @@ export default function ProducerHeader({
           })
         : t("producer.detail.header.status.closed");
     },
+    preorder: () => {
+      const dayKey = israelDayKey(status.nextChange);
+      return dayKey
+        ? t("producer.detail.header.status.preorder", {
+            day: t(`opening_hours.weekdays.${dayKey}`),
+            time: humanTime(israelTime(status.nextChange)),
+          })
+        : t("producer.detail.header.status.preorder_no_time");
+    },
+    preorder_no_time: () => t("producer.detail.header.status.preorder_no_time"),
     orders_open: () =>
       t("producer.detail.header.status.orders_open", {
         time: humanTime(israelTime(status.nextChange)),
@@ -657,7 +674,7 @@ export default function ProducerHeader({
 
       {/* Pull-quote (MEH-1048) — moved below the header groups per the mockup;
           self-guards on reviews_count (zero → hidden entirely, per 1e). */}
-      <ReviewExcerpt producerId={producer.id} reviewsCount={producer.reviews_count} />
+      <ReviewExcerpt producerId={producer.id} reviewsCount={producer.reviews_count} initialExcerpt={initialReviewExcerpt} />
     </div>
   );
 }
