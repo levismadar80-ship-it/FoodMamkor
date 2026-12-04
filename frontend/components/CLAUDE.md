@@ -140,7 +140,9 @@ when the line is missing.
   `.claude/rules/rtl.md` (eye-toggle inside `dir="ltr"`, horizontal
   center idiom, map controls).
 - **Cloudinary**: image URLs flow through `lib/cloudinary.js` —
-  `f_auto,q_auto` injected centrally (`.claude/rules/frontend.md`).
+  `f_auto,q_auto` injected centrally (`.claude/rules/frontend.md`). Our own
+  stored photos come back as `img.mehamakor.co.il` R2 copies when a copy of
+  that shape and width exists (MEH-4190); never build either URL by hand.
 - **Toasts** (MEH-685): `showToast.success | error | info(message, { icon?,
   duration?, action? })` from `@/lib/toast`. Default icon per type is rendered
   by `Toaster.jsx`; pass `icon` to override (bespoke surfaces). There is no

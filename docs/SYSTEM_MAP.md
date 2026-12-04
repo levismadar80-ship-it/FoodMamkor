@@ -16,6 +16,7 @@ This page links to those and does not repeat their numbers.
    │  HTML, JS             │  server components fetch the API directly
    │                       │  /api/* is rewritten to the backend
    │  images               ▼
+   ├──────────▶ img.mehamakor.co.il (Worker → R2 copy; none yet → 302 Cloudinary, MEH-4190)
    ├──────────▶ Cloudinary        Railway (FastAPI, one process, us-west2)
    │  map tiles                    │            │
    ├──────────▶ OpenStreetMap      │            ├─▶ Anthropic   (moderation, chat, menus, groups, product text)
@@ -43,6 +44,7 @@ This page links to those and does not repeat their numbers.
 | Browser | Vercel | pages, `/api/*` | — |
 | Vercel (server components) | Backend | page data (`lib/server-fetch.js`) | 404 only for "not found"; anything else is a 5xx page, never a de-indexing 404 |
 | Browser | Cloudinary | images, through `next/image` | broken images, page still renders |
+| Browser | `img.mehamakor.co.il` (Cloudflare Worker `image-cache`, reads R2) | our images in the stored shapes and widths up to 1200, through `next/image` (`lib/cloudinary.js`, MEH-4190); no copy yet → 302 to Cloudinary | an R2 error also falls back to Cloudinary; the Worker down = broken images |
 | Browser | OpenStreetMap | map tiles (needs a Referer) | grey map |
 | Browser | Google Identity / Apple | sign-in tokens | password login still works |
 | Browser | Google Places or Nominatim | address autocomplete (`lib/places.js`) | falls back to settlement only |
