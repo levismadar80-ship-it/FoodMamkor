@@ -1,7 +1,7 @@
 """producer video (one link per business)
 
 Revision ID: d8b2f4a6c1e9
-Revises: c7e3a9d1f5b2
+Revises: e5b8d2f4a6c1
 Create Date: 2026-12-04 01:00:00.000000+00:00
 
 MEH-339 (Sapir 03/12/2026): a business can show one video on its page, as a
@@ -25,7 +25,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "d8b2f4a6c1e9"
-down_revision: Union[str, None] = "c7e3a9d1f5b2"
+down_revision: Union[str, None] = "e5b8d2f4a6c1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

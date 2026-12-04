@@ -522,7 +522,9 @@
       "video_link_unsupported": "This link doesn't look like a YouTube, Instagram or Facebook video. Paste a link to one video.",
       "video_nothing_pending": "There is no video waiting for approval.",
       "video_business_not_found": "Business not found",
-      "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video."
+      "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
+      "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
+      "oauth_no_business": "This connection is for business owners. This account is not linked to a business."
     }
   },
   "home": {
@@ -858,6 +860,10 @@
       "description": "Everything a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch.",
       "og_title": "All the tools for businesses",
       "og_description": "What a business gets on Mehamakor, tool by tool."
+    },
+    "oauth_authorize": {
+      "title": "Connect an AI assistant",
+      "description": "Approve a Claude or ChatGPT connection to your business page on Mehamakor."
     }
   },
   "producer": {
@@ -8855,7 +8861,7 @@
       },
       "product_orders": {
         "label": "Pre-orders from your page",
-        "tip": "Customers pick products and a pickup or delivery time, and send a request. You confirm, suggest a change or decline from your dashboard. They pay you directly."
+        "tip": "Customers pick products and a pickup or delivery time, and send a request. You confirm, suggest a change or decline from your dashboard. Each day has its own sheet: what to pack and who picks up where. They pay you directly."
       },
       "wa_group": {
         "label": "A WhatsApp group for updates from your business"
@@ -9562,5 +9568,25 @@
     "wa_delivery": "I'd like to order a delivery. What can I order?",
     "wa_pickup_plain_dated": "I'd like to order for pickup on {date}. What can I order?",
     "wa_pickup_plain": "I'd like to order for pickup. What can I order?"
+  },
+  "oauth_authorize": {
+    "loading": "Checking the request…",
+    "invalid_title": "This connection link is not valid",
+    "invalid_body": "Start the connection again from Claude or ChatGPT.",
+    "title": "{app} wants to connect to your business page",
+    "login_body": "To approve, sign in to your business account on Mehamakor.",
+    "login_cta": "Sign in to the business",
+    "can_heading": "What the connection allows",
+    "scope_read": "Read your page details and products",
+    "scope_write": "Update your page and products for you. Every change goes through the same check as in the dashboard.",
+    "ends_note": "The connection ends when you change your password or sign out of all devices.",
+    "account_note": "Signed in as {email}",
+    "return_note": "After you approve, you'll go back to {host}.",
+    "approve": "Approve the connection",
+    "cancel": "Don't approve",
+    "not_owner_title": "This connection is for business owners",
+    "not_owner_body": "The account {email} is not linked to a business on Mehamakor.",
+    "switch_account": "Sign in with another account",
+    "error_generic": "We couldn't approve the connection. Try again."
   }
 }
