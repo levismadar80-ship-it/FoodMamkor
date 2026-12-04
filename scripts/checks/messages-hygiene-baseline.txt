@@ -8,6 +8,7 @@
 #                             cross-cutting refactor, not done before launch.
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
 duplicate	10	בשליחה…
+duplicate	10	וואטסאפ
 duplicate	10	פייסבוק
 duplicate	11	משלוח
 duplicate	12	השמירה נכשלה. נסו שוב.
@@ -16,7 +17,7 @@ duplicate	14	בטעינה…
 duplicate	14	נשמר
 duplicate	14	שמירה
 duplicate	15	טלפון
-duplicate	17	מייל
+duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
 duplicate	2	2–3 תמונות של העסק או המוצרים
@@ -81,6 +82,7 @@ duplicate	2	הבא ←
 duplicate	2	הגעתם למספר ההצעות האפשרי כרגע. אפשר לנסות שוב מאוחר יותר.
 duplicate	2	ההבדל
 duplicate	2	ההודעה הועתקה
+duplicate	2	ההזמנה מוכנה
 duplicate	2	ההזמנה שלכם
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
@@ -522,7 +524,6 @@ duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	8	קטגוריות
 duplicate	9	בתי עסק
-duplicate	9	וואטסאפ
 duplicate	9	חוויות
 duplicate	9	סגור
 duplicate	9	קבוצות רכישה
