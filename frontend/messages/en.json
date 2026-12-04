@@ -5720,6 +5720,11 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_34": {
+            "i0": "A page for each handover day: what to pack, who collects at each pickup point, and deliveries in driving order. Open it from «All orders for…» under «What to prepare» in the «Orders» tab, and you can print it.",
+            "i1": "In the «When orders are handed over» card, each pickup point can have its own hours, and customers choose a point when they order. The order card shows which point or area it belongs to. A business with one pickup place sees no change.",
+            "i2": "«Add an order»: an order you got by phone, on WhatsApp or at your stall goes into the same list as the orders from the site. On the handover day it has a reminder ready to send on WhatsApp."
+          },
           "v1_5_27": {
             "i0": "Next to each dish in an order, customers can write a «Note for this dish», like «no sesame», and you see it on the order card.",
             "i1": "In the event form you can choose «No sign-up»: people just come, without registering in advance.",
