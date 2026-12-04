@@ -26,7 +26,7 @@ const CODE_DIGITS = [0, 1, 2, 3];
  * step's extra (the four code boxes on «ask», the no-show line on «mark»).
  * @param {{ stepKey: string, Icon: import("react").ElementType, stepNumber: number, t: (key: string) => string }} props
  */
-function StepRow({ stepKey, Icon, stepNumber, t }) {
+function CounterStepRow({ stepKey, Icon, stepNumber, t }) {
   return (
     <li
       className="flex gap-[4mm] items-start rounded-xl bg-background p-[4mm] print:p-[5mm]"
@@ -110,7 +110,7 @@ export default async function CounterCardPage() {
 
         <ol className="flex flex-col gap-[4mm] mt-[7mm]">
           {STEPS.map(({ key, Icon }, i) => (
-            <StepRow key={key} stepKey={key} Icon={Icon} stepNumber={i + 1} t={t} />
+            <CounterStepRow key={key} stepKey={key} Icon={Icon} stepNumber={i + 1} t={t} />
           ))}
         </ol>
 

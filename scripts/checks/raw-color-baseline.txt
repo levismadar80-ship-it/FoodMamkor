@@ -56,7 +56,6 @@ frontend/app/[locale]/map/components/MapKey.jsx:arb:#8aa37b
 frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
 frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
 frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
-frontend/app/[locale]/producer/dashboard/rescue/counter-card/page.js:text-black
 frontend/app/global-error.js:hex:#1f2a24
 frontend/app/global-error.js:hex:#234f3f
 frontend/app/global-error.js:hex:#4a554e
