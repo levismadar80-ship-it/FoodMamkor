@@ -1901,6 +1901,16 @@ PUT    /producers/me                              producer — MEH-3026: no lice
                                                   the changed text (MEH-3995); an APPROVED verdict, an images change or a fail-open sends none.
                                                   Product POST/PUT of an approved business get the same check on name/description/
                                                   ingredients (422 on REJECTED; ping only when FLAGGED). AI call: 10 s timeout, 1 retry.
+                                                  MEH-4242: the same check covers every owner-written public text — the page's secondary_phone_label,
+                                                  top_product_name, price_range, new partner_stores / custom_questions entries, payment note,
+                                                  special-hours notes, new delivery-zone names and the offer headline (PUT /producers/me);
+                                                  location label/address/hours/pickup note (POST/PUT /producers/me/locations); new variant
+                                                  names (PUT /products/{id}/variants); new product-group names (PUT /producers/me/product-groups,
+                                                  menu import); «בדרך כלל» bag items (PUT /rescue/typical-items). Only NEW or changed text is
+                                                  sent. Every non-admin text route is declared in backend/app/content_checks.py, held by
+                                                  tests/test_meh4242_content_checks.py. Known exception: PUT /producers/me runs the AI under
+                                                  the business's advisory lock (_lock_producer_updates must come first), so a slow AI call
+                                                  delays a second save from the same business by up to the timeout.
 POST   /users/me/verify-phone                    auth      — MEH-3302 (D14): send a WhatsApp code to the user's OWN phone (3/10min burst; 3 per user and 3 per canonical phone per rolling day across accounts → 429; after the 3-per-day caps, a number whose latest inbound message is «הסר»/stop → 503 with the generic «לא הצלחנו לשלוח» text, so the route does not reveal what a number replied; no phone → 400; already verified → 200). Token in user_phone_otp_tokens, 10 min, bound to the canonical phone
 POST   /users/me/verify-phone/confirm            auth      — MEH-3302: { code: 6 digits } → stamps users.phone_verified_at + whatsapp_consent_at (5/min). Wrong guess increments attempts; the 5th kills the token. PATCH /users/me with a DIFFERENT canonical number clears phone_verified_at and kills unused codes; a reformatted same number keeps it. «הסר» clears whatsapp_consent_at. fire_alerts sends WhatsApp only when both stamps are set (the whatsapp_opt_in flag is kept, so verifying resumes alerts). GET /auth/me → phone_verified (bool) + whatsapp_ready (verified AND consent; false after «הסר», and then a new code restores consent). Caps run before the opt-out check, so a capped opted-out number answers 429 like any capped one
 POST   /producers/me/verify-phone                producer  — send WhatsApp OTP (3/10min); MEH-2122 B: 503 «לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע…» when WhatsApp is configured and the send failed (test rows and unconfigured envs stay 200)

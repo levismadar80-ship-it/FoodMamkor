@@ -191,6 +191,7 @@ files = [
     "app/services/mcp_protocol.py",  # MEH-2109
     "app/services/mcp_transport.py",  # MEH-2109
     "app/services/mcp_sdk.py",  # MEH-2109 official SDK adapter
+    "app/content_checks.py",  # MEH-4242
     "app/models/oauth.py",  # MEH-2109 owner MCP
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
