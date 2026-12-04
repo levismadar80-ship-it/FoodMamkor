@@ -78,7 +78,7 @@ vi.mock("@phosphor-icons/react", () => {
   );
 });
 vi.mock("@/lib/use-my-orders-nav-gate", () => ({ useMyOrdersNavGate: () => true }));
-vi.mock("@/components/LanguageToggle", () => ({ default: () => <span data-testid="lang" /> }));
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null, default: () => <span data-testid="lang" /> }));
 vi.mock("@/i18n/navigation", () => ({
   // MEH-2578: the chrome now takes Link from here, not next/link.
   Link: ({ children, href, ...props }) => (

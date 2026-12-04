@@ -9,7 +9,7 @@ import { User, ArrowUpLeft, X } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
-import LanguageToggle from "@/components/LanguageToggle";
+import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
@@ -304,9 +304,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
                     abbreviation — W3C / NN/g best practice (language named in its
                     own script, no flags). Text-only change; dir="ltr" keeps the
                     Hebrew-then-English visual order and order logic is untouched. */}
-                <span className="font-english" dir="ltr" aria-hidden="true">
-                  עברית / English
-                </span>
+                <LanguageNames />
               </LanguageToggle>
             </li>
           )}

@@ -118,7 +118,7 @@ vi.mock("@phosphor-icons/react", () => {
     Receipt: stub("Receipt"), // MEH-4315 — imported by the shared account-menu icon map
   };
 });
-vi.mock("@/components/LanguageToggle", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: ({ variant, children }) => (
     <button type="button" data-testid="language-toggle" data-variant={variant}>
       {children}

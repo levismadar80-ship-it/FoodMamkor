@@ -139,7 +139,7 @@ vi.mock("@phosphor-icons/react", () => {
 
 // Must not render an anchor — the language row is a CONTROL, and a stray <a>
 // here would pollute the link harvest.
-vi.mock("@/components/LanguageToggle", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: ({ variant, children }) => (
     <button type="button" data-testid="language-toggle" data-variant={variant}>
       {children}

@@ -26,7 +26,7 @@ import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-land
 import { useHubNavGateState } from "@/lib/use-hub-nav-gate";
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
-import LanguageToggle from "@/components/LanguageToggle";
+import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 
 /**
@@ -953,9 +953,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               onAfterToggle={() => { setOpen(false); triggerRef.current?.focus(); }}
               className={MENU_ROW + " text-fg-muted [&>svg]:text-primary [&>svg]:shrink-0"}
             >
-              <span className="font-english" dir="ltr" aria-hidden="true">
-                עברית / English
-              </span>
+              <LanguageNames />
             </LanguageToggle>
             )}
             <div className="h-px bg-border my-1" role="separator" />
