@@ -316,7 +316,6 @@ duplicate	2	שישי
 duplicate	2	שיתוף
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
-duplicate	2	שליחה מחדש
 duplicate	2	שליחת הודעה בוואטסאפ
 duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר

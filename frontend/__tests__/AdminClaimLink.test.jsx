@@ -136,7 +136,7 @@ describe("ProducerForm — as_draft (MEH-2325)", () => {
 describe("ClaimLinkPanel (MEH-2325)", () => {
   it("before a click: the button, and no link", () => {
     wrap(<ClaimLinkPanel producerId="d-1" />);
-    expect(screen.getByTestId("claim-link-create")).toHaveTextContent(C.create);
+    expect(screen.getByTestId("claim-link-create")).toHaveTextContent(he.admin.producers.account_link.label) // MEH-4273;
     expect(screen.queryByTestId("claim-link-result")).not.toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });

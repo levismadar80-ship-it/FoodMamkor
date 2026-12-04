@@ -2277,8 +2277,11 @@
         "submit_changes": "Send completion request",
         "submit_reject": "Reject and send email"
       },
+      "account_link": {
+        "label": "Account link",
+        "has_owner": "This page has an owner. It is already linked to their account, so no link is needed."
+      },
       "claim": {
-        "title": "Invite link for the business owner",
         "intro": "The owner opens her own account, accepts the declaration and the terms herself, and the page becomes hers. It stays a draft until she submits it for review, unless you publish it with her consent. Then the link keeps working and the page stays on the site. A new link cancels the earlier one; only the latest link works.",
         "create": "Create link",
         "creating": "Creating link…",
@@ -2332,10 +2335,7 @@
         "empty": "No products in this draft yet."
       },
       "owner_invite": {
-        "title": "Owner",
         "empty": "This business has no connected owner yet.",
-        "invite": "Invite owner",
-        "invite_again": "Invite a different address",
         "status_hidden": "The page is hidden and will go live when the business owner approves it from the link.",
         "status_live": "Note: the page is already live. To have it go live only after approval, hide it before creating the link.",
         "fields": {
@@ -2350,7 +2350,7 @@
         "cancel_form": "Cancel",
         "pending": "Link created · valid until {date}",
         "pending_with_email": "Link created · valid until {date} · also sent to {email}",
-        "connected": "Connected: {name} · {email} · since {date}",
+        "connected": "Has an owner: {name} · {email} · since {date}",
         "url_label": "The link",
         "copy": "Copy link",
         "copied": "Copied",
@@ -2358,10 +2358,9 @@
         "copy_message": "Copy message",
         "message_copied": "Message copied",
         "send_whatsapp": "Send on WhatsApp",
-        "whatsapp_text": "Hi {name}, the page for {business} on Mehamakor is ready. All that is left is to review it, approve and set a password, and the page goes live: {link} (the link is valid for 7 days)",
+        "whatsapp_text": "Hi {name}, the page for {business} on Mehamakor is ready. All that is left is to review it, approve and set a password, and the page goes live: {link}",
         "expires": "Valid until {date}",
         "link_shown_once": "The link is shown once only. If it is lost, send the invite again.",
-        "resend": "Send again",
         "cancel_invite": "Cancel invite",
         "error": "We could not send the invite",
         "detach": {
