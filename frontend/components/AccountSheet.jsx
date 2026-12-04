@@ -15,11 +15,10 @@ import Avatar from "@/components/ui/Avatar";
 
 /**
  * Module:   AccountSheet
- * Purpose:  MEH-789 (Phase 6 "Cream Signature" nav system) warm-dark account
+ * Purpose:  MEH-789 (Phase 6 "Cream Signature" nav system) account
  *           sheet — the secondary-actions surface opened from the bottom
  *           pill's account tab (favorites / settings / language / logout + a
- *           quiet "יש לך בית עסק?" entry). Inherits the retired hamburger
- *           drawer's green-900 DNA, demoted to secondary duty.
+ *           quiet "יש לך בית עסק?" entry). Light surface-card panel (MEH-4306).
  * Touches:  next-intl (labels), LanguageToggle (locale flip, reused 1:1).
  * Does NOT: own primary navigation (that's the pill in BottomNav.jsx); render
  *           on desktop (md:hidden); persist anything; route the account tab.
@@ -39,6 +38,10 @@ import Avatar from "@/components/ui/Avatar";
  *           order, icons and markup stay here because they genuinely differ
  *           per shell. The `showBiz` prop is gone: it was a second owner of
  *           the MEH-669 gate that the registry spells as audience "consumer").
+ *           MEH-4306 (Sapir 04/12: light surface-card panel instead of the
+ *           green-900 one, the site's light chrome like the desktop UserMenu;
+ *           z tokens raised above the phone chat launcher, which covered the
+ *           last row).
  */
 export default function AccountSheet({ open, onClose, user, logout }) {
   const t = useTranslations();
@@ -120,10 +123,10 @@ export default function AccountSheet({ open, onClose, user, logout }) {
 
   // Border lives on the <li> (last:border-b-0 works there); the interactive
   // row carries layout + ink only.
-  const liCls = "border-b border-white/10 last:border-b-0";
+  const liCls = "border-b border-border last:border-b-0";
   const rowCls =
-    "flex items-center gap-3 w-full min-h-[48px] px-1 text-start text-sm font-medium text-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
-  const iconCls = "text-background/65";
+    "flex items-center gap-3 w-full min-h-[48px] px-1 text-start text-sm font-medium text-text rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
+  const iconCls = "text-primary";
 
   return (
     <div className="md:hidden">
@@ -143,7 +146,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         // MEH-868: clear the floating pill AND the safe-area inset (the pill
         // itself rides above safe-area via calc(env(safe-area-inset-bottom)+16px),
         // so a flat 88px overlapped it on notched devices).
-        className="vv-pin fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-account-sheet rounded-xl bg-green-900 border border-white/10 p-[22px] shadow-xl"
+        className="vv-pin fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-account-sheet rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
       >
         {/* MEH-3271 (Sapir 18/11): a visible close — the scrim alone is not
             discoverable. end-3 mirrors to the reading end (rtl.md MEH-2038);
@@ -153,14 +156,14 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           onClick={onClose}
           aria-label={t("nav.menu_close")}
           data-testid="account-sheet-close"
-          className="absolute top-3 end-3 w-11 h-11 rounded-full flex items-center justify-center text-background/80 hover:bg-background/10 transition-colors"
+          className="absolute top-3 end-3 w-11 h-11 rounded-full flex items-center justify-center text-fg-muted hover:bg-background transition-colors"
         >
           <X size={18} weight="regular" aria-hidden="true" />
         </button>
 
         {/* Head — avatar · name · state */}
-        <div className="flex items-center gap-3 pb-4 border-b border-white/10 pe-9">
-          <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-white/10 border border-white/30 text-background">
+        <div className="flex items-center gap-3 pb-4 border-b border-border pe-9">
+          <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary">
             {isIn ? (
               // MEH-3069: the shared circle; the ring around it is this sheet's own
               // (40px box with a 1px border → a 38px circle inside).
@@ -170,10 +173,10 @@ export default function AccountSheet({ open, onClose, user, logout }) {
             )}
           </span>
           <div>
-            <p className="font-headline-md font-bold text-lg text-background m-0">
+            <p className="font-headline-md font-bold text-lg text-text m-0">
               {isIn ? user.name : t("account.sheet.guest_name")}
             </p>
-            <p className="text-xs text-background/60 mt-0.5">
+            <p className="text-xs text-fg-muted mt-0.5">
               {isIn ? t("account.sheet.connected") : t("account.sheet.guest_sub")}
             </p>
           </div>
@@ -252,15 +255,15 @@ export default function AccountSheet({ open, onClose, user, logout }) {
             <li className={liCls}>
               {/* Quiet "for businesses" entry — gold icon + outbound arrow. MEH-669-gated. */}
               <Link href={row("registerProducer").item.href} onClick={onClose} className={rowCls}>
-                {/* MEH-730: gold-on-dark token replaces the amber-200 stopgap. */}
-                <Storefront size={20} weight="regular" className="text-gold-on-dark" aria-hidden="true" />
+                {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
+                <Storefront size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
                 {t(row("registerProducer").surface.labelKey)}
                 {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (RTL-correct
                     onward diagonal; ms-auto pins it to the row end).
                     MEH-877: KEPT (not bidi-flipped) — design intent is a diagonal
                     outbound/external-link arrow, direction-neutral by convention
                     (not an rtl.md-listed exception). */}
-                <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-on-dark" aria-hidden="true" />
+                <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep" aria-hidden="true" />
               </Link>
             </li>
           )}
@@ -283,7 +286,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
             <li className={liCls}>
               <LanguageToggle
                 variant={row("language").surface.variant}
-                className={rowCls + " text-background/65 text-sm hover:bg-white/10"}
+                className={rowCls + " text-fg-muted [&>svg]:text-primary"}
               >
                 {/* MEH-1542: full native language names replace the "עב / EN"
                     abbreviation — W3C / NN/g best practice (language named in its
@@ -303,9 +306,9 @@ export default function AccountSheet({ open, onClose, user, logout }) {
                   logout();
                   onClose();
                 }}
-                className={rowCls + " text-background/65 text-sm"}
+                className={rowCls + " text-error"}
               >
-                <SignOut size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                <SignOut size={20} weight="regular" className="text-error" aria-hidden="true" />
                 {/* MEH-908: gerund "התנתקות" (ADR-014) via the shared
                     account.menu.logout key — neutral, aligns with the
                     noun-based sheet items, and fixes desktop UserMenu in one

@@ -222,9 +222,10 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
 - **Gold-on-dark (`#E7C88A`):** The gold voice for **dark green surfaces only**
   (`green-900` sheets/footers), where `accent` fails contrast (≈1.6:1 on
   `green-900`'s family). Same role as `accent`, lighter expression — numerals,
-  small glyph accents on dark panels (MEH-730; first consumer: the account
-  sheet; also the separators and focus ring on the `bg-primary` closing bands,
-  MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
+  small glyph accents on dark panels (MEH-730; its first consumer, the account
+  sheet, moved to the light `surface-card` in MEH-4306 and uses `gold-deep`
+  there; still used by the separators and focus ring on the `bg-primary`
+  closing bands, MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
   token.
 - **Border (`#E5DFD3`):** Warm hairline for card borders and dividers on cream.
   Low-contrast by design; structure should be felt, not drawn.

@@ -85,13 +85,13 @@ const Z_INDEX = {
   "bottom-nav": "1000", // mobile BottomNav pill
   "back-to-top": "1000", // BackToTop button
   "hero-suggestions": "1000", // home hero search dropdowns
-  "account-scrim": "1001", // AccountSheet overlay
   "user-menu": "1001", // Header UserMenu dropdown
   "map-attribution": "1001", // Leaflet attribution (globals.css)
-  "account-sheet": "1002", // AccountSheet panel
   autocomplete: "1010", // address / city suggestion lists
   header: "1050", // global sticky header
   "chat-launcher-mobile": "1050", // ChatWidget launcher below lg (inline style)
+  "account-scrim": "1055", // AccountSheet overlay — above the chat launcher
+  "account-sheet": "1056", // AccountSheet panel
   "product-sheet": "1060", // public product sheet
   "cookie-banner": "1100", // cookie banner
   "alerts-sheet": "1150", // /favorites + business-page alerts sheet and scrim
