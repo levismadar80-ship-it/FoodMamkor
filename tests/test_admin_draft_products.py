@@ -96,7 +96,11 @@ class TestCreate:
         assert r.status_code == 201, r.text
         db.expire_all()
         row = db.query(Product).filter(Product.producer_id == live.id).one()
-        assert (row.name, row.price_min, row.price_max) == ("שקדים אורגניים", None, None)
+        assert (row.name, row.price_min, row.price_max) == (
+            "שקדים אורגניים",
+            None,
+            None,
+        )
 
     def test_live_page_that_has_an_owner_is_409_and_nothing_is_written(
         self, client, db
@@ -281,9 +285,7 @@ class TestDelete:
         db.expire_all()
         assert db.get(Product, prod.id) is not None
 
-    def test_locked_ownerless_pages_are_409_and_the_product_survives(
-        self, client, db
-    ):
+    def test_locked_ownerless_pages_are_409_and_the_product_survives(self, client, db):
         ran = []
         for status in _LOCKED_STATUSES:
             page = make_producer(db, status=status)
@@ -333,9 +335,7 @@ class TestRename:
             headers=headers,
         )
 
-    def test_rename_on_an_ownerless_live_page_keeps_photo_and_price(
-        self, client, db
-    ):
+    def test_rename_on_an_ownerless_live_page_keeps_photo_and_price(self, client, db):
         live = make_producer(db, status="approved")
         prod = _product(db, live, name="שמן זית")
         prod.image_url = "https://res.cloudinary.com/demo/image/upload/v1/o.jpg"
@@ -399,9 +399,7 @@ class TestRename:
             ran.append(status)
         assert ran == list(_LOCKED_STATUSES)
 
-    def test_product_of_another_business_is_404_and_the_name_stays(
-        self, client, db
-    ):
+    def test_product_of_another_business_is_404_and_the_name_stays(self, client, db):
         live = make_producer(db, status="approved")
         other = make_producer(db, status="approved")
         theirs = _product(db, other, name="שמן זית")

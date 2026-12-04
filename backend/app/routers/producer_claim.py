@@ -70,6 +70,7 @@ from app.schemas.schemas import (
     ProductCreate,
     ProductOut,
 )
+
 # REUSES: the admin's product lookup scoped to the business in the path (IDOR:
 # another business's product is a 404). MEH-4286.
 from app.routers.admin_product_organize import _scoped_product
@@ -594,7 +595,8 @@ def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:
     if not producer:
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
     if producer.status not in _ADMIN_PRODUCT_STATUSES or _has_owner(
-        db, producer.id  # type: ignore[arg-type]
+        db,
+        producer.id,  # type: ignore[arg-type]
     ):
         raise HTTPException(status_code=409, detail=_NOT_EDITABLE)
     return producer
