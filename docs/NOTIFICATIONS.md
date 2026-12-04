@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-96 send sites · 93 on a single channel.
+95 send sites · 92 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -59,8 +59,6 @@
 | `services/content_notifications.py` | `notify_recipe_changes_requested` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_reviewer_reply` | מייל | לקוחה |
-| `services/content_notifications.py` | `notify_video_approved` | מייל | בעלת העסק |
-| `services/content_notifications.py` | `notify_video_rejected` | מייל | בעלת העסק |
 | `services/delivery_waitlist.py` | `_notify_cities` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `send_host_confirmation` | מייל | לקוחה |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
@@ -81,6 +79,7 @@
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
+| `services/image_mirror.py` | `check_bucket_size` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |

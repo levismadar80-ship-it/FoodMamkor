@@ -889,6 +889,13 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "aggregate admin email; billing_summary excludes test businesses (MEH-3413)",
     ),
+    # MEH-4190: ops alert to the admin when the R2 image bucket passes 8GB —
+    # about storage, not about any business or user, so no test cause.
+    ("services/image_mirror.py", "check_bucket_size", "send_email"): (
+        1,
+        NONE,
+        "ops alert: R2 image bucket size",
+    ),
     ("services/auto_reply_watchdog.py", "run_watchdog", "send_template"): (
         1,
         NONE,

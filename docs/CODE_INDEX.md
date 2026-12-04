@@ -299,6 +299,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/holiday_campaigns.py` | Send an approved holiday campaign (MEH-4210) by email to every newsletter subscriber whose consent is recorded, once, at its time, never on Shabbat or a … |
 | `services/holiday_campaigns_job.py` | Run services/holiday_campaigns.send_due every hour from 10:00 to 19:00 on the Israel clock (MEH-4210), so a campaign never leaves at night and a restart costs … |
 | `services/identity_nightly_scan.py` | Once a night, compare every real business with every other one and email the admin ONE list of the pairs that look like the same business and were not … |
+| `services/image_mirror.py` | Keep a copy of every uploaded Cloudinary image in Cloudflare R2, in the site's fixed crops and widths (WebP), so the site can show it from img.mehamakor.co.il … |
 | `services/image_ownership.py` | A user may store only Cloudinary photos SHE uploaded. Uploads land in a per-uploader folder ('mehamakor/u/<owner_key>/'); … |
 | `services/image_refs.py` | Answer "does any row still use this Cloudinary asset?" so a cleanup never destroys a photo another business (or user) still shows. |
 | `services/indexnow.py` | Tell Bing (and every IndexNow engine) within seconds that a public page on mehamakor.co.il appeared, changed or disappeared. … |
