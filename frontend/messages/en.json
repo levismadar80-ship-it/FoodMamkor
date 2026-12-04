@@ -520,7 +520,12 @@
       "product_source_self": "This product already belongs to this business",
       "product_source_not_live": "The business you picked is not on the site",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
-      "oauth_no_business": "This connection is for business owners. This account is not linked to a business."
+      "oauth_no_business": "This connection is for business owners. This account is not linked to a business.",
+      "campaign_not_found": "Campaign not found",
+      "campaign_not_draft": "Only a draft campaign can be changed",
+      "campaign_send_at_past": "The send time has already passed",
+      "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
+      "campaign_not_cancellable": "A campaign that was already sent cannot be cancelled"
     }
   },
   "home": {

@@ -714,6 +714,106 @@ export const AdminUpdateStatusAdminGroupBuysGroupBuyIdStatusPatchResponse = /*#_
 
 
 /**
+ * @summary List Campaigns
+ */
+export const ListCampaignsAdminHolidayCampaignsGetResponseItem = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+export const ListCampaignsAdminHolidayCampaignsGetResponse = /*#__PURE__*/ zod.array(ListCampaignsAdminHolidayCampaignsGetResponseItem)
+
+
+/**
+ * @summary Create Campaign
+ */
+export const CreateCampaignAdminHolidayCampaignsPostResponse = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * @summary Audience
+ */
+export const AudienceAdminHolidayCampaignsAudienceGetResponse = /*#__PURE__*/ zod.object({
+  "proven": /*#__PURE__*/ zod.int(),
+  "unproven": /*#__PURE__*/ zod.int()
+})
+
+
+/**
+ * @summary Update Campaign
+ */
+export const UpdateCampaignAdminHolidayCampaignsCampaignIdPutResponse = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * @summary Approve Campaign
+ */
+export const ApproveCampaignAdminHolidayCampaignsCampaignIdApprovePostResponse = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * @summary Cancel Campaign
+ */
+export const CancelCampaignAdminHolidayCampaignsCampaignIdCancelPostResponse = /*#__PURE__*/ zod.object({
+  "approved_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "body": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "cta_path": /*#__PURE__*/ zod.string(),
+  "holiday_key": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "recipients_count": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "send_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "sent_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "status": /*#__PURE__*/ zod.string(),
+  "subject": /*#__PURE__*/ zod.string()
+})
+
+
+/**
  * @summary List Kashrut Requests
  */
 export const ListKashrutRequestsAdminKashrutGetResponseItem = /*#__PURE__*/ zod.object({

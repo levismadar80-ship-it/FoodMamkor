@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-74 tables, 906 columns.
+75 tables, 918 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -43,6 +43,7 @@
 | `group_buy_commits` | 10 | group_buys, users |
 | `group_buy_waitlist` | 6 | group_buys, users |
 | `group_buys` | 27 | producer_locations, producers |
+| `holiday_campaigns` | 12 | users |
 | `home_product_ratings` | 7 | home_product_whatsapp_clicks, home_products, users |
 | `home_product_whatsapp_clicks` | 7 | home_products, users |
 | `home_products` | 30 | users |
@@ -578,6 +579,27 @@
 
 - `ix_group_buys_pickup_location_id` (pickup_location_id)
 - `ix_group_buys_producer_id` (producer_id)
+
+### `holiday_campaigns`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | not-personal |
+| `holiday_key` | `VARCHAR(30)` | NOT NULL |  |  | not-personal |
+| `subject` | `VARCHAR(120)` | NOT NULL |  |  | not-personal |
+| `body` | `TEXT` | NOT NULL |  |  | not-personal |
+| `cta_path` | `VARCHAR(200)` | NOT NULL |  |  | not-personal |
+| `send_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | not-personal |
+| `status` | `VARCHAR(12)` | NOT NULL | server: `draft`<br>app: `'draft'` |  | not-personal |
+| `approved_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | not-personal |
+| `approved_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | not-personal |
+| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | not-personal |
+| `recipients_count` | `INTEGER` | yes |  |  | not-personal |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+
+**CHECK**
+
+- `ck_holiday_campaigns_status`: `status IN ('draft', 'approved', 'sending', 'sent', 'cancelled')`
 
 ### `home_product_ratings`
 

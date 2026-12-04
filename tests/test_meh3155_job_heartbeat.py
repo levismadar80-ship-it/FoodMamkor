@@ -13,7 +13,11 @@ import pytest
 
 from app import startup
 from app.services import job_heartbeat
-from app.services import cloudinary_usage_alert, product_order_repeat_job
+from app.services import (
+    cloudinary_usage_alert,
+    holiday_campaigns_job,
+    product_order_repeat_job,
+)
 
 
 class _NoopSession:
@@ -218,12 +222,24 @@ JOBS = [
         "crontab",
         cloudinary_usage_alert.ALERT_CRON,
     ),
+    # MEH-4210: own module, always registered (sends only approved campaigns).
+    (
+        "run_holiday_campaigns",
+        "holiday-campaigns-hourly",
+        "crontab",
+        holiday_campaigns_job.CAMPAIGN_CRON,
+    ),
 ]
 
 
 def _job(func_name: str):
     """A job is a startup function, or (MEH-3933) its own module's."""
-    for module in (startup, product_order_repeat_job, cloudinary_usage_alert):
+    for module in (
+        startup,
+        product_order_repeat_job,
+        cloudinary_usage_alert,
+        holiday_campaigns_job,
+    ):
         if hasattr(module, func_name):
             return getattr(module, func_name)
     raise AttributeError(func_name)

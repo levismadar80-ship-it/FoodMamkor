@@ -247,6 +247,18 @@ group_buys.refunded_notified_at	business	a group buy a business publishes
 group_buys.status	business	a group buy a business publishes
 group_buys.title	business	a group buy a business publishes
 group_buys.unit	business	a group buy a business publishes
+holiday_campaigns.approved_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.approved_by	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.body	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.created_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.cta_path	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.holiday_key	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.id	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.recipients_count	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.send_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.sent_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.status	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.subject	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 home_product_ratings.click_id	ugc	a rating of a neighbour's home product
 home_product_ratings.comment	ugc	a rating of a neighbour's home product
 home_product_ratings.created_at	ugc	a rating of a neighbour's home product
