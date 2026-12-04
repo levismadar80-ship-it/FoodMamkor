@@ -7,7 +7,7 @@ import { MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
 import FavoriteButton from "@/components/FavoriteButton";
-import { GoogleRatingChip, useGoogleRating } from "@/components/GoogleRatingLine";
+import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import OfferBadge from "@/components/OfferBadge";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
@@ -262,7 +262,9 @@ export default function ProducerHeader({
   // the facts line (our reviews stay in the reviews area, under the Google
   // card); when ours is the larger, our rating leads as before and Google
   // stays in that card. Same request as the card — useGoogleRating shares it.
-  const googleRating = useGoogleRating(producer.google_place_id ? producer.id : null);
+  const { rating: googleRating, pending: googlePending } = useGoogleRatingState(
+    producer.google_place_id ? producer.id : null,
+  );
   const googleLeads =
     googleRating !== null && Number(googleRating.user_rating_count) > Number(producer.reviews_count || 0);
   const facts = [];
@@ -405,11 +407,18 @@ export default function ProducerHeader({
           Only while Google has more reviews than we do — see googleLeads.
           Imageless with no one-liner, it is the header's first line, so it
           clears the pinned desktop actions row like the one-liner does. */}
-      {googleLeads && (
+      {/* Load jumps 04/12: the rating comes from the browser after load
+          (Places content is never stored or sent with the page), so while it
+          is on its way the chip's line is held empty — a business with a
+          Google place almost always ends up with the chip (Google has more
+          reviews). When it doesn't, the empty line closes once. */}
+      {googleLeads ? (
         <GoogleRatingChip
           producerId={producer.id}
           className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
         />
+      ) : (
+        googlePending && <GoogleRatingChipSlot />
       )}
 
       {/* Groups 3+4 — ONE facts line, the status line, then a tags row

@@ -137,4 +137,50 @@ describe("ProducerHeader Google chip (MEH-4050)", () => {
     expect(googleCalls()).toHaveLength(0);
     expect(screen.queryByTestId("google-rating-chip")).toBeNull();
   });
+
+});
+
+// Load jumps (04/12): the rating arrives from the browser after the page is
+// drawn. Until then the chip's line is held empty, so the answer fills a slot
+// instead of pushing the facts line, the button and the rest of the page down.
+describe("ProducerHeader holds the Google chip's line while it loads (04/12)", () => {
+  it("mapped: an empty slot in the first frame, then the chip in its place", async () => {
+    let answer;
+    apiMock.get.mockImplementation((path) =>
+      path.endsWith("/google-rating")
+        ? new Promise((r) => { answer = r; })
+        : Promise.resolve({ data: { reviews: [] } }),
+    );
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 0, avg_rating: null });
+    const slot = screen.getByTestId("google-rating-chip-slot");
+    expect(slot.getAttribute("aria-hidden")).toBe("true");
+    expect(slot.textContent).toBe("");
+    expect(screen.queryByTestId("google-rating-chip")).toBeNull();
+    await waitFor(() => expect(answer).toBeTypeOf("function"));
+    answer(GOOGLE);
+    expect(await screen.findByTestId("google-rating-chip")).toBeTruthy();
+    expect(screen.queryByTestId("google-rating-chip-slot")).toBeNull();
+  });
+
+  it("mapped but ineligible (204): the slot closes, nothing is left behind", async () => {
+    apiMock.get.mockImplementation((path) =>
+      path.endsWith("/google-rating") ? Promise.resolve({ status: 204, data: "" }) : Promise.resolve({ data: { reviews: [] } }),
+    );
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 1, avg_rating: 5 });
+    await waitFor(() => expect(screen.queryByTestId("google-rating-chip-slot")).toBeNull());
+    expect(screen.queryByTestId("google-rating-chip")).toBeNull();
+  });
+
+  it("request fails: the slot closes too", async () => {
+    apiMock.get.mockImplementation((path) =>
+      path.endsWith("/google-rating") ? Promise.reject(new Error("boom")) : Promise.resolve({ data: { reviews: [] } }),
+    );
+    renderHeader({ ...base, google_place_id: "ChIJ", reviews_count: 0, avg_rating: null });
+    await waitFor(() => expect(screen.queryByTestId("google-rating-chip-slot")).toBeNull());
+  });
+
+  it("not mapped: no slot at all", () => {
+    renderHeader({ ...base, google_place_id: null, reviews_count: 0, avg_rating: null });
+    expect(screen.queryByTestId("google-rating-chip-slot")).toBeNull();
+  });
 });
