@@ -13,8 +13,9 @@ Does NOT: register clients or fetch client metadata (services/oauth_clients.py),
 Related:  app/models/oauth.py · app/services/share_links.py:52 (the same
           stored-hash pattern) · app/auth.py:353-384 (the password-change and
           token_version checks this mirrors for a connection) · docs/MCP.md.
-History:  owner MCP chunk A (03/12/2026, refs MEH-2109); customer audience
-          (MEH-2109 step 2b, 04/12/2026): one server, two resources. The
+History:  owner MCP chunk A (03/12/2026, refs MEH-2109); step 2a (04/12/2026):
+          the owner paths read only grants with audience 'owner'; customer
+          audience (step 2b, 04/12/2026): one server, two resources. The
           `resource` a client names decides who the connection is for.
 
 A connection ends, with nothing for the owner to do, when: she revokes it, her

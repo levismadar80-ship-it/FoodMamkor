@@ -37,6 +37,10 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # product_orders is a hot table: wait at most 5 s for its lock rather than
+    # queue order traffic behind a long transaction (REUSES:
+    # 20261202_2130_e5b7c3d9a1f4_meh4182_content_reports.py).
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.add_column(
         "oauth_grants",
         sa.Column(

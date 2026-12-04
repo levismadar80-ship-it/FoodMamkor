@@ -192,6 +192,7 @@ asks. The public server above is untouched and stays anonymous.
 | Redirect URIs | https on `claude.ai`, `claude.com`, `chatgpt.com` only; compared exactly |
 | Consent | `https://mehamakor.co.il/oauth/authorize` — the owner signs in with her usual account and approves |
 | Tokens | access 1 h, refresh 30 days, rotated on every refresh; SHA-256 only in `oauth_grants` |
+| Audience | every grant is `owner` or `customer`; this server reads only `owner` grants, and a CHECK ties an owner grant to a business (`oauth_grants_audience_producer_check`) |
 | Scopes | `business:read`, `business:write` |
 
 - **Claude:** Settings → Connectors → Add custom connector →
