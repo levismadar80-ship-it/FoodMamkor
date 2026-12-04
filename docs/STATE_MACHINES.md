@@ -32,6 +32,9 @@ when the line has moved.
   `product_order_actions.release_unaccepted_orders`, which moves its
   `pending` and `change_proposed` orders to `cancelled` as the system
   (MEH-3768); `confirmed` and `ready` stay open.
+  MEH-4034: `confirmed → ready` exists for a pickup only. `apply_transition`
+  refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
+  asks; a delivery goes from `confirmed` straight to `handed`.
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any
