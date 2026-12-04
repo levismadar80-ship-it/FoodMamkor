@@ -773,7 +773,9 @@ def _compose(
             # MEH-3691 (04/12): the business's own name first, as Shopify's
             # «[Store] Order placed» does. Her inbox also holds the mails of
             # what she bought herself (each names the business she bought from).
-            subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
+            subject = BUSINESS_SUBJECT.format(
+                business_name=producer.name, subject=subject
+            )
             return (
                 _Message(_mail(str(address), subject, body, test, f"order_{row.kind}"))
                 if address

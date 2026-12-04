@@ -61,12 +61,21 @@ BUYER_ROUTES: dict[tuple[str, str], str] = {
     ("PUT", "/experiences/{experience_id}"): "the owner edits her item",
     ("PATCH", "/group-buys/{group_buy_id}/status"): "the owner runs her group",
     ("PATCH", "/group-buys/{group_buy_id}/settings"): "the owner runs her group",
-    ("POST", "/group-buys/{group_buy_id}/commits/{commit_id}/handed"): "the owner runs her group",
-    ("POST", "/group-buys/{group_buy_id}/commits/{commit_id}/no-show"): "the owner runs her group",
+    (
+        "POST",
+        "/group-buys/{group_buy_id}/commits/{commit_id}/handed",
+    ): "the owner runs her group",
+    (
+        "POST",
+        "/group-buys/{group_buy_id}/commits/{commit_id}/no-show",
+    ): "the owner runs her group",
     ("POST", "/rescue/offers/{offer_id}/cancel"): "the owner cancels her bag",
     ("PUT", "/products/{product_id}/variants"): "the owner edits her product",
     ("POST", "/producers/me/product-orders/manual"): "the owner adds an order she took",
-    ("POST", "/producers/me/product-orders/manual/quote"): "the owner adds an order she took",
+    (
+        "POST",
+        "/producers/me/product-orders/manual/quote",
+    ): "the owner adds an order she took",
 }
 
 
