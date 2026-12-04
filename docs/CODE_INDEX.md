@@ -290,6 +290,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/kashrut_cert_proxy.py` | Decide which kashrut certificates a public page may show, and stream one of them from Cloudinary without ever handing out its address. |
 | `services/kashrut_grant.py` | Turn a kashrut badge on for a business, with the expiry printed on its certificate. … |
 | `services/license_validation.py` | Single source of truth for the conditional-required check on 'producer_license_number'. … |
+| `services/mcp_activities.py` | The five read-only "what is on" tools of the public MCP server: upcoming events, experiences (workshops, tours), open group buys, today's rescue bags and … |
 | `services/mcp_directory.py` | The three read-only tools of the public MCP server: search the approved businesses, read one business, list the categories. … |
 | `services/mcp_protocol.py` | A stateless Model Context Protocol server over JSON-RPC 2.0, the "Streamable HTTP" transport answered with plain JSON: initialize, ping, tools/list and … |
 | `services/menu_reader.py` | Read a business's menu / price list (photos or a PDF) with Claude and return product ROWS for the owner to review. Nothing is saved here. |
@@ -653,6 +654,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `resolved-questions.js` | Resolve WHICH ready-made questions a producer's public page shows right now, and how each one is served (answered in-page vs opens a channel). … |
 | `restock-requests.js` | «לעדכן אותי» on a business page (MEH-4000 follow-up, Sapir 29/11): which sold-out products the signed-in buyer waits for, shared by every row and the product … |
 | `reveal-gate-inline.js` | MEH-4135 — the scroll reveal of components/FadeInSection.jsx fails visible. A '.reveal' block is hidden (opacity 0, slid down) only under 'html[data-reveal]', … |
+| `review-excerpt.js` | Pick the one review quote the business page shows under its header (ReviewExcerpt): the newest review on page 1 that has text, cut to 120 characters. |
 | `review-invite.js` | Keep the owner's "request a review" token ('?rt=' on the shared link) for the producer it was minted for, so ReviewsSection can unlock the form and forward it … |
 | `reviews-page.js` | One read of a business's reviews page 1 shared by the two parts of the business page that need it: the quote under the header (ReviewExcerpt) and the reviews … |
 | `route-memory.js` | Small facts about client-side navigation that the page components cannot learn on their own, and one use of them: 1. … |
@@ -968,6 +970,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/TestBusinessTag.jsx` | — אין כותרת — |
 | `admin/TestBusinessToggle.jsx` | — אין כותרת — |
 | `admin/WhatsappBlockedSection.jsx` | Admin: WhatsApp messages the outbound guard dropped outside production (MEH-3402 follow-up). … |
+| `admin/producer-form-initial.js` | Turn the admin producer payload (GET /admin/producers/{id}) into ProducerForm's field state and its page-open seed, so the edit form's FIRST render already … |
 | `admin/useDraftImport.jsx` | On a draft's admin edit page: tells the «הוסף למהמקור» extension which draft is open, and when the extension sent details here (#import), fills only the … |
 | `admin/useExtensionImport.js` | Reads the «הוסף למהמקור» extension's #import fragment once, clears it from the address bar, and fetches the photos the extension stashed. … |
 | `admin/useExtensionPrefill.js` | Puts the «הוסף למהמקור» extension's values on the admin form once: the create form as a draft (MEH-4049), or an existing draft's edit form (MEH-4141). … |
