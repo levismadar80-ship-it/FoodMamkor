@@ -6,6 +6,10 @@ import { render, screen } from "@testing-library/react";
 // pathname is mutable so each case re-renders the same component under a
 // different route, which is the exact thing the slot discriminates on.
 let mockPathname = "/";
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("@/i18n/navigation", () => ({
   // MEH-3059: Footer prefetches «כל בתי העסק» on intent via router.prefetch.
   useRouter: () => ({ prefetch: () => {} }),

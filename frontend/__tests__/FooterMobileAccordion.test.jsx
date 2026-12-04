@@ -6,6 +6,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 // jsdom applies no Tailwind, so the cells below read the contract the CSS
 // keys on — `aria-expanded` on the heading button and the `hidden` utility on
 // the list — not computed visibility. Same mocks as FooterNavGroups.test.jsx.
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,

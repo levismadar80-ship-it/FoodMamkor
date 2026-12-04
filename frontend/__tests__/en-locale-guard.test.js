@@ -32,6 +32,11 @@ const HEBREW_EXAMPLE_KEYS = new Set([
 ]);
 const EXAMPLE_LEAD_IN = /^Try in Hebrew: [֐-׿]/;
 
+// A language switch names the target language in its own script (W3C / NN/g),
+// so on /en the footer link reads «עברית» on purpose (MEH-4317). Pinned to that
+// one exact word below, so the key cannot carry any other Hebrew.
+const ENDONYM_KEYS = new Map([["nav.lang_switch_target_name", "עברית"]]);
+
 function hebrewKeys(obj, prefix = "") {
   const out = [];
   for (const [k, v] of Object.entries(obj)) {
@@ -46,8 +51,16 @@ describe("en-locale guard (MEH-840)", () => {
   const offenders = hebrewKeys(en);
 
   it("has no NEW untranslated Hebrew in en.json (outside the known baseline)", () => {
-    const newLeaks = offenders.filter((k) => !BASELINE.has(k) && !HEBREW_EXAMPLE_KEYS.has(k));
+    const newLeaks = offenders.filter(
+      (k) => !BASELINE.has(k) && !HEBREW_EXAMPLE_KEYS.has(k) && !ENDONYM_KEYS.has(k),
+    );
     expect(newLeaks).toEqual([]);
+  });
+
+  it("an endonym key holds exactly the language's own name (MEH-4317)", () => {
+    for (const [key, word] of ENDONYM_KEYS) {
+      expect(key.split(".").reduce((o, k) => o?.[k], en), key).toBe(word);
+    }
   });
 
   it("a Hebrew-example key keeps its English lead-in, and is still Hebrew (MEH-3076)", () => {

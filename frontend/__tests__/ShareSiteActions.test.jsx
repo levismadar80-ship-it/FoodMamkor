@@ -10,6 +10,10 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
  * key that would be there either way.
  */
 
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("next-intl", async () => {
   const he = (await import("../messages/he.json")).default;
   const lookup = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
