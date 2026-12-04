@@ -13,12 +13,14 @@
  *           Only her own changes (and «להזמין שוב») write it, so a product
  *           sold out for today stays saved. Two tabs: last write wins.
  * Does NOT: hold anything but product keys and quantities. The other
- *           hand-off in is «להזמין שוב» (lib/order-again.js): a stash left
- *           by the order page, merged once when the menu loads.
+ *           hand-offs in are «להזמין שוב» (lib/order-again.js): a stash left
+ *           by the order page, and a cart link (lib/order-link.js, MEH-2109),
+ *           each merged once when the menu loads; the link wins.
  * Related:  lib/order-cart.js (the pure helpers this wraps)
  * History:  MEH-3216 stage 5b (creation); MEH-3746 (inside the owner's
  *           preview: her own menu, read even while ordering is off);
- *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart)
+ *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart);
+ *           MEH-2109 (cart link from an AI assistant)
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -76,7 +78,7 @@ function cartLinkToast(t, { added, skipped }) {
  */
 function takeCartFill(producerId) {
   const link = takeCartLink();
-  if (link) return { lines: link.map((line) => ({ ...line, name: line.key })), toast: cartLinkToast };
+  if (link) return { lines: link.map((line) => ({ ...line, name: "" })) /* cartLinkToast shows no names */, toast: cartLinkToast };
   const stash = takeOrderAgain(producerId);
   return stash ? { lines: stash.lines, toast: orderAgainToast } : null;
 }

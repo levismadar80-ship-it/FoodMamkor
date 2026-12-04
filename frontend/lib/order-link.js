@@ -12,7 +12,7 @@
  *           through lib/order-again.js `applyOrderAgain`, which keeps only
  *           what is orderable now, and the order route re-checks everything.
  * Related:  lib/use-order-cart.js (the one caller),
- *           backend/app/services/mcp_orders.py (builds the link)
+ *           the MCP order tools (MEH-2109 step 1) hand this link out
  * History:  04/12/2026, refs MEH-2109 (ordering through AI assistants,
  *           the hand-off link of the design review)
  */

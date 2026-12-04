@@ -7,8 +7,9 @@
  * fill against the live menu (all / some / none orderable, business not
  * taking orders, the link winning over a «להזמין שוב» stash).
  */
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -23,6 +24,7 @@ vi.mock("@/lib/order-cart", async (actual) => ({ ...(await actual()), loadOrderM
 import { CART_PARAM, parseCartParam, takeCartLink } from "@/lib/order-link";
 import { stashOrderAgain, takeOrderAgain } from "@/lib/order-again";
 import { MAX_LINES, MAX_QTY_PER_ITEM } from "@/lib/order-cart";
+import { saveCart } from "@/lib/order-cart-saved";
 import { useOrderCart } from "@/lib/use-order-cart";
 
 const SHOP = "1a000000-0000-4000-8000-000000000001";
@@ -155,5 +157,53 @@ describe("the business page cart (useOrderCart) takes the link", () => {
     await waitFor(() => expect(result.current.count).toBe(2));
     expect(result.current.picks).toEqual({ [BREAD]: 2 });
     expect(takeOrderAgain(SHOP)).not.toBeNull();
+  });
+
+  it("a saved cart is replaced by the link, not added to", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    saveCart(SHOP, { [`${CHEESE}~${BIG}`]: 3 });
+    openAt(`?cart=${BREAD}:2`);
+    const { result } = renderHook(() => useOrderCart(takes), { wrapper });
+    await waitFor(() => expect(result.current.count).toBe(2));
+    expect(result.current.picks).toEqual({ [BREAD]: 2 });
+  });
+
+  it("the menu read failed: the link stays in the address for a read that works", async () => {
+    menuRead.mockResolvedValue(null);
+    openAt(`?cart=${BREAD}:2`);
+    renderHook(() => useOrderCart(takes), { wrapper });
+    await waitFor(() => expect(menuRead).toHaveBeenCalled());
+    await act(async () => {});
+    expect(window.location.search).toBe(`?cart=${BREAD}:2`);
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("not taking orders: the address is cleaned too", async () => {
+    openAt(`?cart=${BREAD}:2`);
+    renderHook(() => useOrderCart({ id: SHOP, takes_site_orders: false }), { wrapper });
+    await waitFor(() => expect(toast.info).toHaveBeenCalled());
+    expect(window.location.search).toBe("");
+  });
+
+  it("in StrictMode (effects run twice): filled once, one toast", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    openAt(`?cart=${BREAD}:2`);
+    const strict = ({ children }) => <StrictMode>{wrapper({ children })}</StrictMode>;
+    const { result } = renderHook(() => useOrderCart(takes), { wrapper: strict });
+    await waitFor(() => expect(result.current.count).toBe(2));
+    await act(async () => {});
+    expect(toast.success).toHaveBeenCalledTimes(1);
+  });
+
+  it("a second render after the fill does not add the lines again", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    openAt(`?cart=${BREAD}:2`);
+    const { result } = renderHook(() => useOrderCart(takes), { wrapper });
+    await waitFor(() => expect(result.current.count).toBe(2));
+    act(() => result.current.reload());
+    await waitFor(() => expect(menuRead).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(result.current.count).toBe(2);
+    expect(toast.success).toHaveBeenCalledTimes(1);
   });
 });
