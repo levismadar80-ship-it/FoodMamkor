@@ -12,8 +12,10 @@
  * History:  MEH-3121 (creation).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 export const MIN_SERVINGS = 1;
-export const MAX_SERVINGS = 100;
+export const MAX_SERVINGS = SHARED.recipe_max_servings;
 
 const GLYPHS = /** @type {Record<string, number>} */ ({
   "½": 1 / 2,

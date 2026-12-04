@@ -215,6 +215,7 @@ describe("fulfillment copy — asserted against messages/he.json itself", () => 
     expect(Object.keys(he).sort()).toEqual([
       "arranged",
       "delivery",
+      "delivery_nationwide", // MEH-4222
       "delivery_only",
       "on_site",
       "partner_stores", // MEH-3977
@@ -243,6 +244,8 @@ describe("fulfillment copy — asserted against messages/he.json itself", () => 
     // MEH-2438 follow-up: one phrase across the site — «בתיאום מראש» is what
     // the delivery block, the city groups and the dashboard already say.
     expect(he.arranged).toBe("בתיאום מראש");
-    expect(he.on_site).toBe("קנייה במקום");
+    // MEH-4222 (Sapir 03/12): «קנייה במקום» → «חנות»; nationwide says so.
+    expect(he.on_site).toBe("חנות");
+    expect(he.delivery_nationwide).toBe("משלוח לכל הארץ");
   });
 });
