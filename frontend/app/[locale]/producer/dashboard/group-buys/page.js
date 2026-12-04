@@ -174,7 +174,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       {/* MEH-992: one-line concept intro — what a group-buy is */}
       <p className="text-sm text-fg-muted">{t("concept_intro")}</p>
       {emailUnverified && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
-      <FormFillBox form="group_buy" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} />
+      <FormFillBox form="group_buy" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} photo />
 
       <div className="grid sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">

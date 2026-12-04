@@ -2978,6 +2978,14 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
 
 
 /**
+ * @summary Admin Read Post Image
+ */
+export const AdminReadPostImageAdminProducersProducerIdAiFillImagePostResponse = /*#__PURE__*/ zod.object({
+  "text": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3751 follow-up (04/12): the text read off a post\'s photo. The\nscreen puts it in the box and reads the draft from it as from pasted\ntext; "" = the photo had no readable text.'))
+
+
+/**
  * The same draft for an admin building a business's event or experience
  * from its post (MEH-3873 / MEH-4181). No save, as on the owner's route.
  * @summary Admin Fill Business Form
@@ -7991,6 +7999,14 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "whatsapp_group": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
+
+
+/**
+ * @summary Read My Post Image
+ */
+export const ReadMyPostImageProducersMeAiFillImagePostResponse = /*#__PURE__*/ zod.object({
+  "text": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3751 follow-up (04/12): the text read off a post\'s photo. The\nscreen puts it in the box and reads the draft from it as from pasted\ntext; "" = the photo had no readable text.'))
 
 
 /**

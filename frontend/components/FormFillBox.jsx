@@ -10,7 +10,10 @@
  *           passes `form` (the field map name) and its own title and intro.
  * Touches:  POST /producers/me/ai-fill/{form}, or the admin's twin
  *           POST /admin/producers/{id}/ai-fill/{form} when the host passes
- *           `producerId` (no save either way).
+ *           `producerId` (no save either way). With `photo`, also
+ *           POST /producers/me/ai-fill-image (or the admin's
+ *           /admin/producers/{id}/ai-fill-image): a photo of the post comes
+ *           back as its text, which is put in the box and read as above.
  * Does NOT: decide which draft fields land where (the host's onDraft does),
  *           or save (the host form's own route, with its validation and
  *           moderation). The business page has its own flow, PageFillPanel.
@@ -19,21 +22,28 @@
  *           backend/app/routers/form_fill.py
  * History:  MEH-3740 (creation, form=recipe) · MEH-3751 follow-up, 04/12
  *           (`producerId`: an admin building a business's event or
- *           experience reads its post through the admin route)
+ *           experience reads its post through the admin route) · 04/12
+ *           (`photo`: «או העלו צילום של המודעה», on the boxes about a post)
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown, NotePencil } from "@phosphor-icons/react";
+import { Camera, CaretDown, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { FillMyFormProducersMeAiFillFormPostResponse as FormFillOut } from "@/lib/generated/api.zod";
+import { shrinkMenuImage } from "@/lib/menu-image"; // REUSES: the menu photo's shrink (Vercel body cap)
+import {
+  FillMyFormProducersMeAiFillFormPostResponse as FormFillOut,
+  ReadMyPostImageProducersMeAiFillImagePostResponse as FormFillImageOut,
+} from "@/lib/generated/api.zod";
 
 const TEXT_MIN = 20;
 const TEXT_MAX = 6000;
+// REUSES: MenuImport.jsx ACCEPT — what the server's magic-byte check takes.
+const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 
 /** @param {Record<string, unknown>} draft @returns {boolean} the text gave at least one field */
 function draftHasContent(draft) {
@@ -41,27 +51,47 @@ function draftHasContent(draft) {
 }
 
 /**
+ * A photo (or PDF) of the post → its text. Throws when it could not be read.
+ * @param {File} file @param {string | null} producerId @returns {Promise<string>}
+ */
+async function readPhoto(file, producerId) {
+  const fd = new FormData();
+  const blob = await shrinkMenuImage(file);
+  fd.append("file", blob, blob === file ? file.name : "post.jpg");
+  // Two literal calls, so the route guards see both callers.
+  const res = producerId
+    ? await api.post(`/admin/producers/${producerId}/ai-fill-image`, fd)
+    : await api.post("/producers/me/ai-fill-image", fd);
+  const parsed = FormFillImageOut.safeParse(res.data);
+  if (!parsed.success) throw new Error("shape");
+  return parsed.data.text;
+}
+
+/**
  * @param {{ form: string, title: string, intro: string,
  *   onDraft: (draft: Record<string, unknown>) => void,
- *   producerId?: string | null }} props
+ *   producerId?: string | null, photo?: boolean }} props
  *   producerId: an admin writing for this business (the admin route)
+ *   photo: offer «או העלו צילום של המודעה» (the boxes about a post)
  */
-export default function FormFillBox({ form, title, intro, onDraft, producerId = null }) {
+export default function FormFillBox({ form, title, intro, onDraft, producerId = null, photo = false }) {
   const t = useTranslations("page_fill");
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
+  const [photoReading, setPhotoReading] = useState(false);
+  const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const panelId = useId();
 
-  const read = async () => {
+  const read = async (source = text) => {
     setError("");
     setReading(true);
     try {
       // Two literal calls, so the route guards see both callers.
       const res = producerId
-        ? await api.post(`/admin/producers/${producerId}/ai-fill/${form}`, { text })
-        : await api.post(`/producers/me/ai-fill/${form}`, { text });
+        ? await api.post(`/admin/producers/${producerId}/ai-fill/${form}`, { text: source })
+        : await api.post(`/producers/me/ai-fill/${form}`, { text: source });
       // Rule 19: parse before use.
       const parsed = FormFillOut.safeParse(res.data);
       if (!parsed.success) throw new Error("shape");
@@ -79,6 +109,29 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
     } finally {
       setReading(false);
     }
+  };
+
+  // The photo's text goes in the box, where she can see and fix it, and is
+  // read at once when it is long enough; otherwise she is asked to paste.
+  const onPhoto = async (/** @type {File | undefined} */ file) => {
+    if (fileRef.current) fileRef.current.value = "";
+    if (!file) return;
+    setError("");
+    setPhotoReading(true);
+    let found = "";
+    try {
+      found = (await readPhoto(file, producerId)).slice(0, TEXT_MAX);
+    } catch {
+      found = "";
+    } finally {
+      setPhotoReading(false);
+    }
+    if (found) setText(found);
+    if (found.trim().length < TEXT_MIN) {
+      setError(t("photo_failed"));
+      return;
+    }
+    await read(found);
   };
 
   return (
@@ -112,9 +165,21 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
           onChange={(/** @type {any} */ e) => setText(e.target.value)}
           data-testid={`form-fill-${form}-text`}
         />
+        {photo && (
+          <div>
+            <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1}
+              aria-hidden="true" data-testid={`form-fill-${form}-photo-input`}
+              onChange={(e) => onPhoto(e.target.files?.[0])} />
+            <Button type="button" variant="secondary" size="sm" loading={photoReading} disabled={photoReading || reading}
+              leadingIcon={<Camera size={16} aria-hidden="true" />}
+              onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`}>
+              {photoReading ? t("photo_reading") : t("photo")}
+            </Button>
+          </div>
+        )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2">
-          <Button onClick={read} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid={`form-fill-${form}-read`}>
+          <Button onClick={() => read()} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid={`form-fill-${form}-read`}>
             {reading ? t("reading") : t("read")}
           </Button>
           <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>

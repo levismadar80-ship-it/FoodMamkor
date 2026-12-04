@@ -16,7 +16,8 @@ Related:  routers/page_fill.py (same limits, REUSES _business_key and
 History:  MEH-3740 (creation) · MEH-3752 (order_setup gets the owner's products) ·
           MEH-4057 (delivery gets the cities table, to check a drafted city) ·
           04/12 (form=experience, form=group_buy: new maps, the cities table;
-          POST /admin/producers/{id}/ai-fill/{form} for event and experience)
+          POST /admin/producers/{id}/ai-fill/{form} for event and experience;
+          the post-photo reads, /ai-fill-image, owner and admin)
 """
 
 import asyncio
@@ -24,7 +25,7 @@ from typing import NoReturn
 from collections.abc import Callable
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
@@ -34,8 +35,9 @@ from app.models import Product, User
 from app.models.models import City
 from app.rate_limit import limiter
 from app.routers.admin_business_content import _business  # REUSES: the 404
+from app.routers.menu_import import read_upload  # REUSES: size + magic bytes
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
-from app.schemas.form_fill import FormFillIn, FormFillOut
+from app.schemas.form_fill import FormFillImageOut, FormFillIn, FormFillOut
 from app.services import form_filler
 
 router = APIRouter(tags=["producer-management"])
@@ -84,6 +86,10 @@ def _unknown_form() -> NoReturn:
     raise HTTPException(status_code=404, detail=NOT_FOUND_DETAIL)
 
 
+def _unavailable() -> NoReturn:
+    raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
+
+
 async def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
     """Both routes' read: 404 on an unknown form, 503 when the AI is off."""
     if form not in form_filler.forms():
@@ -92,7 +98,7 @@ async def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
     # The SDK is sync: off the event loop, as page_fill.py does.
     draft = await asyncio.to_thread(form_filler.fill, form, text, choices)
     if draft is None:
-        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
+        _unavailable()
     return FormFillOut(form=form, draft=draft)
 
 
@@ -129,3 +135,41 @@ async def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-in
         _unknown_form()
     _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the admin's save
     return await _draft(db, admin, form, body.text)
+
+
+# MEH-3751 follow-up (04/12): «או העלו צילום של המודעה». A photo (or PDF) of
+# the post becomes its text; the screen puts the text in the box and reads
+# the draft from it with the route above, so every check stays in one place.
+# Nothing is stored: the bytes live for the request only.
+async def _transcribe(upload: UploadFile) -> FormFillImageOut:
+    media, data = await read_upload(upload)  # 413 / 415 by magic bytes
+    text = await asyncio.to_thread(form_filler.transcribe, media, data)
+    if text is None:
+        _unavailable()
+    return FormFillImageOut(text=text)
+
+
+@router.post("/producers/me/ai-fill-image", response_model=FormFillImageOut)
+@limiter.limit("10/hour")  # each read is one paid menu-tier call
+@limiter.limit(DAILY_CAP, key_func=_business_key)
+async def read_my_post_image(
+    request: Request,  # required by slowapi
+    file: UploadFile = File(...),
+    user: User = Depends(_mark_owner),
+) -> FormFillImageOut:
+    return await _transcribe(file)
+
+
+@router.post(
+    "/admin/producers/{producer_id}/ai-fill-image", response_model=FormFillImageOut
+)
+@limiter.limit("30/hour")
+async def admin_read_post_image(
+    request: Request,  # required by slowapi
+    producer_id: UUID,
+    file: UploadFile = File(...),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> FormFillImageOut:
+    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the text route
+    return await _transcribe(file)
