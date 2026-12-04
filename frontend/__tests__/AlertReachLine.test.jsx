@@ -9,6 +9,8 @@ import AlertReachLine from "@/components/producer/AlertReachLine";
 
 const apiMock = vi.hoisted(() => ({ useUserApi: vi.fn() }));
 vi.mock("@/lib/use-api", () => apiMock);
+const authMock = vi.hoisted(() => ({ useOptionalAuth: vi.fn(() => ({ user: { id: "u1" } })) }));
+vi.mock("@/lib/auth-context", () => authMock);
 
 const view = (data) => {
   apiMock.useUserApi.mockReturnValue({ data });
@@ -19,12 +21,22 @@ const view = (data) => {
   );
 };
 
-beforeEach(() => apiMock.useUserApi.mockReset());
+beforeEach(() => {
+  apiMock.useUserApi.mockReset();
+  authMock.useOptionalAuth.mockReturnValue({ user: { id: "u1" } });
+});
 
 describe("AlertReachLine", () => {
   it("reads the owner's own reach", () => {
     view({ new_product: 0 });
     expect(apiMock.useUserApi).toHaveBeenCalledWith("/producers/me/alert-reach");
+  });
+
+  it("renders nothing, and reads nothing, outside an AuthProvider", () => {
+    authMock.useOptionalAuth.mockReturnValue(null);
+    view({ new_product: 12 });
+    expect(screen.queryByTestId("alert-reach-line")).toBeNull();
+    expect(apiMock.useUserApi).not.toHaveBeenCalled();
   });
 
   it("shows nothing while loading or when the answer is malformed", () => {

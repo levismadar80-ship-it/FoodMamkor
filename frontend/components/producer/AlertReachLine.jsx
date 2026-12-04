@@ -16,10 +16,19 @@
 import { useTranslations } from "next-intl";
 import { Bell } from "@phosphor-icons/react";
 import { useUserApi } from "@/lib/use-api";
+import { useOptionalAuth } from "@/lib/auth-context";
 import { AlertReachSchema } from "@/lib/api-responses";
 
-/** 0 → how it works; 1 / many → the count. Loading or a bad answer → nothing. */
+/**
+ * Outside an AuthProvider (unit tests that mount ProductsSection bare) the
+ * line is left out rather than throwing from useAuth inside useUserApi.
+ */
 export default function AlertReachLine() {
+  return useOptionalAuth() ? <ReachLine /> : null;
+}
+
+/** 0 → how it works; 1 / many → the count. Loading or a bad answer → nothing. */
+function ReachLine() {
   const t = useTranslations("settings.products.alert_reach");
   const { data } = useUserApi("/producers/me/alert-reach");
   const parsed = data === undefined ? null : AlertReachSchema.safeParse(data); // rule 19
