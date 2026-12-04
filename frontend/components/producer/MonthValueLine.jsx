@@ -29,8 +29,9 @@ import { formatAgorot } from "@/lib/money";
 /**
  * The message key and its values. Sapir's table: 0 / 1 / many, and no
  * «בשווי» part when the value is 0 (free sign-ups only).
- * MEH-3980: product orders are not in the ledger yet (their price is not
- * set), so the summary returns them apart and the line adds them in.
+ * MEH-3980 · MEH-4320: product orders handed before MEH-4320 are not in the
+ * ledger, so the summary returns them apart and the line adds them in. Newer
+ * ones are in `bookings` itself; the server never returns one order in both.
  * @param {{ bookings: number, value_agorot: number, product_orders?: number, product_orders_value_agorot?: number }} s
  * @returns {[string, Record<string, string | number>]}
  */

@@ -6,7 +6,11 @@ Nothing is charged (billing is off). These tests pin what is COUNTED:
     part of it);
   - the total is the one the business confirmed, or the buyer's estimate
     when the business never set one;
-  - a no-show writes no row;
+  - a no-show, a decline, a cancel and a second handover write no row;
+  - an order the business entered itself (`source="owner"`) is not counted;
+  - the month line never counts an order twice: one in the ledger is left
+    out of the separate product-order fields, which still hold the orders
+    handed before MEH-4320.
   - a ledger failure never fails the handover.
 """
 
@@ -16,7 +20,7 @@ import pytest
 
 from app.models.billing import BillableEvent
 from app.pricing import booking_fee_agorot
-from app.services import billing_ledger
+from app.services import billing_ledger, billing_summary, freshness_month_numbers
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import Shop, flag_on, stored_order  # noqa: F401
 
@@ -100,3 +104,47 @@ def test_a_ledger_failure_does_not_fail_the_handover(client, db, monkeypatch):
     res = _hand_over(client, shop, order)
     assert (res.status_code, res.json()["status"]) == (200, "handed")
     assert _rows(db) == []
+
+
+def test_an_order_the_business_entered_itself_is_not_counted(client, db):
+    shop = Shop(db)
+    order = stored_order(db, shop, "ready", pickup_code="4821", source="owner")
+    assert _hand_over(client, shop, order).status_code == 200
+    assert _rows(db) == []
+
+
+def test_decline_cancel_and_a_second_handover_add_no_row(client, db):
+    shop = Shop(db)
+    base = "/producers/me/product-orders"
+    pending = stored_order(db, shop, "pending")
+    confirmed = stored_order(db, shop, "confirmed", pickup_code="2222")
+    for order, move in ((pending, "decline"), (confirmed, "cancel")):
+        res = client.post(f"{base}/{order.id}/{move}", json={}, headers=shop.headers)
+        assert res.status_code == 200, res.text
+    assert _rows(db) == []
+    handed = stored_order(db, shop, "ready", pickup_code="4821")
+    assert _hand_over(client, shop, handed).status_code == 200
+    assert _hand_over(client, shop, handed).status_code == 409
+    assert len(_rows(db)) == 1
+
+
+def test_the_month_line_counts_each_order_once(client, db):
+    shop = Shop(db)
+    month = billing_summary.Month.current()  # the Israel month, as the route
+    old = stored_order(db, shop, "handed", handed_at=utc_now().replace(tzinfo=None))
+    new = stored_order(db, shop, "ready", pickup_code="4821", final_total_agorot=8000)
+    assert _hand_over(client, shop, new).status_code == 200
+    res = client.get(
+        f"/producers/me/billing/summary?month={month.year}-{month.month:02d}",
+        headers=shop.headers,
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    # The new order through the ledger, the old one (no row) apart.
+    assert (body["bookings"], body["value_agorot"]) == (1, 8000)
+    assert (body["product_orders"], body["product_orders_value_agorot"]) == (
+        1,
+        int(old.estimated_total_agorot),
+    )
+    numbers = freshness_month_numbers.month_numbers(db, shop.producer.id, month)
+    assert (numbers["bookings"], numbers["value_agorot"]) == (2, 8000 + 5600)
