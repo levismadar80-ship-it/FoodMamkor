@@ -12,6 +12,8 @@
 * `backend/app/routers/review_reply_suggest.py` · `backend/app/services/reply_writer.py` — «הצעת תשובה» (MEH-3480): `POST /reviews/{review_id}/reply/suggest`, רק בעלת העסק שעליו הביקורת. טיוטה בלבד; שום דבר לא נשמר או נשלח עד «שמירה» (`PUT /reviews/{review_id}/reply`, שבודקת אותה). משפט שמבטיח החזר, זיכוי, הנחה, מתנה או משהו בחינם יורד — הסינון הוא רשימה, best-effort, ושמירת התשובה עדיין עוברת בדיקה.
 * `frontend/components/AiTextSuggest.jsx` — הכפתור והתצוגה המקדימה הניתנת לעריכה, משותפים עם «הצעת תיאור» של מוצר.
 * `backend/app/routers/testimonials.py` · `backend/app/services/testimonials.py` — צילומי מסך של המלצות שבית העסק העלה (MEH-4271), עד 10, ב-`producers.testimonial_images`. נולדים «ממתין», ורק מה שהאדמין אישר מגיע לדף (`ProducerDetailOut.testimonial_images`). זו לא ביקורת: לא בדירוג, לא בספירה ולא ב-JSON-LD.
+* `frontend/components/producer/TestimonialsCard.jsx` — הכרטיס «המלצות שקיבלת» ב-`/producer/dashboard/reviews`: העלאה, סטטוס לכל צילום, מחיקה.
+* `frontend/app/[locale]/admin/testimonials/page.js` — תור האישור של האדמין; המונה `pending_testimonials` ב-`/admin/dashboard`.
 * `backend/app/services/review_conflicts.py` — ביקורת של מי שהיא עכשיו הבעלים של העסק, או של עסק מאותה קטגוריה, יורדת מהרשימה הציבורית ומהדירוג. מחושב בכל קריאה, לא נשמר.
 * `frontend/components/ReviewsSection.jsx`
 * `backend/app/services/review_ordered_here.py` — «הזמנה דרך מהמקור» (MEH-4127): תווית על ביקורת של מי שקיבלה הזמנה (`handed`) מאותו בית עסק דרך האתר. מחושב בכל קריאה, שאילתה אחת לכל עמוד, לא נשמר ולא משנה דירוג או סדר.
@@ -33,6 +35,7 @@
 * `frontend/e2e/flows/58-visitor-contact-review-journey.spec.ts` — מסע המבקרת מול ה-backend האמיתי: לחיצה על WhatsApp בדף עסק, וכעבור 3 ימים הכרטיס בבית מוביל לביקורות של אותו עסק ונסגר לתמיד.
 * `tests/test_meh4127_review_ordered_here.py` · `frontend/__tests__/ReviewOrderedHere.test.jsx` — «הזמנה דרך מהמקור»: רק הזמנה שנמסרה, רק מאותו בית עסק; 0/1/רבים.
 * `tests/test_meh4271_testimonials.py` — צילומי המלצות: רק מאושר ציבורי, בעלים רק של העסק שלה, מגבלה 10, magic bytes, הדירוג לא זז.
+* `frontend/__tests__/TestimonialsCard.test.jsx` · `frontend/__tests__/AdminTestimonialsQueue.test.jsx` — הכרטיס של בעלת העסק ותור האדמין (0 / 1 / הרבה).
 * `tests/test_meh3258_review_conflicts.py` — ניגוד עניינים (בעלים / מתחרה) וכל הטריגרים לחישוב הדירוג מחדש.
 
 **מזהי רישום שזה מכסה.** `reviews_contacted`, `review_request`.

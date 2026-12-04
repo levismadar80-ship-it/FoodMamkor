@@ -1916,7 +1916,8 @@
         "audit_log": "Audit log",
         "settings": "Settings",
         "help": "Help",
-        "name_change_requests": "Name changes"
+        "name_change_requests": "Name changes",
+        "testimonials": "Praise screenshots"
       },
       "nav_sections": {
         "approvals": "Approvals",
@@ -3453,6 +3454,14 @@
           "steps": [
             "You can cancel an open group or one that reached its goal, and mark a group that reached its goal as fulfilled. A cancelled or fulfilled group stays that way."
           ]
+        },
+        "testimonials": {
+          "q": "How do I approve a praise screenshot?",
+          "steps": [
+            "Each business shows the screenshots it uploaded that are waiting.",
+            "Check that no customer name or photo is visible.",
+            "«Approve» shows it on the business page under «About». «Reject» tells the business it was not approved."
+          ]
         }
       }
     },
@@ -3519,6 +3528,16 @@
       "shown_of": "Showing {shown} of {count}",
       "more_rows": "{count} more in this group. Narrow the search.",
       "empty": "No copy matches the search"
+    },
+    "testimonials": {
+      "subtitle": "{count, plural, one {One business waiting} other {# businesses waiting}}",
+      "empty": "No screenshots waiting for approval",
+      "hint": "Approve only a screenshot that shows no customer name or photo.",
+      "open_full": "Open the screenshot full size",
+      "approved_toast": "Approved. It now appears on the business page",
+      "rejected_toast": "Screenshot rejected",
+      "load_error": "Couldn't load the screenshots",
+      "update_error": "Couldn't update the screenshot"
     }
   },
   "events": {

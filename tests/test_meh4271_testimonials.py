@@ -193,3 +193,21 @@ def test_stored_shape_is_the_documented_one(client, db):
     row = db.query(Producer).filter(Producer.id == producer.id).one()
     (entry,) = row.testimonial_images
     assert set(entry) == {"id", "url", "status", "created_at"}
+
+
+def test_admin_dashboard_counts_businesses_waiting(client, db):
+    admin = _admin(db)
+
+    def count():
+        r = client.get("/admin/dashboard", headers=auth_header(admin))
+        return r.json()["stats"]["pending_testimonials"]
+
+    assert count() == 0
+    user, producer = _owner(db)
+    first = _upload(client, user).json()["id"]
+    second = _upload(client, user).json()["id"]
+    assert count() == 1  # one business, two screenshots
+    _set(client, admin, producer, first, "approved")
+    assert count() == 1
+    _set(client, admin, producer, second, "rejected")
+    assert count() == 0

@@ -2,6 +2,7 @@
 import {
   Bread,
   ChatCircleSlash,
+  Quotes,
   Seal,
   Sparkle,
   Tag,
@@ -29,6 +30,8 @@ export const QUEUES = [
   { href: "/admin/kashrut", key: "kashrut", Icon: Seal, stat: "pending_kashrut_requests" },
   { href: "/admin/category-requests", key: "category_requests", Icon: Tag, stat: "pending_category_requests" },
   { href: "/admin/name-change-requests", key: "name_change_requests", Icon: TextAa, stat: "pending_name_change_requests" },
+  // MEH-4271: businesses with a customer-praise screenshot waiting.
+  { href: "/admin/testimonials", key: "testimonials", Icon: Quotes, stat: "pending_testimonials" },
   { href: "/admin/whatsapp-failures", key: "whatsapp_failures", Icon: ChatCircleSlash, stat: "undelivered_whatsapp_7d" },
   // Admin's-turn counts only (status == "pending"): `pending_experiences` /
   // `pending_recipes` also count the owner's turn (changes_requested /

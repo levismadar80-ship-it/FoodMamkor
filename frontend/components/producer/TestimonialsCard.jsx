@@ -29,7 +29,7 @@ import SHARED from "@/lib/server-constants.json";
 const MAX = SHARED.max_testimonial_images;
 
 /** @param {{ item: { id: string, url: string, status: string }, onDelete: (id: string) => void, busy: boolean }} props */
-function Shot({ item, onDelete, busy }) {
+function PraiseShot({ item, onDelete, busy }) {
   const t = useTranslations("dashboard.producer.testimonials");
   const tProducer = useTranslations("dashboard.producer");
   const tone = item.status === "approved" ? "text-primary" : item.status === "rejected" ? "text-error" : "text-fg-muted";
@@ -121,7 +121,7 @@ export default function TestimonialsCard() {
       {items && items.length > 0 && (
         <ul className="flex gap-3 overflow-x-auto pb-2 mb-3" data-testid="testimonials-list">
           {items.map((it) => (
-            <Shot key={it.id} item={it} onDelete={handleDelete} busy={busy} />
+            <PraiseShot key={it.id} item={it} onDelete={handleDelete} busy={busy} />
           ))}
         </ul>
       )}
