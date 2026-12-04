@@ -585,7 +585,8 @@ jobs:
           # MEH-4000: product_restock_requests («לעדכן אותי») — 71 -> 72.
           # MEH-4038: producer_customer_notes (a business's note on a customer) — 72 -> 73.
           # Owner MCP: oauth_grants (an owner's connection of an AI app) — 73 -> 74.
-          EXPECTED_TABLES=74
+          # MEH-4210: holiday_campaigns (holiday emails to subscribers) — 74 -> 75.
+          EXPECTED_TABLES=75
 
           TABLE_COUNT=$(psql -h localhost -U postgres -d mehamakor_test -tAc \
             "SELECT COUNT(*) FROM information_schema.tables
