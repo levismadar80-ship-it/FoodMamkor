@@ -228,5 +228,6 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def all_categories(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Every category, with the name to pass to search_businesses."""
+    _reject_unknown(arguments, frozenset())
     rows = db.query(Category).order_by(Category.id).all()
     return {"categories": [{"name": c.name, "slug": c.slug} for c in rows]}
