@@ -93,6 +93,7 @@ from app.routers import (
     users_me,
     resend_webhook,
     whatsapp_webhook,
+    leads_sync,
 )
 
 
@@ -236,6 +237,8 @@ def _include_webhooks(app: FastAPI) -> None:
     app.include_router(whatsapp_webhook.router)
     # MEH-3839: Resend delivery events. /webhook/resend.
     app.include_router(resend_webhook.router)
+    # MEH-4310: the leads Google Sheet pulls this (shared secret). /internal/leads-sync.
+    app.include_router(leads_sync.router)
 
 
 def _register_admin_on_behalf(app: FastAPI) -> None:

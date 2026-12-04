@@ -2327,6 +2327,20 @@ GET    /webhook/whatsapp     public — Meta subscription challenge, verify_toke
 POST   /webhook/whatsapp     public — Meta inbound events, HMAC-SHA256 signature gate
 ```
 
+### Leads sheet sync (`app/routers/leads_sync.py`) — MEH-4310
+
+```
+GET    /internal/leads-sync  shared secret — header X-Leads-Sync-Token must equal
+                             LEADS_SYNC_TOKEN (compare_digest). Unset → 404 (off);
+                             missing/wrong → 401 «אין הרשאה»; 10/minute.
+                             Read only. Every non-test business: id, name, slug,
+                             kind, status, phones (local digits), has_owner,
+                             draft_missing, claim_link (owner|active|expired|none),
+                             live_url, created_at, updated_at. No email, no owner
+                             name. Pulled every 30 minutes by an Apps Script in the
+                             leads Google Sheet (services/leads_sync.py).
+```
+
 ### Resend delivery events (`app/routers/resend_webhook.py`) — MEH-3839
 
 ```

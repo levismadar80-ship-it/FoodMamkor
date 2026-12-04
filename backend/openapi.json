@@ -37822,6 +37822,58 @@
         "summary": "Get Holiday Mode"
       }
     },
+    "/internal/leads-sync": {
+      "get": {
+        "description": "Every business on the site with its status, owner and claim-link state.\n\nHeader `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no\nowner name in the answer; phones are there because the sheet matches rows\nby phone.",
+        "operationId": "leads_sync_internal_leads_sync_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-leads-sync-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Leads-Sync-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Leads Sync Internal Leads Sync Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leads Sync",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/mcp": {
       "get": {
         "description": "No server-sent stream here; the spec's answer for that is 405.",

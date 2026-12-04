@@ -6215,6 +6215,17 @@ export const GetHolidayModeHolidayModeGetResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
+ * Every business on the site with its status, owner and claim-link state.
+ *
+ * Header `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no
+ * owner name in the answer; phones are there because the sheet matches rows
+ * by phone.
+ * @summary Leads Sync
+ */
+export const LeadsSyncInternalLeadsSyncGetResponse = /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown())
+
+
+/**
  * No server-sent stream here; the spec's answer for that is 405.
  * @summary Mcp Get
  */
