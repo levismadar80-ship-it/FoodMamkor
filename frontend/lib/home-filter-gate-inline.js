@@ -40,9 +40,27 @@ const VALUE_PARAMS = ["category", "city"];
 /** Chip params: they filter only as `=1` (readHomeUrl's own test). */
 const FLAG_PARAMS = CHIPS_CONFIG.map((chip) => homeParamFor(chip.key));
 
-// The lists are constants from the taxonomy (identifiers, no visitor input),
-// written in as JSON.
-export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${JSON.stringify(VALUE_PARAMS)},o=${JSON.stringify(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1")f=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");setTimeout(function(){if(!window.__revealReady)d.removeAttribute("${HOME_FILTER_GATE_ATTR}")},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
+/** Characters that could end the <script> tag or a JS string line, as escapes. */
+const SCRIPT_UNSAFE = new Map([
+  ["<", String.raw`\u003C`],
+  [">", String.raw`\u003E`],
+  ["/", String.raw`\u002F`],
+  ["\u2028", String.raw`\u2028`],
+  ["\u2029", String.raw`\u2029`],
+]);
+
+/**
+ * JSON for a value written into an inline <script>. The lists are constants
+ * from the taxonomy (identifiers, no visitor input), but a key someone adds
+ * later must not be able to close the tag either (CodeQL
+ * js/bad-code-sanitization on #5882).
+ * @param {unknown} value
+ */
+export function scriptJson(value) {
+  return JSON.stringify(value).replaceAll(/[<>/\u2028\u2029]/g, (ch) => SCRIPT_UNSAFE.get(ch) ?? ch);
+}
+
+export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1")f=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");setTimeout(function(){if(!window.__revealReady)d.removeAttribute("${HOME_FILTER_GATE_ATTR}")},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
 
 /** Called by the home hook once the filtered list is on screen (or it gave up). */
 export function releaseHomeFilterGate() {

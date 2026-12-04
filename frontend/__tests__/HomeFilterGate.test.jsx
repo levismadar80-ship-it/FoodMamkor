@@ -22,7 +22,7 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
-import { HOME_FILTER_GATE_ATTR, HOME_FILTER_GATE_SCRIPT } from "@/lib/home-filter-gate-inline";
+import { HOME_FILTER_GATE_ATTR, HOME_FILTER_GATE_SCRIPT, scriptJson } from "@/lib/home-filter-gate-inline";
 import { useHomeFilterGate, HOME_FILTER_GATE_CAP_MS } from "@/lib/use-home-filter-gate";
 import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { CHIPS_CONFIG } from "@/lib/producer-filters";
@@ -107,5 +107,20 @@ describe("failsafe when the app never runs", () => {
     expect(runAt("?city=x")).toBe(true);
     vi.advanceTimersByTime(REVEAL_GATE_TIMEOUT_MS + 1);
     expect(flagged()).toBe(true);
+  });
+});
+
+describe("inline gate: JSON written into the <script>", () => {
+  const UNSAFE = ["<", ">", "\u2028", "\u2029"];
+
+  it("cannot close the tag or break a line, and parses back to the same value", () => {
+    const hostile = ["</script><img src=x onerror=alert(1)>", "a\u2028b\u2029c"];
+    const out = scriptJson(hostile);
+    for (const ch of UNSAFE) expect(out).not.toContain(ch);
+    expect(JSON.parse(out)).toEqual(hostile);
+  });
+
+  it("the shipped script holds no raw tag-closing character from the lists", () => {
+    for (const bad of ["</", "\u2028", "\u2029"]) expect(HOME_FILTER_GATE_SCRIPT).not.toContain(bad);
   });
 });
