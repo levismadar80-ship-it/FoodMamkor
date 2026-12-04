@@ -227,6 +227,7 @@ export default function AdminSettingsPage() {
             <option value="sukkot">{t("settings.fields.holiday_sukkot")}</option>
             <option value="chanuka">{t("settings.fields.holiday_chanuka")}</option>
             <option value="tu_bishvat">{t("settings.fields.holiday_tu_bishvat")}</option>
+            <option value="purim">{t("settings.fields.holiday_purim")}</option>
           </select>
         </Field>
       </div>

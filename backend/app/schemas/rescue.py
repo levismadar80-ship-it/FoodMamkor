@@ -171,7 +171,9 @@ class RescueReviewCreate(BaseModel):
     contents_tags: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     highlight_tags: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     photo_url: str | None = Field(default=None, max_length=500)
-    comment: str | None = None
+    # MEH-4242: the same 500 as the review form, so the business review never
+    # cuts it; a shorter-than-10 comment stays with the bag (reviews.py).
+    comment: str | None = Field(default=None, max_length=500)
 
 
 class RescueReviewOut(BaseModel):
@@ -300,8 +302,8 @@ class RescueOfferPublicOut(BaseModel):
 class RescueProducerDetail(RescueProducerSummary):
     """The bag page's business block (MEH-3586): the summary plus the public
     business rating, so a buyer can judge who packs the bag. The same two
-    numbers the business page shows; never the bag reviews, which feed only
-    the pilot metrics (RescueReview's docstring).
+    numbers the business page shows; a collected bag's rating is counted in
+    them since MEH-4242 (RescueReview's docstring).
     """
 
     # avg_rating comes from RescueProducerSummary (MEH-3704).

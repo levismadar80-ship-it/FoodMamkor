@@ -116,4 +116,23 @@ describe("print kit", () => {
       expect(screen.getByTestId("business-qr-print-code").querySelector("svg")).not.toBeNull(),
     );
   });
+  // MEH-4298: every format carries the Mehamakor mark beside the domain and
+  // the code in its brand frame; the card and the poster get the top bar.
+  it.each([
+    ["a6", 1, 1, 1, 0],
+    ["poster", 1, 1, 1, 0],
+    ["table", 2, 0, 2, 0],
+    ["sticker", 0, 0, 0, 12],
+  ])("%s carries the brand: %i mark(s), %i top bar(s), %i framed code(s), %i green ring(s)", async (format, marks, bars, frames, rings) => {
+    await renderPage();
+    pick(format);
+    const sheet = screen.getByTestId(`print-kit-${format}`);
+    expect(sheet.querySelectorAll("[data-seed-mark]")).toHaveLength(marks);
+    expect(sheet.querySelectorAll('[data-testid="print-kit-topbar"]')).toHaveLength(bars);
+    expect(sheet.querySelectorAll(".print-kit-frame")).toHaveLength(frames);
+    const ringed = [...sheet.querySelectorAll('[data-testid="print-kit-sticker-item"]')].filter((el) =>
+      el.className.split(/\s+/).includes("border-primary"),
+    );
+    expect(ringed).toHaveLength(rings);
+  });
 });

@@ -17,6 +17,9 @@ const ANCHORS: Array<[string, string]> = [
   ["2027-10-02", "1 Tishri 5788"],
   ["2027-12-25", "25 Kislev 5788"],
   ["2028-02-12", "15 Shevat 5788"],
+  // MEH-4283: Purim's rule reads "Adar II" in a leap year and "Adar" otherwise.
+  ["2027-03-23", "14 Adar II 5787"],
+  ["2028-03-12", "14 Adar 5788"],
   ["2028-04-11", "15 Nisan 5788"],
   ["2028-05-31", "6 Sivan 5788"],
 ];

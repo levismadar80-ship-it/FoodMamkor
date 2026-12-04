@@ -83,7 +83,7 @@ class ProducerPageView(Base):
     )  # search | map | category | home | favorites | follow
     # | producers-index | similar | nearby | share (MEH-3331)
     # | home-holiday | home-seasonal | story | region-landing | diet-landing
-    # (MEH-4211) | None
+    # (MEH-4211) | holiday-landing (MEH-4285) | None
     created_at = Column(DateTime, default=utc_now, nullable=False, index=True)
 
 

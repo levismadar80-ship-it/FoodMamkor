@@ -6,6 +6,7 @@
 * `frontend/app/[locale]/producers/` — הרשימה.
 * `frontend/app/[locale]/producers/[category]/[region]/` — קטגוריה באזור.
 * `frontend/app/[locale]/producers/diet/[dietSlug]/` — דפי תזונה.
+* `frontend/app/[locale]/producers/holiday/[holidaySlug]/` — עמוד לכל חג שיש לו קטגוריה (MEH-4285).
 * `frontend/app/[locale]/` — עמוד הבית והחיפוש בגיבור.
 
 **קבצים מרכזיים**
@@ -26,7 +27,8 @@
 * `frontend/lib/use-home-page.js` — הזנת עמוד הבית. כשסינון עיר מחזיר אפס תוצאות, ההצעות מהאזור נטענות לפני שהרשת מתעדכנת, ושתיהן מוצגות יחד (MEH-3821).
 * `frontend/lib/home-filter-gate-inline.js` · `frontend/lib/use-home-filter-gate.js` — קישור לבית עם סינון (`?city=`, `?category=`, צ'יפ): עמוד הבית נבנה מראש בלי ה-query, ולכן ה-HTML שלו מחזיק את כל בתי העסק. סקריפט קטן בראש הדף מסמן את זה לפני הציור, והרשת הכללית וכל מה שמתחתיה לא מצוירים: שלד ממלא מסך אחד עד שהרשימה המסוננת מגיעה. כך הרשימה לא מתחלפת מתחת לעיני הקוראת ושום דבר לא זז. נמדד על `?city=`; ב-`?category=` ובצ'יפ שורת המסננים הפעילים עדיין נוספת אחרי ה-hydration מעל השלד (MEH-3887; `frontend/e2e/flows/64-home-filtered-link-no-swap.spec.ts`, `frontend/__tests__/HomeFilterGate.test.jsx`).
 * `frontend/app/[locale]/home/HomeProducersGrid.jsx` — רשת בתי העסק בעמוד הבית. השלד מוצג רק בטעינה הראשונה. בשינוי סינון התוצאות הקודמות נשארות מעומעמות עד שהחדשות מגיעות (MEH-3821).
-* `frontend/app/[locale]/home/HomeHolidayShelf.jsx` · `frontend/lib/holiday-shelf-rows.js` — מדף החג בעמוד הבית. קודם בתי העסק בקטגוריה של החג (`categorySlug` ב-`frontend/lib/holidays.js`: חנוכה ← `oil`), ואז השלמה מהחיפוש רק למי שכותב את ביטוי החג כמו שהוא (`?q=` מחפש כל מילה בנפרד, ולכן מאפייה עם «שמן» ו«זיתים» נמצאה תחת «שמן זית»). פחות מ-3 → אין מדף (MEH-3993, MEH-4051).
+* `frontend/app/[locale]/home/HomeHolidayShelf.jsx` · `frontend/lib/holiday-shelf-rows.js` — מדף החג בעמוד הבית. קודם בתי העסק בקטגוריה של החג (`categorySlug` ב-`frontend/lib/holidays.js`: חנוכה ← `oil`), ואז השלמה מהחיפוש רק למי שכותב את ביטוי החג כמו שהוא (`?q=` מחפש כל מילה בנפרד, ולכן מאפייה עם «שמן» ו«זיתים» נמצאה תחת «שמן זית»). פחות מ-3 → אין מדף (MEH-3993, MEH-4051). המדף נפתח 21 יום לפני החג, והרמז בלוח הבקרה 28 יום לפני. ט״ו בשבט ← `fruit` עם «פירות יבשים», ופורים ← `chocolate` עם «משלוח מנות» (MEH-4283). כשהשורות באו מהקטגוריה, הקישור במדף מוביל לעמוד החג.
+* `frontend/lib/holiday-pages.js` — עמודי החגים (MEH-4285): מפתח החג ← slug באנגלית ← `/producers/holiday/<slug>`, אותה כתובת בכל שנה. העמוד קיים כל השנה לכל חג עם קטגוריה (לפסח אין): 0 בתי עסק → מצב ריק, 1–2 → הכרטיסים בלי אינדוקס (`noindex`), 3 ומעלה → באינדקס וב-sitemap. כשל רשת זורק ולא מציג מצב ריק (MEH-1754). `frontend/middleware.js` מחזיר 404 אמיתי רק ל-slug לא מוכר, בלי קריאה לשרת.
 * `backend/app/routers/search.py` · `backend/app/utils/hebrew_search.py` — ההצעות בחיפוש, וכללי ההתאמה בעברית לשני מסלולי החיפוש: תחיליות, סמיכות, ניקוד, ומקלדת בשפה הלא נכונה (`sca` → «דבש», השדה `corrected_query`; MEH-3415).
 * `backend/app/services/natural_search.py` · `backend/app/data/regions.py` — קריאת החיפוש כמשפט: עיר או אזור ← נמצא שם או שולח לשם, «משלוח» ← שולח, «איסוף עצמי» ← נקודת איסוף, מילות מילוי נשמטות, כמה מילים באנגלית. כשאין תוצאות בחלונית, מילה אחת פחות בכל פעם, בלי לוותר על המקום (MEH-4095).
 
@@ -35,6 +37,7 @@
 **טסטים**
 * `frontend/e2e/flows/02-search-producer.spec.ts` · `frontend/e2e/flows/16-producers-browse.spec.ts` · `frontend/e2e/flows/17-producers-search.spec.ts`
 * `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` — «חזרה» מדף עסק מציגה את הרשימה שנשארה (אותו DOM, אותו מקום גלילה, הכרטיס שנלחץ לא זז), ב-`/producers` ובדף הבית (MEH-3987). ב-Chromium הוא גם קורא את הפיקסלים בזמן החזרה דרך `frontend/e2e/flows/_flash-detect.ts`: רצועה במסך שמשתנה וחוזרת תוך 150 ms נכשלת, ופס שנצבע בכוונה בסוף אותה הקלטה חייב להימצא (MEH-4167).
+* `frontend/e2e/flows/64-card-badge-tap.spec.ts` · `frontend/e2e/flows/65-tap-steal-sweep.spec.ts` (`frontend/e2e/flows/_tap-steal.ts`) — נגיעה בתמונת הכרטיס ליד תגית פותחת את דף העסק, ושום חלק שקוף של כפתור לא לוקח נגיעה שנועדה לרכיב אחר, ב-`/` וב-`/producers` (MEH-4162, MEH-4307).
 * `frontend/e2e/flows/53-producers-footer-after-list.spec.ts` — בגלילה אינסופית הפוטר נשאר מחוץ למסך עד שהעמוד האחרון הגיע, והעמוד הבא לא מזיז שום דבר שנראה (MEH-3874).
 * `frontend/e2e/flows/manual/producers.spec.ts` · `frontend/e2e/flows/manual/home-01.spec.ts` · `frontend/e2e/flows/manual/home-02.spec.ts` · `frontend/e2e/flows/manual/home-03.spec.ts` (fixtures: `frontend/e2e/flows/manual/_home-shared.ts`)
 * `frontend/e2e/flows/26-delivery-checker.spec.ts` · `frontend/e2e/flows/27-delivery-day-discoverability.spec.ts`
@@ -45,6 +48,7 @@
 * `tests/test_meh4000_site_orders_filter.py` · `frontend/__tests__/SiteOrdersChip.test.js` — הסינון והכרטיס מסכימים על כל צורה של בית עסק, והצ'יפ מוסתר באפס (MEH-4000).
 * `tests/test_meh4074_order_date_filter.py` · `frontend/__tests__/ProducersClientCityChip.test.jsx` — כל כלל של «למתי?» (זמן הכנה, תקרה, שבת, יום סגור, משלוח מול איסוף, 422) והשורה ברשימה (MEH-4074).
 * `frontend/__tests__/HomeHolidayShelf.test.jsx` — מדף החג: קטגוריה, השלמה בביטוי שלם, כלל ה-3 (MEH-4051).
+* `frontend/__tests__/HolidayLandingPage.test.jsx` — עמוד החג: 0 / 1 / רבים, `noindex`, כשל רשת זורק, sitemap, וה-404 ב-middleware (MEH-4285).
 * `tests/test_search.py` · `tests/test_hebrew_search.py` · `tests/test_meh3415_search_layout.py` · `frontend/__tests__/HeroSearchLayoutCorrection.test.jsx` — התאמת החיפוש, כולל מקלדת הפוכה.
 * `tests/test_meh4095_natural_search.py` · `frontend/__tests__/RegionsBackendParity.test.js` — חיפוש בשפה טבעית («משלוח שמן זית אשדוד») ושני העותקים של רשימת האזורים.
 

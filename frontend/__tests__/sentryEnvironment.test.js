@@ -57,15 +57,13 @@ describe("Sentry environment label", () => {
     expect(shouldDropClientEvent("production", undefined)).toBe(false);
   });
 
-  it("all three Sentry inits use the helpers, none NODE_ENV for the environment", () => {
-    for (const f of ["sentry.server.config.js", "sentry.edge.config.js", "instrumentation-client.js"]) {
+  // The browser init (lib/sentry-browser.js) is checked by running it, in
+  // SentryAfterLoad.test.js (MEH-4277).
+  it("both server Sentry inits use the helper, none NODE_ENV for the environment", () => {
+    for (const f of ["sentry.server.config.js", "sentry.edge.config.js"]) {
       const src = readFileSync(path.resolve(__dirname, "..", f), "utf8");
       expect(src, f).toMatch(/environment:\s*\n?\s*process\.env\.\w+ \|\|\s*\n?\s*(server|client)SentryEnvironment\(/);
       expect(src, f).not.toMatch(/environment:[^\n]*NODE_ENV/);
     }
-    const client = readFileSync(path.resolve(__dirname, "..", "instrumentation-client.js"), "utf8");
-    // Both errors and transactions go through the guard.
-    expect(client).toMatch(/beforeSend\(event\) \{\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*if \(shouldDropClientEvent\(/);
-    expect(client).toMatch(/beforeSendTransaction: \(event\) =>\s*shouldDropClientEvent\(/);
   });
 });

@@ -3,35 +3,44 @@
 
 /**
  * Module:   OrderProgress
- * Purpose:  MEH-4119 — the order's four steps on the buyer's order page
- *           (נשלחה · אושרה · מוכנה · נמסרה), the current one marked. Wolt,
+ * Purpose:  MEH-4119 — the order's steps on the buyer's order page
+ *           (נשלחה · אושרה · מוכנה · נמסרה; a delivery has no מוכנה), the
+ *           current one marked. Wolt,
  *           Domino's and Shopify's order status page show the same row.
  * Does NOT: decide the step (lib/buyer-order.js progressStep) or show an
  *           order that ended without a hand-over (no bar; the headline says
  *           how it ended).
  * Related:  ./OrderStatusClient.jsx.
- * History:  MEH-4119 (creation, buyer journey research 01/12).
+ * History:  MEH-4119 (creation, buyer journey research 01/12); MEH-4034
+ *           (a delivery has three steps, 04/12/2026).
  */
 
 import { Check } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
-import { PROGRESS_STEPS, progressStep } from "@/lib/buyer-order";
+import { PROGRESS_STEPS, progressStep, progressSteps } from "@/lib/buyer-order";
 
-/** @param {{ status: string }} props */
-export default function OrderProgress({ status }) {
+/** @param {{ status: string, fulfilment?: string }} props */
+export default function OrderProgress({ status, fulfilment }) {
   const t = useTranslations("order_status.progress");
   // The three later steps read as «ההזמנות שלי» names the same statuses
   // (one string each, messages-hygiene); «נשלחה» is this bar's own.
   const tStatus = useTranslations("my_orders.status");
-  const at = progressStep(status);
-  if (at === null) return null;
+  const step = progressStep(status);
+  if (step === null) return null;
+  // MEH-4034: a delivery never shows «מוכנה», so it is not drawn as a step
+  // the order passed without stopping.
+  const steps = progressSteps(fulfilment);
+  // A delivery set to «ready» anyway (the API allows it; only the dashboard
+  // hides the button) stays on «אושרה», its last step before the hand-over.
+  const key = PROGRESS_STEPS[step];
+  const at = steps.includes(key) ? steps.indexOf(key) : steps.indexOf("confirmed");
   // role="list": Tailwind removes list-style, and Safari then drops the list
   // from VoiceOver.
   return (
     // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role (above)
     <ol role="list" className="flex items-start" aria-label={t("label")} data-testid="order-progress" data-step={at}>
-      {PROGRESS_STEPS.map((key, i) => {
+      {steps.map((key, i) => {
         const done = i < at || (i === at && key === "handed");
         const current = i === at;
         return (

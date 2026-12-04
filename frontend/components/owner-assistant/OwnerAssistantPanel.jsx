@@ -15,12 +15,13 @@
  * Related:  backend/app/routers/chat_owner.py · components/PageFillReview.jsx ·
  *           components/ChatWidget.jsx (the public site chat, a separate widget)
  * History:  owner assistant (26/11); cards, English, measurement, a question
- *           asked from outside (26/11, MEH-3902).
+ *           asked from outside (26/11, MEH-3902); product photos attached
+ *           from the camera button (MEH-4013, lib/owner-photos.js).
  */
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Sparkle, X, PaperPlaneTilt, ArrowCounterClockwise } from "@phosphor-icons/react";
+import { Sparkle, X, PaperPlaneTilt, ArrowCounterClockwise, Camera } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import IconButton from "@/components/ui/IconButton";
 import Button from "@/components/ui/Button";
@@ -30,6 +31,7 @@ import OwnerAssistantCard from "@/components/owner-assistant/OwnerAssistantCard"
 import OwnerAssistantText from "@/components/owner-assistant/OwnerAssistantText";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import { trackEvent } from "@/lib/analytics";
+import { MAX_PHOTOS, photoReply, sendOwnerPhotos } from "@/lib/owner-photos";
 import {
   OwnerChatChatOwnerPostResponse as OwnerChatOut,
   GetMyProducerProducersMeGetResponse as OwnerProfile,
@@ -46,7 +48,8 @@ const DEFAULT_PROMPTS = ["this_screen", "next_step", "fill"];
 
 /**
  * @typedef {{ role: "user" | "assistant", content: string, draft?: any, products?: any[],
- *   action?: string, done?: string }} OwnerMessage
+ *   action?: string, done?: string, photos?: import("@/lib/owner-photos").PhotoRow[],
+ *   photosAdded?: number }} OwnerMessage
  */
 
 /**
@@ -63,6 +66,9 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const tContact = useTranslations("contact");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  // MEH-4013: what the wait line says — an answer, or photos being read.
+  const [waitLine, setWaitLine] = useState({ key: "typing", count: 0 });
+  const photoRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [error, setError] = useState("");
   const [profile, setProfile] = useState(/** @type {any} */ (null));
   const logRef = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -82,7 +88,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   // open card is on screen and it is not loaded yet: after an answer, and
   // again when the panel is reopened (it unmounts on close). A failed read
   // leaves the answer in place; the card waits for the next try.
-  const needsProfile = messages.some((m) => !m.done && (m.draft || m.products || m.action));
+  const needsProfile = messages.some((m) => !m.done && (m.draft || m.products || m.action || m.photos));
   useEffect(() => {
     if (!needsProfile || profile) return undefined;
     let live = true;
@@ -104,6 +110,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     const history = [...messages, /** @type {OwnerMessage} */ ({ role: "user", content: trimmed })];
     setMessages(() => history);
     setInput("");
+    setWaitLine({ key: "typing", count: 0 });
     setSending(true);
     try {
       const res = await api.post("/chat/owner", {
@@ -134,6 +141,41 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     }
   };
 
+  // MEH-4013: photos from the camera button. Each is stored and named by the
+  // server; the card opens with the rows, nothing is added until «הוספה».
+  const attach = async (/** @type {FileList | null} */ list) => {
+    const files = Array.from(list ?? []);
+    if (photoRef.current) photoRef.current.value = "";
+    if (files.length === 0 || sendingRef.current) return;
+    sendingRef.current = true;
+    const gen = generation.current;
+    const count = Math.min(files.length, MAX_PHOTOS);
+    trackEvent("owner_assistant_photo", { section, count });
+    setError(files.length > MAX_PHOTOS ? t("photo.too_many", { max: MAX_PHOTOS }) : "");
+    setMessages((prev) => [...prev, { role: "user", content: t("photo.sent", { count }) }]);
+    setWaitLine({ key: "photo.reading", count });
+    setSending(true);
+    try {
+      const stopped = () => gen !== generation.current;
+      const reply = photoReply(await sendOwnerPhotos(files, locale === "en" ? "en" : "he", stopped));
+      if (stopped()) return;
+      if (reply.rows.length || reply.action) trackEvent("owner_assistant_card", { section, kind: reply.rows.length ? "photos" : reply.action });
+      const extra = [
+        reply.notUploaded ? t("photo.not_uploaded", { count: reply.notUploaded }) : "",
+        reply.menuToo ? t("photo.menu") : "",
+      ];
+      setMessages((prev) => [...prev, {
+        role: "assistant",
+        content: [t(`photo.${reply.line}`, { count: reply.count }), ...extra].filter(Boolean).join(" "),
+        photos: reply.rows.length ? reply.rows : undefined,
+        action: reply.action,
+      }]);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  };
+
   // A question asked from outside the panel (the dashboard-home nudge).
   const asked = useRef(false);
   useEffect(() => {
@@ -151,6 +193,9 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
     setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, done: kind } : m)));
   };
   const patchProfile = (/** @type {object} */ patch) => setProfile((p) => (p ? { ...p, ...patch } : p));
+  // MEH-4013: the photo card's rows live in its message (kept across close).
+  const setPhotos = (/** @type {number} */ index, /** @type {any[]} */ rows, /** @type {number} */ addedNow) =>
+    setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, photos: rows, photosAdded: (m.photosAdded ?? 0) + addedNow } : m)));
 
   // A question she already asked is not offered again (persona run 26/11:
   // «מה הצעד הבא שלי?» kept coming back under its own answer).
@@ -191,13 +236,14 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
             <Bubble from={m.role}>
               {m.role === "assistant" ? <OwnerAssistantText text={m.content} onNavigate={onClose} /> : m.content}
             </Bubble>
-            <OwnerAssistantCard message={m} profile={profile} onDone={(kind) => markDone(i, kind)} onProfile={patchProfile} />
+            <OwnerAssistantCard message={m} profile={profile} onDone={(kind) => markDone(i, kind)} onProfile={patchProfile}
+              onPhotos={(rows, addedNow) => setPhotos(i, rows, addedNow)} />
             {m.done && (
               <p className="text-xs text-fg-muted" data-testid="owner-assistant-saved">{t(`done.${m.done}`)}</p>
             )}
           </div>
         ))}
-        {sending && <p className="text-sm text-fg-muted" data-testid="owner-assistant-typing">{t("typing")}</p>}
+        {sending && <p className="text-sm text-fg-muted" data-testid="owner-assistant-typing">{t(waitLine.key, { count: waitLine.count })}</p>}
         {error && <p role="status" className="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded-sm px-3 py-2">{error}</p>}
         {!sending && prompts.length > 0 && (
           <div className="flex flex-col gap-2 pt-1" data-testid="owner-assistant-prompts">
@@ -214,6 +260,17 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         onSubmit={(e) => { e.preventDefault(); send(input); }}
         className="border-t border-border bg-surface px-3 py-2 flex items-center gap-2"
       >
+        <input ref={photoRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1}
+          aria-hidden="true" data-testid="owner-assistant-photo-input" onChange={(e) => attach(e.target.files)} />
+        <IconButton
+          label={t("photo.attach")}
+          onClick={() => photoRef.current?.click()}
+          disabled={sending}
+          className="p-2 rounded-full text-primary hover:bg-primary/10 disabled:opacity-50 focus-ring"
+          data-testid="owner-assistant-attach"
+        >
+          <Camera size={20} aria-hidden="true" />
+        </IconButton>
         <div className="flex-1 min-w-0">
           <Input
             inline
@@ -239,7 +296,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         </IconButton>
       </form>
       <CollectionNotice
-        message={tNotice("chat")}
+        message={tNotice("owner_chat")}
         linkLabel={tPrivacyLink("privacy_link")}
         testId="owner-assistant-collection-notice"
         className="bg-surface px-3 pb-2"

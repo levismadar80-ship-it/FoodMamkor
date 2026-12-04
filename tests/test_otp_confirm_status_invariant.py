@@ -33,6 +33,7 @@ History:  MEH-2124 (creation, replacing test_otp_pending_whatsapp_transition).
 
 from datetime import timedelta
 
+from app.services import one_time_secret
 import pytest
 
 from app.models.models import PhoneOtpToken
@@ -56,7 +57,7 @@ def _add_token(db, producer, code="123456", minutes=10):
         PhoneOtpToken(
             producer_id=producer.id,
             phone=producer.phone,
-            code=code,
+            code_hash=one_time_secret.code_hash(str(producer.phone), code),
             expires_at=utc_now() + timedelta(minutes=minutes),
         )
     )

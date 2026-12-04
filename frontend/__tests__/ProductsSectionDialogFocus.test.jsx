@@ -14,6 +14,8 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 
+// MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
+vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
@@ -89,9 +91,15 @@ describe("product delete confirmed — focus lands on the section (MEH-2491)", (
     fireEvent.click(confirm);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByText(NAME)).toBeNull();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement.getAttribute("tabindex")).toBe("-1");
-    expect(document.activeElement.contains(screen.getByText(P.section_heading))).toBe(true);
+    // MEH-4294: the delete resolves outside act(), so React commits the close
+    // and runs useDialogFocus's cleanup (a passive effect) a moment later.
+    // waitFor wakes on the DOM mutation, inside that moment, when focus is
+    // still on <body> (measured: <body> at the instant the dialog leaves).
+    // Wait for the focus itself, as GroupBuyOwnerActions does (MEH-4142).
+    // React Aria (rAF) and Radix (setTimeout 0) also return focus after the
+    // commit, so the moment is not ours to remove.
+    const section = () => screen.getByText(P.section_heading).closest('[tabindex="-1"]');
+    await waitFor(() => expect(document.activeElement).toBe(section()));
   });
 });
 
@@ -125,8 +133,10 @@ describe("duplicate-name confirm — focus (MEH-2491)", () => {
     fireEvent.click(screen.getByTestId("duplicate-confirm"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(submit).toBeDisabled();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement.contains(screen.getByText(P.section_heading))).toBe(true);
+    // MEH-4294: same wait as the delete case — the focus return is a passive
+    // effect, so read it once it lands, not at the instant the dialog leaves.
+    const section = screen.getByText(P.section_heading).closest('[tabindex="-1"]');
+    await waitFor(() => expect(document.activeElement).toBe(section));
   });
 
   it("Escape returns focus to the add form's submit", async () => {
