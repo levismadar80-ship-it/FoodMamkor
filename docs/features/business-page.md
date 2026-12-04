@@ -53,6 +53,7 @@
 * `tests/test_meh3385_producer_detail_product_order.py` — סדר המוצרים בדף העסק (לפי `position`, בלי מקום בסוף), טיוטות לא מופיעות, ואין מכפלה בין אוספים (MEH-3385).
 * `tests/test_meh2602_producer_page_lists.py` · `tests/test_producer_contract_snapshot.py`
 * `frontend/__tests__/ProductSheetShare.test.jsx` — קישור השיתוף של מוצר אחד (MEH-3622).
+* `frontend/__tests__/ProductSheetStableFrame.test.jsx` — דפדוף בחלון המוצר לא משנה את גודל התמונה ולא מזיז את החלון: ברשימה שיש בה תמונה כל מוצר מקבל מסגרת 4:3 (בלי תמונה: האות הראשונה בתוכה), וחלון שמדפדף בגובה אחד, 85vh. מוצר יחיד נשאר בגובה התוכן עם הפס הקצר (ספיר 04/12).
 * `tests/test_meh3439_product_may_contain.py` · `frontend/__tests__/ProductSheetAllergens.test.jsx` — רכיבים, «מכיל», «עלול להכיל» ושורת «לא ציין» בגיליון המוצר (MEH-2662, MEH-3439).
 * `tests/test_meh3444_product_storage.py` · `frontend/__tests__/ProductSheetAllergens.test.jsx` · `frontend/__tests__/ProductsSectionAllergens.test.jsx` — «אחסון ותוקף» בגיליון המוצר ובטופס בית העסק, כולל בדיקת ה-AI בעריכה של עסק מאושר (MEH-3444).
 * `tests/test_meh3442_allergen_detail.py` — «גלוטן (כוסמין)», «אגוזים (שקדים)»: פירוט הדגן והאגוז, נשמר רק כשהאלרגן מסומן (MEH-3442).
