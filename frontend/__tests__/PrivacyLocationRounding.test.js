@@ -18,10 +18,10 @@ const page = readFileSync(
 const APPROVED = {
   he: { location: "מיקום מקורב (רק באישור בדפדפן), לצורך הצגת בתי עסק קרובים. המיקום מעוגל לכקילומטר לפני שהוא נשמר במכשיר או נשלח לשרת. במפה עצמה, האזור שמוצג נטען ישירות מספק המפות.",
     osm: "<b>OpenStreetMap</b> — מפות האתר, וחיפוש כתובות כשאין ספק אחר. כשמפה נטענת, הדפדפן פונה לשרתי OpenStreetMap והם רואים איזה אזור מוצג. כשמאשרים מיקום, נשלח אליהם מיקום מעוגל כדי למצוא את שם היישוב.",
-    google: "<b>Google</b> — Google OAuth להתחברות, Google Fonts, חיפוש כתובות (Google Places) בטפסים, וגיליון פנימי (Google Sheets) שבו אנו מנהלות את הקשר עם בתי העסק: שם בית העסק, הטלפון שלו ומצב העמוד באתר." },
+    google: "<b>Google</b> — Google OAuth להתחברות, Google Fonts, חיפוש כתובות (Google Places) בטפסים, וגיליון פנימי (Google Sheets) שבו אנו מנהלות את הקשר עם בתי העסק: שם בית העסק, הטלפון שלו, מצב העמוד באתר ומה עוד חסר בו." },
   en: { location: "Approximate location (only if you allowed it in your browser), used to show nearby businesses. It is rounded to about one kilometre before it is saved on your device or sent to our server. On the map itself, the area shown is loaded directly from the map provider.",
     osm: "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-    google: "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number and the status of its page." },
+    google: "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number, the status of its page on the site and what it is still missing." },
 };
 
 describe("privacy page — location is rounded, OpenStreetMap is listed", () => {

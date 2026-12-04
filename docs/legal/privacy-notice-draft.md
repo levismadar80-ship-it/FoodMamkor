@@ -61,7 +61,7 @@
 | `outreach_leads` (`:771`) | name, phone, instagram, website, city, notes | **אדמין, ממקורות פומביים — לא נושא המידע** | **לא** — ראו `outreach-leads-section-14.md` |
 | צ'אט | תוכן ההודעה | המשתמשת | כן — `third_parties.items.anthropic` פריט 1. **לא נשמר אצלנו** (chat.py ללא DB). |
 
-**צדדים שלישיים** (`privacy.sections.third_parties.items`, נקרא 03/09): Cloudinary · Google · Anthropic · Meta (WhatsApp Cloud API) · Resend · Sentry · Microsoft Clarity · PostHog · Vercel & Railway. הרשימה **תואמת** את הבדיקה של 01/09 בכרטיס. **לא אומת בסשן הזה** שאין ספק עשירי בקוד — הבדיקה של 01/09 היא המקור.
+**צדדים שלישיים** (`privacy.sections.third_parties.items`, נקרא 03/09): Cloudinary · Google · Anthropic · Meta (WhatsApp Cloud API) · Resend · Sentry · Microsoft Clarity · PostHog · Vercel & Railway. Google כולל מ-04/12 גם את גיליון הקשר עם בתי העסק (Google Sheets, MEH-4310 · MEH-4311). הרשימה **תואמת** את הבדיקה של 01/09 בכרטיס. **לא אומת בסשן הזה** שאין ספק עשירי בקוד — הבדיקה של 01/09 היא המקור.
 
 ---
 
