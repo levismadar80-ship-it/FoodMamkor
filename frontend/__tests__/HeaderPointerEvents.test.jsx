@@ -49,7 +49,7 @@ vi.mock("next/image", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   SealCheck: (props) => <span data-testid="icon-seal" {...props} />,
-  // Glyph of the restored desktop LanguageToggle (Header.jsx:400-402) — a
+  // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315) — a
   // vi.mock() factory replaces the whole module, so an unlisted export throws.
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.

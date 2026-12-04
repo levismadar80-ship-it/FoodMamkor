@@ -1,16 +1,4 @@
 // @ts-check
-import {
-  Basket,
-  Gauge,
-  Gear,
-  Heart,
-  Lock,
-  Receipt,
-  SignIn,
-  SignOut,
-  Storefront,
-} from "@phosphor-icons/react";
-
 /**
  * Module:   account-menu-icons
  * Purpose:  The one icon per account-menu row, shared by the phone account
@@ -25,6 +13,18 @@ import {
  *           and both menus draw it).
  * History:  MEH-4315 (creation, Sapir 04/12: desktop menu looks like the phone one).
  */
+import {
+  Basket,
+  Gauge,
+  Gear,
+  Heart,
+  Lock,
+  Receipt,
+  SignIn,
+  SignOut,
+  Storefront,
+} from "@phosphor-icons/react";
+
 
 /** Registry id → Phosphor icon component. */
 export const ACCOUNT_MENU_ICONS = Object.freeze({

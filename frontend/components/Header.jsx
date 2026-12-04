@@ -18,7 +18,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
-import { MagnifyingGlass, SealCheck, SignOut } from "@phosphor-icons/react";
+import { MagnifyingGlass, SealCheck } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useEventsNavGateState } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGateState } from "@/lib/use-experiences-nav-gate";
@@ -784,12 +784,18 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       label: t(labelKeyFor(surface, user)), // MEH-3691
     }));
 
+  // MEH-4315: the language row exists because the registry gives `language` a
+  // headerMenu surface (its variant too), the same way the sheet reads it.
+  const languageRow = itemsForSurface("headerMenu", { signedIn: true, role: user.role })
+    .find(({ item }) => item.id === "language");
+  const LogoutIcon = ACCOUNT_MENU_ICONS.logout;
+
   // MEH-1310 (why the favorites row exists at all, preserved from the list this
   // replaced): desktop parity with the mobile AccountSheet, which links
   // /favorites via the SAME nav.favorites key. Without it /favorites was
   // orphaned on desktop, reachable only by typing the URL — the first of the
-  // three incidents that motivated MEH-1703. It carries no icon because the
-  // dropdown rows are text-only; that stays shell-local, in the JSX below.
+  // three incidents that motivated MEH-1703. MEH-4315: every row now carries
+  // the same icon as on the phone sheet (components/account-menu-icons.js).
 
   // MEH-2199: the roving tab stop. Reset to the first item on every open, so a
   // reopened menu always starts at the top rather than wherever it was left.
@@ -937,26 +943,30 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
             })}
             {/* MEH-4315: the language row, the same as the phone sheet's
                 (bare globe + «עברית / English»). A menu item like the rest. */}
+            {languageRow && (
             <LanguageToggle
-              variant="bare"
+              variant={languageRow.surface.variant}
               role="menuitem"
               tabIndex={items.length === activeItem ? 0 : -1}
-              onAfterToggle={() => setOpen(false)}
+              // Focus goes back to the trigger, as on Escape — the focused row
+              // unmounts with the menu and would leave focus on <body>.
+              onAfterToggle={() => { setOpen(false); triggerRef.current?.focus(); }}
               className={MENU_ROW + " text-fg-muted [&>svg]:text-primary [&>svg]:shrink-0"}
             >
               <span className="font-english" dir="ltr" aria-hidden="true">
                 עברית / English
               </span>
             </LanguageToggle>
+            )}
             <div className="h-px bg-border my-1" role="separator" />
             <button
               type="button"
               role="menuitem"
-              tabIndex={items.length + 1 === activeItem ? 0 : -1}
+              tabIndex={items.length + (languageRow ? 1 : 0) === activeItem ? 0 : -1}
               onClick={() => { setOpen(false); logout(); }}
               className={MENU_ROW + " text-error"}
             >
-              <SignOut size={20} weight="regular" className="text-error shrink-0" aria-hidden="true" data-icon="logout" />
+              <LogoutIcon size={20} weight="regular" className="text-error shrink-0" aria-hidden="true" data-icon="logout" />
               {t("account.menu.logout")}
             </button>
           </div>

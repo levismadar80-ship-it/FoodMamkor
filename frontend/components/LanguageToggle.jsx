@@ -19,10 +19,11 @@ import { useRouter, usePathname } from "@/i18n/navigation";
  *           un-prefixed URL is always Hebrew.
  * Related:  frontend/i18n/routing.js (locales + as-needed prefix),
  *           frontend/i18n/navigation.js (router/pathname exports),
- *           frontend/components/Header.jsx:400-402 (desktop pill —
- *           `variant="default"`, behind `hidden md:inline-flex`),
- *           frontend/components/AccountSheet.jsx:191 (mobile menu row —
- *           `variant="bare"`). TWO live consumers, one per viewport.
+ *           frontend/components/Header.jsx UserMenu (desktop account-menu
+ *           row — `variant="bare"`, a menu item, MEH-4315; it left the pill),
+ *           frontend/components/AccountSheet.jsx (mobile menu row —
+ *           `variant="bare"`). `variant="default"` (the round chip) has no
+ *           caller since MEH-4315.
  * History:  MEH-475 (creation, 2026-05-19; closes the language toggle
  *           UI deliverable of Wave 5);
  *           MEH-1279 (variant="bare" — drops the 36px circle so the toggle

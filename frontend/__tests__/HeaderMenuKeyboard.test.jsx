@@ -172,6 +172,34 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     expect(document.activeElement).toBe(all[0]);
   });
 
+  // MEH-4315: the language row (the REAL LanguageToggle, not a mock) is a menu
+  // item between the links and logout; the roving stop reaches it.
+  it("the language row is a menu item before logout, and the single tab stop reaches it", () => {
+    render(<Header />);
+    openWith("ArrowDown");
+    const all = items();
+    const lang = all.find((el) => el.getAttribute("data-testid") === "language-toggle");
+    expect(lang).toBeDefined();
+    expect(all.at(-1).textContent).toContain("התנתקות");
+    expect(all.at(-2)).toBe(lang);
+
+    fireEvent.keyDown(all[0], { key: "End" });
+    expect(document.activeElement).toBe(all.at(-1));
+    fireEvent.keyDown(all.at(-1), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(lang);
+    expect(lang.getAttribute("tabindex")).toBe("0");
+    expect(tabIndexes().filter((v) => v === "0")).toHaveLength(1);
+  });
+
+  it("switching language from the menu closes it and returns focus to the trigger", () => {
+    render(<Header />);
+    const t = openWith("ArrowDown");
+    const lang = items().find((el) => el.getAttribute("data-testid") === "language-toggle");
+    fireEvent.click(lang);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(t);
+  });
+
   it("Escape closes the menu AND returns focus to the trigger", () => {
     render(<Header />);
     const t = openWith("ArrowDown");
