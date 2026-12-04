@@ -89,20 +89,23 @@ def test_reach_equals_the_people_the_send_reaches(client, db, monkeypatch):
     assert r.status_code == 200, r.text
     reach = r.json()["new_product"]
 
-    reached: set[str] = set()
+    # The 24h cap and the city filter are not exercised: the count ignores
+    # both by design (the copy says «עד הודעה אחת ביום בכל ערוץ»).
+    sent = {"push": 0, "wa": 0}
     monkeypatch.setattr(
         "app.services.push.send_push_notification",
-        lambda sub, **k: reached.add(f"push:{id(sub)}"),
+        lambda sub, **k: sent.__setitem__("push", sent["push"] + 1),
     )
     monkeypatch.setattr(
         "app.routers.alerts._send_whatsapp_alert",
-        lambda phone, *a, **k: reached.add(f"wa:{phone}"),
+        lambda phone, *a, **k: sent.__setitem__("wa", sent["wa"] + 1),
     )
     fire_alerts(db, producer.id, "new_product", AlertContent(title="t", body="b", url="/x"))
     recipients = {row.user_id for row in db.query(AlertLog).all()}
 
     assert reach == 3
     assert reach == len(recipients)
+    assert sent == {"push": 2, "wa": 2}
 
 
 def test_zero_for_a_business_nobody_follows(client, db):

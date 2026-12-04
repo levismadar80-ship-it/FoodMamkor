@@ -375,6 +375,8 @@ def my_alert_reach(
     """
     from app.routers.alerts import alert_reach
 
+    if user.producer_id is None:
+        return AlertReachOut(new_product=0)
     return AlertReachOut(
         new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
     )

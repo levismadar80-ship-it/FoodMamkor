@@ -7350,8 +7350,8 @@
       "edit_legacy_price_note": "Existing price: {range} (not in the new format — enter a numeric price to update)",
       "add_heading": "New product",
       "alert_reach": {
-        "none": "Customers who tap «Get updates» on your page get a message when you add a new product.",
-        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day)."
+        "none": "Customers who tap «Get updates» on your page get a message when you add a new product (at most one message a day per channel).",
+        "some": "{count, plural, one {One customer signed up for your updates and will get a message} other {# customers signed up for your updates and will get a message}} when you add a new product (at most one message a day per channel)."
       },
       "cancel_aria": "Cancel",
       "form": {
