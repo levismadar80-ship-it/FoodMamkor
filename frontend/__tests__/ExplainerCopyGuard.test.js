@@ -42,7 +42,17 @@ const QUOTE_EXAMPLES = new Set([
 ]);
 
 /** @param {string} s */
-const plain = (s) => s.replace(/<[^>]+>|\{[^}]*\}/g, "").trim();
+const plain = (s) => {
+  // Repeat until nothing changes, so a tag split by another (`<<b>b>`) is
+  // gone too. The text is compared, never rendered (CodeQL js/incomplete-
+  // multi-character-sanitization).
+  let out = s;
+  for (let prev = ""; prev !== out; ) {
+    prev = out;
+    out = out.replace(/<[^>]*>|\{[^}]*\}/g, "");
+  }
+  return out.replace(/[<>]/g, "").trim();
+};
 
 /** @param {Record<string,string>} flat */
 function brokenQuotes(flat) {
