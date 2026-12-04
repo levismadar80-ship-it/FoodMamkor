@@ -163,6 +163,28 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
         )
 
 
+def record_product_order_handed(db: Session, order: Any) -> None:
+    """Count a product order the business marked handed (MEH-4320).
+
+    The fee is on the goods: the total the business confirmed, or the
+    buyer's estimate when it never set one. The delivery fee is not part of
+    it. A no-show, a cancel or a decline never reaches here.
+    """
+    final = order.final_total_agorot
+    base = max(int(final if final is not None else order.estimated_total_agorot), 0)
+    _record(
+        db,
+        _Booking(
+            producer_id=order.producer_id,
+            kind="product_order",
+            source_id=order.id,
+            quantity=1,
+            base_amount_agorot=base,
+            fee_agorot=booking_fee_agorot(base),
+        ),
+    )
+
+
 def count_bag_and_commit(db: Session, order: Any) -> None:
     """Count a rescue order that was just marked handed, then commit.
 
