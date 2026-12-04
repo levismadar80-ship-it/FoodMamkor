@@ -30,6 +30,8 @@ import { COOKIE_BANNER_HEIGHT_SCRIPT } from "@/lib/cookie-banner-height-inline";
  *   hardcode the pill height here — that magic-number twin is what MEH-1950
  *   removed. Stacks text-over-buttons so nothing clips at 360–390px.
  * Desktop: bottom-0. localStorage key: "cookieConsent" ("all" | "essential").
+ * MEH-4308: light surface-card band (it was bg-primary-dark, a dark strip over
+ *   the light site, like the old account sheet); both answers keep equal weight.
  * MEH-850: publishes its live rendered height to the `--cookie-banner-h` CSS var
  *   on <html> (ResizeObserver) so the chat FAB self-clears it via calc(); the var
  *   is removed on dismiss/unmount (FAB then falls back to clearing just the pill).
@@ -98,7 +100,7 @@ export default function CookieBanner() {
     <>
     <div
       ref={bannerRef}
-      className="cookie-banner vv-pin print:hidden fixed bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px)] md:bottom-0 inset-x-0 z-cookie-banner bg-primary-dark text-green-50 shadow-[0_-2px_12px_rgba(0,0,0,0.15)]"
+      className="cookie-banner vv-pin print:hidden fixed bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px)] md:bottom-0 inset-x-0 z-cookie-banner bg-surface-card text-text border-t border-border shadow-[0_-2px_12px_rgba(0,0,0,0.15)]"
       role="region"
       data-testid="cookie-banner"
       // MEH-3076: while the banner is up, the phone chat launcher steps aside
@@ -108,10 +110,10 @@ export default function CookieBanner() {
       aria-label={t("aria_label")}
     >
       <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
-        <p className="text-xs md:text-sm text-green-50/90">
+        <p className="text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (
-              <Link prefetch={false} href="/privacy" className="underline hover:text-white">
+              <Link prefetch={false} href="/privacy" className="underline text-primary hover:text-primary-dark focus-ring rounded-sm">
                 {chunks}
               </Link>
             ),
@@ -122,7 +124,7 @@ export default function CookieBanner() {
             type="button"
             onClick={() => accept("all")}
             data-testid="cookie-accept-all"
-            className="bg-green-50 text-primary-dark font-medium text-xs px-4 py-2 rounded-full hover:bg-surface transition whitespace-nowrap inline-flex items-center justify-center min-h-touch"
+            className="bg-primary text-white font-medium text-xs px-4 py-2 rounded-full hover:bg-primary-dark transition whitespace-nowrap inline-flex items-center justify-center min-h-touch focus-ring"
           >
             {t("accept_all")}
           </button>
@@ -130,7 +132,7 @@ export default function CookieBanner() {
             type="button"
             onClick={() => accept("essential")}
             data-testid="cookie-essential-only"
-            className="text-green-50/80 text-xs px-4 py-2 rounded-full border border-green-50/30 hover:bg-green-50/10 transition whitespace-nowrap inline-flex items-center justify-center min-h-touch"
+            className="text-primary font-medium text-xs px-4 py-2 rounded-full border border-primary hover:bg-green-50 transition whitespace-nowrap inline-flex items-center justify-center min-h-touch focus-ring"
           >
             {t("essential_only")}
           </button>
