@@ -146,6 +146,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/saved_items.py` | MEH-2557 — save recipes, events and experiences to «המועדפים שלי». |
 | `routers/search.py` | Smart-search endpoint for the hero autocomplete + /search results page (MEH-13). |
 | `routers/system.py` | — אין כותרת — |
+| `routers/testimonials.py` | Customer-praise screenshots (MEH-4271): the owner uploads, lists and deletes her own; an admin approves or rejects; only approved ones reach the public page. |
 | `routers/upload.py` | Image upload endpoint. |
 | `routers/users_me.py` | User self-service endpoints (MEH-16). |
 | `routers/whatsapp_webhook.py` | Meta WhatsApp Cloud API webhook receiver — GET verification challenge + POST inbound-message persistence + outbound-status reconciliation, all gated by … |
@@ -198,6 +199,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/reviews.py` | Reviews, review invites, owner replies and listing removal. |
 | `schemas/schemas.py` | — אין כותרת — |
 | `schemas/site.py` | Everything else the site sends or receives: users admin, static pages, profile, search, alerts, chat, stats, newsletter, contact, click tracking, delivery … |
+| `schemas/testimonials.py` | Request and response bodies for customer-praise screenshots (MEH-4271). |
 | `sentry.py` | MEH-500: backend Sentry SDK init. |
 | `services/access_request.py` | «בקשת גישה» on the sign-up warning: email the owner of the page the warning named, with the requester's name and address and where to add her to the team … |
 | `services/account_guards.py` | MEH-3248 — who may be deleted, and through which door. |
@@ -415,6 +417,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/store_condition.py` | The SQL test for "a walk-in store": a physical place with opening hours stated, and the same test scoped to a list of cities — the store arm of the «איסוף … |
 | `services/submission_confirmation.py` | Confirm in writing, to the business owner, that a profile reached the review queue — fixing the submission timestamp and the "עד 3 ימי עסקים" promise the SLA … |
 | `services/submission_gate.py` | The single answer to "may this business be sent to the admin review queue, and if not, what is it missing?". … |
+| `services/testimonials.py` | The one owner of producers.testimonial_images (MEH-4271): customer praise screenshots a business uploads, an admin approves, and the public page shows under … |
 | `services/trust_tier.py` | MEH-51: real-time trust tier computation — never stored, always computed. |
 | `services/user_deletion.py` | Hard-delete a user and everything that belongs to her. |
 | `services/user_phone_verify.py` | the send / confirm logic behind POST /users/me/verify-phone and /verify-phone/confirm, plus the two state changes the decision names: a phone change clears … |

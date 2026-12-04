@@ -2335,6 +2335,20 @@
         "title": "Body_upload_kashrut_cert_upload_kashrut_cert_post",
         "type": "object"
       },
+      "Body_upload_my_testimonial_producers_me_testimonials_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_my_testimonial_producers_me_testimonials_post",
+        "type": "object"
+      },
       "Body_upload_owner_photo_upload_owner_photo_post": {
         "properties": {
           "file": {
@@ -14233,6 +14247,14 @@
             "title": "Takes Site Orders",
             "type": "boolean"
           },
+          "testimonial_images": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Testimonial Images",
+            "type": "array"
+          },
           "top_product_id": {
             "anyOf": [
               {
@@ -16119,6 +16141,14 @@
             "default": false,
             "title": "Takes Site Orders",
             "type": "boolean"
+          },
+          "testimonial_images": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Testimonial Images",
+            "type": "array"
           },
           "top_product_id": {
             "anyOf": [
@@ -19078,6 +19108,14 @@
             "default": false,
             "title": "Takes Site Orders",
             "type": "boolean"
+          },
+          "testimonial_images": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Testimonial Images",
+            "type": "array"
           },
           "top_product_id": {
             "anyOf": [
@@ -26313,6 +26351,83 @@
         "title": "TestBusinessIdsOut",
         "type": "object"
       },
+      "TestimonialOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "status",
+          "created_at"
+        ],
+        "title": "TestimonialOut",
+        "type": "object"
+      },
+      "TestimonialQueueRow": {
+        "properties": {
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/TestimonialOut"
+            },
+            "title": "Pending",
+            "type": "array"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "producer_name",
+          "pending"
+        ],
+        "title": "TestimonialQueueRow",
+        "type": "object"
+      },
+      "TestimonialStatusIn": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "TestimonialStatusIn",
+        "type": "object"
+      },
       "Token": {
         "properties": {
           "access_token": {
@@ -32056,6 +32171,74 @@
         ]
       }
     },
+    "/admin/producers/{producer_id}/testimonials/{testimonial_id}": {
+      "put": {
+        "operationId": "admin_set_testimonial_status_admin_producers__producer_id__testimonials__testimonial_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "testimonial_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Testimonial Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestimonialStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestimonialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Testimonial Status",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/producers/{producer_id}/toggle-status": {
       "post": {
         "description": "Toggle approved <-> inactive (hides from public listings).\n\nRefuses any other source status with 409 — use the approve/reject flow.",
@@ -33090,6 +33273,36 @@
         "summary": "Set Test Business",
         "tags": [
           "admin-test-business"
+        ]
+      }
+    },
+    "/admin/testimonials": {
+      "get": {
+        "operationId": "admin_testimonial_queue_admin_testimonials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestimonialQueueRow"
+                  },
+                  "title": "Response Admin Testimonial Queue Admin Testimonials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Testimonial Queue",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -42174,6 +42387,121 @@
           }
         ],
         "summary": "Submit For Review",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/testimonials": {
+      "get": {
+        "operationId": "list_my_testimonials_producers_me_testimonials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestimonialOut"
+                  },
+                  "title": "Response List My Testimonials Producers Me Testimonials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Testimonials",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "post": {
+        "operationId": "upload_my_testimonial_producers_me_testimonials_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_my_testimonial_producers_me_testimonials_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestimonialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Upload My Testimonial",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/testimonials/{testimonial_id}": {
+      "delete": {
+        "operationId": "delete_my_testimonial_producers_me_testimonials__testimonial_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "testimonial_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Testimonial Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete My Testimonial",
         "tags": [
           "producer-management"
         ]

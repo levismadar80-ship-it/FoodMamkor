@@ -61,6 +61,7 @@ from app.routers import (
     producer_recipes,
     billing,
     product_organize,
+    testimonials,
     producer_google_profile,
     product_describe,
     menu_import,
@@ -267,6 +268,8 @@ def register_routers(app: FastAPI) -> None:
     _include_signup_checks(app)
     _include_producer_me(app)
     app.include_router(product_organize.router)  # MEH-3055
+    app.include_router(testimonials.router)  # MEH-4271: /producers/me/testimonials
+    app.include_router(testimonials.admin_router)  # MEH-4271: /admin/testimonials
     app.include_router(billing.router)  # MEH-3181
     _include_owner_links(app)
     app.include_router(producers.router)

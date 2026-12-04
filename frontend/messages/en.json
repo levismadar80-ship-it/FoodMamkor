@@ -520,7 +520,10 @@
       "product_source_self": "This product already belongs to this business",
       "product_source_not_live": "The business you picked is not on the site",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
-      "oauth_no_business": "This connection is for business owners. This account is not linked to a business."
+      "oauth_no_business": "This connection is for business owners. This account is not linked to a business.",
+      "testimonial_cap": "You can upload up to {max} praise screenshots. To add a new one, delete one first.",
+      "testimonial_not_found": "The screenshot was not found.",
+      "testimonial_business_not_found": "The business was not found."
     }
   },
   "home": {

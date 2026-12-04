@@ -1177,6 +1177,7 @@ export const listProducersAdminProducersGetResponseReviewsCountDefault = 0;
 export const listProducersAdminProducersGetResponseSellsOnSiteDefault = false;
 export const listProducersAdminProducersGetResponseStatusDefault = `pending`;
 export const listProducersAdminProducersGetResponseTakesSiteOrdersDefault = false;
+export const listProducersAdminProducersGetResponseTestimonialImagesDefault = [];
 export const listProducersAdminProducersGetResponseTrustTierDefault = 1;
 export const listProducersAdminProducersGetResponseVeganScopeDefault = `unknown`;
 export const listProducersAdminProducersGetResponseVegetarianScopeDefault = `unknown`;
@@ -1438,6 +1439,7 @@ export const ListProducersAdminProducersGetResponseItem = /*#__PURE__*/ zod.obje
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "submitted_for_review_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), listProducersAdminProducersGetResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listProducersAdminProducersGetResponseTrustTierDefault),
@@ -1534,6 +1536,7 @@ export const adminCreateProducerAdminProducersPostResponseReviewsCountDefault = 
 export const adminCreateProducerAdminProducersPostResponseSellsOnSiteDefault = false;
 export const adminCreateProducerAdminProducersPostResponseStatusDefault = `pending`;
 export const adminCreateProducerAdminProducersPostResponseTakesSiteOrdersDefault = false;
+export const adminCreateProducerAdminProducersPostResponseTestimonialImagesDefault = [];
 export const adminCreateProducerAdminProducersPostResponseTrustTierDefault = 1;
 export const adminCreateProducerAdminProducersPostResponseVeganScopeDefault = `unknown`;
 export const adminCreateProducerAdminProducersPostResponseVegetarianScopeDefault = `unknown`;
@@ -1795,6 +1798,7 @@ export const AdminCreateProducerAdminProducersPostResponse = /*#__PURE__*/ zod.o
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "submitted_for_review_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), adminCreateProducerAdminProducersPostResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminCreateProducerAdminProducersPostResponseTrustTierDefault),
@@ -1888,6 +1892,7 @@ export const pendingProducersAdminProducersPendingGetResponseReviewsCountDefault
 export const pendingProducersAdminProducersPendingGetResponseSellsOnSiteDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseStatusDefault = `pending`;
 export const pendingProducersAdminProducersPendingGetResponseTakesSiteOrdersDefault = false;
+export const pendingProducersAdminProducersPendingGetResponseTestimonialImagesDefault = [];
 export const pendingProducersAdminProducersPendingGetResponseTrustTierDefault = 1;
 export const pendingProducersAdminProducersPendingGetResponseVeganScopeDefault = `unknown`;
 export const pendingProducersAdminProducersPendingGetResponseVegetarianScopeDefault = `unknown`;
@@ -2149,6 +2154,7 @@ export const PendingProducersAdminProducersPendingGetResponseItem = /*#__PURE__*
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "submitted_for_review_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), pendingProducersAdminProducersPendingGetResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), pendingProducersAdminProducersPendingGetResponseTrustTierDefault),
@@ -2315,6 +2321,7 @@ export const adminGetProducerAdminProducersProducerIdGetResponseReviewsCountDefa
 export const adminGetProducerAdminProducersProducerIdGetResponseSellsOnSiteDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseStatusDefault = `pending`;
 export const adminGetProducerAdminProducersProducerIdGetResponseTakesSiteOrdersDefault = false;
+export const adminGetProducerAdminProducersProducerIdGetResponseTestimonialImagesDefault = [];
 export const adminGetProducerAdminProducersProducerIdGetResponseTrustTierDefault = 1;
 export const adminGetProducerAdminProducersProducerIdGetResponseVeganScopeDefault = `unknown`;
 export const adminGetProducerAdminProducersProducerIdGetResponseVegetarianScopeDefault = `unknown`;
@@ -2576,6 +2583,7 @@ export const AdminGetProducerAdminProducersProducerIdGetResponse = /*#__PURE__*/
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "submitted_for_review_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), adminGetProducerAdminProducersProducerIdGetResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminGetProducerAdminProducersProducerIdGetResponseTrustTierDefault),
@@ -2669,6 +2677,7 @@ export const adminUpdateProducerAdminProducersProducerIdPutResponseReviewsCountD
 export const adminUpdateProducerAdminProducersProducerIdPutResponseSellsOnSiteDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseStatusDefault = `pending`;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseTakesSiteOrdersDefault = false;
+export const adminUpdateProducerAdminProducersProducerIdPutResponseTestimonialImagesDefault = [];
 export const adminUpdateProducerAdminProducersProducerIdPutResponseTrustTierDefault = 1;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseVeganScopeDefault = `unknown`;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseVegetarianScopeDefault = `unknown`;
@@ -2930,6 +2939,7 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "submitted_for_review_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), adminUpdateProducerAdminProducersProducerIdPutResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminUpdateProducerAdminProducersProducerIdPutResponseTrustTierDefault),
@@ -4049,6 +4059,17 @@ export const UploadStoryCardAdminProducersProducerIdStoryCardPostResponse = /*#_
 
 
 /**
+ * @summary Admin Set Testimonial Status
+ */
+export const AdminSetTestimonialStatusAdminProducersProducerIdTestimonialsTestimonialIdPutResponse = /*#__PURE__*/ zod.object({
+  "created_at": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),
+  "url": /*#__PURE__*/ zod.string()
+})
+
+
+/**
  * Toggle approved <-> inactive (hides from public listings).
  *
  * Refuses any other source status with 409 — use the approve/reject flow.
@@ -4388,6 +4409,22 @@ export const SetTestBusinessAdminTestBusinessesProducerIdPutResponse = /*#__PURE
   "hidden": /*#__PURE__*/ zod.boolean(),
   "producer_id": /*#__PURE__*/ zod.uuid()
 })
+
+
+/**
+ * @summary Admin Testimonial Queue
+ */
+export const AdminTestimonialQueueAdminTestimonialsGetResponseItem = /*#__PURE__*/ zod.object({
+  "pending": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "created_at": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),
+  "url": /*#__PURE__*/ zod.string()
+})),
+  "producer_id": /*#__PURE__*/ zod.uuid(),
+  "producer_name": /*#__PURE__*/ zod.string()
+})
+export const AdminTestimonialQueueAdminTestimonialsGetResponse = /*#__PURE__*/ zod.array(AdminTestimonialQueueAdminTestimonialsGetResponseItem)
 
 
 /**
@@ -6446,6 +6483,7 @@ export const readDraftPreviewProducerPreviewTokenGetResponseReviewsCountDefault 
 export const readDraftPreviewProducerPreviewTokenGetResponseSellsOnSiteDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseStatusDefault = `pending`;
 export const readDraftPreviewProducerPreviewTokenGetResponseTakesSiteOrdersDefault = false;
+export const readDraftPreviewProducerPreviewTokenGetResponseTestimonialImagesDefault = [];
 export const readDraftPreviewProducerPreviewTokenGetResponseTrustTierDefault = 1;
 export const readDraftPreviewProducerPreviewTokenGetResponseVeganScopeDefault = `unknown`;
 export const readDraftPreviewProducerPreviewTokenGetResponseVegetarianScopeDefault = `unknown`;
@@ -6648,6 +6686,7 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
   "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), readDraftPreviewProducerPreviewTokenGetResponseStatusDefault),
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), readDraftPreviewProducerPreviewTokenGetResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), readDraftPreviewProducerPreviewTokenGetResponseTrustTierDefault),
@@ -6988,6 +7027,7 @@ export const getProducerBySlugProducersBySlugSlugGetResponseReviewsCountDefault 
 export const getProducerBySlugProducersBySlugSlugGetResponseSellsOnSiteDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseStatusDefault = `pending`;
 export const getProducerBySlugProducersBySlugSlugGetResponseTakesSiteOrdersDefault = false;
+export const getProducerBySlugProducersBySlugSlugGetResponseTestimonialImagesDefault = [];
 export const getProducerBySlugProducersBySlugSlugGetResponseTrustTierDefault = 1;
 export const getProducerBySlugProducersBySlugSlugGetResponseVeganScopeDefault = `unknown`;
 export const getProducerBySlugProducersBySlugSlugGetResponseVegetarianScopeDefault = `unknown`;
@@ -7190,6 +7230,7 @@ export const GetProducerBySlugProducersBySlugSlugGetResponse = /*#__PURE__*/ zod
   "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getProducerBySlugProducersBySlugSlugGetResponseStatusDefault),
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getProducerBySlugProducersBySlugSlugGetResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getProducerBySlugProducersBySlugSlugGetResponseTrustTierDefault),
@@ -7292,6 +7333,7 @@ export const getMyProducerProducersMeGetResponseReviewsCountDefault = 0;
 export const getMyProducerProducersMeGetResponseSellsOnSiteDefault = false;
 export const getMyProducerProducersMeGetResponseStatusDefault = `pending`;
 export const getMyProducerProducersMeGetResponseTakesSiteOrdersDefault = false;
+export const getMyProducerProducersMeGetResponseTestimonialImagesDefault = [];
 export const getMyProducerProducersMeGetResponseTrustTierDefault = 1;
 export const getMyProducerProducersMeGetResponseUpcomingEventsCountDefault = 0;
 export const getMyProducerProducersMeGetResponseVeganScopeDefault = `unknown`;
@@ -7517,6 +7559,7 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getMyProducerProducersMeGetResponseStatusDefault),
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyProducerProducersMeGetResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getMyProducerProducersMeGetResponseTrustTierDefault),
@@ -7608,6 +7651,7 @@ export const updateMyProducerProducersMePutResponseReviewsCountDefault = 0;
 export const updateMyProducerProducersMePutResponseSellsOnSiteDefault = false;
 export const updateMyProducerProducersMePutResponseStatusDefault = `pending`;
 export const updateMyProducerProducersMePutResponseTakesSiteOrdersDefault = false;
+export const updateMyProducerProducersMePutResponseTestimonialImagesDefault = [];
 export const updateMyProducerProducersMePutResponseTrustTierDefault = 1;
 export const updateMyProducerProducersMePutResponseUpcomingEventsCountDefault = 0;
 export const updateMyProducerProducersMePutResponseVeganScopeDefault = `unknown`;
@@ -7833,6 +7877,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), updateMyProducerProducersMePutResponseStatusDefault),
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), updateMyProducerProducersMePutResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), updateMyProducerProducersMePutResponseTrustTierDefault),
@@ -10182,6 +10227,35 @@ export const SubmitForReviewProducersMeSubmitForReviewPostResponse = /*#__PURE__
 
 
 /**
+ * @summary List My Testimonials
+ */
+export const ListMyTestimonialsProducersMeTestimonialsGetResponseItem = /*#__PURE__*/ zod.object({
+  "created_at": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),
+  "url": /*#__PURE__*/ zod.string()
+})
+export const ListMyTestimonialsProducersMeTestimonialsGetResponse = /*#__PURE__*/ zod.array(ListMyTestimonialsProducersMeTestimonialsGetResponseItem)
+
+
+/**
+ * @summary Upload My Testimonial
+ */
+export const UploadMyTestimonialProducersMeTestimonialsPostResponse = /*#__PURE__*/ zod.object({
+  "created_at": /*#__PURE__*/ zod.string(),
+  "id": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),
+  "url": /*#__PURE__*/ zod.string()
+})
+
+
+/**
+ * @summary Delete My Testimonial
+ */
+export const DeleteMyTestimonialProducersMeTestimonialsTestimonialIdDeleteResponse = /*#__PURE__*/ zod.void()
+
+
+/**
  * @summary Send Phone Otp
  */
 export const SendPhoneOtpProducersMeVerifyPhonePostResponse = /*#__PURE__*/ zod.unknown()
@@ -10303,6 +10377,7 @@ export const getProducerProducersProducerIdGetResponseReviewsCountDefault = 0;
 export const getProducerProducersProducerIdGetResponseSellsOnSiteDefault = false;
 export const getProducerProducersProducerIdGetResponseStatusDefault = `pending`;
 export const getProducerProducersProducerIdGetResponseTakesSiteOrdersDefault = false;
+export const getProducerProducersProducerIdGetResponseTestimonialImagesDefault = [];
 export const getProducerProducersProducerIdGetResponseTrustTierDefault = 1;
 export const getProducerProducersProducerIdGetResponseVeganScopeDefault = `unknown`;
 export const getProducerProducersProducerIdGetResponseVegetarianScopeDefault = `unknown`;
@@ -10505,6 +10580,7 @@ export const GetProducerProducersProducerIdGetResponse = /*#__PURE__*/ zod.objec
   "status": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getProducerProducersProducerIdGetResponseStatusDefault),
   "story_card_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "takes_site_orders": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseTakesSiteOrdersDefault),
+  "testimonial_images": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getProducerProducersProducerIdGetResponseTestimonialImagesDefault),
   "top_product_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "top_product_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "trust_tier": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getProducerProducersProducerIdGetResponseTrustTierDefault),

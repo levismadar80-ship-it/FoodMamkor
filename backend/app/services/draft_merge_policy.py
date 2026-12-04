@@ -58,6 +58,7 @@ OWNER_WINS = (
     "google_place_id",
     "kosher",
     "kashrut_badges",
+    "testimonial_images",  # MEH-4271: her own uploads
     "kashrut_verified_at",
     "kashrut_expires_at",
     "producer_license_number",
