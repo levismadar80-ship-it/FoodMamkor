@@ -64,6 +64,7 @@ from app.services import product_lead_days  # MEH-3932
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
+from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
 from app.services.product_order_menu import offered_slots, takes_orders
 from app.services.product_order_slots import Slot
 from app.services.product_order_state import (
@@ -131,10 +132,6 @@ def status_token_for(idempotency_key: str) -> str:
         hashlib.sha256,
     ).digest()
     return base64.urlsafe_b64encode(digest).decode().rstrip("=")
-
-
-def token_hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def _conflict(detail: str | dict[str, Any]) -> HTTPException:

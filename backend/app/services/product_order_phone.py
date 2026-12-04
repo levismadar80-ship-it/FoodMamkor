@@ -105,7 +105,7 @@ def issue_code(db: Session, phone: str, fixed_code: str | None = None) -> str:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=CODES_UNAVAILABLE_DETAIL,
         )
-    code = one_time_secret.new_code(fixed_code)
+    code = one_time_secret.new_otp_code(fixed_code)
     db.add(
         ProductOrderPhoneCode(
             phone=phone,

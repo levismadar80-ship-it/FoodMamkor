@@ -160,7 +160,7 @@ def send_phone_otp(
     # MEH-2231: a TEST number gets the fixed code and NO WhatsApp send; every
     # other number takes exactly the path it took before this line existed.
     test_code = _otp_test_code_for(producer.phone)  # type: ignore[arg-type]
-    code = one_time_secret.new_code(test_code)
+    code = one_time_secret.new_otp_code(test_code)
     expires = utc_now() + timedelta(minutes=10)
 
     # Invalidate any previous unused tokens for this producer

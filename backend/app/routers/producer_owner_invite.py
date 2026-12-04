@@ -573,7 +573,7 @@ def _mint_code(producer: Producer) -> str:
     sha256 of six digits is read back from a database dump in a second
     (MEH-4258). Its own 5-attempt cap and 10-minute expiry stay.
     """
-    code = one_time_secret.new_code()
+    code = one_time_secret.new_otp_code()
     producer.owner_invite_code_hash = one_time_secret.code_hash(  # type: ignore[assignment]
         str(producer.id), code
     )

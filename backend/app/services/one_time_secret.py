@@ -44,7 +44,7 @@ def new_token() -> tuple[str, str]:
     return raw, token_hash(raw)
 
 
-def new_code(fixed: str | None = None) -> str:
+def new_otp_code(fixed: str | None = None) -> str:
     """Six random digits, or the staging test-number code (MEH-2231)."""
     if fixed:
         return fixed

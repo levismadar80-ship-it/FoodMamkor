@@ -113,7 +113,7 @@ def prepare_send(
     if is_opted_out(db, canonical):
         return SendDecision("opted_out")
 
-    code = one_time_secret.new_code(fixed_code)
+    code = one_time_secret.new_otp_code(fixed_code)
     # One live code per user: earlier unused ones die.
     db.query(UserPhoneOtpToken).filter(
         UserPhoneOtpToken.user_id == user.id,
