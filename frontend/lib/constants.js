@@ -5,6 +5,9 @@ export const BRAND_NAME = "מהמקור";
 // share text, EN-locale page titles). Q6 hybrid rule: UI chrome → BRAND_NAME;
 // outbound prose / non-Hebrew metadata → BRAND_NAME_LATIN. Defined here so
 // the two forms stay locked-step if a rebrand ever happens.
+// MEH-4253: one exception in UI chrome — the footer © line reads
+// «מהמקור · Mehamakor» (Sapir 03/12) so the Latin name Google keys on is
+// visible text, not only JSON-LD alternateName.
 export const BRAND_NAME_LATIN = "Mehamakor";
 
 // MEH-2192: the site's canonical one-line description. Lived as a private

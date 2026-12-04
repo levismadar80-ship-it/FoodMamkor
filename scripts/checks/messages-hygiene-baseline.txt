@@ -209,6 +209,7 @@ duplicate	2	מה מחכה לטיפול
 duplicate	2	מה קורה אם לא אספתי?
 duplicate	2	מה קורה אצל בתי העסק
 duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.
+duplicate	2	מהמקור
 duplicate	2	מהמקור / Mehamakor.
 duplicate	2	מובילת קהילה
 duplicate	2	מוחקים…
@@ -397,7 +398,6 @@ duplicate	3	מאושר
 duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
 duplicate	3	מה אומרים התגים
-duplicate	3	מהמקור
 duplicate	3	מהמקור — בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
 duplicate	3	מופיע בעמוד העסק
