@@ -584,6 +584,13 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   `/mcp/owner` reads only `audience='owner'`, and a CHECK ties an owner grant
   to a business and a customer grant to none, so a customer's connection can
   never open a business, even when she owns one.
+- The customer server (MEH-2109 step 2b): any signed-in account may approve
+  a customer `resource`; the owner and customer scopes are disjoint, and a
+  scope of the other audience is `invalid_scope`. It is off unless
+  `MCP_CUSTOMER_ENABLED`: while off a customer `resource` is `invalid_target`,
+  every customer token is refused, and a refresh or code exchange deletes the
+  connection. A blocked user, a password change or sign-out-everywhere end a
+  customer connection as they end an owner's.
 
 Details: [MCP.md «The owner server»](./MCP.md).
 

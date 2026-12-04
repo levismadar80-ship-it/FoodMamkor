@@ -405,6 +405,13 @@ def exchange_code(db: Session, form: dict[str, str]) -> dict[str, Any]:
         db.delete(grant)
         db.commit()
         raise OAuthError("invalid_grant", "code already used")
+    if _grant_problem(db, grant) is not None:
+        # MEH-2109 step 2b review: what ends a connection also ends one that
+        # was approved but not yet exchanged (blocked, signed out, the
+        # customer switch turned off in between).
+        db.delete(grant)
+        db.commit()
+        raise OAuthError("invalid_grant", "the connection has ended")
     grant.code_used_at = utc_now()
     tokens = _issue_tokens(grant)
     db.commit()

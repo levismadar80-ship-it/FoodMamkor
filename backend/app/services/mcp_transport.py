@@ -18,6 +18,7 @@ History:  MEH-2109 core hardening (04/12/2026): moved here from the two
 
 import json
 import re
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -25,11 +26,13 @@ from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.rate_limit import get_real_client_ip
 from app.services.mcp_protocol import (
     INVALID_REQUEST,
     PARSE_ERROR,
     SUPPORTED_VERSIONS,
 )
+from app.services.product_order_create import token_hash
 
 # A tool call is a few hundred bytes; anything near this is not a client.
 MAX_BODY_BYTES = 64 * 1024
@@ -116,6 +119,21 @@ def bearer_token(request: Request) -> str | None:
     if scheme.lower() != "bearer" or not token.strip():
         return None
     return token.strip()
+
+
+def connection_key(prefix: str) -> Callable[[Request], str]:
+    """A slowapi key per connection, not per IP: every MCP call comes from the
+    few egress IPs of Claude or ChatGPT (rule-5a review). The key is a hash,
+    never the token; no token falls back to the IP. Shared by the owner and
+    customer servers (MEH-2109 step 2b)."""
+
+    def key(request: Request) -> str:
+        token = bearer_token(request)
+        if token is None:
+            return get_real_client_ip(request)
+        return f"{prefix}:{token_hash(token)}"
+
+    return key
 
 
 def unauthorized(metadata_url: str, scopes: tuple[str, ...], invalid: bool) -> Response:
