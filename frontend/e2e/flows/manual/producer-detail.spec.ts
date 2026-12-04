@@ -72,7 +72,8 @@ import he from "../../../messages/he.json";
  *           `contact-card`, `primary-contact-button`, `sticky-primary-cta`,
  *           `gallery-empty-state`, `gallery-grid-hero`,
  *           `signature-product-trigger`, `owner-card`, `status-open` /
- *           `status-closed` / `status-orders-closed` / `status-vacation`.
+ *           `status-closed` / `status-orders-closed` / `status-vacation`
+ *           (`status-preorder` since MEH-3961).
  *           Added under this chunk (attribute-only — no copy, structure or
  *           logic changed): `producer-detail-root`, `producer-breadcrumb-block`,
  *           `producer-main-column` (ProducerDetail.jsx); `producer-header`,
@@ -180,6 +181,7 @@ const STATUS_TESTIDS = [
   "status-open",
   "status-closed",
   "status-orders-closed",
+  "status-preorder", // MEH-3961
   "status-vacation",
 ] as const;
 
