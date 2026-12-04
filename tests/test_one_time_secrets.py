@@ -228,6 +228,9 @@ SECRET_COLUMNS = {
     "share_links.code_hash": "hash",
     "admin_recovery_codes.code_hash": "hash",
     "product_orders.status_token_hash": "hash",
+    "oauth_grants.code_hash": "hash",
+    "oauth_grants.access_token_hash": "hash",
+    "oauth_grants.refresh_token_hash": "hash",
     # NULL on every row since f2a8c4e6b9d1; waits for its drop revision
     "phone_otp_tokens.code": "retired",
     "user_phone_otp_tokens.code": "retired",
@@ -244,6 +247,10 @@ SECRET_COLUMNS = {
     "rescue_orders.pickup_code": "readable: shown to the buyer and the business",
     # not secrets
     "users.token_version": "not a secret: a counter",
+    "oauth_grants.token_version": "not a secret: a counter",
+    "oauth_grants.code_used_at": "not a secret: a timestamp",
+    "oauth_grants.code_challenge": "not a secret: the PKCE challenge is a "
+    "public hash of the client's verifier (RFC 7636 §4.2)",
     "outbound_messages.error_code": "not a secret: a provider error number",
     "producers.rejection_reason_code": "not a secret: a reason id",
     "home_products.zip_code": "not a secret: an address part",
