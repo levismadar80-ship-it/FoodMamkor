@@ -14,7 +14,8 @@ Does NOT: save — the screen fills its form and the owner saves through the
 Related:  routers/page_fill.py (same limits, REUSES _business_key and
           _mark_owner) · schemas/form_fill.py
 History:  MEH-3740 (creation) · MEH-3752 (order_setup gets the owner's products) ·
-          MEH-4057 (delivery gets the cities table, to check a drafted city)
+          MEH-4057 (delivery gets the cities table, to check a drafted city) ·
+          04/12 (form=experience, form=group_buy: new maps, the cities table)
 """
 
 import asyncio
@@ -63,6 +64,10 @@ _CHOICES: dict[str, dict[str, Callable[[Session, User], list[tuple[str, str]]]]]
     "recipe": {"product_ids": _owner_products},
     "order_setup": {"product_ids": _owner_products},  # MEH-3752
     "delivery": {form_filler.KNOWN_CITIES: _known_cities},  # MEH-4057
+    # MEH-3751 follow-up (04/12): a workshop or a group buy in a town off the
+    # short static list keeps its drafted city, as delivery does.
+    "experience": {form_filler.KNOWN_CITIES: _known_cities},
+    "group_buy": {form_filler.KNOWN_CITIES: _known_cities},
 }
 
 

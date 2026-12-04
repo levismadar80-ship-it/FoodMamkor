@@ -37,6 +37,8 @@ import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/gr
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import FormFillBox from "@/components/FormFillBox";
+import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 
 const STATUS_CLS = {
   open: STATUS_CLASSES.info,
@@ -93,6 +95,10 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   const [locationId, setLocationId] = useState("");
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
+  // MEH-3751 follow-up (04/12): a pasted post fills the fields as a draft;
+  // nothing is saved until she presses create.
+  const onDraft = (draft) => setForm((f) => applyGroupBuyDraft(f, draft));
 
   // MEH-992: mirror the backend rule (group_buys.py:192, group < regular)
   // client-side so a group≥regular price shows an inline helper instead of a
@@ -164,6 +170,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       {/* MEH-992: one-line concept intro — what a group-buy is */}
       <p className="text-sm text-fg-muted">{t("concept_intro")}</p>
       {emailUnverified && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
+      <FormFillBox form="group_buy" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} />
 
       <div className="grid sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
