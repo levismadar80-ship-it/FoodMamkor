@@ -99,8 +99,9 @@ TOOLS: list[dict[str, Any]] = [
                     "items": {
                         "type": "object",
                         "properties": {
-                            "product_id": {"type": "string"},
-                            "variant_id": {"type": "string"},
+                            # A UUID is 36 characters (MEH-2109 contract: every input is capped).
+                            "product_id": {"type": "string", "maxLength": 36},
+                            "variant_id": {"type": "string", "maxLength": 36},
                             "qty": {"type": "integer", "minimum": 1, "maximum": 99},
                         },
                         "required": ["product_id", "qty"],
