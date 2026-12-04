@@ -88,6 +88,8 @@ NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
 WAITING_SUBJECT = "הזמנה מחכה לתשובה"
 NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
 BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
+# MEH-3691 (04/12): every email to the business opens with its own name.
+BUSINESS_SUBJECT = "{business_name}: {subject}"
 # MEH-3624: a service message about one order — no offer, no other business.
 REVIEW_REQUEST_SUBJECT = "איך היה אצל {business_name}?"
 REVIEW_REQUEST_BODY = (
@@ -740,6 +742,10 @@ def _compose(
             address = owner.email if owner is not None else None
             if row.kind == "new_order":
                 body += sold_out_line(db, order)  # daily stock (27/11)
+            # MEH-3691 (04/12): the business's own name first, as Shopify's
+            # «[Store] Order placed» does. Her inbox also holds the mails of
+            # what she bought herself (each names the business she bought from).
+            subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
             return (
                 _Message(_mail(str(address), subject, body, test, f"order_{row.kind}"))
                 if address
