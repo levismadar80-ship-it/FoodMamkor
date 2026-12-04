@@ -1085,7 +1085,7 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` and
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
 `Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1097,7 +1097,7 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` and
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
 `Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1105,6 +1105,13 @@ Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 **Documented exceptions.** These are deliberate and stay below a floor for a
 recorded reason — do not "fix" them:
 
+- **Badge pills on a business card — 24px hit area, no `.tap-area` (MEH-4162).**
+  The pills sit over the card's photo link. With `.tap-area` a row of pills made a
+  44px band across the bottom of the photo, and a tap meant for the photo opened
+  and closed the badge popover instead of the business page («4 taps» on prod,
+  04/12). On the card the pill's own box is the target (≥ 24×24, WCAG 2.5.8 AA);
+  on the business page the badges keep `.tap-area`. Held by
+  `e2e/flows/64-card-badge-tap.spec.ts` and `__tests__/TapArea44.test.jsx`.
 - **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.
