@@ -2225,13 +2225,17 @@ POST   /admin/kashrut/{id}/revoke              admin — MEH-2518: body {notes?}
                                                no badge left → kashrut_verified_at/expires_at cleared.
 POST   /admin/kashrut/{id}/reject              admin — rejects request with optional notes
 GET    /admin/holiday-campaigns                admin — MEH-4210: every holiday email campaign, newest send_at first
-GET    /admin/holiday-campaigns/audience       admin — {total, with_consent}: subscribers, and those a campaign would reach
+GET    /admin/holiday-campaigns/audience       admin — {proven, unproven}: subscribers a campaign would reach, and those it would not (no recorded consent)
 POST   /admin/holiday-campaigns                admin — 201, creates a DRAFT {holiday_key, subject (no prefix), body, cta_path, send_at}
 PUT    /admin/holiday-campaigns/{id}           admin — edits a draft; 409 campaign_not_draft otherwise
 POST   /admin/holiday-campaigns/{id}/approve   admin — draft → approved; 422 campaign_send_at_past / campaign_send_at_rest
                                                (Shabbat or holiday, Israel time). Only an approved campaign is ever sent,
                                                by the hourly job (services/holiday_campaigns_job.py)
 POST   /admin/holiday-campaigns/{id}/cancel    admin — draft|approved → cancelled; 409 campaign_not_cancellable once sending/sent
+                                               (a conditional UPDATE, so it loses to the job if the job claimed first)
+POST   /newsletter/unsubscribe/one-click?token= public, 300/hour — MEH-4210: RFC 8058 target of the campaign's
+                                               List-Unsubscribe header; deletes the subscriber, idempotent, 400 on a bad token
+GET    /newsletter/unsubscribe/one-click?token= public, 60/hour — changes nothing, 303 to /newsletter/unsubscribe?token=
 POST   /admin/producers/{producer_id}/kashrut  admin — MEH-3081: body {badge_code, cert_url, expires_on}. The admin
                                                attaches a certificate the business sent her (a business with no
                                                account cannot file /producers/me/kashrut-request). Stores an APPROVED

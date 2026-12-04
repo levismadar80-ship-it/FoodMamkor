@@ -525,7 +525,8 @@
       "campaign_not_draft": "Only a draft campaign can be changed",
       "campaign_send_at_past": "The send time has already passed",
       "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
-      "campaign_not_cancellable": "A campaign that was already sent cannot be cancelled"
+      "campaign_not_cancellable": "A campaign that was already sent cannot be cancelled",
+      "unsubscribe_link_invalid": "The link is invalid or has expired."
     }
   },
   "home": {

@@ -8498,6 +8498,7 @@
           "subject": {
             "maxLength": 110,
             "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
             "title": "Subject",
             "type": "string"
           }
@@ -37568,6 +37569,95 @@
           }
         },
         "summary": "Unsubscribe Newsletter",
+        "tags": [
+          "marketing"
+        ]
+      }
+    },
+    "/newsletter/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL instead of POSTing lands on the\npage the body link opens. This GET changes nothing; the target is always\nour own page.",
+        "operationId": "newsletter_one_click_landing_newsletter_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Newsletter One Click Landing",
+        "tags": [
+          "marketing"
+        ]
+      },
+      "post": {
+        "description": "The mail client POSTs `List-Unsubscribe=One-Click` here. Idempotent,\nnever says whether the address existed. The form body is not read.",
+        "operationId": "newsletter_one_click_unsubscribe_newsletter_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Newsletter One Click Unsubscribe Newsletter Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Newsletter One Click Unsubscribe",
         "tags": [
           "marketing"
         ]

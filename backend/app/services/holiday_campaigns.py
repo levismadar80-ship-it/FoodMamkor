@@ -4,20 +4,20 @@ Purpose:  Send an approved holiday campaign (MEH-4210) by email to every
           newsletter subscriber whose consent is recorded, once, at its time,
           never on Shabbat or a festival, and at most twice in 30 days.
 Touches:  holiday_campaigns (status, sent_at, recipients_count), Resend via
-          services/email.send_email. Reads newsletter_subscribers.
+          services/email.send_email_result. Reads newsletter_subscribers.
 Does NOT: decide what to send or when: an admin writes and approves the row
           (routers/admin_holiday_campaigns.py). Does NOT send push or
           WhatsApp. Does NOT target by city: subscribers have none yet.
 Related:  app/models/holiday_campaigns.py, app/routers/marketing.py
           (NEWSLETTER_CONSENT_VERSION, create_unsubscribe_token),
-          app/services/hebrew_calendar.rest_windows,
+          app/services/product_order_clock.rest_end_if_inside,
           app/services/holiday_campaigns_job.py (the hourly run)
 History:  MEH-4210 (creation, 04/12/2026)
 """
 
 import html
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 from sqlalchemy.orm import Session
@@ -25,10 +25,10 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.engagement import NewsletterSubscriber
 from app.models.holiday_campaigns import HolidayCampaign
-from app.services.email import send_email
+from app.services.email import send_email_result
 from app.services.email_layout import frame
-from app.services.hebrew_calendar import rest_windows
-from app.utils.clock import ISRAEL_TZ, utc_now
+from app.services.product_order_clock import rest_end_if_inside
+from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +37,17 @@ log = logging.getLogger(__name__)
 ADVERTISING_PREFIX = "פרסומת: "
 MAX_SENT_PER_30_DAYS = 2
 EMAIL_KIND = "campaign"
+# A campaign still unsent this long after its time is about a holiday that
+# has passed: it is cancelled, never sent late (MEH-4210 review).
+STALE_AFTER = timedelta(hours=48)
+# A run that died mid-send leaves "sending"; after this long it is closed as
+# sent (some got it, re-sending would double), never re-sent.
+STUCK_AFTER = timedelta(hours=2)
+# Counted against the cap: a campaign being sent is as good as sent.
+_COUNTED = ("sending", "sent")
+# The RFC 8058 target (routers/newsletter_one_click.py), via the frontend's
+# /api rewrite so the header carries our own domain.
+ONE_CLICK_PATH = "/newsletter/unsubscribe/one-click"
 
 
 def full_subject(campaign: HolidayCampaign) -> str:
@@ -45,14 +56,10 @@ def full_subject(campaign: HolidayCampaign) -> str:
 
 def is_rest_time(when_utc: datetime) -> bool:
     """Whether a naive-UTC moment falls in a Shabbat or festival window on the
-    Israel clock (14:00 on the eve to 21:00 on the day)."""
-    local = (
-        when_utc.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ).replace(tzinfo=None)
-    )
-    return any(
-        opens <= local < closes
-        for opens, closes in rest_windows(local.date(), local.date())
-    )
+    Israel clock."""
+    # REUSES: services/product_order_clock.py rest_end_if_inside — one owner
+    # of «is this moment inside a rest window».
+    return rest_end_if_inside(when_utc) is not None
 
 
 def recipients(db: Session) -> list[str]:
@@ -76,7 +83,7 @@ def sent_in_last_30_days(db: Session, now: datetime) -> int:
     return (
         db.query(HolidayCampaign)
         .filter(
-            HolidayCampaign.status == "sent",
+            HolidayCampaign.status.in_(_COUNTED),
             HolidayCampaign.sent_at >= now - timedelta(days=30),
         )
         .count()
@@ -122,39 +129,111 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
     return plain, html_body
 
 
-def _send_one(campaign: HolidayCampaign, email: str) -> None:
+def unsubscribe_headers(token: str) -> dict[str, str]:
+    """List-Unsubscribe + RFC 8058 one-click, so Gmail and Yahoo show their
+    own «unsubscribe» button."""
+    # REUSES: services/weekly_owner_summary.py unsubscribe_headers (MEH-3212).
+    base = settings.frontend_url.rstrip("/")
+    query = urlencode({"token": token})
+    return {
+        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{query}>",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    }
+
+
+def _send_one(campaign: HolidayCampaign, email: str) -> str:
+    """Resend's outcome for one address ("sent", "failed", "skipped", …)."""
     from app.routers.marketing import create_unsubscribe_token
 
     token = create_unsubscribe_token(email)
     unsubscribe_url = f"{settings.frontend_url}/newsletter/unsubscribe?token={token}"
     plain, html_body = render(campaign, unsubscribe_url)
-    send_email(
+    return send_email_result(
         email,
         full_subject(campaign),
         plain,
         html=html_body,
-        headers={"List-Unsubscribe": f"<{unsubscribe_url}>"},
         kind=EMAIL_KIND,
+        headers=unsubscribe_headers(token),
     )
 
 
-def _claim(db: Session, campaign_id: object) -> bool:
-    """approved → sending, atomically, so two runs never send one campaign."""
+def _claim(db: Session, campaign_id: object, now: datetime) -> bool:
+    """approved → sending, atomically, so two runs never send one campaign.
+    sent_at is stamped at the claim: the cap counts it from here, and a run
+    that dies mid-send is found by it (_close_stuck)."""
     claimed = (
         db.query(HolidayCampaign)
         .filter(HolidayCampaign.id == campaign_id, HolidayCampaign.status == "approved")
-        .update({"status": "sending"}, synchronize_session=False)
+        .update({"status": "sending", "sent_at": now}, synchronize_session=False)
     )
     db.commit()
     return bool(claimed)
 
 
+def _close_stuck(db: Session, now: datetime) -> int:
+    """sending → sent for a run that died mid-send. Never re-sent: part of
+    the list already has it. recipients_count stays NULL = unknown."""
+    n = (
+        db.query(HolidayCampaign)
+        .filter(
+            HolidayCampaign.status == "sending",
+            HolidayCampaign.sent_at < now - STUCK_AFTER,
+        )
+        .update({"status": "sent"}, synchronize_session=False)
+    )
+    db.commit()
+    if n:
+        log.error("[CAMPAIGN] %d campaign(s) stuck in sending closed as sent", n)
+    return int(n)
+
+
+def _cancel_stale(db: Session, now: datetime) -> int:
+    """approved → cancelled once the holiday has passed (send_at + 48 h)."""
+    n = (
+        db.query(HolidayCampaign)
+        .filter(
+            HolidayCampaign.status == "approved",
+            HolidayCampaign.send_at < now - STALE_AFTER,
+        )
+        .update({"status": "cancelled"}, synchronize_session=False)
+    )
+    db.commit()
+    if n:
+        log.warning("[CAMPAIGN] %d approved campaign(s) too late, cancelled", n)
+    return int(n)
+
+
+def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
+    """Send to every proven subscriber; always finish the row, even when a
+    send raises. Returns how many Resend accepted."""
+    delivered = 0
+    emails = recipients(db)
+    try:
+        for email in emails:
+            try:
+                if _send_one(campaign, email) == "sent":
+                    delivered += 1
+            except Exception:  # noqa: BLE001 — one address never stops the rest
+                log.exception("[CAMPAIGN] %s: one send raised", campaign.id)
+    finally:
+        db.query(HolidayCampaign).filter(HolidayCampaign.id == campaign.id).update(
+            {"status": "sent", "recipients_count": delivered},
+            synchronize_session=False,
+        )
+        db.commit()
+    log.info("[CAMPAIGN] %s sent: %d of %d", campaign.id, delivered, len(emails))
+    return delivered
+
+
 def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
     """One pass: send every approved campaign whose time has come. A campaign
     that hits Shabbat or the 30-day cap stays approved and is retried on the
-    next run; the admin sees it in the list."""
+    next run, until 48 h after its time, when it is cancelled."""
     now = now or utc_now()
-    counters = {"sent": 0, "rest": 0, "capped": 0}
+    counters = {"sent": 0, "rest": 0, "capped": 0, "stuck": 0, "stale": 0}
+    counters["stuck"] = _close_stuck(db, now)
+    counters["stale"] = _cancel_stale(db, now)
     if is_rest_time(now):
         counters["rest"] = 1
         return counters
@@ -169,15 +248,8 @@ def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
             counters["capped"] += 1
             log.warning("[CAMPAIGN] %s held: 30-day cap reached", campaign.id)
             continue
-        if not _claim(db, campaign.id):
+        if not _claim(db, campaign.id, now):
             continue
-        emails = recipients(db)
-        for email in emails:
-            _send_one(campaign, email)
-        campaign.status = "sent"  # type: ignore[assignment]
-        campaign.sent_at = now  # type: ignore[assignment]
-        campaign.recipients_count = len(emails)  # type: ignore[assignment]
-        db.commit()
+        _send_campaign(db, campaign)
         counters["sent"] += 1
-        log.info("[CAMPAIGN] %s sent to %d", campaign.id, len(emails))
     return counters

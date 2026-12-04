@@ -6258,6 +6258,23 @@ export const UnsubscribeNewsletterNewsletterUnsubscribePostResponse = /*#__PURE_
 
 
 /**
+ * A client that opens the header's URL instead of POSTing lands on the
+ * page the body link opens. This GET changes nothing; the target is always
+ * our own page.
+ * @summary Newsletter One Click Landing
+ */
+export const NewsletterOneClickLandingNewsletterUnsubscribeOneClickGetResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * The mail client POSTs `List-Unsubscribe=One-Click` here. Idempotent,
+ * never says whether the address existed. The form body is not read.
+ * @summary Newsletter One Click Unsubscribe
+ */
+export const NewsletterOneClickUnsubscribeNewsletterUnsubscribeOneClickPostResponse = /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.string())
+
+
+/**
  * @summary Authorize Approve
  */
 export const AuthorizeApproveOauthAuthorizeApprovePostResponse = /*#__PURE__*/ zod.object({

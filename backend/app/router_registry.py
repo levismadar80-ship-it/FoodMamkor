@@ -43,6 +43,7 @@ from app.routers import (
     marketing,
     mcp,
     mcp_owner,
+    newsletter_one_click,
     oauth,
     organizers,
     producer_claim,
@@ -257,6 +258,7 @@ def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
     app.include_router(admin_kashrut.router)
     # MEH-4210: holiday email campaigns (admin writes, approves, cancels).
     app.include_router(admin_holiday_campaigns.router)
+    app.include_router(newsletter_one_click.router)  # MEH-4210 one-click
 
 
 def register_routers(app: FastAPI) -> None:

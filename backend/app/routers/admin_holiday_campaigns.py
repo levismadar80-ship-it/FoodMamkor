@@ -9,6 +9,7 @@ Related:  app/models/holiday_campaigns.py, app/schemas/holiday_campaigns.py
 History:  MEH-4210 (creation, 04/12/2026)
 """
 
+from typing import Any
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -148,10 +149,14 @@ def approve_campaign(
             ),
         )
     _check_send_at(campaign.send_at)  # type: ignore[arg-type]
-    campaign.status = "approved"  # type: ignore[assignment]
-    campaign.approved_at = utc_now()  # type: ignore[assignment]
-    campaign.approved_by = admin.id
-    db.commit()
+    values = {"status": "approved", "approved_at": utc_now(), "approved_by": admin.id}
+    if not _transition(db, campaign_id, ("draft",), values):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "campaign_not_draft", "אפשר לשנות רק קמפיין בטיוטה"
+            ),
+        )
     db.refresh(campaign)
     return campaign
 
@@ -172,7 +177,33 @@ def cancel_campaign(
                 "campaign_not_cancellable", "אי אפשר לבטל קמפיין שכבר נשלח"
             ),
         )
-    campaign.status = "cancelled"  # type: ignore[assignment]
-    db.commit()
+    if not _transition(db, campaign_id, ("draft", "approved"), {"status": "cancelled"}):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "campaign_not_cancellable", "אי אפשר לבטל קמפיין שכבר נשלח"
+            ),
+        )
     db.refresh(campaign)
     return campaign
+
+
+def _transition(
+    db: Session,
+    campaign_id: UUID,
+    from_states: tuple[str, ...],
+    values: dict[Any, Any],
+) -> bool:
+    """A conditional UPDATE: the hourly job may claim the row between our
+    read and our write, and an unconditional write would then mark a sent
+    campaign cancelled (MEH-4210 review). False when the row had moved."""
+    moved = (
+        db.query(HolidayCampaign)
+        .filter(
+            HolidayCampaign.id == campaign_id,
+            HolidayCampaign.status.in_(from_states),
+        )
+        .update(values, synchronize_session=False)
+    )
+    db.commit()
+    return bool(moved)

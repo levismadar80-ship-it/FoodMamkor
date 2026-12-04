@@ -20,7 +20,8 @@ _PATH_PATTERN = r"^/([A-Za-z0-9\-_?=&%.][A-Za-z0-9\-_/?=&%.]*)?$"
 
 class HolidayCampaignIn(BaseModel):
     holiday_key: str = Field(min_length=2, max_length=30, pattern=r"^[a-z_]+$")
-    subject: str = Field(min_length=3, max_length=110)
+    # No control characters: the subject becomes a mail header.
+    subject: str = Field(min_length=3, max_length=110, pattern=r"^[^\x00-\x1f\x7f]+$")
     body: str = Field(min_length=10, max_length=4000)
     cta_path: str = Field(min_length=1, max_length=200, pattern=_PATH_PATTERN)
     send_at: datetime
