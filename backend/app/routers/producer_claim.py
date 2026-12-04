@@ -541,12 +541,15 @@ def claim_producer(
 
 # ---------------------------------------------------------------------------
 # MEH-2326 (MEH-2321 chunk D): products on an ownerless draft
+# MEH-4286: and on an ownerless live page; plus a rename
 # ---------------------------------------------------------------------------
 # «We build your page» includes the catalogue, and submit-for-review needs at
-# least one product (MEH-2100). Until the draft is claimed it has no owner, so
+# least one product (MEH-2100). Until the page is claimed it has no owner, so
 # producer_me's /products routes (keyed on user.producer_id) cannot reach it.
-# These two can, and ONLY while the draft is claimable: once she owns the page
-# the products are hers, edited from her dashboard, never from the admin.
+# These three can (create, rename, delete), and ONLY while no account owns the
+# page and it is a draft or approved (`_admin_products_editable`): once she
+# owns the page the products are hers, edited from her dashboard, never from
+# the admin.
 
 _OWNER_DECLARED_FLAGS = {
     "is_gluten_free",

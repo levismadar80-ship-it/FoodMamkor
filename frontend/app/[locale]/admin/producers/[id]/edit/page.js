@@ -180,7 +180,10 @@ export default function EditProducerPage() {
           hydrate it keeps the read-only panel below. */}
       {productsEditable && (
         <DraftProductsPanel
-          producerId={id}
+          // Same key as the read-only panel below: a new product list (after
+          // approving imported products) remounts it, so it is never stale.
+          key={(producer.products || []).map((p) => p.id).join(",")}
+          producerId={String(id)}
           initialProducts={producer.products || []}
           live={producer.status !== "draft"}
         />

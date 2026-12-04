@@ -115,6 +115,20 @@ class TestCreate:
             ran.append(status)
         assert ran == list(_LOCKED_STATUSES)
 
+    def test_no_new_product_alert_on_a_live_page(self, client, db, monkeypatch):
+        """MEH-4286: a live page can have followers (a draft could not). The
+        admin filling in a catalogue does not announce it. The owner's create
+        imports fire_alerts at call time (producer_me), so a copy of that
+        line here would call this spy."""
+        calls = []
+        monkeypatch.setattr(
+            "app.routers.alerts.fire_alerts", lambda *a, **k: calls.append(a)
+        )
+        live = make_producer(db, status="approved")
+        r = client.post(_url(live.id), json=_payload(), headers=_admin(db))
+        assert r.status_code == 201, r.text
+        assert calls == []
+
     def test_the_product_cap_applies(self, client, db, monkeypatch):
         """MEH-3022: same cap as the owner's create, counted before the insert."""
         import app.limits as limits
@@ -252,13 +266,19 @@ class TestDelete:
         db.expire_all()
         assert db.get(Product, prod.id) is not None
 
-    def test_hidden_ownerless_page_is_409_and_the_product_survives(self, client, db):
-        page = make_producer(db, status="inactive")
-        prod = _product(db, page)
-        r = client.delete(f"{_url(page.id)}/{prod.id}", headers=_admin(db))
-        assert r.status_code == 409, r.text
-        db.expire_all()
-        assert db.get(Product, prod.id) is not None
+    def test_locked_ownerless_pages_are_409_and_the_product_survives(
+        self, client, db
+    ):
+        ran = []
+        for status in _LOCKED_STATUSES:
+            page = make_producer(db, status=status)
+            prod = _product(db, page)
+            r = client.delete(f"{_url(page.id)}/{prod.id}", headers=_admin(db))
+            assert r.status_code == 409, (status, r.text)
+            db.expire_all()
+            assert db.get(Product, prod.id) is not None
+            ran.append(status)
+        assert ran == list(_LOCKED_STATUSES)
 
     def test_unknown_producer_is_404(self, client, db):
         r = client.delete(f"{_url(uuid.uuid4())}/{uuid.uuid4()}", headers=_admin(db))
@@ -380,6 +400,26 @@ class TestRename:
         prod = _product(db, live, name="שמן זית")
         r = self._patch(client, live, prod, auth_header(make_user(db)))
         assert r.status_code == 403, r.text
+        db.expire_all()
+        assert db.get(Product, prod.id).name == "שמן זית"
+
+    def test_unknown_producer_is_404(self, client, db):
+        r = client.patch(
+            f"{_url(uuid.uuid4())}/{uuid.uuid4()}",
+            json={"name": "שמן זית אורגני"},
+            headers=_admin(db),
+        )
+        assert r.status_code == 404, r.text
+
+    def test_a_blank_or_emoji_name_is_422_and_the_name_stays(self, client, db):
+        live = make_producer(db, status="approved")
+        prod = _product(db, live, name="שמן זית")
+        ran = []
+        for bad in ("", "   ", "🫒🫒🫒", None):
+            r = self._patch(client, live, prod, _admin(db), {"name": bad})
+            assert r.status_code == 422, (bad, r.text)
+            ran.append(bad)
+        assert len(ran) == 4
         db.expire_all()
         assert db.get(Product, prod.id).name == "שמן זית"
 

@@ -176,6 +176,8 @@ describe("DraftProductsPanel — rename (MEH-4286)", () => {
     wrap(<DraftProductsPanel producerId="d-1" initialProducts={[bread, cookies]} live />);
     expect(screen.getAllByTestId("draft-product-rename")).toHaveLength(2);
     expect(screen.queryByTestId("draft-product-rename-form")).not.toBeInTheDocument();
+    // Each button names its product for a screen reader, like «מחיקה» beside it.
+    expect(screen.getByRole("button", { name: T.rename_aria.replace("{name}", cookies.name) })).toBeInTheDocument();
   });
 
   it("open on one row of many: only that row's form, then PATCH name only and the row shows it", async () => {

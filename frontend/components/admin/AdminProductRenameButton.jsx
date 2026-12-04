@@ -66,6 +66,7 @@ export default function AdminProductRenameButton({ producerId, productId, name, 
         variant="outlined"
         size="sm"
         data-testid="draft-product-rename"
+        aria-label={t("rename_aria", { name })}
         onClick={() => {
           setValue(name);
           setError("");
