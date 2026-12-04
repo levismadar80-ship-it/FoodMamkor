@@ -42,7 +42,11 @@ from app.services.auth_emails import (
 from app.services.auth_notifications import (
     notify_producer_registered,
 )
-from app.services.signup_race import commit_new_signup  # MEH-4104
+from app.services.signup_race import (  # MEH-4104
+    commit_new_oauth_user,
+    commit_new_signup,
+    drop_orphan_avatar,
+)
 from app.services import one_time_secret  # stored tokens are hashes
 from app.services.verify_session import set_signup_marker
 from app.services.producer_risk import score_producer
@@ -778,18 +782,7 @@ def register_producer_oauth(
     # 2. Fall back to email lookup — MEH-166 takeover guard.
     if not user:
         user = db.query(User).filter(User.email == email).first() if email else None
-        if user:
-            # Email registered via password or the *other* OAuth provider.
-            # Refuse silent link — same rule as /auth/google and /auth/apple.
-            # MEH-3272: compare the provider id itself (MEH-3104 fixed the
-            # two siblings). `if not getattr(...)` let an account linked to a
-            # DIFFERENT Google/Apple identity through with a full session.
-            if getattr(user, sub_field) != oauth_sub:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
-        else:
+        if not user:
             # MEH-375 (YF-4): re-host the Google avatar only on the
             # new-user creation path. Apple has no picture and the
             # helper short-circuits to None for non-google.
@@ -810,11 +803,27 @@ def register_producer_oauth(
                 kwargs["avatar_url"] = _upload_google_avatar_or_none(
                     user_info.get("picture")
                 )
-            user = User(**kwargs)
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            is_new = True
+            new_user = User(**kwargs)
+            db.add(new_user)
+            # MEH-3883 audit: a parallel signup with this email (or a second
+            # tab of this step) may have committed first; its row takes the
+            # takeover guard below instead of a 500.
+            user = commit_new_oauth_user(db, email, getattr(User, sub_field), oauth_sub)
+            if user is None:
+                db.refresh(new_user)
+                user, is_new = new_user, True
+            else:
+                drop_orphan_avatar(kwargs.get("avatar_url"), db)
+        # Email registered via password or the *other* OAuth provider.
+        # Refuse silent link — same rule as /auth/google and /auth/apple.
+        # MEH-3272: compare the provider id itself (MEH-3104 fixed the
+        # two siblings). `if not getattr(...)` let an account linked to a
+        # DIFFERENT Google/Apple identity through with a full session.
+        if not is_new and getattr(user, sub_field) != oauth_sub:
+            raise HTTPException(
+                status_code=409,
+                detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
+            )
 
     # MEH-669: admin accounts must never enter the producer signup flow,
     # even via the OAuth Step 0. Although this endpoint does not itself

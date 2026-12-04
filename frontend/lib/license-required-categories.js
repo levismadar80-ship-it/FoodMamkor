@@ -15,21 +15,10 @@
  * This lib is purely a UX nudge, never a security check. Since MEH-3026 a
  * missing number blocks no owner or admin save; it only withholds «מאומת».
  */
-export const LICENSE_REQUIRED_CATEGORIES = [
-  "לחמים ואפייה",
-  "מותססים וכבושים",
-  "מוצרים מוכנים",
-  // MEH-927: "בשר ודגים" split into "בשר" + "דגים"; both animal-source food →
-  // both license-required (mirror of backend/app/constants.py).
-  "בשר",
-  "דגים",
-  "חלב וגבינות",
-  "שוקולד וממתקים בוטיק",
-  "יין, בירה ומשקאות",
-  // MEH-743: honey split off from "שמנים ודבש" — keeper + marketing
-  // licenses required by צו הפיקוח, תשל"ז-1977. "שמנים" alone stays optional.
-  "דבש",
-];
+// Generated from backend/app/constants.py LICENSE_REQUIRED_CATEGORIES (scripts/shared_constants.py).
+import SHARED from "@/lib/server-constants.json";
+
+export const LICENSE_REQUIRED_CATEGORIES = SHARED.license_required_categories;
 
 // MEH-530: client mirror of PRODUCER_LICENSE_REGEX. Used for the inline
 // format warning — never blocks submit (manual-approval flow).
