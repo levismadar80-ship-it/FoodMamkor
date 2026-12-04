@@ -9577,7 +9577,7 @@
       },
       "tools": {
         "title": "What you can search",
-        "intro": "The server has eight tools, all read-only:",
+        "intro": "The server has ten tools, all read-only:",
         "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
         "item_get_business": "one business: hours, delivery areas, contact links and products",
         "item_list_categories": "every category on the site",
