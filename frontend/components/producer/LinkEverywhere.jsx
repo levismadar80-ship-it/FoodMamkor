@@ -23,15 +23,13 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Check, Copy } from "@phosphor-icons/react";
 import { copyText } from "@/lib/clipboard";
-import { badgeSnippet, SITE_BADGE_PATH, trackedLink } from "@/lib/share-post";
+import { badgeSnippet, SITE_BADGE_PATH, SITE_BADGE_SIZE, trackedLink } from "@/lib/share-post";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 
 /** The places, in the order a business usually fills them. `website` copies
  *  the badge's HTML instead of a bare link (MEH-2854). */
 export const LINK_PLACES = ["instagram", "facebook", "google", "whatsapp", "website"];
-const BADGE_W = 180;
-const BADGE_H = 40;
 const COPIED_MS = 2500;
 
 /** @param {string} id */
@@ -77,7 +75,7 @@ function PlaceRow({ place, slug, done, onToggle }) {
       <p className={`font-semibold ${done ? "text-fg-muted" : "text-text"}`}>{t(`${place}.label`)}</p>
       <p className="text-sm text-fg-muted">{t(`${place}.how`)}</p>
       {isSite && (
-        <Image src={SITE_BADGE_PATH} alt={t("website.badge_alt")} width={BADGE_W} height={BADGE_H} unoptimized className="mt-2" data-testid="link-website-badge" />
+        <Image src={SITE_BADGE_PATH} alt={t("website.badge_alt")} width={SITE_BADGE_SIZE.width} height={SITE_BADGE_SIZE.height} unoptimized className="mt-2" data-testid="link-website-badge" />
       )}
       <div className="flex flex-wrap gap-2 mt-2">
         <Button variant="outlined" size="sm" leadingIcon={<Copy size={16} aria-hidden="true" />} onClick={copy} data-testid={`link-copy-${place}`}>

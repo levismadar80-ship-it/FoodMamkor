@@ -90,6 +90,9 @@ describe("LinkEverywhere", () => {
     await waitFor(() => expect(copyMock.copyText).toHaveBeenCalledTimes(1));
     const html = copyMock.copyText.mock.calls[0][0];
     expect(html).not.toMatch(/<script/i);
+    // Raw text, not the parsed DOM: DOMParser would accept a bare "&" too.
+    expect(html).toContain("?from=share&amp;utm_source=badge&amp;utm_medium=owner_share");
+    expect(html).not.toMatch(/&(?!amp;|quot;|lt;|gt;)/);
     const doc = new DOMParser().parseFromString(html, "text/html");
     const links = doc.querySelectorAll("a");
     expect(links).toHaveLength(1);

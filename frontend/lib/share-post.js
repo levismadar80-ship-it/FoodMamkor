@@ -65,6 +65,12 @@ export function trackedLink(slug, source) {
 
 /** The badge image a business shows on its own website (public/site-badge.svg). */
 export const SITE_BADGE_PATH = "/site-badge.svg";
+/** The badge's size in CSS px (the SVG's own width and height). */
+export const SITE_BADGE_SIZE = { width: 180, height: 40 };
+
+/** @param {string} text */
+const escapeHtml = (text) =>
+  String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 /**
  * MEH-2854 — the HTML a business pastes into its own website: our badge,
@@ -80,8 +86,9 @@ export const SITE_BADGE_PATH = "/site-badge.svg";
  */
 export function badgeSnippet(slug, alt) {
   const query = new URLSearchParams({ from: SHARE_FROM, utm_source: "badge", utm_medium: "owner_share" });
-  const href = `${SITE_URL}/${encodeURIComponent(slug || "")}?${query.toString().replaceAll("&", "&amp;")}`;
-  return `<a href="${href}" target="_blank" rel="noopener"><img src="${SITE_URL}${SITE_BADGE_PATH}" alt="${String(alt).replaceAll('"', "&quot;")}" width="180" height="40"></a>`;
+  const href = escapeHtml(`${SITE_URL}/${encodeURIComponent(slug || "")}?${query.toString()}`);
+  const { width, height } = SITE_BADGE_SIZE;
+  return `<a href="${href}" target="_blank" rel="noopener"><img src="${SITE_URL}${SITE_BADGE_PATH}" alt="${escapeHtml(alt)}" width="${width}" height="${height}"></a>`;
 }
 
 /**
