@@ -5,8 +5,9 @@
  * Module:   admin/testimonials/page
  * Purpose:  The admin's queue of customer-praise screenshots: per business,
  *           each screenshot waiting, approve or reject. An approved one shows
- *           on the business page under «עליי» (MEH-4271).
- * Touches:  GET /admin/testimonials (read);
+ *           on the business page under «עליי» (MEH-4271). The second view,
+ *           «מופיעים בדפים», lists the live ones so she can take one down.
+ * Touches:  GET /admin/testimonials?status=pending|approved (read);
  *           PUT /admin/producers/{id}/testimonials/{tid} (write — the ONLY
  *           path that makes a screenshot public).
  * Does NOT: upload or delete (the owner does, TestimonialsCard.jsx), or touch
@@ -25,12 +26,14 @@ import { AdminTestimonialQueueSchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
+import PillChoice from "@/components/ui/PillChoice";
 
 /** @typedef {{ id: string, url: string }} QueueShot */
-/** @typedef {{ producer_id: string, producer_name: string, pending: QueueShot[] }} Row */
+/** @typedef {{ producer_id: string, producer_name: string, items: QueueShot[] }} Row */
+/** @typedef {"pending" | "approved"} View */
 
-/** @param {{ shot: QueueShot, busy: boolean, onDecide: (status: "approved" | "rejected") => void }} props */
-function ShotTile({ shot, busy, onDecide }) {
+/** @param {{ shot: QueueShot, busy: boolean, live: boolean, onDecide: (status: "approved" | "rejected") => void }} props */
+function ShotTile({ shot, busy, live, onDecide }) {
   const t = useTranslations("admin.testimonials");
   const tName = useTranslations("admin.name_change_requests");
   return (
@@ -40,14 +43,20 @@ function ShotTile({ shot, busy, onDecide }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={shot.url} alt="" className="w-40 h-56 object-cover rounded-md border border-border bg-surface" />
       </Link>
-      <div className="flex gap-2">
-        <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => onDecide("approved")} data-testid="testimonial-approve">
-          {tName("approve")}
+      {live ? (
+        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-take-down">
+          {t("take_down")}
         </Button>
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-reject">
-          {tName("reject")}
-        </Button>
-      </div>
+      ) : (
+        <div className="flex gap-2">
+          <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => onDecide("approved")} data-testid="testimonial-approve">
+            {tName("approve")}
+          </Button>
+          <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-reject">
+            {tName("reject")}
+          </Button>
+        </div>
+      )}
     </li>
   );
 }
@@ -55,12 +64,15 @@ function ShotTile({ shot, busy, onDecide }) {
 export default function AdminTestimonialsPage() {
   const t = useTranslations("admin.testimonials");
   const tc = useTranslations("admin");
+  const [view, setView] = useState(/** @type {View} */ ("pending"));
   const [rows, setRows] = useState(/** @type {Row[] | null} */ (null));
   const [busyId, setBusyId] = useState(/** @type {string | null} */ (null));
+  const live = view === "approved";
 
   useEffect(() => {
+    setRows(null);
     api
-      .get("/admin/testimonials")
+      .get("/admin/testimonials", { params: { status: view } })
       .then((r) => {
         const parsed = AdminTestimonialQueueSchema.safeParse(r.data); // rule 19
         if (!parsed.success) throw new Error("bad testimonial queue payload");
@@ -70,7 +82,7 @@ export default function AdminTestimonialsPage() {
         setRows([]);
         showToast.error(t("load_error"));
       });
-  }, [t]);
+  }, [t, view]);
 
   /** @param {string} producerId @param {string} shotId @param {"approved" | "rejected"} status */
   const decide = async (producerId, shotId, status) => {
@@ -80,10 +92,11 @@ export default function AdminTestimonialsPage() {
       // Drop the decided screenshot, and the business once nothing waits.
       setRows((prev) =>
         (prev || [])
-          .map((r) => (r.producer_id === producerId ? { ...r, pending: r.pending.filter((s) => s.id !== shotId) } : r))
-          .filter((r) => r.pending.length > 0),
+          .map((r) => (r.producer_id === producerId ? { ...r, items: r.items.filter((s) => s.id !== shotId) } : r))
+          .filter((r) => r.items.length > 0),
       );
-      showToast.success(status === "approved" ? t("approved_toast") : t("rejected_toast"));
+      const toast = { approved: "approved_toast", rejected: live ? "taken_down_toast" : "rejected_toast" }[status];
+      showToast.success(t(toast));
     } catch {
       showToast.error(t("update_error"));
     } finally {
@@ -91,30 +104,40 @@ export default function AdminTestimonialsPage() {
     }
   };
 
-  if (!rows) return <SkeletonList count={3} label={tc("common.loading_f")} />;
-
   return (
     <div className="space-y-6" dir="rtl">
       <div>
         <h1 className="text-2xl font-bold">{tc("layout.nav.testimonials")}</h1>
-        <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>
+        {rows && !live && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
         <p className="text-sm mt-1">{t("hint")}</p>
       </div>
+      <PillChoice
+        label={t("view_label")}
+        hideLabel
+        value={view}
+        onChange={(v) => setView(/** @type {View} */ (v))}
+        testId="testimonial-view"
+        options={[
+          { value: "pending", label: t("view_pending") },
+          { value: "approved", label: t("view_approved") },
+        ]}
+      />
 
-      {rows.length === 0 && (
+      {!rows && <SkeletonList count={3} label={tc("common.loading_f")} />}
+      {rows && rows.length === 0 && (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="testimonial-queue-empty">
-          {t("empty")}
+          {live ? t("empty_approved") : t("empty")}
         </div>
       )}
 
-      {rows.map((r) => (
+      {rows?.map((r) => (
         <section key={r.producer_id} className="bg-surface border border-border rounded-md p-5 space-y-3" data-testid="testimonial-queue-row">
           <Link href={`/admin/producers/${r.producer_id}/edit`} className="font-semibold">
             {r.producer_name}
           </Link>
           <ul className="flex gap-4 overflow-x-auto pb-2">
-            {r.pending.map((s) => (
-              <ShotTile key={s.id} shot={s} busy={busyId === s.id} onDecide={(status) => decide(r.producer_id, s.id, status)} />
+            {r.items.map((s) => (
+              <ShotTile key={s.id} shot={s} busy={busyId === s.id} live={live} onDecide={(status) => decide(r.producer_id, s.id, status)} />
             ))}
           </ul>
         </section>

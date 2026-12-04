@@ -173,7 +173,7 @@ def test_admin_queue_lists_only_businesses_with_pending(client, db):
     ids = {row["producer_id"] for row in q}
     assert str(producer.id) in ids and str(quiet.id) not in ids
     row = next(r for r in q if r["producer_id"] == str(producer.id))
-    assert [p["id"] for p in row["pending"]] == [tid]
+    assert [p["id"] for p in row["items"]] == [tid]
 
     _set(client, admin, producer, tid, "approved")
     q = client.get("/admin/testimonials", headers=auth_header(admin)).json()
@@ -211,3 +211,80 @@ def test_admin_dashboard_counts_businesses_waiting(client, db):
     assert count() == 1
     _set(client, admin, producer, second, "rejected")
     assert count() == 0
+
+
+def test_admin_can_list_approved_and_take_one_down(client, db):
+    user, producer = _owner(db)
+    admin = _admin(db)
+    tid = _upload(client, user).json()["id"]
+    _set(client, admin, producer, tid, "approved")
+    live = client.get(
+        "/admin/testimonials", params={"status": "approved"}, headers=auth_header(admin)
+    ).json()
+    row = next(r for r in live if r["producer_id"] == str(producer.id))
+    assert [i["id"] for i in row["items"]] == [tid]
+
+    assert _set(client, admin, producer, tid, "rejected").status_code == 200
+    assert _public(client, producer)["testimonial_images"] == []
+    live = client.get(
+        "/admin/testimonials", params={"status": "approved"}, headers=auth_header(admin)
+    ).json()
+    assert str(producer.id) not in {r["producer_id"] for r in live}
+
+
+def test_delete_destroys_the_asset_after_the_commit(client, db, monkeypatch):
+    from app.routers import testimonials as router_mod
+
+    destroyed = []
+    monkeypatch.setattr(
+        router_mod, "destroy_image", lambda url, **kw: destroyed.append(url) or True
+    )
+    user, producer = _owner(db)
+    item = _upload(client, user).json()
+    r = client.delete(
+        f"/producers/me/testimonials/{item['id']}", headers=auth_header(user)
+    )
+    assert r.status_code == 204
+    assert destroyed == [item["url"]]
+
+
+def test_losing_the_last_slot_race_destroys_the_new_asset(client, db, monkeypatch):
+    """check_room passed before the upload; add() refuses under the lock."""
+    from app.routers import testimonials as router_mod
+    from app.services import testimonials as svc_mod
+
+    destroyed = []
+    monkeypatch.setattr(
+        router_mod, "destroy_image", lambda url, **kw: destroyed.append(url) or True
+    )
+    user, producer = _owner(db)
+    for _ in range(limits.MAX_TESTIMONIAL_IMAGES):
+        _upload(client, user)
+    real = svc_mod.check_room
+    calls = []
+
+    def first_passes(producer):  # the early check sees a free slot
+        calls.append(1)
+        if len(calls) > 1:
+            real(producer)
+
+    monkeypatch.setattr(svc_mod, "check_room", first_passes)
+    r = _upload(client, user)
+    assert r.status_code == 409
+    assert len(destroyed) == 1
+    db.refresh(producer)
+    assert len(producer.testimonial_images) == limits.MAX_TESTIMONIAL_IMAGES
+
+
+def test_orphan_sweep_keeps_screenshots_in_every_status(client, db):
+    """The sweep's referenced set includes every stored screenshot: a pending
+    or rejected one is still the owner's, not an orphan (MEH-3247 registry)."""
+    from scripts.cleanup_cloudinary_orphans import build_referenced_url_set
+
+    user, producer = _owner(db)
+    admin = _admin(db)
+    items = [_upload(client, user).json() for _ in range(3)]
+    _set(client, admin, producer, items[1]["id"], "approved")
+    _set(client, admin, producer, items[2]["id"], "rejected")
+    referenced = build_referenced_url_set(db)
+    assert {i["url"] for i in items} <= referenced

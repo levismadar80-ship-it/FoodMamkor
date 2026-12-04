@@ -110,6 +110,10 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(review_reply_suggest.router)
     # MEH-3483: «ספרו לנו על העסק» — owner + admin draft of the page fields
     app.include_router(page_fill.router)
+    # MEH-4271: praise screenshots, owner (/producers/me/testimonials) + admin
+    # queue (/admin/testimonials); here to keep register_routers short.
+    app.include_router(testimonials.router)
+    app.include_router(testimonials.admin_router)
     # owner assistant (26/11): POST /chat/owner, the dashboard's own assistant
     app.include_router(chat_owner.router)
     # MEH-3740: «יש לכם מתכון כתוב?» — one draft route for every dashboard form
@@ -268,8 +272,6 @@ def register_routers(app: FastAPI) -> None:
     _include_signup_checks(app)
     _include_producer_me(app)
     app.include_router(product_organize.router)  # MEH-3055
-    app.include_router(testimonials.router)  # MEH-4271: /producers/me/testimonials
-    app.include_router(testimonials.admin_router)  # MEH-4271: /admin/testimonials
     app.include_router(billing.router)  # MEH-3181
     _include_owner_links(app)
     app.include_router(producers.router)

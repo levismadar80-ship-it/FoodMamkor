@@ -2,7 +2,8 @@
 Module:   image_refs
 Purpose:  Answer "does any row still use this Cloudinary asset?" so a cleanup
           never destroys a photo another business (or user) still shows.
-Touches:  reads every column in SCALAR_URL_SOURCES / ARRAY_URL_SOURCES.
+Touches:  reads every column in SCALAR_URL_SOURCES / ARRAY_URL_SOURCES /
+          JSONB_URL_SOURCES.
 Does NOT: destroy anything (cloudinary_utils.destroy_image does, and asks this
           module first), or decide who OWNS an asset (no upload ledger exists;
           see MEH-3247 follow-up).
@@ -55,6 +56,17 @@ ARRAY_URL_SOURCES: tuple[Any, ...] = (
     Producer.images,
     HomeProduct.images,
 )
+# MEH-4271: JSONB lists of objects whose "url" key is a Cloudinary URL
+# ([{id, url, status, created_at}]). Every status counts as referenced: a
+# pending screenshot is waiting for the admin, not an orphan.
+JSONB_URL_SOURCES: tuple[Any, ...] = (Producer.testimonial_images,)
+
+
+def jsonb_urls(value: object) -> list[object]:
+    """The "url" of every object in a JSONB_URL_SOURCES value."""
+    if not isinstance(value, list):
+        return []
+    return [e.get("url") for e in value if isinstance(e, dict)]
 
 
 def _escape_like(value: str) -> str:
@@ -68,7 +80,7 @@ def _parse(url: object) -> str | None:
 
 
 def _referenced_in_column(
-    db: Session, column: Any, is_array: bool, wanted: set[str]
+    db: Session, column: Any, kind: str, wanted: set[str]
 ) -> set[str]:
     """Coarse SQL prefilter (substring), then an exact public_id match in Python.
 
@@ -76,11 +88,19 @@ def _referenced_in_column(
     a transformation, a version, a query string or no extension still counts,
     and `owner_1` never matches `owner_12`.
     """
-    text_expr = func.array_to_string(column, " ") if is_array else cast(column, Text)
+    text_expr = (
+        func.array_to_string(column, " ") if kind == "array" else cast(column, Text)
+    )
     patterns = [text_expr.like(f"%{_escape_like(pid)}%", escape="\\") for pid in wanted]
     hits: set[str] = set()
     for (value,) in db.query(column).filter(column.isnot(None), or_(*patterns)):
-        values: Iterable[object] = value if is_array else (value,)
+        values: Iterable[object] = (
+            value
+            if kind == "array"
+            else jsonb_urls(value)
+            if kind == "jsonb"
+            else (value,)
+        )
         for url in values:
             pid = _parse(url)
             if pid in wanted:
@@ -98,12 +118,13 @@ def referenced_public_ids(db: Session, public_ids: Iterable[str]) -> set[str]:
     found: set[str] = set()
     if not wanted:
         return found
-    for column in SCALAR_URL_SOURCES:
-        found |= _referenced_in_column(db, column, False, wanted - found)
-        if found == wanted:
-            return found
-    for column in ARRAY_URL_SOURCES:
-        found |= _referenced_in_column(db, column, True, wanted - found)
-        if found == wanted:
-            return found
+    for kind, columns in (
+        ("scalar", SCALAR_URL_SOURCES),
+        ("array", ARRAY_URL_SOURCES),
+        ("jsonb", JSONB_URL_SOURCES),
+    ):
+        for column in columns:
+            found |= _referenced_in_column(db, column, kind, wanted - found)
+            if found == wanted:
+                return found
     return found

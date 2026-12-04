@@ -16,6 +16,7 @@ from scripts.cleanup_cloudinary_orphans import (
     BATCH_SIZE_HARD_CAP,
     DEFAULT_MIN_AGE_HOURS,
     DEFAULT_PREFIXES,
+    JSONB_URL_SOURCES,
     SCALAR_URL_SOURCES,
     _add_array_urls,
     _add_scalar_urls,
@@ -331,7 +332,7 @@ class TestBuildReferencedUrlSet:
     def _empty_table(self) -> dict:
         """One empty rowset per source — minimum to satisfy the stub
         coverage assertion."""
-        return {col: [] for col in SCALAR_URL_SOURCES + ARRAY_URL_SOURCES}
+        return {col: [] for col in SCALAR_URL_SOURCES + ARRAY_URL_SOURCES + JSONB_URL_SOURCES}
 
     def test_all_eight_sources_queried_with_empty_data(self):
         # If build_referenced_url_set ever skips a source, the stub raises

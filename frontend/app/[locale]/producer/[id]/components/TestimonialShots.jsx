@@ -27,13 +27,14 @@ import ImageWithFallback from "@/components/ImageWithFallback";
 import IconButton from "@/components/ui/IconButton";
 import SectionHeading from "@/components/ui/SectionHeading";
 
-/** @param {{ images?: string[] }} props */
-export default function TestimonialShots({ images = [] }) {
+/** @param {{ images?: string[] | null }} props */
+export default function TestimonialShots({ images }) {
   const t = useTranslations("producer.detail.testimonials");
   const [openAt, setOpenAt] = useState(/** @type {number | null} */ (null));
   const lastTapped = useRef(/** @type {HTMLButtonElement | null} */ (null));
-  if (images.length === 0) return null;
-  const count = images.length;
+  const list = images ?? []; // the schema allows null (lib/schemas.js)
+  if (list.length === 0) return null;
+  const count = list.length;
 
   return (
     <section className="mt-8" data-testid="testimonial-shots" aria-labelledby="testimonial-shots-heading">
@@ -41,7 +42,7 @@ export default function TestimonialShots({ images = [] }) {
       <p className="text-xs text-fg-muted mt-1 mb-3">{t("label")}</p>
       {/* -mx/px: the row bleeds to the screen edge so the next card peeks. */}
       <ul className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 md:mx-0 md:px-0" data-testid="testimonial-shots-row">
-        {images.map((src, i) => (
+        {list.map((src, i) => (
           <li key={src} className="snap-start shrink-0">
             <IconButton
               label={t("open", { n: i + 1, count })}
@@ -60,7 +61,7 @@ export default function TestimonialShots({ images = [] }) {
       </ul>
       {openAt !== null && (
         <Lightbox
-          images={images}
+          images={list}
           startIndex={openAt}
           onClose={() => {
             setOpenAt(null);

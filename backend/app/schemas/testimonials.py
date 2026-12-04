@@ -30,4 +30,4 @@ class TestimonialStatusIn(BaseModel):
 class TestimonialQueueRow(BaseModel):
     producer_id: UUID
     producer_name: str
-    pending: list[TestimonialOut]
+    items: list[TestimonialOut]  # all in the status the queue was asked for

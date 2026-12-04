@@ -4,9 +4,9 @@ Revision ID: f1a3c5e7b9d2
 Revises: e5b8d2f4a6c1
 Create Date: 2026-12-04 12:00:00.000000+00:00
 
-MEH-4271 chunk 1 (Sapir 04/12/2026): a business may upload up to 3 screenshots
+MEH-4271 chunk 1 (Sapir 04/12/2026): a business may upload up to 10 screenshots
 of customer praise (WhatsApp, Facebook). Shown under «עליי», labelled as chosen
-by the business and not checked by us; never a review, never in the rating.
+by the business and not verified by us; never a review, never in the rating.
 
 Shape: ordered [{id, url, status, created_at}], status ∈ pending / approved /
 rejected; at most MAX_TESTIMONIAL_IMAGES (limits.py). Only `approved` entries

@@ -118,7 +118,7 @@ export default function TestimonialsCard() {
         <Heading level={2} size={4}>{t("title")}</Heading>
         {items && <span className="text-xs text-fg-muted tabular-nums" data-testid="testimonials-count">{tProducer("staff.count", { count, max: MAX })}</span>}
       </div>
-      <p className="text-xs text-fg-muted mb-4">{t("hint")}</p>
+      <p className="text-xs text-fg-muted mb-4">{t("hint", { max: MAX })}</p>
       {items && items.length > 0 && (
         <ul className="flex gap-3 overflow-x-auto pb-2 mb-3" data-testid="testimonials-list">
           {items.map((it) => (

@@ -45,7 +45,7 @@ describe("TestimonialsCard", () => {
     await screen.findByTestId("testimonials-input");
     expect(screen.queryByTestId("testimonials-list")).toBeNull();
     expect(screen.queryByTestId("testimonials-nudge")).toBeNull();
-    expect(screen.getByText(copy.hint)).toBeTruthy();
+    expect(screen.getByText(copy.hint.replace("{max}", String(SHARED.max_testimonial_images)))).toBeTruthy();
   });
 
   it("1 screenshot shows its status", async () => {

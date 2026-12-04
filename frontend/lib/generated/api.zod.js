@@ -4415,7 +4415,7 @@ export const SetTestBusinessAdminTestBusinessesProducerIdPutResponse = /*#__PURE
  * @summary Admin Testimonial Queue
  */
 export const AdminTestimonialQueueAdminTestimonialsGetResponseItem = /*#__PURE__*/ zod.object({
-  "pending": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "items": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "created_at": /*#__PURE__*/ zod.string(),
   "id": /*#__PURE__*/ zod.string(),
   "status": /*#__PURE__*/ zod.enum(['pending', 'approved', 'rejected']),

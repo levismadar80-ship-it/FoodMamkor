@@ -296,6 +296,10 @@ async function stubSession(page: Page, opts: SessionOpts = {}): Promise<void> {
       body: JSON.stringify({ url: "https://mehamakor.co.il/p/maafiat-shaked?rt=e2e-review-invite" }),
     }),
   );
+  // MEH-4271: the reviews page's «המלצות שקיבלת» card reads its screenshots.
+  await page.route("**/producers/me/testimonials", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
   await page.route("**/producers/me/analytics**", (route) =>
     route.fulfill({
       status: 200,

@@ -85,13 +85,18 @@ def add(db: Session, producer: Producer, url: str) -> dict[str, Any]:
     return item
 
 
-def remove(db: Session, producer: Producer, testimonial_id: str) -> None:
+def remove(db: Session, producer: Producer, testimonial_id: str) -> str | None:
+    """Drop one entry; return its URL so the caller destroys the asset after
+    this commit (the external-cleanup rule, MEH-375)."""
     db.refresh(producer, with_for_update=True)
     items = entries(producer)
     kept = [e for e in items if e.get("id") != testimonial_id]
     if len(kept) == len(items):
         raise _not_found()
     _save(db, producer, kept)
+    gone = next(e for e in items if e.get("id") == testimonial_id)
+    url = gone.get("url")
+    return url if isinstance(url, str) else None
 
 
 def set_status(
@@ -107,16 +112,20 @@ def set_status(
     raise _not_found()
 
 
-def pending_queue(db: Session) -> list[dict[str, Any]]:
-    """Businesses with at least one screenshot waiting, oldest upload first."""
+def queue(db: Session, status: str = "pending") -> list[dict[str, Any]]:
+    """Businesses with at least one screenshot in `status`, oldest upload
+    first. "pending" is the admin's to-do list; "approved" is what is live on
+    the pages, so she can take one down (MEH-4271 review)."""
     rows = (
         db.query(Producer)
-        .filter(Producer.testimonial_images.contains([{"status": "pending"}]))
+        .filter(Producer.testimonial_images.contains([{"status": status}]))
         .all()
     )
-    out = []
+    out: list[dict[str, Any]] = []
+    oldest: dict[int, str] = {}
     for p in rows:
-        pending = [e for e in entries(p) if e.get("status") == "pending"]
-        out.append({"producer_id": p.id, "producer_name": p.name, "pending": pending})
-    out.sort(key=lambda r: min(e.get("created_at", "") for e in r["pending"]))
-    return out
+        items = [e for e in entries(p) if e.get("status") == status]
+        oldest[len(out)] = min(str(e.get("created_at", "")) for e in items)
+        out.append({"producer_id": p.id, "producer_name": p.name, "items": items})
+    order = sorted(range(len(out)), key=oldest.__getitem__)
+    return [out[i] for i in order]

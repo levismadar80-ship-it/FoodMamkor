@@ -22,7 +22,7 @@ const shot = (n) => ({
   status: "pending",
   created_at: "2026-12-04T09:00:00",
 });
-const biz = (n, shots) => ({ producer_id: `10000000-0000-4000-8000-00000000000${n}`, producer_name: `עסק ${n}`, pending: shots });
+const biz = (n, shots) => ({ producer_id: `10000000-0000-4000-8000-00000000000${n}`, producer_name: `עסק ${n}`, items: shots });
 
 function renderPage() {
   return render(
@@ -68,6 +68,20 @@ describe("Admin praise-screenshot queue", () => {
     await waitFor(() => expect(screen.getAllByTestId("testimonial-queue-shot")).toHaveLength(1));
     expect(api.put).toHaveBeenCalledWith(`/admin/producers/${biz(1, []).producer_id}/testimonials/${shot(2).id}`, { status: "rejected" });
     expect(screen.getByTestId("testimonial-queue-row")).toBeTruthy();
+  });
+
+  it("«מופיעים בדפים» lists live screenshots and takes one down", async () => {
+    api.get.mockImplementation((_url, opts) =>
+      Promise.resolve({ data: opts?.params?.status === "approved" ? [biz(2, [shot(5)])] : [] }),
+    );
+    api.put.mockResolvedValue({ data: {} });
+    renderPage();
+    await screen.findByTestId("testimonial-queue-empty");
+    fireEvent.click(screen.getByRole("radio", { name: he.admin.testimonials.view_approved }));
+    fireEvent.click(await screen.findByTestId("testimonial-take-down"));
+    expect(screen.queryByTestId("testimonial-approve")).toBeNull();
+    await screen.findByText(he.admin.testimonials.empty_approved);
+    expect(api.put).toHaveBeenCalledWith(`/admin/producers/${biz(2, []).producer_id}/testimonials/${shot(5).id}`, { status: "rejected" });
   });
 
   it("a failed decision keeps the screenshot", async () => {

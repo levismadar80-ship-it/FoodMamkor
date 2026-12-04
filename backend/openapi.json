@@ -26386,11 +26386,11 @@
       },
       "TestimonialQueueRow": {
         "properties": {
-          "pending": {
+          "items": {
             "items": {
               "$ref": "#/components/schemas/TestimonialOut"
             },
-            "title": "Pending",
+            "title": "Items",
             "type": "array"
           },
           "producer_id": {
@@ -26406,7 +26406,7 @@
         "required": [
           "producer_id",
           "producer_name",
-          "pending"
+          "items"
         ],
         "title": "TestimonialQueueRow",
         "type": "object"
@@ -33279,6 +33279,22 @@
     "/admin/testimonials": {
       "get": {
         "operationId": "admin_testimonial_queue_admin_testimonials_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "approved"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -33293,6 +33309,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [

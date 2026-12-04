@@ -315,7 +315,7 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         or 0
     )
     # MEH-4271: businesses with a praise screenshot waiting — the same
-    # predicate as services/testimonials.py pending_queue (the page it links to).
+    # predicate as services/testimonials.py queue("pending") (the page it links to).
     pending_testimonials = (
         db.query(func.count(Producer.id))
         .filter(Producer.testimonial_images.contains([{"status": "pending"}]))

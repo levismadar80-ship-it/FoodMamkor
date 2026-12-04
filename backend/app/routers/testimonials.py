@@ -9,12 +9,13 @@ Touches:  Cloudinary (one asset per upload, the uploader's own folder),
 Does NOT: serve the public list (ProducerDetailOut.testimonial_images), or
           touch reviews or the rating.
 Related:  app/routers/upload.py read_validated_image (size + magic bytes) and
-          _upload_to_own_folder (Cloudinary, width 1200; the incoming
-          transformation re-encodes the image, which drops its metadata).
+          _upload_to_own_folder (Cloudinary, width ≤ 1200). Every public view
+          is a transformed delivery (next/image, Lightbox optimizeCloudinary).
+          A removed screenshot's asset is destroyed after the commit.
 History:  MEH-4271 (creation, chunk 2)
 """
 
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
@@ -22,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.auth import require_admin, require_producer
+from app.cloudinary_utils import destroy_image
 from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
@@ -52,7 +54,7 @@ def list_my_testimonials(
 
 
 @router.post("/testimonials", response_model=TestimonialOut, status_code=201)
-@limiter.limit("30/hour")  # MEH-3022; the cap (10) bounds storage
+@limiter.limit("30/hour")  # MEH-3022; the cap (10) + destroy-on-delete bound storage
 async def upload_my_testimonial(
     request: Request,  # required by slowapi
     file: UploadFile,
@@ -63,7 +65,13 @@ async def upload_my_testimonial(
     svc.check_room(producer)  # before Cloudinary, so a full list orphans nothing
     contents = await read_validated_image(file)
     url = await _upload_to_own_folder(contents, user)
-    return svc.add(db, producer, url)
+    try:
+        return svc.add(db, producer, url)
+    except HTTPException:
+        # Lost the race for the last slot (add re-checks under the row lock):
+        # the asset just uploaded is nobody's.
+        destroy_image(url, context="testimonials.upload lost race", db=db)
+        raise
 
 
 @router.delete("/testimonials/{testimonial_id}", status_code=204)
@@ -74,16 +82,19 @@ def delete_my_testimonial(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Response:
-    svc.remove(db, _my_producer(user, db), str(testimonial_id))
+    url = svc.remove(db, _my_producer(user, db), str(testimonial_id))
+    # After the commit, and only if no row still stores it (MEH-3247).
+    destroy_image(url, context="testimonials.delete", db=db)
     return Response(status_code=204)
 
 
 @admin_router.get("/testimonials", response_model=list[TestimonialQueueRow])
 def admin_testimonial_queue(
+    status: Literal["pending", "approved"] = "pending",
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    return svc.pending_queue(db)
+    return svc.queue(db, status)
 
 
 @admin_router.put(
