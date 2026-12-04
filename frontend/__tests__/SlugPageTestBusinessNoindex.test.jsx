@@ -14,6 +14,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/server-fetch", () => ({ serverFetch: vi.fn() }));
 vi.mock("@/app/[locale]/producer/[id]/ProducerDetail", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({ Link: () => null }));
+// MEH-4088: the page mounts its own messages (an async server component that
+// reads next-intl's request config); this test renders the page, not the catalog.
+vi.mock("@/components/i18n/RouteMessagesProvider", () => ({ default: ({ children }) => children }));
 
 import ProducerSlugPage, { generateMetadata } from "@/app/[locale]/[slug]/page";
 import { serverFetch } from "@/lib/server-fetch";

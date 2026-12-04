@@ -102,26 +102,23 @@ is `"off"` too: the guard's probe adds work to every frame it counts (MEH-3809).
 Pages that already shift are in `KNOWN_CLS`, one card each, with a ceiling of
 1.5 × the largest value measured. A listed page passes under its ceiling and
 fails above it; every other page fails at 0.1. A row can also take a `query`
-pattern, so it covers one state of a page (home with `?city=`) and not every load. The list only shrinks: a fix
+pattern, so it covers one state of a page (for example home with `?city=`) and not every load; no live row uses it since MEH-3887's was removed, and the self-test holds the matching with a row of its own. The list only shrinks: a fix
 removes its row, and a new shift gets a fix, not a row. The guard's own
 self-test is `flows/00-load-guard-selftest.spec.ts`.
 
 ### Slow-phone navigation — `flows/manual/nav-throttled.spec.ts` (MEH-3810)
 
-CI's network is fast, so the route loader is on screen for a frame and what goes
-wrong around it is never seen. This spec throttles Chromium (CDP: 400 ms RTT,
-1.6 Mbps, CPU x4) and, on home, /producers, /events, /experiences and
-/group-buys (one test each, mobile project only): scrolls to the last card,
-opens it, and checks in every animation frame that the footer is never in view
-under the loader; then Back must return to the same offset (±100 px, including
-a list too short to scroll, which must come back to the top). The click
-waits until Next has prefetched the card's detail route: the loader can paint
-only if that prefetch finished first, so without the wait it was a race (on
-/experiences 0 frames on a click made at once, 21–26 on one made 8 s later,
-MEH-3877). Control, per list: where the loader appears (home, /producers,
-/events, /experiences) it must paint, or the throttle did not take effect;
-where it never appeared when measured (/group-buys), 0 loader frames is
-asserted, so a change there turns the row red.
+CI's network is fast, so the step from a list to a detail page is over in a
+frame and what goes wrong around it is never seen. This spec throttles Chromium
+(CDP: 400 ms RTT, 1.6 Mbps, CPU x4) and, on home, /producers, /events,
+/experiences and /group-buys (one test each, mobile project only): scrolls to
+the last card, opens it, and checks in every animation frame after the URL left
+the list that the footer is not in view (the detail page opens at its top);
+then Back must return to the same offset (±100 px, including a list too short
+to scroll, which must come back to the top). The click waits until Next has
+prefetched the card's detail route. Controls: that prefetch was throttled, and
+at least one sampled frame was on the detail page. Until MEH-2109 removed the
+route `loading.js` files, it sampled the loader instead.
 
 ### Golden path — the `golden` project (MEH-2897, anchor plan §C.2)
 
@@ -523,6 +520,12 @@ npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
   = אדום. זמני טעינה (ציון ביצועים, LCP, TBT) = אזהרה בלבד, כי מכונות CI
   משתנות. המספרים הם ratchet מ-06/11 ולא היעד — הטבלה בראש
   `lighthouserc.cjs`. כשה-LCP של MEH-2233 משתפר, להדק שם.
+- **תקציב JS על ה-PR (MEH-4277):** Lighthouse רץ רק אחרי עלייה, ולכן
+  Sentry (כ-170KB) ו-framer-motion נכנסו לטעינה הראשונה של כל דף בלי שאף
+  בדיקה אדימה. `frontend/e2e/flows/60-first-load-js-budget.spec.ts` מודד על
+  כל PR עם `run-e2e` את ה-JS שנטען לפני `load` (gzip) בשלושה דפים, מול
+  `BUDGET_KB`, ונכשל אם Sentry או PostHog נמצאים בטעינה הראשונה. PR שמקל דף
+  מוריד את הקו שלו; העלאת קו צריכה נימוק ב-PR (מה נוסף ולמה לא אחרי הטעינה).
 - **‏/events ו-noindex (MEH-3748):** כשה-hub ריק העמוד noindex בכוונה
   (MEH-2369), ואז ציון ה-SEO נופל ל-0.69. ה-config קורא את `sitemap.xml`:
   ‏/events לא שם = noindex צפוי, ו-/events נבדק audit אחרי audit בלי

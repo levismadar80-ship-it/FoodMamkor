@@ -56,6 +56,7 @@ from app.schemas.product_order_buy import (
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
+from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services import product_variants  # MEH-3617
@@ -64,6 +65,7 @@ from app.services import product_lead_days  # MEH-3932
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
+from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
 from app.services.product_order_menu import offered_slots, takes_orders
 from app.services.product_order_slots import Slot
 from app.services.product_order_state import (
@@ -109,8 +111,8 @@ KEY_REUSED_DETAIL = "ההזמנה הזאת כבר נשלחה"
 # Approved copy (14/11): the business page line for a Shabbat-observant business.
 RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
 TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
-# MEH-3691: approved word for word by Sapir, 22/11.
-OWN_BUSINESS_DETAIL = "אי אפשר להזמין מבית עסק בבעלות החשבון הזה"
+# MEH-3691: the copy lives with the one check (services/own_business.py).
+OWN_BUSINESS_DETAIL = own_business.OWN_BUSINESS_DETAIL
 CODE_USED_DETAIL = phone_codes.CODE_WRONG_DETAIL
 
 
@@ -131,10 +133,6 @@ def status_token_for(idempotency_key: str) -> str:
         hashlib.sha256,
     ).digest()
     return base64.urlsafe_b64encode(digest).decode().rstrip("=")
-
-
-def token_hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def _conflict(detail: str | dict[str, Any]) -> HTTPException:
@@ -332,6 +330,13 @@ def _pick(
         return _slot(slots, body)
 
 
+def _city_zone(db: Session, producer_id: Any, body: OrderCreateIn) -> str | None:
+    """MEH-4186: the zone of a delivery's city, for its label (order_place)."""
+    if body.fulfilment != "delivery":
+        return None
+    return order_delivery_days.city_days(db, producer_id, body.delivery_city).zone
+
+
 def _delivery_fee(
     db: Session, producer: Producer, body: OrderCreateIn, subtotal: int
 ) -> tuple[int, str | None, str | None]:
@@ -352,6 +357,9 @@ def _may_auto_confirm(
     """Automatic confirmation needs the business's own cap per slot, room
     under it, and a total that is already final."""
     if not row.auto_confirm or row.auto_confirm_slot_cap is None or has_estimate:
+        return False
+    if order.time_coordinated:
+        # MEH-4012: a day order waits for the business to agree an hour.
         return False
     # MEH-4196: counted at the order's own place, as the menu counts it.
     load = order_places.load_between(
@@ -484,10 +492,7 @@ def _creator(user: User | None, repeat_id: Any) -> Actor:
 def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
     """MEH-3691: a business buys from others like any customer, never from
     itself. A guest is not checked: nothing ties a phone to a business."""
-    if user is not None and str(user.producer_id or "") == str(body.producer_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail=OWN_BUSINESS_DETAIL
-        )
+    own_business.refuse_own_business(user, body.producer_id)
 
 
 def _check_buyer(
@@ -590,9 +595,13 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         fulfilment=body.fulfilment,
         delivery_city=city,
         delivery_address=address,
-        **order_places.order_place(db, producer.id, slot, place_known),
+        **order_places.order_place(
+            db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
+        ),
         slot_start=slot.start,
         slot_end=slot.end,
+        # MEH-4012: a day order; the business agrees the hour on confirming.
+        time_coordinated=row.time_mode == "day",
         note=body.note,
         estimated_total_agorot=subtotal,
         delivery_fee_agorot=fee,
@@ -600,7 +609,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         # MEH-3296: 24 hours counted outside Shabbat and the festivals.
         # MEH-3956: and never after the slot starts.
         expires_at=answer_deadline(
-            now, ANSWER_WINDOW.total_seconds() / 3600, slot.start
+            now,
+            ANSWER_WINDOW.total_seconds() / 3600,
+            # MEH-4012: a day order can be agreed until its day's span ends.
+            slot.end if row.time_mode == "day" else slot.start,
         ),
         status_token_hash=token_hash(token),
         idempotency_key=key,

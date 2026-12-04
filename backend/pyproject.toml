@@ -30,6 +30,8 @@ dependencies = [
     "sentry-sdk[fastapi]==2.76.0",
     "apscheduler~=3.11",
     "webauthn==3.0.1",
+    "pillow==13.0.0",
+    "boto3==1.44.18",
 ]
 
 [dependency-groups]
@@ -167,6 +169,25 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/schemas/packaging_stamp.py",  # MEH-4254
+    "app/routers/admin_product_stamps.py",  # MEH-4254
+    "app/services/packaging_stamp.py",  # MEH-4254
+    "app/routers/producer_video.py",  # MEH-339
+    "app/schemas/producer_video.py",  # MEH-339
+    "app/services/producer_video.py",  # MEH-339
+    "app/routers/mcp.py",  # MEH-2109
+    "app/services/mcp_directory.py",  # MEH-2109
+    "app/services/mcp_protocol.py",  # MEH-2109
+    "app/models/oauth.py",  # MEH-2109 owner MCP
+    "app/schemas/oauth.py",  # MEH-2109 owner MCP
+    "app/services/oauth_clients.py",  # MEH-2109 owner MCP
+    "app/services/oauth_server.py",  # MEH-2109 owner MCP
+    "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
+    "app/routers/oauth.py",  # MEH-2109 owner MCP
+    "app/routers/mcp_owner.py",  # MEH-2109 owner MCP
+    "app/services/mcp_activities.py",  # MEH-2109
+    "app/services/mcp_orders.py",  # MEH-2109
+    "app/services/product_order_menu_view.py",  # MEH-2109
     "app/api_errors.py",  # MEH-1943
     "app/services/cert_badges.py",  # MEH-4159
     "app/services/credential_probes.py",  # MEH-4132
@@ -176,11 +197,16 @@ files = [
     "app/data/regions.py",  # MEH-4095
     "app/models/product_restock.py",  # MEH-4000 follow-up
     "app/services/product_restock.py",
+    "app/services/product_source.py",  # MEH-3977
+    "app/services/product_source_match.py",  # MEH-3977
+    "app/services/product_source_scan.py",  # MEH-3977
+    "app/services/nightly_reported.py",  # MEH-3977
     "app/services/order_date_filter.py",  # MEH-4074
     "app/routers/product_restock.py",
     "app/schemas/product_restock.py",
     "app/services/own_page_link.py",  # MEH-3999
     "app/schemas/partner_stores.py",
+    "app/routers/partner_stores.py",  # MEH-4272
     "app/services/dietary_scope_conflict.py",  # MEH-3982
     "app/schemas/payment_link.py",
     "app/services/rescue_payment.py",
@@ -192,6 +218,8 @@ files = [
     "app/site_pages.py",
     "app/services/chat_site_knowledge.py",
     "app/allergens.py",
+    "app/diet_tags.py",  # MEH-4237
+    "app/services/product_tags.py",  # MEH-4237
     "app/auth.py",
     "app/body_limit.py",
     "app/cloudinary_utils.py",
@@ -331,12 +359,15 @@ files = [
     "app/services/admin_audit.py",
     "app/services/admin_pending_reminder.py",
     "app/services/admin_digest.py",  # MEH-4148
+    "app/services/email_failure_digest.py",  # MEH-4259
     "app/services/outreach_lead_registration.py",
     "app/services/rescue_reads.py",  # MEH-3541
     "app/services/kashrut_cert_proxy.py",  # MEH-3559
+    "app/services/kashrut_cert_reader.py",  # MEH-4238
     "app/services/producer_catalog.py",  # MEH-3559
     "app/services/producer_detail.py",  # MEH-3559
     "app/services/rescue_writes.py",  # MEH-3554
+    "app/services/own_business.py",  # MEH-3691
     "app/services/admin_dashboard.py",  # MEH-3538
     "app/services/admin_settings.py",  # MEH-3538
     "app/services/admin_producer_reads.py",  # MEH-3562
@@ -393,6 +424,7 @@ files = [
     "app/services/image_refs.py",
     "app/services/indexnow.py",
     "app/services/cloudinary_usage_alert.py",
+    "app/services/image_mirror.py",  # MEH-4190
     "app/services/invite_gate.py",
     "app/services/job_heartbeat.py",
     "app/services/job_staleness.py",
@@ -429,9 +461,12 @@ files = [
     "app/services/draft_merge_emails.py",  # MEH-3865
     "app/routers/admin_draft_merge.py",  # MEH-3865
     "app/services/draft_merge_policy.py",  # MEH-3865
+    "app/services/owned_merge_policy.py",  # MEH-3885
+    "app/routers/admin_owned_merge.py",  # MEH-3885
     "app/services/producer_insights.py",
     "app/services/producer_listing.py",
     "app/services/producer_queries.py",
+    "app/services/store_condition.py",  # MEH-4222
     "app/services/offer_supply.py",
     "app/services/producer_recipe_moderation.py",
     "app/services/producer_risk.py",
@@ -447,8 +482,10 @@ files = [
     "app/models/email_outbox.py",  # MEH-3535
     "app/worker.py",  # MEH-3535
     "app/services/product_order_phone.py",
+    "app/services/one_time_secret.py",
     "app/services/product_order_privacy.py",
     "app/services/product_order_slots.py",
+    "app/services/product_order_handover.py",  # MEH-4012
     "app/services/order_delivery_days.py",
     "app/services/order_places.py",
     "app/services/product_order_state.py",
@@ -467,6 +504,12 @@ files = [
     "app/models/product_order_repeats.py",
     "app/services/product_order_repeat.py",
     "app/services/product_order_repeat_job.py",
+    "app/models/holiday_campaigns.py",
+    "app/schemas/holiday_campaigns.py",
+    "app/routers/admin_holiday_campaigns.py",
+    "app/routers/newsletter_one_click.py",
+    "app/services/holiday_campaigns.py",
+    "app/services/holiday_campaigns_job.py",
     "app/models/product_order_notes.py",
     "app/routers/product_order_notes.py",
     "app/schemas/product_order_notes.py",
@@ -550,6 +593,11 @@ module = [
     "structlog.*",
     "cloudinary",
     "cloudinary.*",
+    # MEH-4190: boto3 ships no stubs.
+    "boto3",
+    "boto3.*",
+    "botocore",
+    "botocore.*",
     "anthropic",
     "anthropic.*",
     "slowapi",

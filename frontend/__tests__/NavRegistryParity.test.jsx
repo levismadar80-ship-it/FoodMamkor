@@ -8,6 +8,7 @@ import {
   NAV_AUDIENCES,
   NAV_KINDS,
   itemsForSurface,
+  labelKeyFor,
 } from "@/lib/nav-registry";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
@@ -236,7 +237,8 @@ function expectedLinks(surfaceName, state, gates = {}) {
               // registry's href is for every other row — from one owner.
               loginLinkFor(pathnameRef.current)
             : item.href.replace(":producerId", state.producerId ?? ""),
-      label: surface.labelKey,
+      // MEH-3691: a business account's «הקניות שלי» (registry businessLabelKey).
+      label: labelKeyFor(surface, state.user),
     }));
 }
 

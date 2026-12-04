@@ -14,6 +14,8 @@
 * `frontend/components/ShareButton.jsx` · `frontend/lib/share-link.js`
 * `frontend/components/AlertPrefsPanel.jsx` · `frontend/components/PhoneVerifyCard.jsx` · `backend/app/services/user_phone_verify.py` — התראות בוואטסאפ נשלחות רק למספר שאומת בקוד ושיש עליו הסכמה בתוקף. «הסר» מבטל את ההסכמה, וקוד חדש מחזיר אותה (MEH-3302). מאז MEH-3640 «הסר» עוצר כל תבנית וואטסאפ למספר הזה, לא רק התראות מועדפים, חוץ מקוד אימות שהיא ביקשה; כל הודעה מאוחרת יותר ממנה מבטלת את העצירה (`backend/app/services/whatsapp.py`, `tests/test_meh3640_optout_all_messages.py`).
 
+* `frontend/components/producer/AlertReachLine.jsx` — בטופס «מוצר חדש» בלוח הבקרה: כמה לקוחות יקבלו הודעה על מוצר חדש, מ-`GET /producers/me/alert-reach`. הספירה והשליחה משתמשות באותה שאילתה ובאותה בדיקת ערוץ (`alert_reach` ב-`backend/app/routers/alerts.py`, MEH-4281).
+
 **Flags.** אין.
 
 **טסטים**
@@ -23,5 +25,6 @@
 * `frontend/e2e/flows/50-returning-visitor-no-shift.spec.ts` — הדפים המרכזיים נטענים עם אחסון של מבקרת חוזרת, ובלי קפיצה מעל 0.1 (MEH-3858).
 * `frontend/e2e/flows/manual/share.spec.ts`
 * `tests/test_meh3302_user_phone_verify.py` · `frontend/__tests__/AlertPrefsWhatsappPaused.test.jsx`
+* `tests/test_meh4281_alert_reach.py` · `frontend/__tests__/AlertReachLine.test.jsx` — המספר שבעל העסק רואה שווה למי שההתראה מגיעה אליהן (MEH-4281).
 
 **מזהי רישום שזה מכסה.** `save_share`, `follower_updates` (הצד הצרכני).

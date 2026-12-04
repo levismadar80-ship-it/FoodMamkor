@@ -34,6 +34,11 @@ from app.schemas.product_variants import ProductVariantOut  # MEH-3617
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
+from app.schemas.packaging_stamp import (  # MEH-4254
+    PackagingStampOut,
+    PackagingStampStatus,
+    PackagingSupervisorField,
+)
 from app.utils.clock import israel_today
 from app.utils.weekdays import weekdays_mask  # MEH-3618
 from app.schemas import order_cutoff  # MEH-3512
@@ -923,6 +928,10 @@ class ProductCreate(BaseModel):
     gluten_detail: AllergenDetailField | None = None  # MEH-3442
     nuts_detail: AllergenDetailField | None = None  # MEH-3442
     no_allergens: bool = False  # MEH-3445: «אין במוצר אלרגנים מהרשימה»
+    # MEH-4254: «על האריזה: בהשגחת X» — the body as printed + the stamp photo.
+    # The review status is never the owner's (services/packaging_stamp.py).
+    packaging_supervisor: PackagingSupervisorField | None = None
+    packaging_stamp_url: str | None = Field(None, max_length=500)
     # MEH-3618: the days the product is made, Sunday = 1 … Saturday = 64.
     # NULL (and 127, every day) = every day.
     available_weekdays: StrictInt | None = None
@@ -937,13 +946,13 @@ class ProductCreate(BaseModel):
     def _validate_weekdays(cls, v: int | None) -> int | None:
         return weekdays_mask(v)
 
-    @field_validator("image_url", mode="before")
+    @field_validator("image_url", "packaging_stamp_url", mode="before")
     @classmethod
     def empty_str_to_none(cls, v: Any) -> Any:
         return None if v == "" else v
 
     # MEH-1222: reject malformed image URLs at the write boundary.
-    @field_validator("image_url")
+    @field_validator("image_url", "packaging_stamp_url")
     @classmethod
     def _validate_image_url(cls, v: str | None) -> str | None:
         return _image_url_validator(v)
@@ -1009,6 +1018,10 @@ class ProductUpdate(BaseModel):
     # MEH-3445: exclude_unset → unsent stays put; null means false (the
     # column is NOT NULL). The router clears it while a code is stored.
     no_allergens: bool | None = None
+    # MEH-4254: exclude_unset → unsent stays put; null clears (and the stamp
+    # leaves the page until both are filled again and admin approves).
+    packaging_supervisor: PackagingSupervisorField | None = None
+    packaging_stamp_url: str | None = Field(None, max_length=500)
     # MEH-3618: exclude_unset → unsent stays put; null = every day again.
     available_weekdays: StrictInt | None = None
 
@@ -1027,13 +1040,13 @@ class ProductUpdate(BaseModel):
     def _null_is_false(cls, v: bool | None) -> bool:
         return bool(v)
 
-    @field_validator("image_url", mode="before")
+    @field_validator("image_url", "packaging_stamp_url", mode="before")
     @classmethod
     def empty_str_to_none(cls, v: Any) -> Any:
         return None if v == "" else v
 
     # MEH-1222: reject malformed image URLs at the write boundary.
-    @field_validator("image_url")
+    @field_validator("image_url", "packaging_stamp_url")
     @classmethod
     def _validate_image_url(cls, v: str | None) -> str | None:
         return _image_url_validator(v)
@@ -1068,6 +1081,40 @@ class AdminProductPriceIn(BaseModel):
     price_unit: PriceUnit = "unit"
 
 
+class AdminProductRenameIn(BaseModel):
+    """MEH-4286: the admin renames a product on a page with no owner yet
+    (draft or live). `name` is required; `description` omitted = unchanged,
+    null clears. Nothing else moves: photo, price and order stay."""
+
+    name: SanitizedLabelField
+    description: SanitizedDescriptionField | None = None
+
+
+class AdminProductSourceIn(BaseModel):
+    """MEH-3977: the admin sets («מבית») or clears (null) the business on the
+    site that makes a product. A required key, so an empty body is a 422."""
+
+    source_producer_id: UUID | None = Field(...)
+
+
+class ProductSourceOut(BaseModel):
+    """MEH-3977: the business a product comes from, as the page links to it."""
+
+    name: str
+    slug: str
+
+
+class ProductSourceSuggestionOut(BaseModel):
+    """MEH-3977: a product whose text names a live business on the site (by
+    name, instagram, website or phone) — a suggestion for «מבית»."""
+
+    product_id: UUID
+    source_id: UUID
+    source_name: str
+    source_slug: str
+    reasons: list[str]
+
+
 class ProductOut(BaseModel):
     id: UUID
     name: str
@@ -1100,8 +1147,34 @@ class ProductOut(BaseModel):
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.
     variants: list[ProductVariantOut] = []
+    # MEH-3977: «מבית» — null unless the source is a live business.
+    source_producer: ProductSourceOut | None = None
+    # MEH-4254: «על האריזה: בהשגחת X» — only once admin approved it; read from
+    # Product.public_packaging_stamp. Never the business's kashrut badge.
+    packaging_stamp: PackagingStampOut | None = Field(
+        None, validation_alias="public_packaging_stamp"
+    )
 
     model_config = {"from_attributes": True}
+
+    @field_validator("source_producer", mode="before")
+    @classmethod
+    def _live_source_only(cls, v: Any) -> Any:
+        if v is None or isinstance(v, (dict, ProductSourceOut)):
+            return v
+        # Lazy: services.producer_listing imports app.schemas.schemas.
+        from app.services.product_source import public_source
+
+        return public_source(v)
+
+
+class OwnerProductOut(ProductOut):
+    """MEH-4254: the owner's own product — ProductOut plus the stamp as she
+    submitted it and its review state («בבדיקה»). Only the owner routes use it."""
+
+    packaging_supervisor: str | None = None
+    packaging_stamp_url: str | None = None
+    packaging_stamp_status: PackagingStampStatus | None = None
 
 
 class ProductGroupOut(BaseModel):

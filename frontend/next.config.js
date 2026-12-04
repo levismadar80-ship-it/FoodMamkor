@@ -17,6 +17,12 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.js");
 // production CSP strict. See the Vercel Live docs for the canonical
 // list of required CSP sources (script/style/frame/connect/img/font).
 const isVercelPreview = process.env.VERCEL_ENV === "preview";
+// MEH-4280: React's development build needs eval (call stacks and source
+// maps, Next's CSP guide); a production build does not. Measured 04/12 on a
+// local production build with eval blocked: 0 CSP violations on the public
+// pages, the owner dashboard and /admin. Zod's own probe is off (lib/zod-csp.js).
+// DO NOT put 'unsafe-eval' back for production to quiet one report — find the caller.
+const devEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 const vercelLiveScript = isVercelPreview ? " https://vercel.live" : "";
 const vercelLiveStyle = isVercelPreview ? " https://vercel.live" : "";
 const vercelLiveFrame = isVercelPreview ? " https://vercel.live" : "";
@@ -80,10 +86,11 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      `img-src 'self' https://res.cloudinary.com https://images.unsplash.com https://tile.openstreetmap.org https://unpkg.com https://*.googleusercontent.com data: blob:${vercelLiveImg}`,
+      `img-src 'self' https://img.mehamakor.co.il https://res.cloudinary.com https://images.unsplash.com https://tile.openstreetmap.org https://unpkg.com https://*.googleusercontent.com data: blob:${vercelLiveImg}`,
       // MEH-435: PostHog's EU assets host serves the remote config script and
       // any lazily loaded extension once NEXT_PUBLIC_POSTHOG_KEY is set.
-      `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://appleid.cdn-apple.com https://eu-assets.i.posthog.com${vercelLiveScript}`,
+      // MEH-4280 (MEH-3304 stage 2): no 'unsafe-eval' outside `next dev`.
+      `script-src 'self' 'unsafe-inline'${devEval} https://accounts.google.com https://appleid.cdn-apple.com https://eu-assets.i.posthog.com${vercelLiveScript}`,
       // MEH-1831: fonts.googleapis.com dropped from style-src — next/font
       // self-hosts every family, so no Google stylesheet is fetched any more
       // (neither the <link> in layout.js nor the @import that headed
@@ -111,7 +118,10 @@ const securityHeaders = [
       // in lib/analytics.js — a NEXT_PUBLIC_POSTHOG_HOST override needs its
       // origin added here too (PosthogCsp.test.js checks the default).
       `connect-src 'self' https://accounts.google.com https://places.googleapis.com https://appleid.apple.com https://nominatim.openstreetmap.org https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://eu.i.posthog.com https://eu-assets.i.posthog.com${vercelLiveConnect}`,
-      `frame-src 'self' https://accounts.google.com https://appleid.apple.com${vercelLiveFrame}`,
+      // MEH-339: the business video plays from YouTube's privacy-enhanced
+      // host only, and only after a tap (components/VideoChip.jsx). No Meta
+      // host: Instagram / Facebook videos open in their own app.
+      `frame-src 'self' https://accounts.google.com https://appleid.apple.com https://www.youtube-nocookie.com${vercelLiveFrame}`,
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -123,31 +133,19 @@ const securityHeaders = [
   },
 ];
 
-// MEH-3304 stage 1: measure before enforcing. The enforced CSP above still
-// allows 'unsafe-eval'; this Report-Only twin is the same policy without it,
-// so any script that really needs eval shows up in Sentry (via the same
-// report-uri) without blocking anything for users. After a clean week the
-// enforced policy drops 'unsafe-eval' (stage 2); a nonce-based policy that
-// also drops 'unsafe-inline' is stage 3 (Google's strict-CSP rollout order).
-// Derived from the enforced value, so the two can never drift apart.
-// MEH-3286: with no NEXT_PUBLIC_SENTRY_DSN there is no report-uri, and the twin
-// is not sent at all. A Report-Only policy with nowhere to report measures
-// nothing, and WebKit logs a console error for it on every page ("delivered in
-// report-only mode, but does not specify a 'report-to'"), which reds every
-// spec that asserts a clean console on the nightly iPhone run.
-// Sentry quota: watch security reports for the first day after release; if
-// they flood, drop the twin rather than widen the enforced policy.
-const enforcedCsp = securityHeaders.find(
-  (h) => h.key === "Content-Security-Policy",
-).value;
-if (cspReportUri) {
-  securityHeaders.push({
-    key: "Content-Security-Policy-Report-Only",
-    value: enforcedCsp.replace(" 'unsafe-eval'", ""),
-  });
-}
+// MEH-3304 stage 1 sent a Report-Only twin of the CSP without 'unsafe-eval'
+// (15/11). Stage 2 (MEH-4280, 04/12) enforces that, so the twin is gone.
+// Stage 3, nonces instead of 'unsafe-inline', was declined by Sapir on 04/12:
+// it needs per-request rendering on every page (docs/SECURITY.md 8-CSP).
 
 /** @type {import('next').NextConfig} */
+// MEH-2109: the API catalog's type (lib/agent-links.cjs; the home page's Link
+// header is set in middleware.js, where next-intl's own Link would replace it).
+const { API_CATALOG_TYPE } = require("./lib/agent-links.cjs");
+
+// MEH-4277: the Phosphor weights the site draws (see turbopack.rules below).
+const PHOSPHOR_WEIGHTS = { keep: ["regular", "bold", "fill"], extra: { Leaf: ["thin"] } };
+
 const nextConfig = {
   cacheComponents: true,
   // MEH-3987: stated so the choice is explicit. `false` keeps what a <Link>
@@ -155,6 +153,23 @@ const nextConfig = {
   // change (it alters every `prefetch` on the site) and belongs with the
   // business-page prefetch work (MEH-4059 chunk E).
   partialPrefetching: false,
+  // MEH-4277: every Phosphor icon module ships all six weights; the site draws
+  // regular, bold and fill (and the fallback Leaf thin). The loader drops the
+  // rest at build time, about half of each icon's bytes in the first load.
+  // A weight not listed here renders an empty icon:
+  // __tests__/PhosphorWeights.test.js fails on any component that asks for one.
+  turbopack: {
+    rules: {
+      "**/node_modules/@phosphor-icons/react/dist/defs/*.es.js": {
+        loaders: [
+          {
+            loader: "./lib/phosphor-weights-loader.cjs",
+            options: PHOSPHOR_WEIGHTS,
+          },
+        ],
+      },
+    },
+  },
   // Perf: barrel-optimize large icon/animation packages so a named import
   // (`import { Heart } from "@phosphor-icons/react"`) only pulls the icons
   // actually used instead of the whole barrel. Phosphor is NOT in Next's
@@ -167,9 +182,24 @@ const nextConfig = {
     // soft-404). Official Next mechanism for a root layout nested under a
     // top-level dynamic segment; Next also injects noindex on the 404.
     globalNotFound: true,
+    // MEH-4088: every prefetch segment is its own request. With inlining on
+    // (Next 16.4's default), a parent segment under 2 KB gzipped rides inside
+    // its child's response. Once the business page's [slug] layout lost its
+    // messages it fell under that size, so the layout that carries
+    // [slug]/loading.js came only inside each card's page response, and on a
+    // slow phone the click showed the site-wide blank loader first (CI:
+    // first try failed 3 of 6 on home in nav-throttled.spec.ts, 16–23 blank
+    // frames, the card's own prefetch done 1.3 s before the click). Off: 0
+    // blank frames, whole suite green. In the build's prefetch-hints.json no
+    // other detail route's loading layout was inlined into its page.
+    // DO NOT turn this back on without that spec green on several CI runs.
+    prefetchInlining: false,
   },
   images: {
     remotePatterns: [
+      // MEH-4190: our R2 copies (lib/cloudinary.js r2Url). A missing copy is a
+      // 302 to res.cloudinary.com, which stays listed for that reason.
+      { protocol: "https", hostname: "img.mehamakor.co.il" },
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
@@ -179,6 +209,11 @@ const nextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      // MEH-2109 · RFC 9727: the API catalog is a file without an extension, so its type is set here.
+      {
+        source: "/.well-known/api-catalog",
+        headers: [{ key: "Content-Type", value: API_CATALOG_TYPE }],
       },
     ];
   },
@@ -236,6 +271,10 @@ const nextConfig = {
       { source: "/freshness", destination: "/", permanent: false },
       { source: "/:locale(he|en)/search", destination: "/:locale/producers", permanent: true },
       { source: "/search", destination: "/producers", permanent: true },
+      // MEH-2109: /pricing is where agents and people guess the price page is
+      // (Ora scan, 03/12/2026); the page lives under /join.
+      { source: "/:locale(he|en)/pricing", destination: "/:locale/join/pricing", permanent: true },
+      { source: "/pricing", destination: "/join/pricing", permanent: true },
       { source: "/:locale(he|en)/neighbor/:path*", destination: "/:locale", permanent: false },
       { source: "/neighbor/:path*", destination: "/", permanent: false },
       {
@@ -275,6 +314,22 @@ const nextConfig = {
       {
         source: "/api/:path*",
         destination: `${target}/:path*`,
+      },
+      // Owner MCP: the OAuth discovery documents live at the site root
+      // (RFC 9728 / RFC 8414 well-known URIs), served by the backend
+      // (backend/app/routers/oauth.py). public/.well-known/security.txt is a
+      // file and is served before these rewrites.
+      {
+        source: "/.well-known/oauth-protected-resource/:path*",
+        destination: `${target}/.well-known/oauth-protected-resource/:path*`,
+      },
+      {
+        source: "/.well-known/oauth-protected-resource",
+        destination: `${target}/.well-known/oauth-protected-resource`,
+      },
+      {
+        source: "/.well-known/oauth-authorization-server",
+        destination: `${target}/.well-known/oauth-authorization-server`,
       },
     ];
   },

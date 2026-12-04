@@ -65,7 +65,6 @@ stateful token or giving this one a non-revocable one, and both are worse.
 
 from typing import Any
 import asyncio
-import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -118,6 +117,7 @@ from app.services.invite_gate import (  # MEH-3246
     content_gaps,
 )
 from app.services import indexnow  # MEH-2852
+from app.services import one_time_secret
 from app.services.email import send_email
 from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
@@ -188,7 +188,8 @@ def _hash_token(token: str) -> str:
     pay a work factor on the hot lookup path. The same reasoning the repo
     already applies to `users.reset_token`, with the hash added.
     """
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+    # REUSES: services/one_time_secret.token_hash — one hash for every token.
+    return one_time_secret.token_hash(token)
 
 
 def _invite_url(token: str) -> str:
@@ -231,7 +232,7 @@ def _requires_farmer_declaration(producer: Producer) -> bool:
 def _preview(producer: Producer) -> ProducerClaimPreviewOut:
     """What the page will look like, so she approves something she has seen.
 
-    The same five public fields `ProducerClaimPreviewOut` carries for the claim
+    The same public fields `ProducerClaimPreviewOut` carries for the claim
     page, and every one of them is already on the business's own page — so a
     holder of the link learns nothing they could not read there, once the page
     is live.
@@ -248,6 +249,7 @@ def _preview(producer: Producer) -> ProducerClaimPreviewOut:
         short_description=producer.short_description,
         image=first_image(producer.images),  # MEH-3894
         category_names=[c.name for c in producer.categories],
+        is_live=producer.status == "approved",  # MEH-3947
     )
 
 
@@ -566,13 +568,15 @@ def _mint_code(producer: Producer) -> str:
     rendered as "42" would be a different, shorter secret, and the page shows
     it in a fixed-width field.
 
-    Stricter than the repo's existing OTP, which stores the code in plaintext
-    (`PhoneOtpToken.code`, models.py). The reason to differ here is the blast
-    radius: that code verifies a phone on a business its owner already holds;
-    this one is the last gate before an account is created on a live page.
+    An HMAC keyed by the server secret and bound to the business
+    (services/one_time_secret.code_hash), like the phone codes: a plain
+    sha256 of six digits is read back from a database dump in a second
+    (MEH-4258). Its own 5-attempt cap and 10-minute expiry stay.
     """
-    code = f"{secrets.randbelow(1_000_000):06d}"
-    producer.owner_invite_code_hash = _hash_token(code)  # type: ignore[assignment]
+    code = one_time_secret.new_otp_code()
+    producer.owner_invite_code_hash = one_time_secret.code_hash(  # type: ignore[assignment]
+        str(producer.id), code
+    )
     producer.owner_invite_code_expires_at = datetime.now(timezone.utc) + timedelta(  # type: ignore[assignment]
         minutes=OWNER_INVITE_CODE_TTL_MINUTES
     )
@@ -754,7 +758,7 @@ def _verify_email_code(
     # length, so a byte-by-byte comparison is a timing oracle on a six-digit
     # secret — small enough for that to matter.
     if email != (producer.owner_invite_email or "").strip().lower() or (
-        not secrets.compare_digest(_hash_token(code), stored_hash)  # type: ignore[call-overload]
+        not one_time_secret.code_matches(stored_hash, str(producer.id), code)  # type: ignore[arg-type]
     ):
         # The spent attempt is the only write a failed accept makes.
         db.commit()

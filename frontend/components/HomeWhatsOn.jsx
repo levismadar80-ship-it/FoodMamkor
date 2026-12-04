@@ -658,7 +658,13 @@ export default function HomeWhatsOn({ initialSeed = null }) {
         sources.forEach((source, index) => {
           if (buckets[index]) next[source.type] = buckets[index];
         });
-        return next;
+        // An answer that would empty the whole strip while it is drawn keeps
+        // what is shown: the section leaving the screen at once moved the
+        // page by 0.565 on a phone (train 3 04/12, flows/65 load guard). One
+        // type that empties still goes (MEH-4110), inside a section that stays.
+        const anyShown = Object.values(shown).some((rows) => rows?.length);
+        const anyNext = Object.values(next).some((rows) => rows?.length);
+        return anyShown && !anyNext ? shown : next;
       });
     });
     return () => {

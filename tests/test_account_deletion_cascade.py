@@ -13,6 +13,7 @@ destroy call would be silently rejected).
 """
 from datetime import timedelta
 
+from app.services import one_time_secret
 from app import cloudinary_utils
 from app.models.models import (
     Favorite,
@@ -214,7 +215,7 @@ def _add_otp_tokens(db, producer_id, n=3):
             PhoneOtpToken(
                 producer_id=producer_id,
                 phone="0501234567",
-                code=f"{100000 + i}",
+                code_hash=one_time_secret.code_hash(str("0501234567"), f"{100000 + i}"),
                 expires_at=utc_now() + timedelta(minutes=10),
             )
         )

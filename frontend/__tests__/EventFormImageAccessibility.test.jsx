@@ -78,7 +78,8 @@ function renderForm() {
 }
 
 // EventForm's file input carries no id, so it is addressed by type.
-const fileInput = () => document.querySelector('input[type="file"]');
+// The event image uploader, not the AI draft box's photo input (#5869), which comes first and is aria-hidden.
+const fileInput = () => document.querySelector('input[type="file"]:not([aria-hidden="true"])');
 const preview = () => document.querySelector('img[src]:not([src=""])');
 
 /**

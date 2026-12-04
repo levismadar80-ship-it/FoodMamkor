@@ -36,7 +36,7 @@ graph LR
     App --> ProductOrganize[product_organize.router<br/>/producers/me/product-groups<br/>/producers/me/product-groups/assign (MEH-3477) · /suggest (MEH-3478, AI; 10/day per business, MEH-3497)<br/>/producers/me/product-order<br/>/producers/me/products/:id/group]
     App --> ProductDescribe[product_describe.router<br/>/producers/me/product-description/suggest POST · /admin/producers/:id/product-description/suggest POST<br/>MEH-3479 Claude suggests a product description, nothing saved]
     App --> PageFill[page_fill.router<br/>/producers/me/page-fill/read POST · /admin/producers/:id/page-fill/read POST<br/>MEH-3483 Claude drafts the page fields from the owner's text, nothing saved]
-    App --> FormFill[form_fill.router<br/>/producers/me/ai-fill/:form POST<br/>MEH-3740 Claude drafts a dashboard form from the owner's text, one field map per form, nothing saved; MEH-4057 form=delivery checks cities against the cities table]
+    App --> FormFill[form_fill.router<br/>/producers/me/ai-fill/:form POST<br/>MEH-3740 Claude drafts a dashboard form from the owner's text, one field map per form, nothing saved; MEH-4057 form=delivery checks cities against the cities table; 04/12 /admin/producers/:id/ai-fill/:form POST, event + experience only, for the admin's on-behalf forms; /producers/me/ai-fill-image + /admin/producers/:id/ai-fill-image POST, a post's photo to its text]
     App --> ReviewReplySuggest[review_reply_suggest.router<br/>/reviews/:id/reply/suggest POST<br/>MEH-3480 Claude drafts the owner's reply to a review, nothing saved]
     App --> Billing[billing.router<br/>/producers/me/billing/summary · /admin/billing/overview<br/>MEH-3181 read-only monthly count of bookings — nothing is charged]
     App --> ProducerClaim[producer_claim.router<br/>/admin/producers/:id/claim-link · /producer-claim/preview · /producer-claim/new-link-request (MEH-3122: lapsed link, tells the admin only) · /producer-claim<br/>MEH-2322 owner-claim link: 14-day scope=producer_claim (MEH-3896: short /c/&lt;code&gt;, a share_links row; old HS256 links still read), draft + ownerless only (MEH-3945: or approved via publish-with-consent, stays approved),<br/>claim stamps her declaration + terms, a draft stays draft; MEH-3410 alerts the admin]
@@ -63,6 +63,9 @@ graph LR
     App --> Marketing[marketing.router<br/>/stats, /newsletter, /contact, /cities]
     App --> BizSuggest[business_suggestions.router<br/>POST /business-suggestions]
     App --> Chat[chat.router<br/>/chat/*]
+    App --> Mcp[mcp.router<br/>POST /mcp — public read-only MCP server for AI assistants, MEH-2109<br/>8 tools over the catalog and public-list readers · 60/min per IP]
+    App --> McpOwner[mcp_owner.router<br/>POST /mcp/owner — the owner MCP server, OAuth bearer token<br/>tools act on the connected owner's business only · 120/min per connection]
+    App --> OAuth[oauth.router<br/>/.well-known/oauth-* · /oauth/register · /oauth/authorize/check·approve·deny · /oauth/token · /oauth/revoke<br/>OAuth 2.1 for the owner MCP, table oauth_grants]
     App --> Admin[admin_decisions.router then admin.router<br/>/admin/producers/* (decisions first: its static /pending and /rejection-presets must match before /:producer_id, MEH-3267)]
     App --> AdminLocations[admin_producer_locations.router<br/>/admin/producers/:producer_id/locations (MEH-3333, invariants imported from producer_me_locations)]
     App --> AdminBusinessContent[admin_business_content.router<br/>/admin/producers/:producer_id/events + /experiences (GET lists both, MEH-3876), /admin/events/:id, /admin/experiences/:id (MEH-3873, owner_consent on every save — except an event on an ownerless draft, MEH-4181; writes through events/experiences shared writers)]
@@ -89,6 +92,7 @@ graph TD
     Home --> GStats[GET /stats<br/>🌐 producers_count, categories_count]
     Home --> GCities[GET /cities<br/>🌐 deduped sorted list]
     GCities -.same fold.-> PCitiesMatch[POST /cities/match<br/>🌐 MEH-3867 pasted list → matched / unmatched<br/>read-only, 30/min, ≤300 names]
+    Home --> GPartnerStores[GET /partner-stores<br/>🌐 MEH-4272 known store names for the<br/>«שמות החנויות» chips, seed + live, 60/min]
     Home --> GProducerRandom[GET /producers/random<br/>🌐 MEH-1288: random approved producer<br/>ORDER BY random LIMIT 1, 404 if empty<br/>homepage הפתיעו אותי button]
 
     ProducerClick[Click producer card] --> GProducer[GET /producers/{id}<br/>🌐 + ?from=search/map/home<br/>logs producer_page_views best-effort]
@@ -138,6 +142,7 @@ graph TD
     AlertPrefs[AlertPrefsPanel · WhatsApp on, phone unverified] --> UserOtp[POST /users/me/verify-phone<br/>🔑 3/10min · 3 per user and 3 per phone a day<br/>none to a number whose last message was «הסר» · MEH-3302]
     AlertPrefs --> UserOtpConfirm[POST /users/me/verify-phone/confirm<br/>🔑 5/min · code bound to the canonical phone<br/>5 wrong guesses kill it · stamps phone_verified_at + whatsapp_consent_at]
     UserOtpConfirm -.->|fire_alerts sends WhatsApp only when both are set| FireAlerts[fire_alerts]
+    AlertReach[GET /producers/me/alert-reach<br/>👤 MEH-4281: who a new product reaches] -.->|same query and channel test| FireAlerts
 ```
 
 ## 4. Producer self-management (role=producer)
@@ -150,7 +155,7 @@ graph TD
     Dashboard --> Avail[POST /producers/me/availability-state<br/>👤 pause-only write: accepting_orders or on_vacation MEH-2758]
     Dashboard --> AvailConfirm[POST /producers/me/availability-confirm<br/>👤 stamps availability_confirmed_at, changes nothing else MEH-2697]
     Dashboard --> Update[PUT /producers/me<br/>👤 edit own profile<br/>city: organizer only MEH-2475]
-    Dashboard --> UploadImg[POST /upload/image<br/>🔑 Cloudinary, magic-byte validated<br/>20/hour per IP · admin 200/hour per user MEH-3906]
+    Dashboard --> UploadImg[POST /upload/image<br/>🔑 Cloudinary, magic-byte validated<br/>copy to R2 by crop and width MEH-4190<br/>20/hour per IP · admin 200/hour per user MEH-3906]
     Dashboard --> UploadOwner[POST /upload/owner-photo<br/>👤 MEH-1335 owner photo — no freemium gate,<br/>square crop, writes producers.owner_photo_url]
     AdminEdit[/admin/producers/:id/edit] --> UploadProductImg[POST /upload/product-image/:product_id<br/>🛡️ MEH-3456 admin-only product photo, any business;<br/>same size cap + magic-byte sniff, writes products.image_url]
     Dashboard --> ReqReview[POST /producers/me/request-review<br/>👤 MEH-1236 resubmit ping — pending: notification-only, no DB write;<br/>MEH-2210 rejected: cap 3 → 409, completeness gate → 422, else → pending + resubmission_count+1; other statuses 409; 3/hr]
@@ -186,13 +191,20 @@ graph TD
     Producers --> Toggle[POST /admin/producers/{id}/toggle-status<br/>🛡️ MEH-2498 approved→inactive also cancels the business's open/funded group buys + delisted-cancel email<br/>🛡️ MEH-3227 + live rescue bags and upcoming sign-ups, holders mailed, owner mailed<br/>🛡️ MEH-2945 inactive→approved runs the approval gates (422)]
     Producers --> ClaimLink[POST /admin/producers/{id}/claim-link<br/>🛡️ MEH-2322 signed owner-claim URL for an ownerless draft, 14 days, 409 if owned / not draft;<br/>MEH-2495 also minted from the drafts-list row «העתקת הודעה עם קישור»;<br/>MEH-2496 locks the draft FOR UPDATE and stamps producers.claim_link_sent_at on success only]
     Producers --> MergeOwner[POST /admin/producers/{draft_id}/merge-owner<br/>🛡️ MEH-3865 moves an ownerless draft to the owner who registered the same business herself;<br/>her name, contacts and images win, her duplicate row is deleted in the same transaction]
+    Producers --> IdentityMatches[GET /admin/producers/{producer_id}/identity-matches<br/>🛡️ MEH-3885 every page sharing a phone, email, website, Instagram or Facebook, with can_merge]
+    Producers --> MergeOwned[POST /admin/producers/{keep_id}/merge-owned<br/>🛡️ MEH-3885 a never-public page with its own owner merged into this one;<br/>the kept page wins, a reviewed page takes nothing, the other accounts are unlinked]
     Producers --> AdminPListAll[GET /admin/producers<br/>🛡️ ProducerAdminOut rows; MEH-2495 has_owner derived per row in ONE batched query; MEH-3409 draft_missing for claimed drafts]
     Producers --> OwnerInviteAdmin[POST /admin/producers/{id}/owner-invite · …/resend · DELETE …<br/>🛡️ MEH-2974 invite the owner of an APPROVED or INACTIVE ownerless business, 10/hour;<br/>422 without the recorded written consent · 409 wrong status / already owned / email already a user;<br/>v3 the email is OPTIONAL — with none nothing is mailed and the admin copies the link;<br/>a resend drops a taken address rather than refusing; the raw link is returned ONCE — the DB keeps only its sha256]
     Producers --> OwnerDetach[POST /admin/producers/{id}/detach-owner<br/>🛡️ MEH-3256 D9 «ניתוק בעלים», 10/hour: typed name + expected owner id;<br/>owner → consumer, token_version bumped, accepted_at cleared → invitable again; never an admin]
-    Producers --> DraftProducts[POST /admin/producers/{id}/products · DELETE …/products/{product_id}<br/>🛡️ MEH-2326 catalogue of an ownerless draft only, 409 once claimed / not draft]
+    Producers --> DraftProducts[POST /admin/producers/{id}/products · PATCH + DELETE …/products/{product_id}<br/>🛡️ MEH-2326 catalogue of an ownerless draft; MEH-4286 also an ownerless approved or inactive page + rename; 409 once owned / pending / rejected]
     Producers --> AdminEdit[PATCH /admin/producers/{id}<br/>🛡️ any field]
     Producers --> GrantVerified[POST /admin/producers/{id}/grant-verified<br/>🛡️ MEH-762 stamp verified_at + doc_type;<br/>MEH-2459: 409 for kind=organizer;<br/>MEH-3524: called from AdminVerifiedPanel on the edit page]
     Producers --> GrantKashrut[POST /admin/producers/{id}/kashrut<br/>🛡️ MEH-3081: attach a certificate + badge for a business with no account;<br/>called from AdminKashrutPanel on the edit page]
+    Producers --> ReadKashrutCert[POST /admin/kashrut/read-cert<br/>🛡️ MEH-4238: AI reads a certificate photo for the approval dialog;<br/>advisory, stores nothing, 503 = admin types the date]
+    Producers --> ProductStamps[GET /admin/product-stamps · POST …/{id}/approve · …/{id}/reject<br/>🛡️ MEH-4254 product package stamps pending review, on /admin/kashrut;<br/>approve may correct the body name; never the business kashrut badge (ADR-022)]
+    Producers --> HolidayCampaigns[GET/POST /admin/holiday-campaigns · PUT …/{id} · POST …/{id}/approve · …/{id}/cancel · GET …/audience<br/>🛡️ MEH-4210: holiday emails to consented subscribers; only an approved campaign is sent, by the hourly job; no Shabbat/holiday send_at]
+    HolidayCampaigns --> NewsletterOneClick[POST /newsletter/unsubscribe/one-click?token=<br/>MEH-4210: RFC 8058 target of the campaign List-Unsubscribe header; GET only redirects]
+    Producers --> Video[PUT /producers/me/video → GET /admin/videos/pending → POST /admin/producers/{id}/video/approve or /reject<br/>MEH-339: one video link per business, live only after approval]
     Producers --> RevokeVerified[POST /admin/producers/{id}/revoke-verified<br/>🛡️ MEH-762 clear verified tier]
     Producers --> LicenseExpiry[GET /admin/license-expiry-reminders<br/>🛡️ MEH-2072 approved producers whose licence expires within 30d; read-only, no send, no auto-hide; excludes NULL and already-lapsed]
     Producers --> AdminGetOne[GET /admin/producers/{producer_id}<br/>🛡️ MEH-2072 the FULL ProducerAdminOut for one producer — the edit page was loading the PUBLIC serializer and writing admin-only fields back as blanks. Declared AFTER /pending and /rejection-presets, or the param route swallows both literals]
@@ -265,6 +277,7 @@ graph LR
     ChatRouter -->|db_query, 5/min per IP| ChatTools[chat_db_tools<br/>4 bounded SELECTs as mcp_reader<br/>READ ONLY · 5s timeout · fail-open]
     Owner[OwnerAssistant.jsx in the dashboard tab row] --> ChatOwner[POST /chat/owner<br/>👤 owner · MEH-3902<br/>her status + missing items + screen]
     ChatOwner -->|fill_page_from_chat| PageFiller[page_filler.read_page<br/>draft only, she ticks what to save<br/>PUT /producers/me]
+    Owner -->|camera button| OwnerPhoto[POST /chat/owner/product-photo<br/>👤 owner · MEH-4013<br/>stored in her folder, then a name suggestion<br/>product added only by POST /producers/me/products]
     ChatQA -->|names one business| ChatBiz[chat_business_context<br/>MEH-3481: whitelisted page facts<br/>no phone/email/address · fail-open]
 ```
 
@@ -287,7 +300,7 @@ graph LR
     Buyer --> BuyerCancel[POST /rescue/orders/:id/cancel<br/>🔑 own order, only before cancel_until<br/>locks the offer, then the order, re-reads its status MEH-2737<br/>returns the bag once · emails the buyer a cancel confirmation · MEH-3895: and the owners «להחזיר X ₪» when the business shows a prepay link]
     Buyer --> Mine[GET /rescue/orders/mine<br/>🔑 own reserved/handed orders on today's bags<br/>+ reviewed, producer_id — restores the code after a reload MEH-2680<br/>+ business-cancelled ones, cancelled_by_business MEH-2738]
     Buyer --> History[GET /rescue/orders/history<br/>🔑 own reservations, any day, newest first, max 50<br/>+ producer_name, no pickup_code — «ההזמנות שלי» MEH-3698]
-    Buyer --> Review[POST /rescue/orders/:id/review<br/>🔑 own order, only after handed, once<br/>uq_rescue_reviews_order]
+    Buyer --> Review[POST /rescue/orders/:id/review<br/>🔑 own order, only after handed, once<br/>uq_rescue_reviews_order<br/>MEH-4242: stars + comment → producer_reviews via reviews.py writer]
 
     Counter[at the counter] --> Handed[POST /rescue/orders/:id/handed<br/>👤 owner or admin<br/>second call → 409 naming handed_at, never a silent 200]
     Counter --> NoShow[POST /rescue/orders/:id/no-show<br/>👤 owner or admin, only after pickup_end<br/>increments users.rescue_no_show_count<br/>MEH-3226: mails the buyer each time (warning / block on)]

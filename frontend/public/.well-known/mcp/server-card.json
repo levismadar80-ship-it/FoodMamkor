@@ -1,0 +1,34 @@
+{
+  "name": "io.github.levismadar80-ship-it/mehamakor",
+  "title": "מהמקור",
+  "version": "1.2.0",
+  "description": "Find food from local businesses in Israel, near home, in one place. Hebrew, read-only.",
+  "icons": [
+    {
+      "src": "https://mehamakor.co.il/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    },
+    {
+      "src": "https://mehamakor.co.il/icon-192.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "192x192"
+      ]
+    }
+  ],
+  "websiteUrl": "https://mehamakor.co.il",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mehamakor.co.il/api/mcp",
+      "supportedProtocolVersions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26"
+      ]
+    }
+  ]
+}

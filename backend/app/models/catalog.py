@@ -9,6 +9,7 @@ every name is still importable from app.models.models.
 """
 
 import uuid
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -23,6 +24,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -124,6 +126,22 @@ class Product(Base):
     no_allergens = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
+    # MEH-4254: «על האריזה: בהשגחת X» — the supervising body as PRINTED on the
+    # package, and the owner's photo of that stamp. A product fact, never the
+    # business's kashrut badge (ADR-022) and never the word «כשר» on the page.
+    # Public only while packaging_stamp_status = 'approved' (admin, /admin/kashrut);
+    # NULL status = nothing submitted. Revision e5b7d9f1a3c6.
+    packaging_supervisor = Column(Text, nullable=True)
+    packaging_stamp_url = Column(Text, nullable=True)
+    packaging_stamp_status = Column(String(10), nullable=True)
+
+    @property
+    def public_packaging_stamp(self) -> Any:
+        """MEH-4254: the approved stamp for ProductOut, or None (schemas/packaging_stamp.py)."""
+        from app.schemas.packaging_stamp import public_packaging_stamp  # noqa: PLC0415 — models must not import schemas at load
+
+        return public_packaging_stamp(self)
+
     # MEH-3218: on-site ordering (parent MEH-3216). The PRICE stays where it
     # is: `price_min == price_max` is an exact price, a real range means the
     # final price is set at confirmation. No second price column, so one owner
@@ -162,11 +180,28 @@ class Product(Base):
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
     # DO NOT expose this in a public schema — it points at a third-party host.
     source_image_url = Column(Text, nullable=True)
+    # MEH-3977: «מבית» — the business on the site that makes this product,
+    # when a shop sells someone else's (Pri Teva's eggs come from Ilan
+    # Halulan). Picked from businesses, never free text. NULL = the business
+    # makes it itself, or nobody said. SET NULL: the source leaving the site
+    # never takes the shop's product with it. Shown only while the source is
+    # a live business (services/product_source.py).
+    source_producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     # MEH-2137: the other half of the same disambiguation — see the comment on
     # Producer.products. Without it this side raises the same error.
     producer = relationship(
         "Producer", back_populates="products", foreign_keys="Product.producer_id"
+    )
+    # MEH-3977: selectin — the business page reads every product's source in
+    # one IN query. No back-ref: nothing lists a business's resellers yet.
+    source_producer = relationship(
+        "Producer", foreign_keys="Product.source_producer_id", lazy="selectin"
     )
     # MEH-3617: sizes or flavours, each with its own optional price. Empty =
     # the product as before. selectin: the business page reads every
@@ -178,6 +213,14 @@ class Product(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         lazy="selectin",
+    )
+    # MEH-4237: one row per diet tag, with who set it (app/diet_tags.py).
+    # Lazy on purpose: nothing reads tags yet, so listings must not pay an
+    # extra IN query per page; services/product_tags.py loads it on save.
+    tags = relationship(
+        "ProductTag",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     # MEH-588: M2M back-ref so a Product can list the producer's recipes
     # that promote it. `secondary` points to the link Table defined in models/recipes.py.
@@ -213,6 +256,10 @@ class Product(Base):
         CheckConstraint(
             "lead_days >= 1 AND lead_days <= 30",  # MEH-4012 (revision f4b8d2a6c1e9)
             name="products_lead_days_check",
+        ),
+        CheckConstraint(
+            "packaging_stamp_status IN ('pending', 'approved', 'rejected')",  # MEH-4254
+            name="products_packaging_stamp_status_check",
         ),
         Index(
             "idx_products_dietary",
@@ -268,6 +315,47 @@ class ProductVariant(Base):
     daily_limit = Column(SmallInteger, nullable=True)
 
     product = relationship("Product", back_populates="variants")
+
+
+class ProductTag(Base):
+    """MEH-4237 §6: a diet tag on a product, and who set it.
+
+    `code` is one of app/diet_tags.py DIET_TAGS. No CHECK on it, so a new tag
+    is a line of code, not a migration; the write path only writes codes from
+    the registry. `source` is a CHECK (TAG_SOURCES): who may set what is the
+    point of the table. Part A: written next to the products.is_* ticks,
+    read by nothing yet.
+    """
+
+    __tablename__ = "product_tags"
+    __table_args__ = (
+        UniqueConstraint("product_id", "code", name="uq_product_tags_product_code"),
+        CheckConstraint(
+            "source IN ('owner', 'team', 'suggested', 'unknown')",
+            name="product_tags_source_check",
+        ),
+        Index("ix_product_tags_code", "code"),
+        Index("ix_product_tags_confirmed_by", "confirmed_by"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    code = Column(Text, nullable=False)
+    source = Column(Text, nullable=False)
+    confirmed_by = Column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    confirmed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=text("now()"),
+    )
 
 
 class DeliveryArea(Base):

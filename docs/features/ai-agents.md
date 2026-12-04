@@ -1,0 +1,45 @@
+# סוכני AI ועוזרי AI
+
+**מה הוא עושה.** הדרכים שבהן עוזר AI (Claude, ChatGPT ואחרים) מוצא את בתי העסק במהמקור ומפנה אליהם: שרת MCP ציבורי לקריאה בלבד, קובץ `llms.txt`, ו-robots.txt שמתיר את סורקי החיפוש של העוזרים וחוסם סורקי אימון. כל תשובה מפנה לדף בית העסק באתר.
+
+**Routes**
+* `POST /mcp` בשרת (‏`https://mehamakor.co.il/api/mcp`) — שרת MCP: `search_businesses`, `get_business`, `list_categories`, ומ-03/12 גם `search_events`, `search_experiences`, `search_group_buys`, `search_rescue_bags`, `search_recipes` (MEH-2109), ומ-04/12 גם `get_order_menu` ו-`quote_order` (תפריט הזמנה והצעת מחיר, קריאה בלבד). פירוט: `docs/MCP.md`.
+* `frontend/app/[locale]/mcp/page.js` — ‏`/mcp`, דף התיעוד הציבורי של השרת: הכתובת, איך מחברים, הכלים, מה השרת מראה. זו כתובת התיעוד שמדריכי ה-connectors של Claude ו-ChatGPT מקבלים (MEH-2109).
+* `POST /mcp/owner` בשרת (‏`https://mehamakor.co.il/api/mcp/owner`) — שרת MCP של בעלת העסק, אחרי חיבור OAuth 2.1: הכלי `get_my_business` (שלב A). השרת שמאשר: `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-*`.
+* `frontend/app/[locale]/oauth/authorize/` — ‏`/oauth/authorize`, מסך ההסכמה שבו בעלת העסק מאשרת את החיבור.
+* `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
+* `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור ואייקון.
+* `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt` ודף הבית.
+* `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
+* `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown.
+* `frontend/public/.well-known/api-catalog` — קטלוג API (‏RFC 9727) שמפנה לכרטיס השרת.
+* `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786).
+
+**קבצים מרכזיים**
+* `backend/app/routers/mcp.py` — הנתיב וה-rate limit.
+* `backend/app/services/mcp_protocol.py` — הפרוטוקול (JSON-RPC) וההגדרות של הכלים.
+* `backend/app/services/mcp_directory.py` — שלושת כלי בתי העסק, מעל אותם קוראים של הקטלוג באתר.
+* `backend/app/services/mcp_orders.py` — שני כלי ההזמנה (תפריט והצעת מחיר), מעל `backend/app/services/product_order_menu_view.py` (התפריט שגיליון ההזמנה בדף העסק קורא) ו-`backend/app/services/product_order_quote.py`.
+* `backend/app/services/mcp_activities.py` — חמשת כלי הפעילות (אירועים, חוויות, רכישות קבוצתיות, שקיות הצלה, מתכונים), כל אחד מעל השאילתה של הרשימה הציבורית שלו באתר.
+* `backend/app/services/oauth_server.py` — שרת ההרשאות: קוד, PKCE, טוקנים, ובדיקת הבעלים בכל קריאה.
+* `backend/app/services/oauth_clients.py` — מי רשאית לבקש חיבור (CIMD, רישום דינמי, רשימת כתובות חזרה).
+* `backend/app/services/mcp_owner_tools.py` — הכלים של בעלת העסק.
+* `backend/app/models/oauth.py` — הטבלה `oauth_grants`.
+* `frontend/lib/llms-txt.js` — בניית `llms.txt`; ‏`frontend/lib/llms-text.js` — הגרסה השמורה במטמון, ל-`llms.txt` ולתאומי ה-Markdown.
+* `frontend/lib/pricing-md.js` — בניית ‏/pricing.md.
+* `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
+* `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.
+
+**Flags.** אין.
+
+**טסטים**
+* `tests/test_meh2109_agent_site.py` — הכרטיס מצביע על השרת שעונה, הכלי בדפדפן תת-קבוצה של כלי השרת, ‏`pricing` שמור, הכרטיס ממותג, כל רשומה בקטלוגים תקינה ומצביעה על קובץ קיים.
+* `frontend/__tests__/AgentDiscovery.test.js` — תאומי ה-Markdown, כותרת ה-Link, קטלוג ה-API ו-Agentmap מפנים לדברים שקיימים.
+* `frontend/__tests__/PricingMd.test.js` — כל המספרים של המחירון, בלי שקיות כשהן כבויות.
+* `frontend/__tests__/WebMcpTools.test.jsx` — רישום, ביטול ברישום, קריאה לשרת.
+* `tests/test_meh2109_mcp_server.py` — הפרוטוקול, רק בתי עסק מאושרים, מגבלה של 60 בדקה.
+* `tests/test_owner_mcp_oauth.py` — כל החיבור מקצה לקצה: רישום, הסכמה, PKCE, רענון, ניתוק, ומה שמסיים חיבור.
+* `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.
+* `tests/test_meh2109_mcp_orders.py` — כלי ההזמנה: עסק שלא מקבל הזמנות עונה רק `takes_orders: false`, מחירים בשקלים, הצעת מחיר זהה ל-route, סירוב בעברית.
+* `tests/test_meh2109_mcp_activities.py` — כלי הפעילות: רק מה שהרשימה הציבורית מראה, כתובות הדפים, ארגומנט לא מוכר נדחה.
+* `tests/test_meh2109_mcp_contract.py` — חוזה אחד על כל כלי בכל שרת MCP באתר (השרתים נמצאים לבד, כך ששרת חדש נכנס בלי שורה כאן): שם snake_case, כלי ↔ handler, כותרת ותיאור, ארבעת רמזי ה-annotations, סכמה שדוחה מפתח לא מוכר ומגבילה כל מחרוזת ורשימה; ובשרת הציבורי, ארגומנט לא מוכר מחזיר שגיאת כלי ולא קריסה.

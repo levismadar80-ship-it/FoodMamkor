@@ -20,21 +20,19 @@ History:  MEH-4089 (creation, 01/12/2026: step 3 of the duplicate-business
 
 from __future__ import annotations
 
-import json
 import logging
 from dataclasses import dataclass
-from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import AdminSetting, User
+from app.models import User
 from app.services.auth_notifications import _sanitize_wa_param
 from app.services.business_identity import _existing, _match
 from app.services.draft_merge_emails import reasons_text
 from app.services import admin_digest
+from app.services.nightly_reported import read_reported, save_reported, scan_lock
 
 logger = logging.getLogger(__name__)
 
@@ -104,25 +102,11 @@ def find_pairs(db: Session) -> list[Pair]:
 
 
 def _reported(db: Session) -> set[str]:
-    row = db.get(AdminSetting, REPORTED_KEY)
-    # AdminSetting is a legacy Column-typed model: the value is a str at runtime.
-    raw = cast("str | None", row.value) if row is not None else None
-    try:
-        keys = json.loads(raw) if raw else []
-    except ValueError:
-        logger.warning("[MEH-4089] saved pair list unreadable; reading it as empty")
-        return set()
-    return {k for k in keys if isinstance(k, str)} if isinstance(keys, list) else set()
+    return read_reported(db, REPORTED_KEY)
 
 
 def _remember(db: Session, keys: set[str]) -> None:
-    value = json.dumps(sorted(keys))
-    row: Any = db.get(AdminSetting, REPORTED_KEY)
-    if row is None:
-        db.add(AdminSetting(key=REPORTED_KEY, value=value))
-    else:
-        row.value = value
-    db.commit()
+    save_reported(db, REPORTED_KEY, keys)
 
 
 def _forget_fixed(db: Session, reported: set[str], current: set[str]) -> None:
@@ -152,20 +136,13 @@ def run_nightly_scan(db: Session) -> int:
     next night; that is the accepted worst case. A second process that finds
     the lock taken does nothing.
     """
-    # The lock lives on a connection of its own: the session's commits may
-    # hand its connection back to the pool, and an unlock on another
-    # connection would leave the lock held for good.
-    with db.get_bind().engine.connect() as lock_conn:
-        lock = {"k": _LOCK_KEY}
-        if not lock_conn.execute(
-            text("SELECT pg_try_advisory_lock(:k)"), lock
-        ).scalar():
+    # MEH-3977: the lock (on a connection of its own) is shared with the
+    # product-source scan through services/nightly_reported.py.
+    with scan_lock(db, _LOCK_KEY) as held:
+        if not held:
             logger.info("[MEH-4089] nightly scan already running elsewhere — skipped")
             return 0
-        try:
-            return _scan_and_send(db)
-        finally:
-            lock_conn.execute(text("SELECT pg_advisory_unlock(:k)"), lock)
+        return _scan_and_send(db)
 
 
 def _scan_and_send(db: Session) -> int:

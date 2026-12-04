@@ -205,6 +205,7 @@
     "verification_doc_type",
     "verification_tier",
     "verified_at",
+    "video",
     "website",
     "whatsapp_group"
   ],
@@ -286,11 +287,13 @@
       "name",
       "no_allergens",
       "nuts_detail",
+      "packaging_stamp",
       "position",
       "price_max",
       "price_min",
       "price_range",
       "price_unit",
+      "source_producer",
       "storage_info",
       "variants"
     ],
@@ -302,6 +305,12 @@
       "price_agorot",
       "qty_left",
       "value_min_agorot"
+    ],
+    "ProducerDetailOut.video": [
+      "id",
+      "plays_in_page",
+      "provider",
+      "url"
     ],
     "ProducerListOut.active_offer": [
       "expires_at",

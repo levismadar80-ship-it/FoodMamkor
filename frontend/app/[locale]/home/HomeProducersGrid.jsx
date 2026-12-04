@@ -34,6 +34,7 @@ import {
   withChipGroups,       // MEH-2173 — sheet group metadata
 } from "@/lib/producer-filters";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
+import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -126,6 +127,9 @@ export function HomeProducersGrid({
   // MEH-4063: the server's counts for the gated chips (lib/producer-filters.js
   // gatedAxisCounts), used until the browser's own catalog snapshot is ready.
   initialChipGate = null,
+  // MEH-4088: the unfiltered catalog the server read for the first paint, so
+  // the chip gate (and the mini-map, through the same snapshot) need not ask again.
+  catalogSeed = null,
   // MEH-2130: remove ONE active attribute filter from the applied-filter strip.
   onRemoveChip,
   // MEH-2173: the promoted chips AND the sheet's switches both call this — one
@@ -181,7 +185,13 @@ export function HomeProducersGrid({
   // `visibleProducers` (the first screenful of the FILTERED results), so a
   // diet chip could vanish because of another filter, or because its five
   // businesses sat below the fold.
-  const catalogSnapshot = useCatalogSnapshot();
+  // MEH-4088: a filtered home URL fetches in the browser anyway, so only the
+  // default load takes the server's catalog.
+  const catalogSnapshot = useCatalogSnapshot({
+    catalog: catalogSeed,
+    complete: initialChipGate?.complete,
+    when: homeUrlIsDefaultFeed,
+  });
   const gatedChips = useMemo(
     () =>
       visibleAxisChips({
@@ -478,16 +488,29 @@ export function HomeProducersGrid({
           filter row above since MEH-2537),
           so `daysActive` is no longer passed here. It still reaches this
           component for the empty-state CTA further down. */}
-      <ActiveFilterChip
-        geoActive={geoActive}
-        cityActive={cityActive}
-        onClear={onClearLocation}
-      />
+      {/* MEH-3887: under html[data-home-filtered] (lib/home-filter-gate-inline.js)
+          the chip, the server's default list and every section after this one
+          are hidden, and the slot below holds one screen until the filtered
+          list lands. They come back as new boxes, which is not a layout shift. */}
+      <div data-home-filter-hide>
+        <ActiveFilterChip
+          geoActive={geoActive}
+          cityActive={cityActive}
+          onClear={onClearLocation}
+        />
+      </div>
+
+      <div data-home-filter-pending data-testid="home-filter-pending">
+        <SkeletonProducerGrid count={4} />
+      </div>
 
       {showSkeleton ? (
-        <SkeletonProducerGrid count={8} />
+        <div data-home-filter-hide>
+          <SkeletonProducerGrid count={8} />
+        </div>
       ) : (
         <div
+          data-home-filter-hide
           data-testid="home-producers-results"
           aria-busy={producersLoading || undefined}
           className={`transition-opacity duration-base ${producersLoading ? "opacity-60" : ""}`}

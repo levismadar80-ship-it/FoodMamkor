@@ -222,9 +222,10 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
 - **Gold-on-dark (`#E7C88A`):** The gold voice for **dark green surfaces only**
   (`green-900` sheets/footers), where `accent` fails contrast (≈1.6:1 on
   `green-900`'s family). Same role as `accent`, lighter expression — numerals,
-  small glyph accents on dark panels (MEH-730; first consumer: the account
-  sheet; also the separators and focus ring on the `bg-primary` closing bands,
-  MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
+  small glyph accents on dark panels (MEH-730; its first consumer, the account
+  sheet, moved to the light `surface-card` in MEH-4306 and uses `gold-deep`
+  there; still used by the separators and focus ring on the `bg-primary`
+  closing bands, MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
   token.
 - **Border (`#E5DFD3`):** Warm hairline for card borders and dividers on cream.
   Low-contrast by design; structure should be felt, not drawn.
@@ -581,11 +582,15 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     no strip, no row. The «+N» panel and badge tooltips avoid the strip, so
     they open above it, over the photo. (MEH-3321, 15/11, had moved the whole
     row into the body; it added rows to the card and was reversed.)
-  - **Fact lines (MEH-3508):** below the category, every fact is a plain 12px
-    line with one 14px icon, in this order: delivery (truck; one fact, one
-    line — a delivery-only business reads «משלוחים בלבד» and its fee stays on
-    the business page, as MEH-2744 did for the threshold; no pill), order
-    window (clock, `primary`), then offer and favourites. No pills in the body
+  - **Fact lines (MEH-3508; MEH-4222, Sapir 03/12/2026):** below the category,
+    first «איך מקבלים» — one 12px muted line, no icon, the map card's facts
+    (`lib/fulfillment-tags.js`) joined by « · », the fee on the delivery word
+    («משלוח: 29₪ · איסוף עצמי · חנות»; `components/CardFulfillmentLine.jsx`).
+    Then «הזמנה במהמקור» in `primary`, bold, with a bag, only for a business
+    that takes site orders (Sapir: «אני רוצה שיזמינו באתר»; every business can
+    switch it on for free, so ADR-042 holds). Then order window (clock,
+    `primary`), offer and favourites. The card's badges leave out «חדש» and
+    «משלוח» (`CARD_HIDDEN_BADGES`, `lib/badges.js`). No pills in the body
     except TrustBadge.
   - **No photo plate, history:** it replaces the MEH-643 leaf glyph + wordmark on
     `green-50`, which read as a template when most cards had no photo.
@@ -670,7 +675,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   because `muted` drops to 4.33:1 on its tint]. The
   page's ONLY order status is that coloured tag on the status line — «פתוח
   להזמנות · עד {שעה}»=`primary`, closed / «ההזמנות סגורות עכשיו · נפתחות
-  …»=`muted`. **The line renders only when it says something (MEH-4052, Sapir
+  …»=`muted`; a business that takes orders on the site gets «הזמנה מראש ·
+  שעות ההזמנות מ…»=`muted` instead of «ההזמנות סגורות»
+  (`status-preorder`, MEH-3961). **The line renders only when it says something (MEH-4052, Sapir
   30/11):** a business with no order window that is not on vacation shows no
   status line at all (the old always-open «מקבל הזמנות» told the customer
   nothing; Wolt / Google Maps show a status only when it carries
@@ -1030,9 +1037,17 @@ icons doing the same job look the same anywhere on the site.
   for display icons (empty states, page heads). Nothing in between.
 - **Weight:** `regular` by default, `bold` for small icons that must hold up
   at 12–14 px, `fill` for a selected or active state (a saved heart, the
-  current tab). No `duotone`, `light` or `thin`.
+  current tab). No `duotone`, `light` or `thin`. The one exception is the
+  category fallback glyph (the Leaf), drawn `thin` on the home grid.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
+- **The build keeps only these weights (MEH-4277).** A loader in
+  `frontend/next.config.js` (`turbopack.rules`, `PHOSPHOR_WEIGHTS`) drops the
+  others from every icon module, about half of each icon's bytes. A weight
+  not on that list renders an **empty icon**, so an `icon-ok:` escape cannot
+  excuse a weight. `frontend/__tests__/PhosphorWeights.test.js` reads every
+  weight the components ask for, and `frontend/scripts/icon-weights-build-check.mjs`
+  (postbuild, CI) fails the build if the loader stopped running.
 
 ## Interactive sizing minimums
 
@@ -1071,7 +1086,7 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` and
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
 `Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1083,7 +1098,7 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` and
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
 `Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1091,6 +1106,18 @@ Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 **Documented exceptions.** These are deliberate and stay below a floor for a
 recorded reason — do not "fix" them:
 
+- **Badge pills on a business card — 24px hit area, no `.tap-area` (MEH-4162).**
+  The pills sit over the card's photo link. With `.tap-area` a row of pills made a
+  44px band across the bottom of the photo, and a tap meant for the photo opened
+  and closed the badge popover instead of the business page («4 taps» on prod,
+  04/12). On the card the pill's own box is the target (≥ 24×24, WCAG 2.5.8 AA);
+  on the business page the badges keep `.tap-area`. Held by
+  `e2e/flows/64-card-badge-tap.spec.ts` and `__tests__/TapArea44.test.jsx`.
+  The card's «+N» follows the same rule since MEH-4300 (its 44px reach with
+  `-m-2.5` took photo taps too). The site-wide guard is
+  `e2e/flows/65-tap-steal-sweep.spec.ts`: no control's invisible margin may take
+  a tap meant for another control, except the card heart's 6px ring (MEH-3195)
+  and the newsletter's inline submit arrow, both kept on purpose.
 - **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.

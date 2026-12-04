@@ -38,7 +38,8 @@ from app.services.delivery_zones import zone_names  # MEH-4197
 from app.services.product_order_slots import (
     ClosedDays,
     Slot,
-    SlotRules,
+    rules_of,
+    windows_for,
     compute_slots,
     horizon_days,
 )
@@ -131,7 +132,7 @@ def menu_product_clause(
     """The products the order menu lists: not a draft (MEH-2312), orderable,
     priced, and no alcohol unless the business holds a licence.
 
-    One definition for the menu (routers/product_order_offer._menu_products)
+    One definition for the menu (services/product_order_menu_view.menu_products)
     and for takes_site_orders, so «להזמנה» and the «הזמנה במהמקור» filter never
     point at a menu with nothing to add. `alcohol_licensed` is a plain bool for
     one business, or a column for the listing's correlated query.
@@ -251,18 +252,18 @@ def offered_slots(
     `as_business=True` is the business proposing a new time to a buyer: she
     is bound neither by the notice she asks of buyers (lead time 0) nor by
     her own cap per slot — she may choose to take one more."""
-    rules = SlotRules(
-        slot_minutes=int(row.slot_minutes),
-        lead_time_hours=0 if as_business else int(row.lead_time_hours),
-        shabbat_observant=bool(row.shabbat_observant),
-    )
+    rules = rules_of(row, lead_time_hours=0 if as_business else None)
     point_ids = [p.id for p in order_places.pickup_points(db, producer.id)]
+    own = windows_for(rules, list(windows(db, producer.id)))  # MEH-4012
     slots = compute_slots(
-        order_places.expand_to_points(list(windows(db, producer.id)), point_ids),
+        order_places.expand_to_points(own, point_ids),
         rules,
         now_utc,
         closed_days(producer),
-        horizon_days(_longest_lead(db, producer.id, bool(row.alcohol_licensed))),
+        horizon_days(
+            _longest_lead(db, producer.id, bool(row.alcohol_licensed)),
+            int(row.horizon_days),
+        ),
     )
     has_delivery = any(slot.fulfilment == "delivery" for slot in slots)
     if (

@@ -1,0 +1,116 @@
+# Sapir's standing rules — for every Claude account and session
+
+Sapir works from more than one Claude account. Project memory and project
+files belong to one account, so a rule kept only there is lost on the other
+one. **This file is where her standing working rules live.** It is moved out
+of project memory (03/12/2026) and read by any session on any account.
+
+- New standing rule → add it here, in a docs-only PR, the same day. Memory may
+  keep a pointer, never the only copy.
+- What a specific business is waiting for (page offers, drafts, replies) is
+  state, not a rule: it lives in the leads sheet `mehamekor_producers`, never
+  here.
+- Skills live only in `.agents/skills/` (read through `.claude/skills/`).
+  Never upload a skill ZIP to an account: an uploaded copy goes stale and
+  shadows the repo one (03/12: a stale copy sent «פרסומת · מהמקור» to a
+  business). Both accounts work in a project connected to this repo.
+
+---
+
+## How to work with Sapir
+
+- **Research before proposing (02/12).** Before any fix, plan or list of
+  risks: web-search how others solved it, and say what was found with sources
+  in the first reply. Don't wait to be asked.
+- **Don't ask what you can find (02/12).** E.g. a business's Instagram handle:
+  look it up. Ask only what truly needs her.
+- **Map the whole class before a fix (02/12).** For any safety, moderation or
+  reporting change, list every surface of that class (business edits,
+  products, reviews and replies, recipes, experiences, events, group buys,
+  rescue items, every photo upload, profile photos) with covered / not
+  covered, before the plan.
+- **Fix at the root (25/11).** Check whether the same problem appears in more
+  than one place; prefer one shared fix plus a guard test.
+- **Build the efficient way (25/11).** When recurring work could be done more
+  efficiently, build it instead of suggesting it. Reversible work goes ahead;
+  irreversible steps still need her yes.
+- **Fix obvious mistakes, then report (02/12).** E.g. a business in the wrong
+  category. Ask only when the right value is unclear or it changes the
+  business's own wording.
+- **When she's asleep or away** and a decision is blocking: research what big
+  sites do / search the web / ask a stronger model, decide, and keep working
+  (standing since 24/11 and 30/11). Irreversible steps excepted.
+- **Hebrew skills on every Hebrew text (24/11).** `hebrew-content-writer` +
+  `clarify` on any copy, `hebrew-spoken-script` on scripts, before it reaches
+  her. Saving tokens is not a reason to skip them.
+- **Screenshots (24/11):** she can't open image files from project folders or
+  PRs on her phone. Upload to the Drive evidence folder (`QA-evidence`, parent
+  `16cZYv36Y0EoMTCzggHXZU-d2xvPLn4MW`) and attach one Artifact gallery to the
+  reply. Run `screenshot-review` first.
+- **Token efficiency (18/11, 02/12):** don't poll CI; end the turn and come
+  back. Green PRs go into a merge train / release train run by one thread,
+  not merged one by one (no GitHub merge queue on her plan). Open PRs as
+  drafts with the full body and labels, mark ready once (workflow rule 46).
+
+## Messages to businesses
+
+The approved wordings, banned phrases, fact sheet and channels are in
+`.agents/skills/mehamakor-daily-outreach/references/messages.md` (the skill's
+`SKILL.md` holds the workflow); they win over this list.
+These are the cross-cutting rules:
+
+- **No «פרסומת» anywhere, no «פרסומת · מהמקור» header (02/12, 03/12).** The
+  removal line goes only at the end of the first message, never after the
+  business has replied.
+- **No emoji, ever (01/12)**, even where a skill allows one.
+- **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
+- **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
+  personal number; use the business channels (WhatsApp Business, Instagram
+  meha_makor, Facebook page «מהמקור») (02/12).
+- **Daily cap of new contacts, shared across all threads (03/12):** up to 10
+  a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
+  the skill's limit. Ramp up gradually; stop at the first Meta warning.
+- **Open the preview before every offer (01/12):** business name (not a
+  person's), food/product main photo (no selfies), a description, no emoji,
+  no home-cooking wording, no home street address, city + category set.
+- **Events go into the draft before outreach (02/12)**, so the business
+  approves page and event together. Publishing only after written consent.
+- **A business that asks for more:** do it, then send the claim link (draft)
+  or dashboard link (owned page) and say they can edit it themselves (03/12).
+- **Never delete a business draft (02/12)**, even after a no. Hide it, mark
+  the lead «לא מעוניין», stop contacting. Don't write «מחקתי» to a business.
+  A privacy deletion demand goes to Sapir.
+- **Admin edits on a business's behalf** need the «אישר בכתב» box on every
+  save; no stored standing consent (25/11).
+
+## Social and brand
+
+- **Posting only through Metricool** (connector): Claude drafts, Sapir
+  approves, then schedule; 1–2 posts a day, no delete/repost. No
+  Chrome-driven Instagram actions beyond approved DMs (Meta restricted the
+  account for "automation" on 22/11). Media goes in Drive folder
+  «מהמקור · תמונות לפרסום» (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
+  subfolder per post. Reels need a cover frame (they open on an empty frame).
+- **Logo:** the five-petal mark from `frontend/public/` only; the old
+  grocery-bag "MEHA MEKOR" logo is obsolete.
+- **Copy:** generic plural «שלכם» on business surfaces (BRAND §9, ADR-037);
+  no badge copy that repeats what the badge says («נבדק ידנית»).
+- **Baskets are not the main focus** (25/11): group buys matter equally; no
+  extra map prominence for baskets. No emoji in UI that doesn't match the
+  design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).
+
+## Where things live
+
+- Leads and outreach state: Google Sheet `mehamekor_producers`. Add rows with
+  `update_values` on an explicit `A:S` range, never `append_values` (it
+  shifts columns).
+- Skills ZIP / app backup / handoff docs: Drive folder
+  «מהמקור · פניות וסושיאל» (`1L_v3i5_vVG4w_022abpAIpOuNgaFUuvQ`).
+- DNS: Cloudflare (not Vercel). Images: never put a CDN in front of
+  Cloudinary on a standard plan (AUP §4.2); cut usage at the source.
+- Google Cloud project: number `591935721343` (look it up by number, not by
+  name); details in `docs/SECRETS.md` «Google Cloud».
+- Real traffic numbers: Sentry pageloads (Vercel Analytics is empty);
+  real-user CLS per route is in Sentry.
+- Linear free plan is at its issue limit (03/12): archive old issues or
+  upgrade before opening new ones.

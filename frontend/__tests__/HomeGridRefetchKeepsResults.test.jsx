@@ -18,7 +18,11 @@ vi.mock("framer-motion", () => ({
 vi.mock("@/components/ProducerCard", () => ({
   default: ({ producer }) => <div data-testid="card">{producer.name}</div>,
 }));
-vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div data-testid="skeleton-grid" /> }));
+// MEH-3887: the filtered-link slot (data-home-filter-pending, 4 cards, shown by
+// CSS only) is always in the markup; the count tells it from the first-load grid.
+vi.mock("@/components/Skeleton", () => ({
+  SkeletonProducerGrid: ({ count = 8 }) => <div data-testid={count === 8 ? "skeleton-grid" : `skeleton-slot-${count}`} />,
+}));
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,

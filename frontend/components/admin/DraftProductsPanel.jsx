@@ -8,6 +8,8 @@ import { detailToMessage } from "@/lib/errors";
 import { DraftProductSchema } from "@/lib/api-responses";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
+import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
+import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
@@ -18,19 +20,23 @@ import InlineMessage from "@/components/ui/InlineMessage";
  * Purpose:  On an ownerless DRAFT's edit page, let the admin build the
  *           catalogue the owner will receive with the claim link: list, add
  *           (name, description, price) and delete (MEH-2321 chunk D).
+ *           MEH-4286: also on a LIVE page with no owner yet (`live`), and a
+ *           rename per row (AdminProductRenameButton).
  * Touches:  POST /admin/producers/{id}/products ·
- *           DELETE /admin/producers/{id}/products/{product_id}
- *           (producer_claim.py). Both answer 409 once the draft is claimed;
+ *           PATCH + DELETE /admin/producers/{id}/products/{product_id}
+ *           (producer_claim.py). All answer 409 once the page is claimed;
  *           that detail is shown verbatim. Each row's photo button
  *           (AdminProductImageButton, MEH-3456) posts to
  *           /upload/product-image/{product_id}.
  * Does NOT: set diet flags (the owner declares those herself after the claim —
  *           the server drops them too), or edit a product's text
- *           (delete + re-add; the owner edits from her dashboard once it's hers).
+ *           beyond its name (the owner edits from her dashboard once it's hers).
  * Related:  components/ProductsSection.jsx (the owner's editor — same field
  *           labels and validation messages, reused from settings.products),
- *           app/[locale]/admin/producers/[id]/edit/page.js (gates on draft).
- * History:  MEH-2326; MEH-3456 (photo per product); MEH-3973 (price optional).
+ *           app/[locale]/admin/producers/[id]/edit/page.js (gates: a draft, or
+ *           a live page with has_owner === false).
+ * History:  MEH-2326; MEH-3456 (photo per product); MEH-3973 (price optional);
+ *           MEH-4286 (live ownerless page, rename).
  */
 const EMPTY_FORM = { name: "", description: "", price_min: "", price_max: "" };
 
@@ -55,7 +61,8 @@ function validate(f, tErr) {
   return errors;
 }
 
-export default function DraftProductsPanel({ producerId, initialProducts = [] }) {
+/** @param {{ producerId: string, initialProducts?: Array<any>, live?: boolean }} props */
+export default function DraftProductsPanel({ producerId, initialProducts = [], live = false }) {
   const t = useTranslations("admin.producers.draft_products");
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
@@ -121,12 +128,12 @@ export default function DraftProductsPanel({ producerId, initialProducts = [] })
       data-testid="draft-products-panel"
       className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
     >
-      <h2 className="font-semibold text-lg mb-2 text-primary">{t("title")}</h2>
-      <p className="text-sm text-muted mb-4">{t("intro")}</p>
+      <h2 className="font-semibold text-lg mb-2 text-primary">{t(live ? "live_title" : "title")}</h2>
+      <p className="text-sm text-muted mb-4">{t(live ? "live_intro" : "intro")}</p>
 
       {products.length === 0 ? (
         <p className="text-sm text-muted mb-4" data-testid="draft-products-empty">
-          {t("empty")}
+          {t(live ? "live_empty" : "empty")}
         </p>
       ) : (
         <ul className="mb-4 divide-y divide-border" data-testid="draft-products-list">
@@ -152,6 +159,19 @@ export default function DraftProductsPanel({ producerId, initialProducts = [] })
                 onUploaded={(url) =>
                   setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, image_url: url } : x)))
                 }
+              />
+              <AdminProductRenameButton
+                producerId={producerId}
+                productId={p.id}
+                name={p.name}
+                onRenamed={(name) =>
+                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, name } : x)))
+                }
+              />
+              <AdminProductSourcePicker
+                producerId={producerId}
+                productId={p.id}
+                initialSource={p.source_producer ?? null}
               />
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">

@@ -1,10 +1,12 @@
 import * as Sentry from "@sentry/nextjs";
 import createMiddleware from "next-intl/middleware";
+import { HOME_PATHS, AGENT_LINKS } from "./lib/agent-links.cjs";
 import { NextResponse } from "next/server";
 import { isOwnerPreview } from "./lib/owner-preview";
 import { routing } from "./i18n/routing";
 import { isSlugShaped, decodeSlugParam } from "./lib/slug";
 import { DIET_PAGE_MIN, getDietPage, isDietPageBacked } from "./lib/diet-pages";
+import { getHolidayPage } from "./lib/holiday-pages";
 import {
   PERMANENT_REDIRECT, movedSlugOf, producerIdTarget, producerSlugUrl, recipeExists, regionCellExists,
 } from "./lib/middleware-exists"; // MEH-2977 siblings
@@ -298,6 +300,10 @@ export default async function middleware(request) {
   if (intlResponse.headers.get("location")) return intlResponse;
 
   const { pathname } = request.nextUrl;
+  // MEH-2109: the home page's RFC 8288 Link header for AI agents. Appended
+  // here, not in next.config headers(): next-intl writes its own hreflang
+  // `Link` on this response, and that one replaced the config's.
+  if (HOME_PATHS.includes(pathname)) intlResponse.headers.append("Link", AGENT_LINKS);
   const parts = pathname.split("/").filter(Boolean);
   const locale = routing.locales.includes(parts[0]) ? parts[0] : null;
   const segs = locale ? parts.slice(1) : parts;
@@ -357,6 +363,11 @@ export default async function middleware(request) {
     exists = await producerIdTarget(API_URL, decodeSlugParam(segs[1]), report);
   } else if (segs.length === 3 && segs[0] === "producers" && segs[1] === "diet") {
     exists = await dietPageExists(decodeSlugParam(segs[2]));
+  } else if (segs.length === 3 && segs[0] === "producers" && segs[1] === "holiday") {
+    // MEH-4285: a known holiday always has a page (thin → noindex, not 404), so
+    // only an unknown slug is absent — read from config, no fetch. DO NOT let
+    // this fall to the region-cell branch below: "holiday" is not a category.
+    exists = getHolidayPage(decodeSlugParam(segs[2])) !== null;
   } else if (segs.length === 3 && segs[0] === "producers" && !isPrefetch(request)) {
     // MEH-2977 sibling: category × region pages (lib/middleware-exists.js).
     exists = await regionCellExists(API_URL, decodeSlugParam(segs[1]), decodeSlugParam(segs[2]), report);

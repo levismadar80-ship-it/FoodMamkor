@@ -122,10 +122,20 @@ describe("DaySheetClient", () => {
     prep.mockResolvedValue([{ day: "2026-12-04", lines: [{ product_id: "p1", variant_id: null, name: "חלה", variant_name: null, confirmed: 6, waiting: 1, limit: null }] }]);
   });
 
+  it("a weighed order still owed says its sum is an estimate (MEH-4186)", async () => {
+    accepted.mockResolvedValue([
+      order({ owed: true, estimated_total_agorot: 5600, has_estimate: true, final_total_agorot: null }),
+    ]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 56 ₪");
+    expect(screen.getByTestId("order-day-estimate")).toHaveTextContent("מחיר משוער");
+  });
+
   it("shows what to pack, the places, and a delivery with Waze and a call", async () => {
     accepted.mockResolvedValue([
       order({ place_label: "שוק הנמל" }),
-      order({ place_label: "החנות בכפר", owed: true }),
+      order({ place_label: "החנות בכפר", owed: true, estimated_total_agorot: 5600 }),
       delivery("חיפה", "הנביאים 3"),
       order({ slot_start: "2026-12-06T07:00:00Z" }),
     ]);
@@ -138,6 +148,10 @@ describe("DaySheetClient", () => {
     expect(within(pickups).getAllByTestId("order-day-group")).toHaveLength(2);
     expect(within(pickups).getByText(/החנות בכפר\u2069? \(1\)/)).toBeInTheDocument();
     expect(within(pickups).getAllByTestId("order-day-owed")).toHaveLength(1);
+    // MEH-4186: whoever hands it over knows how much to collect (2 × 28 ₪).
+    expect(within(pickups).getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 56 ₪");
+    expect(within(pickups).getAllByTestId("order-day-to-pay")).toHaveLength(1);
+    expect(within(pickups).queryByTestId("order-day-estimate")).toBeNull();
     const deliveries = screen.getByTestId("order-day-deliveries");
     expect(within(deliveries).getByTestId("order-day-address")).toHaveTextContent("הנביאים 3");
     expect(within(deliveries).getByTestId("order-day-nav").querySelector("a").getAttribute("href")).toContain("waze.com/ul?q=");
@@ -253,5 +267,27 @@ describe("DaySheetClient", () => {
     show();
     await waitFor(() => expect(screen.getByTestId("order-day-pack")).toHaveTextContent(t.prep.load_error));
     expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
+  });
+  // MEH-4299: the printed sheet — a box to tick for every order and every
+  // pack line (paper only), and the brand line at its head, paper only too.
+  // jsdom applies no CSS, so «paper only» is read off the classes; the print
+  // look itself is checked on the rendered PDF (PR evidence).
+  it.each([
+    [1, "one order"],
+    [3, "three orders"],
+  ])("prints a tick box per order and per pack line: %i (%s)", async (n) => {
+    accepted.mockResolvedValue(Array.from({ length: n }, () => order()));
+    show();
+    await screen.findByTestId("order-day-sheet");
+    const rows = screen.getAllByTestId("order-day-row");
+    expect(rows).toHaveLength(n);
+    for (const row of rows) expect(within(row).getAllByTestId("order-day-checkbox")).toHaveLength(1);
+    const packLines = screen.getAllByTestId("order-day-pack-line");
+    for (const line of packLines) expect(within(line).getAllByTestId("order-day-checkbox")).toHaveLength(1);
+    expect(screen.getAllByTestId("order-day-checkbox")).toHaveLength(n + packLines.length);
+    for (const box of screen.getAllByTestId("order-day-checkbox")) expect(box.className).toMatch(/\bhidden\b.*\bprint:block\b/);
+    const brand = screen.getByTestId("order-day-brand");
+    expect(brand.className).toMatch(/\bhidden\b.*\bprint:flex\b/);
+    expect(brand.querySelector("[data-seed-mark]")).not.toBeNull();
   });
 });

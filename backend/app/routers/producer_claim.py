@@ -8,9 +8,9 @@ Touches:  producers (declared_at, declaration_version — read status, locked
           FOR UPDATE on claim; claim_link_sent_at — stamped, FOR UPDATE, on
           mint; name, city — read for the new-link request), users (producer_id, role, is_producer, terms_accepted_at,
           terms_version — the claimant's row locked FOR UPDATE first). Background: WhatsApp welcome to the business phone,
-          producer welcome email, risk score. products (admin create / delete
-          on an ownerless draft only) and the deleted product's Cloudinary
-          image.
+          producer welcome email, risk score. products (admin create / rename /
+          delete on an ownerless draft, live or hidden page, MEH-4286)
+          and the deleted product's Cloudinary image.
 Does NOT: create accounts (the owner signs up via /auth/* first), publish
           anything (the draft stays "draft" until she presses «שליחה לבדיקה»
           — producer_me.submit_for_review — and the admin approves it), or
@@ -32,6 +32,9 @@ History:  MEH-2322 (MEH-2321 chunk A, creation). MEH-2326 (chunk D): admin
           MEH-4106: claiming needs a verified email; a new mint expires every
           earlier /c/ code (share_links.revoke_share_codes), and so does a
           detach (producer_owner_detach).
+          MEH-4286: the admin's product create / delete (and a new rename)
+          also work on an APPROVED or INACTIVE page with no owner yet (e.g. published with
+          consent, «פרסום בהסכמה»); a page with an owner stays locked.
 """
 
 import threading
@@ -53,6 +56,7 @@ from app.auth import (
 from app.config import settings
 from app.constants import DECLARATION_VERSION, TERMS_VERSION
 from app.database import get_db
+from app.limits import enforce_cap
 from app.models import Producer, Product, User
 from app.rate_limit import limiter
 from app.schemas.schemas import (
@@ -62,9 +66,14 @@ from app.schemas.schemas import (
     ProducerClaimPreviewOut,
     ProducerClaimPreviewRequest,
     ProducerClaimRequest,
+    AdminProductRenameIn,
     ProductCreate,
     ProductOut,
 )
+
+# REUSES: the admin's product lookup scoped to the business in the path (IDOR:
+# another business's product is a 404). MEH-4286.
+from app.routers.admin_product_organize import _scoped_product
 from app.services.admin_producer_emails import (
     _producer_approved_body,
     _producer_approved_html,
@@ -134,7 +143,8 @@ def _claimable(db: Session, producer: Producer) -> bool:
     # claim there would hand a stranger holding a leaked link control of a
     # page that is already live (MEH-2321 D2). The one decided exception, a
     # page published with the owner's consent, is `_claim_link_usable`
-    # (MEH-3945); this function stays draft-only for _editable_draft.
+    # (MEH-3945). The admin's product editing has its own, wider rule:
+    # `_admin_products_editable` (MEH-4286).
     return producer.status == "draft" and not _has_owner(db, producer.id)  # type: ignore[arg-type,return-value]
 
 
@@ -152,7 +162,8 @@ def _claim_link_usable(db: Session, producer: Producer) -> bool:
     MEH-2321 D2. Before this, the
     consented publish killed the link the business had just been sent, and
     she saw «כבר שויך» on a page nobody owned (27/11/2026, three businesses).
-    DO NOT use this for _editable_draft: once live, products are the owner's.
+    The admin's product editing does not depend on the link:
+    `_admin_products_editable` (MEH-4286).
     """
     if _claimable(db, producer):
         return True
@@ -285,10 +296,14 @@ def preview_claim(
         # the SAME rule registration applies: an agricultural category adds
         # the grower declaration (RegisterProducerClient FARMER_DECLARATION_*).
         category_names=[c.name for c in producer.categories],
+        # MEH-3947: `_claim_link_usable` lets an approved page through only
+        # after publish-with-consent; it stays live after the claim.
+        is_live=producer.status == "approved",
     )
 
 
-# MEH-3122: one admin notice per draft per day, however many times the button
+# MEH-3122: one admin notice per page per day (a draft, or since MEH-3947 a
+# consent-published page whose link was out), however many times the button
 # is pressed or from how many addresses. Process-local on purpose (no table,
 # no Alembic): a restart or a second replica can let one extra notice through,
 # which costs one email. Bounded by the number of drafts.
@@ -338,12 +353,20 @@ def request_new_claim_link(
         if producer_id
         else None
     )
-    # Only a draft that can still be claimed: for a page that already has an
-    # owner there is no link to send.
+    # Only a page the link could still hand over: for a page that already has
+    # an owner there is no link to send. MEH-3947: that includes a page the
+    # admin published with consent while its link was out (`_claim_link_usable`,
+    # MEH-3945) — before, a lapsed link there told nobody. The admin cannot
+    # mint a /c/ link for a live page, so the notice points her at the owner
+    # invite instead.
     # A link that has not expired yet is accepted too: the page only offers the
     # button after the server refused the link, and a notice for a live link
     # costs the admin one message.
-    if producer and _claimable(db, producer) and _new_link_notice_due(producer.id):  # type: ignore[arg-type]
+    if (
+        producer
+        and _claim_link_usable(db, producer)
+        and _new_link_notice_due(producer.id)  # type: ignore[arg-type]
+    ):
         # The cooldown is stamped when the notice is queued, not when it is
         # delivered; this line is the record if the delivery fails.
         logger.info("producer_claim.new_link_requested", producer_id=str(producer.id))
@@ -352,6 +375,7 @@ def request_new_claim_link(
             producer.name,  # type: ignore[arg-type]
             producer.city,  # type: ignore[arg-type]
             test_cause=bool(producer.is_test),
+            live=bool(producer.status == "approved"),
         )
     return ProducerClaimNewLinkOut(ok=True)
 
@@ -518,12 +542,15 @@ def claim_producer(
 
 # ---------------------------------------------------------------------------
 # MEH-2326 (MEH-2321 chunk D): products on an ownerless draft
+# MEH-4286: and on an ownerless live page; plus a rename
 # ---------------------------------------------------------------------------
 # «We build your page» includes the catalogue, and submit-for-review needs at
-# least one product (MEH-2100). Until the draft is claimed it has no owner, so
+# least one product (MEH-2100). Until the page is claimed it has no owner, so
 # producer_me's /products routes (keyed on user.producer_id) cannot reach it.
-# These two can, and ONLY while the draft is claimable: once she owns the page
-# the products are hers, edited from her dashboard, never from the admin.
+# These three can (create, rename, delete), and ONLY while no account owns the
+# page and it is a draft, approved or inactive (`_admin_products_editable`): once she
+# owns the page the products are hers, edited from her dashboard, never from
+# the admin.
 
 _OWNER_DECLARED_FLAGS = {
     "is_gluten_free",
@@ -540,22 +567,37 @@ _OWNER_DECLARED_FLAGS = {
     "storage_info",  # MEH-3444
     "gluten_detail",  # MEH-3442
     "nuts_detail",  # MEH-3442
+    # MEH-4254: the package stamp is the business's own submission, reviewed later.
+    "packaging_supervisor",
+    "packaging_stamp_url",
     "no_allergens",  # MEH-3445
 }
 
-_NOT_EDITABLE = "אפשר לערוך מוצרים מהאדמין רק בטיוטה שעוד לא שויכה לבעלת העסק"
+_NOT_EDITABLE = "אפשר לערוך מוצרים מהאדמין רק בעמוד שעוד לא שויך לבעלת העסק"
+
+# MEH-4286: where the admin may add, rename and delete products. A draft (the
+# catalogue she receives with the claim link, MEH-2326), a live page
+# (approved) and a hidden one (inactive: where the owner invite starts,
+# OWNER_INVITABLE_STATUSES) — all only while NO account owns the page. Once a
+# page has an owner, its products are hers (her dashboard). Not pending (she
+# submitted it; the admin reviews, does not rewrite), not rejected.
+_ADMIN_PRODUCT_STATUSES = frozenset({"draft", "approved", "inactive"})
 
 
-def _editable_draft(db: Session, producer_id: UUID) -> Producer:
+def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:
     # FOR UPDATE: a claim committing between the check and the write would
     # otherwise let the admin add a product to a page that is already hers.
-    # claim_producer locks the same row, so the two serialise.
+    # claim_producer and the owner-invite accept (its conditional UPDATE on
+    # this row) both wait on the same row lock, so they serialise with this.
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
     )
     if not producer:
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
-    if not _claimable(db, producer):
+    if producer.status not in _ADMIN_PRODUCT_STATUSES or _has_owner(
+        db,
+        producer.id,  # type: ignore[arg-type]
+    ):
         raise HTTPException(status_code=409, detail=_NOT_EDITABLE)
     return producer
 
@@ -574,8 +616,13 @@ def admin_create_draft_product(
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     # No new-product alert (producer_me.create_my_product fires one): a draft
-    # is not public, so nobody can have favourited it.
-    producer = _editable_draft(db, producer_id)
+    # is not public, and on a live page the admin is filling in a catalogue
+    # on the business's behalf, not announcing a launch (MEH-4286).
+    producer = _admin_products_editable(db, producer_id)
+    enforce_cap(  # MEH-3022: the same cap the owner's create has
+        db.query(Product).filter(Product.producer_id == producer.id).count(),
+        "products",
+    )
     # The diet flags are a self-declared claim (.claude/rules/labels.md): the
     # owner asserts them, nobody at Mehamakor does. Dropped here, so a draft
     # product starts with none and she sets them herself once the page is hers.
@@ -603,16 +650,8 @@ def admin_delete_draft_product(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> None:
-    _editable_draft(db, producer_id)
-    # Scoped to THIS producer: a product id from another business is a 404,
-    # never a cross-business delete.
-    product = (
-        db.query(Product)
-        .filter(Product.id == product_id, Product.producer_id == producer_id)
-        .first()
-    )
-    if not product:
-        raise HTTPException(status_code=404, detail="מוצר לא נמצא")
+    _admin_products_editable(db, producer_id)
+    product = _scoped_product(db, producer_id, product_id)
     # Same external-cleanup order as producer_me.delete_my_product (MEH-375):
     # capture the image before the delete, destroy it after the commit.
     old_image_url = product.image_url
@@ -632,3 +671,32 @@ def admin_delete_draft_product(
         product_id=str(product_id),
         admin_id=str(user.id),
     )
+
+
+# MEH-4286: rename (and optionally re-describe) a product without deleting it,
+# so its photo, price and order stay. Same guard as create / delete.
+@router.patch(
+    "/admin/producers/{producer_id}/products/{product_id}", response_model=ProductOut
+)
+@limiter.limit("60/hour")
+def admin_rename_product(  # noqa: PLR0913 — FastAPI-injected parameters
+    request: Request,
+    producer_id: UUID,
+    product_id: UUID,
+    body: AdminProductRenameIn,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Product:
+    _admin_products_editable(db, producer_id)
+    product = _scoped_product(db, producer_id, product_id)
+    for field, value in body.model_dump(exclude_unset=True).items():
+        setattr(product, field, value)
+    db.commit()
+    db.refresh(product)
+    logger.info(
+        "producer_claim.admin_product_renamed",
+        producer_id=str(producer_id),
+        product_id=str(product_id),
+        admin_id=str(user.id),
+    )
+    return product

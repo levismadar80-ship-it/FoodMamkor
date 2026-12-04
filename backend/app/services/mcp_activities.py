@@ -1,0 +1,545 @@
+"""
+Module:   mcp_activities
+Purpose:  The five read-only "what is on" tools of the public MCP server:
+          upcoming events, experiences (workshops, tours), open group buys,
+          today's rescue bags and published recipes. Each returns a small JSON-ready dict with page URLs.
+Touches:  events, experiences, group_buys, rescue_offers, producer_recipes, producers
+          (reads only).
+Does NOT: speak the protocol (services/mcp_protocol.py), rate-limit or route
+          (routers/mcp.py), or decide what is public. Every tool starts from
+          the query the site's own public list uses, so it can never show
+          more than the site: routers/events.py public_event_feed_query,
+          routers/experiences.py _public_listing_query,
+          routers/group_buys.py _status_tab_query, services/rescue_reads.py
+          public_offers, and is_business() + published/approved for recipes
+          (routers/producer_recipes.py list_public_recipes).
+Related:  services/mcp_directory.py (the business tools, shared helpers) ·
+          services/offer_supply.py:75 (the same call-time imports).
+History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות»; experiences
+          added the same evening, «וגם חוויות צריך»).
+"""
+
+from datetime import date, datetime, timezone
+from typing import Any
+
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Query, Session, joinedload, selectinload
+
+from app.models import Event, Producer
+from app.models.events import GroupBuy
+from app.models.recipes import ProducerRecipe
+from app.schemas.experiences import EXPERIENCE_CATEGORIES
+from app.services.mcp_directory import (
+    ToolInputError,
+    _clip,
+    _limit,
+    _optional_text,
+    _reject_unknown,
+    site_url,
+)
+from app.services.producer_listing import is_business
+from app.utils.clock import ISRAEL_TZ, israel_today
+from app.utils.sql import LIKE_ESCAPE, escape_like
+
+# MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
+# destructive and openWorld set on every tool (apps-sdk submission guidelines).
+_READ_ONLY = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
+_QUERY = {"type": "string", "maxLength": 200}
+_CITY = {
+    "type": "string",
+    "maxLength": 100,
+    "description": "Hebrew city name, e.g. 'חיפה'.",
+}
+_LIMIT = {"type": "integer", "minimum": 1, "maximum": 20}
+# REUSES: backend/app/routers/events.py:79 — the event categories.
+EVENT_CATEGORIES = ("שוק", "קטיף", "טעימות", "אחר")
+
+
+def _schema(properties: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "object", "properties": properties, "additionalProperties": False}
+
+
+def _like(text: str) -> str:
+    return f"%{escape_like(text)}%"
+
+
+def _text_match(text: str, *columns: Any) -> Any:
+    pattern = _like(text)
+    return or_(*[c.ilike(pattern, escape=LIKE_ESCAPE) for c in columns])
+
+
+def _owner_link(
+    name: str | None, slug: str | None, *, organizer: bool = False
+) -> dict[str, Any]:
+    path = f"organizers/{slug}" if organizer and slug else slug
+    return {"name": name, "url": site_url(path) if path else None}
+
+
+def _page(query: Query[Any], limit: int) -> tuple[int, list[Any]]:
+    return query.order_by(None).count(), query.limit(limit).all()
+
+
+def _envelope(total: int, results: list[dict[str, Any]], more: str) -> dict[str, Any]:
+    return {
+        "total": total,
+        "returned": len(results),
+        "results": results,
+        "more_results_url": site_url(more),
+    }
+
+
+# ---------- events ----------
+
+
+def _date_arg(arguments: dict[str, Any], key: str) -> date | None:
+    value = _optional_text(arguments, key)
+    if value is None:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ToolInputError(f"{key} must be a date as YYYY-MM-DD.") from exc
+
+
+def _event_filters(query: Query[Event], arguments: dict[str, Any]) -> Query[Event]:
+    text = _optional_text(arguments, "query")
+    if text:
+        query = query.filter(_text_match(text, Event.title, Event.description))
+    city = _optional_text(arguments, "city")
+    if city:
+        query = query.filter(Event.city == city)
+    category = _optional_text(arguments, "category")
+    if category:
+        if category not in EVENT_CATEGORIES:
+            raise ToolInputError(
+                "category must be one of: " + ", ".join(EVENT_CATEGORIES) + "."
+            )
+        query = query.filter(Event.category == category)
+    start, end = _date_arg(arguments, "from_date"), _date_arg(arguments, "to_date")
+    if start and start > israel_today():
+        query = query.filter(Event.event_date >= start)
+    if end:
+        query = query.filter(Event.event_date <= end)
+    return query
+
+
+def _event_row(ev: Any) -> dict[str, Any]:
+    return {
+        "title": ev.title,
+        "url": site_url(f"events/{ev.id}"),
+        "date": ev.event_date.isoformat(),
+        "start_time": ev.event_time.isoformat() if ev.event_time else None,
+        "end_time": ev.end_time.isoformat() if ev.end_time else None,
+        "city": ev.city,
+        "place": ev.location,
+        "category": ev.category,
+        "price_ils": ev.price,
+        "spots_left": ev.spots_left,
+        "description": _clip(ev.description, 300),
+        "business": _owner_link(
+            ev.producer_name, ev.owner_slug, organizer=ev.owner_kind == "organizer"
+        ),
+    }
+
+
+def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Upcoming public events (markets, picking days, tastings), soonest first."""
+    from app.routers.events import _serialize_many, public_event_feed_query
+
+    _reject_unknown(
+        arguments,
+        frozenset({"query", "city", "category", "from_date", "to_date", "limit"}),
+    )
+    limit = _limit(arguments)
+    query = _event_filters(public_event_feed_query(db), arguments)
+    total, rows = _page(
+        query.options(joinedload(Event.producer)).order_by(
+            Event.event_date.asc(), Event.event_time.asc()
+        ),
+        limit,
+    )
+    return _envelope(
+        total, [_event_row(e) for e in _serialize_many(db, rows)], "events"
+    )
+
+
+# ---------- experiences ----------
+
+
+def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
+    host = data["host"] or {}
+    by_arrangement = data["by_arrangement"]
+    # A recurring one stays listed after its FIRST occasion (event_date), so a
+    # past date there is history, not "when" — the schedule line says when.
+    first = data["event_date"]
+    dated = not by_arrangement and first >= israel_today()
+    return {
+        "title": data["title"],
+        "url": site_url(f"experiences/{data['id']}"),
+        "category": data["category"],
+        "date": first.isoformat() if dated else None,
+        "start_time": (
+            data["event_time"].isoformat()
+            if data["event_time"] and not by_arrangement
+            else None
+        ),
+        "duration_minutes": data["duration_minutes"],
+        "by_arrangement": by_arrangement,
+        "recurring_schedule": data["recurring_schedule"]
+        if data["is_recurring"]
+        else None,
+        "upcoming_dates": [s.get("date") for s in data["sessions"]][:6],
+        "city": data["city"],
+        "price_per_person_ils": _amount(data["price_per_person"]),
+        "spots_left": data["spots_left"],
+        "description": _clip(data["description"], 300),
+        "business": _owner_link(host.get("producer_name"), host.get("producer_slug")),
+    }
+
+
+def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Experiences hosted by businesses (workshops, food tours, tastings):
+    upcoming or recurring ones, dated first."""
+    from app.models import Experience
+    from app.routers.experiences import _public_listing_query, _serialize_list
+    from app.services.registrations import registered_counts
+
+    _reject_unknown(arguments, frozenset({"query", "city", "category", "limit"}))
+    limit = _limit(arguments)
+    query = _public_listing_query(db)
+    text = _optional_text(arguments, "query")
+    if text:
+        query = query.filter(
+            _text_match(text, Experience.title, Experience.description)
+        )
+    city = _optional_text(arguments, "city")
+    if city:
+        query = query.filter(func.lower(Experience.city) == city.lower())
+    category = _optional_text(arguments, "category")
+    if category:
+        if category not in EXPERIENCE_CATEGORIES:
+            raise ToolInputError(
+                "category must be one of: "
+                + ", ".join(sorted(EXPERIENCE_CATEGORIES))
+                + "."
+            )
+        query = query.filter(Experience.category == category)
+    total, rows = _page(
+        query.order_by(Experience.by_arrangement.asc(), Experience.event_date.asc()),
+        limit,
+    )
+    counts = registered_counts(db, experience_ids=[ex.id for ex in rows])
+    results = [
+        _experience_row(_serialize_list(ex, counts.get(ex.id, 0))) for ex in rows
+    ]
+    return _envelope(total, results, "experiences")
+
+
+# ---------- group buys ----------
+
+
+def _amount(value: Any) -> float | None:
+    return float(value) if value is not None else None
+
+
+def _group_buy_row(gb: Any) -> dict[str, Any]:
+    from app.routers.group_buys import _enrich
+
+    data = _enrich(gb)
+    return {
+        "title": gb.title,
+        "url": site_url(f"group-buys/{gb.id}"),
+        "product": gb.product_name,
+        "unit": gb.unit,
+        "price_per_unit": {
+            "regular": _amount(gb.price_per_unit_regular),
+            "group": _amount(gb.price_per_unit_group),
+            "currency": "ILS",
+        },
+        "participants": {
+            "joined": data["commits_count"],
+            "needed": gb.min_participants,
+        },
+        "units_left": data["units_left"],
+        "joins_closed": data["joins_closed"],
+        "deadline": _israel_iso(gb.deadline),
+        "city": gb.city,
+        "description": _clip(gb.description, 300),
+        "business": _owner_link(
+            data["producer_name"], gb.producer.slug if gb.producer else None
+        ),
+    }
+
+
+def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Open group buys of live businesses, nearest deadline first."""
+    from app.routers.group_buys import _status_tab_query
+
+    _reject_unknown(arguments, frozenset({"query", "city", "limit"}))
+    limit = _limit(arguments)
+    query = _status_tab_query(db, "open", _optional_text(arguments, "city"))
+    text = _optional_text(arguments, "query")
+    if text:
+        query = query.filter(
+            _text_match(
+                text, GroupBuy.title, GroupBuy.product_name, GroupBuy.description
+            )
+        )
+    total, rows = _page(
+        query.options(
+            selectinload(GroupBuy.commits),
+            selectinload(GroupBuy.producer),
+            selectinload(GroupBuy.pickup_location),
+        ).order_by(GroupBuy.deadline.asc()),
+        limit,
+    )
+    return _envelope(total, [_group_buy_row(gb) for gb in rows], "group-buys")
+
+
+# ---------- rescue bags ----------
+
+
+def _israel_iso(value: datetime | None) -> str | None:
+    """A stored naive-UTC instant as Israel time with its offset."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(ISRAEL_TZ).isoformat()
+
+
+def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
+    biz = row["producer"]
+    value = None
+    if row["value_min_agorot"] is not None:
+        value = {
+            "min": row["value_min_agorot"] / 100,
+            "max": (row["value_max_agorot"] or row["value_min_agorot"]) / 100,
+            "currency": "ILS",
+        }
+    return {
+        "url": site_url(f"rescue/{row['id']}"),
+        "date": row["date"].isoformat(),
+        "price": {"amount": row["price_agorot"] / 100, "currency": "ILS"},
+        "worth": value,
+        "bags_left": row["qty_left"],
+        "pickup": {
+            "start": _israel_iso(row["pickup_start"]),
+            "end": _israel_iso(row["pickup_end"]),
+            "city": biz["location_city"],
+            "address": biz["location_address"],
+        },
+        "typical_items": row["typical_items"],
+        "allergens": row["allergens"],
+        "business": _owner_link(biz["name"], biz["slug"]),
+    }
+
+
+def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Surprise bags of surplus food for today and tomorrow that still have
+    stock, earliest pickup first."""
+    from app.routers.rescue import rescue_bags_enabled, rescue_cities
+    from app.services.rescue_reads import public_offers
+
+    _reject_unknown(arguments, frozenset({"city", "limit"}))
+    limit = _limit(arguments)
+    city = _optional_text(arguments, "city")
+    if not rescue_bags_enabled():
+        return {**_envelope(0, [], "rescue"), "available": False}
+    # public_offers builds every bag of today and tomorrow in the pilot towns
+    # and is sliced here. Bounded by the pilot (one live bag per location and
+    # day), and it keeps the list's own rules in one place rather than a copy.
+    rows = public_offers(
+        db, today=israel_today(), pilot=rescue_cities(), city=city, lat=None, lng=None
+    )
+    results = [_bag_row(r) for r in rows[:limit]]
+    return {**_envelope(len(rows), results, "rescue"), "available": True}
+
+
+# ---------- recipes ----------
+
+
+def _recipe_row(recipe: Any) -> dict[str, Any]:
+    slug = recipe.producer.slug
+    times = [t for t in (recipe.prep_time_min, recipe.cook_time_min) if t]
+    return {
+        "title": recipe.title,
+        "url": site_url(f"{slug}/recipes/{recipe.id}") if slug else None,
+        "description": _clip(recipe.description, 300),
+        "ingredients": _clip(recipe.ingredients),
+        "prep_time_min": recipe.prep_time_min,
+        "cook_time_min": recipe.cook_time_min,
+        "total_time_min": sum(times) if times else None,
+        "servings": recipe.servings,
+        "business": _owner_link(recipe.producer.name, slug),
+    }
+
+
+def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Published recipes by the businesses, newest first."""
+    _reject_unknown(arguments, frozenset({"query", "business", "limit"}))
+    limit = _limit(arguments)
+    query = (
+        db.query(ProducerRecipe)
+        .join(Producer, ProducerRecipe.producer_id == Producer.id)
+        .filter(
+            is_business(),
+            # The recipe page is /<slug>/recipes/<id>: no slug, no page.
+            Producer.slug.isnot(None),
+            ProducerRecipe.published.is_(True),
+            ProducerRecipe.moderation_status == "approved",
+        )
+    )
+    text = _optional_text(arguments, "query")
+    if text:
+        query = query.filter(
+            _text_match(
+                text,
+                ProducerRecipe.title,
+                ProducerRecipe.description,
+                ProducerRecipe.ingredients,
+            )
+        )
+    business = _optional_text(arguments, "business")
+    if business:
+        query = query.filter(func.lower(Producer.slug) == business.lower())
+    total, rows = _page(
+        query.options(joinedload(ProducerRecipe.producer)).order_by(
+            ProducerRecipe.created_at.desc()
+        ),
+        limit,
+    )
+    return _envelope(total, [_recipe_row(r) for r in rows], "producers")
+
+
+# ---------- tool schemas ----------
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "search_events",
+        "title": "Search upcoming events",
+        "description": (
+            "Upcoming public events of local food businesses in Israel: "
+            "farmers markets, picking days, tastings. Soonest first, at most "
+            "20, each with its page URL. Text is Hebrew."
+        ),
+        "inputSchema": _schema(
+            {
+                "query": {
+                    **_QUERY,
+                    "description": "Free text over title and description, e.g. 'תותים'.",
+                },
+                "city": _CITY,
+                "category": {"type": "string", "enum": list(EVENT_CATEGORIES)},
+                "from_date": {
+                    "type": "string",
+                    "format": "date",
+                    "maxLength": 10,
+                    "description": "YYYY-MM-DD; default today.",
+                },
+                "to_date": {
+                    "type": "string",
+                    "format": "date",
+                    "maxLength": 10,
+                    "description": "YYYY-MM-DD, inclusive.",
+                },
+                "limit": _LIMIT,
+            }
+        ),
+        "annotations": _READ_ONLY,
+    },
+    {
+        "name": "search_experiences",
+        "title": "Search experiences",
+        "description": (
+            "Experiences hosted by local food businesses: cooking workshops, "
+            "food tours, farm days, tastings. Upcoming or recurring, at most "
+            "20, each with its page URL. Text is Hebrew."
+        ),
+        "inputSchema": _schema(
+            {
+                "query": {
+                    **_QUERY,
+                    "description": "Free text over title and description, e.g. 'פסטה'.",
+                },
+                "city": _CITY,
+                "category": {"type": "string", "enum": sorted(EXPERIENCE_CATEGORIES)},
+                "limit": _LIMIT,
+            }
+        ),
+        "annotations": _READ_ONLY,
+    },
+    {
+        "name": "search_group_buys",
+        "title": "Search open group buys",
+        "description": (
+            "Open group buys: neighbours join together to buy from a local "
+            "business at a group price, once enough people join before the "
+            "deadline. Nearest deadline first, at most 20, each with its page URL."
+        ),
+        "inputSchema": _schema(
+            {
+                "query": {
+                    **_QUERY,
+                    "description": "Free text over title and product, e.g. 'שמן זית'.",
+                },
+                "city": _CITY,
+                "limit": _LIMIT,
+            }
+        ),
+        "annotations": _READ_ONLY,
+    },
+    {
+        "name": "search_rescue_bags",
+        "title": "Search rescue bags",
+        "description": (
+            "Surprise bags of a business's surplus food at a reduced price, "
+            "reserved on the site and collected at a set time today or "
+            "tomorrow. Only bags that still have stock. available=false means "
+            "the feature is not running."
+        ),
+        "inputSchema": _schema(
+            {
+                "city": {**_CITY, "description": "The pickup town in Hebrew."},
+                "limit": _LIMIT,
+            }
+        ),
+        "annotations": _READ_ONLY,
+    },
+    {
+        "name": "search_recipes",
+        "title": "Search recipes",
+        "description": (
+            "Recipes published by the businesses, usually with their own "
+            "products. Newest first, at most 20, each with its page URL."
+        ),
+        "inputSchema": _schema(
+            {
+                "query": {
+                    **_QUERY,
+                    "description": "Free text over title, description and ingredients.",
+                },
+                "business": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "A business slug from search_businesses.",
+                },
+                "limit": _LIMIT,
+            }
+        ),
+        "annotations": _READ_ONLY,
+    },
+]
+
+HANDLERS = {
+    "search_events": search_events,
+    "search_experiences": search_experiences,
+    "search_group_buys": search_group_buys,
+    "search_rescue_bags": search_rescue_bags,
+    "search_recipes": search_recipes,
+}

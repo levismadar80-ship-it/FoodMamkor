@@ -5,7 +5,7 @@
 > ## הוחלף 24/11/2026 — היסטוריה בלבד, לא לשלוח (MEH-3765)
 >
 > הנוסחים שבשימוש הם 1–6 בסקיל
-> [`mehamakor-daily-outreach`](../../.agents/skills/mehamakor-daily-outreach/SKILL.md)
+> [`mehamakor-daily-outreach`](../../.agents/skills/mehamakor-daily-outreach/references/messages.md)
 > («הנוסחים המאושרים», ספיר אישרה מילה במילה 18/11). התבניות כאן נשארות
 > כתיעוד בלבד. יש בהן שתי שורות שכבר לא נכונות: «לא לוקחות עמלה» (בוטל ב-ADR-042)
 > ו«שמייצרים אוכל בעצמם» (סותר את ADR-040). גם שורת החובה שלהן לא כוללת את

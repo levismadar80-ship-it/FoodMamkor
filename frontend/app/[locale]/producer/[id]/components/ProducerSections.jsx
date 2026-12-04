@@ -2,6 +2,7 @@
 import RescueSection from "@/components/rescue/RescueSection";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
@@ -11,6 +12,7 @@ import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
+import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
@@ -179,6 +181,7 @@ export default function ProducerSections({
   isOwner = false,
   onReviewsTotalChange,
   orderCart = null,
+  ownerTakesOrders = false,
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -481,6 +484,7 @@ export default function ProducerSections({
                 {signatureProduct?.description && (
                   <p className="text-sm text-fg-muted mt-0.5 line-clamp-2">{signatureProduct.description}</p>
                 )}
+                {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
                   <p className="text-gold-deep font-bold mt-1"><ProductPrice product={signatureProduct} /></p>
                 ) : signatureFreeTextPrice ? (
@@ -518,6 +522,16 @@ export default function ProducerSections({
           {gridProducts.length > 0 && orderCart?.menu && (
             <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
               {t("producer.detail.order_cart.open_line")}
+            </p>
+          )}
+          {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
+              took by phone is added in the dashboard (MEH-4200). */}
+          {gridProducts.length > 0 && ownerTakesOrders && (
+            <p className="text-sm text-fg-muted mb-3" data-testid="order-owner-line">
+              {t("producer.detail.order_cart.owner_line")}{" "}
+              <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold underline">
+                {t("producer.detail.order_cart.owner_link")}
+              </LocaleLink>
             </p>
           )}
           {gridProducts.length > 0 && (
@@ -577,6 +591,8 @@ export default function ProducerSections({
                       {variantsOf(product).length > 0 && (
                         <p className="text-xs text-fg-muted mt-0.5" data-testid="product-variant-names">{variantNamesLine(product)}</p>
                       )}
+                      {/* MEH-4254: «על האריזה: בהשגחת X», only once admin approved the stamp. */}
+                      <ProductStampLine product={product} variant="row" />
                       {/* Same price cell/position for every card. MEH-1168 P1:
                           the ₪-suffixed numeric amount is bidi-isolated so RTL
                           flow can't render "35₪" as "₪35". */}
@@ -680,6 +696,7 @@ export default function ProducerSections({
               producer={producer}
               index={openIndex}
               total={sheetTotal}
+              listHasPhoto={sheetProducts.some((p) => Boolean(p.image_url))}
               onPrev={goPrevProduct}
               onNext={goNextProduct}
               onClose={closeSheet}

@@ -229,6 +229,15 @@ _ALLOWED_REFERRERS = frozenset(
         # MEH-3331: a link the owner shared (her post, her bio, her Google
         # profile) — frontend/lib/share-post.js SHARE_FROM.
         "share",
+        # MEH-4211: cards sent these and they were stored as NULL; the holiday
+        # shelf is how MEH-4210 measures holiday demand.
+        # tests/test_meh4211_referrer_tags_allowlisted.py holds the frontend to this set.
+        "home-holiday",
+        "home-seasonal",
+        "story",
+        "region-landing",
+        "diet-landing",
+        "holiday-landing",  # MEH-4285
     }
 )
 

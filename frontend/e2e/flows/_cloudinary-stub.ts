@@ -12,7 +12,8 @@
  *           URL in the app is built here) · frontend/components/ImageWithFallback.jsx
  *           (the shared next/image wrapper most producer/product imagery goes
  *           through) · frontend/e2e/CLAUDE.md (MEH-1968 stub-vs-mock taxonomy)
- * History:  MEH-1925 (creation, bandwidth-cut chunk); MEH-2957 (also installs
+ * History:  MEH-4190 (also stubs img.mehamakor.co.il, the R2 copies);
+ *           MEH-1925 (creation, bandwidth-cut chunk); MEH-2957 (also installs
  *           _unstubbed-me-guard — an unstubbed /producers/me call from a
  *           fake-token spec now fails the test with its URL); MEH-3809 (also
  *           installs _load-guard — page errors, hydration, CLS > 0.1).
@@ -72,7 +73,7 @@ import { test as base, expect, type Page, type Locator, type Route } from "@play
 import { guardUnstubbedMe } from "./_unstubbed-me-guard";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
 // REUSES: lib/cloudinary.js — host match, not substring (CodeQL alert #32).
-import { isCloudinaryUrl } from "../../lib/cloudinary";
+import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
 
 const STUB_ENABLED = process.env.E2E_CLOUDINARY_STUB !== "0";
 const COUNT_FILE = process.env.E2E_CLOUDINARY_COUNT || "";
@@ -122,9 +123,15 @@ export const test = base.extend<{ loadGuard: LoadGuardMode }>({
       if (STUB_ENABLED) await fulfillPlaceholder(route);
       else await route.continue();
     });
+    // MEH-4190: our R2 copies are the same images on another host.
+    await page.route("**/img.mehamakor.co.il/**", async (route) => {
+      record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
+      if (STUB_ENABLED) await fulfillPlaceholder(route);
+      else await route.continue();
+    });
     await page.route("**/_next/image**", async (route) => {
       const target = new URL(route.request().url()).searchParams.get("url") || "";
-      if (!isCloudinaryUrl(target)) {
+      if (!isCloudinaryUrl(target) && !target.startsWith(`${R2_IMAGE_HOST}/`)) {
         // Unsplash and any other remotePattern host — untouched, always real.
         await route.continue();
         return;

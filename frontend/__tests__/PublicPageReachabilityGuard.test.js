@@ -90,6 +90,8 @@ const ROUTES = {
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },
+  // MEH-2109: the public MCP server docs page (see EXCEPTIONS for its inbound links).
+  "/mcp": { kind: "indexed" },
   "/register/producer": { kind: "indexed" },
   "/terms": { kind: "indexed" },
   // /producers is emitted by the paginated index walk in app/sitemap.js.
@@ -111,6 +113,8 @@ const ROUTES = {
   "/stories/[slug]": { kind: "family", sitemap: "storySitemapPages()", linkedFrom: ["app/[locale]/home/HomeHolidayStory.jsx", "storyPath(story)"] },
   "/organizers/[slug]": { kind: "family", sitemap: "`/organizers/${o.slug}`", linkedFrom: ["app/[locale]/events/[id]/EventDetailClient.jsx", "`/organizers/${event.owner_slug}`"] },
   "/producers/diet/[dietSlug]": { kind: "family", sitemap: "dietPagePath(", linkedFrom: ["app/[locale]/producers/diet/[dietSlug]/page.js", "dietPagePath("] },
+  // MEH-4285: indexable from 3 businesses; the homepage holiday shelf links in.
+  "/producers/holiday/[holidaySlug]": { kind: "family", sitemap: "holidayPagePath(", linkedFrom: ["app/[locale]/home/HomeHolidayShelf.jsx", "holidayPageHref("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },
   // Legacy id route: ProducerCard links here only for a business with no slug.
   "/producer/[id]": { kind: "family", sitemap: "producerPath(p)", linkedFrom: ["components/ProducerCard.jsx", "producerPath(producer)"] },
@@ -140,6 +144,7 @@ const ROUTES = {
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },
   "/staff-invite": { kind: "noindex" }, // MEH-3526
+  "/oauth/authorize": { kind: "noindex" }, // owner MCP consent page (refs MEH-2109)
   "/staff-invite/[token]": { kind: "noindex" },
   "/recommend": { kind: "noindex" },
   "/register": { kind: "noindex" },
@@ -157,6 +162,10 @@ const ROUTES = {
  * entry fails (check 7), so this list can only shrink by fixing the page.
  */
 const EXCEPTIONS = {
+  "/mcp": {
+    card: "MEH-2109",
+    reason: "a developer page with no link from a page on purpose: it is reached from the Claude / ChatGPT connector directories, /llms.txt (lib/llms-txt.json, data not source) and the agent catalogs (public/.well-known/ard.json documentationUrl)",
+  },
   "/producers/diet/[dietSlug]": {
     card: "MEH-3111",
     reason: "linked only from its own sibling pages; the entry from /producers needs placement research (rule 37)",

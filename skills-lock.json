@@ -389,7 +389,7 @@
     "hebrew-human-comments": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "d82c542d8d41c4eeb5073635749e986f5e0e7eef8e333286469e183a3d36b281"
+      "computedHash": "681e4bebad02c2b78a5762468d585cf2bcb5117251002ecec194a7b5a5a638c7"
     },
     "hebrew-spoken-script": {
       "source": "local",
@@ -399,22 +399,22 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "cd0dc83a9c5bfb9be7f5c1060722c711e17dcbd35cc160aa1bd69783aa0d097a"
+      "computedHash": "b6104ab804d3c2c6e7db013174fae5bc72d25d53683fb345136ae525f5abf07a"
     },
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "189b0ca44254cda734b504b25e864f8cdb4fb5f8d006fc4ff7f3d7037038856f"
+      "computedHash": "307645291977a7ccec9f2e4e78fa9728ff747300e2a97c6e7858366992f9170b"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "e925c9b16becedc8f946627f14e84b1f7684918f69034e0f3169dd299b44bafd"
+      "computedHash": "3d396513385662a9b85f13268f0b0c345b4d8ee901a2f16bbe6108343b164c7f"
     },
     "mehamakor-voice-reel": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "18d74055025534d3fa35e01fbf430020d3806e026f4c0d3e9934f297cf74ac5d"
+      "computedHash": "740f4229953de1a11f3a6c60f5b313e156a5b69f4d2d87c46172640fc6be77d4"
     },
     "screenshot-review": {
       "source": "local",

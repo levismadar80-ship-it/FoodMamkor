@@ -38,6 +38,17 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.34 (04/12): «מתוצרת» links a shop's product to the business that makes
+  // it (#5751) and «אולי מבית:» suggests it before the page goes live (#5756,
+  // nightly scan in the admin digest #5759), the five ?from= tags kept
+  // (#5754), the public read-only MCP server (#5760). Three lines for
+  // businesses, moved from docs/release/whats-new-pending.md (delivery days,
+  // product_orders): i0 the day sheet, i1 hours per pickup point, i2 «הוספת
+  // הזמנה». Quoted labels are the live values of
+  // dashboard.producer.orders.prep.day_link / prep.title,
+  // orders.windows.title and orders.manual_add. i3 owner_assistant photo
+  // (#5777), i4 the business video (#5815), both folded in train 3.
+  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 5 },
   // 1.5.33 (03/12): delivery days (day sheet, phone orders, WhatsApp reminder,
   // market stall as a pickup place, hours that reach the buyer's city, behind
   // PRODUCT_ORDERS_ENABLED), draft events go live with the page (MEH-4181), the

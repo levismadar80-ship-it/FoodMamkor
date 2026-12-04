@@ -52,6 +52,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | "Back to X" link (dashboard) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
+| Steps that happen in order, on one vertical line with a dot each (an order's messages, what happens after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Card rating «★ 4.8 (12)» | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
 | Old / regular price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
 | Fact line with its icon (business page) | `ui/FactLine.jsx` | `FactLineIconGuard` |
@@ -69,7 +70,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | A clock time on a 24-hour clock (hour + minute selects; `<input type="time">` shows AM/PM on an English iPhone) — every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`, MEH-3955) |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |
 | Styled text link · pill · h1–h4 · card shell | `ui/Link.jsx`, `ui/Badge.jsx`, `ui/Heading.jsx`, `ui/Card.jsx` | `CardRadiusGuard` (radius only) |
-| Loading bar / box · spinner in a button · a detail page's frame while it loads (`SkeletonProducerPage`, `SkeletonEventDetail`, `SkeletonDetail`) | `Skeleton.jsx` (`SkeletonBlock`), `ButtonSpinner.jsx` | `LoadingGuard` |
+| Loading bar / box · spinner in a button · a detail page's frame while it loads (`SkeletonEventDetail`, `SkeletonDetail`) | `Skeleton.jsx` (`SkeletonBlock`), `ButtonSpinner.jsx` | `LoadingGuard` |
 | Copy a link | `lib/clipboard.js` | `ClipboardGuard` |
 | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers («מה יש השבוע», «הימים הקרובים») | `ShareMessageActions.jsx` | — |
 | Masthead of an entity page | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
@@ -85,6 +86,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
 | A product's square thumbnail, or its initial on a light tint when there is no photo or it fails (product row on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
 | Landing for an email «unsubscribe» link (POST on mount, retry, token stripped) | `EmailLinkUnsubscribe.jsx` | `EmailLinkUnsubscribe` |
+| Admin line about another business with the same phone / email / site / social (link, status, owner, why) — the create form's duplicate list and the edit page's matches panel | `admin/AdminMatchLine.jsx` | — |
 | Admin panel that mints + copies a signed 14-day link for a draft | `admin/AdminLinkPanel.jsx` | `AdminClaimLink` (+ `scripts/checks/clone-ratchet.sh` for copies) |
 | AI suggestion button + editable preview that hands text to a field (product description, review reply) | `AiTextSuggest.jsx` | — |
 | Offer page blocks, one look for a group buy and a rescue bag: pickup time under the title · «איפה ומתי» with the map · allergens · how it works (MEH-3597, MEH-3610) | `offer-detail/PickupLine.jsx` · `offer-detail/WhereSection.jsx` · `offer-detail/AllergenSection.jsx` · `offer-detail/HowSteps.jsx` | `GroupBuyBagParity` |
@@ -139,7 +141,9 @@ when the line is missing.
   `.claude/rules/rtl.md` (eye-toggle inside `dir="ltr"`, horizontal
   center idiom, map controls).
 - **Cloudinary**: image URLs flow through `lib/cloudinary.js` —
-  `f_auto,q_auto` injected centrally (`.claude/rules/frontend.md`).
+  `f_auto,q_auto` injected centrally (`.claude/rules/frontend.md`). Our own
+  stored photos come back as `img.mehamakor.co.il` R2 copies when a copy of
+  that shape and width exists (MEH-4190); never build either URL by hand.
 - **Toasts** (MEH-685): `showToast.success | error | info(message, { icon?,
   duration?, action? })` from `@/lib/toast`. Default icon per type is rendered
   by `Toaster.jsx`; pass `icon` to override (bespoke surfaces). There is no

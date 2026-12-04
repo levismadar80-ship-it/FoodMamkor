@@ -247,6 +247,18 @@ group_buys.refunded_notified_at	business	a group buy a business publishes
 group_buys.status	business	a group buy a business publishes
 group_buys.title	business	a group buy a business publishes
 group_buys.unit	business	a group buy a business publishes
+holiday_campaigns.approved_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.approved_by	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.body	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.created_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.cta_path	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.holiday_key	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.id	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.recipients_count	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.send_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.sent_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.status	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.subject	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 home_product_ratings.click_id	ugc	a rating of a neighbour's home product
 home_product_ratings.comment	ugc	a rating of a neighbour's home product
 home_product_ratings.created_at	ugc	a rating of a neighbour's home product
@@ -309,6 +321,8 @@ kashrut_badge_requests.notes	business	a business's kashrut badge request
 kashrut_badge_requests.producer_id	business	a business's kashrut badge request
 kashrut_badge_requests.reviewed_by	business	a business's kashrut badge request
 kashrut_badge_requests.status	business	a business's kashrut badge request
+newsletter_subscribers.consent_version	identity	a newsletter subscriber's email
+newsletter_subscribers.consented_at	identity	a newsletter subscriber's email
 newsletter_subscribers.created_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
@@ -340,7 +354,9 @@ outreach_leads.suggester_wants_update	outreach	a business that has not joined, f
 outreach_leads.suggestion_reason	outreach	a business that has not joined, from public sources
 outreach_leads.updated_at	outreach	a business that has not joined, from public sources
 outreach_leads.website	outreach	a business that has not joined, from public sources
+phone_otp_tokens.attempts	technical	a one-time code that verifies a business phone
 phone_otp_tokens.code	technical	a one-time code that verifies a business phone
+phone_otp_tokens.code_hash	technical	a one-time code that verifies a business phone
 phone_otp_tokens.created_at	technical	a one-time code that verifies a business phone
 phone_otp_tokens.expires_at	technical	a one-time code that verifies a business phone
 phone_otp_tokens.id	technical	a one-time code that verifies a business phone
@@ -414,6 +430,8 @@ producer_order_settings.producer_id	business	a business's order settings
 producer_order_settings.shabbat_observant	business	a business's order settings
 producer_order_settings.slot_minutes	business	a business's order settings
 producer_order_settings.updated_at	business	a business's order settings
+producer_order_settings.time_mode	business	a business's order settings
+producer_order_settings.horizon_days	business	a business's order settings
 producer_order_windows.created_at	business	a business's order hours
 producer_order_windows.end_time	business	a business's order hours
 producer_order_windows.fulfilment	business	a business's order hours
@@ -677,6 +695,13 @@ product_orders.status	orders	an order from a business
 product_orders.status_token_hash	orders	an order from a business
 product_orders.updated_at	orders	an order from a business
 product_orders.user_id	orders	an order from a business
+product_tags.code	business	a diet tag on a product a business lists (MEH-4237)
+product_tags.confirmed_at	business	when the business declared the diet tag
+product_tags.confirmed_by	business	the account of the business owner who declared the diet tag; kept so a medical tag (gluten-free) shows it came from her
+product_tags.created_at	business	a diet tag on a product a business lists
+product_tags.id	business	a diet tag on a product a business lists
+product_tags.product_id	business	a diet tag on a product a business lists
+product_tags.source	business	who set the diet tag: the business, the team, a suggestion, or unknown; a fixed value
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists
@@ -707,6 +732,9 @@ products.is_vegetarian	business	a product a business lists
 products.may_contain	business	a product a business lists
 products.name	business	a product a business lists
 products.no_allergens	business	a product a business lists
+products.packaging_stamp_status	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
+products.packaging_stamp_url	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
+products.packaging_supervisor	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
 products.nuts_detail	business	a product a business lists
 products.position	business	a product a business lists
 products.price_max	business	a product a business lists
@@ -715,6 +743,7 @@ products.price_range	business	a product a business lists
 products.price_unit	business	a product a business lists
 products.producer_id	business	a product a business lists
 products.source_image_url	business	a product a business lists
+products.source_producer_id	business	a product a business lists: the business on the site it comes from
 products.storage_info	business	a product a business lists
 registrations.attendance	registrations	a sign-up for an event or workshop
 registrations.cancel_token	registrations	a sign-up for an event or workshop
@@ -810,6 +839,7 @@ static_pages.title	not-personal	text of the site's static pages
 static_pages.updated_at	not-personal	text of the site's static pages
 user_phone_otp_tokens.attempts	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.code	technical	a one-time code that verifies a user's phone
+user_phone_otp_tokens.code_hash	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.created_at	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.expires_at	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.id	technical	a one-time code that verifies a user's phone
@@ -889,3 +919,35 @@ producer_customer_notes.note	orders	what the business wrote about the customer (
 producer_customer_notes.updated_at	orders	when the business last changed the note
 product_orders.paid_at	orders	an order from a business
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
+producers.video_provider	business	a business page video link and its review state (MEH-339)
+producers.video_id	business	a business page video link and its review state (MEH-339)
+producers.video_verified_at	business	a business page video link and its review state (MEH-339)
+producers.video_pending_provider	business	a business page video link and its review state (MEH-339)
+producers.video_pending_id	business	a business page video link and its review state (MEH-339)
+producers.video_pending_at	business	a business page video link and its review state (MEH-339)
+producers.video_rejection_reason	business	a business page video link and its review state (MEH-339)
+producers.video_status	business	a business page video link and its review state (MEH-339)
+producers.video_checked_at	business	a business page video link and its review state (MEH-339)
+oauth_grants.id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.user_id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.producer_id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.client_id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.client_name	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.scope	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.token_version	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.created_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.last_used_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.code_hash	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.code_expires_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.code_used_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.code_challenge	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.redirect_uri	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.access_token_hash	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.access_expires_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.refresh_token_hash	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.refresh_expires_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.previous_refresh_hash	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.refreshed_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+product_orders.time_coordinated	orders	an order from a business
+product_orders.handover_start	orders	an order from a business
+product_orders.handover_end	orders	an order from a business

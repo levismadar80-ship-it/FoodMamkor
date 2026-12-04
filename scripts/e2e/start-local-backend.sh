@@ -58,7 +58,7 @@ export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-e2e-placeholder-not-a-real-
 # numbers stand in for the WhatsApp code there (MEH-2231; honoured only on a
 # local DB host, and never with ENV=production).
 export PRODUCT_ORDERS_ENABLED="${PRODUCT_ORDERS_ENABLED:-true}"
-export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092}"
+export OTP_TEST_NUMBERS="${OTP_TEST_NUMBERS:-0500000091,0500000092,0500000093}"
 export OTP_TEST_CODE="${OTP_TEST_CODE:-246810}"
 
 PY=.venv/bin/python
@@ -70,9 +70,18 @@ PY=.venv/bin/python
 "$PY" scripts/seed_demo_business.py --golden
 "$PY" scripts/seed_organizer_demo.py
 "$PY" scripts/seed_order_journey_demo.py
+"$PY" scripts/seed_delivery_days_demo.py
 
 LOG="${BACKEND_LOG:-/tmp/backend.log}"
-nohup "$PY" -u -m uvicorn app.main:app --host 127.0.0.1 --port 8080 > "$LOG" 2>&1 &
+# MEH-4295: keep-alive longer than the client's. `next start` proxies /api/*
+# through Node's global agent, which keeps an idle socket for 5 s; uvicorn's
+# default keep-alive is also 5 s. With equal timers uvicorn can close a socket
+# the agent is just reusing, the proxy logs «Failed to proxy … ECONNRESET» and
+# the page's request fails (run 47265122341: the outreach prefill GET, so the
+# form stayed empty for 20 s). The server must outlive the client, as AWS ALB
+# and gunicorn advise for any proxy in front of an app server.
+nohup "$PY" -u -m uvicorn app.main:app --host 127.0.0.1 --port 8080 \
+  --timeout-keep-alive 75 > "$LOG" 2>&1 &
 UVICORN_PID=$!
 
 for i in $(seq 1 30); do

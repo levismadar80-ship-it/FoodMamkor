@@ -3,25 +3,29 @@
 
 /**
  * Module:   AdminProductImagesPanel
- * Purpose:  On the admin edit page of a page that is NOT a draft (live,
- *           pending, hidden), list its products with the photo button, so the
- *           admin can add the photos the owner sent (Sandra, 19.11).
+ * Purpose:  On the admin edit page of a page whose products the admin may not
+ *           edit (a page with an owner, or a pending / rejected one), list
+ *           its products with the photo button, so the admin can add the
+ *           photos the owner sent (Sandra, 19.11).
  * Touches:  POST /upload/product-image/{product_id}, via AdminProductImageButton.
- * Does NOT: render for a draft (DraftProductsPanel carries the same button
- *           there), render with 0 products (nothing to put a photo on — the
+ * Does NOT: render for a draft or an ownerless live / hidden page (DraftProductsPanel
+ *           carries the same button there, MEH-4286), render with 0 products (nothing to put a photo on — the
  *           catalog import above is where products come from), or add, edit
  *           or delete a product (that is the owner's dashboard).
- * History:  MEH-3456 (creation).
+ * History:  MEH-3456 (creation). MEH-3977: «מבית» picker per row
+ *           (AdminProductSourcePicker).
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";
+import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
 
 /**
- * @param {{ initialProducts?: Array<{ id: string, name: string, image_url?: string | null }> }} props
+ * @param {{ producerId: string, initialProducts?: Array<{ id: string, name: string, image_url?: string | null,
+ *   source_producer?: { name: string, slug: string } | null }> }} props
  */
-export default function AdminProductImagesPanel({ initialProducts = [] }) {
+export default function AdminProductImagesPanel({ producerId, initialProducts = [] }) {
   const tProducts = useTranslations("settings.products");
   const [products, setProducts] = useState(initialProducts);
 
@@ -51,6 +55,11 @@ export default function AdminProductImagesPanel({ initialProducts = [] }) {
               name={p.name}
               imageUrl={p.image_url ?? null}
               onUploaded={(url) => setImage(p.id, url)}
+            />
+            <AdminProductSourcePicker
+              producerId={producerId}
+              productId={p.id}
+              initialSource={p.source_producer ?? null}
             />
           </li>
         ))}

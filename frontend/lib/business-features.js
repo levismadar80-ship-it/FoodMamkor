@@ -67,10 +67,12 @@ export const BUSINESS_FEATURE_GROUPS = [
 export const BUSINESS_FEATURES = [
   // ── page ────────────────────────────────────────────────────────────────
   { id: "gallery_story", group: "page", status: "live", tile: { icon: "Image" }, codeRef: ["frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx", "frontend/components/ImageGallery.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"] },
+  // MEH-339: one video link per business, approved by the admin first.
+  { id: "video", group: "page", status: "live", codeRef: ["frontend/components/VideoChip.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/VideoCard.jsx", "backend/app/routers/producer_video.py"] },
   // MEH-3483: «ספרו לנו על העסק» — the page drafted from the owner's own text, on the edit hub.
   { id: "page_fill", group: "page", status: "live", codeRef: ["frontend/components/PageFillPanel.jsx", "frontend/lib/page-fill.js"] },
   // MEH-3902: the dashboard assistant — answers, fills the page, adds products, sends for review from the chat.
-  { id: "owner_assistant", group: "page", status: "live", codeRef: ["frontend/components/owner-assistant/OwnerAssistant.jsx", "frontend/components/owner-assistant/OwnerAssistantPanel.jsx"] },
+  { id: "owner_assistant", group: "page", status: "live", codeRef: ["frontend/components/owner-assistant/OwnerAssistant.jsx", "frontend/components/owner-assistant/OwnerAssistantPanel.jsx", "frontend/components/owner-assistant/OwnerAssistantPhotoCard.jsx"] },
   { id: "product_details", group: "page", status: "live", tile: { icon: "Tag" }, codeRef: ["frontend/components/ProductsSection.jsx", "frontend/components/public/ProductSheet.jsx", "frontend/components/MenuImport.jsx"] },
   { id: "top_product", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx"] },
   { id: "hours", group: "page", status: "live", tile: { icon: "Clock" }, codeRef: ["frontend/lib/hours.js", "frontend/app/[locale]/producer/[id]/lib/order-status.js", "frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/LocationHoursField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx"] },
@@ -109,7 +111,7 @@ export const BUSINESS_FEATURES = [
   // by Sapir 19/11. Live: she approved turning PRODUCT_ORDERS_ENABLED on in
   // production (19/11 11:37Z); the flag is set right after the release that
   // carries this entry. Each business still opts in from its dashboard.
-  { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx"], guide: ORDERS_GUIDE_PATH },
+  { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx", "frontend/components/dashboard/orders/OrderDaySheet.jsx", "frontend/components/dashboard/orders/OrderWindowsCard.jsx"], guide: ORDERS_GUIDE_PATH },
   { id: "wa_group", group: "contact", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx"] },
   { id: "nav_buttons", group: "contact", status: "live", tile: { icon: "NavigationArrow" }, codeRef: ["frontend/components/NavAppGlyphs.jsx"] },
   { id: "save_share", group: "contact", status: "live", codeRef: ["frontend/components/ShareButton.jsx", "frontend/app/[locale]/favorites/FavoritesClient.jsx"] },

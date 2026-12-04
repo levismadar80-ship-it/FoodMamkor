@@ -148,4 +148,5 @@ export const NON_ENTITY_ROUTES = {
   "app/[locale]/p/[slug]": "redirect stub to /[slug] (MEH-2099)",
   "app/[locale]/producers/[category]/[region]": "listing page, not one entity",
   "app/[locale]/producers/diet/[dietSlug]": "listing page, not one entity",
+  "app/[locale]/producers/holiday/[holidaySlug]": "listing page, not one entity",
 };

@@ -13,7 +13,12 @@ import pytest
 
 from app import startup
 from app.services import job_heartbeat
-from app.services import cloudinary_usage_alert, product_order_repeat_job
+from app.services import (
+    cloudinary_usage_alert,
+    holiday_campaigns_job,
+    image_mirror,
+    product_order_repeat_job,
+)
 
 
 class _NoopSession:
@@ -218,12 +223,32 @@ JOBS = [
         "crontab",
         cloudinary_usage_alert.ALERT_CRON,
     ),
+    # MEH-4210: own module, always registered (sends only approved campaigns).
+    (
+        "run_holiday_campaigns",
+        "holiday-campaigns-hourly",
+        "crontab",
+        holiday_campaigns_job.CAMPAIGN_CRON,
+    ),
+    # MEH-4190: own module, production only; R2 unset here, so a no-op run.
+    (
+        "run_image_mirror_sweep",
+        "image-mirror-nightly",
+        "crontab",
+        image_mirror.SWEEP_CRON,
+    ),
 ]
 
 
 def _job(func_name: str):
     """A job is a startup function, or (MEH-3933) its own module's."""
-    for module in (startup, product_order_repeat_job, cloudinary_usage_alert):
+    for module in (
+        startup,
+        product_order_repeat_job,
+        cloudinary_usage_alert,
+        holiday_campaigns_job,
+        image_mirror,
+    ):
         if hasattr(module, func_name):
             return getattr(module, func_name)
     raise AttributeError(func_name)
@@ -361,6 +386,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "_run_product_order_jobs" not in triggers  # MEH-3296
     assert "run_order_repeats" not in triggers  # MEH-3933
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
+    assert "run_image_mirror_sweep" not in triggers  # MEH-4190
     flagged = {
         "_run_watchdog_job",
         "_run_rescue_digest_job",
@@ -371,5 +397,6 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "_run_product_order_jobs",
         "run_order_repeats",
         "run_cloudinary_usage_check",
+        "run_image_mirror_sweep",
     }
     assert set(triggers) == {j[0] for j in JOBS} - flagged

@@ -130,13 +130,6 @@ export const KNOWN_CLS: readonly KnownCls[] = [
     card: "MEH-3875",
   },
   {
-    // MEH-3872: PR #5280 head a7e7572, mobile, flaky.
-    path: /^\/admin\/producers\/[^/]+\/edit$/,
-    ceiling: 0.23,
-    reason: "Admin business edit: the form moves once at ~0.6 s (largest 0.151, mobile, PR #5280).",
-    card: "MEH-3872",
-  },
-  {
     // MEH-3871: a late block above the delivery / reviews section. Only the
     // pages measured are listed; any other business page still fails at 0.1.
     path: /^\/ruach-hasadeh$/,
@@ -174,16 +167,6 @@ export const KNOWN_CLS: readonly KnownCls[] = [
     ceiling: 0.62,
     reason: "Recommend: the page grows at load and pushes the footer (largest 0.410, staging c8ea4a4).",
     card: "MEH-3878",
-  },
-  {
-    // MEH-3887: home with ?city= only; home without a city still fails at 0.1.
-    // A fixed vv-pin element moves once; run 45826156160 (staging c8ea4a4),
-    // 27-delivery-day-discoverability.spec.ts:150, mobile, flaky.
-    path: /^\/$/,
-    query: /[?&]city=/,
-    ceiling: 0.16,
-    reason: "Home with a city, mobile: a fixed vv-pin element moves once (largest 0.105, staging c8ea4a4).",
-    card: "MEH-3887",
   },
 ];
 

@@ -78,6 +78,8 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/about/why-local": _ABOUT,
     "/account-deleted": _FLOW,
     "/business-gone": _FLOW,
+    # MEH-2109: docs for developers connecting an AI assistant, not for a shopper.
+    "/mcp": "developer documentation of the public MCP server, not a page for a visitor",
     "/claim": "a business owner claims a listing from its business page",
     "/delivery-waitlist/host-confirm": _FLOW,
     "/delivery-waitlist/unsubscribe": _FLOW,
@@ -96,6 +98,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/reset-password": _FLOW,
     "/settings": "the signed-in visitor's own settings, reached from the header",
     "/staff-invite": _FLOW,
+    "/oauth/authorize": _FLOW,  # owner MCP consent, opened by Claude/ChatGPT
     "/unsubscribe/weekly": _FLOW,
     "/verify-email": _FLOW,
 }

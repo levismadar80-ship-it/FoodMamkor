@@ -43,6 +43,7 @@ import { findRegionForCity } from "@/data/regions";
 import { ProducerSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
+import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
 
 const PAGE_SIZE = 8;
 
@@ -93,6 +94,58 @@ function normalizeDays(values) {
   return (values || [])
     .filter((d, i, a) => DELIVERY_DAYS.includes(d) && a.indexOf(d) === i)
     .slice(0, DELIVERY_DAYS.length);
+}
+
+/**
+ * The filters and chips a home URL carries, and the feed params they ask for
+ * (shared or bookmarked URLs). One reader for the mount effect below and for
+ * the catalog seed (MEH-4088), so the two cannot disagree on what counts as a
+ * filtered load.
+ * @param {string} search window.location.search
+ */
+function readHomeUrl(search) {
+  const p = new URLSearchParams(search);
+  const initFilters = {
+    category: p.get("category") || "",
+    delivery_city: p.get("city") || "",
+    has_delivery: p.get("delivery") === "1",
+    // MEH-1645 (MEH-1083 pattern): ?day= survives refresh/share — but only
+    // beside a city (a day-only URL would be an invisible filter, the
+    // MEH-1269 lesson) AND only a canonical value: a crafted ?day= would
+    // 422 on the backend, which loadProducers swallows into a silently
+    // stale grid. Same whitelist the API validates against.
+    // MEH-2036: ?day= is now REPEATABLE (getAll). Unknown/duplicate members
+    // are dropped rather than 422'd — the URL bar is a recoverable typo on
+    // this side, while the API rejects the whole request (producers.py). The
+    // asymmetry is deliberate and inherited from MEH-1645.
+    delivery_days: p.get("city") ? normalizeDays(p.getAll("day")) : [],
+  };
+  // MEH-1083: hydrate EVERY key the home row renders — gluten_free/vegan/
+  // lactose_free filtered results without surviving refresh/share
+  // (MEH-1077 DISC-02).
+  // MEH-2130: iterate the row's own key list instead of restating it. The
+  // hand-written version had fallen one key behind the row (no_added_sugar),
+  // and would have fallen a second behind the moment pickup_points joined.
+  // MEH-1259: organic no longer hydrated — chip + filter removed.
+  const initChips = Object.fromEntries(
+    HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"]),
+  );
+  const initParams = {};
+  if (initFilters.category) initParams.category = initFilters.category;
+  if (initFilters.delivery_city) initParams.delivery_city = initFilters.delivery_city;
+  // MEH-2036: repeated bare keys via api.js's paramsSerializer.
+  if (initFilters.delivery_days.length) initParams.delivery_days = initFilters.delivery_days;
+  Object.assign(initParams, buildChipParams(initChips));
+  return { initFilters, initChips, initParams };
+}
+
+/**
+ * MEH-4088: whether the server's default feed is this load's feed — a URL
+ * with no filter or chip. Only then is the server's catalog handed to the
+ * browser's snapshot; a filtered load fetches in the browser anyway.
+ */
+export function homeUrlIsDefaultFeed() {
+  return Object.keys(readHomeUrl(window.location.search).initParams).length === 0;
 }
 
 /**
@@ -178,6 +231,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // skeletons where the cards should be and the whole SSR win is invisible.
   // The skeleton still reserves the same space on the no-server-data path.
   const [producersLoading, setProducersLoading] = useState(!initialProducers);
+  // MEH-3887: a filtered URL holds a skeleton until its own list lands, so the
+  // server's default list is never swapped under the reader.
+  useHomeFilterGate(producersLoading);
   // MEH-1269: geoLoading is now real — true while getCurrentPosition + the geo
   // fetch are in flight, so the HomeHero home.hero.searching ("בחיפוש…")
   // spinner actually shows (previously a dead const with no setter).
@@ -242,32 +298,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
 
   useEffect(() => {
     // MEH-517: read browser APIs on mount (moved from useState lazy initialisers).
-    const p = new URLSearchParams(window.location.search);
-    const initFilters = {
-      category: p.get("category") || "",
-      delivery_city: p.get("city") || "",
-      has_delivery: p.get("delivery") === "1",
-      // MEH-1645 (MEH-1083 pattern): ?day= survives refresh/share — but only
-      // beside a city (a day-only URL would be an invisible filter, the
-      // MEH-1269 lesson) AND only a canonical value: a crafted ?day= would
-      // 422 on the backend, which loadProducers swallows into a silently
-      // stale grid. Same whitelist the API validates against.
-      // MEH-2036: ?day= is now REPEATABLE (getAll). Unknown/duplicate members
-      // are dropped rather than 422'd — the URL bar is a recoverable typo on
-      // this side, while the API rejects the whole request (producers.py). The
-      // asymmetry is deliberate and inherited from MEH-1645.
-      delivery_days: p.get("city") ? normalizeDays(p.getAll("day")) : [],
-    };
-    // MEH-1083: hydrate EVERY key the home row renders — gluten_free/vegan/
-    // lactose_free filtered results without surviving refresh/share
-    // (MEH-1077 DISC-02).
-    // MEH-2130: iterate the row's own key list instead of restating it. The
-    // hand-written version had fallen one key behind the row (no_added_sugar),
-    // and would have fallen a second behind the moment pickup_points joined.
-    // MEH-1259: organic no longer hydrated — chip + filter removed.
-    const initChips = Object.fromEntries(
-      HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"]),
-    );
+    const { initFilters, initChips, initParams } = readHomeUrl(window.location.search);
     // MEH-2714: the expanded grid and the scroll position are restored by the
     // layout effects below (before the first paint, MEH-3983), not here.
     setFilters(initFilters);
@@ -285,15 +316,8 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
         })
         .catch(() => {});
     }
-    // Apply any filters + chips already in the URL on first load (shared/bookmarked URLs).
-    // Use local vars — state setters above are async and won't be reflected yet.
-    const initParams = {};
-    if (initFilters.category) initParams.category = initFilters.category;
-    if (initFilters.delivery_city) initParams.delivery_city = initFilters.delivery_city;
-    // MEH-2036: repeated bare keys via api.js's paramsSerializer.
-    if (initFilters.delivery_days.length) initParams.delivery_days = initFilters.delivery_days;
-    const initChipParams = buildChipParams(initChips);
-    Object.assign(initParams, initChipParams);
+    // Apply any filters + chips already in the URL on first load (shared/
+    // bookmarked URLs): initParams, read above with the filters.
     // MEH-1832: the server fetched the DEFAULT feed only. A bookmarked or
     // shared URL carrying a category / city / day / chip needs a filtered
     // fetch that the server never made, so the skip is conditional on there

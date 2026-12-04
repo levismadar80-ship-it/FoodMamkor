@@ -225,6 +225,10 @@ def test_a_crash_in_the_scan_never_leaves_the_job(monkeypatch):
     captured = []
     monkeypatch.setattr(app.database, "SessionLocal", _Session)
     monkeypatch.setattr(scan, "run_nightly_scan", boom)
+    # MEH-3977: the product-source scan shares this job; it has its own test.
+    import app.services.product_source_scan as source_scan
+
+    monkeypatch.setattr(source_scan, "run_product_source_scan", lambda _db: 0)
     monkeypatch.setattr(
         startup, "capture_background_exception", lambda e, task: captured.append(task)
     )

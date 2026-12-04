@@ -556,6 +556,10 @@ class ProducerClaimPreviewOut(BaseModel):
     short_description: str | None = None
     image: str | None = None
     category_names: list[str] = []
+    # MEH-3947: true when the page is already on the site (a /c/ link that
+    # outlived publish-with-consent, MEH-3945). The claim page then drops the
+    # draft line «העמוד עוד לא באתר».
+    is_live: bool = False
 
 
 class ProducerClaimPreviewRequest(BaseModel):
@@ -590,6 +594,39 @@ class DraftMergeOut(BaseModel):
     producer_id: UUID
     status: str
     products_moved: int
+
+
+class OwnedMergeRequest(BaseModel):
+    """MEH-3885: the other page of the same business, to merge INTO the page in
+    the path (both have an owner; routers/admin_owned_merge.py)."""
+
+    other_producer_id: UUID
+
+
+class OwnedMergeOut(BaseModel):
+    producer_id: UUID
+    status: str
+    products_moved: int
+    accounts_unlinked: int
+    # False when the kept page was already reviewed: only the duplicate went.
+    content_moved: bool
+
+
+class AdminIdentityMatchOut(BaseModel):
+    """MEH-3885: one business that shares a strong signal with this one."""
+
+    producer_id: UUID
+    name: str
+    status: str | None
+    owner_email: str | None
+    reasons: list[str]
+    # The server's answer to «may it be merged into this page?», and why not.
+    can_merge: bool
+    merge_blocked: str | None = None
+
+
+class AdminIdentityMatchesOut(BaseModel):
+    matches: list[AdminIdentityMatchOut]
 
 
 class ProducerClaimNewLinkOut(BaseModel):
@@ -765,7 +802,7 @@ class OwnerInvitePublicOut(BaseModel):
     # ללוח הבקרה»), because those are different promises.
     will_publish: bool = False
     # v3: what the page will look like, so she approves something she has
-    # seen. Same five public fields as `ProducerClaimPreviewOut` — every one of
+    # seen. Same public fields as `ProducerClaimPreviewOut` — every one of
     # them is already on the business's own page — and deliberately NOT the
     # public endpoint itself: a hidden business must not become reachable
     # through `/producers/*` before she accepts. Holding the link is the only

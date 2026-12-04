@@ -82,6 +82,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - **Permanent decisions → [`docs/decisions/README.md`](./decisions/README.md)** (NOT `LOCKED_DECISIONS.md` — deprecated, migrating into ADRs)
 - Roadmap + features → [`docs/ROADMAP.md`](./ROADMAP.md)
 - Diagrams → [`.ai/diagrams/`](../.ai/diagrams/)
+- Sapir's standing working rules, for every Claude account → [`docs/STANDING_RULES.md`](./STANDING_RULES.md)
 - Apex project context (DNA, stack, working model) → [`docs/CONTEXT.md`](./CONTEXT.md) · brand → [`docs/BRAND.md`](./BRAND.md)
 - Tests + release checklist + E2E locators → [`docs/TESTING.md`](./TESTING.md) · [`docs/RELEASE_CHECKLIST.md`](./RELEASE_CHECKLIST.md) · [`docs/E2E-LOCATORS.md`](./E2E-LOCATORS.md)
 - Moderation + admin pages → [`docs/MODERATION.md`](./MODERATION.md) · [`docs/ADMIN.md`](./ADMIN.md)
@@ -89,6 +90,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Prompt templates (Linear issues, CC tasks, design) → [`docs/templates/`](./templates/README.md)
 - Central-component guardrails + emergency skips → [`docs/CENTRAL_COMPONENTS.md`](./CENTRAL_COMPONENTS.md) · [`docs/EMERGENCY_OVERRIDE.md`](./EMERGENCY_OVERRIDE.md)
 - Security checklist (past-incident traps) → [`docs/SECURITY-CHECKLIST.md`](./SECURITY-CHECKLIST.md)
+- Privacy-law compliance (security level, database definitions, security procedure, the July report) → [`docs/compliance/`](./compliance/)
 
 ---
 
@@ -117,7 +119,7 @@ cause was that the existing thing could not be found.
 | DB column, type, CHECK, index, privacy category | `docs/DB_SCHEMA.md` — generated (MEH-3929) | `tests/test_db_schema_doc.py` |
 | Status column and its values | `docs/STATE_MACHINES.md` | `tests/test_state_machines_doc_sync.py` (columns only, not transitions) |
 | Per-business cap on a table | `backend/app/limits.py` | `tests/test_meh3022_resource_caps.py` |
-| Env var / feature flag (`*_ENABLED`) | `docs/ENVIRONMENT.md` — generated (MEH-3598, PR #5056) | `tests/test_meh3598_env_map.py`; `scripts/check_env_drift.sh` (`.env.example`) |
+| Env var / feature flag (`*_ENABLED`) | `docs/ENVIRONMENT.md` — generated (MEH-3598, PR #5056); owner, purpose, secret, where set: `docs/env-registry.toml` (MEH-4234) | `tests/test_meh3598_env_map.py`; `tests/test_meh4234_env_registry.py`; `scripts/check_env_drift.sh` (`.env.example`) |
 | Scheduled job (server + GitHub cron) | `docs/JOBS.md` — generated (MEH-3599, PR #5058) | `tests/test_meh3599_jobs_map.py` |
 | Email / WhatsApp / push a user receives | `docs/NOTIFICATIONS.md` — generated (MEH-3594, PR #5052) | `tests/test_meh3594_notifications_map.py` |
 | External service, store, what breaks first | `docs/SYSTEM_MAP.md` | — (reviewer question, `.claude/rules/system-map.md`) |

@@ -48,6 +48,17 @@ POST	/admin/seed-cities	ops-manual	docs/DEPLOYMENT.md
 GET	/webhook/whatsapp	webhook
 POST	/webhook/resend	webhook
 POST	/webhook/whatsapp	webhook
+# MEH-2109: the owner MCP server and its OAuth — called by AI apps (an outside client), never by the site.
+GET	/mcp/owner	webhook
+POST	/mcp/owner	webhook
+GET	/.well-known/oauth-protected-resource	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/owner	webhook
+GET	/.well-known/oauth-authorization-server	webhook
+POST	/oauth/register	webhook
+POST	/oauth/token	webhook
+POST	/oauth/revoke	webhook
+POST	/oauth/authorize/approve	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
+POST	/oauth/authorize/deny	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
 GET	/health	health
 GET	/health/places	health
 GET	/health/ai	health
@@ -60,6 +71,14 @@ GET	/health/readiness	health
 POST	/producers/me/availability-confirm	pending-ui	MEH-2697
 DELETE	/users/me/staff-membership	pending-ui	MEH-3526
 PUT	/admin/producers/{_}/products/{_}/price	pending-ui	MEH-3943
+GET	/admin/holiday-campaigns	pending-ui	MEH-4210
+GET	/admin/holiday-campaigns/audience	pending-ui	MEH-4210
+POST	/admin/holiday-campaigns	pending-ui	MEH-4210
+PUT	/admin/holiday-campaigns/{_}	pending-ui	MEH-4210
+POST	/admin/holiday-campaigns/{_}/approve	pending-ui	MEH-4210
+POST	/admin/holiday-campaigns/{_}/cancel	pending-ui	MEH-4210
+PUT	/admin/producers/{_}/video	admin-no-ui	MEH-339
+DELETE	/admin/producers/{_}/video	admin-no-ui	MEH-339
 #
 # --- old spellings kept through a release, each with the card that removes it
 POST	/rescue/orders/{_}/no_show	unused	MEH-3711

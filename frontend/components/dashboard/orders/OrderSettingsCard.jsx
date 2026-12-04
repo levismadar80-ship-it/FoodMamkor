@@ -39,9 +39,14 @@ import { DEFAULT_CAP, applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
 import { Helped, SwitchRow } from "./OrderSettingsFields";
+import SHARED from "@/lib/server-constants.json";
 
-// MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS = 168).
-const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168];
+// MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS,
+// via lib/server-constants.json): a choice above it is never offered.
+const HOUR_CAP = Math.min(SHARED.order_max_cutoff_hours, SHARED.order_max_lead_hours);
+const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168].filter((h) => h <= HOUR_CAP);
+// MEH-4012: the server's default, for settings read before the field existed.
+const DEFAULT_HORIZON_DAYS = 14;
 // MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
 // Keep in step with the problem keys toBody returns.
 const ADVANCED_PROBLEMS = new Set(["bad_amount", "cap_required"]);
@@ -96,6 +101,9 @@ export function toBody(form) {
       min_order_agorot: minimum,
       slot_minutes: form.slot_minutes,
       lead_time_hours: form.lead_time_hours,
+      // MEH-4012: a day only («השעה בתיאום»), and how far ahead.
+      time_mode: form.time_mode ?? "slots",
+      horizon_days: form.horizon_days ?? DEFAULT_HORIZON_DAYS,
       business_id_number: businessId,
     },
   };

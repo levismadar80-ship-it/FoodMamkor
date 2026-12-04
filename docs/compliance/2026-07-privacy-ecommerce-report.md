@@ -104,6 +104,8 @@ Sentry Session Replay רץ עם `maskAllText: false` ו-`replaysOnErrorSampleRat
 | CMP-14 | זכות ביטול / תקופת צינון — חוק הגנת הצרכן פרק ד1 | אין עסקאות בפלטפורמה | **N/A** — אך חייב להיאמר במפורש (ראו §4), לא להישמט | low | להצהיר N/A ב-`/terms`/`/privacy` אם רלוונטי | לא |
 | CMP-15 | הצגת מחיר כולל מע״מ — חוק הגנת הצרכן + e-commerce Step 2 | אין מחירים/תשלום בפלטפורמה | **N/A** (ראו §4) | low | אין פעולה | לא |
 
+> **תיקון 03/12/2026 (MEH-4212):** CMP-06 ו-§3 שגויים בנקודה אחת: 10,000 אנשים לא מעביר לרמה בינונית, אלא רק מוציא מ«מאגר המנוהל בידי יחיד» לרמה בסיסית. ההכרעה המעודכנת: [2026-12-privacy-law-security-level.md](./2026-12-privacy-law-security-level.md).
+
 **כל שורה המסומנת "requires legal counsel" או שהתיקון נוגע בנוסח `/privacy`/`/terms`
 מחייבת: _requires separate Sapir-approved ticket (MEH-1059 pattern)_.** בפרט:
 CMP-01, CMP-02 (חלק הנוסח), CMP-03, CMP-04, CMP-08, CMP-09, CMP-14.

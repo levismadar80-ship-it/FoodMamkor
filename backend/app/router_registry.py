@@ -6,13 +6,16 @@ from app.routers import (
     admin_order_on_behalf,
     admin_decisions,
     admin_draft_merge,
+    admin_owned_merge,
     admin_experiences,
     admin_checklist,
     admin_extra,
     admin_kashrut,
+    admin_holiday_campaigns,
     admin_outreach,
     admin_producer_locations,
     admin_product_import,
+    admin_product_stamps,  # MEH-4254
     admin_product_organize,
     admin_recipes,
     admin_review_link,
@@ -27,7 +30,9 @@ from app.routers import (
     category_requests,
     chat,
     chat_owner,
+    chat_owner_photo,
     cities,
+    partner_stores,
     events,
     experiences,
     favorites,
@@ -40,6 +45,10 @@ from app.routers import (
     health,
     holiday_mode,
     marketing,
+    mcp,
+    mcp_owner,
+    newsletter_one_click,
+    oauth,
     organizers,
     producer_claim,
     producer_draft_preview,
@@ -52,6 +61,7 @@ from app.routers import (
     producer_access_request,
     producer_identity_check,
     producer_name_requests,
+    producer_video,
     producer_owner_invite,
     producer_owner_invite_existing,
     producer_owner_detach,
@@ -108,6 +118,8 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(page_fill.router)
     # owner assistant (26/11): POST /chat/owner, the dashboard's own assistant
     app.include_router(chat_owner.router)
+    # MEH-4013: POST /chat/owner/product-photo, a product photo in the assistant
+    app.include_router(chat_owner_photo.router)
     # MEH-3740: «יש לכם מתכון כתוב?» — one draft route for every dashboard form
     app.include_router(form_fill.router)
     # MEH-3641: «הפרופיל שלכם בגוגל» — /producers/me/google-profile
@@ -134,6 +146,18 @@ def _include_owner_links(app: FastAPI) -> None:
     app.include_router(page_freshness.router)
 
 
+def _include_search(app: FastAPI) -> None:
+    """The two ways to search the catalog from outside the pages."""
+    app.include_router(search.router)
+    # MEH-2109: the public read-only MCP server for AI assistants. Here only
+    # to keep register_routers under the statement limit.
+    app.include_router(mcp.router)
+    # Owner MCP (03/12/2026, refs MEH-2109): the OAuth 2.1 server and the
+    # token-protected MCP server a business owner connects to Claude/ChatGPT.
+    app.include_router(oauth.router)
+    app.include_router(mcp_owner.router)
+
+
 def _include_admin(app: FastAPI) -> None:
     """admin_decisions FIRST: its static GET /admin/producers/pending and
     /admin/producers/rejection-presets must match before admin.router's
@@ -146,10 +170,13 @@ def _include_admin(app: FastAPI) -> None:
     app.include_router(admin_product_organize.router)
     # MEH-3865: move a prepared draft to the owner who registered herself.
     app.include_router(admin_draft_merge.router)
+    app.include_router(admin_owned_merge.router)  # MEH-3885
     # MEH-2952 chunk 4: the «עסק בדיקה» switch. Here for the same reason.
     app.include_router(admin_test_business.router)
     # MEH-4026: the admin's «request a review» link. Here for the same reason.
     app.include_router(admin_review_link.router)
+    # MEH-4254: review of a product's package stamp. Here for the same reason.
+    app.include_router(admin_product_stamps.router)
     # MEH-3690: POST /auth/google/code, our own Google button's code swap.
     # Here only to keep register_routers under the statement limit.
     app.include_router(auth_google_code.router)
@@ -235,6 +262,33 @@ def _include_signup_checks(app: FastAPI) -> None:
     app.include_router(producer_access_request.router)  # MEH-4096
 
 
+def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
+    """Kept together so register_routers stays under the statement cap
+    (PLR0915); order is unchanged: kashrut where it was, campaigns after."""
+    app.include_router(admin_kashrut.router)
+    # MEH-4210: holiday email campaigns (admin writes, approves, cancels).
+    app.include_router(admin_holiday_campaigns.router)
+    app.include_router(newsletter_one_click.router)  # MEH-4210 one-click
+
+
+def _include_moderated_owner_edits(app: FastAPI) -> None:
+    """Owner edits that wait for an admin before they reach the page."""
+    # MEH-1872: the re-moderated name-change route. Deliberately NOT part of
+    # producer_me — that router's writable-field set is what MEH-1851 closed.
+    app.include_router(producer_name_requests.router)
+    # MEH-339: the business video (owner + admin).
+    app.include_router(producer_video.router)
+
+
+def _include_group_buys(app: FastAPI) -> None:
+    """Group buys: public, admin and the owner's list, in their old order
+    (moved out of register_routers for the PLR0915 statement cap)."""
+    app.include_router(group_buys.router)
+    app.include_router(group_buys.admin_router)
+    # MEH-2437: GET /producers/me/group-buys.
+    app.include_router(group_buys.me_router)
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -249,6 +303,7 @@ def register_routers(app: FastAPI) -> None:
     # MEH-3305: /auth/passkey/* — the admin second factor.
     app.include_router(admin_passkey.router)
     app.include_router(cities.router)
+    app.include_router(partner_stores.router)  # MEH-4272
     _include_signup_checks(app)
     _include_producer_me(app)
     app.include_router(product_organize.router)  # MEH-3055
@@ -286,7 +341,7 @@ def register_routers(app: FastAPI) -> None:
     # persistence). Registered near reviews — it's the external counterpart to
     # the native review block, but a separate router (ToS visual separation).
     app.include_router(google_rating.router)
-    app.include_router(search.router)
+    _include_search(app)
     app.include_router(users_me.router)
     app.include_router(admin_outreach.router)
     app.include_router(admin_outreach.prefill_router)
@@ -296,15 +351,10 @@ def register_routers(app: FastAPI) -> None:
     # MEH-2633: public community suggestions (POST /business-suggestions).
     app.include_router(business_suggestions.router)
     app.include_router(category_requests.router)
-    # MEH-1872: the re-moderated name-change route. Deliberately NOT part of
-    # producer_me — that router's writable-field set is what MEH-1851 closed.
-    app.include_router(producer_name_requests.router)
-    app.include_router(group_buys.router)
-    app.include_router(group_buys.admin_router)
-    # MEH-2437: GET /producers/me/group-buys.
-    app.include_router(group_buys.me_router)
+    _include_moderated_owner_edits(app)
+    _include_group_buys(app)
     app.include_router(alerts.router)
-    app.include_router(admin_kashrut.router)
+    _include_admin_kashrut_and_campaigns(app)
     app.include_router(admin_checklist.router)
     app.include_router(health.router)
     app.include_router(system.router)

@@ -4,8 +4,9 @@
 import { useEffect, useState } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
+import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 
 /**
  * MEH-1048 (chunk 2) — one short review quote above the fold, linked to the
@@ -22,29 +23,33 @@ import { readFirstReviewsPage } from "@/lib/reviews-page";
  * ReviewsSection (IO-lazy). Related: ProducerHeader.jsx (mount point),
  * backend reviews.py:149 (endpoint, PAGE_SIZE=10).
  */
-const MAX_LEN = 120;
-
-export default function ReviewExcerpt({ producerId, reviewsCount = 0 }) {
+/**
+ * MEH-3950 · MEH-4143: `initialExcerpt` is the quote the server picked with the
+ * page ([slug]/page.js): a string, or null for "this business has no quote".
+ * Either way the quote is in the first frame and nothing is read here. Only
+ * when it is undefined (a page the server did not read reviews for, e.g. the
+ * owner's preview by id) does the browser read page 1, as before. A server
+ * answer is not re-read when reviewsCount changes: the slug page is cached
+ * 60 s, so a new or removed review shows here within that minute.
+ *
+ * @param {{ producerId: string | number, reviewsCount?: number, initialExcerpt?: string | null }} props
+ */
+export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExcerpt = undefined }) {
   const t = useTranslations();
-  const [excerpt, setExcerpt] = useState(null);
+  const fromServer = initialExcerpt !== undefined;
+  const [excerpt, setExcerpt] = useState(/** @type {string | null} */ (fromServer ? initialExcerpt : null));
 
   useEffect(() => {
-    // Guard: zero reviews → no fetch at all (Sapir condition a).
-    if (!producerId || reviewsCount <= 0) return undefined;
+    // Guard: zero reviews → no fetch at all (Sapir condition a). The server
+    // already answered → no fetch either.
+    if (fromServer || !producerId || reviewsCount <= 0) return undefined;
     let alive = true;
     // MEH-3836: the same read the reviews list makes on this page, joined to
     // it (lib/reviews-page.js). It is not aborted on unmount, because the list
     // may still be waiting on it; `alive` drops the answer instead.
     readFirstReviewsPage(producerId)
       .then((data) => {
-        if (!alive) return;
-        const reviews = data?.reviews ?? [];
-        // Newest-first order → first with non-empty body is the most-recent
-        // review that has text; rating-only reviews are skipped.
-        const withText = reviews.find((rv) => rv.body && rv.body.trim());
-        if (!withText) return;
-        const body = withText.body.trim();
-        setExcerpt(body.length > MAX_LEN ? `${body.slice(0, MAX_LEN).trimEnd()}…` : body);
+        if (alive) setExcerpt(excerptFromReviewsPage(data));
       })
       .catch((err) => {
         // Fail-open: no excerpt on error (the header rating pill still shows).
@@ -54,7 +59,7 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0 }) {
     return () => {
       alive = false;
     };
-  }, [producerId, reviewsCount]);
+  }, [producerId, reviewsCount, fromServer]);
 
   if (!excerpt) return null;
 

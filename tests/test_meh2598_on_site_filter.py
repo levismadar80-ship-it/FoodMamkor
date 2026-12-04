@@ -97,10 +97,25 @@ def test_sells_on_site_matches_filter_membership(client, db):
     assert on_site, "the matrix is populated — the loop is not vacuous"
 
 
-def test_control_pickup_alone_is_unchanged(client, db):
-    """Control (passes before AND after): pickup without on_site is untouched."""
+def test_pickup_also_matches_walk_in_stores(client, db):
+    """MEH-4222 (Sapir 03/12): «איסוף עצמי» = "I go to them", so a walk-in
+    store matches it; the separate store chip left every surface. Before the
+    change this returned [] (no pickup rows in the matrix)."""
     _seed_matrix(db)
-    assert _names(client.get("/producers", params=PICKUP)) == []
+    assert _names(client.get("/producers", params=PICKUP)) == sorted(
+        ["חנות עם שעות", "שעות ישנות בלבד"]
+    )
+
+
+def test_pickup_store_arm_follows_the_delivery_city(client, db):
+    """MEH-4222 review: with a delivery city, a walk-in store counts for
+    «איסוף עצמי» only in that city — every store in the matrix is in חיפה."""
+    _seed_matrix(db)
+    stores = {"חנות עם שעות", "שעות ישנות בלבד"}
+    other = {**PICKUP, "delivery_city": "אילת"}
+    assert stores.isdisjoint(_names(client.get("/producers", params=other)))
+    same = {**PICKUP, "delivery_city": "חיפה"}
+    assert stores <= set(_names(client.get("/producers", params=same)))
 
 
 def test_meh2447_by_arrangement_is_not_on_site_and_is_served(client, db):

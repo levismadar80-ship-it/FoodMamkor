@@ -1,0 +1,240 @@
+"""
+Module:   mcp_directory
+Purpose:  The three read-only tools of the public MCP server: search the
+          approved businesses, read one business, list the categories. Each
+          returns a small JSON-ready dict with the canonical page URL.
+Touches:  producers, categories (reads only, through the catalog services).
+          A search is logged like any catalog search (producer_listing).
+Does NOT: speak the protocol (services/mcp_protocol.py), rate-limit or route
+          (routers/mcp.py), or write anything.
+Related:  services/producer_listing.py:126 (is_business — the one "live
+          business" rule) · services/producer_detail.py:59 (slug lookup).
+History:  MEH-2109 (creation).
+"""
+
+from typing import Any
+
+from fastapi import HTTPException
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.data.regions import REGION_WORDS, REGIONS, region_cities
+from app.models import Category
+from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
+from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
+from app.services.producer_listing import build_producers_query, is_business_row
+
+SEARCH_DEFAULT_LIMIT = 10
+SEARCH_MAX_LIMIT = 20
+QUERY_MAX_CHARS = 200
+TEXT_MAX_CHARS = 600
+PRODUCTS_MAX = 30
+
+
+class ToolInputError(ValueError):
+    """A tool argument the caller can fix. Its text goes back to the agent."""
+
+
+def site_url(path: str = "") -> str:
+    """Absolute URL on the public site (FRONTEND_URL is required in prod)."""
+    return f"{settings.frontend_url.rstrip('/')}/{path.lstrip('/')}"
+
+
+def _clip(text: str | None, limit: int = TEXT_MAX_CHARS) -> str | None:
+    if not text:
+        return None
+    text = text.strip()
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _summary(card: ProducerListOut) -> dict[str, Any]:
+    """The fields an agent needs to pick a business and send the user to it."""
+    return {
+        "name": card.name,
+        "slug": card.slug,
+        # A row without a slug still has its /producer/<id> page.
+        "url": site_url(card.slug or f"producer/{card.id}"),
+        "city": card.city,
+        "description": _clip(card.short_description or card.description, 300),
+        "categories": [c.name for c in card.categories],
+        "kosher_certificates": list(card.kashrut_badges),
+        "delivers": card.delivers,
+        "offers_pickup": card.offers_pickup,
+        "sells_on_site": card.sells_on_site,
+        "rating": round(card.avg_rating, 1) if card.reviews_count else None,
+        "reviews_count": card.reviews_count,
+        "verification": card.verification_tier,
+    }
+
+
+def _category_ids(db: Session, category: str) -> list[int]:
+    wanted = category.strip()
+    rows = (
+        db.query(Category.id)
+        .filter(
+            (func.lower(Category.slug) == wanted.lower()) | (Category.name == wanted)
+        )
+        .all()
+    )
+    if not rows:
+        raise ToolInputError(
+            f"Unknown category {wanted!r}. Call list_categories for the valid names."
+        )
+    return [r[0] for r in rows]
+
+
+def _optional_text(arguments: dict[str, Any], key: str) -> str | None:
+    value = arguments.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ToolInputError(f"{key} must be a string.")
+    value = value.strip()
+    if "\x00" in value:
+        # PostgreSQL refuses a NUL in text; refuse it here as a tool error.
+        raise ToolInputError(f"{key} contains a NUL character.")
+    if len(value) > QUERY_MAX_CHARS:
+        raise ToolInputError(f"{key} is longer than {QUERY_MAX_CHARS} characters.")
+    return value or None
+
+
+def _limit(arguments: dict[str, Any]) -> int:
+    value = arguments.get("limit", SEARCH_DEFAULT_LIMIT)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ToolInputError("limit must be an integer.")
+    return max(1, min(value, SEARCH_MAX_LIMIT))
+
+
+SEARCH_ARGS = frozenset(
+    {"query", "category", "city", "region", "kosher", "delivery_day", "limit"}
+)
+
+
+def _region_cities(region: str) -> list[str]:
+    """A Hebrew region word («הנגב») or a region key («south») → its towns."""
+    cities = region_cities(region) or list(REGIONS.get(region.lower(), ()))
+    if not cities:
+        raise ToolInputError(
+            "Unknown region. One of: " + ", ".join(sorted(REGION_WORDS)) + "."
+        )
+    return cities
+
+
+def _reject_unknown(arguments: dict[str, Any], allowed: frozenset[str]) -> None:
+    unknown = sorted(set(arguments) - allowed)
+    if unknown:
+        raise ToolInputError(
+            f"Unknown argument(s): {', '.join(unknown)}. Allowed: {', '.join(sorted(allowed))}."
+        )
+
+
+def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    _reject_unknown(arguments, SEARCH_ARGS)
+    filters: dict[str, Any] = {
+        "search_q": _optional_text(arguments, "query"),
+        "near_city": _optional_text(arguments, "city"),
+        "limit": _limit(arguments),
+        "offset": 0,
+    }
+    region = _optional_text(arguments, "region")
+    if region:
+        # MEH-2790: `cities` = located in any of them (a region is 7-18 towns).
+        filters["cities"] = _region_cities(region)
+    category = _optional_text(arguments, "category")
+    if category:
+        filters["category"] = _category_ids(db, category)
+    kosher = arguments.get("kosher")
+    if kosher is not None and not isinstance(kosher, bool):
+        raise ToolInputError("kosher must be true or false.")
+    if kosher:
+        filters["kosher"] = True
+    day = _optional_text(arguments, "delivery_day")
+    if day:
+        if day not in DELIVERY_DAYS:
+            raise ToolInputError(
+                "delivery_day must be one of: " + ", ".join(DELIVERY_DAYS) + "."
+            )
+        filters["delivery_day"] = day
+    return filters
+
+
+def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Approved businesses matching the filters, newest first, at most 20."""
+    filters = _search_filters(db, arguments)
+    rows, total = build_producers_query(db, **filters)
+    results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
+    return {
+        "total": total,
+        "returned": len(results),
+        "results": results,
+        "more_results_url": site_url("producers"),
+    }
+
+
+def _product_summary(p: Any) -> dict[str, Any]:
+    price = None
+    if p.price_min is not None:
+        low, high = float(p.price_min), float(p.price_max or p.price_min)
+        price = {"min": low, "max": high, "currency": "ILS", "unit": p.price_unit}
+    return {
+        "name": p.name,
+        "description": _clip(p.description, 200),
+        "price": price,
+        "allergens": p.allergens or [],
+    }
+
+
+def _delivery_summary(detail: Any) -> dict[str, Any]:
+    return {
+        "delivers": detail.delivers,
+        "nationwide": detail.delivery_nationwide,
+        "areas": sorted({a.city for a in detail.delivery_areas})[:50],
+        "offers_pickup": detail.offers_pickup,
+        "sells_on_site": detail.sells_on_site,
+    }
+
+
+def business_by_slug(db: Session, arguments: dict[str, Any]) -> Any:
+    """The approved business named by the tool's `slug` argument, or a tool
+    error; shared by every tool that takes a slug (mcp_orders too)."""
+    slug = _optional_text(arguments, "slug")
+    if not slug:
+        raise ToolInputError("slug is required (the last part of the business URL).")
+    try:
+        producer = producer_by_slug_or_raise(db, slug)
+    except HTTPException as exc:
+        raise ToolInputError(f"No business with slug {slug!r}.") from exc
+    # by-slug serves a seeded test row (MEH-2952); the MCP server never does.
+    if not is_business_row(producer):
+        raise ToolInputError(f"No business with slug {slug!r}.")
+    return producer
+
+
+def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """One approved business: what it sells, where, how to reach it."""
+    _reject_unknown(arguments, frozenset({"slug"}))
+    producer = business_by_slug(db, arguments)
+    detail = detail_payload(db, producer)
+    summary = _summary(detail)
+    summary["description"] = _clip(detail.description)
+    return {
+        **summary,
+        "opening_hours": detail.opening_hours,
+        "delivery": _delivery_summary(detail),
+        "contact": {
+            "page": summary["url"],
+            "phone": detail.phone,
+            "website": detail.website,
+            "instagram": detail.instagram,
+        },
+        "products": [_product_summary(p) for p in detail.products[:PRODUCTS_MAX]],
+        "products_total": len(detail.products),
+    }
+
+
+def all_categories(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Every category, with the name to pass to search_businesses."""
+    _reject_unknown(arguments, frozenset())
+    rows = db.query(Category).order_by(Category.id).all()
+    return {"categories": [{"name": c.name, "slug": c.slug} for c in rows]}

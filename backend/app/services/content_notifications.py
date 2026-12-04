@@ -117,6 +117,39 @@ def notify_kashrut_rejected(
     send_email(to_email, subject, body, test_cause=test_cause, kind="kashrut_rejected")
 
 
+# --- Business video (producer_video.py, MEH-339) ---
+
+
+def notify_video_approved(
+    to_email: str, producer_name: str, path: str, test_cause: bool = False
+) -> None:
+    subject = "מהמקור — הסרטון אושר"
+    body = (
+        f"שלום,\n\n"
+        f'הסרטון של "{_one_line(producer_name)}" אושר, והוא מופיע עכשיו בדף '
+        f"בית העסק.\n\n"
+        f"לצפייה: {_link(path)}\n\n"
+        f"בברכה,\nצוות מהמקור"
+    )
+    send_email(to_email, subject, body, test_cause=test_cause, kind="video_approved")
+
+
+def notify_video_rejected(
+    to_email: str, producer_name: str, notes: str | None, test_cause: bool = False
+) -> None:
+    subject = "מהמקור — עדכון לגבי הסרטון"
+    reason_line = f"\nהערות מהצוות: {_one_line(notes)}\n" if _one_line(notes) else ""
+    body = (
+        f"שלום,\n\n"
+        f'לא יכולנו לאשר את הסרטון שנשלח עבור "{_one_line(producer_name)}".'
+        f"{reason_line}\n"
+        f"אפשר לשלוח קישור אחר מלוח הבקרה: "
+        f"{_link('/producer/dashboard/edit#images')}\n\n"
+        f"בברכה,\nצוות מהמקור"
+    )
+    send_email(to_email, subject, body, test_cause=test_cause, kind="video_rejected")
+
+
 # --- Reviews (reviews.py) ---
 
 

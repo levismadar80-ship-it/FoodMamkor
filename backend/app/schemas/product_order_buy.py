@@ -13,7 +13,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216)
 """
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from typing import Any, Literal
 from uuid import UUID
 
@@ -55,6 +55,10 @@ def _clean(value: str | None) -> str | None:
         return None
     cleaned = " ".join(value.split())
     return cleaned or None
+
+
+# A buyer's note, and the business's decline / cancel / proposed-change note.
+ORDER_NOTE_MAX = 500
 
 
 class PhoneCodeIn(BaseModel):
@@ -105,7 +109,7 @@ class OrderCreateIn(BaseModel):
     code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
     delivery_city: str | None = Field(default=None, max_length=100)
     delivery_address: str | None = Field(default=None, max_length=300)
-    note: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=ORDER_NOTE_MAX)
     age_declared: bool = False
     # Chosen by the client once per attempt (a UUID): a double tap or a retry
     # after a lost answer creates one order, not two.
@@ -235,6 +239,10 @@ class _OrderOut(BaseModel):
     fulfilment: str
     slot_start: datetime
     slot_end: datetime
+    # MEH-4012: a day order («השעה בתיאום»); the hour agreed on confirming.
+    time_coordinated: bool = False
+    handover_start: datetime | None = None
+    handover_end: datetime | None = None
     items: list[OrderLineOut]
     estimated_total_agorot: int
     final_total_agorot: int | None
@@ -369,6 +377,10 @@ class ConfirmIn(BaseModel):
 
     # Required when a line was an estimate (weighed goods, a price range).
     final_total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
+    # MEH-4012: the hour agreed for a day order, on the order's Israel day.
+    # Required for one (services/product_order_handover); ignored otherwise.
+    handover_from: time | None = None
+    handover_to: time | None = None
 
 
 class PaidIn(BaseModel):
@@ -382,7 +394,7 @@ class PaidIn(BaseModel):
 class NoteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    note: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=ORDER_NOTE_MAX)
 
     @field_validator("note")
     @classmethod
@@ -395,7 +407,11 @@ class ProposeChangeIn(BaseModel):
 
     slot_start: datetime | None = None
     total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
-    note: str = Field(..., max_length=500)
+    note: str = Field(..., max_length=ORDER_NOTE_MAX)
+    # MEH-4012: a day order's proposal carries the hour (Israel clock) it is
+    # confirmed for when the buyer accepts; required for a day order.
+    handover_from: time | None = None
+    handover_to: time | None = None
 
     @field_validator("slot_start")
     @classmethod

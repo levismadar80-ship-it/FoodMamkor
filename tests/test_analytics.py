@@ -181,6 +181,12 @@ class TestProducerViewTracking:
             "similar",
             "nearby",
             "share",
+            # MEH-4211: tags the cards already sent, stored as NULL until now.
+            "home-holiday",
+            "home-seasonal",
+            "story",
+            "region-landing",
+            "diet-landing",
         ],
     )
     def test_allowlisted_referrer_is_stored_verbatim(self, client, db, referrer):

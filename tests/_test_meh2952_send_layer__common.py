@@ -232,6 +232,18 @@ def _notifier_calls():
                 "o@example.com", "x", "y", test_cause=tc
             ),
         ),
+        (
+            "other_owner_merged",
+            lambda tc: dm.send_other_owner_merged(
+                "o@example.com", "x", dm.MergedPage("y", "k***@example.com", True), test_cause=tc
+            ),
+        ),
+        (
+            "keep_owner_merged",
+            lambda tc: dm.send_keep_owner_merged(
+                "o@example.com", "x", dm.MergedPage("y", "o***@example.com", False), test_cause=tc
+            ),
+        ),
     ]
 
 
@@ -577,6 +589,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "newsletter double opt-in confirm link (MEH-3300) — no business or account",
     ),
+    ("services/holiday_campaigns.py", "_send_one", "send_email_result"): (
+        1,
+        NONE,
+        "holiday campaign to newsletter subscribers (MEH-4210) — no business or account",
+    ),
     ("routers/marketing.py", "_send_contact_email", "send_email"): (
         1,
         NONE,
@@ -824,6 +841,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "same",
     ),
+    # MEH-3885: the two owners' emails after the admin merged two owned pages.
+    ("services/draft_merge_emails.py", "send_other_owner_merged", "send_email"): (
+        1,
+        BUS,
+        "same",
+    ),
+    ("services/draft_merge_emails.py", "send_keep_owner_merged", "send_email"): (
+        1,
+        BUS,
+        "same",
+    ),
     ("services/auth_notifications.py", "notify_admin_new_producer", "send_template"): (
         1,
         BUS,
@@ -860,6 +888,13 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         NONE,
         "aggregate admin email; billing_summary excludes test businesses (MEH-3413)",
+    ),
+    # MEH-4190: ops alert to the admin when the R2 image bucket passes 8GB —
+    # about storage, not about any business or user, so no test cause.
+    ("services/image_mirror.py", "check_bucket_size", "send_email"): (
+        1,
+        NONE,
+        "ops alert: R2 image bucket size",
     ),
     ("services/auto_reply_watchdog.py", "run_watchdog", "send_template"): (
         1,
@@ -937,6 +972,16 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "wrapper param ← producer.is_test",
     ),
     ("services/content_notifications.py", "notify_kashrut_rejected", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
+    ("services/content_notifications.py", "notify_video_approved", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
+    ("services/content_notifications.py", "notify_video_rejected", "send_email"): (
         1,
         OWN,
         "wrapper param ← producer.is_test",

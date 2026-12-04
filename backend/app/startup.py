@@ -393,6 +393,17 @@ def _run_identity_scan_job() -> None:
         db.rollback()
         capture_background_exception(exc, task="identity_scan")
         log.error("[IDENTITY-SCAN] nightly run crashed", exc_info=True)
+    # MEH-3977: the same night, the products and pages that seem to sell
+    # another business's goods. Its own try: one crash never skips the other.
+    try:
+        from app.services.product_source_scan import run_product_source_scan
+
+        queued = run_product_source_scan(db)
+        log.info("[PRODUCT-SOURCE-SCAN] nightly run complete new_cases=%s", queued)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="product_source_scan")
+        log.error("[PRODUCT-SOURCE-SCAN] nightly run crashed", exc_info=True)
     finally:
         db.close()
 
@@ -1166,10 +1177,19 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import product_order_repeat_job
 
     product_order_repeat_job.register_order_repeats(followup_scheduler)
+    # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
+    # an admin approved; with none approved the run is a no-op.
+    from app.services import holiday_campaigns_job
+
+    holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
     # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
     from app.services import cloudinary_usage_alert
 
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
+    # MEH-4190: nightly copy of stored images to R2, production only.
+    from app.services import image_mirror
+
+    image_mirror.register_image_mirror_sweep(followup_scheduler)
     # MEH-3296: on-site orders, flag-gated (PRODUCT_ORDERS_ENABLED), and
     # MEH-3535: the email queue — both here unless the worker service owns them.
     _register_outbox_jobs(followup_scheduler)

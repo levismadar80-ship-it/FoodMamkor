@@ -374,18 +374,10 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
   //   (via `--cookie-banner-h`) and stays clear of the other floating element in
   //   its corner.
   //
-  //   ⚠️ SCOPE, and it is a real finding rather than a convenience. The row as
-  //   written claims that all THREE floating elements never touch. Measured on
-  //   this build at 1440×900 with the banner up:
-  //       cookie banner  y 832 … 900   (--cookie-banner-h = 68px)
-  //       chat FAB       y 830 … 876
-  //       back-to-top    y 768 … 816
-  //   The chat FAB overlaps the banner by ~46px; back-to-top clears both. That
-  //   pair belongs to ChatWidget's own desktop clearance (MEH-850), NOT to
-  //   MEH-1309, and this spec does not assert it green — it is reported as an
-  //   unexplained-and-unfixed observation in docs/qa/conversion-progress.md.
-  //   Asserting the FAB pair here would have reddened chunk 7 for a defect in
-  //   another component; asserting it as passing would have been false.
+  //   On desktop the chat FAB used to overlap the banner by ~46px (measured
+  //   1440×900: banner y 832…900, FAB 830…876). MEH-4282 lifted the FAB (and
+  //   back-to-top with it) by --cookie-banner-h, so all three are asserted
+  //   apart below.
   test("with the cookie banner showing, back-to-top clears the banner and its corner neighbour", async ({ page }, info) => {
     // NO consent seed here — the banner is the subject.
     await stubTiles(page);
@@ -405,6 +397,12 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
       : page.getByTestId("bottom-nav");
     const n = await box(neighbour);
     expect(overlaps(btt, n), "back-to-top must not overlap its corner neighbour").toBe(false);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project (viewport), which the product cannot move; on the phone the neighbour is BottomNav, not the launcher
+    if (isDesktop(info)) {
+      // MEH-4282: the launcher covered «רק הכרחיים».
+      // eslint-disable-next-line playwright/no-conditional-expect -- same project gate as the line above
+      expect(overlaps(n, bannerBox), "the chat launcher must not overlap the cookie banner").toBe(false);
+    }
   });
 
   // MT:1309:4 — a tap returns the page to the top. The row also names the
@@ -502,8 +500,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   //
   //   DRIFT: the row describes a permanent muted line UNDER each toggle. MEH-2169
   //   replaced that with two shapes, and the split is by GROUP, not by axis:
-  //     · non-diet rows  → a sibling ⓘ (`chip-info-<key>`) whose Popover carries
-  //                        the string (FilterSheet.jsx:390); `verified` has no
+  //     · non-diet rows  → MEH-4237: a line under the label (`chip-subtext-<key>`)
+  //                        carrying the string (was an ⓘ Popover) (FilterSheet.jsx:390); `verified` has no
   //                        subtext of its own and falls back to the badge tooltip
   //                        (`chipSubtext`, :68-70), so it gets one too.
   //     · the diet group → a 2-col pill grid with NO per-row ⓘ and ONE group-level
@@ -535,13 +533,10 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     for (const chip of HOME_CHIPS) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
     }
-    // Non-diet rows: the explanation is reachable through the ⓘ, by tap.
+    // Non-diet rows: MEH-4237 prints the explanation under the label, no tap.
     const withInfo = rows.find((c) => AXES[c.key]?.subtext);
     if (!withInfo) throw new Error("no non-diet home axis declares a subtext — the premise is gone");
-    const info = panel.getByTestId(`chip-info-${withInfo.key}`);
-    await expect(info).toBeVisible();
-    await info.click();
-    await expect(panel.getByTestId(`chip-info-panel-${withInfo.key}`)).toHaveText(String(AXES[withInfo.key].subtext));
+    await expect(panel.getByTestId(`chip-subtext-${withInfo.key}`)).toHaveText(String(AXES[withInfo.key].subtext));
     // The diet group carries its one shared scope line for the any-product pills
     // instead of per-row ones.
     const dietAnyProduct = diet.filter((c) => AXES[c.key]?.scope === "any-product");
@@ -554,7 +549,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     }
     await expect(panel).toContainText(he.filters.sheet.diet_scope);
     for (const chip of dietAnyProduct) {
-      await expect(panel.getByTestId(`chip-info-${chip.key}`), "an any-product diet pill carries no ⓘ of its own").toHaveCount(0);
+      await expect(panel.getByTestId(`chip-subtext-${chip.key}`), "an any-product diet pill carries no line of its own").toHaveCount(0);
     }
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
@@ -567,20 +562,23 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   test("a toggle's accessible name is its label alone — not the glyph, not the explanation", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
-    await mockApi(page);
-    await gotoHome(page);
+    // Which toggles exist is gated on the loaded catalog. On a default home
+    // load that catalog is the server's (MEH-4088 seeds it), so the fixture
+    // has to be what loaded — gotoFixtureFeed, as in the row above.
+    await gotoFixtureFeed(page, "/", PRODUCERS);
     await filtersButton(page).click();
     await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
     const target = HOME_CHIPS.find((c) => AXES[c.key]?.group !== "diet" && AXES[c.key]?.subtext);
     if (!target) throw new Error("no non-diet home axis declares a subtext — the premise is gone");
     const row = sheetPanel(page).getByTestId(`chip-${target.key}`);
-    const name = await row.evaluate((el) => (el as HTMLElement).getAttribute("aria-label") || el.textContent || "");
-    expect(name, "the accessible name carries the label").toContain(target.label);
-    expect(name, "…and not the explanation").not.toContain(String(AXES[target.key].subtext));
+    // MEH-4237: the explanation sits inside the row, so the name is held by
+    // aria-label and the explanation is the description.
+    await expect(row, "the accessible name is the label alone").toHaveAccessibleName(target.label);
+    await expect(row).toHaveAccessibleDescription(String(AXES[target.key].subtext));
     // The glyph beside the label is hidden from the name.
     await expect(row.locator("[aria-hidden='true']").first()).toBeAttached();
-    // The explanation is nonetheless REACHABLE beside it.
-    await expect(sheetPanel(page).getByTestId(`chip-info-${target.key}`)).toBeVisible();
+    // The explanation is on screen under the label.
+    await expect(sheetPanel(page).getByTestId(`chip-subtext-${target.key}`)).toBeVisible();
   });
 
   // MT:T12:4 + MT:T12:5 — inactive vs active chip presentation. Asserted as the

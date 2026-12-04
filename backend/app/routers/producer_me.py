@@ -30,6 +30,7 @@ import logging
 
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
+    AlertReachOut,
     AvailabilityStateUpdate,
     BioGenerateIn,
     ProducerOwnerOut,
@@ -41,7 +42,16 @@ from app.schemas.schemas import (
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
-from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.image_ownership import (
+    assert_own_new_images,
+    assert_own_upload,
+)  # MEH-3247, MEH-4254
+from app.schemas.catalog import OwnerProductOut  # MEH-4254
+from app.services.packaging_stamp import (
+    refresh_stamp_status,
+    stamp_snapshot,
+)  # MEH-4254
+from app.services.product_tags import sync_owner_tags, tag_columns  # MEH-4237
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
@@ -351,11 +361,33 @@ def generate_bio_endpoint(
     return {"bio": bio}
 
 
+@router.get("/alert-reach", response_model=AlertReachOut)
+@limiter.limit("120/minute")
+def my_alert_reach(
+    request: Request,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> AlertReachOut:
+    """MEH-4281: how many customers a new product would reach right now.
+
+    Shown in the add-product form, so the owner knows a new product is a
+    message to the people who asked for updates from her. Same predicate as
+    the send itself (`alert_reach` in routers/alerts.py).
+    """
+    from app.routers.alerts import alert_reach
+
+    if user.producer_id is None:
+        return AlertReachOut(new_product=0)
+    return AlertReachOut(
+        new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
+    )
+
+
 # MEH-88: Product CRUD
 # ---------------------------------------------------------------------------
 
 
-@router.get("/products", response_model=list[ProductOut])
+@router.get("/products", response_model=list[OwnerProductOut])  # MEH-4254
 def list_my_products(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
@@ -368,7 +400,7 @@ def list_my_products(
     )
 
 
-@router.post("/products", response_model=ProductOut, status_code=201)
+@router.post("/products", response_model=OwnerProductOut, status_code=201)  # MEH-4254
 @limiter.limit("60/hour")
 def create_my_product(
     request: Request,
@@ -383,6 +415,7 @@ def create_my_product(
         "products",
     )
     assert_own_new_images(user, data.image_url)  # MEH-3247
+    assert_own_upload(user, data.packaging_stamp_url)  # MEH-4254: strict, ours only
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     approved_edit.check_product(  # MEH-3261
         background_tasks,
@@ -392,6 +425,8 @@ def create_my_product(
         bool(producer and _test_cause(producer, user)),
     )
     product = Product(producer_id=user.producer_id, **data.model_dump())
+    refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
+    sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
     db.add(product)
     db.commit()
     db.refresh(product)
@@ -418,7 +453,7 @@ def create_my_product(
     return product
 
 
-@router.put("/products/{product_id}", response_model=ProductOut)
+@router.put("/products/{product_id}", response_model=OwnerProductOut)  # MEH-4254
 @limiter.limit("60/hour")
 def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3261 added BackgroundTasks for the flag ping
     request: Request,
@@ -429,8 +464,15 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
+    # MEH-4237: lock the row, so two saves at once (a double tap) cannot both
+    # insert the same product_tags row and 500 on its unique constraint.
+    db.refresh(product, with_for_update=True)
+    tags_before = tag_columns(product)
     payload = data.model_dump(exclude_unset=True)
     assert_own_new_images(user, payload.get("image_url"), product.image_url)  # MEH-3247
+    assert_own_upload(  # MEH-4254: strict, ours only
+        user, payload.get("packaging_stamp_url"), product.packaging_stamp_url
+    )
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     approved_edit.check_product(  # MEH-3261
         background_tasks,
@@ -439,7 +481,10 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
         payload,
         bool(producer and _test_cause(producer, user)),
     )
+    before = stamp_snapshot(product)  # MEH-4254
     apply_product_update(product, payload)  # MEH-3569
+    refresh_stamp_status(product, before)  # MEH-4254
+    sync_owner_tags(product, user.id, tags_before)  # type: ignore[arg-type]  # MEH-4237
     db.commit()
     db.refresh(product)
     return product

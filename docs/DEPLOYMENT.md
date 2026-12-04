@@ -170,6 +170,7 @@ Add a parallel `staging` environment that deploys from the `staging` branch.
    | `ADMIN_EMAIL` | **Set it on staging (MEH-3402).** Outside production every email to an address that is not `ADMIN_EMAIL` / `CONTACT_EMAIL` / `SUPER_ADMIN_EMAIL` (or a `+alias` of one) is **redirected here**, subject `[STAGING → ***@domain] …`, full original recipient on the first body line. Unset on staging = those emails are not sent at all (logged at WARNING). Register test businesses as `you+biz1@…` to receive their mail directly. Timed jobs (daily digests, reminders) send nothing outside production, to staff or anyone (MEH-4146). |
    | `SUPER_ADMIN_EMAIL` | **Required in production — the backend refuses to boot without a valid address** (MEH-2890; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`). The owner's login email, **exactly as it appears in `/admin/users`** (the match is case-sensitive). That account cannot be demoted or deleted from `/admin/users`. Set the same value on staging; unset on staging only means nobody is protected there (logged). |
    | `CLOUDINARY_*` | Same as production for MVP (same media bucket). |
+   | `R2_ACCOUNT_ID` / `R2_IMAGES_ACCESS_KEY_ID` / `R2_IMAGES_SECRET_ACCESS_KEY` / `R2_IMAGES_BUCKET` | Same as production (same Cloudinary cloud, same bucket `mehamakor-images`). Any one unset = no image copies to R2, the site keeps loading from Cloudinary (MEH-4190, `docs/SECRETS.md`). |
    | `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID from Meta WhatsApp Manager (see HANDOFF.md → "WhatsApp Cloud API"). Use staging value or leave unset to skip WhatsApp sends on staging. Outside production the backend sends WhatsApp only to `ADMIN_WHATSAPP_TO` and `OTP_TEST_NUMBERS` whatever is configured here (MEH-3402); prefer Meta's free test number for staging (MEH-3405). And even to those numbers, a template whose Meta-registered text links to `mehamakor.co.il` is not sent outside production (MEH-3414 — the link would open production); only templates marked `sends_outside_production` (today: the OTP) go. The matching email still arrives, with staging's own link. Replaces `TWILIO_WHATSAPP_FROM` (MEH-508). |
    | `WHATSAPP_ACCESS_TOKEN` | Never-expiring System User token from Meta Business Suite. Store in Railway variables, never in `.env` files. |
    | `WHATSAPP_BUSINESS_ID` | WhatsApp Business Account ID (WABA). |
@@ -209,7 +210,7 @@ Steps:
    | `BACKEND_URL` | `https://foodmamkor-production.up.railway.app` | `https://foodmamkor-staging.up.railway.app` |
    | `NEXT_PUBLIC_API_URL` | same as production `BACKEND_URL` | same as staging `BACKEND_URL` |
    | `NEXT_PUBLIC_SITE_URL` | `https://mehamakor.co.il` | `https://staging.mehamakor.co.il` |
-   | `NEXT_PUBLIC_SENTRY_DSN` | Production DSN | Empty during MVP, or a separate Sentry project. Empty also means no `Content-Security-Policy-Report-Only` header (MEH-3286), so the MEH-3304 CSP measurement runs only where a DSN is set. |
+   | `NEXT_PUBLIC_SENTRY_DSN` | Production DSN | Empty during MVP, or a separate Sentry project. Empty also means the CSP carries no `report-uri`, so CSP violations are not reported anywhere (MEH-3286; the Report-Only header of MEH-3304 was removed in MEH-4280). |
    | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Production Clarity ID | Empty (don't pollute heatmaps). |
 
    With a DSN set, `next.config.js` wraps the build with `withSentryConfig` from `@sentry/nextjs/config`, which is the v11 path. From the 11 upgrade until #4827 the old import returned `undefined`, so the wrap was skipped silently: no tunnel route, no debug stripping. With no `SENTRY_AUTH_TOKEN` set, the wrap skips source-map upload and the build continues.
@@ -1026,6 +1027,7 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
 | WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
 | pytest / vitest | 3 shards each | 1 shard each |
+| Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
 
 In private mode a red staging is seen only by the nightly run, so
 `Staging health` (rule 41) can lag a staging break by up to a day. The jobs'
@@ -1379,7 +1381,7 @@ The backend and the migrations can connect as two different Postgres roles:
 | Who | Variable | Role | Can |
 |---|---|---|---|
 | The app (every request, every job) | `DATABASE_URL_<ENV>`, else `DATABASE_URL` | `app_runtime` | read and write rows, `SET ROLE mcp_reader` for the chat tools |
-| The migrations at boot (`scripts/migrate_on_boot.py`, `alembic/env.py`) | `MIGRATION_DATABASE_URL` | the schema owner (Railway's `postgres`) | everything |
+| The migrations at boot (`backend/scripts/migrate_on_boot.py`, `alembic/env.py`) | `MIGRATION_DATABASE_URL` | the schema owner (Railway's `postgres`) | everything |
 
 `MIGRATION_DATABASE_URL` unset → the migrations use the app's URL, as before
 (`app/database.py::migration_database_url`). The SQL for the role is printed by
@@ -1487,6 +1489,13 @@ GOOGLE_CLIENT_SECRET=<the same client's secret; MEH-3690>
 CLOUDINARY_CLOUD_NAME=<from cloudinary dashboard>
 CLOUDINARY_API_KEY=<from cloudinary dashboard>
 CLOUDINARY_API_SECRET=<from cloudinary dashboard>
+
+# MEH-4190: image copies in Cloudflare R2. Token: R2 → Manage API tokens,
+# Object Read & Write on mehamakor-images only. Unset = no copies.
+R2_ACCOUNT_ID=<cloudflare account id>
+R2_IMAGES_ACCESS_KEY_ID=<from the R2 API token>
+R2_IMAGES_SECRET_ACCESS_KEY=<from the R2 API token>
+R2_IMAGES_BUCKET=mehamakor-images
 
 # Anthropic (home-product moderation + chat widget). Required for the
 # moderation flow to actually hit Claude — without it, moderation
@@ -1908,7 +1917,7 @@ Create the cron service once after this PR merges to staging.
    - Dockerfile Path: `Dockerfile.cron`
 4. **Settings → Service Variables** — add:
    - `DATABASE_URL` → use the **internal** form (`postgresql://…@postgres.railway.internal:5432/…`), NOT the public proxy host. Internal networking is faster and removes the egress cost.
-   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_ENDPOINT` — copy from production env (already configured during Phase 1 prep).
+   - `R2_ACCOUNT_ID`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_BACKUP_BUCKET`, `R2_ENDPOINT` — copy from the backup-cron service, production (MEH-4234; until the rename finishes the old names `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET_NAME` still work).
    - `ENV=production`
    - `SENTRY_DSN` → the reference `${{FoodMamkor.BACKEND_SENTRY_DSN}}`. The backend service has no variable named `SENTRY_DSN`; its DSN is `BACKEND_SENTRY_DSN` (`backend/app/sentry.py`). A reference keeps the two equal. Without it the run reports nothing to Sentry (MEH-3533, [BACKUPS.md](./BACKUPS.md)). Set in production on 21/11/2026.
 5. **Settings → Cron Schedule**: `0 23 * * *` (UTC).
@@ -1946,9 +1955,9 @@ docker build -f Dockerfile.cron -t meh-cron-test .
 cat > .env.staging <<'EOF'
 DATABASE_URL=postgresql://postgres:<password>@<public-host>:<port>/<db>
 R2_ACCOUNT_ID=<from Cloudflare dashboard>
-R2_ACCESS_KEY_ID=<from R2 → Manage R2 API tokens>
-R2_SECRET_ACCESS_KEY=<from R2 → Manage R2 API tokens>
-R2_BUCKET_NAME=mehamakor-backups
+R2_BACKUP_ACCESS_KEY_ID=<from R2 → Manage R2 API tokens>
+R2_BACKUP_SECRET_ACCESS_KEY=<from R2 → Manage R2 API tokens>
+R2_BACKUP_BUCKET=mehamakor-backups
 R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 ENV=staging
 EOF

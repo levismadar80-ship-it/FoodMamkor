@@ -137,6 +137,20 @@ PICKUP_COLUMNS = (
 # Cloudinary URLs: hers wins, the losing one is parked on her row and destroyed
 # with it (admin_delete_producer reads logo_url, owner_photo_url and images).
 IMAGE_OWNER_WINS = ("logo_url", "owner_photo_url")
+# MEH-339: the video moves as one group — her live and waiting link with their
+# review state — when she has either; otherwise the draft's stays. Column by
+# column would pair her link with the draft's review state.
+VIDEO_COLUMNS = (
+    "video_provider",
+    "video_id",
+    "video_verified_at",
+    "video_pending_provider",
+    "video_pending_id",
+    "video_pending_at",
+    "video_rejection_reason",
+    "video_status",
+    "video_checked_at",
+)
 # Set by _merge_images / _copy_fields / the router, not by a rule above.
 SPECIAL = ("images", "phone_verified", "status", "submitted_for_review_at")
 # The draft's own: identity, the admin's curation, the claim / invite trail,
@@ -221,8 +235,12 @@ REPLACE_TABLES = frozenset(
 )
 # Die with her row on purpose: a code sent to her old row, the tombstone
 # admin_delete_producer writes for her never-public slug, and the short
-# preview/claim links minted for her old row (MEH-3896; CASCADE).
-LEFT_TABLES = frozenset({"phone_otp_tokens", "retired_slugs", "share_links"})
+# preview/claim links minted for her old row (MEH-3896; CASCADE), and an AI
+# app she connected to her old row (owner MCP, refs MEH-2109): she connects
+# again to the merged page, by consent, rather than a grant moving silently.
+LEFT_TABLES = frozenset(
+    {"phone_otp_tokens", "retired_slugs", "share_links", "oauth_grants"}
+)
 
 
 def producer_child_tables() -> dict[str, Any]:
@@ -291,6 +309,8 @@ def copy_fields(
     if her_pickup:
         _copy_group(draft, target, PICKUP_COLUMNS)
     _copy_partner_stores(draft, target, draft_physical=draft_physical)
+    if target.video_provider or target.video_pending_provider:
+        _copy_group(draft, target, VIDEO_COLUMNS)
     # Verified by code only if the number the page now shows is hers, verified.
     if not _blank(target.phone):
         draft.phone_verified = bool(  # type: ignore[assignment]

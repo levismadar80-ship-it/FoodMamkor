@@ -69,7 +69,8 @@ describe("Sentry configs redact the claim token", () => {
   // MEH-2536: the browser init moved to instrumentation-client.js.
   it.each([["sentry.server.config"], ["sentry.edge.config"], ["instrumentation-client"]])("%s", async (file) => {
     await import(`../${file}.js`);
-    expect(init).toHaveBeenCalledTimes(1);
+    // MEH-4277: the browser SDK loads after the page (instrumentation-client.js).
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
     const options = init.mock.calls[0][0];
     for (const hook of ["beforeSend", "beforeSendTransaction"]) {
       expect(typeof options[hook], hook).toBe("function");

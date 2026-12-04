@@ -19,7 +19,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { act, offeredSlots } from "@/lib/product-orders";
+import { act, handoverOf, offeredSlots } from "@/lib/product-orders";
 import {
   CancelDialog,
   NoShowDialog,
@@ -36,12 +36,13 @@ import {
  * @param {Date} now
  */
 export function buttonsFor(order, now) {
-  const ended = new Date(order.slot_end) <= now;
+  const ended = new Date(handoverOf(order).end) <= now; // MEH-4012: the agreed hour
   const pickup = order.fulfilment === "pickup";
   switch (order.status) {
     case "pending":
       return [
-        { key: "confirm", dialog: order.has_estimate ? "confirm" : null, action: "confirm", primary: true },
+        // MEH-4012: a day order opens the dialog too, for the agreed hour.
+        { key: "confirm", dialog: order.has_estimate || handoverOf(order).open ? "confirm" : null, action: "confirm", primary: true },
         { key: "propose", dialog: "propose" },
         { key: "decline", dialog: "decline" },
       ];

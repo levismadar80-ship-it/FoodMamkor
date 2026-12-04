@@ -25,6 +25,7 @@ import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
+import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -40,7 +41,8 @@ export function hasMoreDetails(f, variants) {
     || (f.allergens || []).length || (f.may_contain || []).length || f.no_allergens
     || (f.price_unit && f.price_unit !== "unit")
     || (f.available_weekdays ?? null) !== null
-    || (variants || []).length,
+    || (variants || []).length
+    || hasStamp(f), // MEH-4254
   );
 }
 
@@ -52,9 +54,10 @@ export function hasMoreDetails(f, variants) {
  *   tForm: (k: string) => string,
  *   variants?: unknown[],
  *   children?: import("react").ReactNode,
- * }} props `children` = the edit form's sizes field (it saves on its own).
+ *   tErr?: (k: string) => string,
+ * }} props `tErr` = upload errors for the package-stamp photo (MEH-4254). `children` = the edit form's sizes field (it saves on its own).
  */
-export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children }) {
+export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr }) {
   const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants));
   // A mask with no day blocks the save; never hide the field that says why.
   const forced = weekdaysMissing(form.available_weekdays);
@@ -86,6 +89,7 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           />
           <AllergenDetailFields idPrefix={idPrefix} form={form} onChange={(column, v) => set({ [column]: v })} tForm={tForm} />
           <StorageField idPrefix={idPrefix} value={form.storage_info || ""} onChange={(v) => set({ storage_info: v })} tForm={tForm} />
+          {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
         </div>
       )}

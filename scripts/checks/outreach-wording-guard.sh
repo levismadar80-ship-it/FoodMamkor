@@ -9,7 +9,7 @@
 # Does NOT: check the site's copy (frontend/messages/*.json — the pricing
 #           pages may say «בתקופת ההשקה»), nor the retired no-fee promise
 #           (fee-promise-guard.sh).
-# Related:  .agents/skills/mehamakor-daily-outreach/SKILL.md «דף העובדות»
+# Related:  .agents/skills/mehamakor-daily-outreach/references/messages.md «דף העובדות»
 #           and «לא יוצא בשום הודעה לבית עסק».
 # History:  MEH-4136 (creation, 02/12/2026). Avigail read the approved orders
 #           line «בתקופת ההשקה זה בחינם» as "you'll be charged soon" and asked
@@ -67,6 +67,7 @@ scan() {
 
 default_files() {
   ls "$ROOT"/.agents/skills/mehamakor-*/SKILL.md "$ROOT"/.agents/skills/mehamakor-*/*.md \
+     "$ROOT"/.agents/skills/mehamakor-*/references/*.md \
      "$ROOT"/.agents/skills/hebrew-human-comments/SKILL.md 2>/dev/null | sort -u
 }
 
@@ -99,7 +100,7 @@ out="$(scan "${files[@]}")"
 printf '%s\n' "$out" | grep -v '^findings=' || true
 count="${out##*findings=}"
 if [ "$count" != "0" ]; then
-  echo "outreach-wording-guard: $count finding(s). Use the fact sheet in mehamakor-daily-outreach/SKILL.md."
+  echo "outreach-wording-guard: $count finding(s). Use the fact sheet in mehamakor-daily-outreach/references/messages.md."
   exit 1
 fi
 echo "outreach-wording-guard: OK (${#files[@]} files)"
