@@ -364,7 +364,14 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
         json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
         headers=headers,
     ).json()["result"]["tools"]
-    assert [t["name"] for t in tools] == ["get_my_business"]
+    assert [t["name"] for t in tools] == [
+        "get_my_business",
+        "list_orders",
+        "get_order",
+        "confirm_order",
+        "decline_order",
+        "propose_order_change",
+    ]
 
 
 def test_a_tool_cannot_be_pointed_at_another_business(client, db):

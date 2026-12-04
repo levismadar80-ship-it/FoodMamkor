@@ -2691,7 +2691,9 @@ A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grant
 POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
                                              same JSON-RPC protocol as /mcp. No/invalid token →
                                              401 + WWW-Authenticate: Bearer resource_metadata=…
-                                             Tools: get_my_business. 120/minute per IP
+                                             Tools: get_my_business, list_orders, get_order,
+                                             confirm_order, decline_order, propose_order_change
+                                             (writes preview → confirm). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
 GET  /.well-known/oauth-protected-resource/api/mcp/owner
@@ -2723,7 +2725,9 @@ A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grant
 POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
                                              same JSON-RPC protocol as /mcp. No/invalid token →
                                              401 + WWW-Authenticate: Bearer resource_metadata=…
-                                             Tools: get_my_business. 120/minute per IP
+                                             Tools: get_my_business, list_orders, get_order,
+                                             confirm_order, decline_order, propose_order_change
+                                             (writes preview → confirm). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
 GET  /.well-known/oauth-protected-resource/api/mcp/owner
