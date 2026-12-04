@@ -520,6 +520,12 @@ npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
   = אדום. זמני טעינה (ציון ביצועים, LCP, TBT) = אזהרה בלבד, כי מכונות CI
   משתנות. המספרים הם ratchet מ-06/11 ולא היעד — הטבלה בראש
   `lighthouserc.cjs`. כשה-LCP של MEH-2233 משתפר, להדק שם.
+- **תקציב JS על ה-PR (MEH-4277):** Lighthouse רץ רק אחרי עלייה, ולכן
+  Sentry (כ-170KB) ו-framer-motion נכנסו לטעינה הראשונה של כל דף בלי שאף
+  בדיקה אדימה. `frontend/e2e/flows/60-first-load-js-budget.spec.ts` מודד על
+  כל PR עם `run-e2e` את ה-JS שנטען לפני `load` (gzip) בשלושה דפים, מול
+  `BUDGET_KB`, ונכשל אם Sentry או PostHog נמצאים בטעינה הראשונה. PR שמקל דף
+  מוריד את הקו שלו; העלאת קו צריכה נימוק ב-PR (מה נוסף ולמה לא אחרי הטעינה).
 - **‏/events ו-noindex (MEH-3748):** כשה-hub ריק העמוד noindex בכוונה
   (MEH-2369), ואז ציון ה-SEO נופל ל-0.69. ה-config קורא את `sitemap.xml`:
   ‏/events לא שם = noindex צפוי, ו-/events נבדק audit אחרי audit בלי
