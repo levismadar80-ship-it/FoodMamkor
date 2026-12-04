@@ -56,7 +56,7 @@ function BrandLine({ className = "" }) {
 }
 
 /** MEH-4298: the code sits in a rounded brand-green frame. */
-const QR_FRAME = "rounded-2xl border-[2.5px] border-primary p-[2mm] bg-surface";
+const QR_FRAME = "rounded-lg border-[2.5px] border-primary p-[2mm] bg-surface";
 
 /** MEH-4298: a brand-green bar across the top edge of a card or poster. */
 function TopBar() {

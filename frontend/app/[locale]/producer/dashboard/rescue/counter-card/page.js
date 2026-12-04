@@ -38,7 +38,7 @@ function CounterStepRow({ stepKey, Icon, stepNumber, t }) {
         className="relative shrink-0 w-[14mm] h-[14mm] rounded-full bg-primary text-white flex items-center justify-center"
       >
         <Icon size="55%" weight="bold" />
-        <span className="absolute -top-[2mm] -start-[2mm] w-[6.5mm] h-[6.5mm] rounded-full bg-surface text-primary border-2 border-primary text-[13px] font-bold flex items-center justify-center">
+        <span className="absolute -top-[2mm] -start-[2mm] w-[6.5mm] h-[6.5mm] rounded-full bg-surface text-primary border-2 border-primary text-xs font-bold flex items-center justify-center">
           {stepNumber}
         </span>
       </span>
@@ -94,7 +94,7 @@ export default async function CounterCardPage() {
           is capped at 148mm instead of fixed to it — a fixed 148mm (~559px)
           overflowed a 375px phone. Print keeps the exact A5 size. */}
       <article
-        className="w-full max-w-[148mm] print:w-[148mm] print:h-[210mm] print:max-w-none print:overflow-hidden mx-auto sm:my-6 print:my-0 bg-surface text-text sm:rounded-2xl sm:shadow-md print:rounded-none print:shadow-none px-4 sm:px-[9mm] print:px-[9mm] py-6 sm:py-[9mm] print:py-[8mm] flex flex-col"
+        className="w-full max-w-[148mm] print:w-[148mm] print:h-[210mm] print:max-w-none print:overflow-hidden mx-auto sm:my-6 print:my-0 bg-surface text-text sm:rounded-lg sm:shadow-sm print:rounded-none print:shadow-none px-4 sm:px-[9mm] print:px-[9mm] py-6 sm:py-[9mm] print:py-[8mm] flex flex-col"
         style={{ minHeight: "210mm" }}
       >
         <div className="flex items-center justify-between pb-[4mm] border-b-2 border-primary">
@@ -116,7 +116,7 @@ export default async function CounterCardPage() {
 
         <div className="mt-auto pt-[6mm]">
           <div className="flex gap-[3mm] items-center rounded-xl border border-border p-[4mm]">
-            <HandCoins aria-hidden="true" size={28} weight="bold" className="shrink-0 text-primary" />
+            <HandCoins aria-hidden="true" size={24} weight="bold" className="shrink-0 text-primary" />
             <p className="font-body-sm text-base leading-relaxed">{t("footer")}</p>
           </div>
         </div>
