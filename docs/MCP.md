@@ -202,6 +202,14 @@ never exchanged.
 - **Rate limit per connection.** `POST /mcp/owner` is 120/min keyed on the
   token's hash: every owner's calls arrive from the same few egress IPs of
   Claude or ChatGPT, so a per-IP limit would be one limit shared by all.
+  A client that sends a new made-up token every call gets a new bucket each
+  time, and that is accepted (MCP audit, 04/12): a token without the
+  `mhk_at_` prefix is refused before any query, one with it costs one indexed
+  lookup, and the tokens are 256-bit random, so there is nothing to guess.
+  A per-IP budget of refused tokens was built and dropped: checked before the
+  lookup it lets one client lock out every owner on a shared IP; checked after,
+  it saves no work and turns an expired owner's 401 into a 429, so her app
+  never refreshes.
 - **No localhost redirect.** The spec warns that a localhost redirect lets any
   program on the machine pose as the client. Desktop clients that need one are
   a separate decision.
