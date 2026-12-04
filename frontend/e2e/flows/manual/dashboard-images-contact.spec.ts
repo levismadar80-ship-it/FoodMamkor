@@ -106,6 +106,7 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/producers/me/products**", (r) => json(r, 200, opts.products ?? []));
+  await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
   for (const sub of ["locations", "name-change-requests", "kashrut-requests"]) await page.route(`**/producers/me/${sub}**`, (r) => json(r, 200, []));
   await page.route("**/upload/image", (r: Route) => { rec(r); return json(r, 200, { url: IMG2 }); });
   await page.route("**/producers/me/dashboard", (r) =>
