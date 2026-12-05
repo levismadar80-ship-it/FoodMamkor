@@ -351,6 +351,14 @@ describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
     expect(bare).not.toContain('data-testid="home-holiday-shelf"');
   });
 
+  it("a seed of an upcoming holiday keeps its eyebrow «לקראת …» in the server HTML", async () => {
+    const { renderToString } = await import("react-dom/server");
+    // A key alone resolves like an admin override, which is never upcoming.
+    getActiveHoliday.mockImplementation((key) => (key === "chanuka" ? { ...CHANUKA, upcoming: false } : CHANUKA));
+    const html = renderToString(<HomeHolidayShelf seed={{ key: "chanuka", upcoming: true, rows: many(3), href: "/producers?category=19", categoryCount: 3 }} />);
+    expect(html).toContain("לקראת חנוכה");
+  });
+
   it("a seeded shelf does not read its rows again in the browser", async () => {
     getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : SUKKOT));
     apiGet.mockImplementation((url) =>

@@ -15,7 +15,6 @@
  * History:  MEH-4051 (creation) · 05/12 (an injectable reader, so the
  *           home page can read the same rows on the server).
  */
-import api from "@/lib/api";
 import { ProducersFeedSchema } from "@/lib/schemas";
 
 /** At most this many cards on the shelf; its link carries the rest. */
@@ -107,7 +106,13 @@ function parseFeed(data) {
  * @typedef {(path: string, params?: Record<string, any>) => Promise<unknown>} ShelfGet
  */
 /** @type {ShelfGet} */
-const browserGet = (path, params) => (params ? api.get(path, { params }) : api.get(path)).then((r) => r.data);
+const browserGet = async (path, params) => {
+  // Loaded on use, so the server module that imports this file
+  // (lib/holiday-shelf-ssr.js) does not carry axios into the page's bundle.
+  const { default: api } = await import("@/lib/api");
+  const r = await (params ? api.get(path, { params }) : api.get(path));
+  return r.data;
+};
 
 /** @param {string} slug @param {ShelfGet} get @returns {Promise<number | null>} */
 async function categoryIdFor(slug, get) {

@@ -16,25 +16,43 @@ import { serverFirstJson } from "@/lib/server-first-json";
 import { getActiveHoliday } from "@/lib/holidays";
 import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
 
-/** @type {import("@/lib/holiday-shelf-rows").ShelfGet} */
-const serverGet = (path, params) => {
-  const query = params
-    ? `?${new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]))}`
-    : "";
-  return serverFirstJson(`${path}${query}`, Array.isArray);
-};
+/** The whole shelf read gets the budget of one first-paint read: its reads are serial. */
+const SEED_BUDGET_MS = 2500;
 
 /**
- * @returns {Promise<{ key: string, rows: any[], href: string | null, categoryCount: number } | null>}
- *   null when no holiday is up or the read failed (the shelf then reads it
- *   in the browser, as before).
+ * A reader that remembers whether any read failed: a failed read becomes an
+ * empty list inside loadHolidayShelfRows, which would look like "no
+ * businesses" and stop the browser from trying again.
+ */
+function trackedServerGet() {
+  const state = { failed: false };
+  /** @type {import("@/lib/holiday-shelf-rows").ShelfGet} */
+  const get = async (path, params) => {
+    const query = params
+      ? `?${new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]))}`
+      : "";
+    const data = await serverFirstJson(`${path}${query}`, Array.isArray);
+    if (data === null) state.failed = true;
+    return data;
+  };
+  return { get, state };
+}
+
+/**
+ * @returns {Promise<{ key: string, upcoming: boolean, rows: any[], href: string | null, categoryCount: number } | null>}
+ *   null when no holiday is up, a read failed, or the reads took longer than
+ *   SEED_BUDGET_MS (the shelf then reads it in the browser, as before).
  */
 export async function fetchHolidayShelfSeed() {
   const holiday = getActiveHoliday();
   if (!holiday) return null;
+  const { get, state } = trackedServerGet();
+  /** @type {Promise<null>} */
+  const late = new Promise((resolve) => setTimeout(() => resolve(null), SEED_BUDGET_MS));
   try {
-    const result = await loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX, serverGet);
-    return { key: holiday.key, ...result };
+    const result = await Promise.race([loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX, get), late]);
+    if (!result || state.failed) return null;
+    return { key: holiday.key, upcoming: Boolean(holiday.upcoming), ...result };
   } catch {
     return null;
   }

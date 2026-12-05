@@ -51,7 +51,7 @@ function queryOf(holiday) {
 }
 
 /**
- * @param {{ seed?: { key: string, rows: any[], href: string | null, categoryCount: number } | null }} props
+ * @param {{ seed?: { key: string, upcoming?: boolean, rows: any[], href: string | null, categoryCount: number } | null }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
  *   the page painted (05/12, MEH-4110 pattern). null → the browser reads it, as before.
@@ -61,12 +61,18 @@ export default function HomeHolidayShelf({ seed = null }) {
   // MEH-2741: the holiday's own words live under `holidays.<key>`.
   const tHoliday = useTranslations("holidays");
   const intent = useIntentPrefetch();
-  const [holiday, setHoliday] = useState(() => (seed ? getActiveHoliday(seed.key) : null));
+  // The seeded holiday keeps the server's «upcoming» (a key alone reads as an
+  // admin override, which is never upcoming), so the eyebrow is right in the
+  // first HTML and does not change after hydration.
+  const [seeded] = useState(() => {
+    const found = seed ? getActiveHoliday(seed.key) : null;
+    return found ? { ...found, upcoming: Boolean(seed?.upcoming) } : null;
+  });
+  const [holiday, setHoliday] = useState(seeded);
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
   // heading while the new request is in flight.
   const [result, setResult] = useState(() => {
-    const seeded = seed ? getActiveHoliday(seed.key) : null;
     return /** @type {{ query: string | null, href: string | null, rows: any[], categoryCount?: number }} */ (
       seeded
         ? { query: queryOf(seeded) ?? null, href: seed?.href ?? null, rows: seed?.rows ?? [], categoryCount: seed?.categoryCount }
