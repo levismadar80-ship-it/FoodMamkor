@@ -332,3 +332,62 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
     expect(producersCalls()).toHaveLength(0);
   });
 });
+
+// MEH-3993, 05/12: from 04/12 (Hanukkah) the shelf read its rows when the reader
+// scrolled near it and then inserted a ~450px section, in view, above
+// «מה קורה» (CLS 0.565, spec 65 [mobile]). With the server's seed it is in
+// the server HTML and never reads or observes anything.
+describe("HomeHolidayShelf — rows that came with the page (MEH-3993, 05/12)", () => {
+  let observers;
+  class FakeIO {
+    constructor(cb, opts) { this.cb = cb; this.opts = opts; this.els = []; observers.push(this); }
+    observe(el) { this.els.push(el); }
+    disconnect() { this.els = []; }
+  }
+  beforeEach(() => { observers = []; window.IntersectionObserver = FakeIO; });
+  afterEach(() => { delete window.IntersectionObserver; });
+
+  const SEED = {
+    holiday: CHANUKA,
+    shelf: { query: "category:oil", href: "/producers?category=19", rows: many(3), categoryCount: 3 },
+  };
+
+  it("the server HTML already holds the section with its cards, not a 1px sentinel", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(<HomeHolidayShelf initialSeed={SEED} />);
+    expect(html).toContain('data-testid="home-holiday-shelf"');
+    expect(html).not.toContain("home-holiday-shelf-sentinel");
+    expect(html.match(/data-testid="card"/g)).toHaveLength(3);
+  });
+
+  it("after hydration: no request, no observer, the same three cards", async () => {
+    apiGet.mockResolvedValue({ data: [] });
+    await act(async () => { render(<HomeHolidayShelf initialSeed={SEED} />); });
+    await settle();
+    expect(apiGet, "neither /holiday-mode nor the rows are read again").not.toHaveBeenCalled();
+    expect(observers).toHaveLength(0);
+    expect(shelf().querySelectorAll("li")).toHaveLength(3);
+  });
+
+  it("the server knew there is no holiday → nothing, and nothing is read", async () => {
+    await act(async () => { render(<HomeHolidayShelf initialSeed={{ holiday: null, shelf: null }} />); });
+    expect(shelf()).toBeNull();
+    expect(apiGet).not.toHaveBeenCalled();
+    expect(observers).toHaveLength(0);
+  });
+
+  it("the server could not read the rows → the shelf reads them near the viewport, as before", async () => {
+    getActiveHoliday.mockReturnValue(CHANUKA);
+    apiGet.mockImplementation((url) => {
+      if (url === "/categories") return Promise.resolve({ data: CATEGORIES });
+      if (url === "/producers") return Promise.resolve({ data: many(3) });
+      return Promise.resolve({ data: { enabled: false } });
+    });
+    await act(async () => { render(<HomeHolidayShelf initialSeed={{ holiday: CHANUKA, shelf: null }} />); });
+    expect(screen.getByTestId("home-holiday-shelf-sentinel")).toBeTruthy();
+    expect(observers).toHaveLength(1);
+    await act(async () => { observers[0].cb([{ isIntersecting: true }]); });
+    await settle();
+    expect(shelf().querySelectorAll("li")).toHaveLength(3);
+  });
+});

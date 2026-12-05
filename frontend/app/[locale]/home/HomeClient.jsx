@@ -67,6 +67,10 @@ export default function HomeClient({
   initialStats = null,
   initialChipGate = null,
   initialWhatsOn = null,
+  // MEH-3993, 05/12: the holiday and its shelf rows, decided on the server
+  // (lib/holiday-shelf-ssr.js), so the story and the shelf are in the first
+  // HTML. null → both read them in the browser, as before.
+  initialHoliday = null,
 }) {
   const t = useTranslations();
   const {
@@ -319,12 +323,14 @@ export default function HomeClient({
       {/* MEH-3994: while a holiday is up and a published story is tied to it,
           one story card (lib/stories.js). No story → renders nothing.
           Above the shelf: the story first, then its businesses. */}
-      <HomeHolidayStory />
+      <HomeHolidayStory initialSeed={initialHoliday} />
 
       {/* MEH-3993: the holiday shelf — around a holiday, 3–5 businesses for
           the holiday's search, with the other editorial rows. Self-hides below
-          3 businesses, like «עכשיו בעונה» right after it. */}
-      <HomeHolidayShelf />
+          3 businesses, like «עכשיו בעונה» right after it. MEH-3993, 05/12: its
+          rows come with the page; it used to insert itself, in view, above
+          «מה קורה» when the reader scrolled near it. */}
+      <HomeHolidayShelf initialSeed={initialHoliday} />
 
       {/* MEH-1287 chunk B: the editorial seasonal strip sits with the other
           editorial content — after the single "meet a producer" pick and before

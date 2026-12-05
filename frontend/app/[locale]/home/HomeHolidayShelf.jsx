@@ -7,12 +7,12 @@
  *           and a link to all the results. Renders nothing below 3 businesses.
  *           MEH-4051: a holiday with a `categorySlug` lists that DB category
  *           first, then businesses naming the holiday's phrase word for word.
- * Touches:  through lib/holiday-shelf-rows.js (GET /categories, /producers),
- *           once, when the shelf
- *           comes near the viewport (a home page load that never scrolls down
- *           sends no request — the suite and the visitors share one per-IP
- *           limit, testing.md «E2E flake prevention»). GET /holiday-mode for
- *           the admin override.
+ * Touches:  nothing on a normal load: MEH-3993, 05/12 sends the holiday and its rows
+ *           with the page (lib/holiday-shelf-ssr.js), so the section is in the
+ *           first HTML and nothing is inserted above «מה קורה» later. Only
+ *           when the server could not read them: lib/holiday-shelf-rows.js
+ *           (GET /categories, /producers) once, when the shelf comes near the
+ *           viewport, and GET /holiday-mode for the admin override.
  * Does NOT: take part in the banner single-slot (MEH-879). Until MEH-3993 this
  *           was HolidayBanner, an alert card in that slot with a colour per
  *           holiday and a close button; it is content now, so it has no close
@@ -22,7 +22,7 @@
  *           HomeWhatsOn.jsx (the near-viewport fetch and the sideways row).
  * History:  MEH-55 (banner) · MEH-879 (single-slot) · MEH-3986 (dismissal) ·
  *           MEH-3993 (shelf) · MEH-4051 (category, not free text) ·
- *           MEH-4285 (link to the holiday page).
+ *           MEH-4285 (link to the holiday page) · MEH-3993, 05/12 (rows with the page).
  */
 "use client";
 
@@ -32,7 +32,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
-import { loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
+import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
 import { HOLIDAY_PAGE_MIN, holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -40,23 +40,33 @@ import api from "@/lib/api";
 import useNearViewport from "@/hooks/useNearViewport";
 import { SEASONAL_MIN_PRODUCERS } from "./HomeSeasonalNow";
 
-/** At most this many cards; the link carries the rest. */
-export const HOLIDAY_SHELF_MAX = 5;
+// MEH-3993, 05/12: the cap lives with the rows, so the server seed can read it
+// without importing this client module.
+export { HOLIDAY_SHELF_MAX } from "@/lib/holiday-shelf-rows";
 /** Same preload distance as the «מה קורה» rows (HomeWhatsOn.jsx:70). */
 const PRELOAD_MARGIN = "600px 0px";
 
-export default function HomeHolidayShelf() {
+/**
+ * @param {{ initialSeed?: import("@/lib/holiday-shelf-ssr").HolidaySeed | null }} props
+ *   MEH-3993, 05/12: the holiday and its rows from the server. null = the server
+ *   could not decide; the shelf then reads both itself, as before.
+ */
+export default function HomeHolidayShelf({ initialSeed = null }) {
   const t = useTranslations("group_buys.holiday_banner");
   // MEH-2741: the holiday's own words live under `holidays.<key>`.
   const tHoliday = useTranslations("holidays");
   const intent = useIntentPrefetch();
-  const [holiday, setHoliday] = useState(null);
+  // MEH-3993, 05/12: with a seed, the first render is the server's (same holiday,
+  // same rows), so the HTML and the hydration render agree.
+  const [holiday, setHoliday] = useState(/** @type {any} */ (initialSeed ? initialSeed.holiday : null));
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
   // heading while the new request is in flight.
-  const [result, setResult] = useState(/** @type {{ query: string | null, href: string | null, rows: any[], categoryCount?: number }} */ ({ query: null, href: null, rows: [] }));
+  const [result, setResult] = useState(/** @type {{ query: string | null, href: string | null, rows: any[], categoryCount?: number }} */ (initialSeed?.shelf ?? { query: null, href: null, rows: [] }));
 
   useEffect(() => {
+    // MEH-3993, 05/12: the server already applied the date and the override.
+    if (initialSeed) return;
     // MEH-882: the date-based holiday resolves without the network; the admin
     // override (/holiday-mode) only replaces it.
     setHoliday(getActiveHoliday());
@@ -69,14 +79,16 @@ export default function HomeHolidayShelf() {
         }
       })
       .catch(() => { /* fail-open — the date-based holiday stands */ });
-  }, []);
+  }, [initialSeed]);
 
   // MEH-4051: what the rows answer — the category when the holiday has one.
   const query = holiday?.categorySlug ? `category:${holiday.categorySlug}` : holiday?.searchParams?.q;
   // Observe only while there is a holiday to fetch for.
-  const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday);
+  // MEH-3993, 05/12: rows that came with the page are never read again.
+  const answered = result.query === query;
+  const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday && !answered);
   useEffect(() => {
-    if (!near || !query) return undefined;
+    if (!near || !query || answered) return undefined;
     let alive = true;
     // MEH-4051: the holiday's category first, then businesses that name the
     // holiday's phrase word for word (lib/holiday-shelf-rows.js).

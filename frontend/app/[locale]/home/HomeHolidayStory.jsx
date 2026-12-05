@@ -10,7 +10,8 @@
  *           the story page does that.
  * Related:  lib/stories.js (storyForHoliday), lib/use-active-holiday.js,
  *           home/HomeCategoryGrid.jsx:65 (the eyebrow + rule pattern).
- * History:  MEH-3994 (creation).
+ * History:  MEH-3994 (creation) · MEH-3993, 05/12 (the server's holiday, so the
+ *           card is in the first HTML instead of inserted after hydration).
  */
 "use client";
 
@@ -27,17 +28,21 @@ import { storyForHoliday, storyPath, STORIES } from "@/lib/stories";
 const CARD_IMAGE_WIDTH = 900;
 
 /**
- * @param {{ stories?: import("@/lib/stories").Story[] }} props
+ * @param {{ stories?: import("@/lib/stories").Story[], initialSeed?: import("@/lib/holiday-shelf-ssr").HolidaySeed | null }} props
  *   `stories` is for tests; the page passes nothing and reads the registry.
+ *   `initialSeed` (MEH-3993, 05/12): the holiday the server decided for this page.
  */
-export default function HomeHolidayStory({ stories = STORIES }) {
-  const holiday = useActiveHoliday();
+export default function HomeHolidayStory({ stories = STORIES, initialSeed = null }) {
+  const clientHoliday = useActiveHoliday();
   // MEH-3994: the holiday comes from the clock, and the server's clock (and
   // Israel day) can differ from the visitor's — render in the browser only,
   // so the server HTML and the hydration render agree (no React 418).
+  // MEH-3993, 05/12: with the server's holiday both renders already agree, so the
+  // card is drawn in the first HTML and never pushes the page after load.
   const inBrowser = useInBrowser();
+  const holiday = initialSeed ? initialSeed.holiday : clientHoliday;
   const story = storyForHoliday(holiday?.key, stories);
-  if (!inBrowser || !story) return null;
+  if ((!initialSeed && !inBrowser) || !story) return null;
   return <StoryCard story={story} />;
 }
 

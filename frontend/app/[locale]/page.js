@@ -20,6 +20,7 @@ import { slimCardList } from "@/lib/delivery-fee";
 import { gatedAxisCounts } from "@/lib/producer-filters";
 import { API_URL } from "@/lib/env";
 import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
+import { fetchHolidaySeed } from "@/lib/holiday-shelf-ssr";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routeMessages } from "@/lib/client-messages";
@@ -94,7 +95,7 @@ async function fetchFirstPaint() {
       return null;
     }
   };
-  const [producers, categories, inSeason, friday, stats, whatsOn] = await Promise.all([
+  const [producers, categories, inSeason, friday, stats, whatsOn, holiday] = await Promise.all([
     get("/producers"),
     get("/categories"),
     get("/producers?in_season=true"),
@@ -102,6 +103,8 @@ async function fetchFirstPaint() {
     getStats(),
     // MEH-4110: the «מה קורה» strip's lists, so it is in the first HTML.
     fetchWhatsOnSeed(),
+    // MEH-3993, 05/12: the holiday story + shelf, so neither is inserted after paint.
+    fetchHolidaySeed(),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
@@ -112,6 +115,7 @@ async function fetchFirstPaint() {
     friday: slimCardList(friday),
     stats,
     whatsOn,
+    holiday,
     // MEH-4063: which count-gated filter chips exist, from the same unfiltered
     // GET /producers the browser's catalog snapshot reads.
     chipGate: gatedAxisCounts(producers, totals["/producers"]),
@@ -120,7 +124,7 @@ async function fetchFirstPaint() {
 
 export default async function HomePage({ params }) {
   const { locale } = await params;
-  const { producers, categories, inSeason, friday, stats, chipGate, whatsOn } = await fetchFirstPaint();
+  const { producers, categories, inSeason, friday, stats, chipGate, whatsOn, holiday } = await fetchFirstPaint();
 
   return (
     <>
@@ -146,6 +150,7 @@ export default async function HomePage({ params }) {
           initialStats={stats}
           initialChipGate={chipGate}
           initialWhatsOn={whatsOn}
+          initialHoliday={holiday}
         />
       </RouteMessagesProvider>
     </>

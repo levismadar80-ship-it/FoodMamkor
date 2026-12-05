@@ -102,3 +102,24 @@ describe("HomeHolidayStory server render (MEH-3994)", () => {
     expect(html).not.toContain("home-holiday-story");
   });
 });
+
+// MEH-3993, 05/12: with the holiday the server decided, the card is in the server
+// HTML; before, it rendered only after hydration and pushed the page down.
+describe("HomeHolidayStory — the server's holiday (MEH-3993, 05/12)", () => {
+  const renderHtml = async (seed) => {
+    const { renderToString } = await import("react-dom/server");
+    return renderToString(
+      <NextIntlClientProvider locale="he" messages={messages} onError={() => {}}>
+        <HomeHolidayStory stories={[STORY]} initialSeed={seed} />
+      </NextIntlClientProvider>,
+    );
+  };
+
+  it("a seed with the story's holiday → the card is in the server HTML", async () => {
+    expect(await renderHtml({ holiday: { key: "chanuka" }, shelf: null })).toContain('data-testid="home-holiday-story"');
+  });
+
+  it("a seed with no holiday → no card, whatever the browser's clock says", async () => {
+    expect(await renderHtml({ holiday: null, shelf: null })).not.toContain("home-holiday-story");
+  });
+});
