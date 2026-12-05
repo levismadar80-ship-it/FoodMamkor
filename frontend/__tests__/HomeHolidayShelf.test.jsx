@@ -332,3 +332,44 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
     expect(producersCalls()).toHaveLength(0);
   });
 });
+
+// 05/12 (MEH-4110 pattern) — the shelf's rows come with the page. Without them the shelf drew
+// a 1px sentinel, read its rows when it neared the viewport, and then pushed
+// «מה קורה» off a phone screen (CLS 0.57, flows/65 load guard, 05/12).
+describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
+  const SEED = { key: "sukkot", asOf: "2026-10-05T09:00:00.000Z", rows: many(3), href: "/producers?category=7", categoryCount: 3 };
+
+  it("a seed puts the shelf in the server HTML, before any effect runs", async () => {
+    const { renderToString } = await import("react-dom/server");
+    getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : SUKKOT));
+    const html = renderToString(<HomeHolidayShelf seed={SEED} />);
+    expect(html).toContain('data-testid="home-holiday-shelf"');
+    expect(html.match(/data-testid="card"/g)).toHaveLength(3);
+    // Control: the same render with no seed is the sentinel alone, which is
+    // what moved the page once the rows arrived.
+    const bare = renderToString(<HomeHolidayShelf />);
+    expect(bare).not.toContain('data-testid="home-holiday-shelf"');
+  });
+
+  it("a seed of an upcoming holiday keeps its eyebrow «לקראת …» in the server HTML", async () => {
+    const { renderToString } = await import("react-dom/server");
+    // A key alone resolves like an admin override, which is never upcoming.
+    getActiveHoliday.mockImplementation((key) => (key === "chanuka" ? { ...CHANUKA, upcoming: false } : CHANUKA));
+    const html = renderToString(<HomeHolidayShelf seed={{ key: "chanuka", upcoming: true, asOf: "2026-12-01T09:00:00.000Z", rows: many(3), href: "/producers?category=19", categoryCount: 3 }} />);
+    expect(html).toContain("לקראת חנוכה");
+  });
+
+  it("a seeded shelf does not read its rows again in the browser", async () => {
+    getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : SUKKOT));
+    apiGet.mockImplementation((url) =>
+      url === "/holiday-mode" ? Promise.resolve({ data: { enabled: false } }) : Promise.resolve({ data: [] }),
+    );
+    await act(async () => {
+      render(<HomeHolidayShelf seed={SEED} />);
+    });
+    await settle();
+    expect(shelf()).not.toBeNull();
+    expect(shelf().querySelectorAll("li")).toHaveLength(3);
+    expect(producersCalls()).toHaveLength(0);
+  });
+});
