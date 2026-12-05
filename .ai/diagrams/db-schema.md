@@ -246,6 +246,7 @@ erDiagram
         uuid producer_id FK
         uuid user_id FK "nullable, SET NULL; guest orders have none"
         string source "MEH-4200: site | owner (added by the business, born confirmed, no messages)"
+        string via_app "MEH-2109: the AI app a buyer ordered through, NULL from the site"
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"
@@ -371,7 +372,8 @@ erDiagram
     oauth_grants {
         uuid id PK
         uuid user_id FK "CASCADE"
-        uuid producer_id FK "CASCADE"
+        string audience "MEH-2109: owner | customer (CHECK)"
+        uuid producer_id FK "CASCADE; NULL for a customer grant (CHECK)"
         string client_id "signed DCR id or CIMD URL"
         string scope "business:read business:write"
         string code_hash UK "sha256, single use, 5 min"

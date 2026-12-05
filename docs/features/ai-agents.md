@@ -17,13 +17,16 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/mcp.py` — הנתיב וה-rate limit.
-* `backend/app/services/mcp_protocol.py` — הפרוטוקול (JSON-RPC) וההגדרות של הכלים.
+* `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
+* `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
+* `backend/app/services/mcp_transport.py` — מה ששני השרתים בודקים ב-HTTP: ‏Origin, גרסת הפרוטוקול, טוקן Bearer, מפתח הגבלת קצב לחיבור. את הגוף קורא ה-SDK (`backend/app/services/mcp_sdk.py`).
 * `backend/app/services/mcp_directory.py` — שלושת כלי בתי העסק, מעל אותם קוראים של הקטלוג באתר.
 * `backend/app/services/mcp_orders.py` — שני כלי ההזמנה (תפריט והצעת מחיר), מעל `backend/app/services/product_order_menu_view.py` (התפריט שגיליון ההזמנה בדף העסק קורא) ו-`backend/app/services/product_order_quote.py`.
 * `backend/app/services/mcp_activities.py` — חמשת כלי הפעילות (אירועים, חוויות, רכישות קבוצתיות, שקיות הצלה, מתכונים), כל אחד מעל השאילתה של הרשימה הציבורית שלו באתר.
 * `backend/app/services/oauth_server.py` — שרת ההרשאות: קוד, PKCE, טוקנים, ובדיקת הבעלים בכל קריאה.
 * `backend/app/services/oauth_clients.py` — מי רשאית לבקש חיבור (CIMD, רישום דינמי, רשימת כתובות חזרה).
 * `backend/app/services/mcp_owner_tools.py` — הכלים של בעלת העסק.
+* `backend/app/routers/mcp_customer.py` · `backend/app/services/mcp_customer_tools.py` — השרת של הלקוחה (`/api/mcp/customer`, MEH-2109): הזמנה מתוך הצ'אט, כבוי עד `MCP_CUSTOMER_ENABLED`. השומר: `tests/test_meh2109_customer_server.py`.
 * `backend/app/models/oauth.py` — הטבלה `oauth_grants`.
 * `frontend/lib/llms-txt.js` — בניית `llms.txt`; ‏`frontend/lib/llms-text.js` — הגרסה השמורה במטמון, ל-`llms.txt` ולתאומי ה-Markdown.
 * `frontend/lib/pricing-md.js` — בניית ‏/pricing.md.
@@ -38,6 +41,7 @@
 * `frontend/__tests__/PricingMd.test.js` — כל המספרים של המחירון, בלי שקיות כשהן כבויות.
 * `frontend/__tests__/WebMcpTools.test.jsx` — רישום, ביטול ברישום, קריאה לשרת.
 * `tests/test_meh2109_mcp_server.py` — הפרוטוקול, רק בתי עסק מאושרים, מגבלה של 60 בדקה.
+* `tests/test_meh2109_mcp_core.py` — מה ששני השרתים עושים אותו דבר: ‏Origin, גרסה, בדיקת קלט, קריסה, שורת לוג.
 * `tests/test_owner_mcp_oauth.py` — כל החיבור מקצה לקצה: רישום, הסכמה, PKCE, רענון, ניתוק, ומה שמסיים חיבור.
 * `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.
 * `tests/test_meh2109_mcp_orders.py` — כלי ההזמנה: עסק שלא מקבל הזמנות עונה רק `takes_orders: false`, מחירים בשקלים, הצעת מחיר זהה ל-route, סירוב בעברית.

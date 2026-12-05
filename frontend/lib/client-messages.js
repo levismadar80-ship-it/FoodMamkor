@@ -30,6 +30,9 @@ export const SERVER_ONLY_NAMESPACES = [
   "organizers",
   // MEH-3981: /join/orders, a server page.
   "orders_guide",
+  // MEH-4316: /join/rescue and /join/group-buys, server pages.
+  "rescue_guide",
+  "group_buys_guide",
   // MEH-4088: page metadata, the accessibility statement and the region pages
   // are all read through getTranslations() in server files (~4 KB gzipped off
   // every page's payload, measured 02/12).

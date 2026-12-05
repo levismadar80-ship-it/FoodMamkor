@@ -22,6 +22,7 @@
 * `frontend/app/[locale]/rescue/[offerId]/` — דף משלו לכל סל: מחיר מול שווי, איסוף, מפה, מה בדרך כלל בסל, אלרגנים, איך זה עובד, ביטול, שריון. קורא `GET /rescue/offers/{id}`, שמחזיר גם סל שאזל / בוטל / נסגר עם `state` (MEH-3586). השורה ב-`/rescue`, הכרטיס בבית והכרטיס בדף העסק פותחים אותו. שומר השריון והביטול: `frontend/__tests__/RescueOfferReserveFlow.test.jsx`. «הוראות איסוף» של נקודת האיסוף (`producer_locations.pickup_note`, נערכות עם הכתובת במיקומים) מופיעות שם מתחת לכתובת, כשיש (MEH-3593).
 * `frontend/app/[locale]/producer/dashboard/rescue/` ‏(+ `counter-card`)
 * `frontend/app/[locale]/producer/dashboard/rescue/schedule/` — הלוח הקבוע (MEH-3703)
+* `frontend/app/[locale]/join/rescue/` — «איך מוכרים סלי הפתעה דרך מהמקור» (MEH-4316): עמוד הסבר ציבורי לבתי עסק, ליד `/join/orders`, על התבנית המשותפת `frontend/components/join/ToolGuide.jsx`. נעלם (404) כשהדגל כבוי. בלי המילה «עמלה» ובלי שורת ההודעה המוקדמת (ספיר 4/12). המגבלות שבטקסט (2 סלים ללקוח, 20 לפרסום) נבדקות מול `backend/app/models/rescue.py`. מקשרים אליו: אריח סלי ההפתעה ב-/join, קבוצת «מדריכים» בלוח הבקרה ומסך הסלים. טסט: `frontend/__tests__/ToolGuidePages.test.jsx`.
 
 **קבצים מרכזיים**
 * `backend/app/routers/rescue.py` · `backend/app/routers/rescue_pilot.py` — אילו נקודות איסוף של העסק ביישוב פיילוט, לפני הטופס (MEH-2921)

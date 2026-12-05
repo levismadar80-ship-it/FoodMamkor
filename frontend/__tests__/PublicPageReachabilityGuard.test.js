@@ -86,6 +86,9 @@ const ROUTES = {
   // MEH-3981: linked through the ORDERS_GUIDE_PATH constant (lib/orders-guide.js)
   // from the /join tool list (the product_orders entry's `guide`).
   "/join/orders": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: ORDERS_GUIDE_PATH"] },
+  // MEH-4316: the same, through lib/tool-guides.js, from the bags and group-buys entries.
+  "/join/rescue": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: RESCUE_GUIDE_PATH"] },
+  "/join/group-buys": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: GROUP_BUYS_GUIDE_PATH"] },
   // MEH-4024: the full tool list, moved off /join.
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
   "/map": { kind: "indexed" },

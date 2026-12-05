@@ -30,6 +30,7 @@ import { SEEDS_DARK } from "@/lib/brand-seeds";
 // MEH-2998: the © year is the Israel calendar year, so the server (UTC) and
 // every browser agree on it on New Year's night — see lib/established-year.
 import { currentIsraelYear } from "@/lib/established-year";
+import LanguageToggle from "@/components/LanguageToggle";
 
 /**
  * Footer (MEH-37 redesign) — brings the implementation in line with the
@@ -430,6 +431,18 @@ export default function Footer({ year }) {
           {/* MEH-2417: wraps (and centres) at 375 instead of running five links
               edge to edge under the floating back-to-top button. */}
           <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2" data-testid="footer-utility-links">
+            {/* Language switch for every visitor, signed in or not. The desktop
+                header globe is moving into the account menu (Sapir 04/12), which a
+                guest never opens, so the footer is a guest's way to /en and back
+                (MEH-1698: no page may be a one-way door). The link names the
+                target language in its own script. First in the row: the end of the
+                row sits under the floating chat launcher on desktop. */}
+            <li>
+              <LanguageToggle
+                variant="text"
+                className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
+              />
+            </li>
             {[
               ...(user ? [] : [{ href: "/login", label: t("nav.footer.login") }]),
               { href: "/terms", label: t("nav.footer.terms") },

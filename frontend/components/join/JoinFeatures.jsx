@@ -329,6 +329,12 @@ function Panel({ group, features, t, tw }) {
               {Icon ? <Icon size={24} className="text-primary" aria-hidden="true" /> : null}
               <p className="mt-2 font-semibold leading-tight text-text">{t(`items.${feature.id}.tile_title`)}</p>
               <p className="mt-1 text-sm leading-snug text-fg-muted">{t(`items.${feature.id}.tile_line`)}</p>
+              {/* MEH-4316: a tile with its own explainer page (bags, group buys) links to it too. */}
+              {feature.guide ? (
+                <Link href={feature.guide} data-testid="join-feature-guide" className="mt-2 inline-flex min-h-touch items-center text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
+                  {guideLabel(tg, feature.id)}
+                </Link>
+              ) : null}
             </li>
           );
         })}
@@ -348,7 +354,7 @@ function Panel({ group, features, t, tw }) {
                 {/* MEH-3981: a tool with its own explainer page links to it. */}
                 {feature.guide ? (
                   <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
-                    {tg("guide_link")}
+                    {guideLabel(tg, feature.id)}
                   </Link>
                 ) : null}
                 {feature.tip ? (
@@ -374,6 +380,15 @@ function scrollShelfTo(shelf, card, behavior) {
   const cardBox = card.getBoundingClientRect();
   const delta = cardBox.left + cardBox.width / 2 - (shelfBox.left + shelfBox.width / 2);
   shelf.scrollBy?.({ left: delta, behavior });
+}
+
+/**
+ * MEH-4316: a tool with its own explainer names it («איך מוכרים סלי הפתעה»);
+ * the orders item keeps the original «איך מקבלים הזמנות».
+ * @param {any} tg @param {string} id
+ */
+function guideLabel(tg, id) {
+  return tg.has(`guide_links.${id}`) ? tg(`guide_links.${id}`) : tg("guide_link");
 }
 
 /**

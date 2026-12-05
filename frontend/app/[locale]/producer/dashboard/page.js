@@ -44,6 +44,7 @@ import { copyOrThrow } from "@/lib/clipboard";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import IconButton from "@/components/ui/IconButton";
+import AvailabilityStillRight from "@/components/dashboard/AvailabilityStillRight"; // MEH-2697
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
 
@@ -202,6 +203,12 @@ export default function ProducerDashboardPage() {
   // old toggleAvailability + setAvailabilityStatus pair. Backend
   // dual-writes to the legacy is_available_today + availability_status
   // columns during the 7-day overlap; Phase 4 drops them.
+  // MEH-2697: the «עדיין נכון» stamp, kept in step after either write.
+  const markConfirmed = (iso) =>
+    setData((prev) =>
+      prev ? { ...prev, producer: { ...prev.producer, availability_confirmed_at: iso } } : prev,
+    );
+
   const setAvailabilityState = async (state) => {
     // MEH-999: client guard — on_vacation must carry a return date. Block the
     // POST here and surface an inline message instead of a 422 round-trip
@@ -248,6 +255,7 @@ export default function ProducerDashboardPage() {
       // for the producer to correct the date rather than vanishing).
       setVacationSelected(false);
       if (state !== "on_vacation") setVacationUntil("");
+      markConfirmed(new Date().toISOString()); // MEH-2697: saving the state confirms it
     } catch (err) {
       // MEH-989: surface the backend's Hebrew detail (e.g. missing vacation
       // date → 422, rate limit → 429); fall back to generic only when absent.
@@ -847,6 +855,12 @@ export default function ProducerDashboardPage() {
             )}
           </div>
         )}
+        <AvailabilityStillRight
+          confirmedAt={producer.availability_confirmed_at}
+          state={producer.availability_state}
+          vacationUntil={producer.vacation_until}
+          onConfirmed={markConfirmed}
+        />
       </div>
       )}
 

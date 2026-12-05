@@ -118,6 +118,13 @@ async function stripsFromFrames(page: Page, frames: Frame[], fps: number, until?
  * Start collecting frames; the returned function stops and gives the strips,
  * how many frames the screencast sent, and the wall-clock ms of strip 0
  * (frame timestamps are wall-clock ms), so a flash's `t` maps to Date.now().
+ *
+ * MEH-3983: start it before the step BEFORE the one judged. When the test
+ * also records video, Playwright hands a new recorder the last frame the video
+ * had, and frames painted before that can still arrive after it (measured: a
+ * frame swapped 224 ms before the start arrived second). Started right after
+ * a page change, the recording can open on the page before it, which then
+ * reads as a flash; started earlier, every frame is real and in paint order.
  */
 export async function recordStrips(
   page: Page,

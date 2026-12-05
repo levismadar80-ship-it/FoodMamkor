@@ -43,10 +43,10 @@ const COUNTS_WAIT_MS = 2500;
 /**
  * Admin layout (docs/archive/ALL_PAGES_DESIGN.md עמוד 6).
  *
- * Dark-green sidebar + cream content area. The dark sidebar is
- * intentionally the only dark chrome in the entire site — it signals
- * "backoffice" and helps admins feel they're in a different mode
- * without changing the consumer aesthetic.
+ * Light sidebar (bg-surface-card) + cream content area, in the site's own
+ * palette like the owner dashboard's nav. MEH-4318 (Sapir 04/12) retired the
+ * dark-green sidebar, the last dark chrome on the site: the «ניהול» brand at
+ * the top of the sidebar already says which mode this is.
  */
 
 // MEH-1016 grouped the flat 15-item nav into 5 labeled sections. MEH-2359
@@ -253,7 +253,7 @@ function AdminShell({ children }) {
         className={`flex items-center gap-2.5 px-3 py-2.5 rounded-sm text-sm transition ${
           active
             ? "bg-primary text-white"
-            : "text-green-50/70 hover:bg-white/5 hover:text-white"
+            : "text-fg-muted hover:bg-background hover:text-text"
         }`}
         aria-current={active ? "page" : undefined}
       >
@@ -273,17 +273,19 @@ function AdminShell({ children }) {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
-      {/* Dark-green sidebar — RTL, so it's on the right */}
-      <aside className="hidden md:flex fixed top-16 start-0 bottom-0 w-60 bg-primary-dark text-green-50 flex-col z-40">
-        <div className="px-5 py-6 border-b border-white/10">
-          <p className="font-headline-md text-xl text-white">{t("common.brand_admin")}</p>
-          <p className="text-green-50/75 text-xs mt-1">{user.name}</p>
+      {/* MEH-4318: light sidebar in the site's own palette, like the owner
+          dashboard's nav (was dark green, the last dark panel on the site).
+          RTL, so it's on the right. */}
+      <aside className="hidden md:flex fixed top-16 start-0 bottom-0 w-60 bg-surface-card border-e border-border text-text flex-col z-40">
+        <div className="px-5 py-6 border-b border-border">
+          <p className="font-headline-md text-xl text-text">{t("common.brand_admin")}</p>
+          <p className="text-fg-muted text-xs mt-1">{user.name}</p>
         </div>
         <nav className="flex-1 px-3 py-4 overflow-y-auto">
           {NAV_SECTIONS.map((section) => {
             const items = itemsOf(section);
             const label = (
-              <p className="text-xs text-white/70 px-3 pb-1">
+              <p className="text-xs text-fg-muted px-3 pb-1">
                 {t(`layout.nav_sections.${section.key}`)}
               </p>
             );
@@ -304,7 +306,7 @@ function AdminShell({ children }) {
                   open={containsActive || undefined}
                 >
                   {/* MEH-3539: min-h-6 = axe target-size (24px); was 20px tall. */}
-                  <summary className="flex min-h-6 items-center gap-1 text-xs text-white/70 px-3 pb-1 cursor-pointer list-none select-none hover:text-white/80">
+                  <summary className="flex min-h-6 items-center gap-1 text-xs text-fg-muted px-3 pb-1 cursor-pointer list-none select-none hover:text-text">
                     <span>{t(`layout.nav_sections.${section.key}`)}</span>
                     <CaretDown size={12} className="transition group-open:rotate-180" aria-hidden="true" />
                   </summary>
@@ -320,8 +322,8 @@ function AdminShell({ children }) {
             );
           })}
         </nav>
-        <div className="px-5 py-4 border-t border-white/10 text-xs text-green-50/75">
-          <BackLink href="/" tone="onDark" label={t("common.back_home")} />
+        <div className="px-5 py-4 border-t border-border text-xs">
+          <BackLink href="/" label={t("common.back_home")} />
         </div>
       </aside>
 
@@ -329,7 +331,7 @@ function AdminShell({ children }) {
           header height (`--chrome-top`, published by Header.jsx) — `top-16`
           (64px) parked it under the 82px header, hiding the top 18px of the
           tabs once the page scrolled (Sapir's iPhone screenshot, 29/10). */}
-      <div className="md:hidden w-full bg-primary-dark sticky top-[var(--chrome-top,82px)] z-40">
+      <div className="md:hidden w-full bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
         {/* MEH-3870: the nav itself is the scroller, so its own box never moves
             when the tabs replace the placeholder and the strip scrolls to the
             current one; only new tab nodes appear inside it. */}
@@ -353,7 +355,7 @@ function AdminShell({ children }) {
                 key={n.href}
                 href={n.href}
                 className={`flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition ${
-                  active ? "bg-primary text-white" : "text-green-50/70"
+                  active ? "bg-primary text-white" : "text-fg-muted"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
