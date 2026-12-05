@@ -10,7 +10,7 @@
  * Does NOT: pick the rows (lib/holiday-shelf-rows.js does, for both sides)
  *           or apply the admin override (/holiday-mode stays the browser's;
  *           a different holiday there drops this seed).
- * History:  MEH-4325 (creation).
+ * History:  MEH-4110 follow-up, 05/12 (creation; its card waits for room in Linear).
  */
 import { serverFirstJson } from "@/lib/server-first-json";
 import { getActiveHoliday } from "@/lib/holidays";

@@ -12,7 +12,7 @@
  * Related:  lib/home-categories.js (ids resolve by slug at runtime) ·
  *           backend/app/services/producer_listing.py `_token_search_filter`
  *           (?q= is an AND of single words, not a phrase).
- * History:  MEH-4051 (creation) · MEH-4325 (an injectable reader, so the
+ * History:  MEH-4051 (creation) · 05/12 (an injectable reader, so the
  *           home page can read the same rows on the server).
  */
 import api from "@/lib/api";

@@ -333,10 +333,10 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
   });
 });
 
-// MEH-4325 — the shelf's rows come with the page. Without them the shelf drew
+// 05/12 (MEH-4110 pattern) — the shelf's rows come with the page. Without them the shelf drew
 // a 1px sentinel, read its rows when it neared the viewport, and then pushed
 // «מה קורה» off a phone screen (CLS 0.57, flows/65 load guard, 05/12).
-describe("HomeHolidayShelf — server seed (MEH-4325)", () => {
+describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
   const SEED = { key: "sukkot", rows: many(3), href: "/producers?category=7", categoryCount: 3 };
 
   it("a seed puts the shelf in the server HTML, before any effect runs", async () => {

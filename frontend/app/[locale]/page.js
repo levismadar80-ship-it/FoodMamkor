@@ -103,7 +103,7 @@ async function fetchFirstPaint() {
     getStats(),
     // MEH-4110: the «מה קורה» strip's lists, so it is in the first HTML.
     fetchWhatsOnSeed(),
-    // MEH-4325: the holiday shelf's businesses, so it is in the first HTML
+    // 05/12 (MEH-4110 pattern): the holiday shelf's businesses, so it is in the first HTML
     // and never pushes «מה קורה» down after the page painted.
     fetchHolidayShelfSeed(),
   ]);

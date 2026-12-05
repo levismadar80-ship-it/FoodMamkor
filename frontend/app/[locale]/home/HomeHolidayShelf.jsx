@@ -22,7 +22,7 @@
  *           HomeWhatsOn.jsx (the near-viewport fetch and the sideways row).
  * History:  MEH-55 (banner) · MEH-879 (single-slot) · MEH-3986 (dismissal) ·
  *           MEH-3993 (shelf) · MEH-4051 (category, not free text) ·
- *           MEH-4285 (link to the holiday page) · MEH-4325 (the rows come
+ *           MEH-4285 (link to the holiday page) · 05/12 (the rows come
  *           with the page: `seed`, from lib/holiday-shelf-ssr.js).
  */
 "use client";
@@ -54,7 +54,7 @@ function queryOf(holiday) {
  * @param {{ seed?: { key: string, rows: any[], href: string | null, categoryCount: number } | null }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
- *   the page painted (MEH-4325). null → the browser reads it, as before.
+ *   the page painted (05/12, MEH-4110 pattern). null → the browser reads it, as before.
  */
 export default function HomeHolidayShelf({ seed = null }) {
   const t = useTranslations("group_buys.holiday_banner");
@@ -95,7 +95,7 @@ export default function HomeHolidayShelf({ seed = null }) {
   const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday);
   useEffect(() => {
     if (!near || !query) return undefined;
-    // The server already answered this query (MEH-4325): no second read.
+    // The server already answered this query (05/12, MEH-4110 pattern): no second read.
     if (result.query === query) return undefined;
     let alive = true;
     // MEH-4051: the holiday's category first, then businesses that name the
