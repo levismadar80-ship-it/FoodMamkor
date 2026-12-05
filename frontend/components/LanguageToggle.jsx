@@ -113,9 +113,6 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
 }
 
 
-// MEH-3987: `useSearchParams` needs a Suspense boundary under cacheComponents.
-// The toggle is still in the server HTML of every page (checked on a build:
-// the button is in the response of /, /producers, /about and /en/about).
 /**
  * The row label both account menus show beside the globe (MEH-4315): each
  * language named in its own script (MEH-1542). aria-hidden — the toggle's
@@ -130,6 +127,9 @@ export function LanguageNames() {
   );
 }
 
+// MEH-3987: `useSearchParams` needs a Suspense boundary under cacheComponents.
+// Since MEH-4315 the desktop header renders it only inside the open account
+// menu, so most pages no longer stream this boundary (spec 52 INLINE_PAGES).
 export default function LanguageToggle(props) {
   return (
     <Suspense fallback={null}>
