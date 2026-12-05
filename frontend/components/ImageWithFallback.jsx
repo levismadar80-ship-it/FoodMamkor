@@ -59,7 +59,7 @@ export default function ImageWithFallback({
         aria-label={alt}
         role="img"
         // A hidden carousel neighbour stays hidden when its photo failed.
-        aria-hidden={rest["aria-hidden"]}
+        aria-hidden={/** @type {boolean | "true" | "false" | undefined} */ (rest["aria-hidden"])}
         // MEH-2833 (seed layer): sand (background-alt) + one seed, no text —
         // this slot has no name. Replaces the MEH-1400 green-50 + leaf tile.
         className={`flex items-center justify-center overflow-hidden bg-background-alt ${className}`}
