@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import Header from "@/components/Header";
 
 const mockLogout = vi.fn();
@@ -481,6 +481,34 @@ describe("Header", () => {
       setScrollY(120);
       fireEvent.scroll(window);
       expect(container.querySelector("header").className).toMatch(/\bbg-background\b/);
+    });
+
+    // MEH-3983: on Back to a home page restored mid-list, the header still
+    // held the business page's «at the top» state. The band must be committed
+    // inside the animation frame that read the scroll, before that frame is
+    // painted, not in a later React render. Run outside act(), as the browser
+    // runs it: an update that is only scheduled is not in the DOM yet.
+    it("homepage shell: the band is in the DOM when the scroll's animation frame returns (MEH-3983)", () => {
+      pathnameRef.current = "/";
+      setScrollY(0);
+      const frames = [];
+      const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => frames.push(cb));
+      const { container } = render(<Header />);
+      // The mount's own read (at the top: no band).
+      act(() => frames.splice(0).forEach((cb) => cb(performance.now())));
+      expect(container.querySelector("header").className).not.toMatch(/\bbg-background\b/);
+      const actEnv = globalThis.IS_REACT_ACT_ENVIRONMENT;
+      globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+      try {
+        setScrollY(2119);
+        window.dispatchEvent(new Event("scroll"));
+        expect(frames, "the scroll asked for one animation frame").toHaveLength(1);
+        frames[0](performance.now());
+        expect(container.querySelector("header").className).toMatch(/\bbg-background\b/);
+      } finally {
+        globalThis.IS_REACT_ACT_ENVIRONMENT = actEnv;
+        raf.mockRestore();
+      }
     });
 
     it("inner page shell → solid cream band at rest (MEH-1195)", () => {

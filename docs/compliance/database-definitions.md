@@ -55,6 +55,7 @@
 | Sentry | ניטור שגיאות (טקסט מוסתר, `frontend/lib/sentry-browser.js`, נטען אחרי הדף) | לאמת |
 | PostHog, Microsoft Clarity | אנליטיקה, רק אחרי הסכמה לעוגיות | לאמת |
 | Google, Apple | התחברות | לאמת |
+| Google Sheets | גיליון קשר עם בתי עסק: שם, טלפון, מצב העמוד ומה חסר בו (סנכרון כל 30 דקות, MEH-4310) | `producers`, `share_links` (קריאה בלבד) |
 
 ## 6. מורשי גישה
 

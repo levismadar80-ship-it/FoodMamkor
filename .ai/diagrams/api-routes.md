@@ -18,6 +18,7 @@
 >   - 🛡️ = admin role (`require_admin`)
 >   - MEH-3137: `PUT /producers/me`, claim, owner-invite accept (and `POST /producers` until MEH-4139 deleted it) take `farmer_declaration_accepted`; moving into ירקות/פירות with no recorded grower line and no flag → 422 Hebrew. Details: `docs/DATA.md` → MEH-3137.
 >   - MEH-3261: owner `PUT /producers/me` and `POST`/`PUT /producers/me/products[/{id}]` of an APPROVED business run changed text through the AI check (REJECTED → 422, nothing saved) and email the admin only when the AI FLAGGED the text (MEH-3995) — no route or response shape change.
+>   - MEH-4242: the same AI check now covers every owner-written public text (locations, variants, product groups, menu import, «בדרך כלל» bag items, and the rest of `PUT /producers/me`); every non-admin text route is declared in `backend/app/content_checks.py` — no route or response shape change.
 >   - MEH-3660: `GET`/`PUT /producers/me` carry `owner_email_verified` (businesses), and the business submit gate (`POST /producers/me/submit-for-review`, `POST /producers/me/request-review`) adds `email_verified` to the 422 `missing` list when the owner has not confirmed her email. Details: `docs/DATA.md` → MEH-3660.
 >   - MEH-2852: the write routes that make a public page appear, change or disappear (business approve / edit / hide / reject / delete, owner `PUT /producers/me`, events, group buys, admin experience + recipe moderation) queue an IndexNow ping after the commit — production only, no response change. Full list: `docs/DATA.md` → "IndexNow".
 >   - MEH-4077: `POST /producers` (deleted, MEH-4139) and owner `PUT /producers/me` (contact fields only) email the admin when the business now looks like another one, same check as signup — no route or response change. Details: `docs/DATA.md` → MEH-4077.
@@ -65,6 +66,11 @@ graph LR
     App --> Chat[chat.router<br/>/chat/*]
     App --> Mcp[mcp.router<br/>POST /mcp — public read-only MCP server for AI assistants, MEH-2109<br/>8 tools over the catalog and public-list readers · 60/min per IP]
     App --> McpOwner[mcp_owner.router<br/>POST /mcp/owner — the owner MCP server, OAuth bearer token<br/>tools act on the connected owner's business only · 120/min per connection]
+    Mcp -.->|Origin · protocol version · body| McpTransport[services/mcp_transport<br/>shared by both MCP routes, MEH-2109]
+    McpOwner -.-> McpTransport
+    McpTransport -.->|then| McpSdk[services/mcp_sdk<br/>official MCP SDK 2.x, stateless, one manager per request]
+    App --> McpCustomer[mcp_customer.router<br/>POST /mcp/customer — the customer MCP server, OAuth bearer token of a customer grant<br/>off unless MCP_CUSTOMER_ENABLED · 120/min per connection, MEH-2109]
+    McpCustomer -.-> McpTransport
     App --> OAuth[oauth.router<br/>/.well-known/oauth-* · /oauth/register · /oauth/authorize/check·approve·deny · /oauth/token · /oauth/revoke<br/>OAuth 2.1 for the owner MCP, table oauth_grants]
     App --> Admin[admin_decisions.router then admin.router<br/>/admin/producers/* (decisions first: its static /pending and /rejection-presets must match before /:producer_id, MEH-3267)]
     App --> AdminLocations[admin_producer_locations.router<br/>/admin/producers/:producer_id/locations (MEH-3333, invariants imported from producer_me_locations)]
@@ -153,7 +159,7 @@ graph TD
     Dashboard --> DashData[GET /producers/me/dashboard<br/>👤 favorites_count + whatsapp_clicks_week +<br/>attention «מה ממתין לטיפול» (incl. live_rescue_offers, MEH-3767)]
     Dashboard --> Analytics[GET /producers/me/analytics<br/>👤 feature/producer-analytics<br/>windowed views+searches+whatsapp,<br/>follower delta, avg rating,<br/>30d chart, top cities,<br/>share_visits (MEH-3331, referrer=share),<br/>previous_windows (MEH-4036, the period before)]
     Dashboard --> Avail[POST /producers/me/availability-state<br/>👤 pause-only write: accepting_orders or on_vacation MEH-2758]
-    Dashboard --> AvailConfirm[POST /producers/me/availability-confirm<br/>👤 stamps availability_confirmed_at, changes nothing else MEH-2697]
+    Dashboard --> AvailConfirm[POST /producers/me/availability-confirm<br/>👤 stamps availability_confirmed_at, changes nothing else MEH-2697<br/>caller: dashboard «עדיין נכון»; a vacation that ended by itself hides the stamp]
     Dashboard --> Update[PUT /producers/me<br/>👤 edit own profile<br/>city: organizer only MEH-2475]
     Dashboard --> UploadImg[POST /upload/image<br/>🔑 Cloudinary, magic-byte validated<br/>copy to R2 by crop and width MEH-4190<br/>20/hour per IP · admin 200/hour per user MEH-3906]
     Dashboard --> UploadOwner[POST /upload/owner-photo<br/>👤 MEH-1335 owner photo — no freemium gate,<br/>square crop, writes producers.owner_photo_url]
@@ -250,6 +256,7 @@ graph TD
     Meta[Meta WhatsApp Cloud API] --> WebhookGet[GET /webhook/whatsapp<br/>🌐 MEH-509 PR2c subscription challenge<br/>const-time verify_token compare]
     Meta --> WebhookPost[POST /webhook/whatsapp<br/>🌐 MEH-509 PR2c inbound persist<br/>X-Hub-Signature-256 HMAC gate<br/>writes inbound_messages]
     Resend[Resend via Svix] --> ResendHook[POST /webhook/resend<br/>🌐 MEH-3839 delivery events<br/>svix signature gate, 503 until the secret is set<br/>writes email_events]
+    Sheet[Leads Google Sheet Apps Script] --> LeadsSync[GET /internal/leads-sync<br/>🔑 MEH-4310 shared secret, 404 until set<br/>read only, phones + status per business]
     AdminWhatsapp[/admin/whatsapp-failures page] --> AdminWaFailed[GET /admin/whatsapp/failed<br/>🛡️ MEH-771 Chunk C undelivered outbound<br/>status IN failed,window_expired, or accepted &gt;1 day<br/>with no receipt (stuck, MEH-2122 E) · last 7d<br/>list-only, no resend/retry]
     AdminWhatsapp --> AdminWaBlocked[GET /admin/whatsapp/blocked<br/>🛡️ MEH-3402 staging-only capture<br/>status = blocked_nonprod, with content · last 7d · max 200]
 ```

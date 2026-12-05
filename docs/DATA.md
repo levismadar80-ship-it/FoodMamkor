@@ -1006,14 +1006,17 @@ share_links (id uuid PK, code_hash varchar(64) UNIQUE (sha256 of the code,
                         never the code), scope draft_preview|producer_claim
                         (CHECK), producer_id FK→producers CASCADE, expires_at,
                         created_at, created_by FK→users SET NULL)    -- MEH-3896
-oauth_grants (id uuid PK, user_id FK→users CASCADE, producer_id FK→producers
-                        CASCADE, client_id varchar(1024), client_name, scope,
+oauth_grants (id uuid PK, user_id FK→users CASCADE, audience varchar(10)
+                        owner|customer default 'owner' (CHECK, MEH-2109),
+                        producer_id FK→producers CASCADE, NULL exactly when
+                        audience='customer' (CHECK), client_id varchar(1024), client_name, scope,
                         token_version int, created_at, last_used_at,
                         code_hash/access_token_hash/refresh_token_hash
                         varchar(64) UNIQUE (sha256 only), code_expires_at,
                         code_used_at, code_challenge, redirect_uri,
                         access_expires_at, refresh_expires_at,
-                        previous_refresh_hash (index), refreshed_at)
+                        previous_refresh_hash (index), refreshed_at;
+                        index (user_id, audience))
                         -- owner MCP, one AI app an owner connected (refs MEH-2109)
 producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         user_id FK→users CASCADE nullable (set on accept),
@@ -1053,6 +1056,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-3932 — how many days ahead a product must be ordered (Fischgrund bakery, 27/11/2026):** `products.lead_days` (above), migration `e3b7d1f5a9c2`, expand-only. The pickup's day **on the Israel clock** must be at least today + `lead_days` (`app/services/product_lead_days.py::days_ahead`); `POST /product-orders` answers **409** «את «{product}» צריך להזמין לפחות {N ימים} מראש. צריך לבחור מועד מאוחר יותר או להסיר מההזמנה» otherwise, naming the first such line. It adds to the business-wide `lead_time_hours`, which still drops slots for every product. `PUT /producers/me/products/{id}/ordering` takes `lead_days` (1..30 or null since MEH-4012, 1..7 before; omitted = keep; slots are offered for 14 days, or a week past the longest `lead_days` on the menu, at most 60: `app/services/product_order_slots.py::horizon_days`, migration `f4b8d2a6c1e9`), `GET /producers/me/products/ordering` and each product of `GET /producers/{id}/order-menu` carry it, and the order sheet offers only slots that far off (`frontend/lib/product-weekdays.js::takesSlot`). A time the business proposes herself (`ProposeChangeIn`) is not checked. The assistant chat gets `order_days_ahead`.
 > **MEH-4038 — the business's private notes (30/11/2026):** `product_orders.owner_note` and table `producer_customer_notes` (above), migration `e8f2b4d6a1c3`, expand-only; **`EXPECTED_TABLES` +1** (`docs/ci/meh-4038-expected-tables-72.patch.md`). Routes (`routers/product_order_notes.py`, behind `PRODUCT_ORDERS_ENABLED`, 240/hour each, `no-store`): `PUT /producers/me/product-orders/{order_id}/owner-note` `{note: str|null}` (≤500, trimmed, blank → null) — the owner or her order staff, the same `visible_orders` rule as the order moves, another business's order → 404 «ההזמנה לא נמצאה»; answers with the business order view. `PUT /producers/me/product-orders/customers/note` `{phone, note}` — the owner only (`require_producer`); the phone must be on one of her business's orders (not an erased one) → else 404 «הלקוח הזה לא הזמין מכם דרך האתר»; a blank note deletes the row; a new row past `limits.CAPS["customer_notes"]` (2,000) → 409. `BusinessOrderOut.owner_note` and `BusinessCustomerOut.note` (`GET /producers/me/product-orders/customers`, one extra query for the whole list) carry them. **No buyer view and no message carries either** (`tests/test_meh4038_owner_notes.py`). Deleting the buyer's account nulls `owner_note` on her orders and deletes the notes whose (business, phone) match her orders (`services/product_order_privacy.py`).
+> **MEH-2109 step 2a — orders from an AI chat (04/12/2026):** `product_orders.via_app` (varchar(200), nullable): the name of the AI app a buyer sent the order through (the connection's `client_name`, e.g. «Claude»), NULL for an order from the site. Not a new `source` value: `source = 'site'` is what turns on the buyer's open-order cap, the codeless cap and the no-show block in `services/product_order_create.py`, and an order from a chat must stay under them. Same revision `f3a7c9e1b5d2` adds `oauth_grants.audience` (above). Expand-only; no endpoint writes it yet.
+
 > **MEH-3962 — the business marks an order paid (27/11/2026; idea from KAMA):** `product_orders.paid_at` (timestamp, nullable; NULL = not marked), migration `253d84bdd6cf`, expand-only. The buyer still pays the business directly (`payment_status` stays `direct_to_business`, ADR-042 §5); the mark is the business's own record and moves no money. `POST /producers/me/product-orders/{order_id}/paid` `{paid: bool}` (the business or its staff, 240/hour; another business's order → 404; `no-store`): `true` sets `paid_at` once (a second tap keeps the first time) and is allowed only on `confirmed` / `ready` / `handed` / `no_show` (else 409 `{code: "order_paid_mark_not_payable", message: «אפשר לסמן «שולם» רק בהזמנה שאישרתם», params: {}}`, MEH-1943); `false` clears it on any order, so a mis-tap can be undone after the order closed. It is not a state: `status` and `product_order_events` are untouched (`services/product_order_paid.py`). `GET /producers/me/product-orders?payment=unpaid` lists the orders still owed for: `paid_at` NULL and status `confirmed` / `ready`, or `handed` with `handed_at` from 28/11/2026 00:00 Israel (`OWED_HANDED_SINCE`, so orders handed before the mark existed are not counted as unpaid); it combines with `?status=`. The business view carries `paid_at` and `owed` (the same rule, `is_owed`); the buyer view carries neither. The payment reminder is a WhatsApp link the business opens itself; the site sends nothing.
 
 > **MEH-3933 — a weekly repeat of an order (Fischgrund bakery, 27/11/2026):** table `product_order_repeats` (above) and `product_orders.repeat_id` (uuid FK → `product_order_repeats.id` SET NULL, nullable), migration `a4c8e2f6b0d1`, expand-only; **`EXPECTED_TABLES` +1** (`docs/ci/meh-3933-expected-tables-71.patch.md`). `POST /product-orders` takes `repeat_weekly` (bool, default false): the order is written as before, and in the same transaction a repeat copies its lines, name, phone, way, address and note, with `last_slot_start` = its slot. Only a logged-in buyer can start one (a guest → 409 «כדי שההזמנה תחזור כל שבוע צריך להתחבר לחשבון…», since the skip and stop notices go to her account email), and not for an order with alcohol (→ 409 «על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע…»: the age declaration is per order). Caps: 3 active repeats per phone per business → 409 «אפשר להחזיק עד 3 הזמנות קבועות אצל אותו בית עסק…», 300 per business (`limits.CAPS["order_repeats"]`) → 409 «בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות…»; a refused repeat writes no order either. **The job** (`services/product_order_repeat_job.py`, every hour 09:00–20:00 Asia/Jerusalem, behind `PRODUCT_ORDERS_ENABLED`, Sentry heartbeat `order-repeats-hourly`): for each active repeat whose `last_slot_start` has passed, it makes next week's order — the same Israel weekday and wall-clock time, so a clock change keeps the hour — through `create_order` with `repeat_id`: no phone code (proved when she asked), every other check as for a buyer (slot still offered, products orderable, made that day, daily stock, lead days, minimum, delivery, the business's open-order limit; the buyer's 3-open-orders limit does not count a repeat's orders, which the repeat caps already bound), the idempotency key `uuid5(repeat id, slot)`, so a second run finds the order instead of making another. The order is born `pending` like any order (or auto-confirmed), recorded with actor `system`, and the business gets the usual new-order message; the buyer hears from it once the business answers. A week that is refused moves `last_slot_start` on, adds one to `skipped_in_row` and emails the business and, when she has an account email, the buyer the reason (`order_repeat_skipped_*`); a made week resets it, unless last week's order was declined or expired, which counts as a skipped week too; the third in a row stops the repeat, before a fourth order is made (`stopped_by=system`, `order_repeat_stopped_*`). An observant business's Shabbat or festival waits for the next run and counts nothing. Weeks whose slot passed while the job did not run (ordering off, an outage) are passed over, not counted and not mailed: the next order is for the first week still ahead. Stopping clears the repeat's address and note. The repeat row is locked before it moves on, so two runs at once count one skip. **Stop:** `POST /product-orders/status/repeat/stop` `{token}` or `{order_id}` (the buyer, 30/hour) · `POST /producers/me/product-orders/{order_id}/repeat/stop` (the business or its staff, 240/hour; another business's order → 404); no repeat → 409 «ההזמנה הזאת לא חוזרת כל שבוע»; stopping a stopped one changes nothing; the orders already made stay. Both order views carry `repeat`: `active` · `stopped` · null. Deleting the buyer's account deletes her repeats (`services/product_order_privacy.py`).
@@ -1896,6 +1901,16 @@ PUT    /producers/me                              producer — MEH-3026: no lice
                                                   the changed text (MEH-3995); an APPROVED verdict, an images change or a fail-open sends none.
                                                   Product POST/PUT of an approved business get the same check on name/description/
                                                   ingredients (422 on REJECTED; ping only when FLAGGED). AI call: 10 s timeout, 1 retry.
+                                                  MEH-4242: the same check covers every owner-written public text — the page's secondary_phone_label,
+                                                  top_product_name, price_range, new partner_stores / custom_questions entries, payment note,
+                                                  special-hours notes, new delivery-zone names and the offer headline (PUT /producers/me);
+                                                  location label/address/hours/pickup note (POST/PUT /producers/me/locations); new variant
+                                                  names (PUT /products/{id}/variants); new product-group names (PUT /producers/me/product-groups,
+                                                  menu import); «בדרך כלל» bag items (PUT /rescue/typical-items). Only NEW or changed text is
+                                                  sent. Every non-admin text route is declared in backend/app/content_checks.py, held by
+                                                  tests/test_meh4242_content_checks.py. Known exception: PUT /producers/me runs the AI under
+                                                  the business's advisory lock (_lock_producer_updates must come first), so a slow AI call
+                                                  delays a second save from the same business by up to the timeout.
 POST   /users/me/verify-phone                    auth      — MEH-3302 (D14): send a WhatsApp code to the user's OWN phone (3/10min burst; 3 per user and 3 per canonical phone per rolling day across accounts → 429; after the 3-per-day caps, a number whose latest inbound message is «הסר»/stop → 503 with the generic «לא הצלחנו לשלוח» text, so the route does not reveal what a number replied; no phone → 400; already verified → 200). Token in user_phone_otp_tokens, 10 min, bound to the canonical phone
 POST   /users/me/verify-phone/confirm            auth      — MEH-3302: { code: 6 digits } → stamps users.phone_verified_at + whatsapp_consent_at (5/min). Wrong guess increments attempts; the 5th kills the token. PATCH /users/me with a DIFFERENT canonical number clears phone_verified_at and kills unused codes; a reformatted same number keeps it. «הסר» clears whatsapp_consent_at. fire_alerts sends WhatsApp only when both stamps are set (the whatsapp_opt_in flag is kept, so verifying resumes alerts). GET /auth/me → phone_verified (bool) + whatsapp_ready (verified AND consent; false after «הסר», and then a new code restores consent). Caps run before the opt-out check, so a capped opted-out number answers 429 like any capped one
 POST   /producers/me/verify-phone                producer  — send WhatsApp OTP (3/10min); MEH-2122 B: 503 «לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע…» when WhatsApp is configured and the send failed (test rows and unconfigured envs stay 200)
@@ -1929,6 +1944,12 @@ POST   /producers/me/availability-confirm          producer  — MEH-2697 «עד
                                                               and changes nothing else. 20/hour. Returns { availability_confirmed_at }.
                                                               The same stamp is written by availability-state below; an ADMIN edit never
                                                               writes it. Public: ProducerListOut.availability_confirmed_at (null = never).
+                                                              MEH-2697 decision 3 (3/12): a stamp given while on vacation is not shown
+                                                              (public payload and GET /producers/me/dashboard `producer.availability_confirmed_at`
+                                                              read null) once vacation_until has passed and no confirmation came after it —
+                                                              services/availability_validation.confirmation_still_holds; the stored value is kept.
+                                                              UI: dashboard «הזמינות עדיין נכונה?» after 14 days (components/dashboard/
+                                                              AvailabilityStillRight.jsx); business page «אושר ע״י בית העסק · …» for 30 days.
 POST   /producers/me/availability-state            producer  — MEH-291 enum write. MEH-2758: WRITES are pause-only
                                                               body: { state: "accepting_orders"|"on_vacation", vacation_until?: ISO date }
                                                               any other value → 400 (available_today / full_this_week removed, MEH-2782)
@@ -2388,6 +2409,24 @@ GET    /webhook/whatsapp     public — Meta subscription challenge, verify_toke
 POST   /webhook/whatsapp     public — Meta inbound events, HMAC-SHA256 signature gate
 ```
 
+### Leads sheet sync (`app/routers/leads_sync.py`) — MEH-4310
+
+```
+GET    /internal/leads-sync  shared secret — header X-Leads-Sync-Token must equal
+                             LEADS_SYNC_TOKEN (compare_digest). Unset or under 32
+                             characters → 404 (off); missing/wrong → 401
+                             "Unauthorized" (machine-facing); 10/minute; no-store.
+                             Read only. Every non-test business: id, name, slug,
+                             kind, status, phones (local digits), has_owner,
+                             draft_missing, claim_link (owner|active|expired|none),
+                             live_url, created_at, updated_at. No email, no owner
+                             name. Pulled every 30 minutes by an Apps Script in the
+                             leads Google Sheet (services/leads_sync.py).
+                             claim_link «expired» also covers a revoked link and a
+                             link the page no longer honours (hidden, rejected).
+                             Timestamps are UTC with +00:00.
+```
+
 ### Resend delivery events (`app/routers/resend_webhook.py`) — MEH-3839
 
 ```
@@ -2737,7 +2776,17 @@ POST /mcp               public — one JSON-RPC 2.0 message (Model Context Proto
                                  search_rescue_bags · search_recipes ·
                                  get_order_menu · quote_order (04/12, read-only)
                                  (read-only, approved non-test businesses only).
+                                 Answered by the official SDK (`mcp` 2.x,
+                                 services/mcp_sdk.py): 2025 handshake era and
+                                 2026-07-28 per-request era.
                                  Notification → 202, malformed JSON / batch → 400.
+                                 Origin present and not ours / an AI app's /
+                                 localhost → 403; MCP-Protocol-Version not one the
+                                 SDK speaks (2024-11-05 … 2026-07-28) → 400 -32600
+                                 with the list (same on /mcp/owner, before the
+                                 token check). Body over 64 KB → 413. Arguments checked against
+                                 the tool's inputSchema (null = absent); a crash →
+                                 JSON-RPC -32603, never 500.
                                  rate-limited 60/minute per IP
 GET  /mcp               public — 405, Allow: POST (no server-sent stream)
 ```
@@ -2780,6 +2829,34 @@ POST /oauth/revoke                           form — RFC 7009; ends the connect
 
 The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
 Details: `docs/MCP.md` «The owner server».
+
+### Customer MCP server (`app/routers/mcp_customer.py`, MEH-2109 step 2b)
+
+A customer connects Claude or ChatGPT to her own account, to order from the
+businesses inside the chat. Same authorization server and table as the owner's;
+the `resource` the app names decides the audience (`oauth_grants.audience =
+'customer'`, `producer_id` NULL). Off unless env `MCP_CUSTOMER_ENABLED` is set:
+while off every route below answers 404 and a customer `resource` is
+`invalid_target`.
+
+```
+POST /mcp/customer                           bearer (customer OAuth token) — same JSON-RPC
+                                             protocol. No/invalid token → 401 + WWW-Authenticate
+                                             naming …/api/mcp/customer, scope orders:read
+                                             orders:write. An owner's token → 401. Tools today:
+                                             the public catalog tools. 120/minute per connection
+GET  /mcp/customer                           405, Allow: POST
+GET  /.well-known/oauth-protected-resource/api/mcp/customer   RFC 9728 metadata
+POST /oauth/authorize/check                  + audience ("owner" | "customer")
+POST /oauth/authorize/approve                owner resource → require_producer as before;
+                                             customer resource → any signed-in account; one
+                                             connection per (customer, app), at most 10
+```
+
+A customer connection ends when she revokes it, is blocked, changes her
+password or signs out everywhere. Turning the switch off refuses every customer
+token at once; a connection is deleted when its app next refreshes or exchanges
+a code, and one untouched while off works again when the switch returns.
 
 ### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
 

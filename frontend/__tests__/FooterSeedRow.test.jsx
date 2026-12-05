@@ -4,6 +4,10 @@ import { render } from "@testing-library/react";
 // Same module stubs as FooterNavGroups.test.jsx, so <Footer /> renders in
 // isolation; this file is only about the seed row (MEH-2833). Translation keys
 // come back verbatim.
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
 }));

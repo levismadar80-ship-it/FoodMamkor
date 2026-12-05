@@ -340,6 +340,23 @@ async def validate_and_upload_image(file: UploadFile) -> str:
 (דפדפן שכבר הוריד אותה עדיין מחזיק אותה, בדיוק כמו ב-Cloudinary).
 תעודות כשרות לא מועתקות בכלל.
 
+### 6a. בדיקת תוכן לכל קלט — רישום ושומר (MEH-4242, 03/12/2026)
+
+כל נתיב לא-אדמיני שמקבל טקסט חופשי או קובץ רשום ב-`backend/app/content_checks.py`
+עם הבדיקה שרצה עליו: `ai_text` (בדיקת AI לפני שהטקסט ציבורי), `ai_read`,
+`admin_review`, `private`, `not_content`, או `gap` (פער ידוע עם כרטיס, והמספר
+`GAP_CEILING` רק יורד). `tests/test_meh4242_content_checks.py` עובר על כל
+האפליקציה ונכשל על נתיב חדש, או על שדה טקסט חדש בנתיב קיים, שאין להם הצהרה.
+השומר לא מוכיח שהבדיקה המוצהרת באמת רצה; את זה הסוקר (כלל 5a) קורא מול ה-diff.
+
+הסריקה הראשונה מצאה טקסט ציבורי של בית עסק מאושר בלי בדיקה: נקודות איסוף,
+וריאציות, קבוצות מוצרים (גם מכותרות של ייבוא תפריט), «בדרך כלל» של שקית הצלה,
+שמות אזורי משלוח, חנויות שמוכרות, שאלות בטופס ההזמנה, כותרת המבצע, הערות
+התשלום ושעות מיוחדות, ושלוש תוויות קצרות בדף. כולם עוברים היום את
+`services/approved_edit_moderation.py`, באותו חוזה: REJECTED → 422 לפני כתיבה,
+FLAGGED → שורה לאדמין, עסק ממתין מדולג. **תמונות: אין בדיקת AI** (פער ידוע,
+נדחה על ידי ספיר 03/12).
+
 ### 7. CORS — אל תאפשרי לכולם
 
 ```python
@@ -574,6 +591,17 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   redirect elsewhere on those sites cannot receive a code; control characters
   are refused before parsing; a CIMD document is fetched only from those
   hosts (and openai.com), with no redirects, a 5 s timeout and a 16 KB cap (SSRF).
+- Both MCP routes refuse a present Origin that is not ours with 403 before the
+  token is read (transport spec, DNS rebinding), and check every tool's
+  arguments against its schema before the handler runs
+  (`backend/app/services/mcp_transport.py`, `mcp_protocol.py`, 04/12/2026).
+- The protocol itself is the official SDK (`mcp` 2.x, `mcp_sdk.py`). It sees
+  a request only after Origin, version, token and rate limit have passed. A
+  body over 64 KB is a 413 (streamed chunks count, so no Content-Length does
+  not get past it); its JSON parser refuses a body nested past its depth
+  (400). Any exception in a tool call answers a generic `-32603`, never its
+  text.
+  Dependabot proposes each SDK release, and the MCP tests run on it.
 - An error before the redirect URI is verified is shown on our page, never
   redirected (no open redirect).
 - Code, access and refresh tokens stored as SHA-256 only; a reused code or a
@@ -587,6 +615,17 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
 - Every call re-checks the owner: blocked, password changed, signed out
   everywhere, or no longer the owner → 401 and the row is deleted.
 - Tools take no business id; the business comes from the connection.
+- A grant carries an audience (`owner` | `customer`, MEH-2109 step 2a).
+  `/mcp/owner` reads only `audience='owner'`, and a CHECK ties an owner grant
+  to a business and a customer grant to none, so a customer's connection can
+  never open a business, even when she owns one.
+- The customer server (MEH-2109 step 2b): any signed-in account may approve
+  a customer `resource`; the owner and customer scopes are disjoint, and a
+  scope of the other audience is `invalid_scope`. It is off unless
+  `MCP_CUSTOMER_ENABLED`: while off a customer `resource` is `invalid_target`,
+  every customer token is refused, and a refresh or code exchange deletes the
+  connection. A blocked user, a password change or sign-out-everywhere end a
+  customer connection as they end an owner's.
 
 Details: [MCP.md «The owner server»](./MCP.md).
 
@@ -1039,6 +1078,26 @@ clicked) and writes `email_events`. The Svix signature is the gate.
   the account id; the 401 log line carries the SDK's reason only; the handler
   never logs the payload. Rows are deleted after 30 days and by
   `scripts/anonymize_restored_db.sql`.
+
+## 17b-sheet. Leads sheet sync — a shared secret, read only (MEH-4310)
+
+`GET /internal/leads-sync` (`backend/app/routers/leads_sync.py`) gives the
+leads Google Sheet's Apps Script every non-test business: status, phones,
+owner yes/no, claim-link state, live URL. It writes nothing.
+
+- **Why not the admin JWT:** an Apps Script cannot pass the fingerprint
+  binding `get_current_user` enforces, so the route has its own gate.
+- **Gate:** header `X-Leads-Sync-Token` against `LEADS_SYNC_TOKEN`,
+  `hmac.compare_digest` on bytes. The secret is stripped; under 32 characters
+  (or unset) the route answers 404 — off. Missing or wrong → 401. 10/minute per
+  client IP, counted before the check.
+- **No identity beyond the business:** no email, no owner name. The answer is a
+  Pydantic model with `extra="forbid"`, so a new field must be added on purpose.
+- **Not cached, not reported:** `Cache-Control: no-store` on 200 and 401;
+  `app/sentry.py` `SECRET_HEADERS` drops the header from any Sentry event (the
+  SDK's default scrubber does not know it by name; `X-Edge-Secret` too).
+- **Rotation:** docs/runbooks/security-incident.md. The value lives in Railway
+  and in the script's Script properties, nowhere else.
 
 ## 17b. Draft-preview link (MEH-3377)
 

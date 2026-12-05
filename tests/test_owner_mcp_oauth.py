@@ -196,6 +196,7 @@ def test_a_tampered_client_id_is_unknown(client):
         "client_name": None,
         "client_host": None,
         "scopes": [],
+        "audience": "owner",
         "redirect_to": None,
     }
 
@@ -355,7 +356,16 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
     headers = {"authorization": f"Bearer {tokens['access_token']}"}
     init = client.post(
         "/mcp/owner",
-        json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "pytest", "version": "0"},
+            },
+        },
         headers=headers,
     ).json()["result"]
     assert init["serverInfo"]["name"] == "mehamakor-owner"
@@ -443,6 +453,7 @@ def test_a_non_ascii_client_id_is_refused_not_a_crash(client):
             "client_name": None,
             "client_host": None,
             "scopes": [],
+            "audience": "owner",
             "redirect_to": None,
         }
 

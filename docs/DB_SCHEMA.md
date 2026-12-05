@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-76 tables, 945 columns.
+76 tables, 947 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -50,7 +50,7 @@
 | `inbound_messages` | 9 | — |
 | `kashrut_badge_requests` | 9 | producers, users |
 | `newsletter_subscribers` | 5 | — |
-| `oauth_grants` | 20 | producers, users |
+| `oauth_grants` | 21 | producers, users |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 19 | — |
 | `phone_otp_tokens` | 9 | producers |
@@ -76,7 +76,7 @@
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 40 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 41 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 7 | products |
@@ -731,7 +731,8 @@
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
-| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
+| `audience` | `VARCHAR(10)` | NOT NULL | server: `'owner'`<br>app: `'owner'` |  | not-personal |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE CASCADE | technical |
 | `client_id` | `VARCHAR(1024)` | NOT NULL |  |  | technical |
 | `client_name` | `VARCHAR(200)` | NOT NULL |  |  | technical |
 | `scope` | `VARCHAR(200)` | NOT NULL |  |  | technical |
@@ -750,6 +751,11 @@
 | `previous_refresh_hash` | `VARCHAR(64)` | yes |  |  | technical |
 | `refreshed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
 
+**CHECK**
+
+- `oauth_grants_audience_check`: `audience IN ('owner', 'customer')`
+- `oauth_grants_audience_producer_check`: `(audience = 'owner') = (producer_id IS NOT NULL)`
+
 **UNIQUE**
 
 - (access_token_hash)
@@ -761,6 +767,7 @@
 - `ix_oauth_grants_previous_refresh_hash` (previous_refresh_hash)
 - `ix_oauth_grants_producer_id` (producer_id)
 - `ix_oauth_grants_user_id` (user_id)
+- `ix_oauth_grants_user_id_audience` (user_id, audience)
 
 ### `outbound_messages`
 
@@ -1503,6 +1510,7 @@
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
 | `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
+| `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |

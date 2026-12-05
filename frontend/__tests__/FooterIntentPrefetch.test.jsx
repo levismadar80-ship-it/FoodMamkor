@@ -8,6 +8,10 @@ import { render, fireEvent } from "@testing-library/react";
 // stays prefetch-free (MEH-2850). Mocks copied from FooterNavGroups.test.jsx.
 const mockPrefetch = vi.fn();
 
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
 }));

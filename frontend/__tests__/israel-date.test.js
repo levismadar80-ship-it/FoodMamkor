@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { israelToday } from "@/lib/israel-date";
+import { israelDaysBetween, israelToday } from "@/lib/israel-date";
 
 /**
  * MEH-1983 — the client's idea of "today" must match the server's.
@@ -49,5 +49,27 @@ describe("israelToday", () => {
 
     expect(instant.toISOString().slice(0, 10)).toBe("2026-12-31");
     expect(israelToday(instant)).toBe("2027-01-01");
+  });
+});
+
+describe("israelDaysBetween (MEH-2697)", () => {
+  it("counts Israel calendar days, not 24-hour blocks", () => {
+    // 22:30 UTC is already the next day in Israel (UTC+2 in winter); 24 h
+    // arithmetic would call these two instants different days.
+    const from = new Date("2026-12-01T22:30:00Z"); // Israel 02/12 00:30
+    const to = new Date("2026-12-02T08:00:00Z"); // Israel 02/12
+    expect(israelDaysBetween(from, to)).toBe(0);
+  });
+
+  it("is one day across the spring clock change", () => {
+    const from = new Date("2026-03-26T12:00:00Z");
+    const to = new Date("2026-03-27T12:00:00Z");
+    expect(israelDaysBetween(from, to)).toBe(1);
+  });
+
+  it("is negative when `to` is earlier", () => {
+    const a = new Date("2026-12-05T10:00:00Z");
+    const b = new Date("2026-12-02T10:00:00Z");
+    expect(israelDaysBetween(a, b)).toBe(-3);
   });
 });

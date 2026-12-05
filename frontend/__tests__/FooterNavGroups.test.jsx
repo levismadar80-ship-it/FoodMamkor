@@ -5,6 +5,10 @@ import { render, screen } from "@testing-library/react";
 // "גלו" (readers) and "לבתי עסק" (producers) — each with a real <h3> heading.
 // Return each translation key verbatim so we can assert on the group-heading
 // keys and locate links by href.
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
 }));

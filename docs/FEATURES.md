@@ -89,6 +89,8 @@ left in v1" vs "what's planned for v2".
 | `/join/tools` | The full list of business tools, moved off /join (MEH-4024) |
 | `/join/pricing` | Pricing for business owners (ADR-042) |
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
+| `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
+| `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
 | `/claim` | Claim an existing business page (after the token step) |

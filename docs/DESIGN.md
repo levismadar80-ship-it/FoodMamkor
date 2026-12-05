@@ -1163,8 +1163,9 @@ already green it does not read as "tap me".
 ## Back links (MEH-3085, 13/11/2026)
 
 A link back to a parent page is `components/ui/BackLink` — it draws the arrow
-(pointing back in both directions), the colour, the focus ring; `tone="onDark"`
-on the admin sidebar. Never type «→» into a back label: screen readers read it
+(pointing back in both directions), the colour, the focus ring. (The
+`tone="onDark"` variant went with the dark admin sidebar, MEH-4318: the sidebar
+is light now.) Never type «→» into a back label: screen readers read it
 aloud and it cannot flip per locale. `BackLinkGuard.test.js` reds a `<Link>`/`<a>`
 whose text is a `back*` key, and a back label with a typed arrow. A link dressed
 as a button that goes home is an action (ActionShapeGuard), not a back link.

@@ -47,6 +47,7 @@ import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
 import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
+import StaffLeave from "@/components/dashboard/orders/StaffLeave";
 import api from "@/lib/api";
 import useOrdersLive from "@/lib/use-orders-live";
 import { useAuth } from "@/lib/auth-context";
@@ -183,7 +184,13 @@ export default function OrdersPage() {
         </Link>
         </div>}
       </div>
-      {staffOf && <p data-testid="orders-staff-note" className="text-sm text-fg-muted">{t("staff_note", { name: staffOf.name })}</p>}
+      {staffOf && (
+        <div className="flex flex-wrap items-center gap-x-3">
+          <p data-testid="orders-staff-note" className="text-sm text-fg-muted">{t("staff_note", { name: staffOf.name })}</p>
+          {/* MEH-4242: the server route existed with no button. */}
+          <StaffLeave name={staffOf.name} />
+        </div>
+      )}
       {failed && (
         <div className="space-y-2">
           <InlineMessage tone="error">{t("load_error")}</InlineMessage>

@@ -7,7 +7,7 @@ import { MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
 import FavoriteButton from "@/components/FavoriteButton";
-import { GoogleRatingChip, useGoogleRating } from "@/components/GoogleRatingLine";
+import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import OfferBadge from "@/components/OfferBadge";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
@@ -32,9 +32,15 @@ import { categoryLabel } from "@/lib/category-label";
 // (Copy itself lives in messages/{he,en}.json; comments stay English per
 // docs/CLAUDE-REVIEW.md rule 5.)
 import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
+import { publicConfirmedDays } from "@/lib/availability-confirmed";
 import { humanTime } from "@/lib/time-format";
 import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
+import SERVER from "@/lib/server-constants.json";
+
+// Google answers with a rating only from this many reviews (backend
+// google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
+const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 
 // MEH-2592: the kosher chip — outlined, on the card surface, 13px text-text so
 // it reads as a fact tag next to the tinted status tag, never as a second
@@ -201,6 +207,7 @@ export default function ProducerHeader({
     orderStatus,
     takesSiteOrders: takesSiteOrdersFirst(producer),
   });
+  const confirmedDays = publicConfirmedDays(producer.availability_confirmed_at, now); // MEH-2697
   // Before mount a business WITH a window has no status yet, but will have one
   // a frame later (getOrderWindowStatus is non-null exactly when hasOrderWindow
   // is true). Reserve the line's height so it does not push the page down.
@@ -262,7 +269,9 @@ export default function ProducerHeader({
   // the facts line (our reviews stay in the reviews area, under the Google
   // card); when ours is the larger, our rating leads as before and Google
   // stays in that card. Same request as the card — useGoogleRating shares it.
-  const googleRating = useGoogleRating(producer.google_place_id ? producer.id : null);
+  const { rating: googleRating, pending: googlePending } = useGoogleRatingState(
+    producer.google_place_id ? producer.id : null,
+  );
   const googleLeads =
     googleRating !== null && Number(googleRating.user_rating_count) > Number(producer.reviews_count || 0);
   const facts = [];
@@ -405,11 +414,19 @@ export default function ProducerHeader({
           Only while Google has more reviews than we do — see googleLeads.
           Imageless with no one-liner, it is the header's first line, so it
           clears the pinned desktop actions row like the one-liner does. */}
-      {googleLeads && (
+      {/* Load jumps 04/12: the rating comes from the browser after load
+          (Places content is never stored or sent with the page), so while it
+          is on its way the chip's line is held empty. Held only while our
+          own count is under GOOGLE_MIN_REVIEWS: Google answers with a rating
+          only from that many reviews, so then any rating it sends leads and
+          fills the slot; only a 204 or an error closes it. */}
+      {googleLeads ? (
         <GoogleRatingChip
           producerId={producer.id}
           className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
         />
+      ) : (
+        googlePending && Number(producer.reviews_count || 0) < GOOGLE_MIN_REVIEWS && <GoogleRatingChipSlot />
       )}
 
       {/* Groups 3+4 — ONE facts line, the status line, then a tags row
@@ -429,7 +446,12 @@ export default function ProducerHeader({
           "4.8" → "8.4" (MEH-763). */}
       {facts.length > 0 && (
         <p
-          className="flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3"
+          // Load jumps 04/12: our rating (text-lg, 28px) leaves this line
+          // when the Google chip arrives and leads; with min-h-7 the line
+          // keeps its height, so nothing under it moves (measured: 4px).
+          className={`flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3${
+            producer.google_place_id && producer.reviews_count > 0 ? " min-h-7" : ""
+          }`}
           data-testid="producer-header-meta"
         >
           {facts.map((fact, i) => (
@@ -467,6 +489,17 @@ export default function ProducerHeader({
       {reserveStatusLine && (
         <p className="mt-2.5 text-sm" aria-hidden="true" data-testid="producer-header-status-reserve">
           <span className="invisible inline-flex rounded-xl px-2.5 py-0.5 font-semibold">{"\u00a0"}</span>
+        </p>
+      )}
+      {/* MEH-2697: «אושר ע״י בית העסק · לפני N ימים» under the status (after its reserved slot, so a
+          status that arrives a frame later never moves it) — the
+          Google Business Profile «updated by the business» line. Shown for
+          30 days after the owner's «עדיין נכון»; the server already dropped
+          a stamp that a self-ended vacation outdated. Server data + useNow,
+          so it is in the first frame and never arrives late. */}
+      {confirmedDays !== null && (
+        <p className="mt-1.5 text-xs text-muted" data-testid="producer-header-availability-confirmed">
+          {t("producer.detail.header.availability_confirmed", { days: confirmedDays })}
         </p>
       )}
 

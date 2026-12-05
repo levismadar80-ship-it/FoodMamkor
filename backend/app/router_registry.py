@@ -46,6 +46,7 @@ from app.routers import (
     holiday_mode,
     marketing,
     mcp,
+    mcp_customer,
     mcp_owner,
     newsletter_one_click,
     oauth,
@@ -98,6 +99,7 @@ from app.routers import (
     users_me,
     resend_webhook,
     whatsapp_webhook,
+    leads_sync,
 )
 
 
@@ -156,6 +158,7 @@ def _include_search(app: FastAPI) -> None:
     # token-protected MCP server a business owner connects to Claude/ChatGPT.
     app.include_router(oauth.router)
     app.include_router(mcp_owner.router)
+    app.include_router(mcp_customer.router)
 
 
 def _include_admin(app: FastAPI) -> None:
@@ -243,6 +246,8 @@ def _include_webhooks(app: FastAPI) -> None:
     app.include_router(whatsapp_webhook.router)
     # MEH-3839: Resend delivery events. /webhook/resend.
     app.include_router(resend_webhook.router)
+    # MEH-4310: the leads Google Sheet pulls this (shared secret). /internal/leads-sync.
+    app.include_router(leads_sync.router)
 
 
 def _register_admin_on_behalf(app: FastAPI) -> None:

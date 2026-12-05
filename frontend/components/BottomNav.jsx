@@ -217,6 +217,9 @@ export default function BottomNav() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      // MEH-3983: a cancelled frame must not block the next mount's listener
+      // (`if (rafRef.current) return` above), as it did under StrictMode.
+      rafRef.current = null;
     };
   }, []);
 

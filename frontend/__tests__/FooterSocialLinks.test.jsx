@@ -16,6 +16,10 @@ import { BRAND_SAME_AS } from "@/lib/constants";
 import Footer from "@/components/Footer";
 
 // MEH-2554: Footer reads the signed-in user (the guest-only login link).
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn() } }));
 vi.mock("next/link", () => ({

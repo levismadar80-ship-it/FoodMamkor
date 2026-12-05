@@ -3,9 +3,6 @@
 # A raw colour not listed here fails the gate; a line here that matches
 # nothing fails too. Shrinking this file is the point; growing it needs a
 # reason in the PR body. Never edit by hand — regenerate.
-frontend/app/[locale]/admin/AdminLayoutClient.jsx:bg-white
-frontend/app/[locale]/admin/AdminLayoutClient.jsx:border-white
-frontend/app/[locale]/admin/AdminLayoutClient.jsx:border-white
 frontend/app/[locale]/admin/analytics/page.js:hex:#6b6b6b
 frontend/app/[locale]/admin/category-requests/page.js:bg-blue-100
 frontend/app/[locale]/admin/category-requests/page.js:bg-blue-100

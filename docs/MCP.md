@@ -14,7 +14,7 @@ business page already shows. Card: MEH-2109.
 | URL | `https://mehamakor.co.il/api/mcp` |
 | Transport | Streamable HTTP, stateless; every answer is plain JSON (no SSE stream) |
 | Auth | none |
-| Protocol versions | `2025-11-25` (default), `2025-06-18`, `2025-03-26` |
+| Protocol versions | `2026-07-28` (per-request era, no handshake), `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`: every version the official SDK (`mcp` 2.x) speaks, one list (`SUPPORTED_VERSIONS` in `mcp_sdk.py`) for initialize, the header check and the server card |
 | Limit | 60 requests a minute per IP (one tool call = one request) |
 
 - **Claude (claude.ai / Claude Desktop):** Settings → Connectors → Add custom
@@ -45,9 +45,17 @@ directory). A recurring experience whose first date has passed answers
 An argument the caller can fix (an unknown category, a weekday not in the
 Hebrew list, an unknown slug) comes back as a tool result with `isError: true`
 and a sentence the model can act on, per the spec. So is an argument the tool does not know (it is refused, never silently
-dropped). A protocol mistake (unknown method or tool, malformed JSON, a body
-over 64 KB, a batch) is a JSON-RPC error. A notification or a client's response
-gets `202` with no body.
+dropped). A protocol mistake (unknown method or tool, malformed JSON, a batch, a list
+nested past the parser's depth, a lone surrogate) is a JSON-RPC error,
+answered by the SDK. A body over 64 KB, with or without Content-Length, is a
+plain `413`. A notification gets `202` with no body.
+
+The SDK holds clients to the transport spec more strictly than our own
+dispatcher did: no `Accept` header, or one without `application/json` or
+`*/*`, is `406`; a missing or non-JSON `Content-Type` is a plain `400`;
+`initialize` without `capabilities` or `clientInfo` is `-32602`. Claude,
+ChatGPT and the WebMCP tool (`frontend/components/WebMcpTools.jsx`) send all
+of these.
 
 **Browser clients are not supported.** The route sends no CORS headers, so an
 MCP client that runs inside a web page on another origin is refused by the
@@ -98,17 +106,66 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 | File | What |
 |---|---|
 | `backend/app/routers/mcp.py` | `POST /mcp` (+ `GET` → 405), rate limit |
-| `backend/app/services/mcp_protocol.py` | JSON-RPC: initialize, ping, tools/list, tools/call; tool schemas |
+| `backend/app/services/mcp_protocol.py` | tool schemas, `McpServer`, `call_tool`: argument check, crash handling, one log line per call |
+| `backend/app/services/mcp_sdk.py` | the only file that imports the official SDK: our servers as SDK servers, a fresh stateless session manager per request |
+| `backend/app/services/mcp_transport.py` | the HTTP checks every server runs before the SDK: Origin, MCP-Protocol-Version, bearer token, 401 challenge |
 | `backend/app/services/mcp_directory.py` | the three business tools |
 | `backend/app/services/mcp_activities.py` | the five activity tools |
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
 | `tests/test_meh2109_mcp_activities.py` | the activity tools: only what the public list shows, page URLs |
+| `tests/test_meh2109_mcp_core.py` | what both servers do alike: Origin, protocol version, argument check, crash, log line |
 
-**Why not the official `mcp` SDK.** Its HTTP app needs its own lifespan task
-group, which means editing `main.py` (a central component), and it cannot carry
-slowapi's per-route limit. The stateless JSON subset of the transport that the
-spec allows fits in one small module. If the server ever needs sessions,
-streaming or MCP Apps, switch to the SDK then.
+**What both servers check before a tool runs (04/12/2026).**
+
+* **Origin.** Present and not one of ours → 403, as the transport spec
+  requires. Ours: `mehamakor.co.il`, `www.`, `staging.`, `FRONTEND_URL`, the
+  CORS list, this project's Vercel previews (the WebMCP tool on the page POSTs
+  `/api/mcp`, and the browser sends Origin), `localhost` / `127.0.0.1` (MCP
+  Inspector), and the AI apps' web origins. Absent is served: Claude and
+  ChatGPT connectors call from their servers and send none. On `/mcp/owner`
+  this runs before the token check.
+* **MCP-Protocol-Version.** Any value not in our list (malformed, older or
+  newer) → 400 `-32600` with the supported list, whatever the body's era.
+  Since the SDK (04/12/2026) a newer date is refused, as the spec asks; before
+  it was served as our newest.
+* **Arguments.** Checked against the tool's own `inputSchema` (jsonschema-rs)
+  before the handler. A null value counts as absent (OpenAI strict function
+  calling sends one for every optional argument). A broken argument is a tool
+  error (`isError`) that names it, so the model can fix the call; `limit: 500`
+  is now refused, not cut to 20.
+* **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
+  detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
+  200, so a database outage inside a tool does not move the 5xx rate: Sentry
+  (and the `outcome=crash` log line) is the signal.
+* A string padded with spaces past its `maxLength`, or an enum value with a
+  trailing space, is now refused where the handler used to strip it.
+* **One log line per call:** server, tool, outcome (`ok` / `input_error` /
+  `crash`), milliseconds. Never the arguments, which can be personal.
+
+**Built on the official `mcp` SDK (2.x, since 04/12/2026).** The SDK speaks
+the protocol: initialize, tools/list, tools/call, ping, errors, and both the
+2025 handshake era and the 2026-07-28 per-request era. Our code keeps the tools,
+the argument check, the log line, auth and the rate limits. Each router runs
+its own checks (Origin, version, token, slowapi) and then hands the raw request
+to `services/mcp_sdk.serve`, which starts a fresh stateless session manager for
+that one request. The SDK docs mount its app and enter `session_manager.run()`
+in the host lifespan; a per-request manager is the stateless equivalent, so
+`main.py` is untouched and FastAPI's route decorators still apply.
+
+How it stays current, the way larger services keep a dependency current:
+
+* Dependabot (uv, weekly, 7-day cooldown, 14 for a major) proposes each new
+  `mcp` release as a PR, and the MCP tests run on it. A release that changes
+  behaviour turns them red before it can merge.
+* Only `services/mcp_sdk.py` imports the SDK, so an update or a replacement
+  touches that one file.
+* A monthly scheduled task (1st of the month, 11:23 Israel time, set up
+  04/12/2026) reads the SDK release notes and the spec, and opens a Linear card
+  for a new protocol version or a major SDK change worth adopting.
+
+Rate limits match larger remote MCP servers, which limit per user or token
+before tool dispatch (Buildkite 50/min per user; MongoDB Atlas 500/min per user
+and 2,000/min per IP): ours are per connection and per IP.
 
 ## In the browser (WebMCP) and discovery
 
@@ -162,6 +219,7 @@ asks. The public server above is untouched and stays anonymous.
 | Redirect URIs | https on `claude.ai`, `claude.com`, `chatgpt.com` only; compared exactly |
 | Consent | `https://mehamakor.co.il/oauth/authorize` — the owner signs in with her usual account and approves |
 | Tokens | access 1 h, refresh 30 days, rotated on every refresh; SHA-256 only in `oauth_grants` |
+| Audience | every grant is `owner` or `customer`; this server reads only `owner` grants, and a CHECK ties an owner grant to a business (`oauth_grants_audience_producer_check`) |
 | Scopes | `business:read`, `business:write` |
 
 - **Claude:** Settings → Connectors → Add custom connector →
@@ -185,6 +243,24 @@ Checked on every call, so a stolen token dies with its cause:
 
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
+
+## The customer server (MEH-2109, being built)
+
+`https://mehamakor.co.il/api/mcp/customer` is for a customer, to order from the
+businesses inside the chat. It uses the same authorization server as the owner
+server. The `resource` the app names at authorize decides who the connection is
+for, and the grant records it (`oauth_grants.audience`). A customer grant names
+no business.
+
+| | |
+|---|---|
+| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). Stays off until the consent page has its customer variant (step 4): today `/oauth/authorize` shows a customer the owner-only screen |
+| Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
+| Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
+| Connections | one per customer × app, at most 10 per customer (least recently used goes) |
+| Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
+| Tools today | the public catalog tools; her order tools come next (MEH-2109 step 3) |
+| Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Decisions and why
 
