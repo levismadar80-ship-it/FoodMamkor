@@ -51,7 +51,7 @@ function queryOf(holiday) {
 }
 
 /**
- * @param {{ seed?: { key: string, upcoming?: boolean, rows: any[], href: string | null, categoryCount: number } | null }} props
+ * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
  *   the page painted (05/12, MEH-4110 pattern). null → the browser reads it, as before.
@@ -64,8 +64,10 @@ export default function HomeHolidayShelf({ seed = null }) {
   // The seeded holiday keeps the server's «upcoming» (a key alone reads as an
   // admin override, which is never upcoming), so the eyebrow is right in the
   // first HTML and does not change after hydration.
+  // It resolves on the seed's own moment, never the clock: a client component
+  // that reads the clock while the page is prerendered fails the build.
   const [seeded] = useState(() => {
-    const found = seed ? getActiveHoliday(seed.key) : null;
+    const found = seed?.asOf ? getActiveHoliday(seed.key, new Date(seed.asOf)) : null;
     return found ? { ...found, upcoming: Boolean(seed?.upcoming) } : null;
   });
   const [holiday, setHoliday] = useState(seeded);

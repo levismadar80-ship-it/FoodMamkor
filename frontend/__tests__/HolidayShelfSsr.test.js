@@ -28,6 +28,7 @@ describe("fetchHolidayShelfSeed", () => {
     getActiveHoliday.mockReturnValue(CHANUKA);
     serverFirstJson.mockImplementation(async (path) => (path === "/categories" ? [{ id: 19, slug: "oil" }] : []));
     const seed = await fetchHolidayShelfSeed();
+    expect(seed?.asOf).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(seed).toMatchObject({ key: "chanuka", upcoming: true, href: "/producers?category=19", rows: [] });
     expect(serverFirstJson.mock.calls.map(([path]) => path)).toEqual([
       "/categories",

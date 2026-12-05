@@ -337,7 +337,7 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
 // a 1px sentinel, read its rows when it neared the viewport, and then pushed
 // «מה קורה» off a phone screen (CLS 0.57, flows/65 load guard, 05/12).
 describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
-  const SEED = { key: "sukkot", rows: many(3), href: "/producers?category=7", categoryCount: 3 };
+  const SEED = { key: "sukkot", asOf: "2026-10-05T09:00:00.000Z", rows: many(3), href: "/producers?category=7", categoryCount: 3 };
 
   it("a seed puts the shelf in the server HTML, before any effect runs", async () => {
     const { renderToString } = await import("react-dom/server");
@@ -355,7 +355,7 @@ describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
     const { renderToString } = await import("react-dom/server");
     // A key alone resolves like an admin override, which is never upcoming.
     getActiveHoliday.mockImplementation((key) => (key === "chanuka" ? { ...CHANUKA, upcoming: false } : CHANUKA));
-    const html = renderToString(<HomeHolidayShelf seed={{ key: "chanuka", upcoming: true, rows: many(3), href: "/producers?category=19", categoryCount: 3 }} />);
+    const html = renderToString(<HomeHolidayShelf seed={{ key: "chanuka", upcoming: true, asOf: "2026-12-01T09:00:00.000Z", rows: many(3), href: "/producers?category=19", categoryCount: 3 }} />);
     expect(html).toContain("לקראת חנוכה");
   });
 

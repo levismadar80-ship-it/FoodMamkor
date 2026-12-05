@@ -40,7 +40,9 @@ function trackedServerGet() {
 }
 
 /**
- * @returns {Promise<{ key: string, upcoming: boolean, rows: any[], href: string | null, categoryCount: number } | null>}
+ * @returns {Promise<{ key: string, upcoming: boolean, asOf: string, rows: any[], href: string | null, categoryCount: number } | null>}
+ *   asOf — the moment the holiday was picked, so the shelf resolves it
+ *   without reading the clock while the page is prerendered.
  *   null when no holiday is up, a read failed, or the reads took longer than
  *   SEED_BUDGET_MS (the shelf then reads it in the browser, as before).
  */
@@ -50,7 +52,8 @@ export async function fetchHolidayShelfSeed() {
   // for /he without it). A minute, like the page's other first-paint reads.
   "use cache";
   cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
-  const holiday = getActiveHoliday();
+  const now = new Date();
+  const holiday = getActiveHoliday(null, now);
   if (!holiday) return null;
   const { get, state } = trackedServerGet();
   /** @type {Promise<null>} */
@@ -58,7 +61,7 @@ export async function fetchHolidayShelfSeed() {
   try {
     const result = await Promise.race([loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX, get), late]);
     if (!result || state.failed) return null;
-    return { key: holiday.key, upcoming: Boolean(holiday.upcoming), ...result };
+    return { key: holiday.key, upcoming: Boolean(holiday.upcoming), asOf: now.toISOString(), ...result };
   } catch {
     return null;
   }
