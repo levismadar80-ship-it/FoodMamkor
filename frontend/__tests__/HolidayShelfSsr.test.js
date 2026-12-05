@@ -2,6 +2,7 @@
 // only when every read answered, so a failed read leaves the browser to try.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("next/cache", () => ({ cacheLife: () => {} }));
 const serverFirstJson = vi.fn();
 vi.mock("@/lib/server-first-json", () => ({ serverFirstJson: (...a) => serverFirstJson(...a) }));
 const getActiveHoliday = vi.fn();

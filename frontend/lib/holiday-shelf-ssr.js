@@ -12,6 +12,7 @@
  *           a different holiday there drops this seed).
  * History:  MEH-4110 follow-up, 05/12 (creation; its card waits for room in Linear).
  */
+import { cacheLife } from "next/cache";
 import { serverFirstJson } from "@/lib/server-first-json";
 import { getActiveHoliday } from "@/lib/holidays";
 import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
@@ -44,6 +45,11 @@ function trackedServerGet() {
  *   SEED_BUDGET_MS (the shelf then reads it in the browser, as before).
  */
 export async function fetchHolidayShelfSeed() {
+  // Which holiday is up reads the clock, and under cacheComponents a clock read
+  // while prerendering must sit in "use cache" (the build failed on `new Date()`
+  // for /he without it). A minute, like the page's other first-paint reads.
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
   const holiday = getActiveHoliday();
   if (!holiday) return null;
   const { get, state } = trackedServerGet();
