@@ -56,13 +56,20 @@ export async function fetchHolidayShelfSeed() {
   const holiday = getActiveHoliday(null, now);
   if (!holiday) return null;
   const { get, state } = trackedServerGet();
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
   /** @type {Promise<null>} */
-  const late = new Promise((resolve) => setTimeout(() => resolve(null), SEED_BUDGET_MS));
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), SEED_BUDGET_MS);
+  });
   try {
     const result = await Promise.race([loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX, get), late]);
     if (!result || state.failed) return null;
     return { key: holiday.key, upcoming: Boolean(holiday.upcoming), asOf: now.toISOString(), ...result };
   } catch {
     return null;
+  } finally {
+    // The budget's timer would otherwise stay pending after a fast answer.
+    clearTimeout(timer);
   }
 }
