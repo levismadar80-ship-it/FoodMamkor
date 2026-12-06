@@ -83,6 +83,12 @@ REVIEW_REQUEST_AFTER = timedelta(hours=24)
 _WA_PARAM_MAX_LEN = 200
 _DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
 _FULFILMENT = {"pickup": "איסוף", "delivery": "משלוח"}
+# MEH-4337: a pickup names where (Sapir 05/12: «למה אין כתובת?»). The
+# approved WhatsApp templates carry it in their «אופן קבלה» parameter; the
+# emails in a line of their own. As public as the business made it: the city
+# only for an approximate location (product_order_views.pickup_address).
+PICKUP_AT = "איסוף מהכתובת {address}"
+ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 
 NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
 WAITING_SUBJECT = "הזמנה מחכה לתשובה"
@@ -104,7 +110,7 @@ REVIEW_REQUEST_BODY = (
 CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
 CONFIRMED_BODY = (
     "{business_name} אישרו את ההזמנה: {fulfilment} ב{day} {hours}, "
-    "לתשלום {total} ₪.\n{items}פרטי ההזמנה: {link}\n\n{seller}"
+    "לתשלום {total} ₪.\n{address}{items}פרטי ההזמנה: {link}\n\n{seller}"
 )
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
@@ -150,11 +156,11 @@ READY_BODY = {
     "pickup": (
         "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. "
         "מחכים לכם ב{day}, {hours}.{to_pay}\n"
-        "{items}פרטי ההזמנה: {link}"
+        "{address}{items}פרטי ההזמנה: {link}"
     ),
     "delivery": (
         "ההזמנה שלכם מ{business_name} מוכנה והמשלוח יגיע ב{day}, {hours}."
-        "{to_pay}\n{items}פרטי ההזמנה: {link}"
+        "{to_pay}\n{address}{items}פרטי ההזמנה: {link}"
     ),
 }
 # Left out once the business marked the order paid (MEH-3962 lets it from
@@ -299,6 +305,28 @@ def wa_param(text: str) -> str:
     """One line, no tabs, bounded: what Meta accepts as a parameter."""
     flat = re.sub(r"\s+", " ", text.replace("\r", "")).strip()
     return flat[:_WA_PARAM_MAX_LEN]
+
+
+def pickup_place(db: Session, order: ProductOrder) -> str | None:
+    """MEH-4337: where a confirmed or ready pickup is collected, or None."""
+    from app.services.product_order_views import pickup_address  # import cycle
+
+    place = pickup_address(db, order)
+    return wa_param(place) if place else None
+
+
+def _fulfilment_text(order: ProductOrder, place: str | None) -> str:
+    """«איסוף מהכתובת …» for a pickup with a known place, else the bare word."""
+    if place and str(order.fulfilment) == "pickup":
+        return wa_param(PICKUP_AT.format(address=place))
+    return _FULFILMENT[str(order.fulfilment)]
+
+
+def address_line_for(order: ProductOrder, place: str | None) -> str:
+    """The email line naming the pickup place; "" when there is none."""
+    if place and str(order.fulfilment) == "pickup":
+        return ADDRESS_LINE.format(address=place)
+    return ""
 
 
 def _local(at: datetime) -> datetime:
@@ -470,12 +498,14 @@ def _business_text(
 
 
 def _buyer_template(
-    kind: str, order: ProductOrder, name: str, link: str
+    kind: str, order: ProductOrder, name: str, link: str, place: str | None = None
 ) -> wt.WhatsAppTemplate:
+    """place: the pickup address (pickup_place), named in «confirmed» and
+    «ready» only — the day-before reminder keeps the bare word."""
     if kind == "confirmed":
         return wt.ProductOrderConfirmedV1(
             business_name=name,
-            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            fulfilment=_fulfilment_text(order, place),
             day=_when_day(order),
             starts=_hhmm(_starts(order)),
             ends=_hhmm(_ends(order)),
@@ -497,7 +527,7 @@ def _buyer_template(
     if kind == "ready":
         return wt.ProductOrderReadyV1(
             business_name=name,
-            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            fulfilment=_fulfilment_text(order, place),
             day=_when_day(order),
             starts=_hhmm(_starts(order)),
             ends=_hhmm(_ends(order)),
@@ -629,6 +659,7 @@ def _ready_email(
         to_pay=""
         if order.paid_at is not None
         else READY_TO_PAY.format(total=shekels_text(_to_pay(order))),
+        address=address_line_for(order, pickup_place(db, order)),
         items=items_block(order),
         link=link,
     )
@@ -710,6 +741,7 @@ def _confirmed_email(
         day=_day(order.slot_start),
         hours=_hours_text(order),
         total=shekels_text(_to_pay(order)),
+        address=address_line_for(order, pickup_place(db, order)),
         items=items_block(order),
         link=link,
         seller=seller,
@@ -790,7 +822,10 @@ def _compose(
     link = buyer_link(order)
     if not order.customer_phone or link is None:
         return "no_address"
-    template = _buyer_template(str(row.kind), order, wa_param(str(producer.name)), link)
+    place = pickup_place(db, order) if row.kind in ("confirmed", "ready") else None
+    template = _buyer_template(
+        str(row.kind), order, wa_param(str(producer.name)), link, place
+    )
     return _Message(_wa(f"+{order.customer_phone}", template, test))
 
 

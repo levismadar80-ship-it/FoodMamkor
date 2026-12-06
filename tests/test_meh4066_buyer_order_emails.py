@@ -307,7 +307,7 @@ def test_a_link_in_an_item_name_does_not_become_a_button(db, monkeypatch):
 def test_the_business_preview_lists_both_new_emails(db):
     shop = Shop(db)
     rows = {
-        (m["kind"], m["channel"]): m["text"] for m in customer_messages(shop.producer)
+        (m["kind"], m["channel"]): m["text"] for m in customer_messages(db, shop.producer)
     }
     assert ("received", "email") in rows
     assert ("closed_email", "email") in rows
