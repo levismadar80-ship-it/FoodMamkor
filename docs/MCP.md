@@ -82,7 +82,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 - Only live businesses: `producer_listing.is_business()` (approved, a business
   and not an organizer, not a test row). `get_business` checks a loaded row with
   `is_business_row()`, because the page's by-slug lookup serves a test row.
-- The same readers as the site (`build_producers_query`,
+- The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
 - No write of any kind. Writes live on the owner server below, behind OAuth.

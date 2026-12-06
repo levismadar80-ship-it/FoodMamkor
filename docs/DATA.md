@@ -2807,7 +2807,7 @@ GET  /mcp               public — 405, Allow: POST (no server-sent stream)
 ```
 
 Public URL: `https://mehamakor.co.il/api/mcp` (the Next.js `/api` rewrite). The tools
-compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or_raise`
+compose the catalog's own readers (`search_service.search`, which wraps `build_producers_query` — MEH-4366; `producer_by_slug_or_raise`
 + `is_business_row`), so they show exactly what the site shows. The activity tools
 (`services/mcp_activities.py`) start from each public list's own query (events feed,
 experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
