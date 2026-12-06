@@ -54,6 +54,58 @@ colors:
   warning-700: "#B45309"
   warning-800: "#92400E"
   warning-900: "#78350F"
+# Dark mode (MEH-4348). Not part of the DESIGN.md schema, so `design.md export`
+# ignores both maps and tailwind.tokens.json is unchanged; frontend reads them
+# itself. colorsDark = the token's dark value as a FILL (bg-*, from-*, to-*, via-*),
+# and as text/border too unless colorsDarkInk names a different value. A token
+# absent from colorsDark keeps its light value in dark mode.
+colorsDark:
+  primary: "#367A61"
+  primary-dark: "#2E6853"
+  background: "#1A1815"
+  background-alt: "#221F1B"
+  surface: "#26231F"
+  text: "#3A352E"
+  muted: "#A39C90"
+  fg-muted: "#B3AC9F"
+  gold-deep: "#896714"
+  border: "#3D3831"
+  green-50: "#1F2E26"
+  green-100: "#2A4034"
+  green-500: "#367A61"
+  green-700: "#2E6853"
+  surface-card: "#26231F"
+  surface-floating: "#2E2A25"
+  action-primary: "#367A61"
+  action-primary-hover: "#2E6853"
+  state-selected: "#2E6853"
+  danger-50: "#2B1616"
+  danger-100: "#3B1C1C"
+  danger-200: "#552323"
+  warning-50: "#2A2212"
+  warning-100: "#3A2D14"
+  warning-200: "#5A4416"
+colorsDarkInk:
+  primary: "#6FA284"
+  primary-dark: "#8CC4A5"
+  text: "#ECE6DA"
+  accent: "#D4AD5A"
+  gold-deep: "#E7C88A"
+  honey: "#E0A44A"
+  green-500: "#6FA284"
+  green-700: "#8CC4A5"
+  action-primary: "#6FA284"
+  action-primary-hover: "#8CC4A5"
+  state-selected: "#8CC4A5"
+  error: "#FCA5A5"
+  danger-600: "#F87171"
+  danger-700: "#FCA5A5"
+  danger-800: "#FECACA"
+  danger-900: "#FEE2E2"
+  warning-600: "#FBBF24"
+  warning-700: "#FCD34D"
+  warning-800: "#FDE68A"
+  warning-900: "#FEF3C7"
 typography:
   2xs:
     fontSize: 11px
@@ -266,6 +318,57 @@ The site has no dark mode today, and says so: `:root { color-scheme: only light;
 in `frontend/app/globals.css` (MEH-3927) stops Chrome's Auto Dark Theme from
 inverting the cream page on a phone in dark mode. A real dark theme, when it
 comes, replaces that line. Guard: `frontend/e2e/flows/44-light-only-color-scheme.spec.ts`.
+
+### Dark mode palette (MEH-4348, Sapir 06/12/2026)
+
+The dark palette is decided here before any code (brand book first). It ships
+in steps under MEH-4348; until the step that turns it on lands, the line above
+still holds and the site renders light only.
+
+**Where the values live.** The `colorsDark` and `colorsDarkInk` maps in this
+file's front matter. The DESIGN.md format has no dark mode yet, so `design.md
+export` ignores both maps (one `token-like-ignored` lint warning each, accepted)
+and `tailwind.tokens.json` does not change. This is the industry's base +
+override shape (W3C DTCG resolver «theme» modifier, Style Dictionary dark
+files): light is the base, and dark names only the tokens that change.
+
+**Fill and ink.** One brand green cannot be both a button fill and a text
+colour on a dark ground: `#2E6853` carries white text at 6.5:1 but is 2.7:1
+against the dark page, too dim as text. So in dark mode a token may have two
+values. `colorsDark` is the **fill** (`bg-*` and gradient stops);
+`colorsDarkInk` is the **ink** (`text-*`, `border-*`, `ring-*`, `outline-*`,
+`fill-*`, `stroke-*`, `decoration-*`, `placeholder-*`) where it differs. In
+light mode fill and ink are the same value, as today.
+
+**The principles.**
+- **Warm, not black.** The page is `#1A1815`, a brown-black that keeps the
+  cream's warmth; cards lift one step (`#26231F`), floating layers two
+  (`#2E2A25`). Lighter means closer, the way a lit object reads at night.
+- **Text is cream, not white.** `text` ink `#ECE6DA` (14.3:1 on the page);
+  `fg-muted` `#B3AC9F` (7.9:1) and `muted` `#A39C90` (6.5:1) keep their order.
+- **The primary button stays the brand green** (Sapir's choice 06/12), one step
+  lighter: `#367A61` with white text, 5.1:1 for the label and 3.5:1 against the
+  page (WCAG 1.4.11 asks 3:1 for a control's boundary; `#2E6853` is 2.7:1).
+  Hover and press go **deeper**, to `#2E6853`, so the rule above (greens go
+  deeper on interaction, never brighter) holds in both modes.
+- **Green as text is `#6FA284`** (the existing `green-300`): 6.1:1 on the page,
+  5.4:1 on a card. Its hover ink `#8CC4A5` adds contrast, which on a dark
+  ground means lighter.
+- **Gold stays gold.** `accent` and `gold-deep` fills keep their light value;
+  their ink moves to `#D4AD5A` / `#E7C88A` (8.4:1 / 11:1).
+- **Tints invert, solid fills stay.** The pale `-50…-200` tints
+  (`green-50`, `danger-50`, `warning-100` …) become deep tints of the same hue,
+  so a chip or alert box reads as coloured without glaring. Solid fills that
+  carry white text (`error`, `danger-600`, `accent`) keep their light value;
+  their ink lightens so red and amber text stay readable.
+- **`bg-text` is a dark chip.** Its fill is `#3A352E` in dark mode, so a
+  `bg-text text-white` tooltip stays a dark chip with white text.
+- Photos, logos and business colours (the seed layer below) do not change.
+
+Contrast was measured against `#1A1815` (page), `#221F1B` (alt), `#26231F`
+(card) and `#2E2A25` (floating); every ink in the table is at least 4.5:1 on
+all four, `#6FA284` on a floating layer is 4.9:1 at the edge. The code step adds
+a test that recomputes these pairs from the front matter.
 
 ### Address/city fields must use the canonical component
 
