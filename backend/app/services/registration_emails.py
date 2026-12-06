@@ -2,7 +2,8 @@
 MEH-2763 — the three emails of the on-site sign-up form.
 
 Purpose:  1. to the visitor: her sign-up was taken, with date, time, place,
-             who hosts it and the «ביטול ההרשמה» link;
+             who hosts it, a «לפרטים» button and a quiet «צריך לבטל?» line
+             (MEH-4357: the cancel link is never the button);
           2. to the owner: a new sign-up, with name, phone, email and
              «נשארו N מקומות» when the item has a cap;
           3. to the owner: a sign-up was cancelled.
@@ -51,6 +52,19 @@ def _shell(heading: str, rows_html: str, button_html: str = "") -> str:
     return frame(heading, rows_html, button_html)
 
 
+CANCEL_LINE = "צריך לבטל?"
+
+
+def _cancel_line_html(url: str) -> str:
+    """MEH-4357: the cancel link as one quiet line, never the button. Someone
+    who signed up without an account has no other way to cancel."""
+    e = html_escape
+    return (
+        f'<br><br>\n<span style="font-size:13px;color:#5c584f;">{e(CANCEL_LINE)} '
+        f'<a href="{e(url)}" style="color:#5c584f;">{e(url)}</a></span>'
+    )
+
+
 def _button(url: str, label: str) -> str:
     e = html_escape
     return (
@@ -88,17 +102,15 @@ def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
     body = (
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
-        + f"\n\nלפרטים: {m.item_url}\n"
-        f"ביטול ההרשמה: {m.cancel_url}\n\n"
+        + f"\n\nלפרטים: {m.item_url}\n\n"
+        f"{CANCEL_LINE} {m.cancel_url}\n\n"
         "צוות מהמקור"
     )
 
     e = html_escape
     rows_html = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in lines)
-    rows_html += (
-        f'<br>\n<a href="{e(m.item_url)}" style="color:#2e6853;">{e(title)}</a>'
-    )
-    html = _shell(e(subject), rows_html, _button(m.cancel_url, "ביטול ההרשמה"))
+    rows_html += _cancel_line_html(m.cancel_url)
+    html = _shell(e(subject), rows_html, _button(m.item_url, "לפרטים"))
     return Mail(subject, body, html)
 
 
@@ -299,8 +311,8 @@ def send_registrant_course_changed(
 def send_registration_reminder(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:
-    """MEH-3312: the evening before, a reminder with the time, the place and
-    the cancel link, so a place that will not be used can go to someone."""
+    """MEH-3312: the evening before, a reminder with the time and the place.
+    MEH-4357: the cancel link is one quiet line at the end, not a request."""
     title = _one_line(m.title)
     host = _one_line(m.host_name)
     subject = f'תזכורת: "{title}" מחר'
@@ -308,18 +320,17 @@ def send_registration_reminder(
     rows = [("מתי", when), ("איפה", m.place), ("בית העסק", host)]
     rows = [(k, v) for k, v in rows if v]
     intro = f'מחכים לכם מחר ב"{title}".'
-    outro = "לא תוכלו להגיע? כדאי לבטל, כדי שהמקום יתפנה למישהו אחר:"
     body = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
-        + f"\n\n{outro}\nביטול ההרשמה: {m.cancel_url}\n\nצוות מהמקור"
+        + f"\n\n{CANCEL_LINE} {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
         f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
     )
-    rows_html += f"<br><br>\n{e(outro)}"
-    html = _shell(e(subject), rows_html, _button(m.cancel_url, "ביטול ההרשמה"))
+    rows_html += _cancel_line_html(m.cancel_url)
+    html = _shell(e(subject), rows_html)
     send_email(to, subject, body, html=html, test_cause=test_cause)
 
 

@@ -415,7 +415,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_variants.py` | The rules every surface shares about a product's sizes or flavours: which variants can be ordered, what one unit of each costs, and which variant an order … |
 | `services/product_weekdays.py` | Refuses an order whose slot falls, on the Israel clock, on a day one of its products is not made ('products.available_weekdays', the bitmask of … |
 | `services/push.py` | MEH-54: Web Push notification sender (VAPID-based). |
-| `services/registration_emails.py` | 1. to the visitor: her sign-up was taken, with date, time, place, who hosts it and the «ביטול ההרשמה» link; 2. … |
+| `services/registration_emails.py` | 1. to the visitor: her sign-up was taken, with date, time, place, who hosts it, a «לפרטים» button and a quiet «צריך לבטל?» line (MEH-4357: the cancel link is … |
 | `services/registration_reminders.py` | The evening before an event or a one-off workshop, each person who signed up on the site gets one reminder with the time, the place and her cancel link … |
 | `services/registration_waitlist.py` | A full event or one-off workshop takes a waitlist through the same on-site form (MEH-3314). … |
 | `services/registrations.py` | - registered_counts(): active on-site sign-ups per item, in ONE query for a whole list (the list routes would otherwise go N+1); … |
@@ -1217,6 +1217,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
+| `[locale]/(whats-on)/HubTop.jsx` | MEH-4338: the scroll target of a navigation into /events or /experiences. |
 | `[locale]/[slug]/ProducerGone.jsx` | MEH-2534: what the URL of a DELETED business shows. The backend answers 410 for a slug held by an ownerless 'retired_slugs' tombstone (MEH-2528), so the … |
 | `[locale]/about/AboutClient.jsx` | AboutClient — consumer /about page. S8 Direction D "Feature Standfirst": editorial cream longread — hero · founder story (portrait standfirst) · cream … |
 | `[locale]/about/badges/BadgesExplainer.jsx` | BadgesExplainer — body of /about/badges (MEH-2701). |

@@ -972,10 +972,11 @@ class TestReserveEmail:
             # Two bags at 15 ₪ each: the email quotes what is paid at the counter.
             assert "ומשלמים 30" in part
             assert "הנביאים 10, חיפה" in part
-            assert "וככה הסל יגיע למישהו אחר" in part
+            assert "ביטול בחינם עד" in part  # MEH-4357: a fact line
+            assert "לא תוכלו להגיע" not in part
             assert "צוות מהמקור" in part  # MEH-3621: the frame's footer
         assert "צוות מהמקור 🌱" in mail["body"]
-        assert "לבטל את השריון" in mail["html"]
+        assert "לבטל את השריון" not in mail["html"]  # MEH-4357: no cancel button
         assert f"/producer/{shop['producer'].id}" in mail["html"]
 
     def test_a_refused_reservation_sends_nothing(
@@ -1228,8 +1229,8 @@ class TestBuyerCancelHardening:
         buyer = make_user(db, email="beforecut@example.com")
         db.commit()
         self._reserve(client, offer, buyer)
-        assert "אפשר לבטל בחינם עד" in sent[0]["body"]
-        assert "לבטל את השריון" in sent[0]["html"]
+        assert "ביטול בחינם עד" in sent[0]["body"]
+        assert "/producer/" in sent[0]["html"]  # the link stays, as a plain line
 
 
 # MEH-2867: «הסל כבר נמסר ב-HH:MM» prints the hand-over on the Israel clock.
