@@ -31,7 +31,10 @@ Related:  .claude/rules/security.md «Runtime guardrails in threads» ·
           .claude/hooks/install_thread_settings.py · tests/test_agent_guardrails.py
 History:  MEH-4377 (creation; rule-5a review round 1: browser_batch and
           form_input gated, exact match for whole messages, wa.me ?text=,
-          refs bound to the operation, draftId sends refused, per-tab host).
+          refs bound to the operation, draftId sends refused, per-tab host;
+          round 2: safe-host allowlist, every Gmail text field and the
+          subject, bare forwards by id, Hebrew prefixes on opt-outs, JS
+          editor sinks, short text linted, empty refs refused).
 """
 
 from __future__ import annotations
@@ -48,9 +51,13 @@ from pathlib import Path
 
 APPROVAL_TTL_HOURS = 48
 FRAGMENT_MIN_CHARS = 12  # shorter typing on a messaging site is a contact search
-MESSAGING_HOSTS = re.compile(
-    r"(^|\.)(whatsapp\.com|wa\.me|facebook\.com|messenger\.com|instagram\.com|mail\.google\.com"
-    r"|linkedin\.com|x\.com|twitter\.com|tiktok\.com|threads\.net)$"
+# Typing is NOT gated only on these hosts; every other site, and a tab whose
+# site is unknown, counts as one that can send a message (a redirect from a
+# short link, m.me, t.me, a site not listed yet). Round 2 of the rule-5a review.
+SAFE_HOSTS = re.compile(
+    r"(^|\.)(mehamakor\.co\.il|mehamakor\.online|localhost|127\.0\.0\.1|vercel\.app"
+    r"|linear\.app|github\.com|docs\.google\.com|drive\.google\.com|cloudinary\.com"
+    r"|railway\.app|claude\.ai)$"
 )
 
 # ---------------------------------------------------------------------------
@@ -87,6 +94,10 @@ _EMOJI = re.compile(
     "\U0001f000-\U0001faff"  # pictographs, emoticons, transport, symbols
     "\U0001f1e6-\U0001f1ff"  # flags
     "\u2600-\u27bf"  # misc symbols, dingbats (includes check marks)
+    "\u2190-\u21ff"  # arrows
+    "\u2300-\u23ff"  # misc technical (watch, hourglass, play buttons)
+    "\u25a0-\u25ff"  # geometric shapes
+    "\u203c\u2049"  # double exclamation, exclamation question
     "\u2b00-\u2bff"  # arrows, stars
     "\ufe0f\u20e3"  # emoji presentation selector, keycap (1️⃣)
     "]"
@@ -155,8 +166,10 @@ def opt_out_hits(*fields: str) -> list[str]:
         if re.fullmatch(r"[\d\s+\-().]+", entry) and len(_phone_key(entry)) >= 9:
             if _phone_key(entry) in phones:
                 hits.append(entry)
-        elif re.search(
-            rf"(?<![{_LETTER}]){re.escape(entry)}(?![{_LETTER}])", hay, re.IGNORECASE
+        elif re.search(  # one or two Hebrew prefix letters: «למשק», «ושהמשק»
+            rf"(?<![{_LETTER}])[ושהבכלמ]{{0,2}}{re.escape(entry)}(?![{_LETTER}])",
+            hay,
+            re.IGNORECASE,
         ):
             hits.append(entry)
     return hits
@@ -207,13 +220,19 @@ def _remember_host(sid: str, tab, url: str) -> None:
         data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     except ValueError:
         data = {}
-    data[str(tab)] = (urllib.parse.urlsplit(url).hostname or "").lower()
+    if url and "://" not in url and url not in ("back", "forward"):
+        url = "https://" + url
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    if host:
+        data[str(tab)] = host
+    else:  # back, forward, or no host: the site is unknown until the next navigate
+        data.pop(str(tab), None)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(data), encoding="utf-8")
 
 
 def _on_messaging_site(sid: str, tab) -> bool:
-    """Unknown tab = treated as a messaging site (fail-closed)."""
+    """Any site not in SAFE_HOSTS, and an unknown tab, can send (fail-closed)."""
     p = _tabs_file(sid)
     try:
         host = (
@@ -223,7 +242,7 @@ def _on_messaging_site(sid: str, tab) -> bool:
         )
     except ValueError:
         host = None
-    return host is None or bool(MESSAGING_HOSTS.search(host))
+    return not host or not SAFE_HOSTS.search(host)
 
 
 # ---------------------------------------------------------------------------
@@ -234,6 +253,11 @@ SKILL_FOR_KIND = {
     "message": ("hebrew-human-comments",),
     "post": ("mehamakor-instagram-posts",),
 }
+_JS_SINK_LITERAL = re.compile(  # text handed to an editor, in any language
+    r"""(?:insertText|setData|textContent|innerText|\.value)\b[^;]{0,120}?"""
+    r"""(["'`])((?:(?!\1).){12,4000}?)\1""",
+    re.DOTALL,
+)
 _HEBREW_LITERAL = re.compile(
     r"""(["'`])((?:(?!\1).){0,4000}?[\u0590-\u05FF](?:(?!\1).){0,4000}?)\1""", re.DOTALL
 )
@@ -250,6 +274,7 @@ def _call(
         "recipients": recipients,
         "refuse": refuse,
         "lint_only": [],
+        "subject": "",
     }
 
 
@@ -264,17 +289,27 @@ def _classify_gmail(op: str, ti: dict) -> dict | None:
             refuse="sending a saved draft by draftId hides its text from the checks; "
             "send the text itself (body) so it can be linted and matched",
         )
-    body = (
-        ti.get("body")
-        or ti.get("forwardText")
-        or (strip_html(ti["htmlBody"]) if ti.get("htmlBody") else "")
-    )
-    body = normalize(body)
-    if not body and op != "forward":
-        return _call("message", recipients=rcpt, refuse="an email with no body text")
+    # every text field the recipient can see is checked, not only the first one
+    texts = [normalize(ti.get("body") or ""), normalize(ti.get("forwardText") or "")]
+    if ti.get("htmlBody"):
+        texts.append(normalize(strip_html(ti["htmlBody"])))
+    texts = list(dict.fromkeys(t for t in texts if t))
     subject = normalize(ti.get("subject") or "")
-    call = _call("message", texts=[body], recipients=rcpt + " " + subject)
-    call["lint_only"] = [subject]
+    if not texts:
+        if op != "forward":
+            return _call(
+                "message", recipients=rcpt, refuse="an email with no body text"
+            )
+        mid = ti.get("messageId") or ti.get("message_id") or ""
+        if not mid:
+            return _call(
+                "message", recipients=rcpt, refuse="a forward with no message id"
+            )
+        return _call(  # a bare forward: the forwarded mail itself is approved by id
+            "ref", refs=[f"forward:{mid}"], recipients=rcpt + " " + subject
+        )
+    call = _call("message", texts=texts, recipients=rcpt + " " + subject)
+    call["subject"] = subject
     return call
 
 
@@ -311,6 +346,8 @@ def _classify_cloudinary(op: str, ti: dict) -> dict | None:
         ref = f"move-folder:{ti.get('folder', '')}->{to}"
     else:
         return None
+    if ref.endswith((":", "->")) or ":->" in ref:
+        return _call("ref", refuse=f"a {op} with no id or path")
     return _call("ref", refs=[ref])
 
 
@@ -338,18 +375,17 @@ def _classify_chrome(op: str, ti: dict, sid: str) -> dict | None:
         texts = [normalize(ti["value"])]
     elif op == "javascript_tool":
         code = ti.get("text") or ti.get("code") or ""
-        texts = [
-            normalize(m.group(2).replace("\\n", "\n"))
-            for m in _HEBREW_LITERAL.finditer(code)
-        ]
+        found = [m.group(2) for m in _HEBREW_LITERAL.finditer(code)]
+        found += [m.group(2) for m in _JS_SINK_LITERAL.finditer(code)]
+        texts = [normalize(t.replace("\\n", "\n")) for t in found]
     texts = [t for t in texts if t]
     long_texts = [t for t in texts if len(t) >= FRAGMENT_MIN_CHARS]
     if long_texts:
         return _call("message", texts=long_texts, fragment=True)
-    if (
-        texts
-    ):  # short typing (a contact search) still may not name an opted-out business
-        return _call("open-chat", recipients=" ".join(texts))
+    if texts:  # short typing: a contact search, or a short reply
+        call = _call("open-chat", recipients=" ".join(texts))
+        call["lint_only"] = texts  # «תודה!» is short and still breaks the rules
+        return call
     return None
 
 
@@ -420,6 +456,10 @@ def unapproved(call: dict, ledger: list[dict]) -> list[str]:
         if not ok:
             missing.append("text: " + (t[:80] + "…" if len(t) > 80 else t))
     missing += ["ref: " + r for r in call["refs"] if r not in approved_refs]
+    if call.get("subject"):
+        subjects = {normalize(e.get("subject", "")) for e in same_kind}
+        if call["subject"] not in subjects:
+            missing.append("subject: " + call["subject"][:80])
     return missing
 
 
@@ -458,6 +498,7 @@ def _how_to_approve(call: dict) -> str:
         "\nAfter Sapir approves this exact text in words, record it (the full message, as it will be sent):\n"
         + base
         + "--text-file <file>"
+        + (" --subject '<subject>'" if call.get("subject") else "")
     )
 
 
@@ -482,12 +523,10 @@ def _gate_one(payload: dict, call: dict) -> int:
                 + str(guard_dir())
                 + ")."
             )
-    if call["kind"] == "open-chat":
-        return 0
     problems = []
     for t in call["texts"]:
         problems += lint(t, whole_message=not call["fragment"])
-    for t in call["lint_only"]:
+    for t in call["lint_only"] + [call["subject"]]:
         problems += lint(t, whole_message=False)
     if problems:
         _audit_line(payload, decision="block", reason="lint")
@@ -495,6 +534,9 @@ def _gate_one(payload: dict, call: dict) -> int:
             "the text breaks message rules:\n  - "
             + "\n  - ".join(dict.fromkeys(problems))
         )
+    if call["kind"] == "open-chat":
+        _audit_line(payload, decision="allow", reason="short-text")
+        return 0
     missing = unapproved(call, read_ledger())
     if missing:
         _audit_line(payload, decision="block", reason="no-approval")
@@ -610,6 +652,9 @@ def cmd_approve(argv: list[str]) -> int:
     ap.add_argument("--quote", required=True, help="her approving words, verbatim")
     ap.add_argument("--text-file")
     ap.add_argument("--ref", action="append", default=[])
+    ap.add_argument(
+        "--subject", default="", help="the email subject, as it will be sent"
+    )
     a = ap.parse_args(argv)
 
     if not re.match(r"^cmsg_[A-Za-z0-9]+$", a.approved_by):
@@ -627,6 +672,8 @@ def cmd_approve(argv: list[str]) -> int:
             problems = lint(text, whole_message=True)
         except OptOutsMissing as missing:
             problems = [f"the opt-out list {missing} is missing"]
+        if a.subject:
+            problems += lint(a.subject, whole_message=False)
         if problems:
             print(
                 "Not recorded, the text breaks message rules:\n  - "
@@ -652,6 +699,7 @@ def cmd_approve(argv: list[str]) -> int:
         "text": normalize(text),
         "sha256": hashlib.sha256(normalize(text).encode()).hexdigest() if text else "",
         "refs": a.ref,
+        "subject": normalize(a.subject),
         "approved_by": a.approved_by,
         "quote": a.quote,
         "session": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),

@@ -155,7 +155,7 @@
             "type": "command",
             "timeout": 30,
             "_comment": "MEH-4377 audit log: one line per tool call (tool, short summary with secrets redacted) in the project's agent-guardrails/audit folder. Never blocks.",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/agent_guardrails.py\" audit"
+            "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/agent_guardrails.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\" audit"
           }
         ]
       },
@@ -166,7 +166,7 @@
             "type": "command",
             "timeout": 30,
             "_comment": "MEH-4377: records which skills this session ran (after the skill ran), so agent_guardrails.py approve can require the writing skill before a message is approved. Never blocks.",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/agent_guardrails.py\" mark-skill"
+            "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/agent_guardrails.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\" mark-skill"
           }
         ]
       }

@@ -82,10 +82,11 @@ def mark(tmp: Path, skill: str = "hebrew-human-comments", session: str = SID) ->
 
 
 def approve_text(
-    tmp: Path, text: str, kind: str = "message", session: str = SID
+    tmp: Path, text: str, kind: str = "message", session: str = SID, subject: str = ""
 ) -> subprocess.CompletedProcess:
     f = tmp / "draft.txt"
     f.write_text(text, encoding="utf-8")
+    extra = ["--subject", subject] if subject else []
     return run(
         tmp,
         "approve",
@@ -97,6 +98,7 @@ def approve_text(
         "מאשרת",
         "--text-file",
         str(f),
+        *extra,
         session=session,
     )
 
@@ -108,9 +110,9 @@ def approve_ref(tmp: Path, *refs: str) -> subprocess.CompletedProcess:
     return run(tmp, *args)
 
 
-def approved(tmp: Path, text: str = CLEAN) -> None:
+def approved(tmp: Path, text: str = CLEAN, subject: str = "") -> None:
     mark(tmp)
-    r = approve_text(tmp, text)
+    r = approve_text(tmp, text, subject=subject)
     assert r.returncode == 0, r.stderr
 
 
@@ -216,10 +218,31 @@ def test_gmail_needs_the_exact_text_not_a_part(guard: Path) -> None:
     assert gate(guard, *gmail("send_message", CLEAN)) == 2
 
 
-def test_gmail_subject_is_linted(guard: Path) -> None:
+def test_gmail_subject_must_be_approved_and_clean(guard: Path) -> None:
+    approved(guard, subject="עמוד במהמקור")
+    assert gate(guard, *gmail("send_message", CLEAN, subject="עמוד במהמקור")) == 0
+    assert gate(guard, *gmail("send_message", CLEAN, subject="נושא אחר")) == 2
+    assert gate(guard, *gmail("send_message", CLEAN, subject="עמוד במהמקור!")) == 2
+    mark(guard)
+    assert approve_text(guard, CLEAN, subject="שלום!").returncode == 2
+
+
+def test_gmail_html_body_beside_an_approved_body_is_checked(guard: Path) -> None:
     approved(guard)
-    assert gate(guard, *gmail("send_message", CLEAN, subject="שלום")) == 0
-    assert gate(guard, *gmail("send_message", CLEAN, subject="שלום!")) == 2
+    ti = {"to": ["a@b.c"], "body": CLEAN, "htmlBody": "<p>טקסט אחר שלא אושר בכלל</p>"}
+    assert gate(guard, "mcp__Gmail__send_message", ti) == 2
+    assert (
+        gate(guard, "mcp__Gmail__send_message", {**ti, "htmlBody": f"<p>{CLEAN}</p>"})
+        == 0
+    )
+
+
+def test_bare_forward_needs_its_message_approved(guard: Path) -> None:
+    ti = {"to": ["a@b.c"], "messageId": "m77"}
+    assert gate(guard, "mcp__Gmail__forward", ti) == 2
+    assert approve_ref(guard, "forward:m77").returncode == 0
+    assert gate(guard, "mcp__Gmail__forward", ti) == 0
+    assert gate(guard, "mcp__Gmail__forward", {**ti, "messageId": "m78"}) == 2
 
 
 def test_gmail_draft_id_and_empty_body_are_refused(guard: Path) -> None:
@@ -276,6 +299,22 @@ def test_typing_a_message_on_whatsapp_needs_approval(guard: Path) -> None:
 def test_a_short_contact_search_is_not_a_message(guard: Path) -> None:
     open_tab(guard, 7, "https://web.whatsapp.com/")
     assert gate(guard, TYPE, {"tabId": 7, "action": "type", "text": "דני"}) == 0
+    # short, but still a message that breaks the rules
+    assert gate(guard, TYPE, {"tabId": 7, "action": "type", "text": "תודה!"}) == 2
+    assert gate(guard, TYPE, {"tabId": 7, "action": "type", "text": "תודה ⏰"}) == 2
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["web.whatsapp.com", "https://m.me/someone", "https://bit.ly/x1", "back"],
+    ids=["no-scheme", "m.me", "short-link", "back"],
+)
+def test_typing_after_any_unlisted_or_unknown_site_is_gated(
+    guard: Path, url: str
+) -> None:
+    open_tab(guard, 7, "https://mehamakor.co.il/admin")
+    open_tab(guard, 7, url)
+    assert gate(guard, TYPE, {"tabId": 7, "action": "type", "text": CLEAN}) == 2
 
 
 def test_admin_tab_is_not_gated_but_an_unknown_tab_is(guard: Path) -> None:
@@ -283,6 +322,25 @@ def test_admin_tab_is_not_gated_but_an_unknown_tab_is(guard: Path) -> None:
     ti = {"tabId": 3, "action": "type", "text": CLEAN}
     assert gate(guard, TYPE, ti) == 0
     assert gate(guard, TYPE, {**ti, "tabId": 99}) == 2  # never navigated: fail-closed
+
+
+def test_a_scheme_less_safe_url_is_still_safe(guard: Path) -> None:
+    open_tab(guard, 3, "mehamakor.co.il/admin")
+    assert gate(guard, TYPE, {"tabId": 3, "action": "type", "text": CLEAN}) == 0
+
+
+def test_javascript_english_text_into_the_editor_is_gated(guard: Path) -> None:
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    js = {
+        "tabId": 7,
+        "text": "document.execCommand('insertText', false, 'Hello there, new page')",
+    }
+    assert gate(guard, "mcp__claude-in-chrome__javascript_tool", js) == 2
+    plain = {
+        "tabId": 7,
+        "text": "document.querySelector('div[contenteditable]').focus()",
+    }
+    assert gate(guard, "mcp__claude-in-chrome__javascript_tool", plain) == 0
 
 
 def test_form_input_and_javascript_are_gated(guard: Path) -> None:
@@ -336,7 +394,18 @@ def test_wa_me_link_with_text_is_a_message(guard: Path) -> None:
 )
 def test_opt_out_blocks_every_route(guard: Path, tool: str, ti: dict) -> None:
     open_tab(guard, 7, "https://web.whatsapp.com/")
-    assert gate(guard, tool, ti) == 2
+    r = hook(guard, "gate", tool, ti)
+    assert r.returncode == 2
+    assert (
+        "asked to be removed" in r.stderr
+    )  # the opt-out fired, not a missing approval
+
+
+def test_opt_out_name_with_a_hebrew_prefix_is_caught(guard: Path) -> None:
+    text = "שלום, פנינו למשק הדוגמה בשבוע שעבר ושמחנו לשמוע מכם."
+    assert run(guard, "lint", stdin=text).returncode == 1
+    r = hook(guard, "gate", "mcp__Gmail__send_message", {"to": ["a@b.c"], "body": text})
+    assert "asked to be removed" in r.stderr
 
 
 def test_missing_opt_out_list_fails_closed(tmp_path: Path) -> None:
@@ -353,6 +422,8 @@ def test_missing_opt_out_list_fails_closed(tmp_path: Path) -> None:
 
 def test_cloudinary_delete_is_bound_to_its_asset(guard: Path) -> None:
     tool = "mcp__Cloudinary__delete-asset"
+    assert approve_ref(guard, "delete-asset:").returncode == 0  # even if recorded,
+    assert gate(guard, tool, {"request": {}}) == 2  # an empty id is refused
     assert gate(guard, tool, {"request": {"asset_id": "a1"}}) == 2
     assert approve_ref(guard, "delete-asset:a1").returncode == 0
     assert gate(guard, tool, {"request": {"asset_id": "a1"}}) == 0

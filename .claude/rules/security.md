@@ -141,8 +141,9 @@ holds the checkouts). Measured 06/12: an `echo "… DROP TABLE …"` and an `rm`
 ran in a thread; the same hook fed by hand exited 2. So every hook and deny
 above was inactive in threads until this section.
 
-- **Loading.** The cloud environment's setup script runs
-  `.claude/hooks/install_thread_settings.py`, which copies this repo's
+- **Loading.** The cloud environment's setup script is to run
+  `.claude/hooks/install_thread_settings.py` (set in the environment, not in
+  this repo), which copies this repo's
   `.claude/settings.json` into `~/.claude/settings.json` with absolute paths.
   The Stop build-and-test hook is left out there (a full build on every turn
   end; a red-first test, rule 5, could never end a turn). `--check` says
@@ -155,14 +156,23 @@ above was inactive in threads until this section.
 - **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a
   social post, a chat message typed or pasted in Chrome, or a Cloudinary
   delete/move runs only when (1) no opted-out business is named
-  (`opt-outs.txt`), (2) the text has no emoji, no «!», no BRAND.md §7 word, and
-  a `/v/` link carries a `/c/` link, and (3) the exact text or id is in the
-  approvals ledger from the last 48 h. A whole message (email, post,
+  (`opt-outs.txt`, also with a Hebrew prefix such as «למשק»), (2) the text has
+  no emoji, no «!», none of three brand words (rule ids yatzran, home-cooking,
+  marketplace: a second copy of part of `brand-lexicon-guard.sh`'s list, with
+  no sync test yet), and a `/v/` link carries a `/c/` link, and (3) the exact
+  text or id is in the approvals ledger from the last 48 h. An email's every
+  visible text field (`body`, `forwardText`, `htmlBody`) and its subject
+  (`approve --subject`) are matched; a forward with no text of its own needs
+  the ref `forward:<messageId>`. Attachments are not checked. A whole message (email, post,
   `wa.me?text=`) must equal an approved text; typing, `form_input` or a
   script string of 12+ characters on a messaging site must be part of one;
-  shorter typing is a contact search and gets the opt-out check only. Chrome
-  typing is gated by the tab's host as recorded at `navigate`; a tab never
-  navigated in this session counts as a messaging site. An approval holds
+  shorter typing is a contact search and gets the opt-out check and the
+  emoji/«!» rules only. Chrome typing is free only on the hosts in
+  `SAFE_HOSTS` (Mehamakor, localhost, Linear, GitHub, Google Docs/Drive,
+  Cloudinary, Vercel, Railway, claude.ai) as recorded at `navigate`; every
+  other site, a tab never navigated in this session, and a tab after
+  `back`/`forward` count as able to send. A click that moves a safe tab to
+  another site is not seen until the next `navigate`. An approval holds
   only for its kind (message, post, ref), and a Cloudinary ref names the
   operation and both ends (`move-folder:a->b`). A `draftId` send is refused:
   send the text itself.
