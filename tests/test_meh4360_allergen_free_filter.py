@@ -94,5 +94,7 @@ def test_combines_with_city(client, db, world):
     other = make_producer(db, name="מאפה חיפה", city="חיפה")
     _product(db, other, "לחם", allergens=["gluten"])
     db.commit()
-    resp = client.get("/producers", params={"allergen_free": ["peanuts"], "city": "חיפה"})
+    resp = client.get(
+        "/producers", params={"allergen_free": ["peanuts"], "city": "חיפה"}
+    )
     assert {r["name"] for r in resp.json()} == {"מאפה חיפה"}

@@ -50,19 +50,8 @@ export function cleanProfile(raw) {
 }
 
 /** @param {Profile} p */
-export function isEmptyProfile(p) {
+function isEmptyProfile(p) {
   return !p.diet && p.allergens.length === 0 && !p.city && p.receive === "both";
-}
-
-/** @returns {Profile | null} */
-export function loadProfile() {
-  try {
-    // eslint-disable-next-line no-restricted-syntax -- read after mount: it only re-orders a list the server already sent, and the chip it marks keeps its size (MEH-4360)
-    const raw = globalThis.localStorage.getItem(STORAGE_KEY);
-    return raw ? cleanProfile(JSON.parse(raw)) : null;
-  } catch {
-    return null;
-  }
 }
 
 /** @param {Profile | null} profile */
@@ -116,7 +105,7 @@ export function matchParams(p) {
  * @param {Set<string>} matchIds
  * @returns {T[]}
  */
-export function matchFirst(items, matchIds) {
+function matchFirst(items, matchIds) {
   if (!matchIds.size) return items;
   const hit = [];
   const rest = [];

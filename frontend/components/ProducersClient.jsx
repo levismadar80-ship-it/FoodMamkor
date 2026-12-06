@@ -941,7 +941,8 @@ export default function ProducersClient({
     // MEH-1483: baseItems (SSR page, or sorted page 1 when a non-default sort
     // is active) is the effective unfiltered base — matches displayItems. In
     // the default flow baseItems === initialItems (byte-identical).
-    const loaded = baseItems.length + appendItems.length;
+    // MEH-4360: matched businesses not paged in yet are shown first, so count them.
+    const loaded = Math.max(baseItems.length + appendItems.length, shownItems.length);
     // MEH-159: use liveTotal (refreshed on scroll + tab focus) so the counter
     // stays correct after admin deletes producers mid-session.
     return loaded >= liveTotal
@@ -1094,7 +1095,7 @@ export default function ProducersClient({
             onChipClick={() => match.setOpen(true)}
             className="shrink-0 -mb-1"
           />
-          <PersonalMatchSheet open={match.open} profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />
+          {match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
           <button
             type="button"
             onClick={() => setSheetOpen((v) => !v)}

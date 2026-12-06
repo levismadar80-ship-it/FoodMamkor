@@ -14,7 +14,7 @@
  * History:  MEH-4360 (creation).
  */
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
@@ -76,11 +76,9 @@ function AllergenChoice({ allergens, onChange, label }) {
 export default function PersonalMatchSheet({ open, profile, onApply, onClose, onClear }) {
   const t = useTranslations("producers.personal_match");
   const titleId = useId();
+  // The caller mounts the sheet on each opening, so it starts from what is
+  // saved, never from an abandoned draft.
   const [draft, setDraft] = useState(() => profile ?? emptyProfile());
-  // Each opening starts from what is saved, not from an abandoned draft.
-  useEffect(() => {
-    if (open) setDraft(profile ?? emptyProfile());
-  }, [open, profile]);
   if (!open || typeof document === "undefined") return null;
 
   /** @param {Partial<Profile>} patch */

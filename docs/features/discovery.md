@@ -51,6 +51,7 @@
 * `frontend/__tests__/HolidayLandingPage.test.jsx` — עמוד החג: 0 / 1 / רבים, `noindex`, כשל רשת זורק, sitemap, וה-404 ב-middleware (MEH-4285).
 * `tests/test_search.py` · `tests/test_hebrew_search.py` · `tests/test_meh3415_search_layout.py` · `frontend/__tests__/HeroSearchLayoutCorrection.test.jsx` — התאמת החיפוש, כולל מקלדת הפוכה.
 * `tests/test_meh4342_diet_words_search.py` — מילות תזונה ואלרגיה בחיפוש.
+* `tests/test_meh4360_allergen_free_filter.py` · `frontend/__tests__/PersonalMatch.test.jsx` — שאלון «התאמה אישית» (`frontend/lib/personal-match.js`, `frontend/lib/use-personal-match.js`, `frontend/components/PersonalMatchSheet.jsx`): התשובות נשמרות רק במכשיר, העסקים שמתאימים עולים ראשונים עם «מתאים לך», אף עסק לא מוסתר.
 * `tests/test_meh4095_natural_search.py` · `frontend/__tests__/RegionsBackendParity.test.js` — חיפוש בשפה טבעית («משלוח שמן זית אשדוד») ושני העותקים של רשימת האזורים.
 
 **מזהי רישום שזה מכסה.** `discovery`, `delivery_areas`, `delivery_checker`, `waitlist`.

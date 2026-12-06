@@ -12,7 +12,6 @@ import PersonalMatchSheet from "@/components/PersonalMatchSheet";
 import {
   cleanProfile,
   emptyProfile,
-  loadProfile,
   matchParams,
   orderForMatch,
   saveProfile,
@@ -22,6 +21,7 @@ import {
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }) } }));
 
 const p = (over) => ({ ...emptyProfile(), ...over });
+const stored = () => cleanProfile(JSON.parse(localStorage.getItem(STORAGE_KEY)));
 
 describe("matchParams — every answer is an existing listing filter", () => {
   it.each([
@@ -52,13 +52,13 @@ describe("storage", () => {
   beforeEach(() => localStorage.clear());
   it("round-trips, and saving nothing removes the key", () => {
     saveProfile(p({ diet: "vegan" }));
-    expect(loadProfile()).toEqual(p({ diet: "vegan" }));
+    expect(stored()).toEqual(p({ diet: "vegan" }));
     saveProfile(null);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
-  it("broken JSON reads as no profile", () => {
-    localStorage.setItem(STORAGE_KEY, "{");
-    expect(loadProfile()).toBeNull();
+  it("an empty profile is not stored", () => {
+    saveProfile(emptyProfile());
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
 
