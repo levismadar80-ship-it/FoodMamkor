@@ -22,7 +22,7 @@
  * the products count the checklist reads and an open card survive a switch.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 
@@ -67,7 +67,11 @@ function showCard() {
  */
 export function useOrdersSection(ready, setUp) {
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
-  const section = picked ?? (ready ? firstSection(setUp) : null);
+  // The opening tab is chosen once, when the data first arrives: saving her
+  // hours can flip setUp, and the tab must not jump under her hand.
+  const first = useRef(/** @type {string | null} */ (null));
+  if (ready && first.current === null) first.current = firstSection(setUp);
+  const section = picked ?? first.current;
 
   // A link that lands with #order-windows: the browser's own jump ran before
   // the panel existed, so do it once the data is in.

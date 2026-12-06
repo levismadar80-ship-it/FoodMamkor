@@ -97,6 +97,17 @@ describe("MEH-4375 — the orders page tabs", () => {
     expect(new URLSearchParams(window.location.search).get("tab")).toBe("messages");
   });
 
+  it("a card opened in one tab is still open after a trip to another tab", async () => {
+    await renderPage("/he/producer/dashboard/orders?tab=settings");
+    const card = screen.getByTestId("order-windows");
+    card.open = !card.open;
+    const opened = card.open;
+    fireEvent.click(tab("messages"));
+    fireEvent.click(tab("settings"));
+    expect(screen.getByTestId("order-windows")).toBe(card);
+    expect(card.open).toBe(opened);
+  });
+
   it("?tab=products opens the products", async () => {
     await renderPage("/he/producer/dashboard/orders?tab=products");
     expect(shown()).toEqual(["products"]);
