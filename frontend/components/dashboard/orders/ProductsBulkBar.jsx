@@ -45,6 +45,9 @@ const ACTIONS = [
 export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }) {
   const t = useTranslations("dashboard.producer.orders.products");
   const tOrders = useTranslations("dashboard.producer.orders");
+  // «בחירת הכל» / «ביטול הבחירה» already exist; one key per string (messages-hygiene).
+  const tPay = useTranslations("dashboard.producer.payment_info");
+  const tOrganize = useTranslations("settings.products.organize");
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string, saved?: number, needsPrice?: number }} */ ({}));
   const none = selected.length === 0;
   const allShown = visible.length > 0 && visible.every((id) => selected.includes(id));
@@ -73,7 +76,7 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
           onClick={() => onSelect(allShown ? [] : visible)}
           data-testid="products-select-all"
         >
-          {allShown ? t("select_none") : t("select_all")}
+          {allShown ? tOrganize("clear_selection") : tPay("select_all")}
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -81,6 +81,14 @@ ORDERABLE_NEEDS_PRICE_DETAIL = "כדי לאפשר הזמנה של המוצר צ�
 VARIANT_NOT_FOUND_DETAIL = "האפשרות לא נמצאה במוצר הזה"
 
 
+def _product_not_found() -> HTTPException:
+    """One 404 for a product that is not the business's, used by the per-row
+    and the bulk route (MEH-4344), so the copy lives in one place."""
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCT_NOT_FOUND_DETAIL
+    )
+
+
 def _own_producer_id(user: User) -> Any:
     """The caller's own business; no business id is taken from the request."""
     if not user.producer_id:
@@ -273,9 +281,7 @@ def patch_products_ordering(
         .all()
     )
     if len(products) != len(wanted):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCT_NOT_FOUND_DETAIL
-        )
+        raise _product_not_found()
     fields = body.model_dump(
         include={"is_orderable", "in_stock", "lead_days"}, exclude_unset=True
     )
@@ -322,9 +328,7 @@ def put_product_ordering(
         .first()
     )
     if product is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCT_NOT_FOUND_DETAIL
-        )
+        raise _product_not_found()
     if body.is_orderable and product.price_min is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

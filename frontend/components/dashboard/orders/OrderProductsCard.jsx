@@ -103,6 +103,7 @@ function ProductSummary({ product }) {
  */
 function ProductRow({ product, onSaved, help = undefined, pending = false, onPending = undefined, error = null, select = null }) {
   const t = useTranslations("dashboard.producer.orders");
+  const tMenu = useTranslations("account.menu"); // «הגדרות», one key for the word (messages-hygiene)
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null }} */ ({}));
   const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
     setState({ busy: true });
@@ -142,7 +143,7 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
       {/* MEH-4344: the less daily settings fold under «הגדרות». */}
       <details className="group/settings" data-testid={`order-product-settings-${key}`}>
         <summary className="flex items-center gap-1 cursor-pointer list-none min-h-touch text-sm text-primary focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-          {t("products.row_settings")}
+          {tMenu("settings")}
           <CaretDown size={14} aria-hidden="true" className="transition-transform group-open/settings:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="space-y-1 ps-1">
@@ -268,6 +269,7 @@ function useDraftedProducts(draft, products, replace, failedText) {
  */
 function ProductsTools({ products, pick, onSaved }) {
   const t = useTranslations("dashboard.producer.orders.products");
+  const tOrganize = useTranslations("settings.products.organize"); // «סיום», shared with the organize screen
   const many = products.length >= 2;
   if (!many) return null;
   return (
@@ -292,7 +294,7 @@ function ProductsTools({ products, pick, onSaved }) {
           onClick={() => pick.setMode(!pick.selecting)}
           data-testid="order-products-select-mode"
         >
-          {pick.selecting ? t("select_done") : t("select_many")}
+          {pick.selecting ? tOrganize("done_cta") : t("select_many")}
         </Button>
       </div>
       {pick.selecting && (

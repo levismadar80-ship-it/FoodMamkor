@@ -108,7 +108,7 @@ describe("«בחירת כמה»", () => {
     await act(async () => fireEvent.click(screen.getByTestId("products-bulk_sold_out")));
     expect(api.patch).toHaveBeenCalledWith("/producers/me/products/ordering", { product_ids: [id(0), id(1), id(2)], in_stock: false });
     expect(screen.getAllByTestId("order-product-summary").map((n) => n.textContent)).toEqual(["אזל", "אזל", "אזל"]);
-    expect(screen.getByTestId("products-select-all").textContent).toBe(T.select_none);
+    expect(screen.getByTestId("products-select-all").textContent).toBe(he.settings.products.organize.clear_selection);
     fireEvent.click(screen.getByTestId("products-select-all"));
     expect(screen.getByTestId("products-bulk-count").textContent).toBe("בחרו מוצרים כדי לשנות כמה יחד");
   });
