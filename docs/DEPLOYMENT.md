@@ -1026,6 +1026,7 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 | Nightly 01:30 UTC | Chromium + WebKit, skipped when staging is unchanged since a green run (MEH-3507) | Chromium, same skip |
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
 | WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
+| Burn-in of changed specs, non-blocking (MEH-4371) | every PR: the specs it adds or changes (at most 3) ×10, desktop + mobile, retries 0 | none |
 | pytest / vitest | 3 shards each | 1 shard each |
 | Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
 

@@ -24,10 +24,21 @@ the file changes.
   `frontend/e2e/visual/` that the PR adds or changes (`git diff --numstat
   HEAD^1 HEAD` on the merge checkout, `fetch-depth: 2`), at most 3, most
   changed lines first; the log names any left out. Not every importer of a
-  changed helper: `_load-guard.ts` is imported by every spec.
+  changed helper: `_load-guard.ts` is imported by every spec. `--no-renames`,
+  so a renamed and edited spec counts as added.
 - **How:** `npx playwright test <specs> --project=desktop --project=mobile
-  --repeat-each=10 --retries=0 --fail-on-flaky-tests`, on the same local
-  backend and build as the `e2e` job.
+  --repeat-each=10 --retries=0`, on the same local backend and build as the
+  `e2e` job. The repeat count drops (never below 3) when the specs hold more
+  than 80 tests, so a run stays under ~800 executions (a PR shard runs ~775 in
+  its 30 minutes); timeout 60 minutes. No `--fail-on-flaky-tests`: with
+  retries 0 a failed repeat is `unexpected`, nothing can be flaky.
+- **Spec names are PR content:** they reach the shell through `env`
+  (`SPECS`, split into an array), never through `${{ }}` inside the script.
+- **Report:** `e2e-burn-in-report` artifact (`playwright-report/`,
+  `test-results/`), so a red burn-in can be read and quoted (rule 39 c).
+- **Shared state:** repeats run in parallel against the same demo accounts and
+  database. A test that writes shared state without its own fixture can fail
+  against its own repeat; that is a real isolation bug, fixed the same way.
 - **No changed spec:** the select step prints «no changed spec» and every
   later step skips (a few seconds).
 - **Coverage floor:** specs were selected but 0 tests ran, or no report → red.
@@ -37,10 +48,9 @@ the file changes.
 - **New secrets or variables:** none. It reuses `DEMO_*_PASSWORD`.
 
 Measured locally on 06/12: `admin-users-reviews-categories.spec.ts` lists
-560 tests under these flags (28 tests × 2 projects × 10). At ~3 s a test on 2
-workers that is ~14 min, inside the 40-minute timeout. Hence the cap of 3.
+560 tests under these flags (28 tests × 2 projects × 10), under the cap.
 
-Expected sha256 of the committed file: `b0c48484d071be025027a3e5ab230af14cd9217a5e5b0509a7ceb48a26028a31`
+Expected sha256 of the committed file: `61f2aa9a65b4252207e2e8495fcbeab181982680909a23adfe7fd3d815fb13db`
 (base: staging `e2e.yml` sha256 `fecb25d413dc0410824658c41376ca78cc60bd0a1c6fcbf07faa8b54ca8ffbe0`).
 
 ## Check after applying
@@ -54,7 +64,7 @@ docs-only PR shows the job green with «no changed spec».
 ```diff
 --- a/.github/workflows/e2e.yml
 +++ b/.github/workflows/e2e.yml
-@@ -636,6 +636,214 @@
+@@ -636,6 +636,247 @@
            if-no-files-found: warn
  
    # ─────────────────────────────────────────────────────────────────
@@ -65,7 +75,9 @@ docs-only PR shows the job green with «no changed spec».
 +  # documented `--repeat-each` is the tool (playwright.dev/docs/test-cli).
 +  # Only the spec files in the diff (not every importer of a changed helper:
 +  # `_load-guard.ts` is imported by all of them). At most 3 specs, the ones with
-+  # the most changed lines; the log names any left out.
++  # the most changed lines; the log names any left out. The repeat count drops
++  # below 10 when the specs hold many tests, so one run stays under ~800
++  # executions (a PR shard runs ~775 in its 30 minutes).
 +  # NOT a leg of e2e-gate: it reports, it does not block. Promoting it is a
 +  # separate decision after two weeks of runs (the e2e-webkit path, MEH-3153).
 +  # Public CI mode only: in private mode the runner is Sapir's PC (MEH-3453).
@@ -73,7 +85,7 @@ docs-only PR shows the job green with «no changed spec».
 +  e2e-burn-in:
 +    name: E2E burn-in (changed specs x10)
 +    runs-on: ubuntu-latest
-+    timeout-minutes: 40
++    timeout-minutes: 60
 +    needs: filter
 +    if: |
 +      github.event_name == 'pull_request' &&
@@ -87,6 +99,7 @@ docs-only PR shows the job green with «no changed spec».
 +      E2E_API_URL: http://localhost:8080
 +      BURN_IN_REPEAT: "10"
 +      BURN_IN_MAX_SPECS: "3"
++      BURN_IN_MAX_EXECUTIONS: "800"
 +    services:
 +      postgres:
 +        image: postgres:18
@@ -113,7 +126,7 @@ docs-only PR shows the job green with «no changed spec».
 +        id: select
 +        run: |
 +          set -euo pipefail
-+          git diff --numstat --diff-filter=AM HEAD^1 HEAD -- \
++          git diff --numstat --no-renames --diff-filter=AM HEAD^1 HEAD -- \
 +            'frontend/e2e/flows/*.spec.ts' 'frontend/e2e/visual/*.spec.ts' \
 +            | awk '{ print $1 + $2, $3 }' | sort -rn > /tmp/changed-specs.txt
 +          total=$(wc -l < /tmp/changed-specs.txt)
@@ -227,16 +240,31 @@ docs-only PR shows the job green with «no changed spec».
 +          tail -50 /tmp/next-start.log
 +          exit 1
 +
++      # The specs reach the shell through env, never through ${{ }} in the
++      # script: a file name is PR content.
 +      - name: Burn in the changed specs
 +        id: burn
 +        if: steps.select.outputs.specs != ''
 +        working-directory: frontend
 +        run: |
-+          echo "burn-in: x$BURN_IN_REPEAT, retries 0, desktop + mobile: ${{ steps.select.outputs.specs }}"
-+          npx playwright test ${{ steps.select.outputs.specs }} \
++          read -r -a SPEC_ARGS <<< "$SPECS"
++          once=$(npx playwright test "${SPEC_ARGS[@]}" --project=desktop --project=mobile --list \
++            | sed -n 's/^Total: \([0-9]*\) tests\? in .*/\1/p')
++          once=${once:-0}
++          repeat=$BURN_IN_REPEAT
++          if [ "$once" -gt 0 ] && [ $((once * repeat)) -gt "$BURN_IN_MAX_EXECUTIONS" ]; then
++            repeat=$((BURN_IN_MAX_EXECUTIONS / once))
++            [ "$repeat" -lt 3 ] && repeat=3
++          fi
++          echo "burn-in: $once tests x$repeat, retries 0, desktop + mobile: ${SPEC_ARGS[*]}"
++          echo "repeat=$repeat" >> "$GITHUB_OUTPUT"
++          # No --fail-on-flaky-tests: with retries 0 a failed repeat is
++          # `unexpected`, so nothing can be reported flaky.
++          npx playwright test "${SPEC_ARGS[@]}" \
 +            --project=desktop --project=mobile \
-+            --repeat-each="$BURN_IN_REPEAT" --retries=0 --fail-on-flaky-tests
++            --repeat-each="$repeat" --retries=0
 +        env:
++          SPECS: ${{ steps.select.outputs.specs }}
 +          PLAYWRIGHT_BASE_URL: http://localhost:3000
 +          CI: "true"
 +          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
@@ -249,6 +277,8 @@ docs-only PR shows the job green with «no changed spec».
 +      - name: Burn-in coverage floor
 +        if: always() && steps.burn.outcome != 'skipped' && steps.burn.outcome != 'cancelled'
 +        working-directory: frontend
++        env:
++          REPEAT: ${{ steps.burn.outputs.repeat }}
 +        run: |
 +          REPORT=playwright-report/results.json
 +          if [ ! -f "$REPORT" ]; then
@@ -259,11 +289,24 @@ docs-only PR shows the job green with «no changed spec».
 +            const s = require("./" + process.argv[1]).stats;
 +            console.log(s.expected + s.unexpected + s.flaky, s.unexpected, s.flaky);
 +          ' "$REPORT")
-+          echo "burn-in: ran=$ran unexpected=$unexpected flaky=$flaky (x$BURN_IN_REPEAT)"
++          echo "burn-in: ran=$ran unexpected=$unexpected flaky=$flaky (x$REPEAT)"
 +          if [ "$ran" -eq 0 ]; then
 +            echo "::error::burn-in selected specs but ran 0 tests."
 +            exit 1
 +          fi
++
++      # The report and traces of a red burn-in, so its failures can be read
++      # and quoted (rule 39 c), as the e2e shards keep theirs.
++      - name: Upload burn-in report
++        if: always() && steps.burn.outcome != 'skipped'
++        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: e2e-burn-in-report
++          path: |
++            frontend/playwright-report/
++            frontend/test-results/
++          retention-days: 7
++          if-no-files-found: warn
 +
 +  # ─────────────────────────────────────────────────────────────────
    # MEH-2895 — E2E REPORT: one verdict for the two shards.
