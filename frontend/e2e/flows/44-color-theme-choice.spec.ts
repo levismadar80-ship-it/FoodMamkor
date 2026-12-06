@@ -69,3 +69,26 @@ test.describe("device in light mode", () => {
     expect(root.bg).toBe(DARK_BG);
   });
 });
+
+// MEH-4358: the appearance picker lives in the account menus only (Sapir
+// 06/12). On a phone it is the account sheet: one closed line «מראה: בהיר»
+// that opens three cards. A pick repaints at once and survives a reload. The
+// «closed» check reads the rendered box, because a display class on the cards
+// can override their `hidden` attribute, which jsdom cannot see.
+test.describe("account sheet appearance picker", () => {
+  test.use({ colorScheme: "light", viewport: { width: 390, height: 844 } });
+
+  test("closed is one line; a pick repaints and is kept on reload", async ({ page }) => {
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /חשבון/ }).first().click();
+    const sheet = page.getByRole("dialog");
+    const toggle = sheet.getByRole("button", { name: /מראה/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(sheet.getByRole("radiogroup")).toBeHidden();
+    await toggle.click();
+    await sheet.getByRole("radio", { name: "כהה" }).click();
+    await expect.poll(() => readRoot(page).then((r) => r.bg)).toBe(DARK_BG);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    expect((await readRoot(page)).bg).toBe(DARK_BG);
+  });
+});

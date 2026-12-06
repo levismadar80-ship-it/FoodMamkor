@@ -286,3 +286,18 @@ describe("dark palette contrast (docs/DESIGN.md «Dark mode palette»)", () => {
     );
   });
 });
+
+describe("MEH-4358: the picker previews carry a whole mode of their own", () => {
+  it("the light and dark preview scopes set every variable, so a page in the other mode cannot leak in", () => {
+    const out = pluginOutput();
+    const root = out[":root"];
+    const lightScope = out[themeColors.PREVIEW_LIGHT_SELECTOR];
+    const darkScope = out[themeColors.PREVIEW_DARK_SELECTOR];
+    expect(lightScope).toEqual(root);
+    expect(Object.keys(darkScope).sort()).toEqual(Object.keys(root).sort());
+    // Dark values where dark differs, light values where it does not.
+    for (const [prop, value] of Object.entries(out[themeColors.DARK_SELECTOR]))
+      expect(darkScope[prop], prop).toBe(value);
+    expect(darkScope["--color-background"]).toBe("26 24 21");
+  });
+});
