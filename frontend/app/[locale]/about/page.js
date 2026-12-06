@@ -1,7 +1,7 @@
 // @ts-check
 import { getTranslations } from "next-intl/server";
 import AboutClient from "./AboutClient";
-import { BRAND_NAME, brandNameFor } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildOrganizationNode, serializeJsonLd } from "@/lib/seo";
 import { buildAlternates, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";

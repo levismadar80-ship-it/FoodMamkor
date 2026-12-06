@@ -1,7 +1,7 @@
 /**
  * MEH-4380 — the name a page announces about itself follows its language:
  * og:site_name, the iOS home-screen title and the web-app manifest read
- * «Mehamakor» on /en and «מהמקור» on /he (Sapir 06/12/2026, supersedes Q6).
+ * «Mehamakor» on /en and «מהמקור» on /he (Sapir 07/12/2026, supersedes Q6).
  * Same harness as LayoutMetadataLocale.test.js.
  */
 import { describe, it, expect, vi } from "vitest";
@@ -51,6 +51,14 @@ describe("site name per locale (MEH-4380)", () => {
     const { generateMetadata } = await import("@/app/[locale]/map/page");
     expect((await generateMetadata(params("en"))).openGraph.siteName).toBe("Mehamakor");
     expect((await generateMetadata(params("he"))).openGraph.siteName).toBe("מהמקור");
+  });
+
+  // Reads the JSON as data: nothing runs a manifest, so there is no behaviour to call (MEH-3531).
+  it("a business page's share card (/en) carries the Latin site name", async () => {
+    const { buildProducerMetadata } = await import("@/lib/seo");
+    const producer = { id: "p1", slug: "p1", name: "x", description: "", images: [] };
+    expect(buildProducerMetadata(producer, "en").openGraph.siteName).toBe("Mehamakor");
+    expect(buildProducerMetadata(producer, "he").openGraph.siteName).toBe("מהמקור");
   });
 
   it("the English manifest names the app in English and starts on /en, LTR", () => {
