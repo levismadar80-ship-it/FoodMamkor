@@ -8685,6 +8685,7 @@
     },
     "reservist_owned": {
       "label": "Reservist-owned business",
+      "short_label": "Reservists",
       "tooltip": "As declared by the business, one of the owners serves in the reserves."
     },
     "rescue_saving": {

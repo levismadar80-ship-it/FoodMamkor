@@ -8,7 +8,16 @@
  */
 import he from "../../messages/he.json";
 
+// MEH-4339: the same `cardLabel` rule as lib/use-badge-copy.js (shortLabel →
+// badges.<key>.short_label).
 export const heBadgeCopy = (badge) =>
-  badge ? { ...badge, label: he.badges[badge.key].label, tooltip: he.badges[badge.key].tooltip } : badge;
+  badge
+    ? {
+        ...badge,
+        label: he.badges[badge.key].label,
+        tooltip: he.badges[badge.key].tooltip,
+        ...(badge.shortLabel ? { cardLabel: he.badges[badge.key].short_label } : {}),
+      }
+    : badge;
 
 export const badgeCopyMock = { useBadgeCopy: () => heBadgeCopy };

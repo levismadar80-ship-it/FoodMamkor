@@ -17,7 +17,18 @@ export function useBadgeCopy() {
   // Stable per locale, so it is safe in a dependency array.
   return useCallback(
     (badge) =>
-      badge ? { ...badge, label: t(`${badge.key}.label`), tooltip: t(`${badge.key}.tooltip`) } : badge,
+      badge
+        ? {
+            ...badge,
+            label: t(`${badge.key}.label`),
+            tooltip: t(`${badge.key}.tooltip`),
+            // MEH-4339: a badge whose label is too long for a phone card
+            // carries `shortLabel: true` in BADGE_CONFIG and a
+            // `badges.<key>.short_label` string; the card shows that, the
+            // business page and the tap note keep the full label.
+            ...(badge.shortLabel ? { cardLabel: t(`${badge.key}.short_label`) } : {}),
+          }
+        : badge,
     [t],
   );
 }
