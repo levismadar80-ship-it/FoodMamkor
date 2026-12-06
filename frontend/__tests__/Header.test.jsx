@@ -16,7 +16,7 @@ vi.mock("@/lib/auth-context", () => ({
 // useRouter comes from there too; next/navigation's router gets its own spy,
 // so a regression back to it (which drops /en) fails the push assertions.
 // Default to /about so suites don't fight the
-// homepage trust strip / transparent surface; individual tests swap to "/".
+// homepage trust strip; individual tests swap to "/".
 const pathnameRef = { current: "/about" };
 vi.mock("next/navigation", () => ({
   usePathname: () => "/about",
@@ -424,16 +424,10 @@ describe("Header", () => {
 
   // MEH-947 three-way pill surface. The surface classes live on the <nav>
   // pill — the <header> is a bare sticky wrapper (the old suite's
-  // header-level bg-transparent assertions were the stale part). The scroll
-  // listener is rAF-throttled, so these tests run rAF synchronously.
+  // header-level bg-transparent assertions were the stale part). The header
+  // has no scroll listener since MEH-4059; the scroll events fired below are
+  // there to show that a scroll changes nothing.
   describe("pill surface (MEH-947 three-way)", () => {
-    beforeEach(() => {
-      vi.stubGlobal("requestAnimationFrame", (cb) => {
-        cb();
-        return 0;
-      });
-      vi.stubGlobal("cancelAnimationFrame", () => {});
-    });
 
     // MEH-4161: the home pill is solid like inner pages. A backdrop-filter
     // inside the sticky header made iOS Safari drop the pill's content for a
@@ -461,7 +455,7 @@ describe("Header", () => {
     // page's band was transparent under 60px and a scroll listener switched
     // it: the hero's top edge jumped at 60px, and after Back the band went
     // missing until the browser's scroll event arrived (Sapir's iPhone, 06/12).
-    it.each([0, 30, 59, 60, 2119])("homepage shell at scrollY %i → cream band (MEH-4059)", (y) => {
+    it.each([0, 30, 59, 60, 500, 2119])("homepage shell at scrollY %i → cream band (MEH-4059)", (y) => {
       pathnameRef.current = "/";
       setScrollY(y);
       const { container } = render(<Header />);
@@ -475,12 +469,14 @@ describe("Header", () => {
     it.each(["/", "/about"])("registers no scroll listener on %s (MEH-4059)", (path) => {
       pathnameRef.current = path;
       const add = vi.spyOn(window, "addEventListener");
+      const addDoc = vi.spyOn(document, "addEventListener");
       try {
         render(<Header />);
-        const scrollListeners = add.mock.calls.filter(([type]) => type === "scroll");
+        const scrollListeners = [...add.mock.calls, ...addDoc.mock.calls].filter(([type]) => type === "scroll");
         expect(scrollListeners).toEqual([]);
       } finally {
         add.mockRestore();
+        addDoc.mockRestore();
       }
     });
 

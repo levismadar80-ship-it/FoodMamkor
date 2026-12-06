@@ -358,7 +358,7 @@ export default function Header() {
         // MEH-896: sticky lives on the pill <header> only. The trust strip
         // above is a normal-flow sibling so it scrolls away with the page.
         // MEH-890 chunk 2: the black hero scrim was REMOVED. The pill carries
-        // its own glass surface at rest (dark ink, no scrim).
+        // its own solid surface (MEH-4161; it was glass before).
         // MEH-1109: z-[1050] (not 1000) — `sticky` + z-index makes this a
         // stacking context, so the UserMenu dropdown's own z-[1001] is capped
         // relative to the page at the header's level. At 1000 (== map
@@ -375,14 +375,9 @@ export default function Header() {
         // alone wouldn't pass clicks THROUGH to the page. The <nav> pill below
         // re-enables events (pointer-events-auto). pointer-events ONLY — no
         // visual/layout/z-index change (MEH-732/MEH-1072/MEH-1109 untouched).
-        // MEH-1195: + gated bg-background — MEH-947 made the PILL opaque on
-        // inner pages but the sticky SHELL around it (px-5 gutters + pt-4/pb-2
-        // strips) stayed transparent, so page content scrolling under the header
-        // bled through beside/above the pill (single Hebrew letters reading as a
-        // render glitch). Give the shell the same cream surface on inner pages
-        // (!isHomepage); the homepage keeps its float-over-hero transparency
-        // (MEH-947-approved) — so the token is gated, not unconditional. Surface
-        // only: no geometry / z / blur. Both concerns coexist on this one line.
+        // History, MEH-1195: the shell got bg-background on inner pages only,
+        // because page content scrolling under a transparent shell bled through
+        // beside the pill. The home page was exempt until MEH-4059 (below).
         // MEH-4059 (06/12): the cream band is unconditional — every page, every
         // scroll position (history: MEH-2414 kept the home page transparent
         // under 60px; see the note above the effects for why that went).
@@ -392,6 +387,8 @@ export default function Header() {
         // while the sticky chip row under it (no transform) and the fixed
         // BottomNav stayed drawn in the same frames. A plain sticky box is the
         // form that recording shows surviving, so the header is one too.
+        // Inferred from one recording, not verified on an iPhone yet
+        // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
         className="sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already

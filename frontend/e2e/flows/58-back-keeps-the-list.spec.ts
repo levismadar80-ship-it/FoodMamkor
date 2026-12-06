@@ -26,7 +26,8 @@
  *           added to e2e/webkit-core.txt. MEH-4167: the pixel check above.
  *           MEH-3983: recorder started before the click (a replayed old frame
  *           read as a flash); the header band it then caught is fixed in
- *           components/Header.jsx.
+ *           components/Header.jsx (MEH-4059: the band no longer depends on
+ *           scroll at all).
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";

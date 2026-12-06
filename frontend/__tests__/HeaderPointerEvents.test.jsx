@@ -91,7 +91,8 @@ describe("Header pointer-events shield (MEH-1251 Chunk B)", () => {
     userRef.current = { id: "u1", name: "Dana", role: "consumer" };
     const { container } = render(<Header />);
     const header = container.querySelector("header");
-    expect(header.className).not.toMatch(/transform|translate|will-change/);
+    expect(header.className).not.toMatch(/transform|translate|will-change|scale-|rotate-|perspective|filter|contain/);
+    expect(header.style.transform).toBe("");
     expect(header.querySelectorAll('[class~="fixed"]').length).toBe(0);
   });
 
