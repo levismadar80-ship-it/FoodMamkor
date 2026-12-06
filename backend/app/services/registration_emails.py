@@ -212,6 +212,7 @@ class RegistrantEmail:
     place: str
     host_name: str
     cancel_url: str  # used only by the «moved» email
+    item_url: str = ""  # MEH-4357: the reminder's «לפרטים» button
 
 
 def _on(date_text: str, prefix: str) -> str:
@@ -330,7 +331,8 @@ def send_registration_reminder(
         f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
     )
     rows_html += _cancel_line_html(m.cancel_url)
-    html = _shell(e(subject), rows_html)
+    button = _button(m.item_url, "לפרטים") if m.item_url else ""
+    html = _shell(e(subject), rows_html, button)
     send_email(to, subject, body, html=html, test_cause=test_cause)
 
 

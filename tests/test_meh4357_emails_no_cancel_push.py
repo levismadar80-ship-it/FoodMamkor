@@ -8,7 +8,7 @@ join confirmation no longer offers a cancel.
 
 from datetime import datetime
 
-from app.services import group_buy_notifications
+from app.services import group_buy_notifications, registration_emails
 from app.services.registration_emails import VisitorEmail, compose_visitor_confirmation
 
 ITEM = "https://mehamakor.co.il/events/e1"
@@ -31,7 +31,7 @@ def _confirmation():
 
 def _button_href(html: str) -> str:
     """The href of the frame's one outlined button (the only 2px border link)."""
-    marker = 'border:2px solid #2e6853'
+    marker = "border:2px solid #2e6853"
     i = html.index(marker)
     start = html.rindex('href="', 0, i) + len('href="')
     return html[start : html.index('"', start)]
@@ -65,3 +65,27 @@ def test_the_group_buy_join_confirmation_does_not_offer_a_cancel(monkeypatch):
     assert "לבטל" not in sent[0]
     assert "gb1" in sent[0]  # the group's page link stays
 
+
+def test_the_reminder_button_goes_to_the_details_and_cancel_is_a_quiet_line(
+    monkeypatch,
+):
+    from app.services.registration_emails import RegistrantEmail
+
+    out = []
+    monkeypatch.setattr(
+        registration_emails, "send_email", lambda *a, **k: out.append(k["html"])
+    )
+    registration_emails.send_registration_reminder(
+        "a@example.com",
+        RegistrantEmail(
+            title="יום פתוח",
+            date_text="17.11.2026",
+            time_text="10:00",
+            place="חדרה",
+            host_name="מאפיית הגליל",
+            cancel_url=CANCEL,
+            item_url=ITEM,
+        ),
+    )
+    assert _button_href(out[0]) == ITEM
+    assert f'צריך לבטל? <a href="{CANCEL}"' in out[0]

@@ -109,7 +109,13 @@ def _message(
         place=place,
         host_name=host_name,
         cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
+        item_url=f"{settings.frontend_url}/{_kind_path(item)}/{item.id}",
     )
+
+
+def _kind_path(item: Event | Experience) -> str:
+    """MEH-4357: the item's public page, for the reminder's «לפרטים» button."""
+    return "events" if isinstance(item, Event) else "experiences"
 
 
 # MEH-3314: a waitlisted visitor is told the item is off too.

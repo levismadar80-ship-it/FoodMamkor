@@ -108,9 +108,7 @@ def render_reservation_email(
 
     cancel_text = (
         # MEH-4357: the free-cancel deadline as a fact, not a request.
-        f"ביטול בחינם עד {cancel_at}: {page_url}\n\n"
-        if m.cancel_until
-        else "\n"
+        f"ביטול בחינם עד {cancel_at}: {page_url}\n\n" if m.cancel_until else "\n"
     )
     note_text = f"הוראות איסוף: {m.pickup_note}\n" if m.pickup_note else ""
     pay_text = (
