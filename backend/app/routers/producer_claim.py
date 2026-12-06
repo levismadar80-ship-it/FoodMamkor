@@ -55,6 +55,7 @@ from app.auth import (
     require_admin,
     require_verified_email,
 )
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.constants import DECLARATION_VERSION, TERMS_VERSION
 from app.database import get_db
@@ -86,6 +87,11 @@ from app.services.auth_notifications import (
     notify_admin_claim_link_requested,
     notify_admin_draft_claimed,  # MEH-3410
     notify_producer_registered,
+)
+from app.services.claim_phone_code import (  # MEH-4370
+    issue_claim_code,
+    phone_hint,
+    spend_claim_code,
 )
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.producer_images import first_image  # MEH-3894
@@ -278,14 +284,14 @@ def create_claim_link(
     )
 
 
-@router.post("/producer-claim/preview", response_model=ProducerClaimPreviewOut)
-@limiter.limit("30/minute")
-def preview_claim(
-    request: Request,
-    body: ProducerClaimPreviewRequest,
-    db: Session = Depends(get_db),
-) -> ProducerClaimPreviewOut:
-    producer_id, via_preview = _claim_target(db, body.token)
+def _readable_target(
+    db: Session, token: str, *, preview_only: bool = False
+) -> tuple[Producer, bool]:
+    """The page a link may still hand over, and whether the link is a /v/
+    preview code (MEH-4370). Unknown or dead → 404; claimed, not claimable,
+    or (with `preview_only`) a /c/ link → 409. One wording for /preview and
+    /phone-code."""
+    producer_id, via_preview = _claim_target(db, token)
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).first()
         if producer_id
@@ -293,8 +299,20 @@ def preview_claim(
     )
     if not producer:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
-    if not _link_can_claim(db, producer, via_preview=via_preview):
+    usable = _link_can_claim(db, producer, via_preview=via_preview)
+    if not usable or (preview_only and not via_preview):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
+    return producer, via_preview
+
+
+@router.post("/producer-claim/preview", response_model=ProducerClaimPreviewOut)
+@limiter.limit("30/minute")
+def preview_claim(
+    request: Request,
+    body: ProducerClaimPreviewRequest,
+    db: Session = Depends(get_db),
+) -> ProducerClaimPreviewOut:
+    producer, via_preview = _readable_target(db, body.token)
     return ProducerClaimPreviewOut(
         name=producer.name,
         city=producer.city,
@@ -307,7 +325,59 @@ def preview_claim(
         # MEH-3947: `_claim_link_usable` lets an approved page through only
         # after publish-with-consent; it stays live after the claim.
         is_live=producer.status == "approved",
+        # MEH-4370: a preview code claims only with the WhatsApp code.
+        phone_code_required=via_preview,
+        phone_hint=phone_hint(str(producer.phone or "")) if via_preview else None,
     )
+
+
+# MEH-4370: codes + the he.json words (error.api.<code>, MEH-1943).
+_PHONE_CODE_WRONG = api_error_detail(
+    "claim_phone_code_wrong", "קוד שגוי או שפג תוקפו. נסו שוב."
+)
+_PHONE_CODE_NEEDED = api_error_detail(
+    "claim_phone_code_needed", "הזינו את הקוד שקיבלתם בוואטסאפ."
+)
+_NO_PHONE = api_error_detail(
+    "claim_no_phone",
+    "לעמוד הזה עוד אין מספר טלפון, אז אי אפשר לשלוח קוד. כתבו לנו ונחבר אתכם.",
+)
+
+
+def _require_phone_code(
+    db: Session, producer: Producer, code: str | None, *, via_preview: bool
+) -> None:
+    """MEH-4370: a /v/ preview code claims only with the WhatsApp code sent to
+    the draft's phone; a /c/ link needs none. On success the phone is marked
+    verified, since the code proved it."""
+    if not via_preview:
+        return
+    if not code:
+        raise HTTPException(status_code=422, detail=_PHONE_CODE_NEEDED)
+    if not spend_claim_code(db, producer, code):
+        raise HTTPException(status_code=422, detail=_PHONE_CODE_WRONG)
+    producer.phone_verified = True  # type: ignore[assignment]
+
+
+@router.post("/producer-claim/phone-code", status_code=200, response_model=None)
+@limiter.limit("3/10minute")
+def send_claim_phone_code(
+    request: Request,
+    body: ProducerClaimPreviewRequest,
+    # A signed-in, verified account only: nobody can make WhatsApp ring the
+    # business from a bare link, and every send has an account behind it.
+    user: User = Depends(require_verified_email),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """MEH-4370: send the WhatsApp code that a /v/ preview code needs before
+    it claims (Sapir 06/12/2026). Only for a preview code on an ownerless
+    draft; a /c/ link claims as before and gets 409 here."""
+    producer, _ = _readable_target(db, body.token, preview_only=True)
+    if not producer.phone:
+        raise HTTPException(status_code=422, detail=_NO_PHONE)
+    issue_claim_code(db, producer, test_cause=bool(producer.is_test or user.is_test))
+    logger.info("producer_claim.phone_code_sent", producer_id=str(producer.id))
+    return {"sent": "true"}
 
 
 # MEH-3122: one admin notice per page per day (a draft, or since MEH-3947 a
@@ -494,6 +564,9 @@ def claim_producer(
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     if not _link_can_claim(db, producer, via_preview=via_preview):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
+    # MEH-4370: a preview code proves the business's phone first. Checked
+    # before any write: a wrong code commits only its attempt count.
+    _require_phone_code(db, producer, body.phone_code, via_preview=via_preview)
     # MEH-3137: the grower line is recorded apart, like registration (MEH-2923).
     # Raised before any write, so a 422 leaves the link claimable.
     farmer_stamp = farmer_declaration_stamp_for_existing(

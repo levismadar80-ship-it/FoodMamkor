@@ -496,6 +496,9 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "claim_phone_code_wrong": "Wrong or expired code. Try again.",
+      "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
+      "claim_no_phone": "This page has no phone number yet, so we can't send a code. Write to us and we'll connect you.",
       "rescue_already_reviewed": "You already rated this bag",
       "report_duplicate_recipe": "You already reported this recipe",
       "report_duplicate_experience": "You already reported this experience",
@@ -8245,6 +8248,10 @@
       "body": "This account already has a business on Mehamakor, and each account runs one business. If this is your business's page, write to us and we'll move it to your account. If it belongs to another business, sign in with another account.",
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
+    },
+    "phone": {
+      "intro": "To make sure the page is yours, we'll send a WhatsApp code to the business number ending in <num>{hint}</num>.",
+      "not_mine": "Not your number? Write to us and we'll update it."
     },
     "submit_error": "We could not link the page. Try again in a moment.",
     "verify_gate": "Please verify your email address first to take over this page."

@@ -120,7 +120,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/partner_stores.py` | GET /partner-stores (MEH-4272): the store names the «שמות החנויות» field offers as one-tap suggestions, so the same store is spelled the same way on every … |
 | `routers/producer_access_request.py` | POST /producer-access-request — «בקשת גישה» on the sign-up warning: email the owner of the page the warning named (MEH-4096). |
 | `routers/producer_claim.py` | Owner-claim link — an admin prepares a DRAFT business with no owner, sends its owner a signed link, and she takes it over with her OWN account and her own … |
-| `routers/producer_draft_preview.py` | The two steps between "the admin built a draft page for a business" and "the page is live because its owner said yes" (MEH-3377): a read-only preview link the … |
+| `routers/producer_draft_preview.py` | The two steps between "the admin built a draft page for a business" and "the page is live because its owner said yes" (MEH-3377): a preview link the owner can … |
 | `routers/producer_google_profile.py` | The owner's «הפרופיל שלכם בגוגל» tool (MEH-3641): see whether her business is linked to its Google profile, search for it, link or unlink it, and check that … |
 | `routers/producer_identity_check.py` | Tell the sign-up form, before the business is created, that this business already has a page on Mehamakor, and (masked) which account holds it, so a staff … |
 | `routers/producer_me.py` | — אין כותרת — |
@@ -257,6 +257,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/chat_intent_router.py` | Decide, per user message, whether the site chat should answer from live data (one of four bounded DB tools) or from the fixed system-prompt knowledge. … |
 | `services/chat_site_knowledge.py` | The prompt paragraph that tells the AI assistant which tools a business gets — built from the site's own tool registry, not written by hand, so a new tool … |
 | `services/city_centroid.py` | Answer "where is this town?" from the seeded 'cities' table, so a business that gave only a town (no street address) still gets a usable, approximate map … |
+| `services/claim_phone_code.py` | The WhatsApp code that proves a /v/ preview-link holder has the business's phone before the draft is handed over (MEH-4370, Sapir 06/12/2026: «כמו גוגל … |
 | `services/cloudinary_usage_alert.py` | Once a day, read how much of the Cloudinary plan's monthly credits is spent and email the admin at 75% or more, so the plan is upgraded or the traffic found … |
 | `services/content_notifications.py` | Email notifications for recipe and kashrut moderation, and for reviews. |
 | `services/content_publish.py` | Put a recipe or an experience on the site: the one place that does it, called by the admin's «אישור» and by the auto-publish of an item the AI really approved … |
@@ -1251,6 +1252,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/admin/settings/ChecklistSettings.jsx` | ChecklistSettings — MEH-1399 chunk 2. Edit the pre-approval review checklist without a deploy: reword an item, change its hint, reorder, retire, add. |
 | `[locale]/admin/settings/PasskeySettings.jsx` | PasskeySettings — the signed-in admin's own passkeys (MEH-3305). |
 | `[locale]/claim/ClaimClient.jsx` | — אין כותרת — |
+| `[locale]/claim/ClaimPhoneCode.jsx` | The WhatsApp-code step of a claim opened from a /v/ preview link (MEH-4370, Sapir 06/12/2026, «כמו גוגל ו-Yelp»): the code goes to the phone already on the … |
 | `[locale]/claim/claim-metadata.js` | — אין כותרת — |
 | `[locale]/contact/ContactClient.jsx` | — אין כותרת — |
 | `[locale]/delivery-waitlist/host-confirm/HostConfirmClient.jsx` | — אין כותרת — |

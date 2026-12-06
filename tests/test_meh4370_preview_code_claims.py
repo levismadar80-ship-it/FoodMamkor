@@ -4,6 +4,10 @@ Sapir 06/12/2026: every outreach message carried two links, the preview (/v/)
 and the claim (/c/), and minting a new /c/ code expires the earlier one. The
 preview page now links to /c/<its own code>, so the claim flow accepts a live
 short `draft_preview` code with every check a /c/ code gets.
+
+Sapir 06/12/2026, second card («כמו גוגל ו-Yelp»): a preview code claims only
+after a WhatsApp code to the phone already on the draft, so a forwarded /v/
+link is not enough. A /c/ code claims as before.
 """
 
 import pytest
@@ -14,6 +18,9 @@ from app.services import share_links
 
 CLAIM = "/producer-claim"
 PREVIEW = "/producer-claim/preview"
+PHONE_CODE = "/producer-claim/phone-code"
+CODE = "246810"
+PHONE = "0521234567"
 
 
 @pytest.fixture(autouse=True)
@@ -26,6 +33,18 @@ def _quiet_side_effects(monkeypatch):
         "send_email",
     ):
         monkeypatch.setattr(f"app.routers.producer_claim.{name}", lambda *a, **k: None)
+    # Every draft phone here takes the fixed-code path (MEH-2231's test
+    # numbers), so no WhatsApp is sent and the code is known.
+    monkeypatch.setattr(
+        "app.services.claim_phone_code._otp_test_code_for", lambda phone: CODE
+    )
+
+
+def _draft(db, phone=PHONE):
+    p = make_producer(db, status="draft")
+    p.phone = phone
+    db.commit()
+    return p
 
 
 def _preview_code(client, admin, producer_id):
@@ -44,8 +63,17 @@ def _claim_code(client, admin, producer_id):
     return r.json()["url"].rsplit("/", 1)[1]
 
 
-def _body(token):
-    return {"token": token, "declaration_accepted": True, "terms_accepted": True}
+def _body(token, phone_code=None):
+    body = {"token": token, "declaration_accepted": True, "terms_accepted": True}
+    if phone_code is not None:
+        body["phone_code"] = phone_code
+    return body
+
+
+def _claim_with_phone(client, user, code):
+    r = client.post(PHONE_CODE, json={"token": code}, headers=auth_header(user))
+    assert r.status_code == 200, r.text
+    return client.post(CLAIM, json=_body(code, CODE), headers=auth_header(user))
 
 
 def _owner_id(db, producer_id):
@@ -56,20 +84,24 @@ def _owner_id(db, producer_id):
 
 def test_a_preview_code_previews_and_claims_an_ownerless_draft(client, db):
     admin = make_user(db, role="admin")
-    p = make_producer(db, status="draft")
+    p = _draft(db)
     code = _preview_code(client, admin, p.id)
 
     r = client.post(PREVIEW, json={"token": code})
     assert r.status_code == 200, r.text
     assert r.json()["name"] == p.name
+    assert r.json()["phone_code_required"] is True
+    assert r.json()["phone_hint"] == "567"
 
     owner = make_user(db, email="owner-4370@example.com")
-    r = client.post(CLAIM, json=_body(code), headers=auth_header(owner))
+    r = _claim_with_phone(client, owner, code)
     assert r.status_code == 200, r.text
     assert _owner_id(db, p.id) == owner.id
     db.expire_all()
     # Claiming publishes nothing: the draft waits for her submit + approval.
     assert db.get(Producer, p.id).status == "draft"
+    # The code proved the phone, so the dashboard does not ask again.
+    assert db.get(Producer, p.id).phone_verified is True
     # A second account with the same code reads «כבר שויך».
     other = make_user(db, email="other-4370@example.com")
     r = client.post(CLAIM, json=_body(code), headers=auth_header(other))
@@ -80,15 +112,19 @@ def test_claiming_by_preview_code_leaves_the_sent_claim_link_alone(client, db):
     # No /c/ code is minted or expired by the preview path, so a /c/ link
     # already sent keeps working until someone claims.
     admin = make_user(db, role="admin")
-    p = make_producer(db, status="draft")
+    p = _draft(db)
     claim = _claim_code(client, admin, p.id)
     _preview_code(client, admin, p.id)
-    assert client.post(PREVIEW, json={"token": claim}).status_code == 200
+    r = client.post(PREVIEW, json={"token": claim})
+    assert r.status_code == 200
+    # A /c/ link asks for no WhatsApp code: the admin chose who got it.
+    assert r.json()["phone_code_required"] is False
+    assert r.json()["phone_hint"] is None
 
 
 def test_an_unverified_account_cannot_claim_with_a_preview_code(client, db):
     admin = make_user(db, role="admin")
-    p = make_producer(db, status="draft")
+    p = _draft(db)
     code = _preview_code(client, admin, p.id)
     unverified = make_user(
         db, email="unverified-4370@example.com", email_verified=False
@@ -100,7 +136,7 @@ def test_an_unverified_account_cannot_claim_with_a_preview_code(client, db):
 
 def test_an_expired_preview_code_does_not_claim(client, db):
     admin = make_user(db, role="admin")
-    p = make_producer(db, status="draft")
+    p = _draft(db)
     code = _preview_code(client, admin, p.id)
     share_links.revoke_share_codes(db, producer_id=p.id, scope="draft_preview")
     db.commit()
@@ -116,7 +152,7 @@ def test_a_preview_code_does_not_claim_a_live_page(client, db):
     # The consent-published exception (MEH-3945) is bound to the /c/ link the
     # admin sent; a preview code never reaches it.
     admin = make_user(db, role="admin")
-    p = make_producer(db, status="draft")
+    p = _draft(db)
     code = _preview_code(client, admin, p.id)
     _claim_code(client, admin, p.id)  # stamps claim_link_sent_at
     db.expire_all()
@@ -134,13 +170,10 @@ def test_a_preview_code_does_not_claim_a_live_page(client, db):
 
 def test_a_detach_kills_the_preview_code(client, db):
     admin = make_user(db, role="admin")
-    p = make_producer(db, status="draft")
+    p = _draft(db)
     code = _preview_code(client, admin, p.id)
     owner = make_user(db, email="first-4370@example.com")
-    assert (
-        client.post(CLAIM, json=_body(code), headers=auth_header(owner)).status_code
-        == 200
-    )
+    assert _claim_with_phone(client, owner, code).status_code == 200
     r = client.post(
         f"/admin/producers/{p.id}/detach-owner",
         json={"confirm_name": p.name, "expected_owner_user_id": str(owner.id)},
@@ -173,9 +206,88 @@ def test_new_link_request_with_a_preview_code_tells_nobody(client, db, monkeypat
         lambda *a, **k: sent.append(a),
     )
     admin = make_user(db, role="admin")
-    p = make_producer(db, status="draft")
+    p = _draft(db)
     code = _preview_code(client, admin, p.id)
     r = client.post("/producer-claim/new-link-request", json={"token": code})
     assert r.status_code == 200, r.text
     assert r.json() == {"ok": True}
     assert sent == []
+
+
+# --- The WhatsApp code (Sapir 06/12/2026, «כן, קוד בחיבור») -----------------
+
+
+def test_a_preview_code_without_the_whatsapp_code_does_not_claim(client, db):
+    admin = make_user(db, role="admin")
+    p = _draft(db)
+    code = _preview_code(client, admin, p.id)
+    owner = make_user(db, email="nocode-4370@example.com")
+    r = client.post(CLAIM, json=_body(code), headers=auth_header(owner))
+    assert r.status_code == 422, r.text
+    assert _owner_id(db, p.id) is None
+
+
+def test_a_wrong_whatsapp_code_does_not_claim_and_five_burn_the_code(client, db):
+    admin = make_user(db, role="admin")
+    p = _draft(db)
+    code = _preview_code(client, admin, p.id)
+    owner = make_user(db, email="wrong-4370@example.com")
+    assert (
+        client.post(
+            PHONE_CODE, json={"token": code}, headers=auth_header(owner)
+        ).status_code
+        == 200
+    )
+    for _ in range(5):
+        r = client.post(CLAIM, json=_body(code, "111111"), headers=auth_header(owner))
+        assert r.status_code == 422, r.text
+    # After five wrong tries the right code is dead too: guessing 10^6 codes
+    # five at a time needs a new send each time, and sends are rate limited.
+    r = client.post(CLAIM, json=_body(code, CODE), headers=auth_header(owner))
+    assert r.status_code == 422, r.text
+    assert _owner_id(db, p.id) is None
+
+
+def test_a_code_sent_before_the_phone_changed_does_not_claim(client, db):
+    admin = make_user(db, role="admin")
+    p = _draft(db)
+    code = _preview_code(client, admin, p.id)
+    owner = make_user(db, email="moved-4370@example.com")
+    client.post(PHONE_CODE, json={"token": code}, headers=auth_header(owner))
+    db.expire_all()
+    db.get(Producer, p.id).phone = "0539876543"
+    db.commit()
+    r = client.post(CLAIM, json=_body(code, CODE), headers=auth_header(owner))
+    assert r.status_code == 422, r.text
+    assert _owner_id(db, p.id) is None
+
+
+def test_a_draft_with_no_phone_gets_no_code(client, db):
+    admin = make_user(db, role="admin")
+    p = _draft(db, phone=None)
+    code = _preview_code(client, admin, p.id)
+    owner = make_user(db, email="nophone-4370@example.com")
+    r = client.post(PHONE_CODE, json={"token": code}, headers=auth_header(owner))
+    assert r.status_code == 422, r.text
+    assert client.post(PREVIEW, json={"token": code}).json()["phone_hint"] is None
+
+
+def test_the_phone_code_route_refuses_a_claim_link_and_a_bad_code(client, db):
+    admin = make_user(db, role="admin")
+    p = _draft(db)
+    claim = _claim_code(client, admin, p.id)
+    owner = make_user(db, email="route-4370@example.com")
+    r = client.post(PHONE_CODE, json={"token": claim}, headers=auth_header(owner))
+    assert r.status_code == 409, r.text
+    r = client.post(PHONE_CODE, json={"token": "Q" * 12}, headers=auth_header(owner))
+    assert r.status_code == 404, r.text
+
+
+def test_the_phone_code_route_needs_a_verified_account(client, db):
+    admin = make_user(db, role="admin")
+    p = _draft(db)
+    code = _preview_code(client, admin, p.id)
+    assert client.post(PHONE_CODE, json={"token": code}).status_code == 401
+    unverified = make_user(db, email="unv2-4370@example.com", email_verified=False)
+    r = client.post(PHONE_CODE, json={"token": code}, headers=auth_header(unverified))
+    assert r.status_code == 403, r.text

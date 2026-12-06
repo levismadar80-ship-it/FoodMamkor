@@ -16662,6 +16662,22 @@
             "title": "Name",
             "type": "string"
           },
+          "phone_code_required": {
+            "default": false,
+            "title": "Phone Code Required",
+            "type": "boolean"
+          },
+          "phone_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Hint"
+          },
           "short_description": {
             "anyOf": [
               {
@@ -16706,6 +16722,18 @@
             "default": false,
             "title": "Farmer Declaration Accepted",
             "type": "boolean"
+          },
+          "phone_code": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Code"
           },
           "terms_accepted": {
             "default": false,
@@ -40527,6 +40555,51 @@
           }
         },
         "summary": "Request New Claim Link",
+        "tags": [
+          "producer-claim"
+        ]
+      }
+    },
+    "/producer-claim/phone-code": {
+      "post": {
+        "description": "MEH-4370: send the WhatsApp code that a /v/ preview code needs before\nit claims (Sapir 06/12/2026). Only for a preview code on an ownerless\ndraft; a /c/ link claims as before and gets 409 here.",
+        "operationId": "send_claim_phone_code_producer_claim_phone_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducerClaimPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Claim Phone Code",
         "tags": [
           "producer-claim"
         ]

@@ -273,18 +273,19 @@ def test_claim_code_is_dead_once_the_draft_has_an_owner(client, db):
     assert r.status_code == 409
 
 
-def test_preview_code_claims_the_draft_since_meh4370(client, db):
-    # MEH-3896 refused this; MEH-4370 (Sapir 06/12/2026) reversed it: the /v/
-    # code is sent in the same message as the /c/ code, so it claims too.
-    # The full contract is tests/test_meh4370_preview_code_claims.py.
+def test_preview_code_alone_still_does_not_claim_since_meh4370(client, db):
+    # MEH-3896 refused this; MEH-4370 (Sapir 06/12/2026) lets the /v/ code
+    # claim, but only with the WhatsApp code sent to the draft's phone, so
+    # the code alone still claims nothing. The full contract, including the
+    # claim that succeeds, is tests/test_meh4370_preview_code_claims.py.
     p = _draft(db)
     code = _mint_via_admin(client, db, p, "v")
     owner = make_user(db, role="consumer")
     assert client.post(CLAIM_PREVIEW, json={"token": code}).status_code == 200
     r = client.post(CLAIM, json=_claim_body(code), headers=auth_header(owner))
-    assert r.status_code == 200, r.text
+    assert r.status_code == 422, r.text
     db.refresh(owner)
-    assert owner.producer_id == p.id
+    assert owner.producer_id is None
 
 
 def test_expired_claim_code_is_refused_like_an_unknown_one(client, db):
