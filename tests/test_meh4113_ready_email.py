@@ -174,7 +174,7 @@ def test_an_unverified_address_gets_no_ready_email(db, monkeypatch):
 
 
 def test_the_business_sees_both_ready_messages_after_the_day_before_reminder(db):
-    msgs = customer_messages(Shop(db).producer)
+    msgs = customer_messages(db, Shop(db).producer)
     kinds = [m["kind"] for m in msgs]
     assert "ready" in WHATSAPP_KINDS
     assert kinds.index("ready") == kinds.index("day_before") + 1

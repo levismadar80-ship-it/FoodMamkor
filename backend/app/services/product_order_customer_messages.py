@@ -3,7 +3,7 @@ Module:   product_order_customer_messages
 Purpose:  «מה הלקוחות מקבלים» — the exact messages a customer gets about an
           order from this business, rendered from the same template bodies and
           builders the sender uses, with a sample order filled in.
-Touches:  nothing (no DB read, no send). Builds a transient ProductOrder that
+Touches:  one read: the business's pickup location (MEH-4337). No send. Builds a transient ProductOrder that
           is never added to a session.
 Does NOT: send anything (services/product_order_outbox.py), or hold any copy of
           its own: the text comes from whatsapp_template_bodies.META_BODIES and
@@ -19,6 +19,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, time, timedelta
 from typing import TypedDict
 from uuid import UUID
+
+from sqlalchemy.orm import Session
 
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
@@ -46,13 +48,16 @@ class CustomerMessage(TypedDict):
     text: str
 
 
-def _sample_order() -> ProductOrder:
+def _sample_order(producer_id: object = None) -> ProductOrder:
     day = israel_today() + timedelta(days=1)
     start = datetime.combine(day, _SAMPLE_START, tzinfo=ISRAEL_TZ).astimezone(UTC)
     # Stored slot times are naive UTC (outbox._local adds the zone back).
     start = start.replace(tzinfo=None)
     return ProductOrder(
         id=SAMPLE_ORDER_ID,
+        # MEH-4337: the business's own (her pickup address: _preview_place).
+        # No status: only product_order_state assigns one (the MEH-3263 probe).
+        producer_id=producer_id,
         fulfilment="pickup",
         slot_start=start,
         slot_end=start + timedelta(hours=_SAMPLE_HOURS),
@@ -60,6 +65,14 @@ def _sample_order() -> ProductOrder:
         delivery_fee_agorot=0,
         idempotency_key=str(SAMPLE_ORDER_ID),
     )
+
+
+def _preview_place(db: Session, producer: Producer) -> str | None:
+    """MEH-4337: the address a confirmed pickup would name (pickup_place),
+    read from her primary location, as the sample order has no status."""
+    from app.services.product_order_views import primary_pickup_address  # import cycle
+
+    return outbox.one_line(primary_pickup_address(db, producer.id))
 
 
 def _render(template: wt.WhatsAppTemplate) -> str:
@@ -70,8 +83,9 @@ def _render(template: wt.WhatsAppTemplate) -> str:
     return body
 
 
-def customer_messages(producer: Producer) -> list[CustomerMessage]:
-    order = _sample_order()
+def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
+    order = _sample_order(producer.id)
+    place = _preview_place(db, producer)
     # MEH-4034: the same flattening the sender applies (product_order_outbox.wa_param)
     name = outbox.wa_param(str(producer.name))
     link = outbox.buyer_link(order) or ""
@@ -79,7 +93,15 @@ def customer_messages(producer: Producer) -> list[CustomerMessage]:
         {
             "kind": kind,
             "channel": "whatsapp",
-            "text": _render(outbox._buyer_template(kind, order, name, link)),  # noqa: SLF001
+            "text": _render(
+                outbox._buyer_template(  # noqa: SLF001
+                    kind,
+                    order,
+                    name,
+                    link,
+                    place if kind in ("confirmed", "ready") else None,
+                )
+            ),
         }
         for kind in WHATSAPP_KINDS
     ]
@@ -121,6 +143,7 @@ def customer_messages(producer: Producer) -> list[CustomerMessage]:
         day=outbox._day(order.slot_start),  # noqa: SLF001
         hours=outbox._hours_text(order),  # noqa: SLF001
         to_pay=outbox.READY_TO_PAY.format(total=shekels_text(SAMPLE_TOTAL_AGOROT)),
+        address=outbox.address_line_for(order, place),
         items="",
         link=link,
     )
