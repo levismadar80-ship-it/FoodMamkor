@@ -7,7 +7,7 @@ import { CaretLeft, Info, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { allBadges, topBadges, badgeExplainerHref } from "@/lib/badges";
 import { useNow } from "@/lib/use-israel-today";
-import { useBadgeCopy } from "@/lib/use-badge-copy";
+import { useBadgeCopy, hasKey } from "@/lib/use-badge-copy";
 import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import Popover from "@/components/ui/Popover";
 import { badgeIcon } from "@/lib/chip-icons";
@@ -63,10 +63,13 @@ import { badgeIcon } from "@/lib/chip-icons";
 // Zero or 2+ codes -> the locked fallback. Naming one certificate out of two
 // would be a misstatement, and naming none is the honest state; both are the
 // MEH-986 / MEH-1259 legal-compliance posture, not a display preference.
-function kosherLabel(producer, tKashrut, fallback) {
+function kosherLabel(producer, tKashrut, fallback, card = false) {
   const codes = (producer?.kashrut_badges ?? []).filter((code) => CODE_TO_KEY[code]);
   if (codes.length !== 1) return fallback;
-  return tKashrut(`badges.${CODE_TO_KEY[codes[0]]}.label`);
+  const key = `badges.${CODE_TO_KEY[codes[0]]}`;
+  // MEH-4339: a card uses the certificate's short name when it has one.
+  if (card && hasKey(tKashrut, `${key}.short_label`)) return tKashrut(`${key}.short_label`);
+  return tKashrut(`${key}.label`);
 }
 
 /**
@@ -88,6 +91,12 @@ function kosherLabel(producer, tKashrut, fallback) {
  */
 export function resolveBadgeLabel(badge, producer, tKashrut) {
   return badge.key === "kosher" ? kosherLabel(producer, tKashrut, badge.label) : badge.label;
+}
+
+/** MEH-4339: the words a CARD pill shows — the short form where one exists. */
+export function resolveCardLabel(badge, producer, tKashrut) {
+  const fallback = badge.cardLabel ?? badge.label;
+  return badge.key === "kosher" ? kosherLabel(producer, tKashrut, fallback, true) : fallback;
 }
 
 /** @param {{ producer: import("@/types/entities").ProducerSummary, limit?: number, surface?: string, hideKeys?: string[], avoidRef?: import("react").RefObject<HTMLElement>, nowrap?: boolean }} props */
@@ -128,7 +137,7 @@ export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, 
           // changes what the pill says, never who earns it.
           <Badge
             key={b.key}
-            badge={{ ...b, label: resolveBadgeLabel(b, producer, tKashrut) }}
+            badge={{ ...b, label: resolveBadgeLabel(b, producer, tKashrut), cardLabel: resolveCardLabel(b, producer, tKashrut) }}
             surface={surface}
             avoidRef={avoidRef}
           />

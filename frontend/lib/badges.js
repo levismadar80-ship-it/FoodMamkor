@@ -291,9 +291,6 @@ export const BADGE_CONFIG = {
     scope: "business",
     evidence: "self-declared",
     color: "muted",
-    // MEH-4339: «עסק של מילואימניקים» broke into two lines over a 166px
-    // phone card photo. The card says «מילואימניקים» (use-badge-copy).
-    shortLabel: true,
   },
   // MEH-2716 «מצילים מזון» — the second `system` badge, after «חדש». Nobody
   // declares it: the server sets `rescued_recently` when the business saved a
