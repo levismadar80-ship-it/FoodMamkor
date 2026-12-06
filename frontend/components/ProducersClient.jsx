@@ -40,6 +40,7 @@ import {
 // surface's own axes. A second copy would be the two-mechanisms smell the
 // workflow rules name — /map and /producers are both discovery surfaces and
 // their filter IA should not diverge again.
+import { applyAxisToggle } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
 import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
@@ -528,7 +529,7 @@ export default function ProducersClient({
   }, []);
 
   const toggleChip = (key) => {
-    const next = { ...chips, [key]: !chips[key] };
+    const next = applyAxisToggle(chips, key); // MEH-4379
     setChips(next);
     syncUrl(next, cityFilter, searchQ, categoryFilter);
     fetchFiltered(next, cityFilter, searchQ, categoryFilter);

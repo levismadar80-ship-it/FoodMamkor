@@ -4190,6 +4190,11 @@
     }
   },
   "kashrut": {
+    "kitchen": {
+      "dairy": "Dairy",
+      "meat": "Meat",
+      "parve": "Parve"
+    },
     "badges": {
       "rabanut": {
         "label": "Rabbanut kosher",
@@ -6739,7 +6744,10 @@
         "status_revoked": "Badge removed",
         "empty": "No kosher badge yet. You can request one here.",
         "filter_hint": "To appear in the \"Kosher\" filter, upload a kashrut certificate for verification.",
-        "missing_cert": "The \"{badge}\" badge shows on your business page without a certificate. Upload a photo of it below so customers can tap the badge and see it."
+        "missing_cert": "The \"{badge}\" badge shows on your business page without a certificate. Upload a photo of it below so customers can tap the badge and see it.",
+        "kitchen_label": "Your kitchen",
+        "kitchen_helper": "Shown on your business page beside the kashrut badge and in filters, only once kashrut is verified.",
+        "kitchen_placeholder": "Not chosen"
       },
       "manage_events": {
         "heading": "My events",
@@ -8858,6 +8866,9 @@
     },
     "kosher": {
       "label": "Verified kosher"
+    },
+    "kosher_mehadrin": {
+      "label": "Mehadrin and up"
     },
     "grass_fed": {
       "label": "Grass-fed",

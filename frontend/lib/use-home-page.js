@@ -15,7 +15,7 @@ import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
 // place `has_delivery ⇄ ?delivery=1` is declared.
-import { homeParamFor } from "@/lib/filter-taxonomy";
+import { applyAxisToggle, homeParamFor } from "@/lib/filter-taxonomy";
 
 // Server render has no layout effects (MEH-3860 Friday mode, below).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -982,7 +982,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // this with the key alone), so the two are not counted as one surface.
   const handleToggleChip = (key, source = "sheet") => {
     trackEvent("home_chip_toggle", { chip: key, active: !chips[key], source });
-    applyChips({ ...chips, [key]: !chips[key] });
+    applyChips(applyAxisToggle(chips, key)); // MEH-4379
   };
 
   // MEH-2173: "ניקוי הכל" inside the sheet clears the ATTRIBUTE axes only —

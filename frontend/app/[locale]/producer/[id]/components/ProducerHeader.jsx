@@ -538,6 +538,7 @@ export default function ProducerHeader({
                through our proxy, so no Cloudinary URL reaches the client. */
               certs={producer.kashrut_certs}
               producerId={producer.id}
+              kitchen={producer.kashrut_dairy} /* MEH-4379 */
             />
           ) : isKashrutCurrent(producer, now) ? (
             /* MEH-2518: same expiry gate as the strip — this line used to check
