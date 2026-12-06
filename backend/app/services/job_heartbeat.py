@@ -174,6 +174,9 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-4089: the nightly duplicate-business scan. Same plan limit
         # (MEH-3332).
         "identity-scan-nightly",
+        # MEH-4369: the hourly meaning-search refresh; fail-open, a missed run
+        # only delays new embeddings. Same plan limit (MEH-3332).
+        "semantic-refresh-hourly",
     }
 )
 

@@ -187,6 +187,10 @@ DRAFT_KEEPS = (
     "owner_invite_code_hash",
     "owner_invite_code_expires_at",
     "owner_invite_code_attempts",
+    # MEH-4369: derived from the merged text; the hourly job re-embeds it once
+    # the hash no longer matches.
+    "search_embedding",
+    "search_embedding_hash",
 )
 
 # --- child tables (FK to producers.id) -----------------------------------------
