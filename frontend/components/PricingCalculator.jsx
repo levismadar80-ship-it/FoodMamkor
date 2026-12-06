@@ -63,7 +63,7 @@ const STEPS = [
 ];
 
 /** @param {{ name: keyof typeof FIELD, values: Record<string, string>, set: (n: string, v: string) => void, t: T }} props */
-function Field({ name, values, set, t }) {
+function PricingField({ name, values, set, t }) {
   const f = FIELD[name];
   return (
     <Input
@@ -148,14 +148,14 @@ export default function PricingCalculator({ copy }) {
         options={[{ value: "unit", label: t("mode.unit") }, { value: "event", label: t("mode.event") }]}
       />
       <PricingAiFill key={round} t={t} onDraft={fillFromText} />
-      {event && <div className="mt-3"><Field name="quantity" values={values} set={set} t={t} /></div>}
+      {event && <div className="mt-3"><PricingField name="quantity" values={values} set={set} t={t} /></div>}
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">
         {STEPS.map((s, i) => (
           <PricingStep key={s.key} n={i + 1} open={i === 0 || s.fields.some((name) => isBad(values[name]) || asked.includes(name))} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat }, t)}>
             {s.fields
               .filter((name) => name !== "delivery" || event)
-              .map((name) => <Field key={name} name={/** @type {keyof typeof FIELD} */ (name)} values={values} set={set} t={t} />)}
+              .map((name) => <PricingField key={name} name={/** @type {keyof typeof FIELD} */ (name)} values={values} set={set} t={t} />)}
             {s.key === "profit" && (
               <div className="sm:col-span-2">
                 <PillChoice

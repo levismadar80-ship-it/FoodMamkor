@@ -74,7 +74,7 @@ def test_numbers_in_reads_decimals_commas_and_thousands():
 
 
 def test_the_post_becomes_the_calculator_numbers():
-    draft = pricing_reader.to_draft(_answer(), POST)
+    draft = pricing_reader.draft_from(_answer(), POST)
     assert draft == {
         "ingredients": 115.5,  # 20 + 35.5 + 60, summed here
         "units": 40,
@@ -92,7 +92,7 @@ def test_the_post_becomes_the_calculator_numbers():
 
 
 def test_a_number_the_text_does_not_write_is_null():
-    draft = pricing_reader.to_draft(
+    draft = pricing_reader.draft_from(
         _answer(units=48, hourly_rate=75, profit_pct=30, delivery=79), POST
     )
     assert (draft["units"], draft["hourly_rate"], draft["profit_pct"], draft["delivery"]) == (
@@ -102,34 +102,34 @@ def test_a_number_the_text_does_not_write_is_null():
 
 def test_one_unwritten_ingredient_cost_leaves_ingredients_a_question():
     items = _answer()["ingredient_items"] + [{"name": "ביצים", "cost": 18}]
-    assert pricing_reader.to_draft(_answer(ingredient_items=items), POST)["ingredients"] is None
+    assert pricing_reader.draft_from(_answer(ingredient_items=items), POST)["ingredients"] is None
 
 
 def test_a_total_the_text_writes_wins_over_the_items():
     text = POST + " סה״כ חומרי גלם 115.5"
-    assert pricing_reader.to_draft(_answer(ingredients_total=115.5), text)["ingredients"] == 115.5
+    assert pricing_reader.draft_from(_answer(ingredients_total=115.5), text)["ingredients"] == 115.5
     # A total the model added up itself, not written, is not taken.
-    assert pricing_reader.to_draft(
+    assert pricing_reader.draft_from(
         _answer(ingredients_total=116, ingredient_items=[]), POST
     )["ingredients"] is None
 
 
 def test_more_items_than_the_cap_is_a_question_not_a_cut_sum():
     items = [{"name": f"x{i}", "cost": 20} for i in range(pricing_reader.ITEMS_MAX + 1)]
-    assert pricing_reader.to_draft(_answer(ingredient_items=items), POST)["ingredients"] is None
+    assert pricing_reader.draft_from(_answer(ingredient_items=items), POST)["ingredients"] is None
 
 
 def test_out_of_range_shares_are_dropped():
     text = POST + " פחת 95 אחוז"
-    assert pricing_reader.to_draft(_answer(waste_pct=95), text)["waste_pct"] is None
+    assert pricing_reader.draft_from(_answer(waste_pct=95), text)["waste_pct"] is None
 
 
 def test_vat_needs_its_word_in_the_text():
     no_vat = "קמח 20, יוצא 40 יחידות"
-    assert pricing_reader.to_draft(_answer(vat="licensed"), no_vat)["vat"] is None
-    assert pricing_reader.to_draft(_answer(vat="licensed"), no_vat + " עוסק מורשה")["vat"] == "licensed"
-    assert pricing_reader.to_draft(_answer(vat="licensed"), no_vat + " המחיר ללא מע״מ")["vat"] is None
-    assert pricing_reader.to_draft(_answer(vat="licensed"), no_vat + " פטור ממע\"מ")["vat"] is None
+    assert pricing_reader.draft_from(_answer(vat="licensed"), no_vat)["vat"] is None
+    assert pricing_reader.draft_from(_answer(vat="licensed"), no_vat + " עוסק מורשה")["vat"] == "licensed"
+    assert pricing_reader.draft_from(_answer(vat="licensed"), no_vat + " המחיר ללא מע״מ")["vat"] is None
+    assert pricing_reader.draft_from(_answer(vat="licensed"), no_vat + " פטור ממע\"מ")["vat"] is None
 
 
 def test_over_the_ceiling_the_model_is_not_called(monkeypatch):

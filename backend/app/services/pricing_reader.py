@@ -112,7 +112,7 @@ def numbers_in(text: str) -> set[float]:
     return out
 
 
-def _stated(value: object, said: set[float], high: float) -> float | None:
+def _backed(value: object, said: set[float], high: float) -> float | None:
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return None
     v = float(value)
@@ -122,14 +122,14 @@ def _stated(value: object, said: set[float], high: float) -> float | None:
 
 
 def _ingredients(data: dict[str, Any], said: set[float]) -> float | None:
-    total = _stated(data.get("ingredients_total"), said, 100000.0)
+    total = _backed(data.get("ingredients_total"), said, 100000.0)
     if total is not None:
         return total
     items = data.get("ingredient_items")
     if isinstance(items, list) and len(items) > ITEMS_MAX:
         return None  # a cut list would sum to a wrong total; ask instead
     costs = [
-        _stated(i.get("cost"), said, 100000.0)
+        _backed(i.get("cost"), said, 100000.0)
         for i in (items if isinstance(items, list) else [])
         if isinstance(i, dict)
     ]
@@ -140,11 +140,11 @@ def _ingredients(data: dict[str, Any], said: set[float]) -> float | None:
     return round(sum(kept), 2)
 
 
-def _minutes(data: dict[str, Any], said: set[float]) -> int | None:
-    minutes = _stated(data.get("minutes"), said, COUNTS["minutes"])
+def _work_minutes(data: dict[str, Any], said: set[float]) -> int | None:
+    minutes = _backed(data.get("minutes"), said, COUNTS["minutes"])
     if minutes is not None:
         return int(minutes)
-    hours = _stated(data.get("hours"), said, COUNTS["minutes"] / 60)
+    hours = _backed(data.get("hours"), said, COUNTS["minutes"] / 60)
     return None if hours is None else round(hours * 60)
 
 
@@ -157,17 +157,17 @@ def _vat(value: object, text: str) -> str | None:
     return None
 
 
-def to_draft(data: dict[str, Any], text: str) -> dict[str, Any]:
+def draft_from(data: dict[str, Any], text: str) -> dict[str, Any]:
     """Model output → the calculator's fields; a number the text does not
     write, or one out of range, is null."""
     said = numbers_in(text)
     draft: dict[str, Any] = {"ingredients": _ingredients(data, said)}
     for key in ("units", "quantity"):
-        v = _stated(data.get(key), said, COUNTS[key])
+        v = _backed(data.get(key), said, COUNTS[key])
         draft[key] = int(v) if v is not None and v >= 1 else None
-    draft["minutes"] = _minutes(data, said)
+    draft["minutes"] = _work_minutes(data, said)
     for key, high in {**MONEY, **PERCENT}.items():
-        draft[key] = _stated(data.get(key), said, high)
+        draft[key] = _backed(data.get(key), said, high)
     draft["vat"] = _vat(data.get("vat"), text)
     return draft
 
@@ -196,4 +196,4 @@ def read(text: str) -> dict[str, Any] | None:
         data = json.loads(raw)
     except ValueError:
         return None
-    return to_draft(data, text) if isinstance(data, dict) else None
+    return draft_from(data, text) if isinstance(data, dict) else None
