@@ -24,6 +24,7 @@
 >   - MEH-4077: `POST /producers` (deleted, MEH-4139) and owner `PUT /producers/me` (contact fields only) email the admin when the business now looks like another one, same check as signup — no route or response change. Details: `docs/DATA.md` → MEH-4077.
 >   - MEH-2716: `GET /producers`, `/producers/{id}`, `/producers/by-slug/{slug}` and `GET /users/me/favorites` carry computed `rescued_recently` («מצילים מזון» badge: a surprise bag handed or given away free in the last 30 days; always false while the rescue pilot is off).
 >   - MEH-3824: `GET /producers` takes `rescue_today` / `group_buy` / `event` / `experience` (OR between them) and returns `has_open_group_buy` / `has_upcoming_event` / `has_listed_experience`, each read from the query that kind's public list runs (`services/offer_supply.py`). Feeds the map's offer switches in «סינון».
+>   - MEH-1665: `GET /search` corrects a misspelt word to a catalog word when nothing matched (`services/spelling.py`, pg_trgm), answered with `corrected_query`; no new field.
 
 ## 1. Registered routers at a glance
 

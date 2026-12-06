@@ -1364,6 +1364,10 @@ The only extension we need is `uuid-ossp`, and the backend creates it
 automatically on first boot from `backend/init_db.sql`. You don't have to
 run anything manually.
 
+`pg_trgm` (search spelling correction, MEH-1665) comes from an Alembic revision
+(`b7d3e9a1c5f2`), applied on boot like every other one. It is a trusted extension
+(PostgreSQL 13+), so the app's own role can create it; nothing to run by hand.
+
 ### ✅ Verify
 
 - Service status is **Active** in the Railway dashboard.
