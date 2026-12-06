@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import { SITEMAP_STATIC_PAGES, liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
+import { publishedStories } from "../../lib/stories.js";
 
 /**
  * MEH-4064 — the controls a page opens with are the controls it keeps.
@@ -31,8 +32,9 @@ import { stableCatalog } from "./_stable-catalog";
  *     changes in place reads as the same control;
  *   - text and numbers that change in place;
  *   - a control that arrives after the page has been quiet for STILL_FRAMES;
- *   - pages outside PAGES and the one business page: /favorites, /stories and
- *     the other per-record pages;
+ *   - pages outside PAGES, the one business page and the one event,
+ *     experience, group-buy and story page (MEH-4059): /favorites, an
+ *     organizer page and the other per-record pages;
  *   - Back to a list. A Back test written for this spec was red on desktop
  *     on 30/11 in one run of two: the load guard read CLS 1.0 on the footer
  *     (0 → 900px tall in a 900px viewport). The cause is not isolated, so the
@@ -213,5 +215,26 @@ test.describe("MEH-4064 the controls of the first frame are the controls of the 
       .find((s): s is string => !!s);
     expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();
     await expectSameControls(page, `/${slug}`, testInfo.project.name, "/[slug]");
+  });
+
+  // MEH-4059: the per-record pages a visitor opens from a hub or a card. Each
+  // takes its record from the same public list the hub reads, so the record is
+  // one the site itself links to. The seed (backend/scripts/seed_demo_business.py
+  // --refresh) gives the CI backend an upcoming event, experiences and a group
+  // buy; an empty list fails here, loudly, instead of passing on nothing.
+  for (const kind of ["events", "experiences", "group-buys"] as const) {
+    test(`one record page of /${kind}: no control arrives or leaves after the first frame`, async ({ page, request }, testInfo) => {
+      const res = await request.get(`/api/${kind}`);
+      expect(res.ok(), `GET /${kind} must respond 2xx`).toBeTruthy();
+      const id = ((await res.json()) as Array<{ id?: string | number }>).map((r) => r.id).find((v) => v != null);
+      expect(id, `the seeded backend must list at least one public ${kind} record`).toBeTruthy();
+      await expectSameControls(page, `/${kind}/${id}`, testInfo.project.name, `/${kind}/[id]`);
+    });
+  }
+
+  test("a story page: no control arrives or leaves after the first frame", async ({ page }, testInfo) => {
+    const story = publishedStories()[0];
+    expect(story, "lib/stories.js must publish at least one story").toBeTruthy();
+    await expectSameControls(page, `/stories/${story.slug}`, testInfo.project.name, "/stories/[slug]");
   });
 });
