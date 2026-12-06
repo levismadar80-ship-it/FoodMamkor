@@ -14,6 +14,8 @@ History:  MEH-4372 (creation; its own module because producer_listing.py
 
 from __future__ import annotations
 
+from typing import Any
+
 from sqlalchemy import ColumnElement, and_
 
 from app.models import Producer
@@ -38,3 +40,16 @@ def kashrut_detail_condition(
     if kashrut_dairy is not None:
         conds.append(Producer.kashrut_dairy == kashrut_dairy)
     return and_(*conds)
+
+
+def apply_kashrut_detail(
+    q: Any, count_q: Any, filters: dict[str, Any]
+) -> tuple[Any, Any]:
+    """Narrow the listing query and its count query by kashrut_detail_condition
+    (?kosher_level, ?kashrut_dairy); both unchanged when neither is asked."""
+    cond = kashrut_detail_condition(
+        filters.get("kosher_level"), filters.get("kashrut_dairy")
+    )
+    if cond is None:
+        return q, count_q
+    return q.filter(cond), count_q.filter(cond)

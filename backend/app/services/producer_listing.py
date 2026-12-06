@@ -51,7 +51,7 @@ from app.services.producer_queries import (
     weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
-from app.services.kashrut_filters import kashrut_detail_condition  # MEH-4372
+from app.services.kashrut_filters import apply_kashrut_detail  # MEH-4372
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
@@ -1003,13 +1003,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
-    # MEH-4367: level / dairy — verified kashrut only (see the helper).
-    detail_cond = kashrut_detail_condition(
-        filters.get("kosher_level"), filters.get("kashrut_dairy")
-    )
-    if detail_cond is not None:
-        q = q.filter(detail_cond)
-        count_q = count_q.filter(detail_cond)
+    q, count_q = apply_kashrut_detail(q, count_q, filters)  # MEH-4367: verified only
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —
@@ -1453,8 +1447,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             site_cond = site_orders_condition()
             q = q.filter(site_cond)
             count_q = count_q.filter(site_cond)
-        # MEH-4360: «התאמה אישית» — one product free of every asked allergen.
-        if filters.get("allergen_free"):
+        if filters.get("allergen_free"):  # MEH-4360: one product free of each allergen
             from app.services.natural_search import allergen_free_condition
 
             allergen_cond = allergen_free_condition(filters["allergen_free"])
