@@ -25,17 +25,19 @@ const DRAFT_FIELDS = {
 };
 
 /** The costs a price cannot be right without. One the text does not give is
- * emptied (an example number would read as hers) and asked for. */
+ * asked for, and emptied while it still holds the example's number (that
+ * number would read as hers); a number she typed or an earlier fill gave stays. */
 const COST_FIELDS = ["ingredients", "units", "minutes", "hourlyRate", "packaging"];
 
 /**
  * @param {Record<string, string>} values the calculator's values now
  * @param {Record<string, unknown>} draft the server's draft
+ * @param {Record<string, string>} example the calculator's starting numbers
  * @returns {{ values: Record<string, string>, filled: number, missing: string[],
  *   event: boolean | null, vat: boolean | null }}
  *   event/vat: null = the text did not say, keep the current choice
  */
-export function applyDraft(values, draft) {
+export function applyDraft(values, draft, example) {
   const next = { ...values };
   let filled = 0;
   for (const [key, field] of Object.entries(DRAFT_FIELDS)) {
@@ -45,7 +47,7 @@ export function applyDraft(values, draft) {
       filled += 1;
     }
   }
-  const missing = COST_FIELDS.filter((f) => typeof draft[reverseKey(f)] !== "number");
+  const missing = COST_FIELDS.filter((f) => typeof draft[reverseKey(f)] !== "number" && next[f] === example[f]);
   for (const f of missing) next[f] = "";
   const event = typeof draft.quantity === "number" || typeof draft.delivery === "number" ? true : null;
   const vat = draft.vat === "licensed" ? true : draft.vat === "exempt" ? false : null;

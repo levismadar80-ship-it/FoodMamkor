@@ -49,7 +49,7 @@ async function readText(text, t) {
 /** What was filled and what is still a question. @param {{ outcome: Outcome, t: T }} props */
 function FillOutcome({ outcome, t }) {
   return (
-    <div data-testid="pricing-ai-outcome" className="space-y-1 text-sm">
+    <div data-testid="pricing-ai-outcome" role="status" className="space-y-1 text-sm">
       <p className="text-text">{t("ai_fill.filled", { count: outcome.filled })}</p>
       {outcome.missing.length > 0 && (
         <>

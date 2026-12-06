@@ -45,7 +45,7 @@ async function fill(draft) {
 
 describe("applyDraft", () => {
   it("writes the stated numbers, empties and asks for an unstated cost, keeps unstated percents", () => {
-    const r = applyDraft({ ...PRICING_EXAMPLE }, DRAFT);
+    const r = applyDraft({ ...PRICING_EXAMPLE }, DRAFT, PRICING_EXAMPLE);
     expect(r.values).toMatchObject({ ingredients: "115.5", units: "40", minutes: "150", hourlyRate: "", packaging: "1.5", delivery: "80", quantity: "250" });
     expect(r.values.profitPct).toBe(PRICING_EXAMPLE.profitPct);
     expect(r.missing).toEqual(["hourlyRate"]);
@@ -54,11 +54,17 @@ describe("applyDraft", () => {
   });
 
   it("an event with a delivery charge but no quantity asks for the quantity", () => {
-    expect(applyDraft({ ...PRICING_EXAMPLE }, { ...NONE, delivery: 50 }).missing).toContain("quantity");
+    expect(applyDraft({ ...PRICING_EXAMPLE }, { ...NONE, delivery: 50 }, PRICING_EXAMPLE).missing).toContain("quantity");
+  });
+
+  it("a cost she typed, or an earlier fill gave, stays and is not asked for again", () => {
+    const r = applyDraft({ ...PRICING_EXAMPLE, hourlyRate: "70", ingredients: "115.5" }, { ...NONE, packaging: 2 }, PRICING_EXAMPLE);
+    expect([r.values.hourlyRate, r.values.ingredients, r.values.packaging]).toEqual(["70", "115.5", "2"]);
+    expect(r.missing).toEqual(["units", "minutes"]);
   });
 
   it("nothing said is nothing filled, and the choices stay", () => {
-    const r = applyDraft({ ...PRICING_EXAMPLE }, NONE);
+    const r = applyDraft({ ...PRICING_EXAMPLE }, NONE, PRICING_EXAMPLE);
     expect([r.filled, r.event, r.vat]).toEqual([0, null, null]);
   });
 });
@@ -83,6 +89,14 @@ describe("PricingAiFill on the calculator", () => {
     expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
     expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.quantity.label })).toHaveValue("250");
     expect(screen.getByTestId("pricing-total")).toBeInTheDocument();
+  });
+
+  it("«חזרה לדוגמה» clears the fill box's lines with the numbers", async () => {
+    renderCalc();
+    await fill(DRAFT);
+    await screen.findByTestId("pricing-ai-outcome");
+    fireEvent.click(screen.getByRole("button", { name: he.guides.pricing_calculator.reset }));
+    expect(screen.queryByTestId("pricing-ai-outcome")).toBeNull();
   });
 
   it("a text with no numbers for the calculator says so and keeps the example", async () => {

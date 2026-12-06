@@ -188,11 +188,21 @@ async def admin_read_post_image(
 # signs up. Per IP, tighter than the owner's route, and under the site-wide
 # AI ceiling (ai_budget) like every other read. Nothing is stored.
 PRICING_DAILY_CAP = "15/day"
+# All visitors together: the public box cannot spend the fast tier the
+# owners' own fills share (ai_budget), whatever the number of IPs.
+PRICING_SITE_CAP = "300/day"
+
+
+def _site_key() -> str:
+    """One key for every visitor (slowapi calls a key_func without arguments
+    when it takes none)."""
+    return "pricing-ai-fill"
 
 
 @router.post("/pricing/ai-fill", response_model=PricingFillOut)
 @limiter.limit("5/hour")
 @limiter.limit(PRICING_DAILY_CAP)
+@limiter.limit(PRICING_SITE_CAP, key_func=_site_key)
 async def fill_pricing_calculator(
     request: Request,  # required by slowapi
     body: FormFillIn,

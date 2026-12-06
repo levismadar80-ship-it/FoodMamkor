@@ -36,6 +36,9 @@ logger = logging.getLogger(__name__)
 ITEMS_MAX = 40
 # A number in the text: «1,500» is 1500, «2.5» and «0,5» are decimals.
 _NUMBER = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*")
+_NO_VAT = re.compile(r"(?:ללא|בלי|פטור\s*מ)\s*-?\s*מע[\"״']?מ")
+# A sibling of form_filler._NUMBER (whole numbers only); a fix to how numbers
+# are read belongs in both.
 _GROUPED = re.compile(r"^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$")
 
 # field -> (lowest, highest). The calculator caps waste and fee at 90%.
@@ -123,9 +126,11 @@ def _ingredients(data: dict[str, Any], said: set[float]) -> float | None:
     if total is not None:
         return total
     items = data.get("ingredient_items")
+    if isinstance(items, list) and len(items) > ITEMS_MAX:
+        return None  # a cut list would sum to a wrong total; ask instead
     costs = [
         _stated(i.get("cost"), said, 100000.0)
-        for i in (items if isinstance(items, list) else [])[:ITEMS_MAX]
+        for i in (items if isinstance(items, list) else [])
         if isinstance(i, dict)
     ]
     kept = [c for c in costs if c is not None]
@@ -144,7 +149,8 @@ def _minutes(data: dict[str, Any], said: set[float]) -> int | None:
 
 
 def _vat(value: object, text: str) -> str | None:
-    if value == "licensed" and re.search(r"מורשה|מע[\"״']?מ", text):
+    # «ללא מע״מ» / «בלי מע״מ» / «פטור ממע״מ» name VAT and mean none.
+    if value == "licensed" and re.search(r"מורשה|מע[\"״']?מ", text) and not _NO_VAT.search(text):
         return "licensed"
     if value == "exempt" and "פטור" in text:
         return "exempt"

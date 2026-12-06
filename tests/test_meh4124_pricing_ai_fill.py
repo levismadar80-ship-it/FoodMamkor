@@ -114,6 +114,11 @@ def test_a_total_the_text_writes_wins_over_the_items():
     )["ingredients"] is None
 
 
+def test_more_items_than_the_cap_is_a_question_not_a_cut_sum():
+    items = [{"name": f"x{i}", "cost": 20} for i in range(pricing_reader.ITEMS_MAX + 1)]
+    assert pricing_reader.to_draft(_answer(ingredient_items=items), POST)["ingredients"] is None
+
+
 def test_out_of_range_shares_are_dropped():
     text = POST + " פחת 95 אחוז"
     assert pricing_reader.to_draft(_answer(waste_pct=95), text)["waste_pct"] is None
@@ -123,6 +128,8 @@ def test_vat_needs_its_word_in_the_text():
     no_vat = "קמח 20, יוצא 40 יחידות"
     assert pricing_reader.to_draft(_answer(vat="licensed"), no_vat)["vat"] is None
     assert pricing_reader.to_draft(_answer(vat="licensed"), no_vat + " עוסק מורשה")["vat"] == "licensed"
+    assert pricing_reader.to_draft(_answer(vat="licensed"), no_vat + " המחיר ללא מע״מ")["vat"] is None
+    assert pricing_reader.to_draft(_answer(vat="licensed"), no_vat + " פטור ממע\"מ")["vat"] is None
 
 
 def test_over_the_ceiling_the_model_is_not_called(monkeypatch):

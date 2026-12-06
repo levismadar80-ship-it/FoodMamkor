@@ -120,11 +120,15 @@ export default function PricingCalculator({ copy }) {
   const invalid = visible.some((name) => isBad(values[name]));
   const result = invalid ? null : computeUnitPrice({ ...values, event, vat });
   const emptyKey = invalid ? "fix_fields" : event ? "empty_event" : "empty";
-  const reset = () => { setValues({ ...PRICING_EXAMPLE }); setEvent(false); setVat(false); setAsked([]); };
+  // Bumped on reset, so the fill box drops its «מילאנו / חסר לנו» lines too.
+  const [round, setRound] = useState(0);
+  const reset = () => { setValues({ ...PRICING_EXAMPLE }); setEvent(false); setVat(false); setAsked([]); setRound((r) => r + 1); };
   const fillFromText = (/** @type {Record<string, unknown>} */ draft) => {
-    const next = applyDraft(values, draft);
+    const next = applyDraft(values, draft, PRICING_EXAMPLE);
     if (next.filled === 0) return null;
-    setValues(next.values);
+    // Applied to the values as they are now: a field typed while the text
+    // was being read keeps what she typed unless the text gives it.
+    setValues((v) => applyDraft(v, draft, PRICING_EXAMPLE).values);
     if (next.event !== null) setEvent(next.event);
     if (next.vat !== null) setVat(next.vat);
     setAsked(next.missing);
@@ -143,7 +147,7 @@ export default function PricingCalculator({ copy }) {
         onChange={(m) => setEvent(m === "event")}
         options={[{ value: "unit", label: t("mode.unit") }, { value: "event", label: t("mode.event") }]}
       />
-      <PricingAiFill t={t} onDraft={fillFromText} />
+      <PricingAiFill key={round} t={t} onDraft={fillFromText} />
       {event && <div className="mt-3"><Field name="quantity" values={values} set={set} t={t} /></div>}
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">
