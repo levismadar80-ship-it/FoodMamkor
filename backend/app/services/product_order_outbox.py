@@ -312,7 +312,8 @@ def pickup_place(db: Session, order: ProductOrder) -> str | None:
     from app.services.product_order_views import pickup_address  # import cycle
 
     place = pickup_address(db, order)
-    return wa_param(place) if place else None
+    # One line, not capped here: _fulfilment_text caps the whole parameter once.
+    return " ".join(place.split()) if place else None
 
 
 def _fulfilment_text(order: ProductOrder, place: str | None) -> str:

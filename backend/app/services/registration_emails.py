@@ -403,20 +403,23 @@ def send_waitlist_offer(
     rows = [(k, v) for k, v in _rows(m) if k != "בית העסק"]
     intro = f'התפנה מקום ב-"{title}" אצל {host}.'
     note = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."
-    outro = "כבר לא מתאים? אפשר לצאת מרשימת ההמתנה:"
+    # MEH-4337: the way off the list stays, as a quiet line, not an invitation.
+    outro = "יציאה מרשימת ההמתנה:"
     body = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
         + f"\n\n{note}\nלהרשמה: {item_url}\n\n"
-        f"{outro}\n{m.cancel_url}\n\nצוות מהמקור"
+        f"{outro} {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
         f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
     )
-    rows_html += (
-        f"<br><br>\n{e(note)}<br><br>\n{e(outro)} "
-        f'<a href="{e(m.cancel_url)}" style="color:#2e6853;">יציאה מרשימת ההמתנה</a>'
+    rows_html += f"<br><br>\n{e(note)}"
+    quiet = (
+        '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;">'
+        f'<a href="{e(m.cancel_url)}" style="color:#5c584f;text-decoration:underline;">'
+        "יציאה מרשימת ההמתנה</a></td></tr>"
     )
-    html = _shell(e(subject), rows_html, _button(item_url, "להרשמה"))
+    html = _shell(e(subject), rows_html, _button(item_url, "להרשמה") + quiet)
     send_email(to, subject, body, html=html, test_cause=test_cause)
