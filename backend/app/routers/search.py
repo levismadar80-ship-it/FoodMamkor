@@ -19,7 +19,7 @@ from typing import Any
 import structlog
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
@@ -29,9 +29,12 @@ from app.models import Category, DeliveryArea, Producer, Product
 from app.rate_limit import limiter
 from app.schemas.schemas import CategoryHit, ProducerHit, ProductHit, SearchOut
 from app.services.natural_search import (
+    TAG_KINDS,
+    Group,
     fallback_queries,
     filter_condition,
     parse_query,
+    product_tag_condition,
 )
 from app.services.search_service import dropdown_producers  # MEH-4366
 from app.utils.hebrew_search import token_patterns, tokenize
@@ -124,6 +127,17 @@ def _is_empty(result: SearchOut) -> bool:
     )
 
 
+def _product_tag_filter(group: Group) -> Any:
+    """MEH-4342 — a diet / allergen-free word on a product hit: the product
+    carries the tag, OR its name / description says the words."""
+    columns = [Product.name, Product.description]
+    text = and_(*_token_conditions(list(group.words), columns))
+    if group.alt:
+        text = or_(text, and_(*_token_conditions(list(group.alt), columns)))
+    tag = product_tag_condition(group)
+    return text if tag is None else or_(tag, text)
+
+
 def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     """The four grouped sub-queries for one cleaned query string."""
     # MEH-1664 — tokenise once; every sub-query below AND-s the same per-token
@@ -158,16 +172,21 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     # -------- Products (producer catalog) --------
     # MEH-4095: the product words match the product; the city / delivery
     # words filter its business («שמן זית אשדוד» → olive oil from a business
-    # in or delivering to Ashdod). No product words → no product hits.
+    # in or delivering to Ashdod). No product words and no diet / allergen
+    # word (MEH-4342) → no product hits.
     # The ids come from a derived table, not a plain IN (SELECT …): the
     # condition carries EXISTS subqueries on Product, which a subquery inside
     # a query FROM Product would auto-correlate away (SQLAlchemy "returned no
     # FROM clauses"). A derived table never correlates, and the id list stays
     # in the database instead of being read into Python.
+    # MEH-4342: a diet / allergen word («עוגה טבעונית», «ללא גלוטן») is read
+    # on the product row itself, so «טבעוני» alone still lists vegan products.
+    tag_filters = [_product_tag_filter(g) for g in parsed.groups if g.kind in TAG_KINDS]
+    wants_products = bool(text_tokens or tag_filters)
     business_cond = filter_condition(db, parsed)
     business_ids = (
         db.query(Producer.id).filter(is_business(), business_cond).subquery()
-        if business_cond is not None and text_tokens
+        if business_cond is not None and wants_products
         else None
     )
     product_rows = (
@@ -180,6 +199,7 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
             .filter(
                 *_token_conditions(text_tokens, [Product.name, Product.description])
             )
+            .filter(*tag_filters)
             .filter(
                 *(
                     [Product.producer_id.in_(select(business_ids.c.id))]
@@ -191,7 +211,7 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
             .limit(limit)
             .all()
         )
-        if text_tokens
+        if wants_products
         else []
     )
     products = [

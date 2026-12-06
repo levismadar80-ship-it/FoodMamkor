@@ -17,12 +17,25 @@ import path from "node:path";
 import postcss from "postcss";
 import tailwind from "tailwindcss";
 import config from "../tailwind.config.js";
+import themeColors from "../theme-colors.js";
+
+// MEH-4350: token colours compile to `rgb(var(--color-x) / …)` (fill) or
+// `rgb(var(--ink-x) / …)` (ink). Resolve each variable to the light value the
+// plugin puts on :root, so the comparison is still of the colour a browser
+// paints in light mode, not of the spelling.
+const ROOT_VARS = (() => {
+  let base;
+  themeColors.themeColorVariables({ addBase: (b) => (base = b) });
+  return base[":root"];
+})();
+const resolveVars = (css) =>
+  css.replace(/var\((--(?:color|ink)-[\w-]+)\)/g, (whole, name) => ROOT_VARS[name] ?? whole);
 
 async function declarations(cls) {
   const cfg = { ...config, content: [{ raw: cls }], corePlugins: { ...(config.corePlugins || {}), preflight: false } };
   const out = await postcss([tailwind(cfg)]).process("@tailwind utilities;", { from: undefined });
   const m = out.css.match(/\{([^}]*)\}/);
-  return m ? m[1].replace(/\s+/g, " ").trim() : "";
+  return m ? resolveVars(m[1].replace(/\s+/g, " ").trim()) : "";
 }
 
 const STEPS = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900"];
