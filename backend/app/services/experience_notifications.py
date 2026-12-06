@@ -62,7 +62,7 @@ def notify_admin_new_submission(
 def notify_host_approved(
     host_email: str, title: str, experience_id: str, test_cause: bool = False
 ) -> None:
-    subject = f'מהמקור — החוויה "{title}" אושרה!'
+    subject = f'מהמקור — החוויה "{title}" אושרה'
     body = (
         f"שלום,\n\n"
         f'שמחים לבשר שהחוויה "{title}" אושרה ופורסמה במהמקור.\n'

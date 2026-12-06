@@ -621,6 +621,10 @@ class Producer(Base):
     kashrut_badges: Column[list[str]] = Column(ARRAY(Text), default=[])
     kashrut_verified_at = Column(DateTime, nullable=True)
     kashrut_expires_at = Column(DateTime, nullable=True)
+    # MEH-4367: «חלבי · בשרי · פרווה» — the business's own declaration, shown
+    # and filtered only next to verified kashrut. NULL = not said. Values:
+    # dairy | meat | parve; CHECK below + revision c4e8a2f6b1d9.
+    kashrut_dairy = Column(String(5), nullable=True)
     # MEH-210 Phase 2 — producer-defined WhatsApp question chips (overrides category defaults).
     custom_questions: Column[list[str]] = Column(ARRAY(Text), nullable=True)
     # MEH-283 — admin reject reason surfaced on /auth/me as producer_rejection_reason.
@@ -917,6 +921,14 @@ class Producer(Base):
 
     # Full-text search on producer name (Hebrew-friendly via 'simple' config).
     __table_args__ = (
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_producers_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
         Index(
             "idx_producers_name",
             text("to_tsvector('simple', name)"),
@@ -957,6 +969,10 @@ class Producer(Base):
         CheckConstraint(
             "cardinality(partner_stores) <= 10",
             name="producer_partner_stores_cap",
+        ),
+        CheckConstraint(
+            "kashrut_dairy IN ('dairy', 'meat', 'parve')",
+            name="producers_kashrut_dairy_check",
         ),
         # MEH-2459: the only two kinds. Mirrors migration f1a2b3c4d5e6 so a
         # bootstrapped DB (`create_all`, CI) carries the same guard as staging.
@@ -1238,7 +1254,17 @@ class Category(Base):
     # `alembic check` compares like with like (same reason as the MEH-2137 FK).
     # DO NOT re-derive the slug from the name on rename: surviving a rename is
     # the entire point.
-    __table_args__ = (UniqueConstraint("slug", name="uq_categories_slug"),)
+    __table_args__ = (
+        UniqueConstraint("slug", name="uq_categories_slug"),
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_categories_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(100), nullable=False, unique=True)

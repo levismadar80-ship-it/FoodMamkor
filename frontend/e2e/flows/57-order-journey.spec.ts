@@ -57,7 +57,7 @@ test.describe("order journey (MEH-4084)", () => {
     const owner = await ownerContext(browser, page);
     try {
       const board = await owner.newPage();
-      await board.goto("/producer/dashboard/orders");
+      await board.goto("/producer/dashboard/orders?tab=orders");
       const card = board.getByTestId("order-card").filter({ hasText: buyerName });
       await expect(card).toHaveAttribute("data-status", "pending", { timeout: 20_000 });
       await card.getByTestId("order-action-confirm").click();

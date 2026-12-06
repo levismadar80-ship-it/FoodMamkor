@@ -112,7 +112,7 @@ def test_text_part_orders_the_blocks_greeting_to_signature():
 
     markers = [
         ("greeting", "היי,"),
-        ("approval line", "אושר במהמקור!"),
+        ("approval line", "אושר במהמקור."),
         ("view-page label", _APPROVED_VIEW_PAGE_LABEL),
         ("page url", PAGE_URL),
         ("dashboard label", _APPROVED_DASHBOARD_LABEL),

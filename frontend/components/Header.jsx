@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
+import { useThemeChoice } from "@/lib/use-theme-choice";
 import Image from "next/image";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
 // router dropped the /en prefix (the search button pushed /en readers to the
@@ -769,6 +771,9 @@ function RegisterAccount({ label }) {
 // down have no reading direction to follow.
 const MENU_ARROW_DELTA = { ArrowDown: 1, ArrowUp: -1 };
 
+// MEH-4358: the dropdown's focusable rows, links and the appearance radios.
+const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
+
 function UserMenu({ user, logout, open, setOpen, menuRef }) {
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
@@ -822,6 +827,8 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   // MEH-2199: the roving tab stop. Reset to the first item on every open, so a
   // reopened menu always starts at the top rather than wherever it was left.
   const [activeItem, setActiveItem] = useState(0);
+  // MEH-4358: the theme choice, kept in step with every picker on the page.
+  const themeChoice = useThemeChoice() ?? "light";
   const triggerRef = useRef(null);
   const menuListRef = useRef(null);
   // Which end to land on when the menu opens by keyboard. Null when it was
@@ -829,7 +836,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   const openIntentRef = useRef(null);
 
   const menuItems = () =>
-    Array.from(menuListRef.current?.querySelectorAll('[role="menuitem"]') ?? []);
+    Array.from(menuListRef.current?.querySelectorAll(MENU_ITEM_SELECTOR) ?? []);
 
   const focusItem = (i) => {
     const els = menuItems();
@@ -895,7 +902,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       return;
     }
     const els = menuItems();
-    const from = els.indexOf(e.target.closest?.('[role="menuitem"]'));
+    const from = els.indexOf(e.target.closest?.(MENU_ITEM_SELECTOR));
     if (from === -1) return;
     let to;
     if (Object.hasOwn(MENU_ARROW_DELTA, e.key)) to = from + MENU_ARROW_DELTA[e.key];
@@ -947,11 +954,30 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               {item.label}
             </Link>
           ))}
+          {/* MEH-4358: appearance, as menuitemradio rows (a radiogroup is not
+              allowed inside role="menu"). Same three choices as ThemePicker. */}
+          <div className="h-px bg-border my-1" role="separator" />
+          <div role="group" aria-label={t("appearance.label")}>
+            <p className="px-4 pt-1 pb-0.5 text-xs text-muted" aria-hidden="true">{t("appearance.label")}</p>
+            {THEME_CHOICES.map((value, k) => (
+              <button
+                key={value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={themeChoice === value}
+                tabIndex={items.length + k === activeItem ? 0 : -1}
+                onClick={() => applyThemeChoice(value)}
+                className="w-full text-start px-4 py-2 text-sm text-text hover:bg-background transition-colors duration-fast ease-quart aria-checked:font-semibold aria-checked:text-primary"
+              >
+                {t(`appearance.${value}`)}
+              </button>
+            ))}
+          </div>
           <div className="h-px bg-border my-1" role="separator" />
           <button
             type="button"
             role="menuitem"
-            tabIndex={items.length === activeItem ? 0 : -1}
+            tabIndex={items.length + THEME_CHOICES.length === activeItem ? 0 : -1}
             onClick={() => { setOpen(false); logout(); }}
             className="w-full text-start px-4 py-2 text-sm text-error hover:bg-background transition-colors duration-fast ease-quart"
           >
