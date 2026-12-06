@@ -32,8 +32,27 @@ describe("AdminProductImport (MEH-2312)", () => {
   it("0 drafts: shows the empty line and no approve button", async () => {
     api.get.mockResolvedValue({ data: [] });
     wrap();
-    expect(await screen.findByText(T.drafts_empty)).toBeInTheDocument();
+    expect(await screen.findByTestId("drafts-empty")).toHaveTextContent(T.drafts_empty);
+    expect(screen.queryByTestId("draft-list-pending")).toBeNull();
     expect(screen.queryByRole("button", { name: /אישור כל הטיוטות/ })).toBeNull();
+  });
+
+  // MEH-3872: while the drafts load, the empty line's place is held unseen, so
+  // its arrival does not push the admin edit form down (CLS on mobile).
+  it("loading: the empty line's place is held, hidden, then the real line replaces it", async () => {
+    let answer;
+    api.get.mockImplementation((url) =>
+      url.endsWith("/product-groups") ? Promise.resolve({ data: [] }) : new Promise((r) => { answer = r; }),
+    );
+    wrap();
+    const pending = screen.getByTestId("draft-list-pending");
+    expect(pending).toHaveTextContent(T.drafts_empty);
+    expect(pending).toHaveClass("invisible");
+    expect(pending).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByTestId("drafts-empty")).toBeNull();
+    answer({ data: [] });
+    expect(await screen.findByTestId("drafts-empty")).toBeInTheDocument();
+    expect(screen.queryByTestId("draft-list-pending")).toBeNull();
   });
 
   it("1 draft: listed with its unit", async () => {
@@ -79,7 +98,7 @@ describe("AdminProductImport (MEH-2312)", () => {
         product_ids: DRAFTS.map((d) => d.id),
       }),
     );
-    expect(await screen.findByText(T.drafts_empty)).toBeInTheDocument();
+    expect(await screen.findByTestId("drafts-empty")).toBeInTheDocument();
   });
 
   // MEH-3472: a draft shows its group; a draft without one shows no line.

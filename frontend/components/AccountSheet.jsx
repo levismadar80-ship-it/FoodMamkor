@@ -9,6 +9,7 @@ import { Heart, Gear, Storefront, SignIn, SignOut, User, ArrowUpLeft, Gauge, Loc
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
 import LanguageToggle from "@/components/LanguageToggle";
+import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
@@ -301,6 +302,14 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </LanguageToggle>
             </li>
           )}
+          {/* MEH-4358: appearance, light / dark / automatic. */}
+          <li className={liCls}>
+            <ThemePicker
+              className="w-full"
+              toggleClassName={rowBase + " text-fg-muted [&>svg]:text-primary"}
+              icon={<ThemeIcon />}
+            />
+          </li>
           {row("logout") && (
             <li className={liCls}>
               <button

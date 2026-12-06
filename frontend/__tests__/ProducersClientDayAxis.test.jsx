@@ -84,8 +84,6 @@ vi.mock("@phosphor-icons/react", () => ({
   Barn: (p) => <span {...p} />,
   Medal: (p) => <span {...p} />,
   HandHeart: (p) => <span {...p} />,
-  Drop: (p) => <span {...p} />,
-  Hexagon: (p) => <span {...p} />,
   DropSlash: (p) => <span {...p} />,
   FlowerTulip: (p) => <span {...p} />,
 }));
@@ -106,7 +104,8 @@ vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="c
 vi.mock("@/components/ChipScrollRow", () => ({
   default: ({ chips = [], onChipClick }) => (
     <div data-testid="chip-row">
-      <button data-testid="chip-city" onClick={() => onChipClick("city")}>city</button>
+      {/* MEH-4360: only in the row that holds the city chip, not the quiz chip's row. */}
+      {chips.some((c) => c.key === "city") && <button data-testid="chip-city" onClick={() => onChipClick("city")}>city</button>}
       {chips.map((c) => (
         <button key={c.key} onClick={() => onChipClick(c.key)}>{c.label}</button>
       ))}
