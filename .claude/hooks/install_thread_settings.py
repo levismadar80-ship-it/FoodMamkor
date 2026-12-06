@@ -12,8 +12,14 @@ Purpose:  Make this repo's hooks and permission rules load in Claude Code cloud
           (or <out-dir>/.claude/settings.json), generated from the repo's file:
             - every hook command points at the repo by absolute path
             - file rules with a slash (Edit(backend/app/main.py)) are re-rooted
-              to the repo (//<repo>/backend/app/main.py); a bare name
-              (Edit(.env)) keeps matching at any depth, as before
+              under the checkouts' directory at any depth
+              (//<parent>/**/backend/app/main.py), so a second checkout or a
+              worktree is covered too; a bare name (Edit(.env)) keeps matching
+              at any depth, as before
+            - only deny and ask rules are copied, never allow: user scope
+              applies everywhere, and an allow there would widen access
+            - denies are added for the installed file itself and for the
+              guardrail state (ledger, opt-outs), so an Edit cannot undo them
             - Stop hooks are left out unless --with-stop: the build-and-test
               Stop hook runs a full build on every turn end, which a thread
               that is mid-task (a red test written first, rule 5) cannot pass
@@ -47,6 +53,7 @@ _RULE = re.compile(r"^({})\((.*)\)$".format("|".join(FILE_TOOLS)))
 
 
 def reroot_rule(rule: str, repo: Path) -> str:
+    """Re-root a repo-relative file rule under the repo's parent, any depth."""
     m = _RULE.match(rule)
     if not m:
         return rule
@@ -59,7 +66,7 @@ def reroot_rule(rule: str, repo: Path) -> str:
         path = path[1:]
     if "/" not in path.rstrip("/"):
         return f"{tool}({path})"  # gitignore: a bare name matches at any depth
-    return f"{tool}(/{repo.as_posix()}/{path})"  # "//abs" form: leading / + absolute
+    return f"{tool}(/{repo.parent.as_posix()}/**/{path})"  # "//abs" form: leading / + absolute
 
 
 def rewrite_command(cmd: str, repo: Path) -> str:
@@ -68,7 +75,7 @@ def rewrite_command(cmd: str, repo: Path) -> str:
     return cmd
 
 
-def generate(repo: Path, with_stop: bool = False) -> dict:
+def generate(repo: Path, out_dir: Path, with_stop: bool = False) -> dict:
     src = json.loads((repo / ".claude" / "settings.json").read_text(encoding="utf-8"))
     out = copy.deepcopy(src)
     hooks = out.get("hooks", {})
@@ -80,10 +87,25 @@ def generate(repo: Path, with_stop: bool = False) -> dict:
                 if h.get("type") == "command" and "command" in h:
                     h["command"] = rewrite_command(h["command"], repo)
     perms = out.get("permissions", {})
-    for key in ("allow", "deny", "ask"):
+    perms.pop("allow", None)
+    for key in ("deny", "ask"):
         if key in perms:
             perms[key] = list(dict.fromkeys(reroot_rule(r, repo) for r in perms[key]))
+    perms["deny"] = list(
+        dict.fromkeys(perms.get("deny", []) + _self_protection(out_dir))
+    )
     return out
+
+
+def _self_protection(out_dir: Path) -> list[str]:
+    """Edit/Write/MultiEdit denies on the installed copy and the guardrail state."""
+    targets = [
+        f"/{(out_dir / '.claude' / 'settings.json').as_posix()}",
+        f"/{(out_dir / '.claude' / MARKER).as_posix()}",
+        "//mnt/project-files/agent-guardrails/**",
+        "~/.claude/agent-guardrails/**",
+    ]
+    return [f"{tool}({t})" for t in targets for tool in ("Edit", "Write", "MultiEdit")]
 
 
 def main(argv: list[str]) -> int:
@@ -105,7 +127,10 @@ def main(argv: list[str]) -> int:
     out_dir = Path(a.out_dir).resolve() if a.out_dir else Path.home()
     target = out_dir / ".claude" / "settings.json"
     marker = out_dir / ".claude" / MARKER
-    data = json.dumps(generate(repo, a.with_stop), indent=2, ensure_ascii=False) + "\n"
+    data = (
+        json.dumps(generate(repo, out_dir, a.with_stop), indent=2, ensure_ascii=False)
+        + "\n"
+    )
 
     if a.check:
         ok = target.is_file() and target.read_text(encoding="utf-8") == data

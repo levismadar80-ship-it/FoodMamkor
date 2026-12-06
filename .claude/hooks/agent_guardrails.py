@@ -4,14 +4,15 @@ Module:   agent_guardrails (MEH-4377)
 Purpose:  Runtime guardrails for Claude Code sessions, checked OUTSIDE the
           model on every matching tool call (the idea behind AWS Greenlight /
           AgentCore Policy, built on Claude Code hooks instead of AWS):
-            gate        PreToolUse on outbound or destructive tools (Gmail send,
-                        Metricool posts, Cloudinary delete/move/rename, Chrome
-                        typing or pasting a message, opening a WhatsApp chat).
-                        Blocks (exit 2) when the text breaks a message rule,
-                        names an opted-out business, or has no approval in
-                        the ledger.
-            mark-skill  PreToolUse on Skill: records which skills this
-                        session ran, so `approve` can require the writing skill.
+            gate        PreToolUse on outbound or destructive tools: Gmail
+                        send/reply/forward, Metricool posts, Cloudinary
+                        delete/move/rename, and in Chrome: typing, form fill or
+                        script text on a messaging site, and opening a WhatsApp
+                        chat. Blocks (exit 2) when the text breaks a message
+                        rule, names an opted-out business, or is not approved
+                        in the ledger.
+            mark-skill  PostToolUse on Skill: records which skills this session
+                        ran, so `approve` can require the writing skill.
             audit       PostToolUse on every tool: one redacted line per call.
             approve     CLI, run by the agent AFTER Sapir approved in words:
                         lints the full text, checks the writing skill ran in
@@ -20,28 +21,37 @@ Purpose:  Runtime guardrails for Claude Code sessions, checked OUTSIDE the
 Touches:  $AGENT_GUARD_DIR (default /mnt/project-files/agent-guardrails when
           that mount exists, else ~/.claude/agent-guardrails):
           approvals.jsonl, opt-outs.txt (read only), sessions/<id>.skills,
-          audit/<YYYY-MM-DD>.jsonl. Never the repo (the repo is public).
+          sessions/<id>.tabs.json, audit/<YYYY-MM-DD>.jsonl. Never the repo
+          (the repo is public).
 Does NOT: stop a session that writes the ledger by hand. A hook bounds slips,
           not an adversary; the audit log is what makes a forged entry visible.
-          It does not judge tone; the writing skill does that.
-Related:  .claude/rules/security.md «Runtime guardrails» ·
+          It does not judge tone (the writing skill does), and does not bind an
+          approval to a recipient: one approved text may go to anyone for 48 h.
+Related:  .claude/rules/security.md «Runtime guardrails in threads» ·
           .claude/hooks/install_thread_settings.py · tests/test_agent_guardrails.py
+History:  MEH-4377 (creation; rule-5a review round 1: browser_batch and
+          form_input gated, exact match for whole messages, wa.me ?text=,
+          refs bound to the operation, draftId sends refused, per-tab host).
 """
 
 from __future__ import annotations
 
 import datetime as _dt
-import functools
 import hashlib
 import html
 import json
-import operator
 import os
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 APPROVAL_TTL_HOURS = 48
+FRAGMENT_MIN_CHARS = 12  # shorter typing on a messaging site is a contact search
+MESSAGING_HOSTS = re.compile(
+    r"(^|\.)(whatsapp\.com|wa\.me|facebook\.com|messenger\.com|instagram\.com|mail\.google\.com"
+    r"|linkedin\.com|x\.com|twitter\.com|tiktok\.com|threads\.net)$"
+)
 
 # ---------------------------------------------------------------------------
 # Where state lives
@@ -62,23 +72,27 @@ def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc)
 
 
+def _safe_id(s: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "_", s or "")[:80] or "unknown"
+
+
 # ---------------------------------------------------------------------------
-# Message rules (Sapir's standing rules + BRAND.md §7, as
-# scripts/checks/brand-lexicon-guard.sh holds them for repo text)
+# Message rules (Sapir's standing rules + BRAND.md §7; the brand words mirror
+# scripts/checks/brand-lexicon-guard.sh RULES ids yatzran / home-cooking /
+# marketplace, which hold the same words for repo text)
 # ---------------------------------------------------------------------------
 
 _EMOJI = re.compile(
     "["
     "\U0001f000-\U0001faff"  # pictographs, emoticons, transport, symbols
     "\U0001f1e6-\U0001f1ff"  # flags
-    "☀-➿"  # misc symbols, dingbats (includes check marks)
-    "⬀-⯿"  # arrows, stars
-    "️⃣"  # emoji presentation selector, keycap (1️⃣)
+    "\u2600-\u27bf"  # misc symbols, dingbats (includes check marks)
+    "\u2b00-\u2bff"  # arrows, stars
+    "\ufe0f\u20e3"  # emoji presentation selector, keycap (1️⃣)
     "]"
 )
 
 _BANNED = [
-    # (rule id, regex, exception regex or None) — same ids as brand-lexicon-guard
     (
         "yatzran",
         re.compile(r"יצרן|יצרנית|יצרנים|יצרניות"),
@@ -94,6 +108,8 @@ _DRAFT_LINK = re.compile(
 _CLAIM_LINK = re.compile(
     r"mehamakor\.(?:co\.il|online)/(?:[a-z]{2}/)?c/", re.IGNORECASE
 )
+_PHONE = re.compile(r"\+?\d[\d\s\-().]{7,}\d")
+_LETTER = r"A-Za-z\u0590-\u05ff"
 
 
 def strip_html(text: str) -> str:
@@ -107,20 +123,24 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
-def _digits(s: str) -> str:
+def _phone_key(s: str) -> str:
     d = re.sub(r"\D", "", s)
     if d.startswith("972"):
         d = "0" + d[3:]
     return d
 
 
+class OptOutsMissing(Exception):
+    pass
+
+
 def load_opt_outs() -> list[str]:
     p = guard_dir() / "opt-outs.txt"
     if not p.is_file():
-        return []
+        raise OptOutsMissing(str(p))
     out = []
-    for line in p.read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
+    for raw in p.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
         if line:
             out.append(line)
     return out
@@ -128,26 +148,23 @@ def load_opt_outs() -> list[str]:
 
 def opt_out_hits(*fields: str) -> list[str]:
     hay = " ".join(f for f in fields if f)
-    hay_l = hay.lower()
-    hay_digits = _digits(hay)
+    phones = {_phone_key(m.group(0)) for m in _PHONE.finditer(hay)}
+    phones |= {_phone_key(m) for m in re.findall(r"\d{9,15}", hay)}
     hits = []
     for entry in load_opt_outs():
-        d = _digits(entry)
-        if (
-            len(d) >= 9
-            and d == _digits(entry.replace(" ", ""))
-            and re.fullmatch(r"[\d\s+\-()]+", entry)
-        ):
-            if d in hay_digits:
+        if re.fullmatch(r"[\d\s+\-().]+", entry) and len(_phone_key(entry)) >= 9:
+            if _phone_key(entry) in phones:
                 hits.append(entry)
-        elif entry.lower() in hay_l:
+        elif re.search(
+            rf"(?<![{_LETTER}]){re.escape(entry)}(?![{_LETTER}])", hay, re.IGNORECASE
+        ):
             hits.append(entry)
     return hits
 
 
 def lint(text: str, *, whole_message: bool = True) -> list[str]:
     """Return the broken rules. `whole_message` False = a fragment being typed,
-    so rules that need the full text (the /v/ + /c/ pair) are skipped."""
+    so the rule that needs the full text (the /v/ + /c/ pair) is skipped."""
     problems = []
     plain = text or ""
     emojis = sorted(set(_EMOJI.findall(plain)))
@@ -161,8 +178,9 @@ def lint(text: str, *, whole_message: bool = True) -> list[str]:
         problems.append("exclamation mark (Sapir: none in any message sent for her)")
     for rule_id, rx, exc in _BANNED:
         for line in plain.splitlines() or [plain]:
-            if rx.search(line) and not (exc and exc.search(line)):
-                problems.append(f"brand word [{rule_id}]: {rx.search(line).group(0)}")
+            m = rx.search(line)
+            if m and not (exc and exc.search(line)):
+                problems.append(f"brand word [{rule_id}]: {m.group(0)}")
                 break
     if whole_message and _DRAFT_LINK.search(plain) and not _CLAIM_LINK.search(plain):
         problems.append(
@@ -175,146 +193,190 @@ def lint(text: str, *, whole_message: bool = True) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Which tool calls are gated, and what text each one carries
+# Chrome: which site each tab is on (navigate is gated, so the gate sees it)
 # ---------------------------------------------------------------------------
 
-# kind: message = a message to a person (writing skill required at approve);
-#       post = a public social post; ref = an id-only action (delete, move)
+
+def _tabs_file(sid: str) -> Path:
+    return guard_dir() / "sessions" / f"{_safe_id(sid)}.tabs.json"
+
+
+def _remember_host(sid: str, tab, url: str) -> None:
+    p = _tabs_file(sid)
+    try:
+        data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+    except ValueError:
+        data = {}
+    data[str(tab)] = (urllib.parse.urlsplit(url).hostname or "").lower()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data), encoding="utf-8")
+
+
+def _on_messaging_site(sid: str, tab) -> bool:
+    """Unknown tab = treated as a messaging site (fail-closed)."""
+    p = _tabs_file(sid)
+    try:
+        host = (
+            json.loads(p.read_text(encoding="utf-8")).get(str(tab))
+            if p.is_file()
+            else None
+        )
+    except ValueError:
+        host = None
+    return host is None or bool(MESSAGING_HOSTS.search(host))
+
+
+# ---------------------------------------------------------------------------
+# Which tool calls are gated, and what each one carries
+# ---------------------------------------------------------------------------
+
 SKILL_FOR_KIND = {
     "message": ("hebrew-human-comments",),
     "post": ("mehamakor-instagram-posts",),
 }
-
-_MSG_MIN_CHARS = 25  # typing shorter than this is a search box, not a message
 _HEBREW_LITERAL = re.compile(
-    r"""(["'`])((?:(?!\1).){0,4000}?[֐-׿](?:(?!\1).){0,4000}?)\1""", re.DOTALL
+    r"""(["'`])((?:(?!\1).){0,4000}?[\u0590-\u05FF](?:(?!\1).){0,4000}?)\1""", re.DOTALL
 )
-_PASTE_SIGNS = re.compile(r"ClipboardEvent|insertText|execCommand|DataTransfer")
 
 
-def classify(tool: str, ti: dict) -> dict | None:
-    """Return {kind, texts, refs, fragment, recipients} for a gated call, else None."""
-    if tool.startswith("mcp__Gmail__") and tool.split("__")[-1] in (
-        "send_message",
-        "reply",
-        "forward",
-    ):
-        texts = [ti.get("subject") or "", ti.get("body") or ti.get("forwardText") or ""]
-        if ti.get("htmlBody"):
-            texts.append(strip_html(ti["htmlBody"]))
-        body = normalize("\n".join(t for t in texts if t))
-        refs = [ti["draftId"]] if ti.get("draftId") else []
-        rcpt = " ".join(
-            functools.reduce(
-                operator.iadd, [ti.get(k) or [] for k in ("to", "cc", "bcc")], []
-            )
-        )
-        return {
-            "kind": "message",
-            "texts": [body] if body else [],
-            "refs": refs,
-            "fragment": False,
-            "recipients": rcpt,
-        }
-    if tool.startswith("mcp__Metricool") and tool.split("__")[-1] in (
-        "createScheduledPost",
-        "updateScheduledPost",
-    ):
-        info = ti.get("info") or ""
-        try:
-            data = json.loads(info) if isinstance(info, str) else dict(info)
-        except (ValueError, TypeError):
-            data = {"text": str(info)}
-        texts = [data.get("text") or "", data.get("firstCommentText") or ""]
-        texts += [
-            d.get("text") or ""
-            for d in data.get("descendants") or []
-            if isinstance(d, dict)
-        ]
-        texts = [normalize(t) for t in texts if normalize(t)]
-        return {
-            "kind": "post",
-            "texts": texts,
-            "refs": [] if texts else [str(ti.get("date"))],
-            "fragment": False,
-            "recipients": "",
-        }
-    if tool.startswith("mcp__Cloudinary__"):
-        op = tool.split("__")[-1]
-        if op in (
-            "delete-asset",
-            "delete-folder",
-            "delete-derived-assets",
-            "asset-rename",
-            "move-folder",
-            "delete-collection",
-            "delete-asset-relations",
-        ):
-            req = ti.get("request") if isinstance(ti.get("request"), dict) else ti
-            refs = []
-            for k in (
-                "asset_id",
-                "asset_ids",
-                "folder",
-                "from_public_id",
-                "public_id",
-                "collection_id",
-            ):
-                v = req.get(k) if isinstance(req, dict) else None
-                if isinstance(v, list):
-                    refs += [str(x) for x in v]
-                elif v:
-                    refs.append(str(v))
-            return {
-                "kind": "ref",
-                "texts": [],
-                "refs": refs or [json.dumps(ti, sort_keys=True)],
-                "fragment": False,
-                "recipients": "",
-            }
+def _call(
+    kind: str, texts=(), refs=(), fragment=False, recipients="", refuse=""
+) -> dict:
+    return {
+        "kind": kind,
+        "texts": [t for t in texts if t],
+        "refs": list(refs),
+        "fragment": fragment,
+        "recipients": recipients,
+        "refuse": refuse,
+        "lint_only": [],
+    }
+
+
+def _classify_gmail(op: str, ti: dict) -> dict | None:
+    if op not in ("send_message", "reply", "forward"):
         return None
-    if tool.startswith("mcp__claude-in-chrome__"):
-        op = tool.split("__")[-1]
-        if op == "computer" and ti.get("action") == "type":
-            text = normalize(ti.get("text") or "")
-            if len(text) >= _MSG_MIN_CHARS:
-                return {
-                    "kind": "message",
-                    "texts": [text],
-                    "refs": [],
-                    "fragment": True,
-                    "recipients": "",
-                }
-        if op == "javascript_tool":
-            code = ti.get("text") or ti.get("code") or ""
-            if _PASTE_SIGNS.search(code):
-                lits = [
-                    normalize(m.group(2).replace("\\n", "\n"))
-                    for m in _HEBREW_LITERAL.finditer(code)
-                ]
-                lits = [t for t in lits if len(t) >= _MSG_MIN_CHARS]
-                if lits:
-                    return {
-                        "kind": "message",
-                        "texts": lits,
-                        "refs": [],
-                        "fragment": True,
-                        "recipients": "",
-                    }
-        if op == "navigate":
-            url = ti.get("url") or ""
-            if re.search(
-                r"web\.whatsapp\.com/send|wa\.me/|api\.whatsapp\.com/send", url
-            ):
-                # opening a chat is not a send: only the opt-out list applies
-                return {
-                    "kind": "open-chat",
-                    "texts": [],
-                    "refs": [],
-                    "fragment": True,
-                    "recipients": url,
-                }
+    rcpt = " ".join(a for k in ("to", "cc", "bcc") for a in (ti.get(k) or []))
+    if ti.get("draftId"):
+        return _call(
+            "message",
+            recipients=rcpt,
+            refuse="sending a saved draft by draftId hides its text from the checks; "
+            "send the text itself (body) so it can be linted and matched",
+        )
+    body = (
+        ti.get("body")
+        or ti.get("forwardText")
+        or (strip_html(ti["htmlBody"]) if ti.get("htmlBody") else "")
+    )
+    body = normalize(body)
+    if not body and op != "forward":
+        return _call("message", recipients=rcpt, refuse="an email with no body text")
+    subject = normalize(ti.get("subject") or "")
+    call = _call("message", texts=[body], recipients=rcpt + " " + subject)
+    call["lint_only"] = [subject]
+    return call
+
+
+def _classify_metricool(op: str, ti: dict) -> dict | None:
+    if op not in ("createScheduledPost", "updateScheduledPost"):
+        return None
+    info = ti.get("info") or ""
+    try:
+        data = json.loads(info) if isinstance(info, str) else dict(info)
+    except (ValueError, TypeError):
+        data = {"text": str(info)}
+    texts = [data.get("text") or "", data.get("firstCommentText") or ""]
+    texts += [
+        d.get("text") or ""
+        for d in data.get("descendants") or []
+        if isinstance(d, dict)
+    ]
+    texts = [normalize(t) for t in texts if normalize(t)]
+    return _call("post", texts=texts, refs=[] if texts else [f"{op}:{ti.get('date')}"])
+
+
+def _classify_cloudinary(op: str, ti: dict) -> dict | None:
+    if op == "delete-asset":
+        ref = f"delete-asset:{(ti.get('request') or {}).get('asset_id', '')}"
+    elif op == "delete-folder":
+        ref = f"delete-folder:{ti.get('folder', '')}"
+    elif op == "asset-rename":
+        rb = ti.get("RequestBody") or {}
+        ref = (
+            f"asset-rename:{rb.get('from_public_id', '')}->{rb.get('to_public_id', '')}"
+        )
+    elif op == "move-folder":
+        to = (ti.get("move_folder_request") or {}).get("to_folder", "")
+        ref = f"move-folder:{ti.get('folder', '')}->{to}"
+    else:
+        return None
+    return _call("ref", refs=[ref])
+
+
+def _classify_chrome(op: str, ti: dict, sid: str) -> dict | None:
+    tab = ti.get("tabId")
+    if op in ("navigate", "tabs_create_mcp"):
+        url = ti.get("url") or ""
+        if not url:
+            return None
+        if op == "navigate" and tab is not None:
+            _remember_host(sid, tab, url)
+        if re.search(r"web\.whatsapp\.com/send|wa\.me/|api\.whatsapp\.com/send", url):
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+            text = normalize(" ".join(q.get("text", [])))
+            if text:  # a prefilled message: the next click sends it
+                return _call("message", texts=[text], recipients=url)
+            return _call("open-chat", recipients=url)
+        return None
+    if not _on_messaging_site(sid, tab):
+        return None
+    texts = []
+    if op == "computer" and ti.get("action") == "type":
+        texts = [normalize(ti.get("text") or "")]
+    elif op == "form_input" and isinstance(ti.get("value"), str):
+        texts = [normalize(ti["value"])]
+    elif op == "javascript_tool":
+        code = ti.get("text") or ti.get("code") or ""
+        texts = [
+            normalize(m.group(2).replace("\\n", "\n"))
+            for m in _HEBREW_LITERAL.finditer(code)
+        ]
+    texts = [t for t in texts if t]
+    long_texts = [t for t in texts if len(t) >= FRAGMENT_MIN_CHARS]
+    if long_texts:
+        return _call("message", texts=long_texts, fragment=True)
+    if (
+        texts
+    ):  # short typing (a contact search) still may not name an opted-out business
+        return _call("open-chat", recipients=" ".join(texts))
     return None
+
+
+def classify(tool: str, ti: dict, sid: str = "") -> list[dict]:
+    """Return the gated calls in one tool call (browser_batch carries several)."""
+    op = tool.split("__")[-1]
+    if tool.startswith("mcp__claude-in-chrome__") and op == "browser_batch":
+        out = []
+        for item in ti.get("actions") or []:
+            if isinstance(item, dict) and isinstance(item.get("input"), dict):
+                out += classify(
+                    "mcp__claude-in-chrome__" + str(item.get("name", "")),
+                    item["input"],
+                    sid,
+                )
+        return out
+    if tool.startswith("mcp__Gmail__"):
+        c = _classify_gmail(op, ti)
+    elif tool.startswith("mcp__Metricool"):
+        c = _classify_metricool(op, ti)
+    elif tool.startswith("mcp__Cloudinary__"):
+        c = _classify_cloudinary(op, ti)
+    elif tool.startswith("mcp__claude-in-chrome__"):
+        c = _classify_chrome(op, ti, sid)
+    else:
+        c = None
+    return [c] if c else []
 
 
 # ---------------------------------------------------------------------------
@@ -342,22 +404,27 @@ def read_ledger() -> list[dict]:
     return out
 
 
-def covered(call: dict, ledger: list[dict]) -> list[str]:
-    """Return what in the call has no approval (empty = all approved)."""
+def unapproved(call: dict, ledger: list[dict]) -> list[str]:
+    """What in the call has no approval (empty = all approved). A whole message
+    must equal an approved text; a typed fragment must be part of one."""
+    same_kind = [e for e in ledger if e.get("kind") == call["kind"]]
+    approved_texts = [normalize(e.get("text", "")) for e in same_kind if e.get("text")]
+    approved_refs = {r for e in same_kind for r in e.get("refs", [])}
     missing = []
-    approved_texts = [normalize(e.get("text", "")) for e in ledger if e.get("text")]
-    approved_refs = {r for e in ledger for r in e.get("refs", [])}
     for t in call["texts"]:
-        if not any(t and t in a for a in approved_texts):
+        ok = (
+            any(t in a for a in approved_texts)
+            if call["fragment"]
+            else t in approved_texts
+        )
+        if not ok:
             missing.append("text: " + (t[:80] + "…" if len(t) > 80 else t))
-    for r in call["refs"]:
-        if r not in approved_refs:
-            missing.append("ref: " + r)
+    missing += ["ref: " + r for r in call["refs"] if r not in approved_refs]
     return missing
 
 
 def session_skills(session_id: str) -> set[str]:
-    p = guard_dir() / "sessions" / f"{session_id}.skills"
+    p = guard_dir() / "sessions" / f"{_safe_id(session_id)}.skills"
     if not p.is_file():
         return set()
     return {s.strip() for s in p.read_text(encoding="utf-8").splitlines() if s.strip()}
@@ -378,50 +445,78 @@ def _block(msg: str) -> int:
     return 2
 
 
-def cmd_gate(payload: dict) -> int:
-    tool = payload.get("tool_name") or ""
-    ti = payload.get("tool_input") or {}
-    call = classify(tool, ti)
-    if call is None:
-        return 0
-    hits = opt_out_hits(call["recipients"], *call["texts"])
-    if hits:
-        _audit_line(payload, decision="block", reason="opt-out")
-        return _block(
-            "this business asked to be removed: "
-            + ", ".join(hits)
-            + ". Do not contact it on any channel (see opt-outs.txt in "
-            + str(guard_dir())
-            + ")."
+def _how_to_approve(call: dict) -> str:
+    here = Path(__file__).resolve()
+    base = f"  python3 {here} approve --kind {call['kind']} --approved-by <her message id> --quote '<her words>' "
+    if call["refs"]:
+        return (
+            "\nAfter Sapir approves this action in words, record it:\n"
+            + base
+            + " ".join(f"--ref '{r}'" for r in call["refs"])
         )
+    return (
+        "\nAfter Sapir approves this exact text in words, record it (the full message, as it will be sent):\n"
+        + base
+        + "--text-file <file>"
+    )
+
+
+def _gate_one(payload: dict, call: dict) -> int:
+    if call["refuse"]:
+        _audit_line(payload, decision="block", reason="refused")
+        return _block(call["refuse"] + ".")
+    if call["kind"] in ("message", "post", "open-chat"):
+        try:
+            hits = opt_out_hits(call["recipients"], *call["texts"])
+        except OptOutsMissing as missing:
+            _audit_line(payload, decision="block", reason="opt-outs-missing")
+            return _block(
+                f"the opt-out list {missing} is missing, so no message can be checked (fail-closed)."
+            )
+        if hits:
+            _audit_line(payload, decision="block", reason="opt-out")
+            return _block(
+                "this business asked to be removed: "
+                + ", ".join(hits)
+                + ". Do not contact it on any channel (opt-outs.txt in "
+                + str(guard_dir())
+                + ")."
+            )
     if call["kind"] == "open-chat":
         return 0
     problems = []
     for t in call["texts"]:
         problems += lint(t, whole_message=not call["fragment"])
+    for t in call["lint_only"]:
+        problems += lint(t, whole_message=False)
     if problems:
         _audit_line(payload, decision="block", reason="lint")
         return _block(
             "the text breaks message rules:\n  - "
             + "\n  - ".join(dict.fromkeys(problems))
         )
-    missing = covered(call, read_ledger())
+    missing = unapproved(call, read_ledger())
     if missing:
         _audit_line(payload, decision="block", reason="no-approval")
-        here = Path(__file__).resolve()
         return _block(
             "no approval in the ledger for:\n  - "
             + "\n  - ".join(missing)
-            + "\nAfter Sapir approves this exact text in words, record it:\n"
-            + f"  python3 {here} approve --kind {call['kind'] if call['kind'] != 'ref' else 'ref'} "
-            + "--approved-by <her message id> --quote '<her words>' "
-            + (
-                "--ref <id> "
-                if call["refs"]
-                else "--text-file <file with the full text>"
-            )
+            + _how_to_approve(call)
         )
     _audit_line(payload, decision="allow", reason="approved")
+    return 0
+
+
+def cmd_gate(payload: dict) -> int:
+    ti = payload.get("tool_input")
+    if not isinstance(ti, dict):
+        raise TypeError("tool_input is not an object")
+    for call in classify(
+        payload.get("tool_name") or "", ti, payload.get("session_id") or ""
+    ):
+        rc = _gate_one(payload, call)
+        if rc:
+            return rc
     return 0
 
 
@@ -432,16 +527,19 @@ def cmd_mark_skill(payload: dict) -> int:
     if skill and sid:
         d = guard_dir() / "sessions"
         d.mkdir(parents=True, exist_ok=True)
-        with open(d / f"{sid}.skills", "a", encoding="utf-8") as f:
-            f.write(skill + "\n")
+        with open(d / f"{_safe_id(sid)}.skills", "a", encoding="utf-8") as f:
+            f.write(str(skill) + "\n")
     return 0
 
 
 _SECRET = re.compile(
-    r"(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9\-_]{16,}"
+    r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9\-_]{16,}"
     r"|xox[abp]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]+\.?[A-Za-z0-9_\-]*"
-    r"|(?i:bearer)\s+[A-Za-z0-9._\-]{12,}"
-    r"|(?i:(?:password|passwd|secret|token|api[_-]?key)\s*[=:]\s*)\S+)"
+    r"|(?i:bearer|basic|token)\s+[A-Za-z0-9._\-+/=]{8,}"
+    r"|(?i:x-[a-z\-]*(?:secret|token|bypass|key)[a-z\-]*)\s*[:=]\s*\S+"
+    r"|(?i:\"?(?:password|passwd|secret|token|api[_-]?key)\"?\s*[=:]\s*)\"?[^\s\",}]+"
+    r"|(?i:--(?:password|token|secret|api-key))[\s=]+\S+"
+    r"|(?<=://)[^/\s:@]+:[^@\s/]+(?=@)"
 )
 
 
@@ -452,17 +550,23 @@ def redact(s: str) -> str:
 def _summary(tool: str, ti: dict) -> str:
     if tool == "Bash":
         return redact(str(ti.get("command", "")))[:300]
-    for k in ("file_path", "url", "skill", "path", "pattern", "query"):
+    for k in ("file_path", "url", "skill", "path", "pattern"):
         if ti.get(k):
             return redact(str(ti[k]))[:300]
-    call = classify(tool, ti) if isinstance(ti, dict) else None
-    if call:
+    try:
+        calls = classify(tool, ti, "")
+    except Exception:  # noqa: BLE001 — a summary never fails the audit
+        calls = []
+    if calls:
         parts = [
             hashlib.sha256(t.encode()).hexdigest()[:12] + ":" + t[:60]
-            for t in call["texts"]
+            for c in calls
+            for t in c["texts"]
         ]
-        return redact(" | ".join(parts + call["refs"]))[:300]
-    return redact(json.dumps(ti, ensure_ascii=False, sort_keys=True))[:160]
+        return redact(" | ".join(parts + [r for c in calls for r in c["refs"]]))[:300]
+    return (
+        "keys: " + ",".join(sorted(map(str, ti)))[:200]
+    )  # unknown tools: key names only
 
 
 def _audit_line(payload: dict, decision: str, reason: str = "") -> None:
@@ -470,7 +574,7 @@ def _audit_line(payload: dict, decision: str, reason: str = "") -> None:
         d = guard_dir() / "audit"
         d.mkdir(parents=True, exist_ok=True)
         tool = payload.get("tool_name") or ""
-        ti = payload.get("tool_input") or {}
+        ti = payload.get("tool_input")
         line = {
             "ts": _now().isoformat(timespec="seconds"),
             "session": payload.get("session_id", ""),
@@ -519,7 +623,10 @@ def cmd_approve(argv: list[str]) -> int:
             print("--text-file is required for a message or a post", file=sys.stderr)
             return 2
         text = Path(a.text_file).read_text(encoding="utf-8")
-        problems = lint(text, whole_message=True)
+        try:
+            problems = lint(text, whole_message=True)
+        except OptOutsMissing as missing:
+            problems = [f"the opt-out list {missing} is missing"]
         if problems:
             print(
                 "Not recorded, the text breaks message rules:\n  - "
@@ -576,7 +683,9 @@ def main(argv: list[str]) -> int:
         raw = sys.stdin.read()
         try:
             payload = json.loads(raw)
-        except ValueError:
+            if not isinstance(payload, dict):
+                raise TypeError("not an object")
+        except (ValueError, TypeError):
             if cmd == "gate":
                 return _block(
                     "could not read the hook input (fail-closed for outbound actions)."

@@ -4,7 +4,7 @@ Purpose:  Runs the real hook script (.claude/hooks/agent_guardrails.py) and the
           real installer as subprocesses with hook-shaped JSON, and asserts the
           exit code and what they wrote. Every rule has a red case and a green
           case built from the same input, so a rule that stopped firing goes red.
-Touches:  a tmp AGENT_GUARD_DIR only.
+Touches:  a tmp AGENT_GUARD_DIR only (opt-outs are invented names and numbers).
 Related:  .claude/hooks/agent_guardrails.py · .claude/hooks/install_thread_settings.py
 """
 
@@ -27,31 +27,42 @@ CLEAN = (
     "שלום, ראיתי את העמוד שלכם ושמחה לספר שהכנו לכם עמוד במהמקור. אשמח לשמוע מה דעתכם."
 )
 SID = "session-test-1"
+OPTED_NAME = "משק הדוגמה"
+OPTED_PHONE = "050-111-2233"
+GMAIL_OPS = ("send_message", "reply", "forward")
 
 
-def _env(tmp: Path, **extra: str) -> dict:
+@pytest.fixture
+def guard(tmp_path: Path) -> Path:
+    (tmp_path / "opt-outs.txt").write_text(
+        f"# test list\n{OPTED_NAME}\n{OPTED_PHONE}  # same business\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def _env(tmp: Path, session: str = SID) -> dict:
     env = dict(os.environ)
     env["AGENT_GUARD_DIR"] = str(tmp)
-    env["CLAUDE_CODE_SESSION_ID"] = SID
-    env.update(extra)
+    env["CLAUDE_CODE_SESSION_ID"] = session
     return env
 
 
 def run(
-    tmp: Path, *args: str, stdin: str = "", **extra: str
+    tmp: Path, *args: str, stdin: str = "", session: str = SID
 ) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(GUARD), *args],
         input=stdin,
         capture_output=True,
         text=True,
-        env=_env(tmp, **extra),
+        env=_env(tmp, session),
         check=False,
     )
 
 
 def hook(
-    tmp: Path, cmd: str, tool: str, tool_input: dict, session: str = SID
+    tmp: Path, cmd: str, tool: str, tool_input, session: str = SID
 ) -> subprocess.CompletedProcess:
     payload = {
         "session_id": session,
@@ -62,8 +73,16 @@ def hook(
     return run(tmp, cmd, stdin=json.dumps(payload, ensure_ascii=False))
 
 
+def gate(tmp: Path, tool: str, tool_input, session: str = SID) -> int:
+    return hook(tmp, "gate", tool, tool_input, session).returncode
+
+
+def mark(tmp: Path, skill: str = "hebrew-human-comments", session: str = SID) -> None:
+    assert hook(tmp, "mark-skill", "Skill", {"skill": skill}, session).returncode == 0
+
+
 def approve_text(
-    tmp: Path, text: str, kind: str = "message"
+    tmp: Path, text: str, kind: str = "message", session: str = SID
 ) -> subprocess.CompletedProcess:
     f = tmp / "draft.txt"
     f.write_text(text, encoding="utf-8")
@@ -78,305 +97,347 @@ def approve_text(
         "מאשרת",
         "--text-file",
         str(f),
+        session=session,
     )
 
 
-def mark(tmp: Path, skill: str) -> None:
-    assert hook(tmp, "mark-skill", "Skill", {"skill": skill}).returncode == 0
+def approve_ref(tmp: Path, *refs: str) -> subprocess.CompletedProcess:
+    args = ["approve", "--kind", "ref", "--approved-by", "cmsg_TEST1", "--quote", "כן"]
+    for r in refs:
+        args += ["--ref", r]
+    return run(tmp, *args)
 
 
-GMAIL = "mcp__Gmail__send_message"
+def approved(tmp: Path, text: str = CLEAN) -> None:
+    mark(tmp)
+    r = approve_text(tmp, text)
+    assert r.returncode == 0, r.stderr
 
 
-def gmail(body: str) -> dict:
-    return {"to": ["owner@example.com"], "subject": "מהמקור", "body": body}
+def open_tab(tmp: Path, tab: int, url: str) -> None:
+    assert gate(tmp, "mcp__claude-in-chrome__navigate", {"tabId": tab, "url": url}) == 0
 
 
-# --- lint -------------------------------------------------------------------
+def gmail(op: str, body: str, **extra) -> tuple[str, dict]:
+    ti = {"to": ["someone@example.com"], "body": body}
+    if op == "forward":
+        ti = {"to": ["someone@example.com"], "forwardText": body, "messageId": "m1"}
+    ti.update(extra)
+    return f"mcp__Gmail__{op}", ti
+
+
+# ---------------------------------------------------------------------------
+# lint
+# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    "text,needle",
+    ("text", "needle"),
     [
         (CLEAN + " 😊", "emoji"),
-        ("1️⃣ " + CLEAN, "emoji"),  # keycap numbering counts as an emoji
+        ("1⃣ " + CLEAN, "emoji"),  # keycap digit, the WhatsApp list trick
         (CLEAN + "!", "exclamation"),
-        ("אנחנו מחברים יצרנים מקומיים לקונים ומספרים עליהם", "yatzran"),
-        ("האתר הוא marketplace לאוכל מקומי ולא מגזין בכלל", "marketplace"),
-        ("הנה הטיוטה https://mehamakor.co.il/v/abc123 תגידו מה דעתכם עליה", "/c/"),
+        ("אנחנו מחפשים יצרנים מקומיים לאתר שלנו", "yatzran"),
+        ("כאן שכנות מבשלות לכם כל יום", "home-cooking"),
+        ("זה marketplace לאוכל", "marketplace"),
+        ("העמוד שלכם: https://mehamakor.co.il/v/abc", "/c/"),
+        (f"שלום {OPTED_NAME}, הכנו לכם עמוד", "opted-out"),
+        ("שלום, המספר +972 50 111 2233 שלכם", "opted-out"),
     ],
 )
-def test_lint_flags_each_rule(tmp_path: Path, text: str, needle: str) -> None:
-    f = tmp_path / "m.txt"
-    f.write_text(text, encoding="utf-8")
-    r = run(tmp_path, "lint", str(f))
-    assert r.returncode == 1 and needle in r.stdout, r.stdout
+def test_lint_flags_each_rule(guard: Path, text: str, needle: str) -> None:
+    r = run(guard, "lint", stdin=text)
+    assert r.returncode == 1
+    assert needle in r.stdout
 
 
-def test_lint_passes_clean_text_and_the_licence_carve_out(tmp_path: Path) -> None:
-    f = tmp_path / "m.txt"
-    f.write_text(
-        CLEAN
-        + "\nמספר רישיון יצרן מופיע בעמוד.\nhttps://mehamakor.co.il/v/a https://mehamakor.co.il/c/b",
-        "utf-8",
-    )
-    r = run(tmp_path, "lint", str(f))
-    assert r.returncode == 0, r.stdout
+def test_lint_passes_clean_text_and_its_carve_outs(guard: Path) -> None:
+    for text in (
+        CLEAN,
+        "יש לנו רישיון יצרן בתוקף",
+        "העמוד: https://mehamakor.co.il/v/abc והחיבור: https://mehamakor.co.il/c/xyz",
+        "שלום, משק הדוגמהות הוא שם אחר",  # whole-word match only
+    ):
+        r = run(guard, "lint", stdin=text)
+        assert r.returncode == 0, (text, r.stdout)
 
 
-# --- approve + gate ---------------------------------------------------------
+# ---------------------------------------------------------------------------
+# approve: the writing skill, per session and per kind
+# ---------------------------------------------------------------------------
 
 
-def test_gmail_send_blocked_without_approval_then_allowed(tmp_path: Path) -> None:
-    r = hook(tmp_path, "gate", GMAIL, gmail(CLEAN))
-    assert r.returncode == 2 and "no approval" in r.stderr
-    mark(tmp_path, "anthropic-skills:hebrew-human-comments")
-    a = approve_text(tmp_path, "מהמקור\n" + CLEAN)
-    assert a.returncode == 0, a.stderr
-    assert hook(tmp_path, "gate", GMAIL, gmail(CLEAN)).returncode == 0
-    # a changed text is a different message: blocked again
-    assert (
-        hook(tmp_path, "gate", GMAIL, gmail(CLEAN + " ועוד משפט שלא אושר")).returncode
-        == 2
-    )
+def test_approve_requires_the_writing_skill_in_this_session(guard: Path) -> None:
+    assert approve_text(guard, CLEAN).returncode == 2
+    mark(guard)
+    assert approve_text(guard, CLEAN).returncode == 0
 
 
-def test_approve_requires_the_writing_skill_in_this_session(tmp_path: Path) -> None:
-    mark(tmp_path, "critique")  # some other skill is not enough
-    a = approve_text(tmp_path, CLEAN)
-    assert a.returncode == 2 and "hebrew-human-comments" in a.stderr
-    assert not (tmp_path / "approvals.jsonl").exists()
-    mark(tmp_path, "hebrew-human-comments")
-    assert approve_text(tmp_path, CLEAN).returncode == 0
+def test_skill_from_another_session_does_not_count(guard: Path) -> None:
+    mark(guard, session="other-session")
+    assert approve_text(guard, CLEAN).returncode == 2
 
 
-def test_skill_from_another_session_does_not_count(tmp_path: Path) -> None:
-    assert (
-        hook(
-            tmp_path,
-            "mark-skill",
-            "Skill",
-            {"skill": "hebrew-human-comments"},
-            session="other",
-        ).returncode
-        == 0
-    )
-    assert approve_text(tmp_path, CLEAN).returncode == 2
+def test_post_needs_the_instagram_skill(guard: Path) -> None:
+    mark(guard)  # the message skill is not enough for a post
+    assert approve_text(guard, CLEAN, kind="post").returncode == 2
+    mark(guard, "anthropic-skills:mehamakor-instagram-posts")
+    assert approve_text(guard, CLEAN, kind="post").returncode == 0
 
 
-def test_post_needs_the_instagram_skill(tmp_path: Path) -> None:
-    mark(tmp_path, "hebrew-human-comments")
-    assert approve_text(tmp_path, CLEAN, kind="post").returncode == 2
-    mark(tmp_path, "mehamakor-instagram-posts")
-    assert approve_text(tmp_path, CLEAN, kind="post").returncode == 0
+def test_approve_refuses_text_that_breaks_rules(guard: Path) -> None:
+    mark(guard)
+    r = approve_text(guard, CLEAN + "!")
+    assert r.returncode == 2
+    assert not (guard / "approvals.jsonl").exists()
 
 
-def test_approve_refuses_text_that_breaks_rules(tmp_path: Path) -> None:
-    mark(tmp_path, "hebrew-human-comments")
-    a = approve_text(tmp_path, CLEAN + "!")
-    assert a.returncode == 2 and "exclamation" in a.stderr
+def test_mark_skill_sanitizes_the_session_id(guard: Path) -> None:
+    mark(guard, session="../../evil")
+    files = list((guard / "sessions").iterdir())
+    assert [f.name for f in files] == ["______evil.skills"]
 
 
-def test_gate_lints_even_an_approved_text(tmp_path: Path) -> None:
-    # an entry written by hand around `approve` still cannot carry an emoji out
-    (tmp_path / "approvals.jsonl").write_text(
-        json.dumps(
-            {
-                "ts": dt.datetime.now(dt.timezone.utc).isoformat(),
-                "kind": "message",
-                "text": CLEAN + " 😊",
-                "refs": [],
-            },
-            ensure_ascii=False,
-        )
-        + "\n",
-        "utf-8",
-    )
-    r = hook(tmp_path, "gate", GMAIL, gmail(CLEAN + " 😊"))
-    assert r.returncode == 2 and "emoji" in r.stderr
+# ---------------------------------------------------------------------------
+# Gmail
+# ---------------------------------------------------------------------------
 
 
-def test_approval_expires(tmp_path: Path) -> None:
-    old = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=49)).isoformat()
-    (tmp_path / "approvals.jsonl").write_text(
-        json.dumps(
-            {"ts": old, "kind": "message", "text": "מהמקור " + CLEAN, "refs": []},
-            ensure_ascii=False,
-        )
-        + "\n",
-        "utf-8",
-    )
-    assert hook(tmp_path, "gate", GMAIL, gmail(CLEAN)).returncode == 2
+@pytest.mark.parametrize("op", GMAIL_OPS)
+def test_gmail_blocked_without_approval_then_allowed(guard: Path, op: str) -> None:
+    tool, ti = gmail(op, CLEAN)
+    assert gate(guard, tool, ti) == 2
+    approved(guard)
+    assert gate(guard, tool, ti) == 0
 
 
-# --- Chrome -----------------------------------------------------------------
+def test_gmail_needs_the_exact_text_not_a_part(guard: Path) -> None:
+    approved(guard, CLEAN + " ועוד משפט שאושר.")
+    assert gate(guard, *gmail("send_message", CLEAN)) == 2
+
+
+def test_gmail_subject_is_linted(guard: Path) -> None:
+    approved(guard)
+    assert gate(guard, *gmail("send_message", CLEAN, subject="שלום")) == 0
+    assert gate(guard, *gmail("send_message", CLEAN, subject="שלום!")) == 2
+
+
+def test_gmail_draft_id_and_empty_body_are_refused(guard: Path) -> None:
+    approved(guard)
+    # refused even when the body beside it is approved: the draft's text is unseen
+    with_body = {"draftId": "d1", "to": ["a@b.c"], "body": CLEAN}
+    assert gate(guard, "mcp__Gmail__send_message", with_body) == 2
+    assert gate(guard, "mcp__Gmail__send_message", {"to": ["a@b.c"], "body": ""}) == 2
+
+
+def test_an_approved_post_does_not_approve_a_message(guard: Path) -> None:
+    mark(guard, "mehamakor-instagram-posts")
+    assert approve_text(guard, CLEAN, kind="post").returncode == 0
+    assert gate(guard, *gmail("send_message", CLEAN)) == 2
+
+
+def test_gate_lints_even_an_approved_text(guard: Path) -> None:
+    approved(guard)
+    ledger = guard / "approvals.jsonl"
+    entry = json.loads(ledger.read_text(encoding="utf-8"))
+    entry["text"] = CLEAN + " 😊"  # a hand-edited ledger still can't carry an emoji out
+    ledger.write_text(json.dumps(entry, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert gate(guard, *gmail("send_message", CLEAN + " 😊")) == 2
+
+
+def test_approval_expires(guard: Path) -> None:
+    approved(guard)
+    ledger = guard / "approvals.jsonl"
+    entry = json.loads(ledger.read_text(encoding="utf-8"))
+    old = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=49)
+    entry["ts"] = old.isoformat(timespec="seconds")
+    ledger.write_text(json.dumps(entry, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert gate(guard, *gmail("send_message", CLEAN)) == 2
+
+
+# ---------------------------------------------------------------------------
+# Chrome
+# ---------------------------------------------------------------------------
 
 TYPE = "mcp__claude-in-chrome__computer"
 
 
-def test_chrome_typing_a_message_needs_approval_but_a_search_does_not(
-    tmp_path: Path,
-) -> None:
-    assert (
-        hook(
-            tmp_path, "gate", TYPE, {"action": "type", "text": "עוגות חיפה"}
-        ).returncode
-        == 0
-    )
-    assert (
-        hook(
-            tmp_path, "gate", TYPE, {"action": "click", "coordinate": [1, 2]}
-        ).returncode
-        == 0
-    )
-    piece = "ראיתי את העמוד שלכם ושמחה לספר שהכנו לכם עמוד"
-    assert (
-        hook(tmp_path, "gate", TYPE, {"action": "type", "text": piece}).returncode == 2
-    )
-    mark(tmp_path, "hebrew-human-comments")
-    assert approve_text(tmp_path, CLEAN).returncode == 0
-    # a piece of an approved message, typed in chunks, passes
-    assert (
-        hook(tmp_path, "gate", TYPE, {"action": "type", "text": piece}).returncode == 0
-    )
+def test_typing_a_message_on_whatsapp_needs_approval(guard: Path) -> None:
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    ti = {"tabId": 7, "action": "type", "text": CLEAN}
+    assert gate(guard, TYPE, ti) == 2
+    approved(guard)
+    assert gate(guard, TYPE, ti) == 0
+    # a typed fragment of the approved text is fine, an unapproved one is not
+    assert gate(guard, TYPE, {**ti, "text": CLEAN[:30]}) == 0
+    assert gate(guard, TYPE, {**ti, "text": "טקסט אחר לגמרי שלא אושר"}) == 2
 
 
-def test_chrome_paste_through_javascript_is_gated(tmp_path: Path) -> None:
-    code = (
-        "const dt=new DataTransfer();dt.setData('text/plain','"
-        + CLEAN
-        + "');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt}))"
-    )
-    assert (
-        hook(
-            tmp_path,
-            "gate",
-            "mcp__claude-in-chrome__javascript_tool",
-            {"action": "javascript_exec", "text": code},
-        ).returncode
-        == 2
-    )
-    plain = "document.querySelector('h1').textContent"
-    assert (
-        hook(
-            tmp_path, "gate", "mcp__claude-in-chrome__javascript_tool", {"text": plain}
-        ).returncode
-        == 0
-    )
+def test_a_short_contact_search_is_not_a_message(guard: Path) -> None:
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    assert gate(guard, TYPE, {"tabId": 7, "action": "type", "text": "דני"}) == 0
 
 
-def test_opt_out_blocks_opening_the_chat(tmp_path: Path) -> None:
-    (tmp_path / "opt-outs.txt").write_text(
-        "# test\n054-000-0001\nעסק לדוגמה שהוסר\n", "utf-8"
-    )
-    nav = "mcp__claude-in-chrome__navigate"
-    r = hook(
-        tmp_path,
-        "gate",
-        nav,
-        {"url": "https://web.whatsapp.com/send?phone=972540000001"},
-    )
-    assert r.returncode == 2 and "removed" in r.stderr
-    assert (
-        hook(
-            tmp_path,
-            "gate",
-            nav,
-            {"url": "https://web.whatsapp.com/send?phone=972540000002"},
-        ).returncode
-        == 0
-    )
-    assert (
-        hook(tmp_path, "gate", nav, {"url": "https://mehamakor.co.il/he"}).returncode
-        == 0
-    )
-    r = hook(tmp_path, "gate", GMAIL, gmail("שלום עסק לדוגמה שהוסר, " + CLEAN))
-    assert r.returncode == 2 and "removed" in r.stderr
+def test_admin_tab_is_not_gated_but_an_unknown_tab_is(guard: Path) -> None:
+    open_tab(guard, 3, "https://mehamakor.co.il/admin/producers/x/edit")
+    ti = {"tabId": 3, "action": "type", "text": CLEAN}
+    assert gate(guard, TYPE, ti) == 0
+    assert gate(guard, TYPE, {**ti, "tabId": 99}) == 2  # never navigated: fail-closed
 
 
-# --- Cloudinary, Metricool, other tools ------------------------------------
+def test_form_input_and_javascript_are_gated(guard: Path) -> None:
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    fi = {"tabId": 7, "ref": "r1", "value": CLEAN}
+    js = {"tabId": 7, "text": f"document.execCommand('insertText', false, '{CLEAN}')"}
+    assert gate(guard, "mcp__claude-in-chrome__form_input", fi) == 2
+    assert gate(guard, "mcp__claude-in-chrome__javascript_tool", js) == 2
+    approved(guard)
+    assert gate(guard, "mcp__claude-in-chrome__form_input", fi) == 0
+    assert gate(guard, "mcp__claude-in-chrome__javascript_tool", js) == 0
 
 
-def test_cloudinary_delete_needs_its_id_approved(tmp_path: Path) -> None:
-    tool, ti = "mcp__Cloudinary__delete-asset", {"request": {"asset_id": "a" * 32}}
-    assert hook(tmp_path, "gate", tool, ti).returncode == 2
-    a = run(
-        tmp_path,
-        "approve",
-        "--kind",
-        "ref",
-        "--approved-by",
-        "cmsg_TEST2",
-        "--quote",
-        "תמחק",
-        "--ref",
-        "a" * 32,
-    )
-    assert a.returncode == 0, a.stderr
-    assert hook(tmp_path, "gate", tool, ti).returncode == 0
-    assert (
-        hook(tmp_path, "gate", tool, {"request": {"asset_id": "b" * 32}}).returncode
-        == 2
-    )
+def test_browser_batch_is_expanded(guard: Path) -> None:
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    batch = {
+        "actions": [
+            {"name": "computer", "input": {"tabId": 7, "action": "left_click"}},
+            {
+                "name": "computer",
+                "input": {"tabId": 7, "action": "type", "text": CLEAN},
+            },
+        ]
+    }
+    assert gate(guard, "mcp__claude-in-chrome__browser_batch", batch) == 2
+    approved(guard)
+    assert gate(guard, "mcp__claude-in-chrome__browser_batch", batch) == 0
 
 
-def test_metricool_post_text_is_gated(tmp_path: Path) -> None:
+def test_wa_me_link_with_text_is_a_message(guard: Path) -> None:
+    from urllib.parse import quote
+
+    url = "https://wa.me/972500000000?text=" + quote(CLEAN)
+    nav = {"tabId": 4, "url": url}
+    assert gate(guard, "mcp__claude-in-chrome__navigate", nav) == 2
+    approved(guard)
+    assert gate(guard, "mcp__claude-in-chrome__navigate", nav) == 0
+
+
+@pytest.mark.parametrize(
+    ("tool", "ti"),
+    [
+        (
+            "mcp__claude-in-chrome__navigate",
+            {"tabId": 4, "url": "https://web.whatsapp.com/send?phone=972501112233"},
+        ),
+        ("mcp__Gmail__send_message", {"to": ["a@b.c"], "body": f"שלום {OPTED_NAME}"}),
+        (TYPE, {"tabId": 7, "action": "type", "text": "משק הדוגמה"}),
+    ],
+    ids=["navigate-to-phone", "email-names-it", "contact-search"],
+)
+def test_opt_out_blocks_every_route(guard: Path, tool: str, ti: dict) -> None:
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    assert gate(guard, tool, ti) == 2
+
+
+def test_missing_opt_out_list_fails_closed(tmp_path: Path) -> None:
+    nav = {"tabId": 4, "url": "https://web.whatsapp.com/send?phone=972500000000"}
+    assert gate(tmp_path, "mcp__claude-in-chrome__navigate", nav) == 2
+    (tmp_path / "opt-outs.txt").write_text("", encoding="utf-8")
+    assert gate(tmp_path, "mcp__claude-in-chrome__navigate", nav) == 0
+
+
+# ---------------------------------------------------------------------------
+# Cloudinary, Metricool
+# ---------------------------------------------------------------------------
+
+
+def test_cloudinary_delete_is_bound_to_its_asset(guard: Path) -> None:
+    tool = "mcp__Cloudinary__delete-asset"
+    assert gate(guard, tool, {"request": {"asset_id": "a1"}}) == 2
+    assert approve_ref(guard, "delete-asset:a1").returncode == 0
+    assert gate(guard, tool, {"request": {"asset_id": "a1"}}) == 0
+    assert gate(guard, tool, {"request": {"asset_id": "a2"}}) == 2
+
+
+def test_cloudinary_move_and_rename_are_bound_to_both_ends(guard: Path) -> None:
+    move = "mcp__Cloudinary__move-folder"
+    mv = {"folder": "mehamakor/x", "move_folder_request": {"to_folder": "backup/x"}}
+    assert approve_ref(guard, "move-folder:mehamakor/x->backup/x").returncode == 0
+    assert gate(guard, move, mv) == 0
+    other = {**mv, "move_folder_request": {"to_folder": "trash/x"}}
+    assert gate(guard, move, other) == 2
+    # approving the move does not approve deleting the moved folder
+    assert gate(guard, "mcp__Cloudinary__delete-folder", {"folder": "backup/x"}) == 2
+    ren = {"RequestBody": {"from_public_id": "p1", "to_public_id": "p2"}}
+    assert gate(guard, "mcp__Cloudinary__asset-rename", ren) == 2
+    assert approve_ref(guard, "asset-rename:p1->p2").returncode == 0
+    assert gate(guard, "mcp__Cloudinary__asset-rename", ren) == 0
+
+
+def test_metricool_post_text_is_gated(guard: Path) -> None:
     tool = "mcp__Metricool_Social_Media_Management__createScheduledPost"
-    ti = {
-        "blogId": "1",
-        "date": "2026-12-07T10:00:00+02:00",
-        "info": json.dumps({"text": CLEAN}, ensure_ascii=False),
-    }
-    assert hook(tmp_path, "gate", tool, ti).returncode == 2
-    mark(tmp_path, "mehamakor-instagram-posts")
-    assert approve_text(tmp_path, CLEAN, kind="post").returncode == 0
-    assert hook(tmp_path, "gate", tool, ti).returncode == 0
+    ti = {"info": json.dumps({"text": CLEAN}, ensure_ascii=False), "date": "x"}
+    assert gate(guard, tool, ti) == 2
+    mark(guard, "mehamakor-instagram-posts")
+    assert approve_text(guard, CLEAN, kind="post").returncode == 0
+    assert gate(guard, tool, ti) == 0
 
 
-def test_ungated_tools_pass_and_bad_input_fails_closed(tmp_path: Path) -> None:
-    assert hook(tmp_path, "gate", "Read", {"file_path": "/x"}).returncode == 0
-    assert (
-        hook(tmp_path, "gate", "mcp__Gmail__search_threads", {"query": "x"}).returncode
-        == 0
-    )
-    assert run(tmp_path, "gate", stdin="not json").returncode == 2
-    assert run(tmp_path, "audit", stdin="not json").returncode == 0
+def test_ungated_tools_pass_and_bad_input_fails_closed(guard: Path) -> None:
+    assert gate(guard, "Read", {"file_path": "/x"}) == 0
+    assert gate(guard, "mcp__Gmail__search_threads", {"query": "x"}) == 0
+    # a crash inside the gate must block, not allow
+    assert gate(guard, "mcp__Gmail__send_message", ["not", "an", "object"]) == 2
+    r = run(guard, "gate", stdin="not json")
+    assert r.returncode == 2
 
 
-# --- audit ------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# audit
+# ---------------------------------------------------------------------------
 
 
-def test_audit_writes_one_redacted_line(tmp_path: Path) -> None:
-    secret = "ghp_" + "A" * 36
-    payload = {
-        "session_id": SID,
-        "hook_event_name": "PostToolUse",
-        "tool_name": "Bash",
-        "tool_input": {
-            "command": f"curl -H 'Authorization: token {secret}' https://api.github.com"
-        },
-    }
-    assert run(tmp_path, "audit", stdin=json.dumps(payload)).returncode == 0
-    lines = [
-        ln
-        for f in (tmp_path / "audit").glob("*.jsonl")
-        for ln in f.read_text("utf-8").splitlines()
-    ]
-    assert len(lines) == 1
-    rec = json.loads(lines[0])
-    assert (
-        rec["tool"] == "Bash"
-        and "[REDACTED]" in rec["summary"]
-        and secret not in lines[0]
-    )
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "ghp_" + "a" * 30,
+        "Authorization: Bearer abcdefgh12345678",
+        "x-vercel-protection-bypass: s3cr3tvalue",
+        '{"password": "hunter2hunter2"}',
+        "https://user:pa55word@example.com/db",
+    ],
+)
+def test_audit_redacts_secrets(guard: Path, secret: str) -> None:
+    assert hook(guard, "audit", "Bash", {"command": f"echo {secret}"}).returncode == 0
+    (log,) = (guard / "audit").iterdir()
+    line = log.read_text(encoding="utf-8")
+    assert "[REDACTED]" in line
+    for part in (
+        "aaaaaaaaaa",
+        "abcdefgh12345678",
+        "s3cr3tvalue",
+        "hunter2",
+        "pa55word",
+    ):
+        assert part not in line
 
 
-# --- installer --------------------------------------------------------------
+def test_audit_logs_only_key_names_for_unknown_tools(guard: Path) -> None:
+    ti = {"secret_payload": "תוכן פרטי מאוד", "id": 3}
+    assert hook(guard, "audit", "mcp__Other__tool", ti).returncode == 0
+    (log,) = (guard / "audit").iterdir()
+    entry = json.loads(log.read_text(encoding="utf-8"))
+    assert entry["summary"] == "keys: id,secret_payload"
 
 
-def _install(tmp: Path, *args: str) -> subprocess.CompletedProcess:
+# ---------------------------------------------------------------------------
+# installer
+# ---------------------------------------------------------------------------
+
+
+def install(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, str(INSTALL), "--out-dir", str(tmp), *args],
+        [sys.executable, str(INSTALL), "--repo", str(REPO), *args],
         capture_output=True,
         text=True,
         check=False,
@@ -384,40 +445,35 @@ def _install(tmp: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def test_installer_against_the_real_repo_settings(tmp_path: Path) -> None:
-    r = _install(tmp_path)
+    out = tmp_path / "home"
+    assert install("--out-dir", str(out), "--check").returncode == 1
+    r = install("--out-dir", str(out))
     assert r.returncode == 0, r.stderr
-    data = json.loads((tmp_path / ".claude" / "settings.json").read_text("utf-8"))
+    data = json.loads((out / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert "Stop" not in data["hooks"]
-    commands = [
-        h["command"] for es in data["hooks"].values() for e in es for h in e["hooks"]
-    ]
-    assert not any("CLAUDE_PROJECT_DIR" in c or "git rev-parse" in c for c in commands)
-    assert any(c.endswith('agent_guardrails.py" gate') for c in commands)
-    # every hook file the commands name exists
-    for c in commands:
-        for part in c.split('"'):
-            if part.startswith(str(REPO)):
-                assert Path(part).exists(), part
+    assert "allow" not in data["permissions"]
+    text = json.dumps(data)
+    assert "$CLAUDE_PROJECT_DIR" not in text
+    assert "git rev-parse" not in text
+    assert str(REPO) in text
     deny = data["permissions"]["deny"]
-    assert f"Edit(/{REPO.as_posix()}/backend/app/main.py)" in deny
-    assert "Read(.env)" in deny  # a bare name keeps matching at any depth
-    assert "Bash(rm *)" in deny
-    assert _install(tmp_path, "--check").returncode == 0
+    repo_rules = [d for d in deny if "/**/backend/app/main.py" in d]
+    assert repo_rules, "a repo-relative deny must be re-rooted"
+    assert all(d.split("(", 1)[1].startswith(f"/{REPO.parent}/**/") for d in repo_rules)
+    assert f"Edit(/{out}/.claude/settings.json)" in deny
+    assert "Write(//mnt/project-files/agent-guardrails/**)" in deny
+    assert install("--out-dir", str(out), "--check").returncode == 0
 
 
 def test_installer_keeps_stop_on_request_and_never_overwrites_a_foreign_file(
     tmp_path: Path,
 ) -> None:
-    assert _install(tmp_path, "--with-stop").returncode == 0
-    assert (
-        "Stop"
-        in json.loads((tmp_path / ".claude" / "settings.json").read_text("utf-8"))[
-            "hooks"
-        ]
-    )
-    other = tmp_path / "other"
-    (other / ".claude").mkdir(parents=True)
-    (other / ".claude" / "settings.json").write_text("{}", "utf-8")
-    r = _install(other)
-    assert r.returncode == 2 and "not written by this installer" in r.stderr
-    assert (other / ".claude" / "settings.json").read_text("utf-8") == "{}"
+    out = tmp_path / "home"
+    assert install("--out-dir", str(out), "--with-stop").returncode == 0
+    data = json.loads((out / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert "Stop" in data["hooks"]
+    foreign = tmp_path / "foreign"
+    (foreign / ".claude").mkdir(parents=True)
+    (foreign / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+    assert install("--out-dir", str(foreign)).returncode == 2
+    assert (foreign / ".claude" / "settings.json").read_text(encoding="utf-8") == "{}"

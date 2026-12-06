@@ -148,13 +148,24 @@ above was inactive in threads until this section.
   end; a red-first test, rule 5, could never end a turn). `--check` says
   whether the copy is current. A thread that changes `.claude/settings.json`
   runs the installer again; hooks load at session start, so the change takes
-  effect in the next thread.
+  effect in the next thread. **Unverified until measured in a fresh thread**
+  (that user settings load there, and that the hook's `session_id` equals
+  `CLAUDE_CODE_SESSION_ID`); until that probe is recorded here, treat every
+  hook above as possibly inactive in threads.
 - **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a
   social post, a chat message typed or pasted in Chrome, or a Cloudinary
   delete/move runs only when (1) no opted-out business is named
   (`opt-outs.txt`), (2) the text has no emoji, no «!», no BRAND.md §7 word, and
   a `/v/` link carries a `/c/` link, and (3) the exact text or id is in the
-  approvals ledger from the last 48 h.
+  approvals ledger from the last 48 h. A whole message (email, post,
+  `wa.me?text=`) must equal an approved text; typing, `form_input` or a
+  script string of 12+ characters on a messaging site must be part of one;
+  shorter typing is a contact search and gets the opt-out check only. Chrome
+  typing is gated by the tab's host as recorded at `navigate`; a tab never
+  navigated in this session counts as a messaging site. An approval holds
+  only for its kind (message, post, ref), and a Cloudinary ref names the
+  operation and both ends (`move-folder:a->b`). A `draftId` send is refused:
+  send the text itself.
 - **Recording an approval** is `agent_guardrails.py approve` with Sapir's
   message id and her words, run only after she approved that exact text. For
   a message it also requires that `hebrew-human-comments` ran in the same

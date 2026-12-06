@@ -57,6 +57,12 @@ memory (`chrome-keeper`) names its thread.
 - The keeper works one task at a time, in the order they arrive, and answers
   each thread when its task is done.
 - WhatsApp sends go through the keeper too (memory `whatsapp-web-lock`).
+  Since MEH-4377 the gate blocks typing a message on a messaging site until
+  its text is in the approvals ledger. The thread that got Sapir's approval
+  records it (`agent_guardrails.py approve`, security.md «Runtime guardrails
+  in threads») before it hands the send to the keeper, and passes the exact
+  approved text; the keeper types that text unchanged. Navigate the tab
+  first, so the gate knows its site.
 - If the keeper thread is closed, ask the coordinator who holds it now.
 
 ## 3. One tab, closed at the end
