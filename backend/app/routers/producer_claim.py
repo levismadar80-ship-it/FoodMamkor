@@ -289,7 +289,7 @@ def preview_claim(
     )
     if not producer:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
-    if not _usable(db, producer, via_preview=via_preview):
+    if not _link_can_claim(db, producer, via_preview=via_preview):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
     return ProducerClaimPreviewOut(
         name=producer.name,
@@ -399,7 +399,7 @@ def _claim_target(db: Session, token: str) -> tuple[UUID | None, bool]:
     return producer_id, producer_id is not None
 
 
-def _usable(db: Session, producer: Producer, *, via_preview: bool) -> bool:
+def _link_can_claim(db: Session, producer: Producer, *, via_preview: bool) -> bool:
     """A preview code hands over an ownerless DRAFT only: never the
     consent-published exception of `_claim_link_usable`, which is bound to
     the /c/ link the admin sent (`claim_link_sent_at`). MEH-4370."""
@@ -426,7 +426,8 @@ def _lock_linked_producer(db: Session, token: str) -> tuple[Producer | None, boo
     )
     if producer is None:
         return None, False
-    if _claim_target(db, token) != (producer.id, via_preview):
+    again_id, again_preview = _claim_target(db, token)
+    if again_id != producer.id or again_preview != via_preview:
         return None, False
     return producer, via_preview
 
@@ -487,7 +488,7 @@ def claim_producer(
     producer, via_preview = _lock_linked_producer(db, body.token)
     if not producer:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
-    if not _usable(db, producer, via_preview=via_preview):
+    if not _link_can_claim(db, producer, via_preview=via_preview):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
     # MEH-3137: the grower line is recorded apart, like registration (MEH-2923).
     # Raised before any write, so a 422 leaves the link claimable.
