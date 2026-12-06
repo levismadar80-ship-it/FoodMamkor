@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
 
 // MEH-4353 (replaces MEH-3927's light-only guard). Light is the default, even
 // on a phone in dark mode, and the root keeps `only light` so Chrome's Auto
@@ -82,7 +83,11 @@ test.describe("account sheet appearance picker", () => {
     // The cookie banner sits over the bottom of the sheet (as in 44-text-scale).
     await page.addInitScript(() => window.localStorage.setItem("cookieConsent", "essential"));
     await page.goto("/about", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /חשבון/ }).first().click();
+    // A click on the server copy of the account button, before React owns it,
+    // opens nothing (CI 06/12: no sheet for 20 s, the retry passed in 2.9 s).
+    const account = page.getByRole("button", { name: /חשבון/ }).first();
+    await hydrated(account, "account button");
+    await account.click();
     const sheet = page.getByRole("dialog");
     const toggle = sheet.getByRole("button", { name: /מראה/ });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -94,7 +99,8 @@ test.describe("account sheet appearance picker", () => {
     expect((await readRoot(page)).bg).toBe(DARK_BG);
     // The closed row names the choice from the first frame (CSS on the
     // attribute): exactly one value shows, and it is «כהה».
-    await page.getByRole("button", { name: /חשבון/ }).first().click();
+    await hydrated(account, "account button after reload");
+    await account.click();
     const values = page.getByRole("dialog").locator(".theme-current");
     await expect(values.filter({ visible: true })).toHaveText(["כהה"]);
     // The dark card's headline bar is drawn in the dark INK (cream), not the
