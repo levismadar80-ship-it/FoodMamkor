@@ -32,6 +32,7 @@
 * `backend/app/routers/search.py` · `backend/app/utils/hebrew_search.py` — ההצעות בחיפוש, וכללי ההתאמה בעברית לשני מסלולי החיפוש: תחיליות, סמיכות, ניקוד, ומקלדת בשפה הלא נכונה (`sca` → «דבש», השדה `corrected_query`; MEH-3415).
 * `backend/app/services/spelling.py` — תיקון מילה שגויה למילה מהקטלוג (pg_trgm + מרחק עריכה), צעד בשרשרת החלופות של החלונית כשאין תוצאות (MEH-1665).
 * `backend/app/services/natural_search.py` · `backend/app/data/regions.py` — קריאת החיפוש כמשפט: עיר או אזור ← נמצא שם או שולח לשם, «משלוח» ← שולח, «איסוף עצמי» ← נקודת איסוף, מילות מילוי נשמטות, כמה מילים באנגלית. כשאין תוצאות בחלונית, מילה אחת פחות בכל פעם, בלי לוותר על המקום (MEH-4095).
+* `backend/app/services/natural_search.py` · `backend/app/data/regions.py` — קריאת החיפוש כמשפט: עיר או אזור ← נמצא שם או שולח לשם, «משלוח» ← שולח, «איסוף עצמי» ← נקודת איסוף, מילות מילוי נשמטות, כמה מילים באנגלית, מילות תזונה («טבעוני», «ללא גלוטן») ואלרגיה («בלי בוטנים») ← אותו תנאי כמו הפילטר (MEH-4342). כשאין תוצאות בחלונית, מילה אחת פחות בכל פעם, בלי לוותר על המקום (MEH-4095).
 
 **Flags.** אין.
 
@@ -52,6 +53,7 @@
 * `frontend/__tests__/HolidayLandingPage.test.jsx` — עמוד החג: 0 / 1 / רבים, `noindex`, כשל רשת זורק, sitemap, וה-404 ב-middleware (MEH-4285).
 * `tests/test_search.py` · `tests/test_hebrew_search.py` · `tests/test_meh3415_search_layout.py` · `frontend/__tests__/HeroSearchLayoutCorrection.test.jsx` — התאמת החיפוש, כולל מקלדת הפוכה.
 * `tests/test_meh1665_spelling.py` — תיקון שגיאת הקלדה בחלונית («גבינע» ← «גבינה»), רק כשאין תוצאות.
+* `tests/test_meh4342_diet_words_search.py` — מילות תזונה ואלרגיה בחיפוש.
 * `tests/test_meh4095_natural_search.py` · `frontend/__tests__/RegionsBackendParity.test.js` — חיפוש בשפה טבעית («משלוח שמן זית אשדוד») ושני העותקים של רשימת האזורים.
 
 **מזהי רישום שזה מכסה.** `discovery`, `delivery_areas`, `delivery_checker`, `waitlist`.

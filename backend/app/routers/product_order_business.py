@@ -186,7 +186,7 @@ def list_customer_messages(
             status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
         )
     response.headers["Cache-Control"] = "no-store"
-    return {"messages": customer_messages(producer)}
+    return {"messages": customer_messages(db, producer)}
 
 
 def _actor(access: OrderAccess) -> Actor:

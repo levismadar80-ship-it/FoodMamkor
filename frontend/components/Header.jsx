@@ -549,8 +549,23 @@ export default function Header() {
                 width={111}
                 height={42}
                 priority
+                className="theme-light-only"
               />{/* MEH-890 chunk 2: logo no longer inverted — it sits on the
                    at-rest glass pill now, not a bare/scrimmed hero. */}
+              {/* MEH-4353: in dark mode the same lockup with a cream wordmark
+                  (public/logo-dark.png: logo.png with only the near-black
+                  wordmark pixels recoloured, the seeds untouched). CSS picks
+                  one (globals.css «theme-light-only»), so the first frame is
+                  already right and a data-theme toggle needs no script. */}
+              <Image
+                src="/logo-dark.png"
+                alt=""
+                width={111}
+                height={42}
+                // eager, not priority: no preload for the light default.
+                loading="eager"
+                className="theme-dark-only"
+              />
             </Link>
 
             {/* NAV LINKS — desktop only, part of the lead group. */}

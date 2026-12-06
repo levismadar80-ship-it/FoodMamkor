@@ -16,7 +16,10 @@ wins. Brand decisions precede code — never the reverse.
 
 **Layer A — importable (tokens).**
 `docs/DESIGN.md` (front-matter = SoT) → `npm run design:export` →
-`frontend/tailwind.tokens.json` → `tailwind.config.js` (via `require()` + spread).
+`frontend/tailwind.tokens.json` → `tailwind.config.js`. Since MEH-4350 colours go
+through `frontend/theme-colors.js` (fill/ink CSS variables, light on `:root`, dark
+on `:root[data-theme="dark"]`), and the same export writes `frontend/theme-dark.tokens.json` from the
+`colorsDark` / `colorsDarkInk` maps (held by `__tests__/ThemeColors.test.js`).
 A CI drift gate enforces `DESIGN.md ↔ tokens.json` sync.
 → **Change a token ONLY in `DESIGN.md` front-matter.** Never write `tokens.json`
 or `tailwind.config.js` directly — it breaks the drift gate + two-owners rule.

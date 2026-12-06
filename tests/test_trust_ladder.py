@@ -77,10 +77,10 @@ def test_ambassador_does_not_mask_tier4():
 
 
 def test_valid_badge_codes_not_empty():
-    assert len(VALID_BADGE_CODES) == 8
+    assert len(VALID_BADGE_CODES) == 7
     assert "rabanut" in VALID_BADGE_CODES
     assert "badatz" in VALID_BADGE_CODES
-    assert "artisan-dairy" in VALID_BADGE_CODES
+    assert "artisan-dairy" not in VALID_BADGE_CODES  # MEH-4352
     assert "grass-fed" not in VALID_BADGE_CODES
     assert "raw-dairy" not in VALID_BADGE_CODES
 

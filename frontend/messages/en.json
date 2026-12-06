@@ -4193,6 +4193,7 @@
     "badges": {
       "rabanut": {
         "label": "Rabbanut kosher",
+        "short_label": "Rabbanut",
         "tooltip": "Kosher supervised by the local Rabbinate"
       },
       "badatz": {
@@ -4201,6 +4202,7 @@
       },
       "chalak": {
         "label": "Halak (Glatt) meat",
+        "short_label": "Glatt meat",
         "tooltip": "Chalak beef per Sephardic tradition"
       },
       "mehadrin": {
@@ -4209,6 +4211,7 @@
       },
       "organic_kosher": {
         "label": "Organic kosher",
+        "short_label": "Org. kosher",
         "tooltip": "Certified organic farming + kosher"
       },
       "shmitta": {
@@ -4218,10 +4221,6 @@
       "kilayim": {
         "label": "Kilayim-free",
         "tooltip": "No forbidden cross-species grafting"
-      },
-      "artisan_dairy": {
-        "label": "Farm dairy",
-        "tooltip": "Milk and dairy directly from the farm"
       }
     },
     "expiry": {
@@ -7049,7 +7048,23 @@
           "limit_invalid": "A whole number from 1 to 999, or empty for no limit",
           "lead": "How far ahead to order",
           "lead_none": "No need to order ahead",
-          "lead_option": "{n, plural, one {# day ahead} other {# days ahead}}"
+          "lead_option": "{n, plural, one {# day ahead} other {# days ahead}}",
+          "chip_sold_out": "Sold out",
+          "chip_limit": "Up to {n} a day",
+          "select_many": "Select several",
+          "select_row": "Select {name}",
+          "selected": "{n, plural, =0 {Select products to change several at once} one {One product selected} other {# products selected}}",
+          "bulk_open": "Open for ordering",
+          "bulk_close": "Close for ordering",
+          "bulk_sold_out": "Sold out",
+          "bulk_in_stock": "Back in stock",
+          "bulk_lead": "How far ahead, for all",
+          "bulk_lead_pick": "Choose",
+          "bulk_saved": "{n, plural, one {One product updated} other {# products updated}}",
+          "bulk_needs_price": "{n, plural, one {One product was not opened because it has no price} other {# products were not opened because they have no price}}. Add a price in «Edit».",
+          "search_label": "Search products",
+          "search_placeholder": "e.g. challah",
+          "search_empty": "No product by that name"
         },
         "prep": {
           "title": "What to prepare",
@@ -8652,6 +8667,7 @@
     },
     "vegetarian": {
       "label": "Vegetarian options",
+      "short_label": "Veg options",
       "tooltip": "The business has products marked vegetarian in its catalog."
     },
     "vegan": {
@@ -8672,10 +8688,12 @@
     },
     "no_added_sugar": {
       "label": "No added sugar",
+      "short_label": "Unsweetened",
       "tooltip": "The business has products marked no added sugar in its catalog."
     },
     "kosher": {
       "label": "Verified kosher",
+      "short_label": "Cert. kosher",
       "tooltip": "The products are under kosher supervision."
     },
     "delivery": {
@@ -8684,6 +8702,7 @@
     },
     "reservist_owned": {
       "label": "Reservist-owned business",
+      "short_label": "Reservists",
       "tooltip": "As declared by the business, one of the owners serves in the reserves."
     },
     "rescue_saving": {
@@ -8692,14 +8711,17 @@
     },
     "cert_organic": {
       "label": "Certified organic",
+      "short_label": "Cert. organic",
       "tooltip": "The business has a valid organic certificate from a certification body."
     },
     "cert_olive_oil_lab": {
       "label": "Olive oil lab test",
+      "short_label": "Lab-tested",
       "tooltip": "The business has a lab test of this season's olive oil."
     },
     "cert_olive_oil_board": {
       "label": "Olive Board approval",
+      "short_label": "Olive Board",
       "tooltip": "The business has an Olive Board approval of its olive oil."
     },
     "in_season_oil": {
