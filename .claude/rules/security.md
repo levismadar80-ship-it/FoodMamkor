@@ -133,6 +133,41 @@ The deny stays broad on purpose (Sapir, MEH-514 option א): one friction case in
 
 ---
 
+## Runtime guardrails in threads (MEH-4377, Sapir 06/12/2026)
+
+**Project threads read no folder settings** (the harness sets
+`CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS=0` and starts in the directory that
+holds the checkouts). Measured 06/12: an `echo "… DROP TABLE …"` and an `rm`
+ran in a thread; the same hook fed by hand exited 2. So every hook and deny
+above was inactive in threads until this section.
+
+- **Loading.** The cloud environment's setup script runs
+  `.claude/hooks/install_thread_settings.py`, which copies this repo's
+  `.claude/settings.json` into `~/.claude/settings.json` with absolute paths.
+  The Stop build-and-test hook is left out there (a full build on every turn
+  end; a red-first test, rule 5, could never end a turn). `--check` says
+  whether the copy is current. A thread that changes `.claude/settings.json`
+  runs the installer again; hooks load at session start, so the change takes
+  effect in the next thread.
+- **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a
+  social post, a chat message typed or pasted in Chrome, or a Cloudinary
+  delete/move runs only when (1) no opted-out business is named
+  (`opt-outs.txt`), (2) the text has no emoji, no «!», no BRAND.md §7 word, and
+  a `/v/` link carries a `/c/` link, and (3) the exact text or id is in the
+  approvals ledger from the last 48 h.
+- **Recording an approval** is `agent_guardrails.py approve` with Sapir's
+  message id and her words, run only after she approved that exact text. For
+  a message it also requires that `hebrew-human-comments` ran in the same
+  session (`mehamakor-instagram-posts` for a post), Sapir's rule of 06/12.
+- **Audit log**: one line per tool call, secrets redacted, in
+  `agent-guardrails/audit/` of the project files.
+- State lives in `/mnt/project-files/agent-guardrails/` (the repo is public:
+  never put opt-out names or approvals in it). A hook bounds slips, not an
+  adversary: hand-editing the ledger is visible in the audit log, and is a
+  rule-32 violation.
+
+---
+
 If you genuinely need one of these, run it yourself in Git Bash —
 the hook only governs Claude Code tool calls, not your own terminal.
 

@@ -27,7 +27,9 @@ rule (one sender at a time) still applies on top of this one.
 - The lease rule of 27/11 (two threads at a time) was never used: on 03/12 the
   lease folder was still empty when Chrome froze three times. Repo hooks
   cannot enforce it either: measured 03/12, `.claude/settings.json` hooks do
-  not run in project thread sessions.
+  not run in project thread sessions. Cause found 06/12 (MEH-4377): threads
+  read no folder settings at all; the environment setup script now copies
+  them into user settings (security.md «Runtime guardrails in threads»).
 
 ## 1. Use her Chrome last
 
