@@ -232,7 +232,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
         )}
       </div>
       {loadFailed && <InlineMessage tone="error">{t("load_failed")}</InlineMessage>}
-      {drafts !== null && count === 0 && <p className="text-sm text-fg-muted">{t("drafts_empty")}</p>}
+      {drafts !== null && count === 0 && <p className="text-sm text-fg-muted" data-testid="drafts-empty">{t("drafts_empty")}</p>}
       {/* MEH-3872: until the drafts answer, the empty line's place is held
           unseen, so its arrival does not push the form below it down (the
           load guard measured 36 px, ~1 s after load). */}

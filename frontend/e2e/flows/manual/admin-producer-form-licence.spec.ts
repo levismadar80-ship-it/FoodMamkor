@@ -240,6 +240,11 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   // unstubbed, the real backend's 401 ends the session. MEH-3872: answered as staging
   // answers it, not 404 (ordering off), whose late-vanishing panel shifts the form.
   await page.route("**/admin/producers/*/order-settings", (r) => json(r, ADMIN_ORDER_SETTINGS_DEFAULTS));
+  // MEH-3872: the import panel's drafts and groups, answered as an empty business
+  // answers them. Unstubbed they fell to the catch-all 404 and the panel drew its
+  // load error instead of the line the page has in real use.
+  await page.route("**/admin/producers/*/product-drafts", (r) => json(r, []));
+  await page.route("**/admin/producers/*/product-groups", (r) => json(r, []));
   await page.route("**/users/me/favorites", (r) => json(r, []));
   // MEH-3698: the account menu asks one read whether «ההזמנות שלי» has anything.
   await page.route("**/users/me/orders/any", (r) => json(r, { any: false }));
