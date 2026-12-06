@@ -31,7 +31,7 @@ import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
 import { israelToday } from "@/lib/israel-date";
 import { env, SITE_URL } from "@/lib/env";
 import { rootClientMessages } from "@/lib/client-messages";
-import { BRAND_NAME, BRAND_NAME_LATIN, CANONICAL_SENTENCE, SITE_DESCRIPTION } from "@/lib/constants";
+import { BRAND_NAME, BRAND_NAME_LATIN, CANONICAL_SENTENCE, SITE_DESCRIPTION, brandNameFor } from "@/lib/constants";
 import { routing } from "@/i18n/routing";
 import {
   buildAlternates,
@@ -170,8 +170,8 @@ export async function generateMetadata({ params }) {
   // list along with the route.) SEO impact on those is minimal — most
   // are auth chrome, not SEO surfaces.
   //
-  // Q6 hybrid: openGraph.siteName + appleWebApp.title stay BRAND_NAME
-  // ("מהמקור") even on /en/* (UI metadata / platform chrome). Per-locale
+  // MEH-4380 (supersedes Q6): openGraph.siteName + appleWebApp.title follow
+  // the locale — «Mehamakor» on /en/*, «מהמקור» on /he (Sapir 06/12). Per-locale
   // title / description / og / twitter content comes from seo.site.* keys.
   return {
     ...BASE_METADATA,
@@ -190,6 +190,7 @@ export async function generateMetadata({ params }) {
       // This stays in sync with alternates.canonical below because both come
       // from urlForLocalePath.
       url: urlForLocalePath("/", locale),
+      siteName: brandNameFor(locale),
       // MEH-2853: no og title here either. A page that sets no openGraph of
       // its own inherits this object, and a title in it made the page's
       // og:title the home title. Without it Next fills og:title from the
@@ -221,6 +222,10 @@ export async function generateMetadata({ params }) {
       images: [ogImageUrl],
     },
     alternates: buildAlternates("/", locale),
+    // MEH-4380: the home-screen app name on /en is the Latin brand, and an
+    // /en install reads the English manifest.
+    appleWebApp: { ...BASE_METADATA.appleWebApp, title: brandNameFor(locale) },
+    ...(locale === "en" ? { manifest: "/manifest-en.json" } : {}),
   };
 }
 

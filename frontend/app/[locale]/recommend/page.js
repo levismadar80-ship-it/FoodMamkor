@@ -1,7 +1,7 @@
 // @ts-check
 import { getTranslations } from "next-intl/server";
 import RecommendClient from "./RecommendClient";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }) {
       description: t("og_description"),
       type: "website",
       url: urlForLocalePath("/recommend", locale),
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },
