@@ -14,6 +14,7 @@ Related:  app/services/producer_listing.py:1255 (_apply_search_filter),
           app/routers/search.py:115 (smart_search), app/data/cities.py:223.
 History:  MEH-4095 (creation — 39 of 107 real queries returned nothing on
           1/12/2026; Sapir's screenshot «משלוח שמן זית אשדוד»).
+          MEH-4342 (diet and allergen-free phrases).
 
 How a query is read
 -------------------
@@ -32,6 +33,15 @@ The tokens are split into groups, and the groups are AND-ed:
   cities, read the same way as a city (app/data/regions.py), OR the text.
 * an ENGLISH word on a short list («honey», «olive oil»): its Hebrew reading
   OR the English text as typed.
+* a DIET phrase («טבעוני», «צמחונית», «ללא גלוטן», «בלי לקטוז», «ללא תוספת
+  סוכר», «vegan»): the business carries that diet tag (the same condition as
+  the «טבעוני» chip, producer_listing.diet_axis_condition), OR the words'
+  text. MEH-4342.
+* an ALLERGEN-FREE phrase («בלי בוטנים», «ללא שומשום», «אלרגיה לאגוזים»): the
+  business has a product whose owner filled the allergen list and declared
+  neither «מכיל» nor «עלול להכיל» that allergen, OR the words' text. The
+  owner's declaration only — shown «לפי הצהרת בית העסק», never verified.
+  MEH-4342.
 * a FILLER word («ליד», «קרוב», «אליי», «איפה», «קונים»): dropped, unless the
   query is nothing but filler — then it is searched as typed.
 * every other token: the MEH-1664 per-token text match, unchanged.
@@ -41,7 +51,8 @@ Fallback (Algolia's removeWordsIfNoResults, «lastWords»)
 fallback_queries() yields shorter queries to try, in order, when the full one
 finds nothing: the other keyboard layout first (MEH-3415), then the last text
 word dropped one at a time (keeping at least one), then the delivery / pickup
-phrase. The city is never dropped. Every candidate is a substring-free re-spelling of the
+phrase. The city is never dropped, and neither is a diet or allergen phrase:
+for someone with coeliac or a nut allergy it is the point of the search. Every candidate is a substring-free re-spelling of the
 kept words, so the caller can show it («מציגים תוצאות עבור …») and run it
 through the same path. Capped at MAX_FALLBACKS.
 
@@ -60,6 +71,7 @@ from sqlalchemy.orm import Session
 
 from app.data.cities import CITY_ALIASES, ISRAEL_CITIES, canonical_city, city_key
 from app.data.regions import region_cities
+from app.models import Producer, Product
 from app.utils.hebrew_search import MAX_TOKENS, layout_alternative, normalise
 
 MAX_FALLBACKS = 4
@@ -89,7 +101,6 @@ _PHRASES: tuple[tuple[tuple[str, ...], str], ...] = (
 # English text still matches too, so «Shira's Cakes» is found by «cakes».
 ENGLISH_WORDS: dict[tuple[str, ...], tuple[str, ...]] = {
     ("olive", "oil"): ("שמן", "זית"),
-    ("gluten", "free"): ("ללא", "גלוטן"),
     ("honey",): ("דבש",),
     ("eggs",): ("ביצים",),
     ("egg",): ("ביצים",),
@@ -106,13 +117,97 @@ ENGLISH_WORDS: dict[tuple[str, ...], tuple[str, ...]] = {
     ("cookies",): ("עוגיות",),
     ("coffee",): ("קפה",),
     ("organic",): ("אורגני",),
-    ("vegan",): ("טבעוני",),
     ("dates",): ("תמרים",),
     ("meat",): ("בשר",),
     ("workshop",): ("סדנה",),
     ("workshops",): ("סדנאות",),
 }
 _MAX_ENGLISH_WORDS = 2
+
+# MEH-4342 — diet phrases → a code of app/diet_tags.py. Matched before every
+# other reading, on up to _MAX_TAG_WORDS tokens, with «-» read as a space
+# («ללא-גלוטן»). Only the five registry tags: «דל פחמימות» is NOT here
+# (MEH-2047 withdrew it as a claim).
+_NEGATIONS = ("ללא", "בלי", "נטול", "נטולת", "נטולי")
+_SENSITIVE = ("אלרגיה ל", "אלרגי ל", "אלרגית ל", "רגישות ל")
+
+
+def _negated(*words: str) -> list[str]:
+    return [f"{n} {w}" for n in _NEGATIONS for w in words]
+
+
+def _sensitive(*words: str) -> list[str]:
+    return [f"{s}{w}" for s in _SENSITIVE for w in words]
+
+
+DIET_PHRASES: dict[str, str] = {
+    **{
+        w: "vegan"
+        for w in ("טבעוני", "טבעונית", "טבעוניים", "טבעוניות", "טבעונות", "vegan")
+    },
+    **{
+        w: "vegetarian"
+        for w in (
+            "צמחוני",
+            "צמחונית",
+            "צמחוניים",
+            "צמחוניות",
+            "צמחונות",
+            "vegetarian",
+        )
+    },
+    **{
+        w: "gluten_free"
+        for w in (
+            *_negated("גלוטן"),
+            *_sensitive("גלוטן"),
+            "צליאק",
+            "צליאקים",
+            "gluten free",
+        )
+    },
+    **{
+        w: "lactose_free"
+        for w in (*_negated("לקטוז"), *_sensitive("לקטוז"), "lactose free")
+    },
+    **{w: "no_added_sugar" for w in (*_negated("סוכר", "תוספת סוכר"), "sugar free")},
+}
+
+# MEH-4342 — what an allergic person types → a code of app/allergens.py.
+# Only after a negation or «אלרגיה ל…»: a bare «ביצים» or «חלב» is a product.
+# Gluten is a diet tag above, so it is not repeated here.
+_ALLERGEN_WORDS: dict[str, tuple[str, ...]] = {
+    "peanuts": ("בוטנים", "בוטן"),
+    "tree_nuts": ("אגוזים", "אגוזי עץ"),
+    "sesame": ("שומשום",),
+    "eggs": ("ביצים", "ביצה"),
+    "milk": ("חלב", "מוצרי חלב"),
+    "soy": ("סויה",),
+    "fish": ("דגים",),
+    "crustaceans": ("סרטנים",),
+    "molluscs": ("רכיכות",),
+    "celery": ("סלרי",),
+    "mustard": ("חרדל",),
+    "sulphites": ("סולפיטים",),
+    "lupin": ("תורמוס",),
+    "fava_beans": ("פול",),
+}
+ALLERGEN_PHRASES: dict[str, str] = {
+    phrase: code
+    for code, words in _ALLERGEN_WORDS.items()
+    for phrase in (*_negated(*words), *_sensitive(*words))
+}
+# English typed for a diet phrase reads as its Hebrew too (product rows are
+# Hebrew), like ENGLISH_WORDS.
+_TAG_HEBREW: dict[str, tuple[str, ...]] = {
+    "vegan": ("טבעוני",),
+    "vegetarian": ("צמחוני",),
+    "gluten free": ("ללא", "גלוטן"),
+    "lactose free": ("ללא", "לקטוז"),
+    "sugar free": ("ללא", "סוכר"),
+}
+_MAX_TAG_WORDS = 3
+TAG_KINDS = ("diet", "allergen")
 
 # Words that say how the person feels about the search, not what they want.
 # Each is a word nobody names a product or a business by.
@@ -156,9 +251,13 @@ FILLER_WORDS = frozenset(
 class Group:
     """One unit of the reading. `words` are the tokens as typed."""
 
-    kind: str  # "text" | "city" | "region" | "delivery" | "pickup"
+    kind: (
+        str  # "text" | "city" | "region" | "delivery" | "pickup" | "diet" | "allergen"
+    )
     words: tuple[str, ...]
     city: str | None = None
+    # "diet": a diet_tags.py code. "allergen": an allergens.py code.
+    code: str | None = None
     # "region": the region's cities. "text": a Hebrew reading of English words.
     cities: tuple[str, ...] = ()
     alt: tuple[str, ...] = ()
@@ -228,6 +327,18 @@ def _english_at(tokens: list[str], i: int) -> tuple[int, tuple[str, ...]] | None
     return None
 
 
+def _tag_at(tokens: list[str], i: int) -> tuple[int, str, str] | None:
+    """A diet or allergen-free phrase at tokens[i]: (length, kind, code)."""
+    for n in range(min(_MAX_TAG_WORDS, len(tokens) - i), 0, -1):
+        key = " ".join(tokens[i : i + n]).replace("-", " ").lower()
+        key = " ".join(key.split())
+        if key in DIET_PHRASES:
+            return n, "diet", DIET_PHRASES[key]
+        if key in ALLERGEN_PHRASES:
+            return n, "allergen", ALLERGEN_PHRASES[key]
+    return None
+
+
 def _phrase_at(tokens: list[str], i: int) -> tuple[int, str] | None:
     for words, kind in _PHRASES:
         if tuple(tokens[i : i + len(words)]) == words:
@@ -247,6 +358,14 @@ def parse_query(query: str) -> ParsedQuery:
     seen_city = False
     i = 0
     while i < len(tokens):
+        tag = _tag_at(tokens, i)
+        if tag:
+            n, kind, code = tag
+            words = tuple(tokens[i : i + n])
+            alt = _TAG_HEBREW.get(" ".join(words).lower(), ())
+            groups.append(Group(kind, words, code=code, alt=alt))
+            i += n
+            continue
         phrase = _phrase_at(tokens, i)
         if phrase:
             n, kind = phrase
@@ -316,7 +435,50 @@ def _group_condition(
         return or_(pl._has_delivery_condition(), text)
     if group.kind == "pickup":
         return or_(pl._pickup_condition(place or None), text)
+    tag = _business_tag_condition(group)
+    if tag is not None:
+        return or_(tag, text)
     return text
+
+
+def _business_tag_condition(group: Group) -> ColumnElement[bool] | None:
+    """MEH-4342 — the business carries a diet / allergen-free group's tag."""
+    from app.services import producer_listing as pl
+
+    if group.kind == "diet" and group.code:
+        return pl.diet_axis_condition(group.code)
+    if group.kind == "allergen" and group.code:
+        return Producer.products.any(allergen_free_product(group.code))
+    return None
+
+
+def allergen_free_product(code: str) -> ColumnElement[bool]:
+    """MEH-4342 — a published product whose owner filled the allergen info and
+    declared neither «מכיל» nor «עלול להכיל» `code`.
+
+    NULL `allergens` alone means «לא ציין», never «אין» (allergens.py), so a
+    product counts only with a list or the explicit «אין אלרגנים מהרשימה»
+    (MEH-3445). `= ANY(NULL)` is NULL, hence the explicit IS NULL branches.
+    """
+    return and_(
+        Product.is_draft.is_(False),
+        or_(Product.no_allergens.is_(True), Product.allergens.is_not(None)),
+        or_(Product.allergens.is_(None), ~Product.allergens.any(code)),
+        or_(Product.may_contain.is_(None), ~Product.may_contain.any(code)),
+    )
+
+
+def product_tag_condition(group: Group) -> ColumnElement[bool] | None:
+    """The product row itself carries a diet / allergen-free group's tag —
+    for /search's product hits. The words' text is OR-ed in by the caller,
+    which owns the per-column token match. None for any other group."""
+    from app.services import producer_listing as pl
+
+    if group.kind == "diet" and group.code:
+        return pl.product_diet_condition(group.code)
+    if group.kind == "allergen" and group.code:
+        return allergen_free_product(group.code)
+    return None
 
 
 def search_condition(db: Session, query: str) -> ColumnElement[bool] | None:
@@ -329,10 +491,15 @@ def search_condition(db: Session, query: str) -> ColumnElement[bool] | None:
 
 
 def filter_condition(db: Session, parsed: ParsedQuery) -> ColumnElement[bool] | None:
-    """Only the non-text groups (city / delivery / pickup) — for /search's
-    product hits, whose text is matched on the product row itself."""
+    """Only the place / delivery / pickup groups — for /search's product hits,
+    whose text and diet / allergen words are matched on the product row
+    itself (product_tag_condition)."""
     place = parsed.place_cities
-    conds = [_group_condition(db, g, place) for g in parsed.groups if g.kind != "text"]
+    conds = [
+        _group_condition(db, g, place)
+        for g in parsed.groups
+        if g.kind != "text" and g.kind not in TAG_KINDS
+    ]
     return and_(*conds) if conds else None
 
 
