@@ -23,24 +23,25 @@ export default function PricingResultBar({ result, emptyText, t }) {
       data-testid="pricing-bar"
       className="sticky bottom-[var(--bottom-inset,5.5rem)] md:bottom-[calc(var(--cookie-banner-h,0px)+1rem)] mt-4 rounded-xl bg-primary px-4 py-3 text-white shadow-lg"
     >
-      {result ? (
-        <div className="flex items-end gap-3">
-          <div>
-            <p className="text-xs opacity-90">{t("result_label")}</p>
-            <p className="text-2xl font-bold leading-tight" data-testid="pricing-result" role="status" aria-atomic="true">
-              {formatPrice(result.price)}
-            </p>
-          </div>
-          {result.total !== null && (
-            <div className="ms-auto text-end">
-              <p className="text-xs opacity-90">{t("total_label", { qty: result.quantity })}</p>
-              <p className="text-lg font-semibold" data-testid="pricing-total">{formatPrice(result.total)}</p>
+      {/* One live region that stays mounted; only its text changes. */}
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {result ? (
+          <div className="flex items-end gap-3">
+            <div>
+              <p className="text-xs">{t("result_label")}</p>
+              <p className="text-2xl font-bold leading-tight" data-testid="pricing-result">{formatPrice(result.price)}</p>
             </div>
-          )}
-        </div>
-      ) : (
-        <p className="text-sm" role="status">{emptyText}</p>
-      )}
+            {result.total !== null && (
+              <div className="ms-auto text-end">
+                <p className="text-xs">{t("total_label", { qty: result.quantity })}</p>
+                <p className="text-lg font-semibold" data-testid="pricing-total">{formatPrice(result.total)}</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm" data-testid="pricing-empty">{emptyText}</p>
+        )}
+      </div>
     </div>
   );
 }

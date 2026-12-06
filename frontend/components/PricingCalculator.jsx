@@ -28,7 +28,9 @@ import PillChoice from "@/components/ui/PillChoice";
 import PricingStep from "@/components/pricing/PricingStep";
 import PricingResultBar from "@/components/pricing/PricingResultBar";
 import PricingSummary from "@/components/pricing/PricingSummary";
-import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
+import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE, VAT_RATE } from "@/lib/pricing-calculator";
+
+const VAT_PCT = Math.round(VAT_RATE * 100);
 
 /** @typedef {(k: string, v?: Record<string, string | number>) => string} T */
 
@@ -69,16 +71,24 @@ function Field({ name, values, set, t }) {
       helperText={f.helper ? t(`fields.${name}.helper`) : undefined}
       startAdornment={f.adorn || undefined}
       value={values[name]}
-      error={Number.isNaN(parseCostInput(values[name])) ? t("invalid") : undefined}
+      error={isBad(values[name]) ? t("invalid") : undefined}
       onChange={(e) => set(name, e.target.value)}
     />
   );
 }
 
+/** @param {string} raw */
+const isBad = (raw) => Number.isNaN(parseCostInput(raw));
+
+/** A share that is set (above 0) is added to its step's closed line. @param {string} base @param {string} raw @param {string} key @param {T} t */
+function withShare(base, raw, key, t) {
+  return parseCostInput(raw) > 0 ? `${base} · ${t(key, { pct: raw })}` : base;
+}
+
 /** One-line summary of a closed step. @param {string} key @param {Record<string, string>} v @param {{ event: boolean, vat: boolean }} o @param {T} t */
 function stepSummary(key, v, o, t) {
   const n = (/** @type {string} */ s) => v[s] || "0";
-  if (key === "materials") return t("summaries.materials", { ingredients: n("ingredients"), units: n("units") });
+  if (key === "materials") return withShare(t("summaries.materials", { ingredients: n("ingredients"), units: n("units") }), v.wastePct, "summaries.waste", t);
   if (key === "labour") return t("summaries.labour", { minutes: n("minutes"), rate: n("hourlyRate") });
   if (key === "packaging") {
     return o.event
@@ -86,7 +96,7 @@ function stepSummary(key, v, o, t) {
       : t("summaries.packaging", { packaging: n("packaging") });
   }
   if (key === "overhead") return `${n("overheadPct")}%`;
-  return `${n("profitPct")}% · ${t(o.vat ? "vat.licensed_short" : "vat.exempt_short")}`;
+  return withShare(`${n("profitPct")}% · ${t(o.vat ? "vat.licensed_short" : "vat.exempt_short")}`, v.feePct, "summaries.fee", t);
 }
 
 /** @param {{ copy: Record<string, unknown> }} props */
@@ -98,7 +108,12 @@ export default function PricingCalculator({ copy }) {
   const [event, setEvent] = useState(false);
   const [vat, setVat] = useState(false);
   const set = (/** @type {string} */ name, /** @type {string} */ value) => setValues((v) => ({ ...v, [name]: value }));
-  const result = computeUnitPrice({ ...values, event, vat });
+  // A field that is not a number would count as 0 and show a price that is
+  // silently too low, so the bar asks for the fix instead (MEH-4124 review).
+  const visible = Object.keys(FIELD).filter((name) => (name !== "delivery" && name !== "quantity") || event);
+  const invalid = visible.some((name) => isBad(values[name]));
+  const result = invalid ? null : computeUnitPrice({ ...values, event, vat });
+  const emptyKey = invalid ? "fix_fields" : event ? "empty_event" : "empty";
   const reset = () => { setValues({ ...PRICING_EXAMPLE }); setEvent(false); setVat(false); };
 
   return (
@@ -117,7 +132,7 @@ export default function PricingCalculator({ copy }) {
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">
         {STEPS.map((s, i) => (
-          <PricingStep key={s.key} n={i + 1} open={i === 0} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat }, t)}>
+          <PricingStep key={s.key} n={i + 1} open={i === 0 || s.fields.some((name) => isBad(values[name]))} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat }, t)}>
             {s.fields
               .filter((name) => name !== "delivery" || event)
               .map((name) => <Field key={name} name={/** @type {keyof typeof FIELD} */ (name)} values={values} set={set} t={t} />)}
@@ -128,16 +143,16 @@ export default function PricingCalculator({ copy }) {
                   testId="pricing-vat"
                   value={vat ? "licensed" : "exempt"}
                   onChange={(m) => setVat(m === "licensed")}
-                  options={[{ value: "exempt", label: t("vat.exempt") }, { value: "licensed", label: t("vat.licensed") }]}
+                  options={[{ value: "exempt", label: t("vat.exempt") }, { value: "licensed", label: t("vat.licensed", { rate: VAT_PCT }) }]}
                 />
-                <p className="mt-1 text-sm text-fg-muted">{t("vat.helper")}</p>
+                <p className="mt-1 text-sm text-fg-muted">{t("vat.helper", { rate: VAT_PCT })}</p>
               </div>
             )}
           </PricingStep>
         ))}
       </div>
       {result && <PricingSummary result={result} vat={vat} onReset={reset} t={t} />}
-      <PricingResultBar result={result} emptyText={t(event ? "empty_event" : "empty")} t={t} />
+      <PricingResultBar result={result} emptyText={t(emptyKey)} t={t} />
     </section>
   );
 }

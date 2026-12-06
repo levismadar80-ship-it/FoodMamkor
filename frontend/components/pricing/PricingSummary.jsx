@@ -32,10 +32,14 @@ export function quoteText(r, vat, t) {
 
 /** @param {{ result: PricingResult, vat: boolean, onReset: () => void, t: (k: string, v?: Record<string, string | number>) => string }} props */
 export default function PricingSummary({ result, vat, onReset, t }) {
-  const [copied, setCopied] = useState(/** @type {null | boolean} */ (null));
+  // What was copied, and whether it worked. «הועתק» shows only while the
+  // quote on screen is still the one that was copied.
+  const [copy, setCopy] = useState(/** @type {{ text: string, ok: boolean } | null} */ (null));
+  const quote = quoteText(result, vat, t);
+  const copied = copy && copy.text === quote ? copy.ok : null;
   const onCopy = () => {
     // No await before copyText: Safari counts the write as part of the tap only in this tick.
-    copyText(quoteText(result, vat, t)).then(setCopied);
+    copyText(quote).then((ok) => setCopy({ text: quote, ok }));
   };
   const rows = PART_KEYS.filter((k) => k === "profit" || result.parts[k] > 0);
   return (
@@ -53,7 +57,7 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         {t("profit_share", { pct: result.profitSharePct })} {t("round_hint")}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={onCopy} data-testid="pricing-copy">
+        <Button type="button" size="sm" onClick={onCopy} data-testid="pricing-copy" aria-live="polite">
           {copied === true ? t("copied") : t("copy")}
         </Button>
         <Button type="button" size="sm" variant="secondary" onClick={onReset}>{t("reset")}</Button>

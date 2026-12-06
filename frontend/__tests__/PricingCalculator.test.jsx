@@ -2,8 +2,8 @@
  * MEH-4124 — the pricing calculator in the «איך לתמחר מוצר» guide: the math
  * (lib/pricing-calculator.js) and the live result on screen.
  */
-import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -34,6 +34,34 @@ describe("computeUnitPrice", () => {
     const r = computeUnitPrice({ ingredients: "190", units: "20", wastePct: "5" });
     expect(r?.parts.materials).toBe(10);
     expect(r?.price).toBe(10);
+  });
+
+  it("with VAT and a fee together, the fee is on the gross price and she still keeps the pre-fee amount + VAT", () => {
+    // 100 × 1.18 / 0.98 = 120.41; 2% of 120.41 = 2.41 → 120.41 − 2.41 = 118 = 100 + 18 VAT
+    const r = computeUnitPrice({ ingredients: "100", units: "1", feePct: "2", vat: true });
+    expect(r?.price).toBe(120.41);
+    expect(r?.parts.vat).toBe(18);
+    expect(r?.parts.fee).toBe(2.41);
+  });
+
+  it("delivery is a pass-through: fixed costs and profit are not added on it", () => {
+    // 4 × 1.5 = 6, + 100/250 = 0.4 → 6.4 (not 4.4 × 1.5 = 6.6)
+    const r = computeUnitPrice({ ingredients: "4", units: "1", profitPct: "50", delivery: "100", quantity: "250", event: true });
+    expect(r?.price).toBe(6.4);
+  });
+
+  it("profit 0% never shows a negative profit row: a rounding agora goes to materials", () => {
+    for (let n = 1; n <= 60; n++) {
+      const r = computeUnitPrice({ ingredients: String(n * 0.37), units: "7", overheadPct: "13", feePct: "1.7", vat: true });
+      expect(r?.parts.profit).toBeGreaterThanOrEqual(0);
+      const sum = Object.values(r?.parts ?? {}).reduce((a, x) => a + x, 0);
+      expect(Math.round(sum * 100) / 100).toBe(r?.price);
+    }
+  });
+
+  it("an event of one unit or a fractional quantity", () => {
+    expect(computeUnitPrice({ ingredients: "10", units: "1", quantity: "1", event: true })?.total).toBe(10);
+    expect(computeUnitPrice({ ingredients: "10", units: "1", quantity: "2.7", event: true })?.quantity).toBe(2);
   });
 
   it("the payment fee is taken off what she charges, so she still keeps the price before it", () => {
@@ -71,7 +99,8 @@ describe("computeUnitPrice", () => {
   });
 
   it("waste and fee stop at 90%, so a typo never divides by zero", () => {
-    expect(Number.isFinite(computeUnitPrice({ ingredients: "10", units: "1", wastePct: "100", feePct: "100" })?.price)).toBe(true);
+    // 10 / (1 − 0.9) = 100; / (1 − 0.9) = 1000
+    expect(computeUnitPrice({ ingredients: "10", units: "1", wastePct: "100", feePct: "100" })?.price).toBe(1000);
   });
 
   it("no price without a batch yield, or without a quantity in an event order; empty and negative costs count as 0", () => {
@@ -92,7 +121,7 @@ function renderCalc(locale = "he", messages = he) {
 
 describe("parseCostInput", () => {
   it.each([
-    ["2,5", 2.5], ["2.5", 2.5], ["1,234", 1234], ["1,234.5", 1234.5], [" 12 ", 12], ["", 0],
+    ["2,5", 2.5], ["2.5", 2.5], ["0,500", 0.5], ["0,250", 0.25], ["1,234", 1234], ["1,234.5", 1234.5], [" 12 ", 12], ["", 0],
   ])("%s → %s", (raw, n) => expect(parseCostInput(raw)).toBe(n));
   it.each(["abc", "1e3", "0x10", "1.2.3", "-5"])("%s is not a number", (raw) => {
     expect(Number.isNaN(parseCostInput(raw))).toBe(true);
@@ -120,15 +149,66 @@ describe("PricingCalculator", () => {
     fireEvent.change(screen.getByLabelText(c.fields.quantity.label), { target: { value: "250" } });
     // 35 per jar, no delivery yet: 250 × 35
     expect(screen.getByTestId("pricing-total").textContent).toBe("8,750₪");
+    expect(screen.getByText("סה״כ ל-250 יחידות")).toBeTruthy();
     fireEvent.change(screen.getByLabelText(c.fields.delivery.label), { target: { value: "100" } });
-    // (28 + 0.4) × 1.25 = 35.5
-    expect(screen.getByTestId("pricing-result").textContent).toBe("35.5₪");
+    // 28 × 1.25 + 100/250 = 35.4 (delivery is not marked up)
+    expect(screen.getByTestId("pricing-result").textContent).toBe("35.4₪");
+    fireEvent.change(screen.getByLabelText(c.fields.quantity.label), { target: { value: "1" } });
+    expect(screen.getByText("סה״כ ליחידה אחת")).toBeTruthy();
+    // back to a price per unit: no quantity, no delivery field, no total
+    fireEvent.click(screen.getByRole("radio", { name: c.mode.unit }));
+    expect(screen.queryByLabelText(c.fields.delivery.label)).toBeNull();
+    expect(screen.queryByTestId("pricing-total")).toBeNull();
+    expect(screen.getByTestId("pricing-result").textContent).toBe("35₪");
+  });
+
+  it("a field that is not a number hides the price and asks for the fix, with its step open", () => {
+    renderCalc();
+    const c = he.guides.pricing_calculator;
+    fireEvent.change(screen.getByLabelText(c.fields.overheadPct.label), { target: { value: "עשרה" } });
+    expect(screen.queryByTestId("pricing-result")).toBeNull();
+    expect(screen.getByTestId("pricing-empty").textContent).toBe(c.fix_fields);
+    expect(screen.getByTestId("pricing-step-overhead").hasAttribute("open")).toBe(true);
+  });
+
+  it("only the first step opens at start; a closed step says its values, waste and fee included", () => {
+    renderCalc();
+    expect(screen.getByTestId("pricing-step-materials").hasAttribute("open")).toBe(true);
+    expect(screen.getByTestId("pricing-step-labour").hasAttribute("open")).toBe(false);
+    expect(screen.getByTestId("pricing-step-labour-summary").textContent).toBe("15 דק׳ · 60₪ לשעה");
+    expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9₪ · 1 יח׳");
+    const c = he.guides.pricing_calculator;
+    fireEvent.change(screen.getByLabelText(c.fields.wastePct.label), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText(c.fields.feePct.label), { target: { value: "1.5" } });
+    expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9₪ · 1 יח׳ · פחת 5%");
+    expect(screen.getByTestId("pricing-step-profit-summary").textContent).toBe("15% · פטור · סליקה 1.5%");
+  });
+
+  it("copy: the button says «הועתק» only while the copied quote is still the one on screen", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderCalc();
+    const c = he.guides.pricing_calculator;
+    fireEvent.click(screen.getByTestId("pricing-copy"));
+    await waitFor(() => expect(screen.getByTestId("pricing-copy").textContent).toBe(c.copied));
+    expect(writeText).toHaveBeenCalledWith("הצעת מחיר: 35₪ ליחידה.");
+    fireEvent.change(screen.getByLabelText(c.fields.profitPct.label), { target: { value: "40" } });
+    expect(screen.getByTestId("pricing-copy").textContent).toBe(c.copy);
+  });
+
+  it("reset goes back to the example", () => {
+    renderCalc();
+    const c = he.guides.pricing_calculator;
+    fireEvent.change(screen.getByLabelText(c.fields.profitPct.label), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: c.reset }));
+    expect(screen.getByTestId("pricing-result").textContent).toBe("35₪");
   });
 
   it("עוסק מורשה adds VAT to the price on screen", () => {
     renderCalc();
-    fireEvent.click(screen.getByRole("radio", { name: he.guides.pricing_calculator.vat.licensed }));
+    fireEvent.click(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" }));
     expect(screen.getByTestId("pricing-result").textContent).toBe("41.3₪");
+    expect(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" })).toBeTruthy();
   });
 
   it("the quote a customer gets has no emoji or exclamation mark, and names the total in an event", () => {
@@ -136,8 +216,8 @@ describe("PricingCalculator", () => {
       `${k}|${Object.values(v).join(",")}`;
     const r = computeUnitPrice({ ...PRICING_EXAMPLE, event: true, quantity: "10" });
     expect(quoteText(/** @type {any} */ (r), false, t)).toBe("quote.event|10,35₪,350₪");
-    for (const q of Object.values(he.guides.pricing_calculator.quote)) {
-      expect(q).not.toMatch(/[!\u{1F300}-\u{1FAFF}]/u);
+    for (const q of [...Object.values(he.guides.pricing_calculator.quote), ...Object.values(en.guides.pricing_calculator.quote)]) {
+      expect(q).not.toMatch(/[!\p{Extended_Pictographic}]/u);
     }
   });
 

@@ -14,18 +14,20 @@
  *
  * The order, per unit:
  *   cost      = (ingredients + labour) / (units × (1 − waste)) + packaging
- *               (+ delivery / quantity, event order only)
  *   before    = cost × (1 + overhead% + profit%)      ← the guide's «28 + 25%»
- *   net       = before / (1 − fee%)                   ← the fee is taken off
- *                                                        the price she charges
- *   price     = net × (1 + VAT) for עוסק מורשה, else net
+ *               + delivery / quantity (event order only; a pass-through,
+ *               so it is not marked up)
+ *   price     = before × (1 + VAT if עוסק מורשה) / (1 − fee%)
+ *               ← card and app fees are charged on what the customer pays,
+ *                 VAT included, so she still keeps `before` (+ the VAT she
+ *                 passes on)
  */
 
 const PERCENT = 100;
 const MINUTES_PER_HOUR = 60;
 const MAX_INPUT = 1e9; // a typo like 1e308 would print «∞₪»
 /** Israel's VAT rate, 2026 (18% since 1/1/2025; the 2026 budget kept it). */
-const VAT_RATE = 0.18;
+export const VAT_RATE = 0.18;
 /** Waste and the payment fee are shares of something, so they stay below 100%. */
 const MAX_SHARE_PCT = 90;
 
@@ -58,6 +60,8 @@ function isThousands(parts) {
   const [head, ...rest] = parts;
   const last = rest[rest.length - 1].split(".")[0];
   const groups = [...rest.slice(0, -1), last];
+  // «0,500» is half, not five hundred: a thousands group never starts at 0.
+  if (/^0+$/.test(head)) return false;
   return /^\d+$/.test(head) && head.length <= GROUP && groups.every((g) => g.length === GROUP && /^\d+$/.test(g));
 }
 
@@ -104,42 +108,48 @@ export function computeUnitPrice(input) {
   if (units === 0) return null;
   const quantity = input.event ? Math.floor(costValue(input.quantity)) : 1;
   if (quantity === 0) return null;
+  return priceFrom(input, units, quantity);
+}
 
+/** @param {PricingInput} input @param {number} units @param {number} quantity @returns {PricingResult} */
+function priceFrom(input, units, quantity) {
   const sellable = units * (1 - share(input.wastePct));
   const materials = costValue(input.ingredients) / sellable;
   const labour = ((costValue(input.minutes) / MINUTES_PER_HOUR) * costValue(input.hourlyRate)) / sellable;
-  const packaging = costValue(input.packaging) + (input.event ? costValue(input.delivery) / quantity : 0);
+  const packaging = costValue(input.packaging);
   const cost = materials + labour + packaging;
-
   const overhead = cost * (costValue(input.overheadPct) / PERCENT);
   const profit = cost * (costValue(input.profitPct) / PERCENT);
-  const beforeFee = cost + overhead + profit;
-  const net = beforeFee / (1 - share(input.feePct));
-  const fee = net - beforeFee;
-  const vat = input.vat ? net * VAT_RATE : 0;
-  const price = round2(net + vat);
-
-  const parts = {
-    materials: round2(materials),
-    labour: round2(labour),
-    packaging: round2(packaging),
-    overhead: round2(overhead),
-    profit: 0,
-    fee: round2(fee),
-    vat: round2(vat),
-  };
-  const others = parts.materials + parts.labour + parts.packaging + parts.overhead + parts.fee + parts.vat;
-  parts.profit = round2(price - others);
-
+  const delivery = input.event ? costValue(input.delivery) / quantity : 0;
+  const before = cost + overhead + profit + delivery;
+  const vat = input.vat ? before * VAT_RATE : 0;
+  const price = round2((before + vat) / (1 - share(input.feePct)));
+  const parts = splitParts(price, { materials, labour, packaging: packaging + delivery, overhead, vat, fee: price - before - vat });
   return {
     price,
-    costPerUnit: round2(cost),
+    costPerUnit: round2(cost + delivery),
     parts,
     // What share of the price the customer pays is profit (margin, not markup).
     profitSharePct: price > 0 ? Math.round((parts.profit / price) * PERCENT) : 0,
     quantity,
     total: input.event ? round2(price * quantity) : null,
   };
+}
+
+/**
+ * Rounded parts that add up to `price` exactly: profit takes the leftover
+ * agora; if that would make it negative (profit 0%), materials take it.
+ * @param {number} price @param {Omit<PricingParts, "profit">} raw
+ * @returns {PricingParts}
+ */
+function splitParts(price, raw) {
+  const parts = /** @type {PricingParts} */ ({ profit: 0 });
+  for (const [k, v] of Object.entries(raw)) parts[/** @type {keyof PricingParts} */ (k)] = round2(v);
+  const others = parts.materials + parts.labour + parts.packaging + parts.overhead + parts.fee + parts.vat;
+  const left = round2(price - others);
+  if (left >= 0) parts.profit = left;
+  else parts.materials = round2(parts.materials + left);
+  return parts;
 }
 
 /**

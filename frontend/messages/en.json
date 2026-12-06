@@ -5398,10 +5398,12 @@
         "profit": "Profit, VAT and fees"
       },
       "summaries": {
-        "materials": "{ingredients}₪ · {units} units",
+        "materials": "{ingredients}₪ · makes {units}",
         "labour": "{minutes} min · {rate}₪/h",
         "packaging": "{packaging}₪ per unit",
-        "packaging_event": "{packaging}₪ per unit + {delivery}₪ delivery"
+        "packaging_event": "{packaging}₪ per unit + {delivery}₪ delivery",
+        "waste": "waste {pct}%",
+        "fee": "card {pct}%"
       },
       "fields": {
         "ingredients": {
@@ -5451,13 +5453,13 @@
       "vat": {
         "label": "Business type",
         "exempt": "VAT-exempt (osek patur)",
-        "licensed": "VAT-registered (18% VAT)",
+        "licensed": "VAT-registered ({rate}% VAT)",
         "exempt_short": "exempt",
         "licensed_short": "incl. VAT",
-        "helper": "A VAT-registered business adds 18% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026)."
+        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026)."
       },
       "result_label": "Suggested price per unit",
-      "total_label": "Total for {qty} units",
+      "total_label": "Total for {qty, plural, one {one unit} other {# units}}",
       "summary_title": "Where the price goes, per unit",
       "parts": {
         "materials": "Ingredients (incl. waste)",
@@ -5476,12 +5478,13 @@
       "reset": "Back to the example",
       "quote": {
         "unit": "Price quote: {price} per unit.",
-        "event": "Price quote: {qty} units, {price} per unit. Total {total}.",
+        "event": "Price quote: {qty, plural, one {one unit} other {# units}}, {price} per unit. Total {total}.",
         "vat_included": "Price includes VAT."
       },
       "invalid": "Numbers only, for example 12 or 2.5.",
       "empty": "To see a price, fill in how many units for sale it makes.",
-      "empty_event": "To see a price, fill in how many units it makes and how many are in the order."
+      "empty_event": "To see a price, fill in how many units it makes and how many are in the order.",
+      "fix_fields": "One field has something that is not a number. Fix the field marked in red and the price comes back."
     },
     "index": {
       "meta_title": "Guides for businesses",
