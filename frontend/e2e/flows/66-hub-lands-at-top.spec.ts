@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { layoutSettled } from "./_layout-settled";
 
 // MEH-4338: a link into the events hub lands at its TOP.
 //
@@ -34,11 +35,19 @@ import { test, expect } from "./_cloudinary-stub";
     const link = footer.getByRole("link", { name: label, exact: true });
     await expect(link).toBeVisible({ timeout: 15_000 });
     await link.scrollIntoViewIfNeeded();
+    // The accordion just opened and the gated link just arrived (MEH-3449).
+    await layoutSettled(link);
     const before = await page.evaluate(() => window.scrollY);
     expect(before, "the click must start from a scrolled page, or this proves nothing").toBeGreaterThan(300);
 
     await link.click();
     await page.waitForURL((u) => u.pathname.endsWith(path));
     await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 10_000 }).toBe(0);
+
+    // Back still returns to where the reader was (Next restores it; the fix
+    // must not have traded that away).
+    await page.goBack();
+    await page.waitForURL((u) => u.pathname.endsWith("/about"));
+    await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 10_000 }).toBeGreaterThan(300);
   });
 }

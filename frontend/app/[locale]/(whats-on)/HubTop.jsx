@@ -13,5 +13,5 @@
  * or that is fixed/sticky, and this one is neither. It takes no room.
  */
 export default function HubTop() {
-  return <div aria-hidden="true" data-testid="hub-top" />;
+  return <div aria-hidden="true" />;
 }
