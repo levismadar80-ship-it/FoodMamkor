@@ -2745,6 +2745,17 @@ oil») also reads as Hebrew. Each of those groups is OR-ed with its own text mat
 the reading only adds rows. `GET /search` product hits match the product words on the
 product row and the place / delivery words on its business.
 
+**Diet and allergen-free words (MEH-4342).** «טבעוני/ת», «צמחוני», «ללא / בלי / נטול
+גלוטן» (and «צליאק»), «… לקטוז», «… (תוספת) סוכר», and «vegan», «gluten free» read as
+the five tags of `diet_tags.py`, with the same condition as the chip
+(`producer_listing.diet_axis_condition`). «ללא / בלי / נטול X» and «אלרגיה ל-X», X an
+allergen of `allergens.py` (בוטנים, אגוזים, שומשום, ביצים, חלב…), = a business with a
+published product whose owner filled the allergen info and declared X in neither
+`allergens` nor `may_contain` (`natural_search.allergen_free_product`; NULL lists are
+«לא ציין» and never count). A bare «ביצים» or «חלב» stays a product word. Both are
+OR-ed with their text, and `GET /search` reads them on the product row itself, so
+«טבעוני» alone still lists products. Neither is ever dropped by the fallback below.
+
 **Wrong keyboard layout, niqqud, final letters (MEH-3415).** The query is normalised
 first (`hebrew_search.normalise`: niqqud dropped, nothing else; a trailing regular
 letter also tries its final form). When the query as typed returns nothing, both
@@ -2760,7 +2771,7 @@ layout re-read, `GET /search` tries the query with its last plain word dropped, 
 a time down to one, then without the delivery / pickup words (Algolia's
 `removeWordsIfNoResults`, «lastWords»), at most 4 tries, and reports the query it
 answered in `corrected_query`. A recognised place (a city or alias in `ISRAEL_CITIES`,
-or a region word in `backend/app/data/regions.py`) is never dropped («לחם קריית שמונה»
+or a region word in `backend/app/data/regions.py`), or a diet / allergen phrase, is never dropped («לחם קריית שמונה»
 stays empty rather than answering from another city); an unknown spelling, a typo or an
 English city name is read as a plain word and can be dropped. `GET /producers?q=` does not drop
 words: it has no field to say so, and a silent swap would misreport the page.
