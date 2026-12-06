@@ -154,7 +154,7 @@
    vanished on a green button. */
 .focus-ring:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px theme("colors.surface"), 0 0 0 4px theme("colors.primary");
+  box-shadow: 0 0 0 2px theme("colors.surface"), 0 0 0 4px theme("ringColor.primary"); /* MEH-4350: ring = ink */
 }
 
 /* Ghost button: transparent bg, border/text from the `text` token on cream
@@ -292,7 +292,7 @@ body {
      aware of it. See PR body for the full Phase 0 finding. */
   background-color: theme("colors.background");
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23noise)' opacity='0.02'/%3E%3C/svg%3E");
-  color: theme("colors.text");
+  color: theme("textColor.text"); /* MEH-4350: text = ink, not the fill */
 }
 
 h1, h2, h3 {
@@ -529,7 +529,7 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   border: 0;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.94);
-  color: theme("colors.text"); /* token, raw-color-tokens.sh */
+  color: theme("textColor.text"); /* token, raw-color-tokens.sh; MEH-4350 ink */
   font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
@@ -621,12 +621,13 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 /* MEH-919: drop the opacity:0.6 dimming + set an explicit AA color. The
    dimmed default Leaflet link (~#5fa7c4 on the ~#ededed attribution bg) was
    2.29:1, below WCAG AA. fg-muted 5c584f reaches ~6.5:1, kept quiet at
-   10px. Written as theme("colors.fg-muted") since MEH-3169, which compiles to
-   the same hex (MEH-686 removed :root token CSS vars). */
+   10px. Written as a theme() token since MEH-3169; since MEH-4350 it is the
+   ink, theme("textColor.fg-muted"), which compiles to the --ink-fg-muted
+   variable (light value = the same hex). */
 .leaflet-control-attribution {
   font-size: 10px;
   z-index: var(--z-map-attribution) !important;
-  color: theme("colors.fg-muted");
+  color: theme("textColor.fg-muted"); /* MEH-4350: ink */
   /* MEH-1365: ride ABOVE the /map bottom sheet's live top edge instead of
      painting over its content (z-1001 > sheet z-600, and both z values are
      locked by history: 1 → header covered it (MEH-15/30), 600 is the sheet
