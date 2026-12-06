@@ -4,8 +4,9 @@ Returns grouped matches across producers, producer-products, cities, and
 categories — capped and rate-limited so the frontend can fire on every
 keystroke without abuse.
 
-No full-text index yet — plain ILIKE is fine at this scale (~hundreds of
-producers). If this grows past ~10k rows we'd swap to pg_trgm GIN.
+Matching is plain ILIKE, fine at this scale (~hundreds of producers). pg_trgm
+is installed since MEH-1665 and serves only the spelling correction of a
+query that found nothing (services/spelling.py); exact matching is unchanged.
 
 MEH-460 Pkg 3: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 
@@ -14,6 +15,7 @@ tokenisation + variant rules live in the helper imported below, and all four
 sub-queries here share those semantics with /producers?q=.
 """
 
+from functools import partial
 from typing import Any
 
 import structlog
@@ -25,6 +27,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business  # MEH-2459
+from app.services.spelling import correct_query  # MEH-1665
 from app.models import Category, DeliveryArea, Producer, Product
 from app.rate_limit import limiter
 from app.schemas.schemas import CategoryHit, ProducerHit, ProductHit, SearchOut
@@ -113,7 +116,10 @@ def smart_search(
         # the client which word the results are for.
         # MEH-4095 — then the query with one word less at a time (Algolia's
         # removeWordsIfNoResults); the same note shows «מציגים תוצאות עבור …».
-        for alternative in fallback_queries(q_clean):
+        # MEH-1665 — between the two, a misspelt word corrected to a catalog
+        # word («גבינע» → «גבינה»), shown with the same note.
+        spell = partial(correct_query, db)
+        for alternative in fallback_queries(q_clean, spell):
             corrected = _search_once(db, alternative, limit)
             if not _is_empty(corrected):
                 corrected.corrected_query = alternative

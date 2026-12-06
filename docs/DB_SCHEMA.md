@@ -263,6 +263,10 @@
 - (name)
 - `uq_categories_slug`: (slug)
 
+**Indexes**
+
+- `ix_categories_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
+
 ### `category_requests`
 
 | column | type | null | default | key | privacy |
@@ -1344,6 +1348,7 @@
 - `idx_producers_availability_state` (availability_state) WHERE `(availability_state)::text <> 'accepting_orders'::text`
 - `idx_producers_created_at` (created_at)
 - `idx_producers_name` USING `gin` (to_tsvector('simple', name))
+- `ix_producers_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
 - `ix_producers_owner_invite_token_hash` (owner_invite_token_hash)
 
 ### `product_order_events`
@@ -1662,6 +1667,7 @@
 **Indexes**
 
 - `idx_products_dietary` (producer_id) WHERE `is_gluten_free OR is_vegan OR is_vegetarian OR is_lactose_free OR is_no_added_sugar OR is_low_carb`
+- `ix_products_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
 - `ix_products_source_producer_id` (source_producer_id)
 
 ### `registrations`

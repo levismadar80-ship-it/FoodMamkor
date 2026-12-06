@@ -917,6 +917,14 @@ class Producer(Base):
 
     # Full-text search on producer name (Hebrew-friendly via 'simple' config).
     __table_args__ = (
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_producers_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
         Index(
             "idx_producers_name",
             text("to_tsvector('simple', name)"),
@@ -1238,7 +1246,17 @@ class Category(Base):
     # `alembic check` compares like with like (same reason as the MEH-2137 FK).
     # DO NOT re-derive the slug from the name on rename: surviving a rename is
     # the entire point.
-    __table_args__ = (UniqueConstraint("slug", name="uq_categories_slug"),)
+    __table_args__ = (
+        UniqueConstraint("slug", name="uq_categories_slug"),
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_categories_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(100), nullable=False, unique=True)
