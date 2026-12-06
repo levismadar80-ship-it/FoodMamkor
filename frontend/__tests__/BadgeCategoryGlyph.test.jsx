@@ -16,12 +16,23 @@ import { badgeIcon } from "@/lib/chip-icons";
 import { CATEGORY_GLYPHS } from "@/components/CategoryIcons";
 import { CATEGORY_TAXONOMY } from "@/lib/category-taxonomy";
 
-const html = (el) => render(<span>{el}</span>).container.querySelector("svg")?.innerHTML ?? null;
+// outerHTML: the glyph's paths AND its svg attributes (viewBox, fill, stroke),
+// minus `class` (badgeIcon adds shrink-0 for the pill layout).
+const html = (el) => {
+  const svg = render(<span>{el}</span>).container.querySelector("svg");
+  if (!svg) return null;
+  const copy = svg.cloneNode(true);
+  copy.removeAttribute("class");
+  return copy.outerHTML;
+};
 const slugs = new Set(CATEGORY_TAXONOMY.map((c) => c.slug));
 
-// Every badge whose key names a category, with that category.
+// Every badge whose key names a category, with that category. Keys use `_`,
+// some slugs use `-` (cooked-to-order), so both sides are compared as
+// `-`-joined words: `in_season_cooked_to_order` names `cooked-to-order`.
+const words = (s) => `-${s.replace(/_/g, "-")}-`;
 const named = Object.values(BADGE_CONFIG).flatMap((b) => {
-  const slug = b.key.split("_").find((w) => slugs.has(w));
+  const slug = [...slugs].find((sl) => words(b.key).includes(words(sl)));
   return slug ? [{ key: b.key, slug, cert: b.evidence === "admin-verified" }] : [];
 });
 

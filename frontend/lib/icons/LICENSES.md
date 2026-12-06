@@ -2,7 +2,9 @@
 
 The unified category icon family in
 [`frontend/components/CategoryIcons.jsx`](../../components/CategoryIcons.jsx)
-combines three open-source sources. Every vendored glyph's path data is copied
+(with `Hive`, `OliveOil` and the Tabler line shell in
+[`frontend/components/icons/FoodGlyphs.jsx`](../../components/icons/FoodGlyphs.jsx),
+shared with the «בעונה» badge since MEH-4356) combines three open-source sources. Every vendored glyph's path data is copied
 verbatim (only the stroke width is normalized to the Phosphor line weight —
 MEH-683 V4); no path geometry is altered. This file carries the required
 attribution and full license texts.
