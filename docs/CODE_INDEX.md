@@ -667,6 +667,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `password-messages.js` | Failure-key → translation lookup for the MEH-306 password policy. |
 | `payment-info.js` | The closed lists behind producers.payment_info and the one serializer the dashboard editor sends, so the dashboard and the public page agree on order and shape. |
 | `pending-action.js` | One-shot "finish what the guest started" intent across the login round-trip (MEH-1334 revision-2 #7): a guest tap on שמירה/מעקב stores the intended action + … |
+| `personal-match.js` | The «התאמה אישית» quiz's data: the answers kept on this device, the /producers query that finds the businesses they match, and the re-order that puts those … |
 | `pickup-note-link.js` | The «הוראות איסוף» text of a pickup point without its WhatsApp invite, which the point shows as its own link instead (PickupGroupLink). |
 | `places.js` | Address-autocomplete provider abstraction for AddressSearch (MEH-1234). Two backends behind one normalized shape so the component stays provider-agnostic: • … |
 | `post-auth-return.js` | Remember the page a customer was on when she signed up by email, so the verification link brings her back to it instead of "/". |
@@ -773,9 +774,11 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-order-sheet-open.js` | Whether the order sheet is open on a business page. It shuts by itself when the cart empties, so a later «הוספה» does not pop the sheet open again on its own. |
 | `use-orders-live.js` | Keep an open «הזמנות» tab current (MEH-3964): once a minute while the tab is visible, and once when it comes back into view, read the pending orders (one … |
 | `use-orders-tab.js` | Whether the dashboard shows the «הזמנות» tab, and its counter (orders waiting for an answer). |
+| `use-personal-match.js` | /producers' «התאמה אישית» state: the saved answers, the sheet's open state, and the ids of the businesses that match (one GET /producers with the existing … |
 | `use-rescue-reservation.js` | — אין כותרת — |
 | `use-resend-verification.js` | Shared resend-verification-email action + status state, so both the global VerifyBanner nudge and the per-form unverified-email notice drive the same POST … |
 | `use-test-business-ids.js` | — אין כותרת — |
+| `use-theme-choice.js` | MEH-4358 — the theme choice the page shows now, as React state, for the pickers (components/ThemePicker.jsx, the desktop account menu in Header.jsx). … |
 | `use-user-city.js` | — אין כותרת — |
 | `use-visual-viewport-box.js` | — אין כותרת — |
 | `user-location.js` | User location — localStorage cache + cross-component sync hook. |
@@ -936,6 +939,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `PasskeyRecoveryPanel.jsx` | PasskeyRecoveryPanel — the second sign-in step when the passkey did not answer (MEH-3305): the admin cancelled the device prompt, or the device is gone. … |
 | `PasswordInput.jsx` | MEH-306 — reusable password input with live policy feedback. |
 | `PasswordStrength.jsx` | — אין כותרת — |
+| `PersonalMatchSheet.jsx` | The «התאמה אישית» quiz: four short questions (diet, allergy, settlement, delivery or pickup) whose answers re-order /producers so the matching businesses come … |
 | `PhoneVerifyCard.jsx` | — אין כותרת — |
 | `PickupGroupLink.jsx` | «קבוצת וואטסאפ» (or «ערוץ וואטסאפ» for a channel) under one pickup point: the point's own WhatsApp group ('location.pickup_group_url', read by the API from … |
 | `PickupSchedule.jsx` | Under a pickup point on the business page: its pickup days («איסוף ביום שלישי»), its own order cutoff («מקבלים הזמנות עד יום רביעי 15:00») and the next pickup … |
@@ -985,6 +989,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `StatusPage.jsx` | — אין כותרת — |
 | `StoryCardCanvas.jsx` | <reference path="../types/browser-globals.d.ts" /> |
 | `SupportContactSheet.jsx` | The one «צרו קשר» sheet for business owners: WhatsApp · email · form, in that order, wherever the dashboard offers to reach the team (help row, rejected / … |
+| `ThemePicker.jsx` | the light / dark / automatic picker of the phone account sheet (MEH-4358). Writes the choice through lib/theme-choice.js. |
 | `Toaster.jsx` | — אין כותרת — |
 | `TrustBadge.jsx` | — אין כותרת — |
 | `UnverifiedEmailNotice.jsx` | Inline notice shown in a producer create form when the API rejects the publish with the verified-email 403 — the gate message plus a "שלחו שוב" resend CTA, so … |
@@ -1090,6 +1095,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrderWeekShareCard.jsx` | «מה יש השבוע» in the «הזמנות» tab: a ready message with what can be ordered this week, the open days and the order link, with «שליחה בוואטסאפ» (she picks the … |
 | `dashboard/orders/OrderWindowsCard.jsx` | The weekly hand-over windows: on which days and hours a customer can collect (or get a delivery). The order slots are cut from these. |
 | `dashboard/orders/OrdersBoard.jsx` | The four order lists of the «הזמנות» tab — מחכות לטיפול / מאושרות / היום / הסתיימו — with a count on each tab, and the empty states: no order ever (approved … |
+| `dashboard/orders/OrdersSections.jsx` | The owner orders page in four tabs (Sapir 06/12: «הזמנות» · «מוצרים» · «הגדרות» · «הודעות ללקוחות»): which tab is open, the tab row, and one panel per tab. |
 | `dashboard/orders/OwnerNoteField.jsx` | A business's private note (MEH-4038), closed by default: a small «הוספת …» button when there is no note, the note on one line with «עריכה» when there is, and … |
 | `dashboard/orders/ProductsBulkBar.jsx` | «בחירת כמה» in the orders tab's products card (MEH-4344): with products ticked, one tap opens, closes, marks sold out or back in stock, or sets how far ahead … |
 | `dashboard/orders/StaffLeave.jsx` | MEH-4242 — a staff member of a business (MEH-3526) leaves its team on her own. The server route existed (DELETE /users/me/staff-membership) with no button … |
@@ -1105,6 +1111,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `group-buy/GroupBuyWaitlistPanel.jsx` | MEH-3592: a full group buy offers a waitlist instead of a dead end (Eventbrite: a released ticket emails the first in line). … |
 | `i18n/MergeMessagesProvider.jsx` | — אין כותרת — |
 | `i18n/RouteMessagesProvider.jsx` | — אין כותרת — |
+| `icons/FoodGlyphs.jsx` | Vendored line glyphs shared by the category icon set and the badge icons (MEH-4356): the Tabler line shell, the «שמנים» olive-oil bottle and the «דבש» hive, … |
 | `join/FeatureTip.jsx` | — אין כותרת — |
 | `join/JoinBenefits.jsx` | The «מה מקבלים» section of /join: three plain benefits and one link to the full tool list, so a business owner who is not technical sees what she gets without … |
 | `join/JoinFeatures.jsx` | — אין כותרת — |
@@ -1201,6 +1208,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ui/OfferCard.jsx` | — אין כותרת — |
 | `ui/PasswordField.jsx` | — אין כותרת — |
 | `ui/PillChoice.jsx` | One choice among a few, shown as pill buttons: the ARIA radio pattern (one tab stop, arrow keys move and pick). … |
+| `ui/PillTabs.jsx` | A row of pill tabs inside one page (the selected one filled green), with the APG tabs keyboard layer: arrows move and select, Home / End, one tab stop on the … |
 | `ui/Popover.jsx` | — אין כותרת — |
 | `ui/PrepayButton.jsx` | «לתשלום» — opens the business's own prepay link (Bit / PayBox / its clearing) in a new tab, with the host printed under it so the buyer sees where she is … |
 | `ui/PreviewBanner.jsx` | The one green «you are looking at a preview» strip, with the eye, above a page shown as someone else would see it. |

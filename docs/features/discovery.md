@@ -40,7 +40,7 @@
 
 **טסטים**
 * `frontend/e2e/flows/02-search-producer.spec.ts` · `frontend/e2e/flows/16-producers-browse.spec.ts` · `frontend/e2e/flows/17-producers-search.spec.ts`
-* `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` — «חזרה» מדף עסק מציגה את הרשימה שנשארה (אותו DOM, אותו מקום גלילה, הכרטיס שנלחץ לא זז), ב-`/producers` ובדף הבית (MEH-3987). ב-Chromium הוא גם קורא את הפיקסלים בזמן החזרה דרך `frontend/e2e/flows/_flash-detect.ts`: רצועה במסך שמשתנה וחוזרת תוך 150 ms נכשלת, ופס שנצבע בכוונה בסוף אותה הקלטה חייב להימצא (MEH-4167). ההקלטה מתחילה לפני הלחיצה על הכרטיס, ונבדק רק שינוי שמתחיל אחרי החזרה (MEH-3983).
+* `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` — «חזרה» מדף עסק מציגה את הרשימה שנשארה (אותו DOM, אותו מקום גלילה, הכרטיס שנלחץ לא זז), ב-`/producers` ובדף הבית (MEH-3987). ב-Chromium הוא גם קורא את הפיקסלים בזמן החזרה דרך `frontend/e2e/flows/_flash-detect.ts`: רצועה במסך שמשתנה וחוזרת תוך 150 ms נכשלת, ופס שנצבע בכוונה בסוף אותה הקלטה חייב להימצא (MEH-4167). ההקלטה מתחילה לפני הלחיצה על הכרטיס, ונבדק רק שינוי שמתחיל אחרי החזרה (MEH-3983). החזרה נשלחת רק אחרי שההקלטה עצמה מחזיקה פריים של דף העסק, ולא כשה-h1 שלו כבר ב-DOM אבל עוד לא על המסך (MEH-4363).
 * `frontend/e2e/flows/64-card-badge-tap.spec.ts` · `frontend/e2e/flows/65-tap-steal-sweep.spec.ts` (`frontend/e2e/flows/_tap-steal.ts`) — נגיעה בתמונת הכרטיס ליד תגית פותחת את דף העסק, ושום חלק שקוף של כפתור לא לוקח נגיעה שנועדה לרכיב אחר, ב-`/` וב-`/producers` (MEH-4162, MEH-4307).
 * `frontend/e2e/flows/53-producers-footer-after-list.spec.ts` — בגלילה אינסופית הפוטר נשאר מחוץ למסך עד שהעמוד האחרון הגיע, והעמוד הבא לא מזיז שום דבר שנראה (MEH-3874).
 * `frontend/e2e/flows/manual/producers.spec.ts` · `frontend/e2e/flows/manual/home-01.spec.ts` · `frontend/e2e/flows/manual/home-02.spec.ts` · `frontend/e2e/flows/manual/home-03.spec.ts` (fixtures: `frontend/e2e/flows/manual/_home-shared.ts`)
@@ -58,6 +58,7 @@
 * `tests/test_meh4367_kashrut_level_dairy.py` — «מהדרין ומעלה» ו«חלבי · בשרי · פרווה»: רק כשרות מאומתת ובתוקף, 0 / 1 / רבים, 422 על ערך אחר.
 * `tests/test_meh1665_spelling.py` — תיקון שגיאת הקלדה בחלונית («גבינע» ← «גבינה»), רק כשאין תוצאות.
 * `tests/test_meh4342_diet_words_search.py` — מילות תזונה ואלרגיה בחיפוש.
+* `tests/test_meh4360_allergen_free_filter.py` · `frontend/__tests__/PersonalMatch.test.jsx` — שאלון «התאמה אישית» (`frontend/lib/personal-match.js`, `frontend/lib/use-personal-match.js`, `frontend/components/PersonalMatchSheet.jsx`): התשובות נשמרות רק במכשיר, העסקים שמתאימים עולים ראשונים עם «מתאים לך», אף עסק לא מוסתר. בקטלוג המלא נשלפים עד 100 עסקים מתאימים בבקשה אחת; מעבר לזה הם מופיעים בסדר הרגיל בגלילה. התשובות נשלחות לשרת רק כפרמטרים של אותה בקשת סינון, ולאנליטיקה נשלח רק שהשאלון מולא.
 * `tests/test_meh4095_natural_search.py` · `frontend/__tests__/RegionsBackendParity.test.js` — חיפוש בשפה טבעית («משלוח שמן זית אשדוד») ושני העותקים של רשימת האזורים.
 
 **מזהי רישום שזה מכסה.** `discovery`, `delivery_areas`, `delivery_checker`, `waitlist`.

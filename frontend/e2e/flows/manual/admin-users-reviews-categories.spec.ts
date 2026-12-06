@@ -282,6 +282,20 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
 // ── helpers ────────────────────────────────────────────────────────────────
 
 const userRows = (page: Page) => page.getByRole("table").locator("tbody > tr");
+
+/**
+ * MEH-4335: choose an option as a person does, with input the browser counts.
+ * `selectOption` alone dispatches `input` / `change` without a trusted event,
+ * so the list the choice reloads is a layout shift with no input before it,
+ * and the load guard counted it (CLS 0.325, footer pushed off screen) whenever
+ * it landed more than 500 ms after the last real click (2 of 80 local runs).
+ * A tap first gives the browser its input, as the admin's tap on the select
+ * does (Layout Instability API: `hadRecentInput`, web.dev «CLS»).
+ */
+async function chooseOption(select: Locator, value: string): Promise<void> {
+  await select.click();
+  await select.selectOption(value);
+}
 /** Escape a literal for use inside a RegExp — fixture names are Hebrew + digits today, but the helper must not silently mis-match on `.`, `(`, `*` if reused. */
 const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const userRow = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(`(^|\\s)${reEscape(name)}(\\s|$)`) });
@@ -386,11 +400,11 @@ test.describe("/admin/users — pagination", () => {
     await openUsers(page);
     await page.getByRole("button", { name: "הבא" }).click();
     await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
-    await page.getByLabel("שורות בעמוד").selectOption("50");
+    await chooseOption(page.getByLabel("שורות בעמוד"), "50");
     await expect(userRows(page)).toHaveCount(50);
     await expect(page.getByText("עמוד 1 מתוך 2")).toBeVisible();
     await expect(userRow(page, ADMIN.name), "page 1 again — the first row is back").toBeVisible();
-    await page.getByLabel("שורות בעמוד").selectOption("100");
+    await chooseOption(page.getByLabel("שורות בעמוד"), "100");
     await expect(userRows(page)).toHaveCount(60);
     await expect(page.getByText("עמוד 1 מתוך 1")).toBeVisible();
   });
@@ -403,14 +417,14 @@ test.describe("/admin/users — pagination", () => {
     await page.getByRole("button", { name: "הבא" }).click();
     await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
     const roleSelect = page.locator("select").filter({ has: page.locator('option[value="producer"]') });
-    await roleSelect.selectOption("producer");
+    await chooseOption(roleSelect, "producer");
     await expect.poll(() => listCalls.at(-1)?.role, "the filter is server-side: the reload carries role=producer").toBe("producer");
     const producers = SIXTY.filter((u) => u.role === "producer").length;
     await expect(page.getByText(`${producers} משתמשים`)).toBeVisible();
     await expect(page.getByText("עמוד 1 מתוך 1")).toBeVisible();
     await expect(userRows(page)).toHaveCount(producers);
     // Back to all, forward to page 2, then a search — same reset.
-    await roleSelect.selectOption("all");
+    await chooseOption(roleSelect, "all");
     await expect(page.getByText("עמוד 1 מתוך 3")).toBeVisible();
     await page.getByRole("button", { name: "הבא" }).click();
     await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();

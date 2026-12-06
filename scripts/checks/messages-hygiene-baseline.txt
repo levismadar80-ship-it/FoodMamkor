@@ -25,6 +25,8 @@ duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
 duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}
+duplicate	2	אגוזים
+duplicate	2	אוטומטי
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אומרים את הקוד בקופה
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן
@@ -54,10 +56,10 @@ duplicate	2	בבדיקה…
 duplicate	2	בדוק
 duplicate	2	בדף עכשיו
 duplicate	2	בדקו את תיבת המייל שלכם
+duplicate	2	בוטנים
 duplicate	2	בחיפוש…
 duplicate	2	בחירת מוצר
 duplicate	2	ביטול שינויים
-duplicate	2	ביצים
 duplicate	2	בישול ואפייה
 duplicate	2	בית עסק לא נמצא
 duplicate	2	בית עסק מאומת
@@ -268,6 +270,7 @@ duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	נשמר למועדפים
 duplicate	2	סבונים טבעיים
 duplicate	2	סה״כ
+duplicate	2	סויה
 duplicate	2	סוכות
 duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
@@ -318,6 +321,7 @@ duplicate	2	שבועות
 duplicate	2	שגיאה באישור
 duplicate	2	שגיאה בהעלאת תמונה
 duplicate	2	שולח…
+duplicate	2	שומשום
 duplicate	2	שיחזרו לקנות
 duplicate	2	שימצאו אתכם
 duplicate	2	שינוי סיסמה
@@ -360,8 +364,8 @@ duplicate	3	אוכל מבתי עסק מקומיים שבחרנו אישית — 
 duplicate	3	אזורי משלוח
 duplicate	3	אירוע חדש
 duplicate	3	בטלו
+duplicate	3	ביצים
 duplicate	3	גלו בתי עסק במפה
-duplicate	3	דגים
 duplicate	3	דירוג
 duplicate	3	הגדרות
 duplicate	3	הגיעה ליעד
@@ -453,6 +457,7 @@ duplicate	4	ביקורות
 duplicate	4	בית עסק
 duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
+duplicate	4	דגים
 duplicate	4	דחייה
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה

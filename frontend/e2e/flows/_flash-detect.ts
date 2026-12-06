@@ -19,14 +19,16 @@
  *           read the DOM, or reproduce iPhone-only paint bugs: Chromium on
  *           Linux paints what it is told (MEH-4161 stays the simulator's).
  * Related:  e2e/flows/58-back-keeps-the-list.spec.ts (the caller).
- * History:  MEH-4167 (creation, item 1 of the iPhone checks).
+ * History:  MEH-4167 (creation, item 1 of the iPhone checks). MEH-4363:
+ *           `newestFrameVs`, so a step can wait until the recorder holds the
+ *           screen it starts from.
  */
 import type { Page } from "@playwright/test";
 
 const WIDTH = 96; // frames are scaled to this width before comparing
 const BAND = 16; // rows per horizontal strip, after scaling
 const STRIPS = 12; // fixed, whatever the viewport's aspect
-const CHANGED = 10; // mean luma change (0-255) that counts as a change
+export const CHANGED = 10; // mean luma change (0-255) that counts as a change
 const SAME = 3; // max luma distance that counts as "back to before"
 
 export type Flash = { t: number; ms: number; top: number; bottom: number };
@@ -114,6 +116,16 @@ async function stripsFromFrames(page: Page, frames: Frame[], fps: number, until?
   return out;
 }
 
+export type StripRecording = (() => Promise<{ strips: number[][]; frames: number; start: number }>) & {
+  /**
+   * MEH-4363: the largest strip distance (mean luma, 0-255) between the newest
+   * frame the recorder holds, swapped at or after `after` (wall-clock ms), and
+   * each image in `refs` (e.g. `page.screenshot()`s), in order. null when no
+   * such frame has arrived yet. For an `expect.poll` gate before a judged step.
+   */
+  newestFrameVs: (refs: Buffer[], after: number) => Promise<number[] | null>;
+};
+
 /**
  * Start collecting frames; the returned function stops and gives the strips,
  * how many frames the screencast sent, and the wall-clock ms of strip 0
@@ -126,22 +138,30 @@ async function stripsFromFrames(page: Page, frames: Frame[], fps: number, until?
  * a page change, the recording can open on the page before it, which then
  * reads as a flash; started earlier, every frame is real and in paint order.
  */
-export async function recordStrips(
-  page: Page,
-  fps: number,
-): Promise<() => Promise<{ strips: number[][]; frames: number; start: number }>> {
+export async function recordStrips(page: Page, fps: number): Promise<StripRecording> {
   const frames: Frame[] = [];
   const size = page.viewportSize() ?? { width: 390, height: 844 };
   await page.screencast.start({
     size,
     onFrame: ({ data, timestamp }) => void frames.push({ data, timestamp }),
   });
-  return async () => {
+  const stop = async () => {
     const until = Date.now();
     await page.screencast.stop();
     const start = frames.length ? Math.min(...frames.map((f) => f.timestamp)) : 0;
     return { strips: await stripsFromFrames(page, frames, fps, until), frames: frames.length, start };
   };
+  // MEH-4363: a DOM check (an h1 is visible) passes once React has committed,
+  // which can be before the compositor swapped that frame and before the
+  // screencast delivered it. A step judged from the pixels waits until the
+  // recorder holds the screen it starts from.
+  const newestFrameVs = async (refs: Buffer[], after: number) => {
+    const newest = frames.filter((f) => f.timestamp >= after).at(-1);
+    if (!newest) return null;
+    const [now, ...decoded] = await stripsOfFrames(page, [newest.data, ...refs]);
+    return decoded.map((ref) => Math.max(...now.map((v, i) => Math.abs(v - ref[i]))));
+  };
+  return Object.assign(stop, { newestFrameVs });
 }
 
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;

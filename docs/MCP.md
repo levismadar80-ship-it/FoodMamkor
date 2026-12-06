@@ -95,7 +95,10 @@ curl -s https://mehamakor.co.il/api/mcp \
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
-What each directory reads off the server itself: a `title` on every tool and
+What each directory reads off the server itself: a `title` on every tool, the
+same title again as `annotations.title` (the Claude directory form flags a tool
+without it; added at the edge in `backend/app/services/mcp_sdk.py`,
+`tests/test_meh4362_mcp_annotation_titles.py`, MEH-4362), and
 all of `readOnlyHint` / `destructiveHint` / `openWorldHint` set explicitly
 (`tests/test_meh2109_mcp_activities.py` holds it); tool descriptions with no
 instructions to the model; errors the model can act on. Anthropic's traffic

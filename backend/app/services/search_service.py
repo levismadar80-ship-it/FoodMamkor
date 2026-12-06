@@ -101,6 +101,7 @@ class SearchFilters:
     lactose_free: bool | None = None
     no_added_sugar: bool | None = None
     low_carb: bool | None = None
+    allergen_free: list[str] | None = None  # MEH-4360
     # paging and order
     sort: str | None = None
     limit: int = 100
