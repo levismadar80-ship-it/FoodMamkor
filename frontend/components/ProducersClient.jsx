@@ -1318,7 +1318,7 @@ export default function ProducersClient({
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}
                 {match.matchIds.has(p.id) && (
-                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-medium text-white" data-testid="personal-match-label">
+                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-medium text-background" data-testid="personal-match-label">
                     {t("personal_match.label")}
                   </span>
                 )}

@@ -85,12 +85,8 @@ export default function usePersonalMatch() {
   const apply = useCallback((/** @type {Profile} */ next) => {
     store(next);
     setOpen(false);
-    trackEvent("personal_match_apply", {
-      diet: next.diet || "none",
-      allergens: next.allergens.length,
-      city: Boolean(next.city),
-      receive: next.receive,
-    });
+    // The answers stay on this device: the event says only that they were set.
+    trackEvent("personal_match_apply");
   }, []);
 
   const clear = useCallback(() => {

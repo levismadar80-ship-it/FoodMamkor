@@ -5,10 +5,13 @@
  * (PersonalMatchSheet.jsx): the allergen note, «אין», apply and clear.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, renderHook, act, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import PersonalMatchSheet from "@/components/PersonalMatchSheet";
+import usePersonalMatch from "@/lib/use-personal-match";
+import api from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import {
   cleanProfile,
   emptyProfile,
@@ -19,6 +22,7 @@ import {
 } from "@/lib/personal-match";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }) } }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 const p = (over) => ({ ...emptyProfile(), ...over });
 const stored = () => cleanProfile(JSON.parse(localStorage.getItem(STORAGE_KEY)));
@@ -132,5 +136,61 @@ describe("PersonalMatchSheet", () => {
     expect(screen.getByRole("radio", { name: "ללא גלוטן" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "ניקוי" }));
     expect(onClear).toHaveBeenCalled();
+  });
+});
+
+describe("usePersonalMatch — the matched ids with 0 / 1 / many matches", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(api.get).mockReset();
+    vi.mocked(trackEvent).mockReset();
+  });
+
+  it("no saved answers: no request and no match", () => {
+    const { result } = renderHook(() => usePersonalMatch());
+    expect(result.current.profile).toBeNull();
+    expect(result.current.matchIds.size).toBe(0);
+    expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["0 matches", [], []],
+    ["1 match", [{ id: "a" }], ["a"]],
+    ["many matches", [{ id: "a" }, { id: "b" }, { id: "c" }], ["a", "b", "c"]],
+  ])("%s", async (_name, data, ids) => {
+    vi.mocked(api.get).mockResolvedValue({ data });
+    const { result } = renderHook(() => usePersonalMatch());
+    act(() => result.current.apply(p({ diet: "vegan", allergens: ["sesame"] })));
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
+    expect(api.get.mock.calls[0][1].params).toMatchObject({ vegan: true, allergen_free: ["sesame"] });
+    await waitFor(() => expect([...result.current.matchIds]).toEqual(ids));
+  });
+
+  it("a failed read marks nothing and keeps the answers", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("network"));
+    const { result } = renderHook(() => usePersonalMatch());
+    act(() => result.current.apply(p({ diet: "vegan" })));
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(result.current.matchIds.size).toBe(0);
+    expect(result.current.profile?.diet).toBe("vegan");
+  });
+
+  it("the analytics event carries no answer", () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] });
+    const { result } = renderHook(() => usePersonalMatch());
+    act(() => result.current.apply(p({ diet: "vegan", allergens: ["milk"], city: "חיפה" })));
+    expect(trackEvent).toHaveBeenCalledWith("personal_match_apply");
+    expect(vi.mocked(trackEvent).mock.calls[0]).toHaveLength(1);
+  });
+
+  it("clear forgets the answers and the matches", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [{ id: "a" }] });
+    const { result } = renderHook(() => usePersonalMatch());
+    act(() => result.current.apply(p({ diet: "vegan" })));
+    await waitFor(() => expect(result.current.matchIds.has("a")).toBe(true));
+    act(() => result.current.clear());
+    expect(result.current.profile).toBeNull();
+    expect(result.current.matchIds.size).toBe(0);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
