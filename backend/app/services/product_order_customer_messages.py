@@ -11,7 +11,8 @@ Does NOT: send anything (services/product_order_outbox.py), or hold any copy of
 Related:  app/services/product_order_outbox.py (_buyer_template, buyer_link),
           app/routers/product_order_business.py (GET /customer-messages)
 History:  MEH-4034 (creation; Shopify «customer notifications» preview);
-          MEH-4066 (the «נשלחה» and «closed» emails)
+          MEH-4066 (the «נשלחה» and «closed» emails);
+          MEH-4345 (ready/closed emails left out: WhatsApp only)
 """
 
 from __future__ import annotations
@@ -105,8 +106,8 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # The email subject (REVIEW_REQUEST_SUBJECT) is not shown: the row is the body only.
     review = outbox.REVIEW_REQUEST_BODY.format(business_name=name, link=page)
     rows.append({"kind": "review_request", "channel": "email", "text": review})
-    # MEH-4066: the two emails a buyer with an account gets, filled the same
-    # way the sender fills them. «closed» is shown as the business declining.
+    # MEH-4066: the «נשלחה» email a buyer with an account gets, filled the
+    # same way the sender fills it.
     received = outbox.RECEIVED_BODY.format(
         business_name=name,
         fulfilment=outbox._FULFILMENT[str(order.fulfilment)],  # noqa: SLF001
@@ -118,29 +119,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     )
     # First in the list: it is the first message the buyer gets.
     rows.insert(0, {"kind": "received", "channel": "email", "text": received})
-    closed = "\n".join(
-        [
-            outbox.CLOSED_EMAIL["declined"][1].format(
-                business_name=name,
-                day=outbox._day(order.slot_start),  # noqa: SLF001
-            ),
-            outbox.CLOSED_LINK_LINE.format(link=link),
-        ]
-    )
-    # Beside the «closed» WhatsApp it goes out with.
-    at = next(i for i, r in enumerate(rows) if r["kind"] == "closed") + 1
-    rows.insert(at, {"kind": "closed_email", "channel": "email", "text": closed})
-    # MEH-4113: the «מוכנה» email, on the sample order (a pickup).
-    ready = outbox.READY_BODY[str(order.fulfilment)].format(
-        business_name=name,
-        day=outbox._day(order.slot_start),  # noqa: SLF001
-        hours=outbox._hours_text(order),  # noqa: SLF001
-        to_pay=outbox.READY_TO_PAY.format(total=shekels_text(SAMPLE_TOTAL_AGOROT)),
-        address=outbox.address_line_for(order, place),
-        items="",
-        link=link,
-    )
-    # Beside the «מוכנה» WhatsApp it goes out with.
-    at = next(i for i, r in enumerate(rows) if r["kind"] == "ready") + 1
-    rows.insert(at, {"kind": "ready_email", "channel": "email", "text": ready})
+    # MEH-4345: «מוכנה» and «בוטלה» go by WhatsApp only. Their emails
+    # (ready_email, closed_email) go out only when the WhatsApp cannot reach
+    # the buyer, so the preview does not list them as messages she gets.
     return rows

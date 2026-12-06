@@ -282,20 +282,16 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
 
 def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
     """MEH-4113: every buyer by WhatsApp (template product_order_ready_v1,
-    approved 01/12); a buyer with an account also by email, with the items and
-    what to pay."""
+    approved 01/12). MEH-4345: WhatsApp only; the email goes out only when the
+    WhatsApp cannot (see _EMAIL_FALLBACK)."""
     _owe(db, order, "ready", ("whatsapp",), now)
-    if order.user_id is not None:
-        _owe(db, order, "ready_email", ("email",), now)
 
 
 def _owe_closed(db: Session, order: ProductOrder, now: datetime) -> None:
     """Declined, cancelled by the business, or expired: the buyer hears."""
+    # MEH-4345: WhatsApp only; «closed_email» (MEH-4066) is owed only when
+    # the WhatsApp cannot go out (see _EMAIL_FALLBACK).
     _owe(db, order, "closed", ("whatsapp",), now)
-    if order.user_id is not None:
-        # MEH-4066: a kind of its own, not an email channel on «closed»
-        # (see the revision's docstring: the deploy overlap).
-        _owe(db, order, "closed_email", ("email",), now)
 
 
 # --- composing ---------------------------------------------------------------
@@ -906,7 +902,32 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
         row.send_after = rest_end  # type: ignore[assignment]
         return
     message = _compose(db, row, order, producer, now)
-    _finish(row, message if isinstance(message, str) else message.send(), now)
+    outcome = message if isinstance(message, str) else message.send()
+    _finish(row, outcome, now)
+    _fall_back_to_email(db, row, order, outcome, now)
+
+
+# MEH-4345 (Sapir 06/12): «מוכנה» and «בוטלה» go by WhatsApp only, one message
+# per event. A buyer with an account still hears by email when the WhatsApp
+# will not reach her: she opted out, WhatsApp is not set up, or Meta refused
+# it or it failed for good. A test or non-production skip is not a reason.
+_EMAIL_FALLBACK = {"ready": "ready_email", "closed": "closed_email"}
+_UNREACHABLE = (whatsapp.OUTCOME_OPTED_OUT, whatsapp.OUTCOME_UNCONFIGURED)
+
+
+def _fall_back_to_email(
+    db: Session,
+    row: ProductOrderNotification,
+    order: ProductOrder,
+    outcome: str,
+    now: datetime,
+) -> None:
+    email_kind = _EMAIL_FALLBACK.get(str(row.kind))
+    if email_kind is None or row.channel != "whatsapp" or order.user_id is None:
+        return
+    gave_up = str(row.outcome) == "failed"
+    if gave_up or outcome in _UNREACHABLE:
+        _owe(db, order, email_kind, ("email",), now)
 
 
 def dispatch_due(db: Session, now: datetime | None = None, limit: int = BATCH) -> int:

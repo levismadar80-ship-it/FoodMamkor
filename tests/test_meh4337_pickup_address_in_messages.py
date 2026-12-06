@@ -113,5 +113,4 @@ def test_the_business_preview_shows_her_address(db):
     rows = {m["kind"]: m["text"] for m in customer_messages(db, shop.producer)}
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["ready"]
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["confirmed"]
-    assert "כתובת לאיסוף: הרצל 12, רחובות" in rows["ready_email"]
     assert "מהכתובת" not in rows["day_before"]
