@@ -18,7 +18,9 @@
  *           Cartel and Toast's bakery pricing guide: waste, fixed costs,
  *           payment fees, wholesale/large-order pricing (research 6/12).
  * History:  MEH-4124 (creation, 1/12) · v2 6/12: steps, waste, payment fee,
- *           VAT, event order, bottom bar, quote copy.
+ *           VAT, event order, bottom bar, quote copy. · v2 AI helper 6/12:
+ *           «ספרו במילים» (pricing/PricingAiFill.jsx) fills the steps and opens
+ *           the ones whose numbers the text left out.
  */
 import { useState } from "react";
 import { createTranslator, useLocale } from "next-intl";
@@ -28,6 +30,8 @@ import PillChoice from "@/components/ui/PillChoice";
 import PricingStep from "@/components/pricing/PricingStep";
 import PricingResultBar from "@/components/pricing/PricingResultBar";
 import PricingSummary from "@/components/pricing/PricingSummary";
+import PricingAiFill from "@/components/pricing/PricingAiFill";
+import { applyDraft } from "@/lib/pricing-draft";
 import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE, VAT_RATE } from "@/lib/pricing-calculator";
 
 const VAT_PCT = Math.round(VAT_RATE * 100);
@@ -107,6 +111,8 @@ export default function PricingCalculator({ copy }) {
   const [values, setValues] = useState(/** @type {Record<string, string>} */ ({ ...PRICING_EXAMPLE }));
   const [event, setEvent] = useState(false);
   const [vat, setVat] = useState(false);
+  // Fields the owner's text left out (PricingAiFill): their steps stay open.
+  const [asked, setAsked] = useState(/** @type {string[]} */ ([]));
   const set = (/** @type {string} */ name, /** @type {string} */ value) => setValues((v) => ({ ...v, [name]: value }));
   // A field that is not a number would count as 0 and show a price that is
   // silently too low, so the bar asks for the fix instead (MEH-4124 review).
@@ -114,7 +120,16 @@ export default function PricingCalculator({ copy }) {
   const invalid = visible.some((name) => isBad(values[name]));
   const result = invalid ? null : computeUnitPrice({ ...values, event, vat });
   const emptyKey = invalid ? "fix_fields" : event ? "empty_event" : "empty";
-  const reset = () => { setValues({ ...PRICING_EXAMPLE }); setEvent(false); setVat(false); };
+  const reset = () => { setValues({ ...PRICING_EXAMPLE }); setEvent(false); setVat(false); setAsked([]); };
+  const fillFromText = (/** @type {Record<string, unknown>} */ draft) => {
+    const next = applyDraft(values, draft);
+    if (next.filled === 0) return null;
+    setValues(next.values);
+    if (next.event !== null) setEvent(next.event);
+    if (next.vat !== null) setVat(next.vat);
+    setAsked(next.missing);
+    return { filled: next.filled, missing: next.missing };
+  };
 
   return (
     <section aria-labelledby="pricing-calculator-title" data-testid="pricing-calculator" className="my-6 border border-border bg-surface-card p-4 sm:p-6">
@@ -128,11 +143,12 @@ export default function PricingCalculator({ copy }) {
         onChange={(m) => setEvent(m === "event")}
         options={[{ value: "unit", label: t("mode.unit") }, { value: "event", label: t("mode.event") }]}
       />
+      <PricingAiFill t={t} onDraft={fillFromText} />
       {event && <div className="mt-3"><Field name="quantity" values={values} set={set} t={t} /></div>}
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">
         {STEPS.map((s, i) => (
-          <PricingStep key={s.key} n={i + 1} open={i === 0 || s.fields.some((name) => isBad(values[name]))} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat }, t)}>
+          <PricingStep key={s.key} n={i + 1} open={i === 0 || s.fields.some((name) => isBad(values[name]) || asked.includes(name))} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat }, t)}>
             {s.fields
               .filter((name) => name !== "delivery" || event)
               .map((name) => <Field key={name} name={/** @type {keyof typeof FIELD} */ (name)} values={values} set={set} t={t} />)}

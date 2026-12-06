@@ -11,6 +11,8 @@ Related:  app/services/form_filler.py · app/routers/form_fill.py ·
 History:  MEH-3740 (creation) · MEH-3752 (a list of windows) · MEH-4057 (zones)
 """
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 from app.schemas.page_fill import PageFillIn
@@ -41,3 +43,26 @@ class FormFillImageOut(BaseModel):
     text; "" = the photo had no readable text."""
 
     text: str
+
+
+class PricingDraft(BaseModel):
+    """MEH-4124 «ספרו במילים»: the pricing calculator's numbers from the
+    owner's text. A number the text does not write is None (the screen asks
+    for it); see services/pricing_reader.py."""
+
+    ingredients: float | None = None
+    units: int | None = None
+    waste_pct: float | None = None
+    minutes: int | None = None
+    hourly_rate: float | None = None
+    packaging: float | None = None
+    delivery: float | None = None
+    quantity: int | None = None
+    overhead_pct: float | None = None
+    profit_pct: float | None = None
+    fee_pct: float | None = None
+    vat: Literal["exempt", "licensed"] | None = None
+
+
+class PricingFillOut(BaseModel):
+    draft: PricingDraft

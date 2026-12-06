@@ -14048,6 +14048,161 @@
         "title": "PrepListOut",
         "type": "object"
       },
+      "PricingDraft": {
+        "description": "MEH-4124 «ספרו במילים»: the pricing calculator's numbers from the\nowner's text. A number the text does not write is None (the screen asks\nfor it); see services/pricing_reader.py.",
+        "properties": {
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct"
+          },
+          "hourly_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "overhead_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead Pct"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "profit_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Pct"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "vat": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exempt",
+                  "licensed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat"
+          },
+          "waste_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Pct"
+          }
+        },
+        "title": "PricingDraft",
+        "type": "object"
+      },
+      "PricingFillOut": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/PricingDraft"
+          }
+        },
+        "required": [
+          "draft"
+        ],
+        "title": "PricingFillOut",
+        "type": "object"
+      },
       "ProducerAdminCreate": {
         "description": "Used by admin form — pre-approved, supports all extended fields.",
         "properties": {
@@ -40395,6 +40550,47 @@
         "summary": "List Partner Stores",
         "tags": [
           "partner-stores"
+        ]
+      }
+    },
+    "/pricing/ai-fill": {
+      "post": {
+        "operationId": "fill_pricing_calculator_pricing_ai_fill_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageFillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingFillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fill Pricing Calculator",
+        "tags": [
+          "producer-management"
         ]
       }
     },

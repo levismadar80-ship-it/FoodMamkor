@@ -17,7 +17,9 @@ History:  MEH-3740 (creation) · MEH-3752 (order_setup gets the owner's products
           MEH-4057 (delivery gets the cities table, to check a drafted city) ·
           04/12 (form=experience, form=group_buy: new maps, the cities table;
           POST /admin/producers/{id}/ai-fill/{form} for event and experience;
-          the post-photo reads, /ai-fill-image, owner and admin)
+          the post-photo reads, /ai-fill-image, owner and admin) ·
+          MEH-4124 v2 (POST /pricing/ai-fill: the public pricing calculator's
+          «ספרו במילים», services/pricing_reader.py)
 """
 
 import asyncio
@@ -37,8 +39,14 @@ from app.rate_limit import limiter
 from app.routers.admin_business_content import _business  # REUSES: the 404
 from app.routers.menu_import import read_upload  # REUSES: size + magic bytes
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
-from app.schemas.form_fill import FormFillImageOut, FormFillIn, FormFillOut
-from app.services import form_filler
+from app.schemas.form_fill import (
+    FormFillImageOut,
+    FormFillIn,
+    FormFillOut,
+    PricingDraft,
+    PricingFillOut,
+)
+from app.services import form_filler, pricing_reader
 
 router = APIRouter(tags=["producer-management"])
 
@@ -173,3 +181,23 @@ async def admin_read_post_image(
 ) -> FormFillImageOut:
     _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the text route
     return await _transcribe(file)
+
+
+# MEH-4124 v2 (6/12): «ספרו במילים» on the pricing calculator in the public
+# guide «איך לתמחר מוצר». Public on purpose: the guide is read before an owner
+# signs up. Per IP, tighter than the owner's route, and under the site-wide
+# AI ceiling (ai_budget) like every other read. Nothing is stored.
+PRICING_DAILY_CAP = "15/day"
+
+
+@router.post("/pricing/ai-fill", response_model=PricingFillOut)
+@limiter.limit("5/hour")
+@limiter.limit(PRICING_DAILY_CAP)
+async def fill_pricing_calculator(
+    request: Request,  # required by slowapi
+    body: FormFillIn,
+) -> PricingFillOut:
+    draft = await asyncio.to_thread(pricing_reader.read, body.text)
+    if draft is None:
+        _unavailable()
+    return PricingFillOut(draft=PricingDraft(**draft))

@@ -1,0 +1,61 @@
+// @ts-check
+/**
+ * Module:   pricing-draft
+ * Purpose:  «ספרו במילים» on the pricing calculator (MEH-4124 v2): turns the
+ *           server's draft (POST /pricing/ai-fill) into the calculator's
+ *           field values, and names what the text left out so the screen can
+ *           ask for it.
+ * Does NOT: read the text (backend/app/services/pricing_reader.py) or price
+ *           (lib/pricing-calculator.js).
+ */
+
+/** Draft key → calculator field. */
+const DRAFT_FIELDS = {
+  ingredients: "ingredients",
+  units: "units",
+  waste_pct: "wastePct",
+  minutes: "minutes",
+  hourly_rate: "hourlyRate",
+  packaging: "packaging",
+  delivery: "delivery",
+  quantity: "quantity",
+  overhead_pct: "overheadPct",
+  profit_pct: "profitPct",
+  fee_pct: "feePct",
+};
+
+/** The costs a price cannot be right without. One the text does not give is
+ * emptied (an example number would read as hers) and asked for. */
+const COST_FIELDS = ["ingredients", "units", "minutes", "hourlyRate", "packaging"];
+
+/**
+ * @param {Record<string, string>} values the calculator's values now
+ * @param {Record<string, unknown>} draft the server's draft
+ * @returns {{ values: Record<string, string>, filled: number, missing: string[],
+ *   event: boolean | null, vat: boolean | null }}
+ *   event/vat: null = the text did not say, keep the current choice
+ */
+export function applyDraft(values, draft) {
+  const next = { ...values };
+  let filled = 0;
+  for (const [key, field] of Object.entries(DRAFT_FIELDS)) {
+    const v = draft[key];
+    if (typeof v === "number") {
+      next[field] = String(v);
+      filled += 1;
+    }
+  }
+  const missing = COST_FIELDS.filter((f) => typeof draft[reverseKey(f)] !== "number");
+  for (const f of missing) next[f] = "";
+  const event = typeof draft.quantity === "number" || typeof draft.delivery === "number" ? true : null;
+  const vat = draft.vat === "licensed" ? true : draft.vat === "exempt" ? false : null;
+  if (vat !== null) filled += 1;
+  // Asked to price an event with no quantity: the quantity is a question too.
+  if (event && typeof draft.quantity !== "number") missing.push("quantity");
+  return { values: next, filled, missing, event, vat };
+}
+
+/** @param {string} field */
+function reverseKey(field) {
+  return Object.keys(DRAFT_FIELDS).find((k) => DRAFT_FIELDS[/** @type {keyof typeof DRAFT_FIELDS} */ (k)] === field) ?? field;
+}
