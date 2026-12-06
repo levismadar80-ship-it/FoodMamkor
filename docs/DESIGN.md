@@ -379,6 +379,17 @@ all four, `#6FA284` on a floating layer is 4.9:1 at the edge. The deep tints
 with its own hue's ink. The code step adds
 a test that recomputes these pairs from the front matter.
 
+**How the code reads it (MEH-4350).** `npm run design:export` also writes
+`frontend/theme-dark.tokens.json` from the two maps. `frontend/theme-colors.js`
+turns every colour token into two CSS variables, `--color-<token>` (fill) and
+`--ink-<token>` (ink), with light values on `:root` and the dark ones on
+`:root[data-theme="dark"]`, and `frontend/tailwind.config.js` points the fill utilities and the ink
+utilities at them. Class names do not change: `bg-primary` and `text-primary`
+are written as before. In CSS, use `theme("colors.x")` for a fill and
+`theme("textColor.x")` / `theme("ringColor.x")` for an ink. Guard:
+`frontend/__tests__/ThemeColors.test.js` (sync, light identity, routing,
+contrast).
+
 ### Address/city fields must use the canonical component
 
 A hand-rolled `<input>` for an address or city, instead of `<AddressSearch>` /
@@ -1109,8 +1120,11 @@ only 6-digit-hex colors, spacing, and type; it silently drops `cubic-bezier`,
 **In the CSS utility layer (`frontend/app/globals.css`):**
 
 The exporter cannot represent these, so they live as utility classes — a
-utility layer, **not** a parallel `:root` token authority (MEH-686 removed
-`:root` vars):
+utility layer, **not** a parallel `:root` token authority (MEH-686 removed the
+hand-written `:root` vars). The `--color-*` / `--ink-*` variables of MEH-4350
+are not a second authority either: a Tailwind plugin generates them from
+`tailwind.tokens.json` and `theme-dark.tokens.json`, both generated from this
+file, and nobody writes their values by hand (see «Dark mode palette»):
 
 - Motion: `.duration-fast|base|slow` (180/420/640ms) + `.ease-quart`
   (`cubic-bezier(.25,1,.5,1)` — the same curve already used by `.scroll-hint`).

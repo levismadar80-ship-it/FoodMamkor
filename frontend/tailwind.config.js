@@ -3,6 +3,9 @@
 // (ADR-019). Spread first so the legacy tokens below override on name collision during
 // the Expand phase (MEH-686 Step 18 PR-A). Contract phase migrates + removes legacy.
 const tokens = require("./tailwind.tokens.json");
+// MEH-4350: token colours resolve through CSS variables (fill / ink), so dark
+// mode can swap values on `.dark`. Light values are byte-identical to the hex.
+const { fillColors, inkColors, themeColorVariables } = require("./theme-colors");
 
 // MEH-1831: next/font self-hosts the brand families and publishes each one as a
 // CSS variable on <html> (app/[locale]/layout.js). Every family named in a stack
@@ -137,9 +140,23 @@ module.exports = {
       // ── Canonical tokens (generated; additive, no legacy collision) ──
       fontSize: tokens.theme.extend.fontSize,
       spacing: tokens.theme.extend.spacing,
+      // MEH-4350: FILL for backgrounds and gradient stops (Tailwind derives
+      // ring-offset, box-shadow and accent colours from `colors` too).
       colors: {
-        ...tokens.theme.extend.colors,
+        ...fillColors,
       },
+      // INK for text and lines: in dark mode a token's text colour can differ
+      // from its fill (docs/DESIGN.md «Dark mode palette»). divideColor follows
+      // borderColor by Tailwind's default.
+      textColor: inkColors,
+      borderColor: inkColors,
+      ringColor: inkColors,
+      outlineColor: inkColors,
+      fill: inkColors,
+      stroke: inkColors,
+      textDecorationColor: inkColors,
+      placeholderColor: inkColors,
+      caretColor: inkColors,
       borderRadius: {
         ...tokens.theme.extend.borderRadius,
       },
@@ -149,5 +166,5 @@ module.exports = {
       zIndex: Z_INDEX,
     },
   },
-  plugins: [zIndexVariables],
+  plugins: [zIndexVariables, themeColorVariables],
 };

@@ -18,7 +18,7 @@
     "lint:ratchet": "node ../scripts/checks/lint-ratchet.mjs && node ../scripts/checks/eslint-ratchet.mjs && node ../scripts/checks/e2e-self-skip-ratchet.mjs",
     "lint:ratchet:baseline": "node ../scripts/checks/lint-ratchet.mjs --update-baseline",
     "design:lint": "design.md lint ../docs/DESIGN.md",
-    "design:export": "design.md export --format tailwind ../docs/DESIGN.md > tailwind.tokens.json",
+    "design:export": "design.md export --format tailwind ../docs/DESIGN.md > tailwind.tokens.json && node scripts/export-dark-tokens.mjs > theme-dark.tokens.json",
     "codegen": "bash ../scripts/checks/openapi-codegen-drift-guard.sh --write"
   },
   "dependencies": {
