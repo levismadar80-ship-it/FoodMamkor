@@ -73,7 +73,7 @@ const IL_META = {
  * the Hebrew calendar (Israel lengths, one festival day). Key order inside a
  * pack's `meta` = calendar order; the admin override list follows it.
  * Holiday keys are unique across packs: they name messages `holidays.<key>`,
- * the admin label `settings.fields.holiday_<key>`, and campaigns' holiday_key.
+ * the admin label holiday_<key> in the admin settings fields, and campaigns' holiday_key.
  * @type {Record<string, HolidayPack>}
  */
 export const HOLIDAY_PACKS = {
