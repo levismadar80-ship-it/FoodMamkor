@@ -22,6 +22,7 @@
 * `backend/app/routers/producer_claim.py` · `frontend/components/admin/ClaimLinkPanel.jsx` (renders `frontend/components/admin/AdminLinkPanel.jsx`, shared with the preview-link panel, MEH-3464)
 * `frontend/components/admin/AccountLinkPanel.jsx` — הפאנל האחד «הקישור לשיוך החשבון» בעמוד העריכה באדמין: בוחר בין קישור ה-claim (טיוטה בלי בעלים) להזמנת בעלים (עמוד מאושר או מוסתר), ומציג «יש בעלים» כשיש (MEH-4273). השומר: `frontend/__tests__/AccountLinkPanel.test.jsx`.
 * `frontend/app/[locale]/claim/claim-metadata.js` — התצוגה המקדימה של קישור ה-claim בוואטסאפ: עם טוקן תקף היא מציגה את שם העסק ואת התמונה הראשית; טוקן שפג או בוטל, או תקלה בשרת, משאירים את הכרטיס הכללי. הטוקן לא נכתב לאף תגית (MEH-3403).
+* `frontend/app/[locale]/draft-preview/[token]/draft-preview-metadata.js` — אותו דבר לקישור התצוגה (/v/ ו-/draft-preview/): עם קישור תקף התצוגה בוואטסאפ ובמסנג'ר מציגה את הכותרת של קישור ה-claim («העמוד של {שם} במהמקור») ואת התמונה הראשית, במקום כרטיס הלוגו; העמוד נשאר noindex והקוד לא נכתב לאף תגית (MEH-4376).
 * `backend/app/services/auth_notifications.py` — `notify_admin_draft_claimed`: מייל לאדמין כשבעלת עסק קולטת טיוטה (MEH-3410; בלי וואטסאפ מאז MEH-3589).
 * `backend/app/services/admin_draft_missing.py` · `frontend/app/[locale]/admin/producers/AdminDraftMissing.jsx` — מה חסר בטיוטה שנקלטה, ברשימת האדמין (MEH-3409).
 * `backend/app/services/share_links.py` · `backend/app/models/share_links.py` — הקוד הקצר: נוצר באקראי, נשמר רק כ-hash, ונבדק מול הסוג (תצוגה או בעלות) ומול התוקף (MEH-3896).
@@ -36,7 +37,7 @@
 * `frontend/e2e/flows/18-producer-register-wizard.spec.ts` · `frontend/e2e/flows/29-register-journey-a.spec.ts` · `frontend/e2e/flows/32-register-journey-b-oauth.spec.ts`
 * `frontend/e2e/flows/manual/register-producer.spec.ts` · `frontend/e2e/flows/manual/join.spec.ts` · `frontend/__tests__/JoinTools.test.jsx`
 * `frontend/e2e/flows/46-owner-invite.spec.ts` · `tests/test_producer_owner_invite.py` · `tests/test_producer_claim.py` · `tests/test_meh3246_invite_gates.py` · `tests/test_meh3268_accept_keeps_incomplete_page_hidden.py` · `tests/test_meh3675_owner_invite_google_fresh.py` · `frontend/__tests__/OwnerInviteExistingGoogle.test.jsx`
-* `tests/test_producer_draft_preview.py` · `frontend/__tests__/DraftPreviewConsentPublish.test.jsx`
+* `tests/test_producer_draft_preview.py` · `frontend/__tests__/DraftPreviewConsentPublish.test.jsx` · `frontend/__tests__/DraftPreviewLinkMetadata.test.js`
 * קישור התצוגה המקדימה (`frontend/app/[locale]/v/[token]/`) וקישור הבעלות (`frontend/app/[locale]/c/[token]/`) מקצה לקצה מול השרת האמיתי: קישור תקף, קוד שלא קיים, וקישור של טיוטה שנמחקה (MEH-4130): `frontend/e2e/flows/61-outreach-links.spec.ts`
 * קישור claim שנשלח לטיוטה ממשיך לעבוד אחרי «פרסום בהסכמה», והעמוד עובר לבעלת העסק בלי לרדת מהאתר (MEH-3945): `tests/test_meh3945_claim_after_consent_publish.py`
 * claim רק עם מייל מאומת, וקישור claim חדש או ניתוק בעלים מבטלים את הקישורים הקודמים של הטיוטה (MEH-4106): `tests/test_meh4106_claim_verified_and_revoked.py`

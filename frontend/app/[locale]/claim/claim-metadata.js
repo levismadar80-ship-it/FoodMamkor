@@ -24,8 +24,9 @@ const PREVIEW_TIMEOUT_MS = 3000;
 
 /** Only a Cloudinary photo becomes the card: the crawler fetches whatever
  * host is named here, and the photo of a draft is ours, never a third party's.
+ * Also used by the draft-preview link card (MEH-4376).
  * @param {unknown} url */
-function cloudinaryOnly(url) {
+export function cloudinaryOnly(url) {
   if (typeof url !== "string") return null;
   try {
     return new URL(url).hostname === "res.cloudinary.com" ? ogImage(url) : null;
