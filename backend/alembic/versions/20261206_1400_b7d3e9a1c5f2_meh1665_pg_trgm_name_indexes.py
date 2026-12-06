@@ -20,9 +20,10 @@ change. The tables are small (hundreds of rows), so a plain CREATE INDEX holds
 its lock for milliseconds; lock_timeout keeps a deploy from queueing behind a
 long transaction anyway.
 
-Downgrade drops the three indexes. It leaves the extension: dropping it would
-fail if anything else came to depend on it, and an unused extension costs
-nothing.
+Downgrade drops the three indexes, then the extension (no CASCADE: if
+anything else has come to depend on pg_trgm, the downgrade stops there instead
+of dropping it). tests/test_alembic_roundtrip.py requires the downgrade to
+leave the schema as it found it, pg_trgm's functions included.
 """
 
 from typing import Sequence, Union
@@ -59,4 +60,5 @@ def downgrade() -> None:
     op.execute("SET LOCAL lock_timeout = '5s'")
     for table in _TABLES:
         op.drop_index(f"ix_{table}_name_trgm", table_name=table)
+    op.execute("DROP EXTENSION IF EXISTS pg_trgm")
     op.execute("SET LOCAL lock_timeout TO DEFAULT")
