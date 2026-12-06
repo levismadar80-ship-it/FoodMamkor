@@ -113,7 +113,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `popover-sheet-scrim` | 1200 | 1 | `components/ui/Popover.jsx` | Popover mobile sheet scrim |
 | `alerts-sheet` | 1150 | 3 | `favorites/FavoritesClient.jsx` · `producer/[id]/components/ProducerHeader.jsx` | /favorites + business-page alerts sheet (MEH-2770: sheet + its scrim, scrim first so DOM order lifts the sheet) |
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay — a sibling of the isolated map wrapper, so it ranks at the root |
-| `cookie-banner` | 1100 | 1 | `components/CookieBanner.jsx` | cookie banner |
+| `cookie-banner` | 1100 | 3 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only readout and probe line, MEH-4347) | cookie banner |
 | `product-sheet` | 1060 | 1 | `components/public/ProductSheet.jsx` | product sheet |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen (MEH-2109, replaces the route loaders): above the header, below the product sheet and every sheet or modal |
 | `account-sheet` | 1057 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the phone chat launcher, which floated over it at 1002 (04/12) |

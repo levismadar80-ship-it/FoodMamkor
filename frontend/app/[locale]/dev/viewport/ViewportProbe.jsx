@@ -78,7 +78,7 @@ export default function ViewportProbe({ bare = false }) {
 
       <div
         data-testid="viewport-readout"
-        className={`${bare ? "fixed inset-x-2 pointer-events-none" : "sticky"} top-20 z-cookie-banner rounded-lg bg-black/85 p-3 font-mono text-[12px] leading-5 text-white`}
+        className={`${bare ? "fixed inset-x-2 pointer-events-none" : "sticky"} top-20 z-cookie-banner rounded-lg bg-black/85 p-3 font-mono text-label-sm text-white`}
       >
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3">
