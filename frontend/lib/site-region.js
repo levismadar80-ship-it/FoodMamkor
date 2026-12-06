@@ -27,6 +27,7 @@
  * @type {Record<string, { timeZone: string }>}
  */
 export const REGIONS = {
+  // guard-ok: a zone name in the region table, not a formatter; the date is calendarDayIn (lib/israel-date.js).
   IL: { timeZone: "Asia/Jerusalem" },
 };
 

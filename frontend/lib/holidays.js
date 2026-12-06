@@ -92,12 +92,12 @@ function holidayPack(region = SITE_REGION) {
 /**
  * Today's calendar day in a region ("YYYY-MM-DD"), on its own clock.
  * MEH-1988: for Israel this is exactly israelToday(), not the browser's day.
- * A region with no known time zone falls back to Israel's clock.
+ * A region with no known time zone falls back to the site's clock.
  * @param {string} [region]
  * @param {Date} [now]
  */
 export function regionToday(region = SITE_REGION, now = new Date()) {
-  return calendarDayIn(regionTimeZone(region) ?? "Asia/Jerusalem", now);
+  return calendarDayIn(regionTimeZone(region) ?? regionTimeZone(SITE_REGION) ?? "UTC", now);
 }
 
 /**
