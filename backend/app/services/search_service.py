@@ -192,7 +192,9 @@ def build_search_document(producer: Any) -> dict[str, Any]:
         "diet": sorted(tag for tag, on in diet.items() if on),
         "kashrut_badges": _sorted_unique(getattr(producer, "kashrut_badges", None)),
         "kashrut_verified": getattr(producer, "kashrut_verified_at", None) is not None,
-        "kashrut_expires_at": _isoformat_or_none(getattr(producer, "kashrut_expires_at", None)),
+        "kashrut_expires_at": _isoformat_or_none(
+            getattr(producer, "kashrut_expires_at", None)
+        ),
         "has_delivery": bool(getattr(producer, "offers_delivery", False)),
         "pickup_points": bool(getattr(producer, "pickup_points", False)),
         "delivery_cities": _sorted_unique(
