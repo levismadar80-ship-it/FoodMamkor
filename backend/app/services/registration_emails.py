@@ -215,6 +215,7 @@ class RegistrantEmail:
     place: str
     host_name: str
     cancel_url: str  # used only by the «moved» email
+    item_url: str = ""  # MEH-4357: the reminder links to the item's page
 
 
 def _on(date_text: str, prefix: str) -> str:
@@ -330,6 +331,11 @@ def send_registration_reminder(
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
         f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
     )
+    # MEH-4357: the reminder links to the item's page, as the confirmation does.
+    if m.item_url:
+        rows_html += (
+            f'<br>\n<a href="{e(m.item_url)}" style="color:#2e6853;">{e(title)}</a>'
+        )
     html = _shell(e(subject), rows_html, _quiet_link(m.cancel_url))
     send_email(to, subject, body, html=html, test_cause=test_cause)
 
