@@ -92,6 +92,37 @@ def test_a_whatsapp_that_will_be_retried_does_not_send_the_email_yet(db, monkeyp
     assert [m for m in wire.mail if m[0] == email] == []
 
 
+@pytest.mark.parametrize(
+    "wa_outcome", [whatsapp.OUTCOME_BLOCKED_NON_PROD, whatsapp.OUTCOME_SKIPPED_TEST]
+)
+def test_a_skipped_whatsapp_is_not_a_reason_to_email(db, monkeypatch, wa_outcome):
+    """A test or non-production skip says nothing about whether she can be
+    reached: no email, or every staging move would send one."""
+    email = f"wa-{wa_outcome}-4345@example.com"
+    wire, order = _move_and_send(
+        db, monkeypatch, "confirmed", "ready", email, wa_outcome=wa_outcome
+    )
+    assert ("ready_email", "email") not in owed(db, order.id)
+    assert [m for m in wire.mail if m[0] == email] == []
+
+
+def test_a_whatsapp_no_longer_relevant_is_not_a_reason_to_email(db, monkeypatch):
+    """The order moved on before the «מוכנה» WhatsApp went out: nothing to say."""
+    email = "wa-moved-on-4345@example.com"
+    wire = Wire(monkeypatch, wa_outcome=whatsapp.OUTCOME_OPTED_OUT)
+    user = make_user(db, email=email)
+    order = due_order(db, Shop(db), "confirmed", user_id=user.id)
+    apply_transition(db, order, "ready", BUSINESS)
+    apply_transition(db, order, "handed", BUSINESS)
+    db.commit()
+    for row in db.query(outbox.ProductOrderNotification).filter_by(order_id=order.id):
+        row.send_after = outbox.utc_now() - outbox.timedelta(minutes=1)
+    db.commit()
+    outbox.dispatch_due(db)
+    assert ("ready_email", "email") not in owed(db, order.id)
+    assert [m for m in wire.mail if m[0] == email and "מוכנה" in m[1]] == []
+
+
 def test_a_guest_has_no_email_to_fall_back_to(db, monkeypatch):
     wire, order = _move_and_send(
         db,
