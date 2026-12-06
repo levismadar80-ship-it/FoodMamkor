@@ -735,6 +735,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `stories.js` | The registry of «סיפורים» (MEH-3994): one long-form story per real business, shown at /stories/<slug>, and — when its holiday is up — as a card on the home … |
 | `stream-settled.js` | Run a mount-time state update only once no streamed part of the page is still waiting to be revealed, so the update cannot make React throw the server HTML … |
 | `submission-gate.js` | Answer "may this business be sent for review, and if not, what is missing?" on the CLIENT, so the dashboard can disable the "שליחה לבדיקה" CTA and name the … |
+| `theme-choice.js` | MEH-4353 — the visitor's colour theme, as Claude's own setting offers it: light (the default, Sapir 06/12), dark, or system (follows the device, so a phone … |
 | `time-format.js` | The single owner of how a time-of-day is SHOWN to a reader — "09:00" becomes "9:00". … |
 | `time-range.js` | One owner for how an event's time reads: «09:30», or «09:30–15:00» when it has an end time (MEH-2469). |
 | `toast.js` | Minimal toast store — module-level pub/sub, no context provider needed. |

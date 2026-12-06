@@ -562,7 +562,8 @@ export default function Header() {
                 alt=""
                 width={111}
                 height={42}
-                priority
+                // eager, not priority: no preload for the light default.
+                loading="eager"
                 className="theme-dark-only"
               />
             </Link>

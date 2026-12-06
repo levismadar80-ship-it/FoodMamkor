@@ -25,8 +25,8 @@ async function chooseTheme(page: Page, choice: string) {
   }, choice);
 }
 
-// Read at DOMContentLoaded, before hydration: a theme applied by React would
-// still show the light page here.
+// Read right after DOMContentLoaded. No React code sets the theme; the head
+// script and the CSS alone must produce these values.
 const open = (page: Page) => page.goto("/", { waitUntil: "domcontentloaded" });
 
 test.describe("device in dark mode", () => {
@@ -55,7 +55,10 @@ test.describe("device in light mode", () => {
   test("automatic: light while the device is light", async ({ page }) => {
     await chooseTheme(page, "system");
     await open(page);
-    expect((await readRoot(page)).bg).toBe(LIGHT_BG);
+    const root = await readRoot(page);
+    // The choice landed (the scheme says both), and the device keeps it light.
+    expect(root.scheme.split(/\s+/).sort()).toEqual(["dark", "light"]);
+    expect(root.bg).toBe(LIGHT_BG);
   });
 
   test("dark: dark from the first frame on a light device", async ({ page }) => {

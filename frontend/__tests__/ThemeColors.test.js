@@ -150,14 +150,12 @@ describe("the real build emits the variables", () => {
   });
 });
 
-describe("device dark mode uses the same values as the opt-in", () => {
-  it("the media-query block equals the data-theme=dark block", () => {
+describe("automatic mode has its own media-query block", () => {
+  it("the media query holds only the data-theme=system selector", () => {
     const out = pluginOutput();
     const media = out[themeColors.DEVICE_DARK_MEDIA];
     expect(Object.keys(media)).toEqual([themeColors.DEVICE_DARK_SELECTOR]);
-    expect(media[themeColors.DEVICE_DARK_SELECTOR]).toEqual(
-      out[themeColors.DARK_SELECTOR],
-    );
+    // Values: the compiled-CSS regex above reads them from the real build.
     expect(Object.keys(out[themeColors.DARK_SELECTOR]).length).toBeGreaterThan(40);
   });
 });
@@ -189,6 +187,8 @@ describe("Tailwind routes fills and inks to their variables", () => {
   it.each(["borderColor", "divideColor", "ringColor", "outlineColor"])(
     "%s: a ground token (cut-out ring, badge edge) follows the fill, text does not",
     (key) => {
+      // A map pin's white edge (border-surface) stays an ink, so it stays white.
+      expect(theme[key].surface).toBe("rgb(var(--ink-surface) / <alpha-value>)");
       for (const name of themeColors.GROUND_TOKENS) {
         expect(theme[key][name], name).toBe(
           `rgb(var(--color-${name}) / <alpha-value>)`,

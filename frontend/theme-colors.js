@@ -75,19 +75,16 @@ const fillColors = byToken("color");
 const inkColors = byToken("ink");
 
 /**
- * MEH-4353: borders, rings and outlines. Same as the ink, except the ground
- * tokens: `ring-background` / `border-surface` is a cut-out that matches the
- * page or card under it (an avatar ring, a badge edge), so it follows the
- * fill and turns dark with the page. `text-background` stays an ink: it is
- * the cream text on a green band or a photo scrim, and stays light.
+ * MEH-4353: borders, rings and outlines. Same as the ink, except the page
+ * tokens: `ring-background` / `border-background` is a cut-out that matches
+ * the page under it (the business avatar over its cover, a photo frame), so
+ * it follows the fill and turns dark with the page. `text-background` stays
+ * an ink: it is the cream text on a green band or a photo scrim. `surface`
+ * is not here on purpose: `border-surface` / `ring-surface` are the white
+ * edge of a map pin (MapKey.jsx, like MapComponent's pins) and of a logo
+ * over a photo, which stay white in dark mode.
  */
-const GROUND_TOKENS = [
-  "background",
-  "background-alt",
-  "surface",
-  "surface-card",
-  "surface-floating",
-];
+const GROUND_TOKENS = ["background", "background-alt"];
 const edgeColors = {
   ...inkColors,
   ...Object.fromEntries(GROUND_TOKENS.map((name) => [name, fillColors[name]])),

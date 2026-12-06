@@ -216,14 +216,14 @@ html[dir="rtl"] {
     display: none;
   }
   :root[data-theme="system"] .theme-dark-only {
-    display: revert;
+    display: block;
   }
 }
 :root[data-theme="dark"] .theme-light-only {
   display: none;
 }
 :root[data-theme="dark"] .theme-dark-only {
-  display: revert;
+  display: block;
 }
 
 html {
