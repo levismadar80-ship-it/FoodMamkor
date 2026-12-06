@@ -9,6 +9,7 @@ import { Basket } from "@phosphor-icons/react";
 import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
+import Avatar from "@/components/ui/Avatar";
 import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { useNow } from "@/lib/use-israel-today";
@@ -51,6 +52,9 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const image = useImageLoads(
     producer?.image_url ? optimizeCloudinary(producer.image_url, { aspectRatio: "1:1", width: 160 }) : null,
   );
+  // MEH-4340 (Sapir 05/12): the business's logo beside its main photo, as
+  // ProducerCard does (MEH-3894). A logo that fails to load is simply absent.
+  const logo = useImageLoads(producer?.logo_url ? optimizeCloudinary(producer.logo_url, { width: 96 }) : null);
   if (!producer) return null;
 
   const price = shekels(offer.price_agorot);
@@ -152,13 +156,30 @@ export default function BagRow({ offer, headingTag = "h3" }) {
 
       {/* Decorative: the row is a link already named by the business. Never an
           empty box — no photo gets the basket tile, as events get a category tile. */}
+      {/* MEH-4340: with a photo, the logo sits on its start-bottom corner (the
+          corner facing the text); with no photo, the logo fills the tile in
+          place of the basket, as ProducerCard shows a logo instead of the seed. */}
       <div
         aria-hidden="true"
         data-testid="rescue-row-image"
-        className={`my-4 me-4 w-16 h-16 md:w-20 md:h-20 rounded-md bg-cover bg-center grid place-items-center ${image ? "bg-border" : "bg-green-50 text-primary"}`}
+        className={`relative my-4 me-4 w-16 h-16 md:w-20 md:h-20 rounded-md bg-cover bg-center grid place-items-center ${image ? "bg-border" : logo ? "bg-surface border border-border" : "bg-green-50 text-primary"}`}
         style={thumbBg}
       >
-        {image ? null : <Basket size={24} weight="regular" />}
+        {image && logo && (
+          <Avatar
+            src={logo}
+            size={28}
+            fit="contain"
+            tone="none"
+            decorative
+            data-testid="rescue-row-logo"
+            className="absolute -bottom-2 -start-2 bg-surface ring-2 ring-background shadow-sm"
+          />
+        )}
+        {!image && logo && (
+          <Avatar src={logo} size={48} fit="contain" tone="none" decorative data-testid="rescue-row-logo" />
+        )}
+        {!image && !logo && <Basket size={24} weight="regular" />}
       </div>
     </Link>
   );
