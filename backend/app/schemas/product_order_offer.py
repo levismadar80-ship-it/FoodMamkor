@@ -19,7 +19,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.limits import MAX_VARIANTS_PER_PRODUCT, cap_list
+from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT, cap_list
 from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PRODUCT_ORDER_MAX_WINDOWS
 
 TOO_MANY_WINDOWS_DETAIL = f"אפשר להגדיר עד {PRODUCT_ORDER_MAX_WINDOWS} חלונות זמן"
@@ -172,6 +172,28 @@ class ProductOrderingIn(BaseModel):
         return value
 
 
+class ProductsOrderingBulkIn(BaseModel):
+    """MEH-4344: one change to many of the owner's products at once
+    («בחירת כמה»). Each field omitted = keep; lead_days null = none. At least
+    one field is set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_ids: list[UUID] = Field(min_length=1, max_length=MAX_PRODUCTS)
+    is_orderable: bool | None = None
+    in_stock: bool | None = None
+    lead_days: int | None = Field(default=None, ge=1, le=PRODUCT_LEAD_DAYS_MAX)
+
+    @model_validator(mode="after")
+    def _one_change(self) -> "ProductsOrderingBulkIn":
+        if not ({"is_orderable", "in_stock", "lead_days"} & self.model_fields_set):
+            raise ValueError("no change")
+        for name in ("is_orderable", "in_stock"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
+
+
 class VariantLimitIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -212,6 +234,13 @@ class MyProductOrderingOut(ProductOrderingOut):
 
 class MyProductsOrderingOut(BaseModel):
     products: list[MyProductOrderingOut]
+
+
+class ProductsOrderingBulkOut(MyProductsOrderingOut):
+    """The whole list after the change, and the products that were not opened
+    because they have no price yet (MEH-4344)."""
+
+    needs_price: list[UUID] = []
 
 
 class OrderMenuVariantOut(BaseModel):

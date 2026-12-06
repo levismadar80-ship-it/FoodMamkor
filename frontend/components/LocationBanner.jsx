@@ -6,7 +6,6 @@ import { MapPin, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { COOKIE_CONSENT_EVENT, hasCookieConsent } from "@/lib/cookie-consent";
 import Button from "@/components/ui/Button";
-import { COLOR } from "@/lib/color-tokens";
 
 const DISMISS_KEY = "location_banner_dismissed";
 
@@ -63,8 +62,8 @@ export default function LocationBanner({ hasCity, onOpenModal, suppressed = fals
       // 375 phone the CTA row used to stay beside the text, squeeze it to one
       // word per line and paint the button over it. Now it drops to its own line.
       data-testid="location-banner"
-      className="mx-4 md:mx-auto max-w-3xl mb-6 flex flex-wrap items-start justify-between gap-3 rounded-md px-4 py-3"
-      style={{ backgroundColor: COLOR["green-50"], color: COLOR.primary }}
+      // MEH-4353: token classes, not COLOR hex inline, so dark mode reaches it.
+      className="mx-4 md:mx-auto max-w-3xl mb-6 flex flex-wrap items-start justify-between gap-3 rounded-md px-4 py-3 bg-green-50 text-primary"
       role="status"
     >
       <div className="flex items-start gap-2 min-w-0 flex-1 basis-40">

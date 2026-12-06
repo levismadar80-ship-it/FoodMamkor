@@ -32,7 +32,7 @@ export function MixedCodes() {
   return (
     <div style={col}>
       <KashrutBadgeStrip
-        badges={["shmitta", "kilayim", "artisan-dairy"]}
+        badges={["shmitta", "kilayim"]}
         verified_at="2026-01-20"
         expires_at="2027-01-20"
       />
