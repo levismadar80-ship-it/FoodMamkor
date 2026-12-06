@@ -2793,8 +2793,9 @@ business's stored one (`producers.search_embedding`), keeps those at or above
 `MIN_SCORE` (top 20), and runs them through every other filter (`ids`), best first.
 This is not a query swap: the words asked are still the words searched, so the page
 needs no «showing results for». The zero is still logged to `search_queries` as
-typed. Off without `GEMINI_API_KEY`, on a failed call, past 1,000 query calls per
-Israel day, or when nothing is close enough — then the 0 stands.
+typed (so the zero-result report still lists it). Off without `GEMINI_API_KEY`, on a
+failed call or any error, past 1,000 Gemini requests per Israel day (refresh batches
+and queries together), or when nothing is close enough — then the 0 stands.
 
 ### Public MCP server (`app/routers/mcp.py` — MEH-2109)
 

@@ -35,6 +35,8 @@ search.py: plain ILIKE until ~10k rows), and a second server costs money.
 
 from __future__ import annotations
 
+import logging
+
 from dataclasses import asdict, dataclass
 from datetime import date
 from typing import Any
@@ -47,6 +49,8 @@ from app.models import Producer
 from app.services import semantic_search
 from app.services.natural_search import search_condition
 from app.services.producer_listing import build_producers_query, is_business
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -123,7 +127,12 @@ def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
     rows, total = build_producers_query(db, **filters.as_kwargs())
     if total or not (filters.search_q or "").strip():
         return rows, total
-    return _semantic_fallback(db, filters) or (rows, total)
+    try:
+        return _semantic_fallback(db, filters) or (rows, total)
+    except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4369)
+        db.rollback()
+        logger.warning("[SEMANTIC] fallback failed", exc_info=True)
+        return rows, total
 
 
 def _semantic_fallback(
@@ -226,7 +235,9 @@ def build_search_document(producer: Any) -> dict[str, Any]:
         "diet": sorted(tag for tag, on in diet.items() if on),
         "kashrut_badges": _sorted_unique(getattr(producer, "kashrut_badges", None)),
         "kashrut_verified": getattr(producer, "kashrut_verified_at", None) is not None,
-        "kashrut_expires_at": _isoformat_or_none(getattr(producer, "kashrut_expires_at", None)),
+        "kashrut_expires_at": _isoformat_or_none(
+            getattr(producer, "kashrut_expires_at", None)
+        ),
         "has_delivery": bool(getattr(producer, "offers_delivery", False)),
         "pickup_points": bool(getattr(producer, "pickup_points", False)),
         "delivery_cities": _sorted_unique(

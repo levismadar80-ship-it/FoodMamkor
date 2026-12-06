@@ -12,7 +12,9 @@ Does NOT: filter. The ranked ids go back through search_service.search(), so
           city, delivery, diet and every other filter stay SQL (Airbnb found
           embeddings weak at exactly those: 2026 EBR write-up). Does NOT run
           on the hero dropdown (one call per keystroke) — the results page and
-          the MCP tool only.
+          the MCP tool only. A rescued search is still logged to
+          search_queries as 0 (producer_listing._log_search runs before this),
+          so the zero-result report keeps listing it.
 Related:  app/services/search_service.py (the only caller of rank()),
           app/startup.py `_run_semantic_refresh_job` (refresh_embeddings).
 History:  MEH-4369 (creation, Sapir 6/12/2026: «בלי מעבר, חינם»).
@@ -49,7 +51,7 @@ from typing import Any, Iterable
 
 import httpx
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectinload, undefer
 
 from app.config import settings
 from app.models import Producer
@@ -64,15 +66,18 @@ _URL = (
     "https://generativelanguage.googleapis.com/v1beta/models/"
     f"{MODEL}:batchEmbedContents"
 )
-_TIMEOUT_SECONDS = 8.0
+# A query call runs inside a visitor's request; a refresh call does not.
+_QUERY_TIMEOUT_SECONDS = 3.0
+_REFRESH_TIMEOUT_SECONDS = 20.0
 # The API takes at most 100 texts per batch call.
 BATCH_SIZE = 100
 # Businesses re-embedded per scheduler run. A new site needs a few runs to
 # fill; after that only edited businesses change hash.
 REFRESH_PER_RUN = 300
-# Free-tier guard: query embeddings per Israel day, per process. Above it the
-# fallback is off until midnight (a zero-result search stays zero).
-QUERY_DAILY_CAP = 1000
+# Free-tier guard: Gemini requests per Israel day, per process, refresh
+# batches and query calls together. Above it nothing calls out until midnight
+# (a zero-result search stays zero, a stale vector waits a day).
+DAILY_CALL_CAP = 1000
 # How many ranked businesses go back to the SQL filters, and the weakest
 # similarity that still counts as a match. MIN_SCORE is a starting value, to be
 # tuned on staging against the zero-result report (/admin/analytics).
@@ -95,26 +100,28 @@ def gemini_available() -> bool:
 
 
 def document_text(producer: Any) -> str:
-    """The text a business is embedded from. One line per field, empty fields
-    left out, capped so one long description cannot dominate the call."""
-    products = sorted(
-        {
-            p.name
-            for p in (getattr(producer, "products", None) or [])
-            if p.name and not getattr(p, "is_draft", False)
-        }
-    )
-    categories = sorted(
-        {c.name for c in (getattr(producer, "categories", None) or []) if c.name}
-    )
-    parts = [
-        producer.name,
-        getattr(producer, "tagline", None),
-        getattr(producer, "description", None),
-        getattr(producer, "city", None),
-        "קטגוריות: " + ", ".join(categories) if categories else None,
-        "מוצרים: " + ", ".join(products) if products else None,
+    """The text a business is embedded from: the fields of
+    search_service.build_search_document (the one definition of what a
+    business looks like to search) that carry meaning, one line each, capped
+    so one long description cannot dominate the call."""
+    # Imported here: search_service imports this module.
+    from app.services.search_service import build_search_document
+
+    doc = build_search_document(producer)
+    parts: list[str | None] = [
+        doc.get("name"),
+        doc.get("tagline"),
+        doc.get("description"),
+        doc.get("city"),
     ]
+    for label, key in (
+        ("קטגוריות", "categories"),
+        ("מוצרים", "products"),
+        ("תזונה", "diet"),
+    ):
+        values = doc.get(key) or []
+        if values:
+            parts.append(f"{label}: " + ", ".join(values))
     return "\n".join(p.strip() for p in parts if p and p.strip())[:_DOC_MAX_CHARS]
 
 
@@ -130,15 +137,17 @@ def document_hash(text: str) -> str:
 def _unit_vector(values: Iterable[float]) -> tuple[float, ...]:
     vec = tuple(float(v) for v in values)
     norm = math.sqrt(sum(v * v for v in vec))
-    if norm == 0:
+    if norm == 0 or not math.isfinite(norm):
         return vec
     return tuple(v / norm for v in vec)
 
 
-def embed_texts(texts: list[str], task_type: str) -> list[tuple[float, ...]] | None:
+def embed_texts(
+    texts: list[str], task_type: str, timeout: float = _QUERY_TIMEOUT_SECONDS
+) -> list[tuple[float, ...]] | None:
     """One batch call. None on any failure — the caller treats it as «no
     vectors this time», never as an error to show."""
-    if not gemini_available() or not texts:
+    if not gemini_available() or not texts or not _take_daily_call():
         return None
     body = {
         "requests": [
@@ -156,7 +165,7 @@ def embed_texts(texts: list[str], task_type: str) -> list[tuple[float, ...]] | N
             _URL,
             json=body,
             headers={"x-goog-api-key": settings.gemini_api_key},
-            timeout=_TIMEOUT_SECONDS,
+            timeout=timeout,
         )
         resp.raise_for_status()
         rows = resp.json().get("embeddings") or []
@@ -165,7 +174,9 @@ def embed_texts(texts: list[str], task_type: str) -> list[tuple[float, ...]] | N
         # The key is in a header, never in the URL, so the message is safe to log.
         logger.warning("[SEMANTIC] embed call failed: %s", type(exc).__name__)
         return None
-    if len(vectors) != len(texts) or any(len(v) != DIMENSIONS for v in vectors):
+    if len(vectors) != len(texts) or any(
+        len(v) != DIMENSIONS or not all(math.isfinite(x) for x in v) for v in vectors
+    ):
         logger.warning("[SEMANTIC] embed call returned an unexpected shape")
         return None
     return vectors
@@ -184,7 +195,12 @@ def refresh_embeddings(db: Session, limit: int = REFRESH_PER_RUN) -> dict[str, i
     rows = (
         db.query(Producer)
         .filter(is_business())
-        .options(selectinload(Producer.categories), selectinload(Producer.products))
+        .options(
+            undefer(Producer.search_embedding_hash),
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
+        )
         .order_by(Producer.id)
         .all()
     )
@@ -195,11 +211,15 @@ def refresh_embeddings(db: Session, limit: int = REFRESH_PER_RUN) -> dict[str, i
         if text and p.search_embedding_hash != digest:
             stale.append((p.id, text, digest))
     embedded = 0
+    # Stalest-first would need a timestamp; instead a failed chunk is skipped,
+    # not retried, so one batch Gemini always rejects cannot stall the rest.
     for start in range(0, min(len(stale), limit), BATCH_SIZE):
         chunk = stale[start : min(start + BATCH_SIZE, limit)]
-        vectors = embed_texts([t for _, t, _ in chunk], "RETRIEVAL_DOCUMENT")
+        vectors = embed_texts(
+            [t for _, t, _ in chunk], "RETRIEVAL_DOCUMENT", _REFRESH_TIMEOUT_SECONDS
+        )
         if vectors is None:
-            break
+            continue
         for (pid, _, digest), vec in zip(chunk, vectors):
             db.execute(
                 update(Producer)
@@ -222,7 +242,7 @@ def _take_daily_call() -> bool:
     day = israel_today().isoformat()
     with _lock:
         used = _calls_today.get(day, 0)
-        if used >= QUERY_DAILY_CAP:
+        if used >= DAILY_CALL_CAP:
             return False
         _calls_today.clear()
         _calls_today[day] = used + 1
@@ -235,8 +255,6 @@ def _query_vector(text: str) -> tuple[float, ...] | None:
         if key in _query_cache:
             _query_cache.move_to_end(key)
             return _query_cache[key]
-    if not _take_daily_call():
-        return None
     vectors = embed_texts([key], "RETRIEVAL_QUERY")
     if not vectors:
         return None
@@ -256,16 +274,15 @@ def rank(db: Session, text: str, top_k: int = TOP_K) -> list[tuple[Any, float]]:
     [] when the fallback is off or nothing is close enough."""
     if not gemini_available() or not (text or "").strip():
         return []
+    # The network call first, so no DB read is waiting on it.
+    query = _query_vector(text)
+    if query is None:
+        return []
     stored = db.execute(
         select(Producer.id, Producer.search_embedding).where(
             is_business(), Producer.search_embedding.is_not(None)
         )
     ).all()
-    if not stored:
-        return []
-    query = _query_vector(text)
-    if query is None:
-        return []
     scored = [
         (pid, _dot(query, vec))
         for pid, vec in stored

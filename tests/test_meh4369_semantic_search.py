@@ -46,7 +46,7 @@ def _fake_vector(text: str) -> tuple[float, ...]:
 def calls(monkeypatch):
     seen: list[tuple[list[str], str]] = []
 
-    def fake(texts, task_type):
+    def fake(texts, task_type, timeout=None):
         seen.append((list(texts), task_type))
         return [_fake_vector(t) for t in texts]
 
@@ -84,12 +84,27 @@ def _world(db):
 
 
 def test_no_key_no_call_and_zero_stays_zero(db, monkeypatch, calls):
-    monkeypatch.setattr(settings, "gemini_api_key", "")
+    # Vectors stored while a key was set, so only the key check stands between
+    # this search and a result.
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
     _world(db)
+    semantic_search.refresh_embeddings(db)
+    calls.clear()
+    monkeypatch.setattr(settings, "gemini_api_key", "")
     assert semantic_search.refresh_embeddings(db) == {"embedded": 0, "stale": 0}
     rows, total = search(db, SearchFilters(search_q="משהו מתוק לשבת"))
     assert (rows, total) == ([], 0)
     assert calls == []
+
+
+def test_embed_texts_without_key_never_posts(monkeypatch):
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+
+    def boom(*a, **k):
+        raise AssertionError("posted without a key")
+
+    monkeypatch.setattr(semantic_search.httpx, "post", boom)
+    assert semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY") is None
 
 
 # ── refresh ─────────────────────────────────────────────────────────────────
@@ -137,7 +152,9 @@ def test_refresh_respects_the_per_run_limit(db, key, calls):
 
 def test_refresh_failed_call_writes_nothing(db, key, monkeypatch):
     _world(db)
-    monkeypatch.setattr(semantic_search, "embed_texts", lambda texts, task_type: None)
+    monkeypatch.setattr(
+        semantic_search, "embed_texts", lambda texts, task_type, timeout=None: None
+    )
     assert semantic_search.refresh_embeddings(db) == {"embedded": 0, "stale": 2}
     assert (
         db.query(Producer).filter(Producer.search_embedding.is_not(None)).count() == 0
@@ -201,24 +218,92 @@ def test_nothing_close_enough_stays_zero(db, key, calls):
 def test_failed_query_call_stays_zero(db, key, calls, monkeypatch):
     _world(db)
     semantic_search.refresh_embeddings(db)
-    monkeypatch.setattr(semantic_search, "embed_texts", lambda texts, task_type: None)
+    monkeypatch.setattr(
+        semantic_search, "embed_texts", lambda texts, task_type, timeout=None: None
+    )
     assert search(db, SearchFilters(search_q="משהו מתוק")) == ([], 0)
 
 
 def test_daily_cap_stops_new_calls_but_cache_still_serves(db, key, calls, monkeypatch):
     hive, _ = _world(db)
     semantic_search.refresh_embeddings(db)
-    monkeypatch.setattr(semantic_search, "QUERY_DAILY_CAP", 1)
-    calls.clear()
+    # The real embed_texts (it holds the cap), with the network faked.
+    posts = []
+
+    def fake_post(url, json, headers, timeout):
+        posts.append(json)
+        text = json["requests"][0]["content"]["parts"][0]["text"]
+        return _Resp({"embeddings": [{"values": list(_fake_vector(text))}]})
+
+    monkeypatch.undo()
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(semantic_search.httpx, "post", fake_post)
+    monkeypatch.setattr(semantic_search, "DAILY_CALL_CAP", 1)
+    semantic_search._reset_for_tests()
     assert [p.id for p in search(db, SearchFilters(search_q="משהו מתוק"))[0]] == [
         hive.id
     ]
     assert search(db, SearchFilters(search_q="עוד משהו מתוק")) == ([], 0)
-    assert len(calls) == 1, "over the cap no call is made"
+    assert len(posts) == 1, "over the cap no call is made"
     # The first query is cached, so it still answers.
     assert [p.id for p in search(db, SearchFilters(search_q="משהו  מתוק"))[0]] == [
         hive.id
     ]
+
+
+def test_cap_resets_on_the_next_israel_day(monkeypatch, key):
+    from datetime import date
+
+    monkeypatch.setattr(semantic_search, "DAILY_CALL_CAP", 1)
+    semantic_search._reset_for_tests()
+    monkeypatch.setattr(semantic_search, "israel_today", lambda: date(2026, 12, 6))
+    assert semantic_search._take_daily_call() is True
+    assert semantic_search._take_daily_call() is False
+    monkeypatch.setattr(semantic_search, "israel_today", lambda: date(2026, 12, 7))
+    assert semantic_search._take_daily_call() is True
+    semantic_search._reset_for_tests()
+
+
+def test_refresh_skips_a_failed_chunk_and_goes_on(db, key, monkeypatch, calls):
+    _world(db)
+    monkeypatch.setattr(semantic_search, "BATCH_SIZE", 1)
+    answers = iter([None, "ok"])
+
+    def flaky(texts, task_type, timeout=None):
+        return None if next(answers) is None else [_fake_vector(t) for t in texts]
+
+    monkeypatch.setattr(semantic_search, "embed_texts", flaky)
+    assert semantic_search.refresh_embeddings(db) == {"embedded": 1, "stale": 2}
+
+
+def test_fallback_error_keeps_the_zero(db, key, calls, monkeypatch):
+    _world(db)
+    semantic_search.refresh_embeddings(db)
+
+    def broken(db, text, top_k=20):
+        raise RuntimeError("db gone")
+
+    monkeypatch.setattr(semantic_search, "rank", broken)
+    assert search(db, SearchFilters(search_q="משהו מתוק")) == ([], 0)
+
+
+def test_fallback_with_sort(db, key, calls):
+    hive, dairy = _world(db)
+    semantic_search.refresh_embeddings(db)
+    rows, total = search(db, SearchFilters(search_q="משהו מתוק לשבת", sort="newest"))
+    assert [p.id for p in rows] == [hive.id] and total == 1
+
+
+def test_nan_from_gemini_is_rejected(monkeypatch, key):
+    semantic_search._reset_for_tests()
+    monkeypatch.setattr(
+        semantic_search.httpx,
+        "post",
+        lambda *a, **k: _Resp(
+            {"embeddings": [{"values": [float("nan")] + [1.0] * (DIM - 1)}]}
+        ),
+    )
+    assert semantic_search.embed_texts(["דבש"], "RETRIEVAL_QUERY") is None
 
 
 # ── the Gemini call ─────────────────────────────────────────────────────────
@@ -237,6 +322,7 @@ class _Resp:
 
 
 def test_embed_call_shape(monkeypatch, key):
+    semantic_search._reset_for_tests()
     sent = {}
 
     def fake_post(url, json, headers, timeout):
@@ -261,6 +347,7 @@ def test_embed_call_shape(monkeypatch, key):
     ],
 )
 def test_embed_call_bad_answer_is_none(monkeypatch, key, payload, status):
+    semantic_search._reset_for_tests()
     monkeypatch.setattr(
         semantic_search.httpx, "post", lambda *a, **k: _Resp(payload, status)
     )
@@ -271,4 +358,4 @@ def test_document_text_reads_the_public_fields(db):
     hive, _ = _world(db)
     text = semantic_search.document_text(hive)
     assert "מכוורת העמק" in text and "עפולה" in text
-    assert "דבש פרחי בר" in text and "קטגוריות: דבש" in text
+    assert "דבש פרחי בר" in text and "קטגוריות: " in text
