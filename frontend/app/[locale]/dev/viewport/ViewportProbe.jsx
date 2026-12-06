@@ -1,13 +1,12 @@
 // @ts-check
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-
 /**
  * MEH-4347: live readout for /dev/viewport. Every value is read on each
  * scroll, resize and visualViewport event, plus 4 times a second, so the
  * panel is current at the moment of a screenshot.
  */
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 
 /** @param {Element | null} el */
 function rect(el) {
