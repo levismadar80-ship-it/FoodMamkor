@@ -406,12 +406,24 @@ def parse_query(query: str) -> ParsedQuery:
 
 
 def _cap_words(groups: list[Group]) -> list[Group]:
-    """At most MAX_TOKENS words in total — the same OR-branch bound as before."""
+    """At most MAX_TOKENS words in total — the same OR-branch bound as before.
+
+    MEH-4342: a diet or allergen phrase is kept whatever its position, and its
+    words come out of the budget first: «… ללא גלוטן» typed after five other
+    words is the one part of the query that must not be lost. Its own OR
+    branches are bounded by _MAX_TAG_WORDS per phrase.
+    """
+    budget = MAX_TOKENS - sum(len(g.words) for g in groups if g.kind in TAG_KINDS)
     kept: list[Group] = []
     total = 0
+    full = False
     for g in groups:
-        if total + len(g.words) > MAX_TOKENS:
-            break
+        if g.kind in TAG_KINDS:
+            kept.append(g)
+            continue
+        if full or total + len(g.words) > budget:
+            full = True
+            continue
         kept.append(g)
         total += len(g.words)
     return kept

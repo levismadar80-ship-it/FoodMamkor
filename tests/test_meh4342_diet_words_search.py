@@ -124,6 +124,13 @@ def test_low_carb_is_not_a_search_tag():
     assert {g.kind for g in parse_query("דל פחמימות").groups} == {"text"}
 
 
+def test_a_diet_phrase_after_five_words_is_kept():
+    """The 5-word cap drops plain words, never the medical part."""
+    groups = parse_query("עוגת שוקולד מריר ביתית טעימה ללא גלוטן").groups
+    assert ("diet", "gluten_free") in [(g.kind, g.code) for g in groups]
+    assert sum(len(g.words) for g in groups) <= 5
+
+
 def test_fallback_never_drops_the_diet_phrase():
     # The first candidate is the other keyboard layout (MEH-3415), not a
     # relaxation; only the Hebrew re-spellings are word drops.
@@ -161,10 +168,40 @@ class TestListing:
         assert w["peanut_trace"] not in found  # «עלול להכיל» בוטנים
         assert w["unfilled"] not in found  # «לא ציין» is not «אין»
 
-    def test_contains_the_allergen_is_excluded(self, client, db):
+    def test_gluten_in_allergens_is_not_gluten_free(self, client, db):
+        """«ללא גלוטן» is the diet tag: the bread that ticked it is found
+        without the words; cookies that declare «מכיל גלוטן» are not."""
         w = _world(db)
-        found = _listing(client, "עוגיות ללא גלוטן")
+        found = _listing(client, "ללא גלוטן")
+        assert w["gf_bread"] in found
         assert not found & {w["no_peanuts"], w["peanut_trace"], w["unfilled"]}
+
+    def test_explicit_no_allergens_counts_as_free(self, client, db):
+        """MEH-3445 «אין במוצר אלרגנים מהרשימה», with both lists NULL."""
+        biz = make_producer(db, name="ממתקי השדה", city="רמת גן")
+        _product(db, biz, "עוגיות טחינה", no_allergens=True)
+        db.commit()
+        assert "ממתקי השדה" in _listing(client, "עוגיות בלי בוטנים")
+
+    def test_contains_the_allergen_is_excluded(self, client, db):
+        """Declared in «מכיל» (allergens), not only «עלול להכיל»."""
+        biz = make_producer(db, name="עוגיות הביצה", city="רמת גן")
+        _product(db, biz, "עוגיות וניל", allergens=["eggs"])
+        no_eggs = make_producer(db, name="עוגיות בלי", city="רמת גן")
+        _product(db, no_eggs, "עוגיות קינמון", allergens=["gluten"])
+        db.commit()
+        found = _listing(client, "עוגיות בלי ביצים")
+        assert "עוגיות בלי" in found
+        assert "עוגיות הביצה" not in found
+
+    def test_a_draft_product_does_not_count(self, client, db):
+        biz = make_producer(db, name="מאפה הטיוטה", city="רמת גן")
+        _product(db, biz, "עוגיות פרג", allergens=["gluten"], is_draft=True)
+        _product(db, biz, "עוגיות פרג גדולות", allergens=["peanuts"])
+        db.commit()
+        dropdown = _dropdown(client, "עוגיות בלי בוטנים")
+        assert "עוגיות פרג" not in {p["name"] for p in dropdown["products"]}
+        assert "מאפה הטיוטה" not in _listing(client, "עוגיות בלי בוטנים")
 
     def test_matches_the_chip(self, client, db):
         """The word and the «טבעוני» chip read one condition."""
@@ -186,6 +223,11 @@ class TestDropdown:
         _world(db)
         names = {p["name"] for p in _dropdown(client, "טבעוני")["products"]}
         assert names == {"עוגת שוקולד", "קציצות עדשים"}
+
+    def test_english_diet_words_filter_products(self, client, db):
+        _world(db)
+        names = {p["name"] for p in _dropdown(client, "gluten free")["products"]}
+        assert names == {"לחם כוסמין"}
 
     def test_allergen_free_products(self, client, db):
         _world(db)
