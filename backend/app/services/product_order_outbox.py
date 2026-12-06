@@ -311,8 +311,11 @@ def pickup_place(db: Session, order: ProductOrder) -> str | None:
     """MEH-4337: where a confirmed or ready pickup is collected, or None."""
     from app.services.product_order_views import pickup_address  # import cycle
 
-    place = pickup_address(db, order)
-    # One line, not capped here: _fulfilment_text caps the whole parameter once.
+    return one_line(pickup_address(db, order))
+
+
+def one_line(place: str | None) -> str | None:
+    """One line, not capped here: _fulfilment_text caps the whole parameter once."""
     return " ".join(place.split()) if place else None
 
 

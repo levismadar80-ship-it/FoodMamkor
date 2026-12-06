@@ -55,10 +55,9 @@ def _sample_order(producer_id: object = None) -> ProductOrder:
     start = start.replace(tzinfo=None)
     return ProductOrder(
         id=SAMPLE_ORDER_ID,
-        # MEH-4337: the business's own, and confirmed, so the preview names
-        # her pickup address the way the sender does (pickup_place).
+        # MEH-4337: the business's own (her pickup address: _preview_place).
+        # No status: only product_order_state assigns one (the MEH-3263 probe).
         producer_id=producer_id,
-        status="confirmed",
         fulfilment="pickup",
         slot_start=start,
         slot_end=start + timedelta(hours=_SAMPLE_HOURS),
@@ -66,6 +65,14 @@ def _sample_order(producer_id: object = None) -> ProductOrder:
         delivery_fee_agorot=0,
         idempotency_key=str(SAMPLE_ORDER_ID),
     )
+
+
+def _preview_place(db: Session, producer: Producer) -> str | None:
+    """MEH-4337: the address a confirmed pickup would name (pickup_place),
+    read from her primary location, as the sample order has no status."""
+    from app.services.product_order_views import primary_pickup_address  # import cycle
+
+    return outbox.one_line(primary_pickup_address(db, producer.id))
 
 
 def _render(template: wt.WhatsAppTemplate) -> str:
@@ -78,7 +85,7 @@ def _render(template: wt.WhatsAppTemplate) -> str:
 
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     order = _sample_order(producer.id)
-    place = outbox.pickup_place(db, order)
+    place = _preview_place(db, producer)
     # MEH-4034: the same flattening the sender applies (product_order_outbox.wa_param)
     name = outbox.wa_param(str(producer.name))
     link = outbox.buyer_link(order) or ""
