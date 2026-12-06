@@ -16,6 +16,7 @@ Related:  app/routers/product_orders.py (the flag gate and the settings
 History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3263 (the two
           shared reads moved to services/product_order_menu.py); MEH-3216
           gaps (GET of the owner's products with their ordering fields);
+          MEH-4344 (PATCH: one change to many products, «בחירת כמה»);
           MEH-3746 (the owner's preview of her own order menu); daily stock
           (27/11: a product's and its variants' day limits, units left per
           offered day in the menu, the prep list «מה להכין»)
@@ -53,6 +54,8 @@ from app.schemas.product_order_offer import (
     OrderWindowsOut,
     ProductOrderingIn,
     ProductOrderingOut,
+    ProductsOrderingBulkIn,
+    ProductsOrderingBulkOut,
 )
 from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
@@ -211,32 +214,85 @@ def get_my_products_ordering(
 ) -> Any:
     """The caller's own products with their ordering fields, in the order her
     business page shows them. Bounded by the products cap (limits.py)."""
+    return {"products": _my_products(db, _own_producer_id(user))}
+
+
+def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
     rows = (
         db.query(Product)
-        .filter(Product.producer_id == _own_producer_id(user))
+        .filter(Product.producer_id == producer_id)
         .order_by(Product.position.asc().nullslast(), Product.name)
         .all()
     )
     # MEH-4000 follow-up: buyers waiting for each product («לעדכן אותי»).
     waiting = product_restock.waiting_counts(db, [p.id for p in rows])
-    return {
-        "products": [
-            {
-                "id": p.id,
-                "restock_waiting": waiting.get(p.id, 0),
-                "name": p.name,
-                "has_price": p.price_min is not None,
-                "is_orderable": p.is_orderable,
-                "in_stock": p.in_stock,
-                "price_unit": p.price_unit,
-                "contains_alcohol": p.contains_alcohol,
-                "daily_limit": p.daily_limit,
-                "lead_days": p.lead_days,
-                "variants": p.variants,
-            }
-            for p in rows
-        ]
-    }
+    return [
+        {
+            "id": p.id,
+            "restock_waiting": waiting.get(p.id, 0),
+            "name": p.name,
+            "has_price": p.price_min is not None,
+            "is_orderable": p.is_orderable,
+            "in_stock": p.in_stock,
+            "price_unit": p.price_unit,
+            "contains_alcohol": p.contains_alcohol,
+            "daily_limit": p.daily_limit,
+            "lead_days": p.lead_days,
+            "variants": p.variants,
+        }
+        for p in rows
+    ]
+
+
+@me_router.patch(
+    "/producers/me/products/ordering",
+    response_model=ProductsOrderingBulkOut,
+    dependencies=[Depends(require_product_orders_enabled)],
+)
+@limiter.limit("60/hour")
+def patch_products_ordering(
+    request: Request,
+    body: ProductsOrderingBulkIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4344: one change to many of the caller's own products («בחירת
+    כמה»), in one call instead of one PUT each. Every id must be one of her
+    own non-draft products, or nothing is written (404). A product with no
+    price is not opened for ordering; it is listed in `needs_price`."""
+    # REUSES: put_product_ordering above — own-business scope, drafts hidden.
+    producer_id = _own_producer_id(user)
+    wanted = set(body.product_ids)
+    products = (
+        db.query(Product)
+        .filter(
+            Product.id.in_(wanted),
+            Product.producer_id == producer_id,
+            Product.is_draft.is_(False),  # MEH-2312
+        )
+        .all()
+    )
+    if len(products) != len(wanted):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=PRODUCT_NOT_FOUND_DETAIL
+        )
+    fields = body.model_dump(
+        include={"is_orderable", "in_stock", "lead_days"}, exclude_unset=True
+    )
+    needs_price: list[Any] = []
+    for product in products:
+        change = dict(fields)
+        if change.get("is_orderable") and product.price_min is None:
+            change.pop("is_orderable")
+            needs_price.append(product.id)
+        for field, value in change.items():
+            setattr(product, field, value)
+    db.commit()
+    # MEH-4000 follow-up: back in stock on an open menu → the waiting buyers.
+    for product in products:
+        db.refresh(product)
+        product_restock.take_due(db, product)
+    return {"products": _my_products(db, producer_id), "needs_price": needs_price}
 
 
 @me_router.put(
