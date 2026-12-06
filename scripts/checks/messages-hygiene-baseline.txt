@@ -25,6 +25,7 @@ duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
 duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}
+duplicate	2	אוטומטי
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אומרים את הקוד בקופה
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן

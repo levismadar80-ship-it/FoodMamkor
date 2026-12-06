@@ -54,6 +54,10 @@ vi.mock("next-intl", () => {
     "account.menu.admin": "ממשק אדמין",
     "account.menu.logout": "התנתקות",
     "account.menu.aria": "תפריט — {name}",
+    "appearance.label": "מראה",
+    "appearance.light": "בהיר",
+    "appearance.dark": "כהה",
+    "appearance.system": "אוטומטי",
   };
   return {
     useLocale: () => "he",
@@ -245,5 +249,41 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     expect(screen.getByRole("menu")).toBeInTheDocument();
     fireEvent.click(trigger());
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  // MEH-4358: appearance rows are menuitemradio, part of the same roving list.
+  it("offers light / dark / automatic as menu radios that switch the page", () => {
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.clear();
+    render(<Header />);
+    openWith("ArrowDown");
+    const radios = within(menu()).getAllByRole("menuitemradio");
+    expect(radios.map((r) => r.textContent)).toEqual(["בהיר", "כהה", "אוטומטי"]);
+    expect(radios[0]).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(radios[1]);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("the checked appearance row follows the page's choice", async () => {
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.clear();
+    render(<Header />);
+    openWith("ArrowDown");
+    const radios = within(menu()).getAllByRole("menuitemradio");
+    fireEvent.click(radios[1]);
+    await vi.waitFor(() => expect(radios[1]).toHaveAttribute("aria-checked", "true"));
+    expect(radios[0]).toHaveAttribute("aria-checked", "false");
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.clear();
+  });
+
+  it("arrows reach the appearance radios and logout stays the last stop", () => {
+    render(<Header />);
+    openWith("ArrowUp");
+    expect(document.activeElement).toHaveTextContent("התנתקות");
+    fireEvent.keyDown(document.activeElement, { key: "ArrowUp" });
+    expect(document.activeElement).toHaveAttribute("role", "menuitemradio");
+    expect(document.activeElement).toHaveTextContent("אוטומטי");
   });
 });

@@ -9985,4 +9985,11 @@
     "switch_account": "Sign in with another account",
     "error_generic": "We couldn't approve the connection. Try again."
   }
+,
+  "appearance": {
+    "label": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Auto"
+  }
 }
