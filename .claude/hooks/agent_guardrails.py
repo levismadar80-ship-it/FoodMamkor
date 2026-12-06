@@ -91,8 +91,7 @@ def _safe_id(s: str) -> str:
 
 _EMOJI = re.compile(
     "["
-    "\U0001f000-\U0001faff"  # pictographs, emoticons, transport, symbols
-    "\U0001f1e6-\U0001f1ff"  # flags
+    "\U0001f000-\U0001faff"  # pictographs, emoticons, transport, symbols, flags
     "\u2600-\u27bf"  # misc symbols, dingbats (includes check marks)
     "\u2190-\u21ff"  # arrows
     "\u2300-\u23ff"  # misc technical (watch, hourglass, play buttons)
