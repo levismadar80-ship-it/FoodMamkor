@@ -32,7 +32,7 @@ gemini-embedding-001 is free on the Gemini API free tier (a key from an AI
 Studio project with no billing cannot be charged) and is the encoder DoorDash
 uses at 256 dimensions for the same job. 256 is a Matryoshka cut: Google
 documents that cut vectors must be normalised before a dot product, which
-_normalise() does.
+_unit_vector() does.
 
 Fail-open: no key, a network error, a bad response or the daily cap → rank()
 returns [] and the search answers exactly as it did before this module.
@@ -86,7 +86,7 @@ _query_cache: OrderedDict[str, tuple[float, ...]] = OrderedDict()
 _calls_today: dict[str, int] = {}
 
 
-def available() -> bool:
+def gemini_available() -> bool:
     """True when the server has a Gemini key. Without one nothing here calls out."""
     return bool(settings.gemini_api_key)
 
@@ -127,7 +127,7 @@ def document_hash(text: str) -> str:
 # ── Gemini call ─────────────────────────────────────────────────────────────
 
 
-def _normalise(values: Iterable[float]) -> tuple[float, ...]:
+def _unit_vector(values: Iterable[float]) -> tuple[float, ...]:
     vec = tuple(float(v) for v in values)
     norm = math.sqrt(sum(v * v for v in vec))
     if norm == 0:
@@ -138,7 +138,7 @@ def _normalise(values: Iterable[float]) -> tuple[float, ...]:
 def embed_texts(texts: list[str], task_type: str) -> list[tuple[float, ...]] | None:
     """One batch call. None on any failure — the caller treats it as «no
     vectors this time», never as an error to show."""
-    if not available() or not texts:
+    if not gemini_available() or not texts:
         return None
     body = {
         "requests": [
@@ -160,7 +160,7 @@ def embed_texts(texts: list[str], task_type: str) -> list[tuple[float, ...]] | N
         )
         resp.raise_for_status()
         rows = resp.json().get("embeddings") or []
-        vectors = [_normalise(r.get("values") or []) for r in rows]
+        vectors = [_unit_vector(r.get("values") or []) for r in rows]
     except (httpx.HTTPError, ValueError, AttributeError, TypeError) as exc:
         # The key is in a header, never in the URL, so the message is safe to log.
         logger.warning("[SEMANTIC] embed call failed: %s", type(exc).__name__)
@@ -179,7 +179,7 @@ def refresh_embeddings(db: Session, limit: int = REFRESH_PER_RUN) -> dict[str, i
     made, up to `limit` per run. Written with a Core UPDATE that keeps
     updated_at as it was: an embedding is not an edit, and updated_at is the
     public «עודכן לאחרונה» signal (MEH-1291)."""
-    if not available():
+    if not gemini_available():
         return {"embedded": 0, "stale": 0}
     rows = (
         db.query(Producer)
@@ -254,7 +254,7 @@ def _dot(a: tuple[float, ...], b: list[float]) -> float:
 def rank(db: Session, text: str, top_k: int = TOP_K) -> list[tuple[Any, float]]:
     """Live businesses by similarity to `text`, best first, at least MIN_SCORE.
     [] when the fallback is off or nothing is close enough."""
-    if not available() or not (text or "").strip():
+    if not gemini_available() or not (text or "").strip():
         return []
     stored = db.execute(
         select(Producer.id, Producer.search_embedding).where(
@@ -283,7 +283,7 @@ def _reset_for_tests() -> None:
 
 
 __all__ = [
-    "available",
+    "gemini_available",
     "document_text",
     "document_hash",
     "embed_texts",

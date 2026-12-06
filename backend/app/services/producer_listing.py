@@ -1458,14 +1458,11 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             count_q = count_q.filter(offer_cond)
         q, count_q = _apply_search_filter(db, q, count_q, text, geo_search=geo_search)
 
-        # MEH-4369 — restrict to these ids (the meaning-based fallback's ranked
-        # businesses, search_service._semantic_fallback). Every other filter
-        # still applies.
-        ids = filters.get("ids")
-        if ids is not None:
-            q = q.filter(Producer.id.in_(ids))
-            count_q = count_q.filter(Producer.id.in_(ids))
-
+        if (ids := filters.get("ids")) is not None:  # MEH-4369 semantic fallback
+            q, count_q = (
+                q.filter(Producer.id.in_(ids)),
+                count_q.filter(Producer.id.in_(ids)),
+            )
         # MEH-102 — exclude a specific producer (used by similar-producers widget).
         if exclude is not None:
             q = q.filter(Producer.id != exclude)
