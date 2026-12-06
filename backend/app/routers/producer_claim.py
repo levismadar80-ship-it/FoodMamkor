@@ -121,8 +121,8 @@ _ALREADY_CLAIMED = "העמוד הזה כבר שויך לחשבון."
 #   the 14-day expiry, and the link dying once the draft has an owner.
 #   MEH-4370: the /v/ preview code is the same kind of bearer link, sent in
 #   the same message, so it claims too (ownerless drafts only). A detach
-#   expires it with the /c/ codes. OPEN residual risk (put to Sapir in the
-#   MEH-4370 PR, not decided): a new preview link does not expire the earlier
+#   expires it with the /c/ codes. Accepted residual risk (Sapir 06/12/2026,
+#   «Keep as is» on the MEH-4370 decision card): a new preview link does not expire the earlier
 #   ones (producer_draft_preview), so unlike a /c/ code a /v/ code sent to the
 #   wrong person cannot be taken back by sending another. It dies at the claim,
 #   publish, delete or its 14 days, and the admin hears of every claim.
