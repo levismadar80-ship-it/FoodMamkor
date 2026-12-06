@@ -36,22 +36,19 @@ import {
 /** @typedef {import("@/lib/personal-match").Profile} Profile */
 
 /**
- * Words the site already has keep their one key (messages-hygiene guard): the
- * allergen and diet names are the product form's, «איסוף עצמי» the map card's,
- * «סגירה» the order sheet's. Only the quiz's own words live under
- * producers.personal_match.
+ * Words the site already has keep their one key (messages-hygiene guard), from
+ * namespaces /producers already loads: the diet names are the filter chips'
+ * (filter_axes), «איסוף עצמי» the map card's, «סגירה» the order sheet's. The
+ * allergen names stay under producers.personal_match: their only other home
+ * is the owner's product form (settings), which this page does not load.
  */
-const SHARED_DIET = new Set(["vegan", "vegetarian", "gluten_free", "lactose_free"]);
-
-/** @param {(key: string) => string} tr root translator @param {string} code */
-const allergenName = (tr, code) => tr(`settings.products.form.allergen_${code}`);
+const DIET_AXIS = { vegan: "vegan_all", vegetarian: "vegetarian_all", gluten_free: "gluten_free", lactose_free: "lactose_free" };
 
 /**
  * @param {{ allergens: string[], onChange: (next: string[]) => void, label: string }} props
  */
 function AllergenChoice({ allergens, onChange, label }) {
   const t = useTranslations("producers.personal_match");
-  const tr = useTranslations();
   /** @param {string} code @param {boolean} on */
   const toggle = (code, on) =>
     onChange(on ? [...allergens, code] : allergens.filter((c) => c !== code));
@@ -66,7 +63,7 @@ function AllergenChoice({ allergens, onChange, label }) {
             onChange={(e) => toggle(code, e.target.checked)}
             data-testid={`personal-match-allergen-${code}`}
           >
-            {allergenName(tr, code)}
+            {t(`allergen.${code}`)}
           </Checkbox>
         ))}
         {/* «אין» clears the rest; it is the answer when nothing is picked. */}
@@ -98,7 +95,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const dietOptions = DIET_OPTIONS.map((v) => ({
     value: v,
-    label: SHARED_DIET.has(v) ? tr(`settings.products.form.diet_${v}`) : t(`diet.${v || "none"}`),
+    label: DIET_AXIS[v] ? tr(`filter_axes.${DIET_AXIS[v]}.label`) : t(`diet.${v || "none"}`),
   }));
   const receiveOptions = RECEIVE_OPTIONS.map((v) => ({
     value: v,

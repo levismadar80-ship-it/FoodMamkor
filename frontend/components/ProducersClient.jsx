@@ -247,6 +247,7 @@ export default function ProducersClient({
     : [...baseItems, ...appendItems];
   // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
   const match = usePersonalMatch({ noMatchText: t("personal_match.no_match") });
+  const matchChips = [{ key: "personal_match", label: t(match.profile ? "personal_match.edit" : "personal_match.entry") }];
   const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
@@ -1090,7 +1091,7 @@ export default function ProducersClient({
           {/* MEH-4360 (Sapir 6/12, placement A): the quiz chip leads the row. */}
           <ChipScrollRow
             variant="toggle"
-            chips={[{ key: "personal_match", label: t(match.profile ? "personal_match.edit" : "personal_match.entry") }]}
+            chips={matchChips}
             activeKeys={{ personal_match: !!match.profile }}
             onChipClick={() => match.setOpen(true)}
             className="shrink-0 -mb-1"
@@ -1311,7 +1312,9 @@ export default function ProducersClient({
         <div className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined} data-testid="producers-list">
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
             {shownItems.map((p, i) => (
-              <div key={p.id} className="relative">
+              // min-w-0: a grid item may shrink below its content, as the card's own
+              // overflow-hidden allowed before this wrapper (200% text, MEH-2522).
+              <div key={p.id} className="relative min-w-0">
                 <ProducerCard
                   producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
                   imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}

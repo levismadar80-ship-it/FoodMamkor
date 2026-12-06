@@ -4409,6 +4409,13 @@
       },
       "q_allergy": "Any allergy we should know about?",
       "allergen": {
+        "peanuts": "Peanuts",
+        "tree_nuts": "Nuts",
+        "sesame": "Sesame",
+        "eggs": "Eggs",
+        "milk": "Milk",
+        "soy": "Soy",
+        "fish": "Fish",
         "none": "None"
       },
       "q_city": "Which town do you live in?",
