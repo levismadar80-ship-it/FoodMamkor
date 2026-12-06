@@ -4,6 +4,7 @@ import { BRAND_NAME } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { getHubCount, hubRobots } from "@/lib/listing-supply";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import HubTop from "../HubTop";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -61,6 +62,8 @@ export async function generateMetadata({ params }) {
 // the shared (whats-on)/layout.js, which reads the tab from the URL. This page
 // only owns the route and its metadata, so a tab switch is a real Next
 // navigation that keeps the layout mounted — and Next retitles the document.
+// MEH-4338: it renders the hub's top marker, which the layout places above the
+// hub, so a navigation in lands at the top (null left Next nothing to scroll to).
 export default function EventsPage() {
-  return null;
+  return <HubTop />;
 }
