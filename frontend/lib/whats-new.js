@@ -38,6 +38,16 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.35 (06/12): the owner and customer MCP servers on the official SDK,
+  // the customer one behind MCP_CUSTOMER_ENABLED (off) (MEH-2109), the light
+  // admin sidebar, /join explainer pages for surprise bags and group buys
+  // (MEH-4316), the business name on the bag counter card (MEH-4314) and the
+  // logo beside a bag's photo (MEH-4340), the footer language switch, page
+  // load jumps fixed (home shelf, business hero, hub top), «עדיין נכון» on
+  // vacation_mode (#5808) and a staff member leaving a team (#5807). Each PR
+  // declared «Whats-new: none» (no tool went live) and the pending list is
+  // empty, so items: 0.
+  { version: "1.5.35", key: "v1_5_35", date: "2026-12-06", items: 0 },
   // 1.5.34 (04/12): «מתוצרת» links a shop's product to the business that makes
   // it (#5751) and «אולי מבית:» suggests it before the page goes live (#5756,
   // nightly scan in the admin digest #5759), the five ?from= tags kept

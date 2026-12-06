@@ -1,5 +1,3 @@
-frontend/app/[locale]/admin/AdminLayoutClient.jsx:bg-primary-dark
-frontend/app/[locale]/admin/AdminLayoutClient.jsx:bg-primary-dark
 frontend/app/[locale]/admin/videos/page.js:bg-black
 frontend/app/[locale]/home/HomeStaticBlocks.jsx:bg-primary-dark
 frontend/app/[locale]/register/producer/steps/ConfirmInboxStep.jsx:bg-primary-dark

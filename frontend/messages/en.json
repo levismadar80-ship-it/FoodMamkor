@@ -27,6 +27,7 @@
     "menu_open": "Open menu",
     "lang_switch_to_en": "Switch to English",
     "lang_switch_to_he": "Switch to Hebrew",
+    "lang_switch_target_name": "עברית",
     "lang_he": "Hebrew",
     "lang_en": "EN",
     "footer": {
@@ -883,6 +884,18 @@
       "og_title": "Take orders ahead from your Mehamakor page",
       "og_description": "Customers send a request, you approve it, and the customer pays you directly. 5 steps to start."
     },
+    "rescue_guide": {
+      "title": "How to sell surprise bags · For businesses",
+      "description": "How a business sells what's left at the end of the day through Mehamakor: what the customer does, what you get, 4 steps to start, and answers.",
+      "og_title": "Sell what's left at the end of the day, instead of throwing it away",
+      "og_description": "Customers reserve a bag on the site and collect it at the hours you set. 4 steps to start."
+    },
+    "group_buys_guide": {
+      "title": "How to open a group buy · For businesses",
+      "description": "How a business opens a group buy through Mehamakor: what the customer does, what you get, 5 steps to start, and answers.",
+      "og_title": "Sell a lot at once with a group buy",
+      "og_description": "Customers join on the site, and you prepare only after the group reaches its goal. 5 steps to start."
+    },
     "staff_invite": {
       "description": "Handling a business's orders on Mehamakor"
     },
@@ -1045,7 +1058,8 @@
           "orders_open": "Open for orders · until {time}"
         },
         "excerpt_footer": "From the reviews",
-        "excerpt_all": "All reviews"
+        "excerpt_all": "All reviews",
+        "availability_confirmed": "Confirmed by the business · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
       "owner_card": {
         "heading": "Behind the business"
@@ -4179,6 +4193,7 @@
     "badges": {
       "rabanut": {
         "label": "Rabbanut kosher",
+        "short_label": "Rabbanut",
         "tooltip": "Kosher supervised by the local Rabbinate"
       },
       "badatz": {
@@ -4187,6 +4202,7 @@
       },
       "chalak": {
         "label": "Halak (Glatt) meat",
+        "short_label": "Glatt meat",
         "tooltip": "Chalak beef per Sephardic tradition"
       },
       "mehadrin": {
@@ -4195,6 +4211,7 @@
       },
       "organic_kosher": {
         "label": "Organic kosher",
+        "short_label": "Org. kosher",
         "tooltip": "Certified organic farming + kosher"
       },
       "shmitta": {
@@ -4204,10 +4221,6 @@
       "kilayim": {
         "label": "Kilayim-free",
         "tooltip": "No forbidden cross-species grafting"
-      },
-      "artisan_dairy": {
-        "label": "Farm dairy",
-        "tooltip": "Milk and dairy directly from the farm"
       }
     },
     "expiry": {
@@ -4965,6 +4978,10 @@
     },
     "meta_line": "Free to join · about 3 minutes · live within 3 business days",
     "guide_link": "How orders work",
+    "guide_links": {
+      "rescue_bags": "How to sell surprise bags",
+      "group_buys": "How to open a group buy"
+    },
     "benefits": {
       "found_title": "Easy to find",
       "found_text": "Your page appears on the site's map and in its search.",
@@ -5082,7 +5099,7 @@
     "meta_title": "Privacy Policy",
     "meta_description": "Mehamakor's privacy policy — what data we collect, how we use it, and your rights under the Protection of Privacy Law (Amendment 13, 2025).",
     "heading": "Privacy Policy",
-    "date_label": "Last updated: November 2026 · Aligned with the Protection of Privacy Law, 1981 and Amendment 13 (2025)",
+    "date_label": "Last updated: December 2026 · Aligned with the Protection of Privacy Law, 1981 and Amendment 13 (2025)",
     "collection_notice": {
       "chat": "What you write here is sent to Anthropic to draft the reply.",
       "password_reset": "Your email is used only to send the reset link.",
@@ -5121,7 +5138,7 @@
           },
           "outreach": {
             "label": "Contact details of businesses that have not joined yet:",
-            "value": "Details published in public sources, such as the business's website, social networks, Google and government registries: the business or owner's name, phone, website, Instagram account, city and type of business. We use them only to reach out to the business and invite it to join. You can ask us at any time to delete these details, by writing to the email in the Contact section or by replying \"remove\" to our message, and we will delete them and not contact you again."
+            "value": "Details published in public sources, such as the business's website, social networks, Google and government registries: the business or owner's name, phone, website, Instagram account, city and type of business. We use them only to reach out to the business and invite it to join. You can ask us at any time to delete these details, by writing to the email in the Contact section or by replying \"remove\" to our message, and we will delete them, including from our internal sheet, and not contact you again."
           },
           "technical": {
             "label": "Technical data:",
@@ -5180,7 +5197,7 @@
         "items": {
           "cloudinary": "<b>Cloudinary</b> — storage and processing of images uploaded by users.",
           "cloudflare": "<b>Cloudflare</b> — storage of copies of images uploaded to the site, and showing them on the site.",
-          "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, and address search (Google Places) in forms.",
+          "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number, the status of its page on the site and what it is still missing.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications).",
@@ -5402,9 +5419,8 @@
       "meta_title": "Guides for businesses",
       "meta_description": "Short guides for businesses on Mehamakor: your story, product photos, customer messages, reviews, pricing, getting ready for the holidays, and how customers find you.",
       "og_description": "Short guides for businesses on Mehamakor: story, photos, messages, reviews, pricing and holidays.",
-      "eyebrow": "Guides for business owners",
       "heading": "Short guides for businesses",
-      "intro": "Joined recently? These are the guides we recommend to every new business owner on Mehamakor. Short, direct, no big promises — just what works.",
+      "intro": "What works for businesses on Mehamakor, in brief. Each guide takes a few minutes to read.",
       "cta": "Read the guide →",
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
       "card_previews": {
@@ -6092,7 +6108,10 @@
         "vacation_confirm": "Save",
         "vacation_date_required": "Pick a return date to switch to on break",
         "saved": "Availability updated",
-        "saved_vacation": "Saved — on a break until {date}"
+        "saved_vacation": "Saved — on a break until {date}",
+        "still_right_question": "Is your availability still right?",
+        "still_right": "Still right",
+        "still_right_thanks": "Thanks, updated."
       },
       "quick_links": {
         "locked_until_approved": "Opens once your business is approved",
@@ -7029,7 +7048,23 @@
           "limit_invalid": "A whole number from 1 to 999, or empty for no limit",
           "lead": "How far ahead to order",
           "lead_none": "No need to order ahead",
-          "lead_option": "{n, plural, one {# day ahead} other {# days ahead}}"
+          "lead_option": "{n, plural, one {# day ahead} other {# days ahead}}",
+          "chip_sold_out": "Sold out",
+          "chip_limit": "Up to {n} a day",
+          "select_many": "Select several",
+          "select_row": "Select {name}",
+          "selected": "{n, plural, =0 {Select products to change several at once} one {One product selected} other {# products selected}}",
+          "bulk_open": "Open for ordering",
+          "bulk_close": "Close for ordering",
+          "bulk_sold_out": "Sold out",
+          "bulk_in_stock": "Back in stock",
+          "bulk_lead": "How far ahead, for all",
+          "bulk_lead_pick": "Choose",
+          "bulk_saved": "{n, plural, one {One product updated} other {# products updated}}",
+          "bulk_needs_price": "{n, plural, one {One product was not opened because it has no price} other {# products were not opened because they have no price}}. Add a price in «Edit».",
+          "search_label": "Search products",
+          "search_placeholder": "e.g. challah",
+          "search_empty": "No product by that name"
         },
         "prep": {
           "title": "What to prepare",
@@ -7111,6 +7146,12 @@
         "preview_load_failed": "We couldn't load the order form. Try refreshing the page.",
         "preview_fix_link": "Go to the orders tab",
         "staff_note": "Handling the orders of {name}.",
+        "staff_leave": "Leave the team",
+        "staff_leave_title": "Leave the team of {name}?",
+        "staff_leave_body": "You will no longer see the orders of {name}. To come back you need a new invitation from the business.",
+        "staff_leave_confirm": "Leave",
+        "staff_leave_cancel": "Cancel",
+        "staff_leave_error": "We could not remove you from the team. Try again in a moment.",
         "share": {
           "title": "Share what's on this week",
           "intro": "A ready message with what can be ordered this week, the open days and the order link. Send it to customers, a group or your WhatsApp status.",
@@ -7225,6 +7266,8 @@
           "product_photography": "How to photograph your products",
           "business_story": "How to write your business story",
           "orders": "How site orders work",
+          "rescue": "How to sell surprise bags on the site",
+          "group_buys": "How to open a group buy on the site",
           "customer_messages": "How to reply to customer messages",
           "asking_for_reviews": "How to ask for reviews",
           "product_pricing": "Pricing a product",
@@ -7704,7 +7747,7 @@
         "address_placeholder": "e.g. 12 Ha'atzmaut St",
         "address_confirmed": "Location found: {location}",
         "address_unresolved": "We couldn't find this address. You can save it as is, or enter the exact location yourself below. Surprise bags need an exact location.",
-        "place_hint_exact": "The business page shows the town, and the map pin sits at the exact location. Only people who reserved a surprise bag see the full address.",
+        "place_hint_exact": "The business page shows the town, and the map pin sits at the exact location. A surprise bag also shows the full address, so customers know where to come.",
         "place_hint_approximate": "The business page shows the town, and the map pin shows the area only. The full address is not shown.",
         "lat_label": "Latitude",
         "lng_label": "Longitude",
@@ -8406,7 +8449,7 @@
       "leftover_hint": "Instead of throwing them away, you can give them away free.",
       "leftover_link": "Food give-away group on Facebook",
       "needs_address": "To publish bags you need an exact pickup address. In the location editor, open «More details» and choose «Precision: exact».",
-      "needs_address_privacy": "Only people who reserved a bag see the full address.",
+      "needs_address_privacy": "The address shows on the bag, so customers know where to come.",
       "needs_address_cta": "Edit the location",
       "leftover_title": "{count, plural, one {Not collected today: one bag} other {Not collected today: # bags}}",
       "leftover_share": "Share on WhatsApp",
@@ -8624,6 +8667,7 @@
     },
     "vegetarian": {
       "label": "Vegetarian options",
+      "short_label": "Veg options",
       "tooltip": "The business has products marked vegetarian in its catalog."
     },
     "vegan": {
@@ -8644,10 +8688,12 @@
     },
     "no_added_sugar": {
       "label": "No added sugar",
+      "short_label": "Unsweetened",
       "tooltip": "The business has products marked no added sugar in its catalog."
     },
     "kosher": {
       "label": "Verified kosher",
+      "short_label": "Cert. kosher",
       "tooltip": "The products are under kosher supervision."
     },
     "delivery": {
@@ -8656,6 +8702,7 @@
     },
     "reservist_owned": {
       "label": "Reservist-owned business",
+      "short_label": "Reservists",
       "tooltip": "As declared by the business, one of the owners serves in the reserves."
     },
     "rescue_saving": {
@@ -8664,14 +8711,17 @@
     },
     "cert_organic": {
       "label": "Certified organic",
+      "short_label": "Cert. organic",
       "tooltip": "The business has a valid organic certificate from a certification body."
     },
     "cert_olive_oil_lab": {
       "label": "Olive oil lab test",
+      "short_label": "Lab-tested",
       "tooltip": "The business has a lab test of this season's olive oil."
     },
     "cert_olive_oil_board": {
       "label": "Olive Board approval",
+      "short_label": "Olive Board",
       "tooltip": "The business has an Olive Board approval of its olive oil."
     },
     "in_season_oil": {
@@ -9356,6 +9406,96 @@
     "contact_line": "Want us to set it up together? <link>Write to us</link>",
     "back_link": "Back to the business page"
   },
+  "rescue_guide": {
+    "h1": "How to sell surprise bags through Mehamakor",
+    "lead": "What's left at the end of the day gets sold instead of thrown away. You post bags at a lower price, customers reserve them on the site with no app to download, and they come to collect at the hours you set.",
+    "chip_2": "No app to download",
+    "chip_3": "Stop any time",
+    "fit": "Open to every business with a page on Mehamakor. Don't have one yet? <link>Sign up here first</link>.",
+    "cta": "Post your first bag",
+    "answer_cost_a": "During the launch every tool is free, surprise bags included.",
+    "answer_nothing_left_q": "What if nothing is left?",
+    "answer_nothing_left_a": "Don't post. If you have a weekly schedule, skip the day with one tap.",
+    "answer_address_q": "Who sees the address?",
+    "answer_address_a": "Everyone sees the pickup address, the hours and the map pin, so they know if it is on their way.",
+    "customer_1": "Sees the bag on your page, in the surprise bags list and on the map",
+    "customer_2": "Taps «Reserve the bag» and gets a 4-digit pickup code",
+    "customer_2_body": "A free account on the site is needed. Each customer can reserve up to 2 bags.",
+    "customer_3": "Comes during pickup hours, says the code and pays on the spot",
+    "customer_after": "Posted a bag for today? People who saved your business get an alert. A bag posted by the weekly schedule sends no alert.",
+    "owner_email_title": "An email for every reservation",
+    "owner_email_body": "How many bags, the pickup code and the pickup hours.",
+    "owner_list_title": "Today's reservations in the dashboard",
+    "owner_list_body": "On the «Surprise bags» screen you see each reservation, how many bags and the code.",
+    "owner_counter_title": "A printable card for whoever hands out the bags",
+    "owner_counter_body": "Short steps: how to check the code, and what to do when a customer doesn't come.",
+    "setup_title": "Getting started: 4 steps",
+    "setup_lead": "Sign in, open «Tools» and then «Surprise bags».",
+    "setup_1": "Check you have an exact pickup address",
+    "setup_1_body": "When editing the location, open «More details» and pick «Precision: exact». Without an exact point you can't publish a bag.",
+    "setup_2": "Write what is usually in the bag",
+    "setup_2_body": "For example: breads, pastries, a cake. You can also mark allergens. This is what customers see before they reserve.",
+    "setup_3": "Post for today or tomorrow",
+    "setup_3_body": "Choose how many bags (up to 20), a price per bag, pickup hours and until when a free cancel is allowed. You can also write what the bag is worth at full price, and customers see it struck through next to the price.",
+    "setup_4": "Or set a weekly schedule",
+    "setup_4_body": "Choose days and hours once, and the bag goes up by itself a day before. On a day with no leftovers, tap «Skip tomorrow».",
+    "handover_title": "At pickup",
+    "handover_code": "The customer says the code. Type it in and tap «Confirm handover».",
+    "handover_no_show": "The customer didn't come by the end of pickup hours? Mark «Didn't come».",
+    "handover_leftover": "After pickup hours you see what wasn't collected, and can share it on WhatsApp or give it away free.",
+    "faq_buyer_cancel_q": "A customer cancelled a reservation",
+    "faq_buyer_cancel_a": "The bag goes back on the list and someone else can reserve it. Cancelling is allowed only until the time you chose.",
+    "faq_cancel_q": "I need to cancel a bag I already posted",
+    "faq_cancel_a": "Tap «Cancel the bag». Whoever reserved it gets an email that it was cancelled.",
+    "faq_no_show_q": "A customer didn't come",
+    "faq_no_show_a": "Mark «Didn't come». Someone who didn't come twice within 30 days can't reserve new bags.",
+    "faq_prepay_q": "Can I take payment in advance?",
+    "faq_prepay_a": "Yes. Under «How do customers pay?» choose «In advance» or «Deposit» and paste your own payment link, for example Bit or PayBox. After reserving, the customer sees a «Pay» button. The money goes straight to you."
+  },
+  "group_buys_guide": {
+    "h1": "How to open a group buy through Mehamakor",
+    "lead": "Sell a lot at once, and prepare only after the number of participants you set has joined. Customers join on the site, and when the group reaches its goal they contact you to arrange payment and handover.",
+    "chip_2": "Goal not reached? Nobody pays",
+    "chip_3": "You set how many and until when",
+    "cta": "Open a group buy",
+    "answer_cost_a": "During the launch every tool is free, group buys included.",
+    "answer_no_goal_q": "What if we don't reach the goal?",
+    "answer_no_goal_a": "At the deadline the group closes by itself, the participants get an email, and nobody pays.",
+    "answer_too_many_q": "What if more people join than I can supply?",
+    "answer_too_many_a": "Set a maximum of participants or a maximum quantity. When it runs out, people who want in join a waiting list.",
+    "customer_1": "Sees the group on your page and in the group buys list",
+    "customer_2": "Picks a quantity and taps «I want to join!»",
+    "customer_2_body": "A free account on the site is needed. Until the group reaches its goal, they pay nothing.",
+    "customer_3": "When the group reaches its goal, they get an email and contact you to arrange the order",
+    "customer_3_body": "On the group's page they have a 4-digit pickup code.",
+    "owner_email_title": "An email when the group reaches its goal",
+    "owner_email_body": "With the number of joins. Anyone who joins after that brings another email.",
+    "owner_codes_title": "Pickup codes and quantities in the dashboard",
+    "owner_codes_body": "No names, to keep participants' privacy. Whoever collects says the code, and you mark «Handed over» or «Didn't come».",
+    "setup_title": "Open a group in 5 steps",
+    "setup_lead": "Sign in, open «Tools» and then «Manage group buys».",
+    "setup_1": "Tap «+ New group buy»",
+    "setup_1_body": "Already have an ad or a post about the group? Paste it or upload a photo, and the form fills itself. Check and fix before saving.",
+    "setup_2": "Product and prices",
+    "setup_2_body": "Product name, unit (box, kg, jar), regular price and group price. The group price must be lower than the regular one. Is the product already on your page? Pick it under «Fill from an existing product».",
+    "setup_3": "Minimum and deadline",
+    "setup_3_body": "How many joins it takes for the group to go ahead, and until when people can join. You can add a maximum too.",
+    "setup_4": "How customers receive it",
+    "setup_4_body": "Pickup, delivery or both. You can pick a branch for pickup and a pickup time. They appear on the group's page and in the reminder sent to participants.",
+    "setup_5": "Tap «Create group buy»",
+    "setup_5_body": "The group is open to join and appears on your page.",
+    "faq_prepay_a": "Yes. Under «How do customers pay?» choose «In advance» or «Deposit» and paste your own payment link. The «Pay» button shows to participants only after the group has reached its goal.",
+    "faq_stop_q": "Can I stop new joins?",
+    "faq_stop_a": "Yes. In «Join settings» tap «Stop joins». People who already joined stay in the group.",
+    "faq_late_cancel_q": "Someone cancelled at the last minute?",
+    "faq_late_cancel_a": "In the last 24 hours before the deadline, cancelling is allowed only if the group stays at its goal, so it isn't cancelled for everyone.",
+    "faq_no_show_q": "A participant didn't come to collect",
+    "faq_no_show_a": "After the pickup time ends, mark «Didn't come», and they get an email. Someone who didn't come twice within 30 days can't join group buys.",
+    "faq_cancel_q": "I need to cancel a group",
+    "faq_cancel_a": "Tap «Cancel the group». All participants get an email.",
+    "faq_delivery_q": "I chose delivery. How do I know where to send it?",
+    "faq_delivery_a": "When the group reaches its goal, participants contact you, and you arrange the address and payment with them."
+  },
   "account_deleted": {
     "heading": "Account deleted",
     "body": "Your account has been deleted, along with your profile, favorites and the reviews you wrote. A confirmation email is on its way."
@@ -9433,8 +9573,9 @@
     "cancel_confirm": "Cancel the order? The business will be notified.",
     "change": "Change the order",
     "change_confirm": "Change the order?",
-    "change_body": "This order will be cancelled, and {business_name}'s menu will open with the same items, where you can fix it and send it again. The business will be told it was cancelled.",
+    "change_body": "This order will be cancelled, and {business_name}'s menu will open with the same items, where you can fix it and send it again. You will pick the day, time and notes again. The business will be told it was cancelled.",
     "change_go": "Cancel and fix",
+    "change_no_storage": "We could not move the items to the menu, so the order was not cancelled. You can cancel it and order again from the menu.",
     "too_late": "This order can no longer be cancelled on the site. You can contact the business.",
     "line": "{qty} × {name}",
     "line_note": "Note: {note}",
@@ -9454,7 +9595,10 @@
     "added_all": "We added the items from last time to your order",
     "added_some": "We added what can be ordered now. Not available right now: {names}",
     "none_available": "The items from last time are not available right now",
-    "not_taking": "This business is not taking orders on the site right now"
+    "not_taking": "This business is not taking orders on the site right now",
+    "change_added_all": "The order was cancelled and its items are in your cart. You can fix it and send it again",
+    "change_added_some": "The order was cancelled. We added what can be ordered now. Not available right now: {names}",
+    "change_none_available": "The order was cancelled, and its items are not available right now"
   },
   "product_variants": {
     "from": "From ",

@@ -1,0 +1,72 @@
+"""
+Module:   mcp_customer (router)
+Purpose:  POST /mcp/customer — the MCP server a customer connects to Claude or
+          ChatGPT to order from Mehamakor businesses inside the chat
+          (https://mehamakor.co.il/api/mcp/customer). Every request carries an
+          OAuth bearer token of a CUSTOMER grant; without one the answer is 401
+          with the WWW-Authenticate header that starts the sign-in.
+Touches:  oauth_grants (via services/oauth_server.customer_session_for_token);
+          the tools in services/mcp_customer_tools.py.
+Does NOT: answer while MCP_CUSTOMER_ENABLED is off (404), accept an owner's
+          token (oauth_server filters audience), or decide anything about the
+          token itself.
+Related:  routers/mcp_owner.py (same shape) · routers/mcp.py (the anonymous
+          server) · services/mcp_transport.py · docs/MCP.md «The customer server».
+History:  MEH-2109 step 2b (04/12/2026).
+"""
+
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.rate_limit import limiter
+from app.services import oauth_server
+from app.services.mcp_customer_tools import CUSTOMER_SERVER, CustomerContext
+from app.services.mcp_sdk import serve
+from app.services.mcp_transport import (
+    bearer_token,
+    connection_key,
+    transport_refusal,
+    unauthorized,
+)
+
+router = APIRouter(tags=["mcp"])
+
+
+def _customer_unauthorized(invalid: bool) -> Response:
+    return unauthorized(
+        oauth_server.resource_metadata_url(oauth_server.CUSTOMER),
+        oauth_server.CUSTOMER_SCOPES,
+        invalid,
+    )
+
+
+@router.post("/mcp/customer", response_model=None)
+@limiter.limit("120/minute", key_func=connection_key("mcp-customer"))
+async def mcp_customer_post(
+    request: Request, db: Session = Depends(get_db)
+) -> Response:
+    if not oauth_server.customer_enabled():
+        return Response(status_code=404)
+    refusal = transport_refusal(request)
+    if refusal is not None:
+        return refusal
+    token = bearer_token(request)
+    if token is None:
+        return _customer_unauthorized(invalid=False)
+    session = await run_in_threadpool(
+        oauth_server.customer_session_for_token, db, token
+    )
+    if session is None:
+        return _customer_unauthorized(invalid=True)
+    return serve(request, CUSTOMER_SERVER, CustomerContext(db=db, session=session))
+
+
+@router.get("/mcp/customer", response_model=None)
+@limiter.limit("60/minute")
+def mcp_customer_get(request: Request) -> Response:
+    """No server-sent stream; the spec's answer for that is 405."""
+    if not oauth_server.customer_enabled():
+        return Response(status_code=404)
+    return Response(status_code=405, headers={"Allow": "POST"})

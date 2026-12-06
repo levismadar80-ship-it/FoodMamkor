@@ -5,7 +5,8 @@ really answers, with the versions it really speaks."""
 import json
 from pathlib import Path
 
-from app.services.mcp_protocol import SERVER_INFO, SUPPORTED_VERSIONS
+from app.services.mcp_protocol import SERVER_INFO
+from app.services.mcp_sdk import SUPPORTED_VERSIONS
 from tests.conftest import auth_header, make_user
 
 CARD = (
@@ -27,11 +28,17 @@ def test_card_names_the_live_route_and_the_versions_the_server_speaks(client):
             "jsonrpc": "2.0",
             "id": 1,
             "method": "initialize",
-            "params": {"protocolVersion": remote["supportedProtocolVersions"][0]},
+            # initialize belongs to the 2025 handshake era; the 2026-07-28
+            # era has no handshake (the SDK serves both).
+            "params": {
+                "protocolVersion": remote["supportedProtocolVersions"][1],
+                "capabilities": {},
+                "clientInfo": {"name": "pytest", "version": "0"},
+            },
         },
     )
     assert reply.status_code == 200
-    assert reply.json()["result"]["protocolVersion"] == SUPPORTED_VERSIONS[0]
+    assert reply.json()["result"]["protocolVersion"] == SUPPORTED_VERSIONS[1]
     assert tuple(remote["supportedProtocolVersions"]) == SUPPORTED_VERSIONS
 
 
@@ -94,9 +101,7 @@ def test_agent_catalogs_list_valid_entries_that_resolve():
             assert entry["displayName"] and entry["type"], entry
             assert ("url" in entry) != ("data" in entry), entry
         [mcp] = [
-            e
-            for e in doc["entries"]
-            if e["type"] == "application/mcp-server-card+json"
+            e for e in doc["entries"] if e["type"] == "application/mcp-server-card+json"
         ]
         assert _public_file(mcp["url"]) == CARD, name
         from app.services.mcp_protocol import TOOLS

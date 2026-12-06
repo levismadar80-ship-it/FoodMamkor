@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-54 Settings fields · 23 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
+55 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -79,6 +79,7 @@
 | `GOOGLE_CLIENT_ID` | `str` | ריק | Google OAuth |
 | `GOOGLE_CLIENT_SECRET` | `str` | ריק | MEH-3690: our own Google button sends an authorization code; the server swaps it at Google's token endpoint, which needs the client secret. |
 | `GOOGLE_PLACES_API_KEY` | `str` | ריק | MEH-1490: server-side Google Maps Platform key for the quiet Google-rating trust line (Places API New, Enterprise SKU: rating/userRatingCount). |
+| `LEADS_SYNC_TOKEN` | `str` | ריק | MEH-4310 — shared secret for GET /internal/leads-sync (the leads Google Sheet's Apps Script). |
 | `OTP_TEST_CODE` | `str` | ריק | — |
 | `OTP_TEST_NUMBERS` | `str` | ריק | MEH-2231: a fixed OTP code for a fixed allow-list of TEST phone numbers, so a harness can pass the `phone_verified` submission gate outside production. |
 | `OUTBOX_EXTERNAL_WORKER` | `bool` | יש | MEH-3535: who runs the outbox dispatchers (the email queue and the on-site order tick). |
@@ -130,6 +131,7 @@
 | `JWT_SECRET_KEY` | `config.py` |
 | `LOG_FORMAT` | `logging_config.py` |
 | `LOG_LEVEL` | `logging_config.py` |
+| `MCP_CUSTOMER_ENABLED` | `services/oauth_server.py` |
 | `MIGRATION_DATABASE_URL` | `database.py` |
 | `PORT` | `startup.py` |
 | `RAILWAY_ENVIRONMENT` | `services/job_heartbeat.py` |
@@ -158,7 +160,7 @@
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `lib/places.js` |
 | `NEXT_PUBLIC_POSTHOG_HOST` | `lib/analytics.js` |
 | `NEXT_PUBLIC_POSTHOG_KEY` | `lib/analytics.js` |
-| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `lib/listing-supply.js`, `lib/rescue.js`, `lib/use-hub-nav-gate.js` +1 |
+| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `lib/listing-supply.js`, `lib/rescue.js`, `lib/tool-guides.js` +2 |
 | `NEXT_PUBLIC_SENTRY_DSN` | `instrumentation-client.js`, `next.config.js`, `sentry.edge.config.js` +1 |
 | `NEXT_PUBLIC_SENTRY_ENV` | `lib/sentry-browser.js` |
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
@@ -170,7 +172,7 @@
 | `SENTRY_ORG` | `next.config.js` |
 | `SENTRY_PROJECT` | `next.config.js` |
 | `SKIP_ENV_VALIDATION` | `lib/env.client.js`, `lib/env.server.js` |
-| `VERCEL_ENV` | `lib/env.client.js`, `next.config.js`, `sentry.edge.config.js` +1 |
+| `VERCEL_ENV` | `app/[locale]/dev/viewport-home/page.jsx`, `app/[locale]/dev/viewport/page.jsx`, `lib/env.client.js` +3 |
 | `VERCEL_GIT_COMMIT_REF` | `sentry.edge.config.js`, `sentry.server.config.js` |
 
 ### אתר: `process.env` בבדיקות ובכלים (`e2e/`, `__tests__/`, `scripts/`, `qa-*`, קובצי config)

@@ -16,6 +16,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // +137 KB on /events after load, gone when only those prefetches are blocked.
 // Navigation still works; it fetches on tap. Guarded by ChromePrefetchGuard.test.js.
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import { MagnifyingGlass, SealCheck } from "@phosphor-icons/react";
@@ -150,6 +151,12 @@ export default function Header() {
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // `scrolled` as last committed, for the scroll listener's compare (MEH-3983).
+  // One writer: the effect below, so a setScrolled anywhere keeps it true.
+  const scrolledRef = useRef(false);
+  useEffect(() => {
+    scrolledRef.current = scrolled;
+  }, [scrolled]);
   const rafRef = useRef(null);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -198,12 +205,24 @@ export default function Header() {
   // MEH-896: drives the transparent→solid pill fade only — the MEH-734/884
   // direction-tracked trust-strip collapse was removed; the strip now lives
   // outside the sticky header and scrolls away naturally with the page.
+  //
+  // MEH-3983: the band is committed in the same frame as the scroll that
+  // changed it. The header lives in the root layout, so on Back from a business
+  // page (read at the top, `scrolled` false) to a home page the browser
+  // restores mid-list, `transparent` was true for the frames between the
+  // restore and React's own render of the rAF update: the cream band vanished
+  // and the cards showed above and beside the pill, then the band came back
+  // (spec 58 on a loaded runner: 33–67 ms, half the runs). A rAF callback runs
+  // before that frame is painted, and flushSync commits the change there. Only
+  // a crossing of the threshold is flushed, so a scroll pays nothing more.
   useEffect(() => {
     const onScroll = () => {
       if (rafRef.current) return;
       rafRef.current = window.requestAnimationFrame(() => {
-        setScrolled(window.scrollY >= 60);
         rafRef.current = null;
+        const next = window.scrollY >= 60;
+        if (next === scrolledRef.current) return;
+        flushSync(() => setScrolled(next));
       });
     };
     onScroll();
@@ -211,6 +230,8 @@ export default function Header() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      // A cancelled frame must not block the next mount's listener.
+      rafRef.current = null;
     };
   }, []);
 
@@ -528,8 +549,23 @@ export default function Header() {
                 width={111}
                 height={42}
                 priority
+                className="theme-light-only"
               />{/* MEH-890 chunk 2: logo no longer inverted — it sits on the
                    at-rest glass pill now, not a bare/scrimmed hero. */}
+              {/* MEH-4353: in dark mode the same lockup with a cream wordmark
+                  (public/logo-dark.png: logo.png with only the near-black
+                  wordmark pixels recoloured, the seeds untouched). CSS picks
+                  one (globals.css «theme-light-only»), so the first frame is
+                  already right and a data-theme toggle needs no script. */}
+              <Image
+                src="/logo-dark.png"
+                alt=""
+                width={111}
+                height={42}
+                // eager, not priority: no preload for the light default.
+                loading="eager"
+                className="theme-dark-only"
+              />
             </Link>
 
             {/* NAV LINKS — desktop only, part of the lead group. */}

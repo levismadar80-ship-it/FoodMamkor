@@ -10,6 +10,7 @@
  *           guides group in «כלים»). Refs MEH-3429.
  */
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
+import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH, rescueGuideLive } from "@/lib/tool-guides";
 
 const GUIDES_INDEX_PATH = "/about/for-businesses/guides";
 
@@ -63,6 +64,9 @@ export function dashboardGuideRows({ isOrganizer = false } = {}) {
           { key: "orders", href: ORDERS_GUIDE_PATH, readMinutes: 3 },
           // MEH-4203: right after the orders guide it builds on; organizers take no orders.
           article("delivery_days"),
+          // MEH-4316: the two other /join explainer pages, after the orders pair.
+          ...(rescueGuideLive() ? [{ key: "rescue", href: RESCUE_GUIDE_PATH, readMinutes: 2 }] : []),
+          { key: "group_buys", href: GROUP_BUYS_GUIDE_PATH, readMinutes: 2 },
         ]),
     article("customer_messages"),
     article("asking_for_reviews"),

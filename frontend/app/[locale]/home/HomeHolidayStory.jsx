@@ -10,7 +10,7 @@
  *           the story page does that.
  * Related:  lib/stories.js (storyForHoliday), lib/use-active-holiday.js,
  *           home/HomeCategoryGrid.jsx:65 (the eyebrow + rule pattern).
- * History:  MEH-3994 (creation).
+ * History:  MEH-3994 (creation) · MEH-4300 (drawn by the server too).
  */
 "use client";
 
@@ -20,7 +20,6 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useActiveHoliday from "@/lib/use-active-holiday";
-import useInBrowser from "@/lib/use-in-browser";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { storyForHoliday, storyPath, STORIES } from "@/lib/stories";
 
@@ -32,12 +31,14 @@ const CARD_IMAGE_WIDTH = 900;
  */
 export default function HomeHolidayStory({ stories = STORIES }) {
   const holiday = useActiveHoliday();
-  // MEH-3994: the holiday comes from the clock, and the server's clock (and
-  // Israel day) can differ from the visitor's — render in the browser only,
-  // so the server HTML and the hydration render agree (no React 418).
-  const inBrowser = useInBrowser();
+  // MEH-4300: drawn by the server too. Until then the card waited for the
+  // browser and was inserted, about 450px tall, above «מה קורה» after the page
+  // had painted (flows/65, CLS 0.57 on a phone). The server render and the
+  // hydration render still agree: useActiveHoliday reads the day the layout
+  // rendered with (lib/use-israel-today.js `useNow`, MEH-3861), not each
+  // side's own clock.
   const story = storyForHoliday(holiday?.key, stories);
-  if (!inBrowser || !story) return null;
+  if (!story) return null;
   return <StoryCard story={story} />;
 }
 

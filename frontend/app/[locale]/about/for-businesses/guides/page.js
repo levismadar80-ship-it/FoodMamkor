@@ -69,9 +69,7 @@ export default async function GuidesIndexPage({ params }) {
     <section className="bg-background text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-2">
         <header className="mb-10 sm:mb-14">
-          <p className="text-xs sm:text-sm mb-3 text-accent">
-            {ti("eyebrow")}
-          </p>
+          {/* No eyebrow above the heading: it repeated the heading (1/12/2026). */}
           <h1 className="font-headline-lg mb-4 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
             {ti("heading")}
           </h1>

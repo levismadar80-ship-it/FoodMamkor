@@ -4,27 +4,25 @@ Purpose:  POST /mcp — the public, read-only MCP endpoint AI assistants connect
           to (https://mehamakor.co.il/api/mcp through the Next.js /api rewrite).
 Touches:  reads producers and categories through services/mcp_directory.py.
 Does NOT: authenticate (nothing here is private), stream, or write. The
-          protocol lives in services/mcp_protocol.py.
+          protocol is the official SDK's (services/mcp_sdk.py); the tools are
+          services/mcp_protocol.py.
 Related:  services/mcp_protocol.py · docs/MCP.md · producers.py:117 (the
           same catalog under the same per-IP limiter).
-History:  MEH-2109 (creation).
+History:  MEH-2109 (creation); core hardening 04/12/2026: transport
+          checks and body parsing moved to services/mcp_transport.py; the
+          protocol moved to the SDK the same day.
 """
 
-import json
-
 from fastapi import APIRouter, Depends, Request, Response
-from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.rate_limit import limiter
-from app.services.mcp_protocol import PARSE_ERROR, handle_message
+from app.services.mcp_protocol import PUBLIC_SERVER
+from app.services.mcp_sdk import serve
+from app.services.mcp_transport import transport_refusal
 
 router = APIRouter(tags=["mcp"])
-
-# A tool call is a few hundred bytes; anything near this is not a client.
-MAX_BODY_BYTES = 64 * 1024
 
 # DO NOT add a write tool behind this route — it is public and unauthenticated
 # by design (MEH-2109: read-only, approved businesses only).
@@ -36,27 +34,11 @@ MAX_BODY_BYTES = 64 * 1024
 # conversation's worth and half the catalog's own 120/min.
 @limiter.limit("60/minute")
 async def mcp_post(request: Request, db: Session = Depends(get_db)) -> Response:
-    """One JSON-RPC message per POST; the answer is plain JSON (no SSE)."""
-    body = await request.body()
-    try:
-        if len(body) > MAX_BODY_BYTES:
-            raise ValueError("body too large")
-        message = json.loads(body)
-    except (ValueError, UnicodeDecodeError, RecursionError):
-        return JSONResponse(
-            {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": PARSE_ERROR, "message": "Parse error"},
-            },
-            status_code=400,
-        )
-    # The catalog queries are synchronous SQLAlchemy: off the event loop.
-    reply = await run_in_threadpool(handle_message, db, message)
-    if reply is None:
-        return Response(status_code=202)  # notification: accepted, no body
-    status = 400 if reply.get("id") is None and "error" in reply else 200
-    return JSONResponse(reply, status_code=status)
+    """One JSON-RPC message per POST; the SDK answers it as plain JSON."""
+    refusal = transport_refusal(request)
+    if refusal is not None:
+        return refusal
+    return serve(request, PUBLIC_SERVER, db)
 
 
 @router.get("/mcp", response_model=None)

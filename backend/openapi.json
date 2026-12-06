@@ -1937,6 +1937,11 @@
       "AuthorizeCheckOut": {
         "description": "ok → show the consent; otherwise either redirect_to (back to the app\nwith an error) or neither (show our own error).",
         "properties": {
+          "audience": {
+            "default": "owner",
+            "title": "Audience",
+            "type": "string"
+          },
           "client_host": {
             "anyOf": [
               {
@@ -9409,6 +9414,141 @@
           }
         },
         "title": "KashrutRevokeIn",
+        "type": "object"
+      },
+      "LeadsSyncBusiness": {
+        "additionalProperties": false,
+        "properties": {
+          "claim_link": {
+            "enum": [
+              "owner",
+              "active",
+              "expired",
+              "none"
+            ],
+            "title": "Claim Link",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "draft_missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Draft Missing",
+            "type": "array"
+          },
+          "has_owner": {
+            "title": "Has Owner",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "live_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "kind",
+          "status",
+          "phones",
+          "has_owner",
+          "draft_missing",
+          "claim_link",
+          "live_url",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LeadsSyncBusiness",
+        "type": "object"
+      },
+      "LeadsSyncOut": {
+        "properties": {
+          "businesses": {
+            "items": {
+              "$ref": "#/components/schemas/LeadsSyncBusiness"
+            },
+            "title": "Businesses",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "count",
+          "businesses"
+        ],
+        "title": "LeadsSyncOut",
         "type": "object"
       },
       "LicenseExpiryReminderOut": {
@@ -23783,6 +23923,88 @@
         "title": "ProductVariantsOut",
         "type": "object"
       },
+      "ProductsOrderingBulkIn": {
+        "additionalProperties": false,
+        "description": "MEH-4344: one change to many of the owner's products at once\n(«בחירת כמה»). Each field omitted = keep; lead_days null = none. At least\none field is set.",
+        "properties": {
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "is_orderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Orderable"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_ids"
+        ],
+        "title": "ProductsOrderingBulkIn",
+        "type": "object"
+      },
+      "ProductsOrderingBulkOut": {
+        "description": "The whole list after the change, and the products that were not opened\nbecause they have no price yet (MEH-4344).",
+        "properties": {
+          "needs_price": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Needs Price",
+            "type": "array"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/MyProductOrderingOut"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "products"
+        ],
+        "title": "ProductsOrderingBulkOut",
+        "type": "object"
+      },
       "ProfileUpdate": {
         "description": "PATCH body — any subset of fields may be omitted.",
         "properties": {
@@ -28434,6 +28656,26 @@
           }
         },
         "summary": "Protected Resource",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/.well-known/oauth-protected-resource/api/mcp/customer": {
+      "get": {
+        "description": "MEH-2109 step 2b: the customer server's metadata; 404 while it is off.",
+        "operationId": "protected_resource_customer__well_known_oauth_protected_resource_api_mcp_customer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Protected Resource Customer",
         "tags": [
           "oauth"
         ]
@@ -39463,6 +39705,56 @@
         "summary": "Get Holiday Mode"
       }
     },
+    "/internal/leads-sync": {
+      "get": {
+        "description": "Every business on the site with its status, owner and claim-link state.\n\nHeader `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no\nowner name in the answer; phones are there because the sheet matches rows\nby phone.",
+        "operationId": "leads_sync_internal_leads_sync_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-leads-sync-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Leads-Sync-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadsSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leads Sync",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/mcp": {
       "get": {
         "description": "No server-sent stream here; the spec's answer for that is 405.",
@@ -39483,7 +39775,7 @@
         ]
       },
       "post": {
-        "description": "One JSON-RPC message per POST; the answer is plain JSON (no SSE).",
+        "description": "One JSON-RPC message per POST; the SDK answers it as plain JSON.",
         "operationId": "mcp_post_mcp_post",
         "responses": {
           "200": {
@@ -39496,6 +39788,43 @@
           }
         },
         "summary": "Mcp Post",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/mcp/customer": {
+      "get": {
+        "description": "No server-sent stream; the spec's answer for that is 405.",
+        "operationId": "mcp_customer_get_mcp_customer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Customer Get",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "operationId": "mcp_customer_post_mcp_customer_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Customer Post",
         "tags": [
           "mcp"
         ]
@@ -43739,6 +44068,51 @@
           }
         ],
         "summary": "Get My Products Ordering",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "patch": {
+        "description": "MEH-4344: one change to many of the caller's own products («בחירת\nכמה»), in one call instead of one PUT each. Every id must be one of her\nown non-draft products, or nothing is written (404). A product with no\nprice is not opened for ordering; it is listed in `needs_price`.",
+        "operationId": "patch_products_ordering_producers_me_products_ordering_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductsOrderingBulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductsOrderingBulkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Patch Products Ordering",
         "tags": [
           "product-orders"
         ]

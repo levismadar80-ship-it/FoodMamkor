@@ -1,5 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
-import { SITEMAP_STATIC_PAGES } from "../../lib/sitemap-static.js";
+import { SITEMAP_STATIC_PAGES, liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
 
 /**
@@ -49,7 +49,8 @@ const MAX_FRAMES = 900;
  *  four pages the sitemap leaves out. /rescue is behind a pilot flag and
  *  answers 404 where it is off. */
 const PAGES: string[] = [
-  ...SITEMAP_STATIC_PAGES.map((p) => p.path || "/"),
+  // MEH-4316: a flagged page (/join/rescue) is checked only where its flag is on.
+  ...liveSitemapStaticPages().map((p) => p.path || "/"),
   "/events",
   "/experiences",
   "/group-buys",

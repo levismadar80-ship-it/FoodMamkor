@@ -5,6 +5,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
+// MEH-4314: the brand row reads the business name; no signed-in user here.
+vi.mock("@/lib/use-api", () => ({ useUserApi: () => ({ data: undefined }) }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (scope) => (key) => `${scope}.${key}`,

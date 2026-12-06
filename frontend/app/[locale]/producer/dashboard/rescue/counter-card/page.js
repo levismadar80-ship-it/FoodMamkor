@@ -5,6 +5,7 @@ import { Basket, ChatText, CheckCircle, HandCoins, ListChecks } from "@phosphor-
 
 import { rescueBagsEnabled } from "@/lib/rescue";
 import BackLink from "@/components/ui/BackLink";
+import CounterCardBusinessName from "@/components/producer/CounterCardBusinessName";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -68,7 +69,8 @@ function CounterStepRow({ stepKey, Icon, stepNumber, t }) {
  *           store or serve a document.
  * History:  MEH-2649 (creation) · MEH-4292 (redesign: brand row, an icon and
  *           a number per step, four digit boxes for the code, the no-show case
- *           as a secondary line, the payment line framed at the foot)
+ *           as a secondary line, the payment line framed at the foot) · MEH-4314
+ *           (the business's name on the brand row)
  */
 export default async function CounterCardPage() {
   if (!rescueBagsEnabled()) notFound();
@@ -97,10 +99,12 @@ export default async function CounterCardPage() {
         className="w-full max-w-[148mm] print:w-[148mm] print:h-[210mm] print:max-w-none print:overflow-hidden mx-auto sm:my-6 print:my-0 bg-surface text-text sm:rounded-lg sm:shadow-sm print:rounded-none print:shadow-none px-4 sm:px-[9mm] print:px-[9mm] py-6 sm:py-[9mm] print:py-[8mm] flex flex-col"
         style={{ minHeight: "210mm" }}
       >
-        <div className="flex items-center justify-between pb-[4mm] border-b-2 border-primary">
+        {/* MEH-4314: the business's own name between the mark and the domain. */}
+        <div className="flex items-center gap-[3mm] pb-[4mm] border-b-2 border-primary">
           {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG mark; next/image adds nothing to a print page */}
-          <img src="/logo.svg" alt="" width={36} height={36} className="w-9 h-9" />
-          <span className="font-body-sm text-sm text-fg-muted" dir="ltr">mehamakor.co.il</span>
+          <img src="/logo.svg" alt="" width={36} height={36} className="w-9 h-9 shrink-0" />
+          <CounterCardBusinessName />
+          <span className="font-body-sm text-sm text-fg-muted shrink-0" dir="ltr">mehamakor.co.il</span>
         </div>
 
         <h1 className="font-headline-md text-3xl print:text-4xl font-black text-primary leading-tight mt-[7mm]">

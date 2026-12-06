@@ -517,6 +517,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     source = Column(
         String(10), default="site", nullable=False, server_default=text("'site'")
     )
+    # MEH-2109: the AI app the buyer ordered through (its client name, e.g.
+    # "Claude"), NULL for an order from the site itself. Not a new `source`
+    # value on purpose: source == "site" gates the buyer caps and the
+    # no-show block (services/product_order_create.py), which must hold here.
+    via_app = Column(String(200), nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 

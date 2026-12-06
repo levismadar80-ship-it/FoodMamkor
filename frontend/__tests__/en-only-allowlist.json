@@ -9,5 +9,12 @@
     "Lives beside en-parity-guard.test.js, which is its only consumer."
   ],
   "search.en_notice.body": "Tells an /en visitor that business listings are Hebrew-only, so an English search returns nothing. It renders only on the English UI (components/EnSearchNotice.jsx) — a Hebrew twin would be text no one can reach.",
-  "search.en_notice.cta": "The 'Switch to Hebrew' action on that same English-only notice. Same reasoning: it exists to leave /en, so it never renders on /he."
+  "search.en_notice.cta": "The 'Switch to Hebrew' action on that same English-only notice. Same reasoning: it exists to leave /en, so it never renders on /he.",
+  "kashrut.badges.rabanut.short_label": "English card-only short label (MEH-4339): the English label is too wide for a 375 phone card pill, while the Hebrew label fits, so he.json has no short_label for this badge and the card shows the full Hebrew label.",
+  "kashrut.badges.chalak.short_label": "English card-only short label (MEH-4339): the English label is too wide for a 375 phone card pill, while the Hebrew label fits, so he.json has no short_label for this badge and the card shows the full Hebrew label.",
+  "kashrut.badges.organic_kosher.short_label": "English card-only short label (MEH-4339): the English label is too wide for a 375 phone card pill, while the Hebrew label fits, so he.json has no short_label for this badge and the card shows the full Hebrew label.",
+  "badges.vegetarian.short_label": "English card-only short label (MEH-4339): the English label is too wide for a 375 phone card pill, while the Hebrew label fits, so he.json has no short_label for this badge and the card shows the full Hebrew label.",
+  "badges.no_added_sugar.short_label": "English card-only short label (MEH-4339): the English label is too wide for a 375 phone card pill, while the Hebrew label fits, so he.json has no short_label for this badge and the card shows the full Hebrew label.",
+  "badges.kosher.short_label": "English card-only short label (MEH-4339): the English label is too wide for a 375 phone card pill, while the Hebrew label fits, so he.json has no short_label for this badge and the card shows the full Hebrew label.",
+  "badges.cert_organic.short_label": "English card-only short label (MEH-4339): the English label is too wide for a 375 phone card pill, while the Hebrew label fits, so he.json has no short_label for this badge and the card shows the full Hebrew label."
 }

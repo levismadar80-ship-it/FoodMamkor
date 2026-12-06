@@ -30,6 +30,10 @@
  *           so an unmapped business makes zero requests.
  * Does NOT: render anything on a 204 (no place_id / < 10 Google reviews / API
  *           error / no server key) or on any error — no placeholder, no hole.
+ *           The one placeholder is GoogleRatingChipSlot, an empty line the
+ *           header holds while the request is out (useGoogleRatingState
+ *           .pending), so the chip fills a slot instead of pushing the page
+ *           (load jumps, 04/12).
  */
 import { useTranslations } from "next-intl";
 import { Star, StarHalf } from "@phosphor-icons/react";
@@ -46,15 +50,36 @@ const eligibleOnly = (body) => (body && typeof body.rating === "number" ? body :
  * one request for both.
  * @param {string | null | undefined} producerId
  */
-export function useGoogleRating(producerId) {
+function useGoogleRating(producerId) {
+  return useGoogleRatingState(producerId).rating;
+}
+
+/**
+ * The same rating plus `pending`: true while the one request is still out.
+ * Load jumps 04/12: the header reserves the chip's line while pending, so
+ * the answer fills a slot that is already there instead of pushing the page.
+ * @param {string | null | undefined} producerId
+ * @returns {{ rating: { rating: number, user_rating_count: number, google_maps_uri: string } | null, pending: boolean }}
+ */
+export function useGoogleRatingState(producerId) {
   // A whole literal path + `enabled` (not a ternary), so the API-contract scan
   // sees this caller of GET /producers/{id}/google-rating (unwired-route-guard).
-  const { data } = useApi(`/producers/${producerId}/google-rating`, {
+  const { data, error } = useApi(`/producers/${producerId}/google-rating`, {
     enabled: Boolean(producerId),
     transform: eligibleOnly,
     view: "google-rating",
   });
-  return data ?? null;
+  return { rating: data ?? null, pending: Boolean(producerId) && data === undefined && !error };
+}
+
+/**
+ * The chip's line while the rating is on its way: same top margin and the
+ * chip's height (py-1.5 + text-sm line + border = 34px), empty and hidden
+ * from assistive tech. Not a grey bar: an empty line reads as space.
+ * @param {{ className?: string }} props
+ */
+export function GoogleRatingChipSlot({ className = "" }) {
+  return <p className={`mt-2.5 h-[34px] ${className}`} aria-hidden="true" data-testid="google-rating-chip-slot" />;
 }
 
 /** Five stars, LTR like every rating on the site (MEH-1243), to the nearest half. */
