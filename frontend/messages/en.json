@@ -5424,9 +5424,8 @@
       "meta_title": "Guides for businesses",
       "meta_description": "Short guides for businesses on Mehamakor: your story, product photos, customer messages, reviews, pricing, getting ready for the holidays, and how customers find you.",
       "og_description": "Short guides for businesses on Mehamakor: story, photos, messages, reviews, pricing and holidays.",
-      "eyebrow": "Guides for business owners",
       "heading": "Short guides for businesses",
-      "intro": "Joined recently? These are the guides we recommend to every new business owner on Mehamakor. Short, direct, no big promises — just what works.",
+      "intro": "What works for businesses on Mehamakor, in brief. Each guide takes a few minutes to read.",
       "cta": "Read the guide →",
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
       "card_previews": {
@@ -9563,8 +9562,9 @@
     "cancel_confirm": "Cancel the order? The business will be notified.",
     "change": "Change the order",
     "change_confirm": "Change the order?",
-    "change_body": "This order will be cancelled, and {business_name}'s menu will open with the same items, where you can fix it and send it again. The business will be told it was cancelled.",
+    "change_body": "This order will be cancelled, and {business_name}'s menu will open with the same items, where you can fix it and send it again. You will pick the day, time and notes again. The business will be told it was cancelled.",
     "change_go": "Cancel and fix",
+    "change_no_storage": "We could not move the items to the menu, so the order was not cancelled. You can cancel it and order again from the menu.",
     "too_late": "This order can no longer be cancelled on the site. You can contact the business.",
     "line": "{qty} × {name}",
     "line_note": "Note: {note}",
@@ -9584,7 +9584,10 @@
     "added_all": "We added the items from last time to your order",
     "added_some": "We added what can be ordered now. Not available right now: {names}",
     "none_available": "The items from last time are not available right now",
-    "not_taking": "This business is not taking orders on the site right now"
+    "not_taking": "This business is not taking orders on the site right now",
+    "change_added_all": "The order was cancelled and its items are in your cart. You can fix it and send it again",
+    "change_added_some": "The order was cancelled. We added what can be ordered now. Not available right now: {names}",
+    "change_none_available": "The order was cancelled, and its items are not available right now"
   },
   "product_variants": {
     "from": "From ",

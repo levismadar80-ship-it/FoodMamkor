@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Module:   order-again
- * Purpose:  «להזמין שוב»: carry a finished order's lines from its status page
+ * Purpose:  «להזמין שוב» and «לשנות את ההזמנה» (MEH-4125): carry an order's lines from its status page
  *           to the business page, where they fill the cart again — the items
  *           still on the menu are added, the rest are named, not dropped
  *           silently (Wolt «Order again», Amazon «Buy it again»). The same
@@ -31,7 +31,8 @@ const FINISHED_STATUSES = Object.freeze(["handed", "cancelled", "declined", "exp
 /**
  * @typedef {{ product_id?: string | null, variant_id?: string | null, name: string, variant_name?: string | null, qty: number }} OrderLine
  * @typedef {{ key: string | null, qty: number, name: string }} StashLine  key null = the product was deleted
- * @typedef {{ producerId: string, lines: StashLine[], at: number }} OrderAgainStash
+ * @typedef {"again" | "change"} StashReason  why the lines travel: «להזמין שוב», or MEH-4125's «לשנות את ההזמנה»
+ * @typedef {{ producerId: string, lines: StashLine[], at: number, reason: StashReason }} OrderAgainStash
  */
 
 /**
@@ -85,13 +86,26 @@ export function canChangeOrder(order) {
  * Keep the order's lines for the business page to pick up.
  * @param {string} producerId
  * @param {OrderLine[]} items
+ * @param {StashReason} [reason]
+ * @returns {boolean} false when storage is unavailable (private mode). «להזמין
+ *   שוב» then opens an empty cart, as any other link would; «לשנות את ההזמנה»
+ *   does not cancel, since the lines would be lost (MEH-4125 review).
  */
-export function stashOrderAgain(producerId, items) {
+export function stashOrderAgain(producerId, items, reason = "again") {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ producerId, lines: orderAgainLines(items), at: Date.now() }));
+    sessionStorage.setItem(KEY, JSON.stringify({ producerId, lines: orderAgainLines(items), at: Date.now(), reason }));
+    return true;
   } catch {
-    // Storage unavailable (private mode): the business page opens with an
-    // empty cart, as it would from any other link.
+    return false;
+  }
+}
+
+/** Drop a stash that must not be used: the cancel it was waiting on was refused. */
+export function clearOrderAgain() {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Nothing was stored.
   }
 }
 
@@ -110,7 +124,7 @@ export function takeOrderAgain(producerId) {
     sessionStorage.removeItem(KEY);
     if (typeof stash.at !== "number" || Date.now() - stash.at > MAX_AGE_MS) return null;
     if (!Array.isArray(stash.lines)) return null;
-    return { producerId, lines: stash.lines, at: stash.at };
+    return { producerId, lines: stash.lines, at: stash.at, reason: stash.reason === "change" ? "change" : "again" };
   } catch {
     return null;
   }
