@@ -157,7 +157,8 @@ describe("the «?» on the seven order-setup fields (MEH-3752)", () => {
       expect(screen.getByLabelText(label, { selector: "select" })).toBeInTheDocument();
     }
     const first = (await screen.findAllByTestId("order-product"))[0];
-    expect(within(first).getByRole("switch", { name: O.products.orderable })).toBeInTheDocument();
+    // MEH-4375: the products sit in their own tab, hidden until it is picked.
+    expect(within(first).getByRole("switch", { name: O.products.orderable, hidden: true })).toBeInTheDocument();
   });
 });
 

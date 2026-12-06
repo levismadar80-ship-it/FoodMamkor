@@ -17,7 +17,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { prepareUpload } from "@/lib/prepare-upload";
 import { detailToMessage } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
-import useTabsKeyboard from "@/hooks/useTabsKeyboard";
+import PillTabs from "@/components/ui/PillTabs";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
@@ -114,18 +114,6 @@ function SettingsPageBody() {
     [params],
   );
 
-  // MEH-2199: the tablist's keyboard layer. selectTab already takes the wire
-  // value the buttons carry, so the hook needs no adapter.
-  //
-  // BOTH of these sit ABOVE the early returns below, and that placement is
-  // load-bearing rather than stylistic: the returns are conditional, so a hook
-  // called after them is called conditionally, and React's hook order breaks on
-  // the render where authLoading flips. eslint react-hooks/rules-of-hooks
-  // catches it as an ERROR — it caught exactly this while MEH-2199 was written.
-  // selectTab became useCallback in the same move so the handler identity is
-  // stable across renders.
-  const onTabsKeyDown = useTabsKeyboard(selectTab);
-
   // MEH-1638: authLoading and unauthenticated were one null-returning branch.
   //   - authLoading → the answer is not back yet; show the page's shape.
   //   - !user → the effect above is already redirecting to /login; returning
@@ -140,68 +128,30 @@ function SettingsPageBody() {
         {tCommon("page_heading")}
       </h1>
 
-      {/* Tab bar */}
-      <div
-        role="tablist"
-        aria-label={tCommon("tabs_aria")}
-        className="flex gap-1 bg-surface border border-border rounded-full p-1 mb-8 overflow-x-auto"
-        // MEH-2199: the role promised arrow navigation and the bar did not
-        // deliver it. Shared with /events so the RTL arrow mapping has one
-        // owner — see hooks/useTabsKeyboard.js.
-        onKeyDown={onTabsKeyDown}
-      >
-        <TabButton
-          value="profile"
-          active={tab === "profile"}
-          onClick={() => selectTab("profile")}
-          icon={
-            <UserCircle
-              size={16}
-              weight={tab === "profile" ? "fill" : "regular"}
-            />
-          }
-        >
-          {tCommon("tab_profile")}
-        </TabButton>
-        <TabButton
-          value="security"
-          active={tab === "security"}
-          onClick={() => selectTab("security")}
-          icon={
-            <Lock size={16} weight={tab === "security" ? "fill" : "regular"} />
-          }
-        >
-          {tCommon("tab_security")}
-        </TabButton>
-      </div>
+      {/* Tab bar — MEH-4375: the shared pill row (ui/PillTabs), which keeps
+          MEH-2199's keyboard layer (hooks/useTabsKeyboard.js). */}
+      <PillTabs
+        label={tCommon("tabs_aria")}
+        value={tab}
+        onChange={selectTab}
+        className="mb-8"
+        tabs={[
+          {
+            value: "profile",
+            label: tCommon("tab_profile"),
+            icon: (active) => <UserCircle size={16} weight={active ? "fill" : "regular"} />,
+          },
+          {
+            value: "security",
+            label: tCommon("tab_security"),
+            icon: (active) => <Lock size={16} weight={active ? "fill" : "regular"} />,
+          },
+        ]}
+      />
 
       {tab === "profile" && <ProfileTab />}
       {tab === "security" && <SecurityTab />}
     </div>
-  );
-}
-
-function TabButton({ value, active, onClick, icon, children }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      // MEH-2199: data-tab-value is what useTabsKeyboard activates with, and
-      // tabIndex is the roving tab stop — exactly one per tablist, on the
-      // selected tab, so Tab enters the bar once instead of walking every tab.
-      data-tab-value={value}
-      aria-selected={active}
-      tabIndex={active ? 0 : -1}
-      onClick={onClick}
-      className={`flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition whitespace-nowrap ${
-        active
-          ? "bg-primary text-white"
-          : "text-fg-muted hover:text-text"
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }
 

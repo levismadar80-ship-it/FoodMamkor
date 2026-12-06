@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-76 tables, 947 columns.
+76 tables, 948 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -70,7 +70,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 134 | products, users |
+| `producers` | 135 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -262,6 +262,10 @@
 
 - (name)
 - `uq_categories_slug`: (slug)
+
+**Indexes**
+
+- `ix_categories_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
 
 ### `category_requests`
 
@@ -1296,6 +1300,7 @@
 | `kashrut_badges` | `TEXT[]` | yes | app: `[]` |  | business |
 | `kashrut_verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `kashrut_dairy` | `VARCHAR(5)` | yes |  |  | business |
 | `custom_questions` | `TEXT[]` | yes |  |  | business |
 | `rejection_reason` | `TEXT` | yes |  |  | business |
 | `rejection_reason_code` | `VARCHAR(40)` | yes |  |  | business |
@@ -1334,6 +1339,7 @@
 - `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`
 - `producer_nationwide_requires_delivery`: `NOT (delivery_nationwide AND NOT offers_delivery)`
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
+- `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
 
 **UNIQUE**
 
@@ -1344,6 +1350,7 @@
 - `idx_producers_availability_state` (availability_state) WHERE `(availability_state)::text <> 'accepting_orders'::text`
 - `idx_producers_created_at` (created_at)
 - `idx_producers_name` USING `gin` (to_tsvector('simple', name))
+- `ix_producers_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
 - `ix_producers_owner_invite_token_hash` (owner_invite_token_hash)
 
 ### `product_order_events`
@@ -1662,6 +1669,7 @@
 **Indexes**
 
 - `idx_products_dietary` (producer_id) WHERE `is_gluten_free OR is_vegan OR is_vegetarian OR is_lactose_free OR is_no_added_sugar OR is_low_carb`
+- `ix_products_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
 - `ix_products_source_producer_id` (source_producer_id)
 
 ### `registrations`

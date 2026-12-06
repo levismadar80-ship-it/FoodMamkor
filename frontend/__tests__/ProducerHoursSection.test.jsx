@@ -32,7 +32,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     ShoppingBag: Icon, // MEH-4000
     Leaf: Icon, SealCheck: Icon, Truck: Icon, Package: Icon, Certificate: Icon, Carrot: Icon,
-    GrainsSlash: Icon, Barn: Icon, Medal: Icon, HandHeart: Icon, Drop: Icon, Hexagon: Icon, DropSlash: Icon, Cube: Icon,
+    GrainsSlash: Icon, Barn: Icon, Medal: Icon, HandHeart: Icon, DropSlash: Icon, Cube: Icon,
     Clock: Icon, Storefront: Icon, CaretLeft: Icon, MapPin: Icon, WhatsappLogo: Icon, X: Icon,
     Phone: Icon, Globe: Icon, EnvelopeSimple: Icon, InstagramLogo: Icon, FacebookLogo: Icon,
     Receipt: Icon, CalendarCheck: Icon, CaretDown: Icon, CaretUp: Icon,
