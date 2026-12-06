@@ -117,6 +117,13 @@ With ~1,550 tests, a tiny per-test flake rate makes most full runs red. Review
 every new E2E assertion for these shapes (a fifth, MEH-3449, and a sixth,
 MEH-3486 · MEH-3488, added since):
 
+**A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job
+of `e2e.yml` runs every spec the PR adds or changes (at most 3) ten times (fewer for a large spec) on
+desktop and mobile, retries 0. It does not block yet; a red burn-in is a flake
+found before it lands, and the flaky rules below (MEH-4365) apply to it. To
+run it locally: `npx playwright test <spec> --project=desktop
+--project=mobile --repeat-each=10 --retries=0`.
+
 - **No wall-clock budget on a CI runner.** "X within N ms" fails on a loaded
   runner with no product change. Count frames (`requestAnimationFrame` ticks)
   or assert ordering. `manual/join.spec.ts` swipe test is the worked case.
