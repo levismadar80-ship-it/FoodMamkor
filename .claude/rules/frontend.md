@@ -52,7 +52,7 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | Need | Owner (`frontend/lib/`) | Exports |
 |---|---|---|
 | Print a date | `format-date.js` | `formatDate`, `formatEventDate` |
-| "Today" in Israel time | `israel-date.js` | `israelToday` |
+| "Today" in Israel time · in another region's zone (MEH-4351) | `israel-date.js` | `israelToday`, `calendarDayIn` |
 | "Today" drawn in a component (hydration-safe, MEH-3861) | `use-israel-today.js` | `useIsraelToday` (default export), `useNow` ("now" in a component body, MEH-3987) |
 | Price, price range | `utils.js` | `formatPrice`, `formatPriceRange` |
 | Agorot ↔ shekels (API prices are agorot) | `money.js` | `formatAgorot`, `agorotToShekels`, `shekelsToAgorot` |

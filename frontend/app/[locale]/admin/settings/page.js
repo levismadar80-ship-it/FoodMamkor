@@ -13,6 +13,7 @@ import PasskeySettings from "./PasskeySettings";
 import { SkeletonForm } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Switch from "@/components/ui/Switch";
+import { HOLIDAYS } from "@/lib/holidays";
 
 // MEH-3818: how long the page holds its skeleton for the checklist and passkey
 // reads once its own settings have arrived. Past it, the page shows and a late
@@ -221,13 +222,10 @@ export default function AdminSettingsPage() {
             className="w-full border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
           >
             <option value="">{t("settings.fields.holiday_none")}</option>
-            <option value="pesach">{t("settings.fields.holiday_pesach")}</option>
-            <option value="shavuot">{t("settings.fields.holiday_shavuot")}</option>
-            <option value="rosh_hashana">{t("settings.fields.holiday_rosh_hashana")}</option>
-            <option value="sukkot">{t("settings.fields.holiday_sukkot")}</option>
-            <option value="chanuka">{t("settings.fields.holiday_chanuka")}</option>
-            <option value="tu_bishvat">{t("settings.fields.holiday_tu_bishvat")}</option>
-            <option value="purim">{t("settings.fields.holiday_purim")}</option>
+            {/* MEH-4351: the site region's holiday pack, in calendar order. */}
+            {Object.keys(HOLIDAYS).map((key) => (
+              <option key={key} value={key}>{t(`settings.fields.holiday_${key}`)}</option>
+            ))}
           </select>
         </Field>
       </div>
