@@ -881,7 +881,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `GuideCard.jsx` | One business guide as a card: read time, title, preview, «לקריאה». The guides index lists them; a guide's «מדריכים נוספים» shows 2–3. |
 | `GuideDashboardLink.jsx` | Inside a business guide: a screenshot of the dashboard place the text is talking about, and a link that opens that exact place. |
 | `HandoverChooser.jsx` | «איסוף או משלוח?» — for a business whose contact button opens WhatsApp and that has two or more pickup points or delivery zones, the buyer picks one before … |
-| `Header.jsx` | — אין כותרת — |
+| `Header.jsx` | MEH-2578: Link and useRouter from here too — next/link and next/navigation's router dropped the /en prefix (the search button pushed /en readers to the Hebrew … |
 | `HeroSearch.jsx` | — אין כותרת — |
 | `HistoryBackLink.jsx` | MEH-2857 — «→ חזרה» on an item page (group buy, event, experience, recipe) that returns to the exact page the visitor came from, with its scroll and filters … |
 | `HolidayIcon.jsx` | — אין כותרת — |
@@ -1042,6 +1042,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/useExtensionPrefill.js` | Puts the «הוסף למהמקור» extension's values on the admin form once: the create form as a draft (MEH-4049), or an existing draft's edit form (MEH-4141). … |
 | `admin/useGalleryUpload.js` | Uploads the admin's picked gallery photos one by one and keeps every photo that made it, even when a later one fails; … |
 | `auth/AuthSplitLayout.jsx` | — אין כותרת — |
+| `brand/LogoLockup.jsx` | LogoLockup — the site logo in the visitor's language (MEH-4380). |
 | `brand/Seed.jsx` | Seed — one seed, as a brand element (MEH-2833). Unlike the logo, a single seed may be rotated, scaled and given any seed colour. … |
 | `brand/SeedBurst.jsx` | The seed layer's success moment (MEH-2833, board 5 v2): the logo bloom and two rings of single seeds pointing outward, left open below the bloom (as on the … |
 | `brand/SeedMark.jsx` | SeedMark — the full bloom (the logo's five seeds, in place), as decoration. MEH-2833: the logo is never rotated, recoloured or rearranged; … |
