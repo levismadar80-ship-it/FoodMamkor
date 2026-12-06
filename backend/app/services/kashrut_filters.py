@@ -1,0 +1,40 @@
+"""
+Module:   kashrut_filters
+Purpose:  The «מהדרין ומעלה» and «חלבי · בשרי · פרווה» listing conditions
+          (?kosher_level, ?kashrut_dairy on GET /producers).
+Touches:  producers (read: kashrut_badges, kashrut_dairy, kashrut dates).
+Does NOT: decide what verified kashrut is: that stays
+          producer_listing._kosher_condition (MEH-986, MEH-1260), which both
+          conditions here carry.
+Related:  app/services/producer_listing.py (_apply_scalar_filters),
+          app/services/trust_tier.py (MEHADRIN_AND_ABOVE, KASHRUT_DAIRY_VALUES).
+History:  MEH-4372 (creation; its own module because producer_listing.py
+          is at the 1,500-line cap, code-execution §16).
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import ColumnElement, and_
+
+from app.models import Producer
+from app.services.trust_tier import MEHADRIN_AND_ABOVE
+
+
+def kashrut_detail_condition(
+    kosher_level: str | None, kashrut_dairy: str | None
+) -> ColumnElement[bool] | None:
+    """MEH-4367: «מהדרין ומעלה» and «חלבי · בשרי · פרווה». Both narrow
+    VERIFIED kashrut only — each carries _kosher_condition(True), so an
+    unverified or expired business never matches, whatever it declares.
+    The level reads only admin-granted badges (kashrut_badges), never text.
+    """
+    if kosher_level is None and kashrut_dairy is None:
+        return None
+    from app.services.producer_listing import _kosher_condition
+
+    conds = [_kosher_condition(True)]
+    if kosher_level is not None:
+        conds.append(Producer.kashrut_badges.overlap(sorted(MEHADRIN_AND_ABOVE)))
+    if kashrut_dairy is not None:
+        conds.append(Producer.kashrut_dairy == kashrut_dairy)
+    return and_(*conds)

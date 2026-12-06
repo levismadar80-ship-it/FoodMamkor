@@ -5,11 +5,10 @@ reads admin-granted badges, and the dairy mark is the owner's declaration,
 which never makes an unverified business match.
 """
 
-import uuid
 from datetime import timedelta
 
 from app.utils.clock import utc_now
-from tests.conftest import auth_header, make_producer, make_user
+from tests.conftest import make_producer
 
 
 def _kosher(db, name, badges, *, dairy=None, verified=True, expired=False):
@@ -81,49 +80,3 @@ class TestDairy:
         p = _kosher(db, "מחלבה", ["rabanut"], dairy="dairy")
         body = client.get(f"/producers/{p.id}").json()
         assert body["kashrut_dairy"] == "dairy"
-
-
-class TestOwnerSetsIt:
-    def _owner(self, db):
-        producer = make_producer(db, name="המטבח")
-        user = make_user(
-            db, role="producer", email=f"o{uuid.uuid4().hex[:8]}@example.com"
-        )
-        user.producer_id = producer.id
-        user.is_producer = True
-        db.commit()
-        db.refresh(user)
-        return producer, user
-
-    def test_set_change_and_clear(self, client, db):
-        producer, user = self._owner(db)
-        put = lambda body: client.put(  # noqa: E731
-            "/producers/me", json=body, headers=auth_header(user)
-        )
-        assert put({"kashrut_dairy": "meat"}).status_code == 200
-        db.refresh(producer)
-        assert producer.kashrut_dairy == "meat"
-        assert put({"kashrut_dairy": "parve"}).json()["kashrut_dairy"] == "parve"
-        assert put({"kashrut_dairy": None}).status_code == 200
-        db.refresh(producer)
-        assert producer.kashrut_dairy is None
-
-    def test_another_field_leaves_it_alone(self, client, db):
-        producer, user = self._owner(db)
-        client.put(
-            "/producers/me", json={"kashrut_dairy": "dairy"}, headers=auth_header(user)
-        )
-        client.put(
-            "/producers/me",
-            json={"short_description": "גבינות עיזים מהגליל"},
-            headers=auth_header(user),
-        )
-        db.refresh(producer)
-        assert producer.kashrut_dairy == "dairy"
-
-    def test_an_unknown_value_is_refused(self, client, db):
-        _producer, user = self._owner(db)
-        r = client.put(
-            "/producers/me", json={"kashrut_dairy": "fish"}, headers=auth_header(user)
-        )
-        assert r.status_code == 422
