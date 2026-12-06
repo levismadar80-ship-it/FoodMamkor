@@ -31,6 +31,13 @@ of project memory (03/12/2026) and read by any session on any account.
   covered, before the plan.
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
+- **Flaky tests are fixed at once, unasked (06/12).** Any session that sees a
+  test pass only on retry (a PR run, staging, the nightly, the merge train)
+  fixes it at the root the same day, in its own PR: find the cause, never add
+  retries or longer timeouts. If it cannot, it opens the card (test, line, run
+  link, error) and asks for a fix thread that day. She does not see flakes
+  happen, so she will never be the one to ask. Rule: testing.md «A flaky
+  warning on staging gets a Linear card the same day».
 - **Build the efficient way (25/11).** When recurring work could be done more
   efficiently, build it instead of suggesting it. Reversible work goes ahead;
   irreversible steps still need her yes.

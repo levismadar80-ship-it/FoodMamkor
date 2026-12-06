@@ -60,6 +60,7 @@ OWNER_WINS = (
     "kashrut_badges",
     "kashrut_verified_at",
     "kashrut_expires_at",
+    "kashrut_dairy",  # MEH-4372
     "producer_license_number",
     "license_expires_at",
     "referral_source",

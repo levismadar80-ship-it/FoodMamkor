@@ -85,8 +85,6 @@ vi.mock("@phosphor-icons/react", () => ({
   Barn: (p) => <span {...p} />,
   Medal: (p) => <span {...p} />,
   HandHeart: (p) => <span {...p} />,
-  Drop: (p) => <span {...p} />,
-  Hexagon: (p) => <span {...p} />,
   DropSlash: (p) => <span {...p} />,
   // Category-tint: ProducersClient now imports CATEGORY_STYLES from
   // lib/map-categories.js, which pulls FlowerTulip from Phosphor.
@@ -411,7 +409,9 @@ describe("/producers — a city filter has one control (MEH-2428)", () => {
     await screen.findByTestId("chip-row-category");
     const named = screen.getAllByRole("button").filter((b) => b.textContent.includes("חיפה"));
     expect(named).toHaveLength(1);
-    expect(within(screen.getByTestId("chip-row-toggle")).getByText("חיפה")).toHaveAttribute("data-active", "true");
+    // MEH-4360: the quiz chip is a second toggle row; the city chip is in the one that names it.
+    const cityRow = screen.getAllByTestId("chip-row-toggle").find((row) => within(row).queryByText("חיפה"));
+    expect(within(cityRow).getByText("חיפה")).toHaveAttribute("data-active", "true");
     // Control: the control line is mounted (the vegetarian tag is on it), so
     // the single match above is not an unrendered line.
     expect(within(screen.getByTestId("producers-control-line")).getAllByRole("button").length).toBeGreaterThan(0);

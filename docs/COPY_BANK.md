@@ -363,8 +363,8 @@
 ### Welcome email — Consumer
 | Field | Value |
 |---|---|
-| **Subject** | `ברוכה הבאה למהמקור 🌿` |
-| **Body** | `שלום {name},\n\nברוכה הבאה למהמקור! 🌿\nעכשיו את יכולה לגלות בתי עסק מקומיים, כולם במקום אחד —\nכל האוכל האמיתי, במקום אחד.` |
+| **Subject** | `ברוכים הבאים למהמקור` |
+| **Body** | `שלום {name},\n\nברוכה הבאה למהמקור\nעכשיו את יכולה לגלות בתי עסק מקומיים, כולם במקום אחד —\nכל האוכל האמיתי, במקום אחד.` |
 | **Location** | `backend/app/services/auth_emails.py:send_welcome_email()` |
 | **Status** | ✅ (MEH-287) |
 | **MEH** | MEH-287 |
@@ -372,7 +372,7 @@
 ### Welcome email — Producer
 | Field | Value |
 |---|---|
-| **Subject** | `ברוכה הבאה למהמקור 🌿` |
+| **Subject** | `ברוכים הבאים למהמקור` |
 | **Key line** | `העסק שלך ממתין כרגע לאישור אדמין` |
 | **Location** | `backend/app/services/auth_emails.py:send_welcome_email()` |
 | **Status** | ✅ (MEH-287) |
@@ -381,7 +381,7 @@
 ### Welcome WhatsApp — Producer (direct API)
 | Field | Value |
 |---|---|
-| **Message** | `ברוכה הבאה למהמקור! 🌿\nהעסק '{name}' נרשם בהצלחה.\nהשלימי את הפרופיל כדי שלקוחות יוכלו למצוא אותך:\n{frontend_url}/producer/dashboard` |
+| **Message** | `ברוכה הבאה למהמקור\nהעסק '{name}' נרשם בהצלחה.\nהשלימי את הפרופיל כדי שלקוחות יוכלו למצוא אותך:\n{frontend_url}/producer/dashboard` |
 | **Template (Meta)** | `producer_welcome_v1` (4 approved utility templates — see MEH-508 HANDOFF) |
 | **Location** | `backend/app/services/auth_notifications.py:notify_producer_registered()` |
 | **Status** | ✅ (MEH-287 + MEH-508) |

@@ -12,7 +12,8 @@ Does NOT: tokenise or build ILIKE variants (app/utils/hebrew_search.py), own
           _has_delivery_condition, _pickup_condition). It composes them.
 Related:  app/services/producer_listing.py:1255 (_apply_search_filter),
           app/routers/search.py:115 (smart_search), app/data/cities.py:223.
-History:  MEH-4095 (creation — 39 of 107 real queries returned nothing on
+History:  MEH-1665 (spelling correction step in fallback_queries);
+          MEH-4095 (creation — 39 of 107 real queries returned nothing on
           1/12/2026; Sapir's screenshot «משלוח שמן זית אשדוד»).
           MEH-4342 (diet and allergen-free phrases).
 
@@ -49,9 +50,11 @@ The tokens are split into groups, and the groups are AND-ed:
 Fallback (Algolia's removeWordsIfNoResults, «lastWords»)
 --------------------------------------------------------
 fallback_queries() yields shorter queries to try, in order, when the full one
-finds nothing: the other keyboard layout first (MEH-3415), then the last text
-word dropped one at a time (keeping at least one), then the delivery / pickup
-phrase. The city is never dropped, and neither is a diet or allergen phrase:
+finds nothing: the other keyboard layout first (MEH-3415), then the query with
+its misspelt product words corrected (MEH-1665, app/services/spelling.py),
+then the last text word dropped one at a time (keeping at least one), then the
+delivery / pickup phrase — both dropped from the corrected query when there is
+one. The city is never dropped, and neither is a diet or allergen phrase:
 for someone with coeliac or a nut allergy it is the point of the search. Every candidate is a substring-free re-spelling of the
 kept words, so the caller can show it («מציגים תוצאות עבור …») and run it
 through the same path. Capped at MAX_FALLBACKS.
@@ -63,7 +66,7 @@ through the same path. Capped at MAX_FALLBACKS.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
 from sqlalchemy import ColumnElement, and_, or_
@@ -480,6 +483,15 @@ def allergen_free_product(code: str) -> ColumnElement[bool]:
     )
 
 
+def allergen_free_condition(codes: list[str]) -> ColumnElement[bool]:
+    """MEH-4360 — the business has at least ONE product free of every code in
+    `codes`, by the owner's own declaration (allergen_free_product per code).
+    One product for all codes: a peanut-free cake and a sesame-free bread do
+    not make a business safe for someone allergic to both. Read by the
+    listing's ?allergen_free= (producer_listing.build_producers_query)."""
+    return Producer.products.any(and_(*(allergen_free_product(c) for c in codes)))
+
+
 def product_tag_condition(group: Group) -> ColumnElement[bool] | None:
     """The product row itself carries a diet / allergen-free group's tag —
     for /search's product hits. The words' text is OR-ed in by the caller,
@@ -531,14 +543,24 @@ def _relaxations(parsed: ParsedQuery) -> Iterator[ParsedQuery]:
             yield ParsedQuery(tuple(groups))
 
 
-def fallback_queries(query: str) -> Iterator[str]:
-    """Shorter queries to try, in order, when `query` found nothing."""
+def fallback_queries(
+    query: str, spell: Callable[[str], str | None] | None = None
+) -> Iterator[str]:
+    """Queries to try, in order, when `query` found nothing: the other
+    keyboard layout, then the spelling-corrected query (MEH-1665, `spell` is
+    spelling.correct_query bound to a session; called only if the layout
+    re-read found nothing too), then shorter queries."""
     alternative = layout_alternative(query)
     if alternative:
         yield alternative
+    corrected = spell(query) if spell else None
+    if corrected:
+        yield corrected
     yielded = 0
-    seen = {query.strip()}
-    for relaxed in _relaxations(parse_query(query)):
+    seen = {query.strip(), corrected or ""}
+    # MEH-1665: drop words from the corrected query — «גבינע צפתית אורגנית»
+    # must reach «גבינה צפתית», not «גבינע צפתית».
+    for relaxed in _relaxations(parse_query(corrected or query)):
         text = relaxed.spelled()
         if text and text not in seen:
             seen.add(text)

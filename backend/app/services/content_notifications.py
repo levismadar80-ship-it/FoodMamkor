@@ -86,7 +86,7 @@ def notify_kashrut_approved(
     path: str,
     test_cause: bool = False,
 ) -> None:
-    subject = "מהמקור — תעודת הכשרות אושרה ✓"
+    subject = "מהמקור — תעודת הכשרות אושרה"
     body = (
         f"שלום,\n\n"
         f'תעודת הכשרות של "{producer_name}" אושרה, ותג הכשרות מופיע עכשיו '

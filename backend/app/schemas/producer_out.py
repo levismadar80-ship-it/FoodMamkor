@@ -219,6 +219,10 @@ class ProducerListOut(BaseModel):
     kashrut_badges: list[str] = []
     kashrut_verified_at: datetime | None = None
     kashrut_expires_at: datetime | None = None
+    # MEH-4372: «חלבי · בשרי · פרווה». Nothing writes it yet; MEH-4367 chunk B
+    # adds the dashboard field and nulls it here unless kashrut is verified.
+    # ?kashrut_dairy= already filters verified kashrut only.
+    kashrut_dairy: str | None = None
     # MEH-1672: which badges have a servable certificate photo. Carries the
     # badge_code ONLY — never a URL. The client builds
     # /producers/{id}/kashrut-cert/{badge_code} from it, and the raw
