@@ -11,12 +11,12 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, ArrowRight, CaretDown } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import { BRAND_NAME } from "@/lib/constants";
+import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
 import { PRICING_PATH } from "@/lib/pricing";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
@@ -80,6 +80,9 @@ const DISCOVER_RESERVE = "md:min-h-[11.5rem]";
 /** @param {{ year?: number }} props */
 export default function Footer({ year }) {
   const t = useTranslations();
+  // MEH-4380: the brand column's name follows the site language, like the
+  // header lockup («Mehamakor» on /en).
+  const brandName = useLocale() === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
   // MEH-3059: prefetch on intent (the footer was first; /producers renders per
   // request). MEH-3628: the helper is shared with BottomNav and Header.
   const intentPrefetch = useIntentPrefetch();
@@ -208,7 +211,7 @@ export default function Footer({ year }) {
               section anchor AND the brand-column heading, so the nav/newsletter
               <h3>s nest cleanly (no h2→h3 skip) and every column is titled. */}
           <div>
-            <h2 className="sr-only">{BRAND_NAME}</h2>
+            <h2 className="sr-only">{brandName}</h2>
             {/* MEH-991 (NAV-18): the css-invert on logo-footer.png flattened the
                 5-color petal mark to flat white. Use the purpose-built graded-cream
                 dark-surface mark (logo-on-warm-dark.svg — square mark, no lockup
@@ -222,7 +225,7 @@ export default function Footer({ year }) {
                 aria-hidden="true"
               />
               <span className="font-headline-md font-bold text-xl text-background">
-                {BRAND_NAME}
+                {brandName}
               </span>
             </Link>
             <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50">

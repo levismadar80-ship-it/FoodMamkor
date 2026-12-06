@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Image from "next/image";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
 // router dropped the /en prefix (the search button pushed /en readers to the
 // Hebrew /producers).
@@ -19,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
+import LogoLockup from "@/components/brand/LogoLockup";
 import { MagnifyingGlass, SealCheck } from "@phosphor-icons/react";
 import { useEventsNavGateState } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGateState } from "@/lib/use-experiences-nav-gate";
@@ -534,38 +534,10 @@ export default function Header() {
             <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="shrink-0 inline-flex items-center min-h-touch" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-3412: the link carries the localized name (he «מהמקור — דף הבית»,
                   en «Mehamakor — Home page», same key as the Footer), so the
-                  image is decorative — alt="" keeps the name from being read
-                  twice. The image itself stays Hebrew in every locale (ADR-012). */}
-              <Image
-                src="/logo.png"
-                alt=""
-                // MEH-896 chunk 2: 122×46 → 101×38 (≈17% reduction, aspect
-                // 2.652 → 2.658, ~0.2% off — visually identical). Pairs with
-                // the slim pill (~50px); tap target preserved by the wrapper
-                // Link's min-h-touch above.
-                // MEH-1103: 101×38 → 111×42 for legibility (aspect 2.643,
-                // ~0.4% off — visually identical); pairs with the taller
-                // py-1.5 pill.
-                width={111}
-                height={42}
-                priority
-                className="theme-light-only"
-              />{/* MEH-890 chunk 2: logo no longer inverted — it sits on the
-                   at-rest glass pill now, not a bare/scrimmed hero. */}
-              {/* MEH-4353: in dark mode the same lockup with a cream wordmark
-                  (public/logo-dark.png: logo.png with only the near-black
-                  wordmark pixels recoloured, the seeds untouched). CSS picks
-                  one (globals.css «theme-light-only»), so the first frame is
-                  already right and a data-theme toggle needs no script. */}
-              <Image
-                src="/logo-dark.png"
-                alt=""
-                width={111}
-                height={42}
-                // eager, not priority: no preload for the light default.
-                loading="eager"
-                className="theme-dark-only"
-              />
+                  lockup is decorative. MEH-4380: the lockup follows the site
+                  language — Hebrew images on /he (light + MEH-4353 dark),
+                  seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
+              <LogoLockup locale={locale} width={111} height={42} priority />
             </Link>
 
             {/* NAV LINKS — desktop only, part of the lead group. */}

@@ -19,6 +19,7 @@ vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => gates[hub], u
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
+  useLocale: () => "he", // MEH-4380: the footer brand name follows the locale
 }));
 
 vi.mock("next/link", () => ({
