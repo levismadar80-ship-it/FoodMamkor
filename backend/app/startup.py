@@ -23,6 +23,7 @@ from app.services.job_heartbeat import (
     EMAIL_OUTBOX_INTERVAL_MINUTES,
     RESCUE_DIGEST_INTERVAL_MINUTES,
     RETENTION_PURGE_CRON,
+    SEMANTIC_REFRESH_INTERVAL_MINUTES,
     WATCHDOG_INTERVAL_MINUTES,
     WEEKLY_OWNER_SUMMARY_CRON,
     WEEKLY_OWNER_SUMMARY_TZ,
@@ -570,6 +571,32 @@ def _run_retention_purge_job() -> None:
         db.close()
 
 
+@heartbeat(
+    "semantic-refresh-hourly",
+    interval_monitor_config(SEMANTIC_REFRESH_INTERVAL_MINUTES),
+)
+def _run_semantic_refresh_job() -> None:
+    """MEH-4369: hourly re-embed of every business whose search document
+    changed (services/semantic_search.py). Same shape as
+    _run_retention_purge_job: fresh session, own Sentry tag, exception
+    swallowed so the scheduler thread never dies. A failed run costs nothing:
+    the next one finds the same stale hashes.
+    """
+    from app.database import SessionLocal
+    from app.services.semantic_search import refresh_embeddings
+
+    db = SessionLocal()
+    try:
+        result = refresh_embeddings(db)
+        log.info("[SEMANTIC-REFRESH] run complete result=%s", result)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="semantic_refresh")
+        log.error("[SEMANTIC-REFRESH] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("group-buy-expiry-daily", cron_monitor_config(GROUP_BUY_EXPIRY_CRON))
 def _run_group_buy_expiry_job() -> None:
@@ -1074,6 +1101,20 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=6 * 3600,
     )
+    # MEH-4369: meaning-based search. Registered only with a Gemini key —
+    # without one there is nothing to embed with (fail-open).
+    if settings.gemini_api_key:
+        from apscheduler.triggers.interval import IntervalTrigger
+
+        followup_scheduler.add_job(
+            _run_semantic_refresh_job,
+            IntervalTrigger(minutes=SEMANTIC_REFRESH_INTERVAL_MINUTES),
+            id="meh_4369_semantic_refresh",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=30 * 60,
+        )
     # MEH-3287: daily close of open group buys past their deadline. coalesce +
     # a 6h grace: a pause over the fire time runs it late rather than skipping.
     followup_scheduler.add_job(

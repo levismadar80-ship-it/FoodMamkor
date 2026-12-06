@@ -23,6 +23,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     SmallInteger,
     String,
     Text,
@@ -31,7 +32,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import relationship, validates
+from sqlalchemy.orm import deferred, relationship, validates
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
@@ -615,6 +616,15 @@ class Producer(Base):
     # a3f1c9d2e4b7. Exposed public read-only via ProducerDetailOut (MEH-1291
     # Chunk B).
     updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=func.now())
+    # MEH-4369: meaning-based search fallback (services/semantic_search.py).
+    # 256 normalised floats from gemini-embedding-001, and the hash of the
+    # text + model they were made from. Deferred: the listing query never
+    # loads ~5 KB per row it does not use. Written only by
+    # refresh_embeddings with updated_at held, so an embedding is never read
+    # as a business edit.
+    # DO NOT write these through the ORM session — onupdate bumps updated_at.
+    search_embedding = deferred(Column(JSON, nullable=True))
+    search_embedding_hash = deferred(Column(String(64), nullable=True))
     # MEH-51: trust ladder + kashrut badges
     phone_verified = Column(Boolean, default=False)
     ambassador = Column(Boolean, default=False)

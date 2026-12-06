@@ -1388,7 +1388,8 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     present), has_delivery, verified, kosher, city, near_city (MEH-2602),
     grass_fed,
     gluten_free, vegan, vegetarian, lactose_free,
-    no_added_sugar, low_carb (MEH-1934), sort, search_q, limit, offset, exclude.
+    no_added_sugar, low_carb (MEH-1934), sort, search_q, limit, offset, exclude,
+    ids (MEH-4369).
     (MEH-1259: `organic` removed — the public ?organic filter is gone.)
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
@@ -1438,6 +1439,14 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             q = q.filter(offer_cond)
             count_q = count_q.filter(offer_cond)
         q, count_q = _apply_search_filter(db, q, count_q, text, geo_search=geo_search)
+
+        # MEH-4369 — restrict to these ids (the meaning-based fallback's ranked
+        # businesses, search_service._semantic_fallback). Every other filter
+        # still applies.
+        ids = filters.get("ids")
+        if ids is not None:
+            q = q.filter(Producer.id.in_(ids))
+            count_q = count_q.filter(Producer.id.in_(ids))
 
         # MEH-102 — exclude a specific producer (used by similar-producers widget).
         if exclude is not None:

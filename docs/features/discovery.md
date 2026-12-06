@@ -32,6 +32,7 @@
 * `frontend/lib/holiday-pages.js` — עמודי החגים (MEH-4285): מפתח החג ← slug באנגלית ← `/producers/holiday/<slug>`, אותה כתובת בכל שנה. העמוד קיים כל השנה לכל חג עם קטגוריה (לפסח אין): 0 בתי עסק → מצב ריק, 1–2 → הכרטיסים בלי אינדוקס (`noindex`), 3 ומעלה → באינדקס וב-sitemap. כשל רשת זורק ולא מציג מצב ריק (MEH-1754). `frontend/middleware.js` מחזיר 404 אמיתי רק ל-slug לא מוכר, בלי קריאה לשרת.
 * `backend/app/routers/search.py` · `backend/app/utils/hebrew_search.py` — ההצעות בחיפוש, וכללי ההתאמה בעברית לשני מסלולי החיפוש: תחיליות, סמיכות, ניקוד, ומקלדת בשפה הלא נכונה (`sca` → «דבש», השדה `corrected_query`; MEH-3415).
 * `backend/app/services/natural_search.py` · `backend/app/data/regions.py` — קריאת החיפוש כמשפט: עיר או אזור ← נמצא שם או שולח לשם, «משלוח» ← שולח, «איסוף עצמי» ← נקודת איסוף, מילות מילוי נשמטות, כמה מילים באנגלית. כשאין תוצאות בחלונית, מילה אחת פחות בכל פעם, בלי לוותר על המקום (MEH-4095).
+* `backend/app/services/semantic_search.py` — חיפוש לפי משמעות כשאף מילה לא נמצאה (MEH-4369): embedding של Gemini לכל עסק (מתעדכן כל שעה) ולשאילתה, השוואה ב-Python, ואז כל שאר המסננים. בלי `GEMINI_API_KEY` כבוי.
 
 **Flags.** אין.
 
@@ -52,6 +53,7 @@
 * `frontend/__tests__/HolidayLandingPage.test.jsx` — עמוד החג: 0 / 1 / רבים, `noindex`, כשל רשת זורק, sitemap, וה-404 ב-middleware (MEH-4285).
 * `tests/test_search.py` · `tests/test_hebrew_search.py` · `tests/test_meh3415_search_layout.py` · `frontend/__tests__/HeroSearchLayoutCorrection.test.jsx` — התאמת החיפוש, כולל מקלדת הפוכה.
 * `tests/test_meh4366_search_service.py` — כל פרמטר של `/producers` הוא שדה ב-`SearchFilters`, ומסננים חלקיים מחזירים בדיוק את מה שהקריאה הישנה החזירה.
+* `tests/test_meh4369_semantic_search.py` — בלי מפתח אין קריאה; רענון רק לעסק שהשתנה ובלי לגעת ב-`updated_at`; סדר לפי דמיון; שאר המסננים חלים; כשל, תקרה יומית או דמיון נמוך משאירים 0.
 * `tests/test_meh4095_natural_search.py` · `frontend/__tests__/RegionsBackendParity.test.js` — חיפוש בשפה טבעית («משלוח שמן זית אשדוד») ושני העותקים של רשימת האזורים.
 
 **מזהי רישום שזה מכסה.** `discovery`, `delivery_areas`, `delivery_checker`, `waitlist`.
