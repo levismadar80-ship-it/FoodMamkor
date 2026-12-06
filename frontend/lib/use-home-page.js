@@ -15,7 +15,7 @@ import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
 // place `has_delivery ⇄ ?delivery=1` is declared.
-import { applyAxisToggle, homeParamFor } from "@/lib/filter-taxonomy";
+import { applyAxisToggle, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
 
 // Server render has no layout effects (MEH-3860 Friday mode, below).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -127,8 +127,8 @@ function readHomeUrl(search) {
   // hand-written version had fallen one key behind the row (no_added_sugar),
   // and would have fallen a second behind the moment pickup_points joined.
   // MEH-1259: organic no longer hydrated — chip + filter removed.
-  const initChips = Object.fromEntries(
-    HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"]),
+  const initChips = normalizeAxisState( // MEH-4379
+    Object.fromEntries(HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"])),
   );
   const initParams = {};
   if (initFilters.category) initParams.category = initFilters.category;
@@ -970,7 +970,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     loadProducers(params);
   };
 
-  const handleRemoveChip = (key) => applyChips({ ...chips, [key]: false });
+  // MEH-4379: through applyAxisToggle, so × on «כשרות מאומתת» also clears
+  // its refinements (as /producers and /map already do through their toggle).
+  const handleRemoveChip = (key) => applyChips(chips[key] ? applyAxisToggle(chips, key) : chips);
 
   // MEH-2173: the promoted chips on the surface and the switches inside the
   // sheet are the SAME control over the same state — one toggle handler, so

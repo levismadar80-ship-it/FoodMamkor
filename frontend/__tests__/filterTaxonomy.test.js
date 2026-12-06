@@ -3,6 +3,7 @@ import {
   FILTER_AXES,
   axisApiParam,
   applyAxisToggle,
+  normalizeAxisState,
   LISTING_CHIP_ORDER,
   MAP_CHIP_ORDER,
   SHARED_AXIS_KEYS,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/producer-filters";
 import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
 import { ATTRIBUTE_LABELS } from "@/lib/attribute-labels";
+import { chipsFromQuery } from "@/lib/filter-url";
 import he from "../messages/he.json";
 import { heChipCopy } from "./helpers/he-chip-copy";
 
@@ -394,5 +396,25 @@ describe("MEH-4379 — kosher refinements", () => {
   it("a toggle that is not a refinement changes only its own key", () => {
     const before = { kosher: true, kosher_mehadrin: true, vegan: false };
     expect(applyAxisToggle(before, "vegan")).toEqual({ ...before, vegan: true });
+  });
+});
+
+describe("MEH-4379 — a URL state is made consistent on arrival", () => {
+  it("a refinement without its parent turns the parent on", () => {
+    expect(normalizeAxisState({ kashrut_meat: true })).toEqual({ kashrut_meat: true, kosher: true });
+  });
+  it("two kitchens in one link: the first in declaration order stays", () => {
+    expect(normalizeAxisState({ kosher: true, kashrut_dairy: true, kashrut_meat: true })).toEqual({
+      kosher: true, kashrut_dairy: true, kashrut_meat: false,
+    });
+  });
+  it("a state with no refinement is unchanged", () => {
+    const s = { kosher: false, vegan: true };
+    expect(normalizeAxisState(s)).toEqual(s);
+  });
+  it("the /map reader goes through it", () => {
+    expect(chipsFromQuery(new URLSearchParams("kashrut_parve=1"), ["kosher", "kashrut_parve"])).toEqual({
+      kashrut_parve: true, kosher: true,
+    });
   });
 });

@@ -100,6 +100,19 @@ class TestOnlyBesideVerifiedKashrut:
         }
         assert listed == {"הצהרה בלבד": None, "פג תוקף": None}
 
+    def test_verified_and_current_serves_the_value(self, client, db):
+        p = _kosher(db, "מאומת", ["rabanut"], dairy="meat")  # expires in 90 days
+        assert client.get(f"/producers/{p.id}").json()["kashrut_dairy"] == "meat"
+        listed = {x["name"]: x["kashrut_dairy"] for x in client.get("/producers").json()}
+        assert listed == {"מאומת": "meat"}
+
+    def test_the_admin_sees_the_raw_value_unverified(self, client, db):
+        p = _kosher(db, "הצהרה בלבד", [], dairy="dairy", verified=False)
+        admin = make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:8]}@example.com")
+        r = client.get(f"/admin/producers/{p.id}", headers=auth_header(admin))
+        assert r.status_code == 200, r.text
+        assert r.json()["kashrut_dairy"] == "dairy"
+
     def test_the_owner_sees_her_own_value_unverified(self, client, db):
         producer, user = _owner(db)
         r = client.put(

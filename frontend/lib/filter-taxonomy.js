@@ -627,6 +627,35 @@ function childAxisKeys(key) {
 }
 
 /**
+ * MEH-4379 — a chip state read from a URL, made consistent: a refinement that
+ * is on turns its parent on (a shared `?kashrut_meat=1` means kosher meat, and
+ * the sheet can only show it under a lit parent), and an `exclusive` set keeps
+ * only its first axis in declaration order (the API takes one value). Every
+ * hydration site calls this, so a hand-edited link cannot leave a filter on
+ * that no control shows.
+ * @template {Record<string, any>} S
+ * @param {S} state
+ * @returns {S}
+ */
+export function normalizeAxisState(state) {
+  /** @type {Record<string, any>} */
+  const next = { ...state };
+  const taken = new Set();
+  for (const [k, axis] of Object.entries(FILTER_AXES)) {
+    if (!next[k]) continue;
+    if (axis.exclusive) {
+      if (taken.has(axis.exclusive)) {
+        next[k] = false;
+        continue;
+      }
+      taken.add(axis.exclusive);
+    }
+    if (axis.parent) next[axis.parent] = true;
+  }
+  return /** @type {S} */ (next);
+}
+
+/**
  * MEH-4379 — the chip state after a tap on `key`. Toggles it; turning on an
  * axis of an `exclusive` set turns its siblings off; turning a `parent` off
  * turns its children off, so no hidden refinement keeps narrowing the list.

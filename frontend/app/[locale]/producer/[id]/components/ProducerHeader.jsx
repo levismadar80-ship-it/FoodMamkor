@@ -546,6 +546,10 @@ export default function ProducerHeader({
             <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
               <StarOfDavid size={14} aria-hidden="true" />
               {t("producer.detail.header.attr.kosher")}
+              {/* MEH-4379: the kitchen, same as the badge strip's quiet line. */}
+              {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
+                <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
+              )}
             </p>
           ) : null}
         </div>

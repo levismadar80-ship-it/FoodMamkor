@@ -8,7 +8,7 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any, ClassVar, Literal, Self
 from uuid import UUID
 from pydantic import (
@@ -370,9 +370,12 @@ class ProducerListOut(BaseModel):
         # no expiry or an expiry still ahead (naive UTC, like the columns).
         if self._KASHRUT_DAIRY_RAW:
             return self
+        expires = self.kashrut_expires_at
+        if expires is not None and expires.tzinfo is not None:
+            # An aware value is converted to UTC, not just stripped.
+            expires = expires.astimezone(timezone.utc).replace(tzinfo=None)
         verified = self.kashrut_verified_at is not None and (
-            self.kashrut_expires_at is None
-            or self.kashrut_expires_at.replace(tzinfo=None) > utc_now()
+            expires is None or expires > utc_now()
         )
         if not verified:
             self.kashrut_dairy = None
@@ -609,7 +612,7 @@ class DraftTwinOut(BaseModel):
 
 
 class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
-    # MEH-4379: the admin edits the owner's raw mark, verified or not.
+    # MEH-4379: the admin sees the owner's raw mark, verified or not.
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
     # MEH-2110: the review queue's SLA surface. Both fields are admin-only —
     # deliberately NOT on ProducerDetailOut/ListOut, matching the
