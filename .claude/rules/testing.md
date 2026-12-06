@@ -156,6 +156,15 @@ MEH-2972 workflow change on, a test that passes only on retry no longer fails a
 staging or nightly run; `e2e-report` prints a `::warning::` with the count
 instead. That trade only holds if every warning becomes a card — name the test
 and the line, and link the run.
+**A card is not the end: the session that sees a flake fixes it (Sapir 06/12,
+MEH-4365).** On a PR run, staging or the nightly, a test that passed only on
+retry is fixed at the root the same day by the session that saw it, unasked:
+reproduce it (`--repeat-each`, retries 0; a local copy of the CI stack when
+staging is out of reach), find the cause, fix the cause. More retries, a longer
+timeout or a skip is not a fix. A session that cannot do it asks for a fix
+thread the same day. Industry: GitHub files the issue itself and assigns the
+last author of the test (github.blog «Reducing flaky builds by 18x»);
+Atlassian's Flakinator quarantines and notifies the owning team.
 
 ---
 
