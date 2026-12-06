@@ -376,20 +376,21 @@ describe("BadgeRow — the reservist badge's card label (MEH-4339)", () => {
 // MEH-4339: a one-certificate kosher pill names the certificate; on a card it
 // uses that certificate's short name when it has one, on the page the full one.
 describe("resolveCardLabel — kashrut short names (MEH-4339)", () => {
-  const msgs = { "badges.artisan_dairy.label": "מוצרי חלב מהחווה", "badges.artisan_dairy.short_label": "חלב מהחווה", "badges.mehadrin.label": "מהדרין" };
+  // Synthetic copy: a short name on chalak is a fixture, not the real message.
+  const msgs = { "badges.chalak.label": "בשר חלק (גלאט)", "badges.chalak.short_label": "גלאט", "badges.mehadrin.label": "מהדרין" };
   const tKashrut = Object.assign((k) => msgs[k] ?? k, { has: (k) => k in msgs });
   const kosher = { key: "kosher", label: "כשרות מאומתת" };
 
   it("card: the certificate's short name", () => {
-    expect(resolveCardLabel(kosher, { kashrut_badges: ["artisan-dairy"] }, tKashrut)).toBe("חלב מהחווה");
+    expect(resolveCardLabel(kosher, { kashrut_badges: ["chalak"] }, tKashrut)).toBe("גלאט");
   });
   it("page: the certificate's full name", () => {
-    expect(resolveBadgeLabel(kosher, { kashrut_badges: ["artisan-dairy"] }, tKashrut)).toBe("מוצרי חלב מהחווה");
+    expect(resolveBadgeLabel(kosher, { kashrut_badges: ["chalak"] }, tKashrut)).toBe("בשר חלק (גלאט)");
   });
   it("card, no short name: the full certificate name", () => {
     expect(resolveCardLabel(kosher, { kashrut_badges: ["mehadrin"] }, tKashrut)).toBe("מהדרין");
   });
   it("card, two certificates: the general label (short form if any)", () => {
-    expect(resolveCardLabel({ ...kosher, cardLabel: "כשר" }, { kashrut_badges: ["mehadrin", "artisan-dairy"] }, tKashrut)).toBe("כשר");
+    expect(resolveCardLabel({ ...kosher, cardLabel: "כשר" }, { kashrut_badges: ["mehadrin", "chalak"] }, tKashrut)).toBe("כשר");
   });
 });
