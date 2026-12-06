@@ -53,10 +53,10 @@ function firstImage(images) {
 /** @param {Promise<{ locale: string, token?: string }>} params */
 export async function draftPreviewMetadata(params) {
   const { locale, token } = await params;
-  const seo = await getTranslations({ locale, namespace: "seo" });
-  const description = seo("draft_preview.description");
+  const t = await getTranslations({ locale, namespace: "seo.draft_preview" });
+  const description = t("description");
   const base = {
-    title: seo("draft_preview.title"),
+    title: t("title"),
     description,
     // A private link to an unpublished page: never indexed, never followed,
     // and the address (which IS the token) is never sent as a referrer.
@@ -68,7 +68,8 @@ export async function draftPreviewMetadata(params) {
 
   // The /c/ card's named title, one string for both links (messages hygiene).
   // It already says «במהמקור», so it skips the brand template.
-  const title = seo("claim.title_named", { name: preview.name.trim() });
+  const claim = await getTranslations({ locale, namespace: "seo.claim" });
+  const title = claim("title_named", { name: preview.name.trim() });
   const image =
     cloudinaryOnly(firstImage(preview.images)) || siteOgImageUrl(locale);
   return {
