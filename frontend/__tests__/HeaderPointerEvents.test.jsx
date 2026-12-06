@@ -81,14 +81,17 @@ describe("Header pointer-events shield (MEH-1251 Chunk B)", () => {
     expect(header.className).toMatch(/(^|\s)z-header(\s|$)/);
   });
 
-  // MEH-4161: the header keeps its 3D-transform layer (the iPhone Back paint
-  // fix), and because a transformed element is the containing block of any
-  // `fixed` descendant, nothing inside the header may be `fixed`.
-  it("keeps transform-gpu on the header and no fixed element inside it", () => {
+  // MEH-4059 (06/12): no transform on the header. MEH-4161 added
+  // `transform-gpu` on a guess; in Sapir's 06/12 iPhone recording the whole
+  // header then went unpainted for ~9 frames at a route commit while the
+  // sticky chip row (no transform) and the fixed BottomNav stayed drawn.
+  // Nothing inside the header is `fixed` either: a sheet or menu that must
+  // cover the page is portalled out (the header is a stacking context).
+  it("has no transform class on the header and no fixed element inside it (MEH-4059)", () => {
     userRef.current = { id: "u1", name: "Dana", role: "consumer" };
     const { container } = render(<Header />);
     const header = container.querySelector("header");
-    expect(header.className).toMatch(/(^|\s)transform-gpu(\s|$)/);
+    expect(header.className).not.toMatch(/transform|translate|will-change/);
     expect(header.querySelectorAll('[class~="fixed"]').length).toBe(0);
   });
 

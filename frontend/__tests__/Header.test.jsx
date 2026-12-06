@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import Header from "@/components/Header";
 
 const mockLogout = vi.fn();
@@ -456,48 +456,31 @@ describe("Header", () => {
       expect(nav.className).not.toMatch(/backdrop-blur|bg-background\/\d/);
     });
 
-    // MEH-2414: the sticky SHELL (the <header>, not the pill) — transparent
-    // only on the homepage at rest; past 60px page content bled through
-    // beside the pill and under the iOS status bar.
-    it("homepage shell at rest → transparent (hero shows through)", () => {
+    // MEH-4059 (06/12): the sticky SHELL (the <header>, not the pill) is one
+    // cream band on every page and at every scroll position. Before, the home
+    // page's band was transparent under 60px and a scroll listener switched
+    // it: the hero's top edge jumped at 60px, and after Back the band went
+    // missing until the browser's scroll event arrived (Sapir's iPhone, 06/12).
+    it.each([0, 30, 59, 60, 2119])("homepage shell at scrollY %i → cream band (MEH-4059)", (y) => {
       pathnameRef.current = "/";
+      setScrollY(y);
       const { container } = render(<Header />);
-      expect(container.querySelector("header").className).not.toMatch(/\bbg-background\b/);
-    });
-
-    it("homepage shell scrolled past 60px → solid cream band", () => {
-      pathnameRef.current = "/";
-      const { container } = render(<Header />);
-      setScrollY(120);
       fireEvent.scroll(window);
-      expect(container.querySelector("header").className).toMatch(/\bbg-background\b/);
+      expect(container.querySelector("header").className).toMatch(/(^|\s)bg-background(\s|$)/);
+      setScrollY(0);
     });
 
-    // MEH-3983: on Back to a home page restored mid-list, the header still
-    // held the business page's «at the top» state. The band must be committed
-    // inside the animation frame that read the scroll, before that frame is
-    // painted, not in a later React render. Run outside act(), as the browser
-    // runs it: an update that is only scheduled is not in the DOM yet.
-    it("homepage shell: the band is in the DOM when the scroll's animation frame returns (MEH-3983)", () => {
-      pathnameRef.current = "/";
-      setScrollY(0);
-      const frames = [];
-      const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => frames.push(cb));
-      const { container } = render(<Header />);
-      // The mount's own read (at the top: no band).
-      act(() => frames.splice(0).forEach((cb) => cb(performance.now())));
-      expect(container.querySelector("header").className).not.toMatch(/\bbg-background\b/);
-      const actEnv = globalThis.IS_REACT_ACT_ENVIRONMENT;
-      globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    // What the header looks like must not wait for JS to see a scroll: it
+    // registers no scroll listener at all, on the home page or elsewhere.
+    it.each(["/", "/about"])("registers no scroll listener on %s (MEH-4059)", (path) => {
+      pathnameRef.current = path;
+      const add = vi.spyOn(window, "addEventListener");
       try {
-        setScrollY(2119);
-        window.dispatchEvent(new Event("scroll"));
-        expect(frames, "the scroll asked for one animation frame").toHaveLength(1);
-        frames[0](performance.now());
-        expect(container.querySelector("header").className).toMatch(/\bbg-background\b/);
+        render(<Header />);
+        const scrollListeners = add.mock.calls.filter(([type]) => type === "scroll");
+        expect(scrollListeners).toEqual([]);
       } finally {
-        globalThis.IS_REACT_ACT_ENVIRONMENT = actEnv;
-        raf.mockRestore();
+        add.mockRestore();
       }
     });
 
