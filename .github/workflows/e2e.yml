@@ -976,6 +976,26 @@ jobs:
             echo "::warning::$STATS_FLAKY flaky test(s) passed only on retry — each needs a Linear card today (testing.md, MEH-2972). Names: the 'N flaky' block in each shard's log."
           fi
 
+      # MEH-4374 — off pull requests a flaky test opens a Linear card (or adds
+      # a comment to its open one), due in 14 days, so the warning above never
+      # depends on someone reading it. Self-test first (node --test, no
+      # network). continue-on-error: a Linear outage must not red the report;
+      # the script's own ::error line still shows on the run.
+      - name: Open Linear cards for flaky tests
+        if: >-
+          always() && github.event_name != 'pull_request' &&
+          steps.coverage-floor.outputs.flaky != '' &&
+          steps.coverage-floor.outputs.flaky != '0'
+        continue-on-error: true
+        working-directory: frontend
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          LINEAR_TEAM_ID: 58671ff4-d808-45a2-a09c-ccbd4a151cee
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --test ../scripts/ci/__tests__/flaky-to-linear.test.mjs
+          node ../scripts/ci/flaky-to-linear.mjs playwright-report/results.json
+
       # MEH-1074 (W0.1) — QA report as a PR comment: one upserted comment per
       # PR (marker-matched, edited in place — no comment spam on re-push).
       # Runs on pass AND fail (if: always()); skipped on push-to-staging runs

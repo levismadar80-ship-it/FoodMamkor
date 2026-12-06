@@ -59,7 +59,7 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |
 | `SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` | — |
 | `SMOKESHOW_AUTH_KEY` | Backend coverage upload (`pr-checks.yml`) | — |
-| `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`) | — |
+| `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`); a Linear card for each flaky E2E test on staging (`e2e.yml`, MEH-4374) | — |
 | `STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` — restore drill against staging, read-only (5 uses in that one workflow) | — |
 
 Backend runtime variables (Railway) are listed in `backend/app/config.py` and
