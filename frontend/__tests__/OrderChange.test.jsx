@@ -188,6 +188,8 @@ describe("the dialog", () => {
       fireEvent.click(confirm);
     });
     expect(cancel).toHaveBeenCalledTimes(1);
+    // MEH-4332 review: the second tap must not clear what the first one stashed.
+    expect(sessionStorage.getItem("meh_order_again")).not.toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByText(T.back));
     expect(screen.getByTestId("order-change-dialog")).toBeTruthy();

@@ -48,6 +48,8 @@ import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
 const THUMB_PX = 56;
+// MEH-4332: how long the change dialog waits for the menu before it lets go.
+const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -190,20 +192,23 @@ export function OrderStatusView({ order, onChange, refOf }) {
     if (inFlight.current) return false;
     inFlight.current = true;
     setState((old) => ({ ...old, busy: true, error: null }));
+    let next;
     try {
-      const next = await action(refOf());
-      onChange(next);
-      // MEH-4125: «לשנות את ההזמנה» keeps its dialog busy while the menu opens.
-      if (!keepOpen) setState({});
-      return true;
+      next = await action(refOf());
     } catch (err) {
       setState((old) => ({ ...old, busy: false, error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed") }));
       return false;
     } finally {
       inFlight.current = false;
     }
+    onChange(next);
+    // MEH-4125: «לשנות את ההזמנה» keeps its dialog busy while the menu opens.
+    if (!keepOpen) setState({});
+    return true;
   };
   const confirmChange = async () => {
+    // A second tap while the cancel runs must not reach the clear below.
+    if (inFlight.current) return;
     if (!stashOrderAgain(order.producer_id, order.items, "change")) {
       setState({ changing: true, error: t("change_no_storage") });
       return;
@@ -215,6 +220,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
     trackEvent("order_change_confirmed", { lines: order.items.length });
     try {
       router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
+      // A transition that never lands must not leave her behind a spinner.
+      setTimeout(() => setState({}), NAV_GRACE_MS);
     } catch {
       // The cancel went through: the page shows the cancelled order, and
       // the lines wait in the stash for her next visit to the menu.
