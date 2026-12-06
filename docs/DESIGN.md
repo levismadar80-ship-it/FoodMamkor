@@ -54,7 +54,7 @@ colors:
   warning-700: "#B45309"
   warning-800: "#92400E"
   warning-900: "#78350F"
-# Dark mode (MEH-4348). Not part of the DESIGN.md schema, so `design.md export`
+# Dark mode (MEH-4348, card MEH-4349). Not part of the DESIGN.md schema, so `design.md export`
 # ignores both maps and tailwind.tokens.json is unchanged; frontend reads them
 # itself. colorsDark = the token's dark value as a FILL (bg-*, from-*, to-*, via-*),
 # and as text/border too unless colorsDarkInk names a different value. A token
@@ -68,10 +68,9 @@ colorsDark:
   text: "#3A352E"
   muted: "#A39C90"
   fg-muted: "#B3AC9F"
-  gold-deep: "#896714"
   border: "#3D3831"
   green-50: "#1F2E26"
-  green-100: "#2A4034"
+  green-100: "#21322A"
   green-500: "#367A61"
   green-700: "#2E6853"
   surface-card: "#26231F"
@@ -349,13 +348,17 @@ light mode fill and ink are the same value, as today.
 - **The primary button stays the brand green** (Sapir's choice 06/12), one step
   lighter: `#367A61` with white text, 5.1:1 for the label and 3.5:1 against the
   page (WCAG 1.4.11 asks 3:1 for a control's boundary; `#2E6853` is 2.7:1).
-  Hover and press go **deeper**, to `#2E6853`, so the rule above (greens go
-  deeper on interaction, never brighter) holds in both modes.
+  Hover and press go **deeper**, to `#2E6853`, so for fills the rule above
+  (greens go deeper on interaction, never lighter) holds in both modes. Ink is
+  the one exception, by necessity: on a dark ground more contrast means
+  lighter, so a green link's hover ink goes from `#6FA284` to `#8CC4A5`.
 - **Green as text is `#6FA284`** (the existing `green-300`): 6.1:1 on the page,
-  5.4:1 on a card. Its hover ink `#8CC4A5` adds contrast, which on a dark
-  ground means lighter.
-- **Gold stays gold.** `accent` and `gold-deep` fills keep their light value;
-  their ink moves to `#D4AD5A` / `#E7C88A` (8.4:1 / 11:1).
+  5.3:1 on a card, 4.6:1 on a `green-100` chip (`#21322A`, darkened so a
+  green label on it stays above 4.5:1). Its hover ink is `#8CC4A5`.
+- **Gold stays gold.** `accent` and `gold-deep` fills keep their light value
+  (white on them 4.9:1 / 6.4:1); their ink moves to `#D4AD5A` / `#E7C88A`
+  (8.4:1 / 11:1). `#E7C88A` is the same value as `gold-on-dark`: in dark mode
+  the whole page is a dark surface, so the on-dark gold is the gold ink.
 - **Tints invert, solid fills stay.** The pale `-50…-200` tints
   (`green-50`, `danger-50`, `warning-100` …) become deep tints of the same hue,
   so a chip or alert box reads as coloured without glaring. Solid fills that
@@ -363,11 +366,17 @@ light mode fill and ink are the same value, as today.
   their ink lightens so red and amber text stay readable.
 - **`bg-text` is a dark chip.** Its fill is `#3A352E` in dark mode, so a
   `bg-text text-white` tooltip stays a dark chip with white text.
+- **Deep green grounds stay deep green.** The footer (`green-900`
+  `#143228`) keeps its colour; against the dark page it reads as a quiet green
+  band (1.3:1), not a light block, and it keeps its `gold-on-dark` and white
+  text. `primary-dark` overlays on photos become `#2E6853` (white on it 6.5:1).
 - Photos, logos and business colours (the seed layer below) do not change.
 
 Contrast was measured against `#1A1815` (page), `#221F1B` (alt), `#26231F`
 (card) and `#2E2A25` (floating); every ink in the table is at least 4.5:1 on
-all four, `#6FA284` on a floating layer is 4.9:1 at the edge. The code step adds
+all four, `#6FA284` on a floating layer is 4.9:1 at the edge. The deep tints
+(`-50…-200`) are fills, not grounds for every ink: the tested pair is each tint
+with its own hue's ink. The code step adds
 a test that recomputes these pairs from the front matter.
 
 ### Address/city fields must use the canonical component
