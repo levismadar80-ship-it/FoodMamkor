@@ -6968,6 +6968,10 @@
           "today": "Today",
           "done": "Done"
         },
+        "sections": {
+          "aria": "Orders page sections",
+          "messages": "Customer messages"
+        },
         "empty": "No orders yet. When the first one arrives, we will let you know on WhatsApp and by email.",
         "empty_list": "No orders here right now.",
         "load_error": "We could not load the orders. Please try again.",
