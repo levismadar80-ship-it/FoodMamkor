@@ -8,6 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProducerForm from "@/components/admin/ProducerForm";
+import { showToast } from "@/lib/toast";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useParams: () => ({}) }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { role: "admin" }, loading: false }) }));
@@ -90,6 +91,11 @@ describe("Admin ProducerForm — label with no number, failed save (MEH-4364)", 
     submitCreate();
     const box = await screen.findByTestId("producer-save-error");
     expect(box.textContent).toBe(LABEL_ERROR);
+    expect(showToast.error).toHaveBeenCalledWith(LABEL_ERROR); // the toast stays too
+    // The next save starts clean: a success leaves no old reason behind.
+    api.post.mockResolvedValue({ data: {} });
+    submitCreate();
+    await waitFor(() => expect(screen.queryByTestId("producer-save-error")).toBeNull());
   });
 
   it("a duplicate 409 shows its own panel, not the save-error line", async () => {
@@ -99,7 +105,7 @@ describe("Admin ProducerForm — label with no number, failed save (MEH-4364)", 
     wrap(<ProducerForm />);
     await screen.findByText(FORM.sections.basic);
     submitCreate();
-    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    await screen.findByTestId("admin-duplicate-matches");
     expect(screen.queryByTestId("producer-save-error")).toBeNull();
   });
 });
