@@ -253,6 +253,44 @@ _SCOPE_ALL_FILTERS: list[tuple[str, str]] = [
 ]
 
 
+def product_diet_condition(key: str) -> ColumnElement[bool]:
+    """MEH-4342 — one product carries the diet axis `key`.
+
+    `vegetarian` is the two-column OR (MEH-1438: a vegan product is
+    vegetarian by definition); every other key is its _DIETARY_FILTERS column.
+    """
+    if key == "vegetarian":
+        return or_(Product.is_vegetarian.is_(True), Product.is_vegan.is_(True))
+    column: Any = getattr(Product, dict(_DIETARY_FILTERS)[key])
+    return column.is_(True)  # type: ignore[no-any-return]
+
+
+def diet_axis_condition(key: str) -> ColumnElement[bool]:
+    """The `?<key>=true` condition on Producer for one diet axis.
+
+    The one owner of it (MEH-4342): the listing filters below and the search
+    words of services/natural_search.py both read it, so «טבעוני» typed in the
+    box and the «טבעוני» chip can never disagree.
+    """
+    cond = Producer.products.any(product_diet_condition(key))
+    if key == "vegetarian":
+        # MEH-1508 chunk 3א, same widening as the vegan axis. Note the
+        # asymmetry with the product-level rule: a vegan PRODUCT implies
+        # vegetarian, but `vegan_scope='all'` is NOT read here. That is the
+        # card's spec, and extending it is a product call rather than a
+        # tidy-up — pinned by
+        # test_vegan_scope_all_does_not_currently_satisfy_the_vegetarian_filter
+        # so the asymmetry is a recorded decision, not an oversight.
+        return or_(cond, Producer.vegetarian_scope == "all")
+    # MEH-1508 chunk 3א — the business-level declaration counts too, on the
+    # axes that HAVE one. See _SCOPE_COLUMN_FOR_AXIS for why that is only
+    # `vegan`, and why the facility axes are excluded rather than forgotten.
+    scope_col = _SCOPE_COLUMN_FOR_AXIS.get(key)
+    if scope_col is not None:
+        cond = or_(cond, getattr(Producer, scope_col) == "all")
+    return cond
+
+
 def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 added near_city
     db: Session,
     *,
@@ -897,19 +935,11 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # overlap migration backfilled `products.is_vegan = producers.vegan` so
     # the matched set is identical on day 1 (modulo producers who had the
     # flag set but zero products — they correctly drop out per MEH-293).
-    for key, prod_attr in _DIETARY_FILTERS:
+    for key, _prod_attr in _DIETARY_FILTERS:
         val = filters.get(key)
         if val is None:
             continue
-        prod_col = getattr(Product, prod_attr)
-        cond = Producer.products.any(prod_col.is_(True))
-        # MEH-1508 chunk 3א — the business-level declaration counts too, on the
-        # axes that HAVE one. See _SCOPE_COLUMN_FOR_AXIS below for why that is
-        # only `vegan`, and why the facility axes are excluded rather than
-        # forgotten.
-        scope_col = _SCOPE_COLUMN_FOR_AXIS.get(key)
-        if scope_col is not None:
-            cond = or_(cond, getattr(Producer, scope_col) == "all")
+        cond = diet_axis_condition(key)
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
@@ -943,19 +973,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # that table maps a single column — this is a two-column OR condition.
     vegetarian = filters.get("vegetarian")
     if vegetarian is not None:
-        veg_cond = or_(
-            Producer.products.any(
-                or_(Product.is_vegetarian.is_(True), Product.is_vegan.is_(True))
-            ),
-            # MEH-1508 chunk 3א, same widening as the loop above. Note the
-            # asymmetry with the product-level rule one line up: a vegan
-            # PRODUCT implies vegetarian, but `vegan_scope='all'` is NOT read
-            # here. That is the card's spec, and extending it is a product call
-            # rather than a tidy-up — pinned by
-            # test_vegan_scope_all_does_not_currently_satisfy_the_vegetarian_filter
-            # so the asymmetry is a recorded decision, not an oversight.
-            Producer.vegetarian_scope == "all",
-        )
+        veg_cond = diet_axis_condition("vegetarian")
         q = q.filter(veg_cond if vegetarian else ~veg_cond)
         count_q = count_q.filter(veg_cond if vegetarian else ~veg_cond)
 

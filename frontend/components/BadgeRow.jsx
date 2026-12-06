@@ -7,7 +7,7 @@ import { CaretLeft, Info, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { allBadges, topBadges, badgeExplainerHref } from "@/lib/badges";
 import { useNow } from "@/lib/use-israel-today";
-import { useBadgeCopy } from "@/lib/use-badge-copy";
+import { useBadgeCopy, hasKey } from "@/lib/use-badge-copy";
 import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import Popover from "@/components/ui/Popover";
 import { badgeIcon } from "@/lib/chip-icons";
@@ -63,10 +63,13 @@ import { badgeIcon } from "@/lib/chip-icons";
 // Zero or 2+ codes -> the locked fallback. Naming one certificate out of two
 // would be a misstatement, and naming none is the honest state; both are the
 // MEH-986 / MEH-1259 legal-compliance posture, not a display preference.
-function kosherLabel(producer, tKashrut, fallback) {
+function kosherLabel(producer, tKashrut, fallback, card = false) {
   const codes = (producer?.kashrut_badges ?? []).filter((code) => CODE_TO_KEY[code]);
   if (codes.length !== 1) return fallback;
-  return tKashrut(`badges.${CODE_TO_KEY[codes[0]]}.label`);
+  const key = `badges.${CODE_TO_KEY[codes[0]]}`;
+  // MEH-4339: a card uses the certificate's short name when it has one.
+  if (card && hasKey(tKashrut, `${key}.short_label`)) return tKashrut(`${key}.short_label`);
+  return tKashrut(`${key}.label`);
 }
 
 /**
@@ -88,6 +91,12 @@ function kosherLabel(producer, tKashrut, fallback) {
  */
 export function resolveBadgeLabel(badge, producer, tKashrut) {
   return badge.key === "kosher" ? kosherLabel(producer, tKashrut, badge.label) : badge.label;
+}
+
+/** MEH-4339: the words a CARD pill shows — the short form where one exists. */
+export function resolveCardLabel(badge, producer, tKashrut) {
+  const fallback = badge.cardLabel ?? badge.label;
+  return badge.key === "kosher" ? kosherLabel(producer, tKashrut, fallback, true) : fallback;
 }
 
 /** @param {{ producer: import("@/types/entities").ProducerSummary, limit?: number, surface?: string, hideKeys?: string[], avoidRef?: import("react").RefObject<HTMLElement>, nowrap?: boolean }} props */
@@ -128,7 +137,7 @@ export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, 
           // changes what the pill says, never who earns it.
           <Badge
             key={b.key}
-            badge={{ ...b, label: resolveBadgeLabel(b, producer, tKashrut) }}
+            badge={{ ...b, label: resolveBadgeLabel(b, producer, tKashrut), cardLabel: resolveCardLabel(b, producer, tKashrut) }}
             surface={surface}
             avoidRef={avoidRef}
           />
@@ -403,16 +412,21 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
   // guard that used to live inline here.
   return (
     // MEH-2849: a long label (e.g. «עסק של מילואימניקים» at 200% text on a 375
-    // card) wraps inside the card instead of running past it — measured 35px
-    // off-screen before. What makes it wrap is the label's min-w-0 +
-    // overflow-wrap (the Popover's inline-block wrapper then fits the
+    // card) stays inside the card instead of running past it — measured 35px
+    // off-screen before. On the page it wraps (min-w-0 + overflow-wrap); on a
+    // card it is cut with an ellipsis since MEH-4339 (see the label below).
+    // What makes it fit is the label's min-w-0 +
+    // overflow-wrap / truncate (the Popover's inline-block wrapper then fits the
     // available width); max-w-full keeps each box from asking for more.
     // rounded-xl, not rounded-full: on a one-line pill the 0.75rem radius is
     // ≥ half its height, so the ends are exactly as round as before (it scales
     // with rem, so this holds at 200% too); on a wrapped pill it stays a
     // rounded rectangle instead of swelling into an ellipse. Labels that fit
     // render as before.
-    <span role="listitem" className="inline-block max-w-full">
+    // MEH-4339: on a card every box down to the label may shrink (min-w-0 /
+    // max-w-full, the Popover's own wrapper included), so the label's ellipsis
+    // can take effect instead of the pill running out of the card.
+    <span role="listitem" className={compact ? "flex min-w-0 max-w-full [&>span]:max-w-full" : "inline-block max-w-full"}>
       <Popover
         contentTestId={`badge-tooltip-${badge.key}`}
         contentClassName="w-52"
@@ -430,11 +444,20 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
             data-badge={badge.key}
             className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >
-            <span className={`inline-flex items-center max-w-full ${compact ? "gap-0.5 px-2" : "gap-1 px-2.5"} text-xs py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
+            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2" : "gap-1 px-2.5"} text-xs py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
               {/* MEH-2584: same glyph as the filter chip (lib/chip-icons.js),
                   aria-hidden — the label stays the accessible name. */}
               {icon && <span aria-hidden="true" className="inline-flex shrink-0">{icon}</span>}
-              <span className="min-w-0 [overflow-wrap:anywhere]">{badge.label}</span>
+              {/* MEH-4339: on a card the label is ONE line — a short card label
+                  (cardLabel) where the full one is too long, and an ellipsis if
+                  even that does not fit (large text). A card badge that broke
+                  inside itself (MEH-2849) stacked «עסק של מילואימניקים» letter
+                  by letter at 200% and took half the photo at 375. The button's
+                  aria-label and the tap note keep the full words. The business
+                  page still wraps: it has the room. */}
+              <span className={compact ? "min-w-0 truncate" : "min-w-0 [overflow-wrap:anywhere]"}>
+                {compact ? badge.cardLabel ?? badge.label : badge.label}
+              </span>
               {/* MEH-4171: same ⓘ signifier as the «מאומת» chip, page only. */}
               {!compact && <Info size={12} aria-hidden="true" className="shrink-0" data-testid={`badge-info-icon-${badge.key}`} />}
             </span>

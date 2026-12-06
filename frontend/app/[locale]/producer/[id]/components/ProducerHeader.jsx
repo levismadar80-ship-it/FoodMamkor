@@ -250,11 +250,14 @@ export default function ProducerHeader({
   // Single verified seal next to the name — every other earned badge left the
   // header (MEH-1334 decision 4). hideKeys derives from the live badge set so
   // a future lib/badges key can't sneak back in. Imageless profiles anchor the
-  // seal in the Tinted Masthead (MEH-1168 P2), so it hides here too and
-  // BadgeRow renders nothing.
+  // seal in the Tinted Masthead (MEH-1168 P2), so it hides here too.
+  // MEH-4339 (Sapir 06/12): the one exception is «עסק של מילואימניקים». It
+  // moved here from «אודות» (MEH-2693), beside the name, the way Airbnb puts
+  // Superhost and Etsy puts Star Seller next to the host / shop name. It shows
+  // with or without photos; tapping it opens its «לפי הצהרת בית העסק…» note.
   const badgeHideKeys = allBadges(producer, now)
     .map((b) => b.key)
-    .filter((k) => (hasImages ? k !== "verified" : true));
+    .filter((k) => k !== "reservist_owned" && (hasImages ? k !== "verified" : true));
 
   // The facts line, as an array so the «·» separators fall only BETWEEN
   // present facts (0 / 1 / many — no leading or trailing dot in any cell).
@@ -383,7 +386,8 @@ export default function ProducerHeader({
 
   return (
     <div className="relative" data-testid="producer-header">
-      {/* Group 1 — name + single ✓מאומתת seal (richer popover in BadgeRow).
+      {/* Group 1 — name + single ✓מאומתת seal (richer popover in BadgeRow),
+          and the «עסק של מילואימניקים» pill when declared (MEH-4339).
           MEH-815: imageless profiles carry the h1 in the Tinted Masthead, so
           it is omitted here to keep the name singular. lg:pe-72 reserves the
           title row's inline-end for the absolutely-pinned actions row (pe-56
