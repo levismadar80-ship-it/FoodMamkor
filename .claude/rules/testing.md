@@ -151,7 +151,7 @@ MEH-3486 · MEH-3488, added since):
   spec's helper (`tapMarker` in `manual/_map-shared.ts`, `pickCity` in
   `flows/_pick-city.ts`); `E2EClickPreconditionGuard.test.js` holds both.
 
-**A flaky warning on staging gets a Linear card the same day.** From the
+**A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
 MEH-2972 workflow change on, a test that passes only on retry no longer fails a
 staging or nightly run; `e2e-report` prints a `::warning::` with the count
 instead. That trade only holds if every warning becomes a card — name the test
