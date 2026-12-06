@@ -22,8 +22,8 @@ export default function PricingStep({ n, title, summary, open = false, testId, c
         <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
           {n}
         </span>
-        <span className="font-semibold text-text">{title}</span>
-        <span className="ms-auto truncate text-sm text-primary" data-testid={`${testId}-summary`}>{summary}</span>
+        <span className="shrink-0 font-semibold text-text">{title}</span>
+        <span className="ms-auto min-w-0 truncate text-sm text-primary" data-testid={`${testId}-summary`}>{summary}</span>
         <CaretDown aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180" />
       </summary>
       <div className="grid gap-3 px-3 pb-3 sm:grid-cols-2">{children}</div>
