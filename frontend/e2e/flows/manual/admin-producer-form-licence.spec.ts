@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Locator, Route } from "@playwright/test";
 import { pickCity } from "../_pick-city";
+import { ADMIN_ORDER_SETTINGS_DEFAULTS } from "../_admin-order-settings";
 
 /**
  * Spec:     manual/admin-producer-form-licence — MEH-1249 chunk 12f
@@ -235,9 +236,10 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
   await page.route("**/admin/test-businesses", (r) => json(r, { producer_ids: [] }));
-  // MEH-3524: the edit page mounts AdminAlcoholPanel, which reads the order settings. A 404
-  // (no settings row) hides the panel; unstubbed, the real backend's 401 ends the session.
-  await page.route("**/admin/producers/*/order-settings", (r) => r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "not found" }) }));
+  // MEH-3524: the edit page mounts AdminAlcoholPanel, which reads the order settings;
+  // unstubbed, the real backend's 401 ends the session. MEH-3872: answered as staging
+  // answers it, not 404 (ordering off), whose late-vanishing panel shifts the form.
+  await page.route("**/admin/producers/*/order-settings", (r) => json(r, ADMIN_ORDER_SETTINGS_DEFAULTS));
   await page.route("**/users/me/favorites", (r) => json(r, []));
   // MEH-3698: the account menu asks one read whether «ההזמנות שלי» has anything.
   await page.route("**/users/me/orders/any", (r) => json(r, { any: false }));
