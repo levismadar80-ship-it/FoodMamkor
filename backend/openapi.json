@@ -41082,6 +41082,25 @@
           },
           {
             "in": "query",
+            "name": "allergen_free",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Allergen Free"
+            }
+          },
+          {
+            "in": "query",
             "name": "order_date",
             "required": false,
             "schema": {

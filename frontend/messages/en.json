@@ -503,6 +503,7 @@
       "report_duplicate_group_buy": "You already reported this group buy",
       "report_item_not_found": "Item not found",
       "badge_request_pending": "A request for this badge is already waiting for approval",
+      "allergen_code_unknown": "Unknown allergen code",
       "distance_sort_needs_location": "To sort by distance, share your location",
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password through «Forgot password?» on the login page.",
       "order_ready_not_for_delivery": "A delivery has no “Ready for pickup” step. When it has been delivered, tap “Handed over”.",
@@ -4395,6 +4396,39 @@
       "other": "Another date",
       "pick": "Pick a date",
       "clear": "Clear the date"
+    },
+    "personal_match": {
+      "entry": "Personal match",
+      "edit": "Edit your match",
+      "title": "What suits you?",
+      "intro": "Four short questions, and the results are ordered by what suits you. Your answers are kept on this device only.",
+      "q_diet": "Any diet preference?",
+      "diet": {
+        "no_added_sugar": "No added sugar",
+        "none": "No preference"
+      },
+      "q_allergy": "Any allergy we should know about?",
+      "allergen": {
+        "peanuts": "Peanuts",
+        "tree_nuts": "Nuts",
+        "sesame": "Sesame",
+        "eggs": "Eggs",
+        "milk": "Milk",
+        "soy": "Soy",
+        "fish": "Fish",
+        "none": "None"
+      },
+      "q_city": "Which town do you live in?",
+      "q_receive": "How would you like to receive it?",
+      "receive": {
+        "delivery": "Home delivery",
+        "both": "Both"
+      },
+      "show": "Show results",
+      "clear": "Clear",
+      "label": "Suits you",
+      "no_match": "We found no business that matches all your answers",
+      "allergen_note": "Allergen information is as declared by the business. Check with them before ordering."
     }
   },
   "reviews": {

@@ -185,6 +185,9 @@ def list_producers(
     # MEH-4000: «הזמנה במהמקור» — the business takes orders on the site (the
     # business page's «הוספה»). Not the WhatsApp order window above.
     site_orders: bool | None = None,
+    # MEH-4360: «התאמה אישית» — repeatable ?allergen_free=peanuts&allergen_free=sesame.
+    # At least one product declared free of ALL of them (allergens.py codes).
+    allergen_free: list[str] | None = Query(None),
     # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
     # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
     order_date: date | None = None,
@@ -259,7 +262,10 @@ def list_producers(
     # cap, the day whitelist) live in services/producer_catalog.py.
     validate_listing_sort(sort=sort, lat=lat, lng=lng)
     validate_listing_filters(
-        cities=cities, delivery_day=delivery_day, delivery_days=delivery_days
+        cities=cities,
+        delivery_day=delivery_day,
+        delivery_days=delivery_days,
+        allergen_free=allergen_free,
     )
     validate_order_date(order_date)  # MEH-4074
     # MEH-4366: every business search goes through search_service.
@@ -286,6 +292,7 @@ def list_producers(
             kosher=kosher,
             open_for_orders_now=open_for_orders_now,  # MEH-1881
             site_orders=site_orders,  # MEH-4000
+            allergen_free=allergen_free,  # MEH-4360
             order_date=order_date,  # MEH-4074
             city=city,
             cities=cities,  # MEH-2790
