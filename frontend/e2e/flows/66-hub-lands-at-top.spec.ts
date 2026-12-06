@@ -30,6 +30,7 @@ import { layoutSettled } from "./_layout-settled";
 
     // On a phone each footer group is a closed accordion row; on desktop the
     // heading is plain text. Gated on the project, never on the element.
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project name, which the product cannot move; desktop has no accordion button
     if (test.info().project.name === "mobile") await footer.getByRole("button", { name: "גלו" }).click();
 
     const link = footer.getByRole("link", { name: label, exact: true });
