@@ -8180,6 +8180,8 @@
       "body": "A new site that helps people find food from small local businesses, by area and by type of food. Every business has a page with its photos and story. Your page is free, and customers contact you directly.",
       "built": "We built the page from what you have already published. You can correct it, or ask us to delete it, at any point.",
       "approve": "To put it on the site, reply to the message you received and tell us you approve.",
+      "claim_text": "Want to edit the page yourself? You can connect it to your account.",
+      "claim_cta": "Connect the page to my account",
       "who": "Who we are"
     },
     "invalid": {

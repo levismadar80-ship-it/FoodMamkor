@@ -32,6 +32,8 @@ History:  MEH-2322 (MEH-2321 chunk A, creation). MEH-2326 (chunk D): admin
           MEH-4106: claiming needs a verified email; a new mint expires every
           earlier /c/ code (share_links.revoke_share_codes), and so does a
           detach (producer_owner_detach).
+          MEH-4370: a live short /v/ preview code claims an ownerless draft
+          too (`_claim_target`), so outreach sends one link, not two.
           MEH-4286: the admin's product create / delete (and a new rename)
           also work on an APPROVED or INACTIVE page with no owner yet (e.g. published with
           consent, «פרסום בהסכמה»); a page with an owner stays locked.
@@ -92,6 +94,7 @@ from app.services.review_conflicts import recompute_after_owner_linked  # MEH-32
 from app.services.share_links import (
     link_producer_id,
     mint_share_code,
+    resolve_share_code,  # MEH-4370
     revoke_share_codes,  # MEH-4106
 )
 from app.services.staff_membership import end_staff_membership
@@ -116,6 +119,9 @@ _ALREADY_CLAIMED = "העמוד הזה כבר שויך לחשבון."
 #   publication needing the owner's own submit AND a manual admin approval
 #   (or that consent), the real owner seeing a 409 (so a hijack is loud),
 #   the 14-day expiry, and the link dying once the draft has an owner.
+#   MEH-4370: the /v/ preview code is the same kind of bearer link, sent in
+#   the same message, so it claims too (ownerless drafts only). A detach
+#   expires it with the /c/ codes.
 # - The link travels in one URL: the frontend /claim/<token> path. The page
 #   must keep that path out of analytics (MEH-2324). The API never takes it in
 #   a URL: the preview is a POST with the token in the body, so it stays out
@@ -275,9 +281,7 @@ def preview_claim(
     body: ProducerClaimPreviewRequest,
     db: Session = Depends(get_db),
 ) -> ProducerClaimPreviewOut:
-    producer_id = link_producer_id(
-        db, body.token, "producer_claim", decode_producer_claim_token
-    )
+    producer_id, via_preview = _claim_target(db, body.token)
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).first()
         if producer_id
@@ -285,7 +289,7 @@ def preview_claim(
     )
     if not producer:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
-    if not _claim_link_usable(db, producer):
+    if not _usable(db, producer, via_preview=via_preview):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
     return ProducerClaimPreviewOut(
         name=producer.name,
@@ -380,8 +384,33 @@ def request_new_claim_link(
     return ProducerClaimNewLinkOut(ok=True)
 
 
-def _lock_linked_producer(db: Session, token: str) -> Producer | None:
-    """The producer behind a claim link, locked FOR UPDATE, or None.
+def _claim_target(db: Session, token: str) -> tuple[UUID | None, bool]:
+    """The producer id behind a link that may claim, and whether it is a
+    PREVIEW code. MEH-4370: the /v/ preview code claims too, so an outreach
+    message no longer needs a second /c/ link (Sapir 06/12/2026). A /c/ code
+    (or legacy JWT) is tried first; then a live short `draft_preview` code. A
+    legacy preview JWT does not claim (resolve_share_code checks the shape)."""
+    producer_id = link_producer_id(
+        db, token, "producer_claim", decode_producer_claim_token
+    )
+    if producer_id:
+        return producer_id, False
+    producer_id = resolve_share_code(db, token, "draft_preview")
+    return producer_id, producer_id is not None
+
+
+def _usable(db: Session, producer: Producer, *, via_preview: bool) -> bool:
+    """A preview code hands over an ownerless DRAFT only: never the
+    consent-published exception of `_claim_link_usable`, which is bound to
+    the /c/ link the admin sent (`claim_link_sent_at`). MEH-4370."""
+    if via_preview:
+        return _claimable(db, producer)
+    return _claim_link_usable(db, producer)
+
+
+def _lock_linked_producer(db: Session, token: str) -> tuple[Producer | None, bool]:
+    """The producer behind a claim link, locked FOR UPDATE, or None; and
+    whether the link is a preview code (MEH-4370).
 
     FOR UPDATE serialises two claims racing on one link: the second waits,
     then sees the owner the first one set and gets the 409 (MEH-2321 D3).
@@ -389,22 +418,17 @@ def _lock_linked_producer(db: Session, token: str) -> Producer | None:
     MEH-4106: the code is read again under the lock. A re-mint or a detach
     that held this row may have expired it while we waited, and the first
     read saw it live."""
-    producer_id = link_producer_id(
-        db, token, "producer_claim", decode_producer_claim_token
-    )
+    producer_id, via_preview = _claim_target(db, token)
     if not producer_id:
-        return None
+        return None, False
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
     )
     if producer is None:
-        return None
-    if (
-        link_producer_id(db, token, "producer_claim", decode_producer_claim_token)
-        != producer.id
-    ):
-        return None
-    return producer
+        return None, False
+    if _claim_target(db, token) != (producer.id, via_preview):
+        return None, False
+    return producer, via_preview
 
 
 @router.post("/producer-claim", response_model=ProducerClaimOut)
@@ -460,10 +484,10 @@ def claim_producer(
             status_code=422, detail="יש לאשר את תנאי השימוש ומדיניות הפרטיות כדי להמשיך"
         )
 
-    producer = _lock_linked_producer(db, body.token)
+    producer, via_preview = _lock_linked_producer(db, body.token)
     if not producer:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
-    if not _claim_link_usable(db, producer):
+    if not _usable(db, producer, via_preview=via_preview):
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
     # MEH-3137: the grower line is recorded apart, like registration (MEH-2923).
     # Raised before any write, so a 422 leaves the link claimable.

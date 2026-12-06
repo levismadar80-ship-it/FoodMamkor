@@ -7,6 +7,8 @@ import { LinkBreak } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import Link from "@/components/ui/Link";
+import { Link as NavLink } from "@/i18n/navigation";
+import { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import PreviewBanner from "@/components/ui/PreviewBanner";
 import { PreviewModeProvider } from "@/lib/preview-mode";
@@ -93,7 +95,7 @@ export default function DraftPreviewClient({ token }) {
       <PreviewBanner data-testid="draft-preview-banner" className="mx-4 mt-4 mb-2">
         {t("banner")}
       </PreviewBanner>
-      <AboutMehamakor />
+      <AboutMehamakor token={token} />
       <PreviewModeProvider eventLinks={false}>
         <ProducerDetail initialProducer={producer} initialActivities={activities} activitiesFixed />
       </PreviewModeProvider>
@@ -101,12 +103,20 @@ export default function DraftPreviewClient({ token }) {
   );
 }
 
+// MEH-4370: only a short /v/ code claims (the backend accepts it on
+// /producer-claim); an old /draft-preview/<jwt> link gets no button.
+const SHORT_CODE_RE = /^[A-Za-z0-9]{12}$/;
+
 /**
  * MEH-4136 follow-up (02/12): the business opened this from a message by
  * someone it does not know. Say what Mehamakor is, that the page was built
  * from its own posts, and what to do next, before the page itself.
+ * MEH-4370 (Sapir 06/12): and how to take the page into her own account,
+ * from this same link: /c/<this code> opens the usual claim flow, so the
+ * outreach message no longer carries a second link.
+ * @param {{ token: string }} props
  */
-function AboutMehamakor() {
+function AboutMehamakor({ token }) {
   const t = useTranslations("draft_preview.about");
   const tJoin = useTranslations("join");
   return (
@@ -121,6 +131,18 @@ function AboutMehamakor() {
       <p className="leading-relaxed">{t("body")}</p>
       <p className="leading-relaxed mt-2">{t("built")}</p>
       <p className="leading-relaxed mt-2 font-medium">{t("approve")}</p>
+      {SHORT_CODE_RE.test(token) && (
+        <div className="mt-3" data-testid="draft-preview-claim">
+          <p className="leading-relaxed">{t("claim_text")}</p>
+          <NavLink
+            href={`/c/${token}`}
+            data-testid="draft-preview-claim-link"
+            className={`${buttonLook("primary", "sm")} mt-2`}
+          >
+            {t("claim_cta")}
+          </NavLink>
+        </div>
+      )}
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
         <Link href="/about">
           {t("who")}

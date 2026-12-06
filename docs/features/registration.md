@@ -9,7 +9,7 @@
 * `frontend/app/[locale]/join/` · `frontend/app/[locale]/join/pricing/` · `frontend/app/[locale]/join/tools/`
 * `frontend/app/[locale]/claim/` · `frontend/app/[locale]/claim/[token]/`
 * `frontend/app/[locale]/owner-invite/` · `frontend/app/[locale]/owner-invite/[token]/`
-* `frontend/app/[locale]/draft-preview/[token]/` — הטיוטה כמו שתיראה באתר, לקריאה בלבד. מתחת לפס התצוגה המקדימה יש תיבה «מה זה מהמקור?» (02/12): מה האתר, שהעמוד נבנה ממה שבית העסק פרסם ואפשר לתקן או למחוק אותו, לענות «מאשרים», וקישורים ל-/about ול-/join.
+* `frontend/app/[locale]/draft-preview/[token]/` — הטיוטה כמו שתיראה באתר, לקריאה בלבד. מתחת לפס התצוגה המקדימה יש תיבה «מה זה מהמקור?» (02/12): מה האתר, שהעמוד נבנה ממה שבית העסק פרסם ואפשר לתקן או למחוק אותו, לענות «מאשרים», וקישורים ל-/about ול-/join. ‏MEH-4370 (06/12): בקישור קצר (/v/) יש בתיבה גם כפתור «חיבור העמוד לחשבון» ל-/c/ עם אותו קוד, כי קוד התצוגה מקבל עכשיו גם בעלות על טיוטה בלי בעלים (`tests/test_meh4370_preview_code_claims.py`).
 * `frontend/app/[locale]/v/[token]/` · `frontend/app/[locale]/c/[token]/` — הקישורים הקצרים לתצוגה ולבעלות (MEH-3896), `mehamakor.co.il/v/<12 תווים>` ו-`/c/<12 תווים>`. הקישורים הארוכים הישנים ממשיכים לעבוד עד שפג תוקפם.
 * `frontend/app/[locale]/recommend/` — המלצה על בית עסק מצד הקהל.
 
