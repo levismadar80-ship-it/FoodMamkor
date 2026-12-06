@@ -188,6 +188,11 @@ inventory.
    when the pilot is on) once a minute, so the strip is in the first HTML.
    The strip still makes its one read from the browser when it nears the
    viewport, as before.
+   While a holiday window is up, `/` also reads the holiday shelf's
+   businesses on the server (`/categories`, then `/producers` by category and
+   by `?q=`, `frontend/lib/holiday-shelf-ssr.js`, 05/12), once a minute, with
+   one 2.5 s budget for the three. The shelf then does not read them again;
+   when the server read fails, the browser reads them as before.
    Since MEH-3987 the frontend builds with Next `cacheComponents`. A
    prerendered page still takes its lifetime from the shortest `revalidate`
    among its fetches (the home page, `/events`, `/experiences`, `/group-buys`
