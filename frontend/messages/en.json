@@ -4218,10 +4218,6 @@
       "kilayim": {
         "label": "Kilayim-free",
         "tooltip": "No forbidden cross-species grafting"
-      },
-      "artisan_dairy": {
-        "label": "Farm dairy",
-        "tooltip": "Milk and dairy directly from the farm"
       }
     },
     "expiry": {

@@ -12,7 +12,8 @@ import { Link } from "@/i18n/navigation";
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
 // API contract from the backend (snake-cased in messages: `organic-kosher`
-// → `organic_kosher`, `artisan-dairy` → `artisan_dairy`).
+// → `organic_kosher`). MEH-4352 removed `artisan-dairy`; a stored
+// unknown code is skipped by the filters below, never rendered.
 export const CODE_TO_KEY = {
   rabanut: "rabanut",
   badatz: "badatz",
@@ -21,7 +22,6 @@ export const CODE_TO_KEY = {
   "organic-kosher": "organic_kosher",
   shmitta: "shmitta",
   kilayim: "kilayim",
-  "artisan-dairy": "artisan_dairy",
 };
 
 function daysUntil(dateStr, now) {
