@@ -32,7 +32,7 @@
  *    diluted the badges that do. products_count itself is unchanged.)
  *
  * Priority (highest first — drives the card's max-2 truncation):
- *   verified > recommended > new > grass_fed > vegan_all > vegetarian_all > gluten_free > vegetarian > vegan > lactose_free > no_added_sugar > kosher > delivery
+ *   verified > recommended > reservist_owned (MEH-4339) > new > grass_fed > vegan_all > vegetarian_all > gluten_free > vegetarian > vegan > lactose_free > no_added_sugar > kosher > delivery
  *   (MEH-1934: the two new diet badges join the diet run, after lactose_free.
  *    They therefore outrank kosher and delivery, which is how every other diet
  *    badge already sits — consistency with the existing group, not a claim
@@ -359,6 +359,11 @@ export const BADGE_CONFIG = {
 export const BADGE_PRIORITY = [
   "verified",
   "recommended",
+  // MEH-4339 (Sapir 06/12): the reservist claim moved up from last. It is the
+  // one badge a narrow card is sure to show after the admin/editorial ones —
+  // the Airbnb Superhost / Etsy Star Seller pattern (one owner badge on the
+  // search card). Still self-declared and muted; the tooltip says so.
+  "reservist_owned",
   "new",
   // MEH-1259: "organic" removed — see BADGE_CONFIG note above.
   "grass_fed",
@@ -389,9 +394,7 @@ export const BADGE_PRIORITY = [
   "in_season_oil",
   "in_season_honey",
   // MEH-1846: products removed — see the BADGE_CONFIG note above.
-  // MEH-2693: last on purpose — an identity claim, not a product fact; it
-  // never displaces a badge a card already shows (ADR-027: no ranking either).
-  "reservist_owned",
+  // (MEH-2693 had reservist_owned here, last; MEH-4339 moved it up.)
 ];
 
 const NEW_DAYS = 30;

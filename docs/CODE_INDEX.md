@@ -1317,7 +1317,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producer/[id]/components/ProducerActivities.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/ProducerHeader.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/ProducerSections.jsx` | — אין כותרת — |
-| `[locale]/producer/[id]/components/ReservistBadgeLine.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/ReviewExcerpt.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/StickyContactBar.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/hooks/useProducerActivities.js` | The business page's upcoming events, experiences, open group buys and recipes, read together so the page paints them in one go instead of inserting each list … |

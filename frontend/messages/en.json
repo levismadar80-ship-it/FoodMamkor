@@ -4193,6 +4193,7 @@
     "badges": {
       "rabanut": {
         "label": "Rabbanut kosher",
+        "short_label": "Rabbanut",
         "tooltip": "Kosher supervised by the local Rabbinate"
       },
       "badatz": {
@@ -4201,6 +4202,7 @@
       },
       "chalak": {
         "label": "Halak (Glatt) meat",
+        "short_label": "Glatt meat",
         "tooltip": "Chalak beef per Sephardic tradition"
       },
       "mehadrin": {
@@ -4209,6 +4211,7 @@
       },
       "organic_kosher": {
         "label": "Organic kosher",
+        "short_label": "Org. kosher",
         "tooltip": "Certified organic farming + kosher"
       },
       "shmitta": {
@@ -8648,6 +8651,7 @@
     },
     "vegetarian": {
       "label": "Vegetarian options",
+      "short_label": "Veg options",
       "tooltip": "The business has products marked vegetarian in its catalog."
     },
     "vegan": {
@@ -8668,10 +8672,12 @@
     },
     "no_added_sugar": {
       "label": "No added sugar",
+      "short_label": "Unsweetened",
       "tooltip": "The business has products marked no added sugar in its catalog."
     },
     "kosher": {
       "label": "Verified kosher",
+      "short_label": "Cert. kosher",
       "tooltip": "The products are under kosher supervision."
     },
     "delivery": {
@@ -8680,6 +8686,7 @@
     },
     "reservist_owned": {
       "label": "Reservist-owned business",
+      "short_label": "Reservists",
       "tooltip": "As declared by the business, one of the owners serves in the reserves."
     },
     "rescue_saving": {
@@ -8688,14 +8695,17 @@
     },
     "cert_organic": {
       "label": "Certified organic",
+      "short_label": "Cert. organic",
       "tooltip": "The business has a valid organic certificate from a certification body."
     },
     "cert_olive_oil_lab": {
       "label": "Olive oil lab test",
+      "short_label": "Lab-tested",
       "tooltip": "The business has a lab test of this season's olive oil."
     },
     "cert_olive_oil_board": {
       "label": "Olive Board approval",
+      "short_label": "Olive Board",
       "tooltip": "The business has an Olive Board approval of its olive oil."
     },
     "in_season_oil": {
