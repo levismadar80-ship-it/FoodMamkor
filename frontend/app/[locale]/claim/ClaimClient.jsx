@@ -367,7 +367,13 @@ export default function ClaimClient({ tokenFromPath = null }) {
           />
 
           {phoneRequired && (
-            <ClaimPhoneCode token={token} hint={preview.phone_hint ?? null} code={phoneCode} onCode={setPhoneCode} />
+            <ClaimPhoneCode
+              token={token}
+              hint={preview.phone_hint ?? null}
+              code={phoneCode}
+              onCode={setPhoneCode}
+              onUnverified={() => setUnverifiedHits((hits) => hits + 1)}
+            />
           )}
 
           {unverifiedHits > 0 && !validation && (

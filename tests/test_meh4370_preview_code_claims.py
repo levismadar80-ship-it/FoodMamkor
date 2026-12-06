@@ -36,7 +36,7 @@ def _quiet_side_effects(monkeypatch):
     # Every draft phone here takes the fixed-code path (MEH-2231's test
     # numbers), so no WhatsApp is sent and the code is known.
     monkeypatch.setattr(
-        "app.services.claim_phone_code._otp_test_code_for", lambda phone: CODE
+        "app.routers.producer_me_review._otp_test_code_for", lambda phone: CODE
     )
 
 
@@ -291,3 +291,57 @@ def test_the_phone_code_route_needs_a_verified_account(client, db):
     unverified = make_user(db, email="unv2-4370@example.com", email_verified=False)
     r = client.post(PHONE_CODE, json={"token": code}, headers=auth_header(unverified))
     assert r.status_code == 403, r.text
+
+
+def test_five_codes_a_day_per_draft_across_accounts(client, db, monkeypatch):
+    # The route's limiter is per IP; the draft's own cap holds across accounts.
+    monkeypatch.setattr("app.routers.producer_claim.CODES_PER_DAY", 2)
+    admin = make_user(db, role="admin")
+    p = _draft(db)
+    code = _preview_code(client, admin, p.id)
+    a = make_user(db, email="cap-a-4370@example.com")
+    b = make_user(db, email="cap-b-4370@example.com")
+    for user in (a, b):
+        r = client.post(PHONE_CODE, json={"token": code}, headers=auth_header(user))
+        assert r.status_code == 200, r.text
+    r = client.post(PHONE_CODE, json={"token": code}, headers=auth_header(a))
+    # 409, not 429: the page's own state, and errorMessage shows a 409's words.
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "claim_phone_code_daily_cap"
+
+
+def test_a_second_send_kills_the_first_code(client, db, monkeypatch):
+    codes = iter(["111111", "222222"])
+    monkeypatch.setattr(
+        "app.routers.producer_me_review._otp_test_code_for", lambda phone: next(codes)
+    )
+    admin = make_user(db, role="admin")
+    p = _draft(db)
+    code = _preview_code(client, admin, p.id)
+    owner = make_user(db, email="resend-4370@example.com")
+    for _ in range(2):
+        client.post(PHONE_CODE, json={"token": code}, headers=auth_header(owner))
+    r = client.post(CLAIM, json=_body(code, "111111"), headers=auth_header(owner))
+    assert r.status_code == 422, r.text
+    r = client.post(CLAIM, json=_body(code, "222222"), headers=auth_header(owner))
+    assert r.status_code == 200, r.text
+
+
+def test_an_expired_code_does_not_claim(client, db):
+    from datetime import timedelta
+
+    from app.models.models import PhoneOtpToken
+    from app.utils.clock import utc_now
+
+    admin = make_user(db, role="admin")
+    p = _draft(db)
+    code = _preview_code(client, admin, p.id)
+    owner = make_user(db, email="expired-4370@example.com")
+    client.post(PHONE_CODE, json={"token": code}, headers=auth_header(owner))
+    db.query(PhoneOtpToken).filter(PhoneOtpToken.producer_id == p.id).update(
+        {"expires_at": utc_now() - timedelta(seconds=1)}
+    )
+    db.commit()
+    r = client.post(CLAIM, json=_body(code, CODE), headers=auth_header(owner))
+    assert r.status_code == 422, r.text
+    assert _owner_id(db, p.id) is None

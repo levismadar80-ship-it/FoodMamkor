@@ -5,31 +5,34 @@ Purpose:  The WhatsApp code that proves a /v/ preview-link holder has the
           06/12/2026: «כמו גוגל ו-Yelp»). Issue one, and spend one.
 Touches:  phone_otp_tokens (INSERT, UPDATE used/attempts), producers
           (phone_verified on a spent code), WhatsApp (OtpCodeV1 template).
-Does NOT: decide whether the link may claim (routers/producer_claim.py does),
-          or serve the owner's dashboard verification (routers/
-          producer_me_review.py send_phone_otp / confirm_phone_otp, whose
-          token rows and send path this shares on purpose: a code proven here
-          also marks the phone verified there).
+Does NOT: decide who may get or spend a code: the claim page
+          (routers/producer_claim.py) and the owner's dashboard check
+          (routers/producer_me_review.py send_phone_otp / confirm_phone_otp)
+          each do, then call issue_claim_code / spend_claim_code here, the one
+          body both share since MEH-4370.
 Related:  backend/app/routers/producer_me_review.py:146 (send) and :195
           (confirm) — the shape copied here.
-History:  MEH-4370 (creation).
+History:  MEH-4370 (creation; the dashboard's send and confirm bodies moved
+          here, unchanged).
 """
 
 from datetime import timedelta
 
+import structlog
 from sqlalchemy.orm import Session
 
 from app.models import Producer
 from app.models.models import PhoneOtpToken
-from app.routers.producer_me_review import (
-    OTP_MAX_ATTEMPTS,
-    _otp_test_code_for,
-    _send_whatsapp_otp,
-)
 from app.services import one_time_secret
 from app.utils.clock import utc_now
 
+logger = structlog.get_logger(__name__)
+
 CODE_TTL = timedelta(minutes=10)
+# Per draft, across every account and IP (the route's limiter is per IP).
+# Each send gives a fresh 5-try code and kills the one the owner may be
+# reading, so this bounds both the guessing and the WhatsApp noise.
+CODES_PER_DAY = 5
 
 
 def phone_hint(phone: str | None) -> str | None:
@@ -39,12 +42,33 @@ def phone_hint(phone: str | None) -> str | None:
     return digits[-3:] if len(digits) >= 3 else None
 
 
+def codes_sent_today(db: Session, producer: Producer) -> int:
+    """How many codes went to this draft in the last 24 hours."""
+    return (
+        db.query(PhoneOtpToken)
+        .filter(
+            PhoneOtpToken.producer_id == producer.id,
+            PhoneOtpToken.created_at > utc_now() - timedelta(days=1),
+        )
+        .count()
+    )
+
+
 # REUSES: backend/app/routers/producer_me_review.py:146 send_phone_otp — the
 # same token row, the same test-number bypass, the same template send.
-def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> None:
-    """Expire the draft's unused codes, store a new one (its HMAC only) and
-    send it to the phone on the draft. Commits. A failed send where WhatsApp
-    is configured raises 503 (from _send_whatsapp_otp); the row stays."""
+def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> bool:
+    """Expire the producer's unused codes, store a new one (its HMAC only) and
+    send it to the producer's phone. Commits. A failed send where WhatsApp
+    is configured raises 503 (from _send_whatsapp_otp); the row stays.
+    Returns True when a fixed TEST code was issued and nothing was sent; the
+    caller logs that its own way. Also the dashboard's send (MEH-4370 moved
+    it here so the two flows share one body, clone-ratchet)."""
+    # Imported here: the router imports this module (a cycle at import time).
+    from app.routers.producer_me_review import (
+        _otp_test_code_for,
+        _send_whatsapp_otp,
+    )
+
     phone = str(producer.phone)
     test_code = _otp_test_code_for(phone)
     code = one_time_secret.new_otp_code(test_code)
@@ -63,6 +87,7 @@ def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> No
     db.commit()
     if test_code is None:
         _send_whatsapp_otp(phone, code, test_cause=test_cause)
+    return test_code is not None
 
 
 # REUSES: backend/app/routers/producer_me_review.py:195 confirm_phone_otp — the
@@ -71,7 +96,11 @@ def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> No
 def spend_claim_code(db: Session, producer: Producer, code: str) -> bool:
     """True when `code` matches the newest live code sent to the draft's
     current phone; that code is then used up. A wrong code counts one attempt
-    and is committed, so the cap holds across requests."""
+    and is committed, so the cap holds across requests. Also the dashboard's
+    confirm (producer_me_review.confirm_phone_otp, whose comment explains the
+    lock and the conditional claim)."""
+    from app.routers.producer_me_review import OTP_MAX_ATTEMPTS
+
     token = (
         db.query(PhoneOtpToken)
         .filter(

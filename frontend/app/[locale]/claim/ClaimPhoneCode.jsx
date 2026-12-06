@@ -24,25 +24,27 @@ import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
-import { detailToMessage } from "@/lib/errors";
+import { errorMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { OTP_LENGTH, RESEND_COOLDOWN_SECONDS } from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import UiLink from "@/components/ui/Link";
 
-// REUSES: components/PhoneVerifyCard.jsx RESEND_COOLDOWN_SECONDS / OTP_LENGTH
-// values and its `phone_verify.*` strings.
-const RESEND_COOLDOWN_SECONDS = 60;
-const OTP_LENGTH = 6;
+// REUSES: components/PhoneVerifyCard.jsx — its timing constants and its
+// `phone_verify.*` strings.
 
 /**
- * @param {{ token: string, hint: string | null, code: string, onCode: (code: string) => void }} props
+ * `onUnverified`: the account's email is not verified yet (403) — the parent
+ * shows the same resend notice the claim button does.
+ * @param {{ token: string, hint: string | null, code: string, onCode: (code: string) => void, onUnverified: () => void }} props
  */
-export default function ClaimPhoneCode({ token, hint, code, onCode }) {
+export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified }) {
   const t = useTranslations("claim.phone");
   const tPhone = useTranslations("phone_verify");
   const tClaim = useTranslations("claim");
   const tApi = useTranslations("error.api");
+  const tErr = useTranslations("error");
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -72,10 +74,7 @@ export default function ClaimPhoneCode({ token, hint, code, onCode }) {
       setSent(true);
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
-      const sc = err?.response?.status;
-      if (sc === 429) setError(detailToMessage(err.response?.data?.detail) || tPhone("error_rate_limited"));
-      else if (sc === 503) setError(tPhone("error_send_failed"));
-      else setError(tPhone("error_generic"));
+      setError(sendErrorText(err, { tPhone, resolve: (e) => errorMessage(e, tErr), onUnverified }));
     } finally {
       setSending(false);
     }
@@ -136,6 +135,24 @@ export default function ClaimPhoneCode({ token, hint, code, onCode }) {
       )}
     </div>
   );
+}
+
+const SEND_FAILED = 503;
+
+/**
+ * The line under the send button after a failed send. 403 unverified email →
+ * the parent's notice, no line. 404/409 (link dead or already claimed) and the
+ * daily cap (409) → the server's own words, via error.api when it has a code.
+ * @param {any} err
+ * @param {{ tPhone: (key: string) => string, resolve: (err: any) => string, onUnverified: () => void }} deps
+ */
+function sendErrorText(err, { tPhone, resolve, onUnverified }) {
+  if (isUnverifiedEmailError(err)) {
+    onUnverified();
+    return "";
+  }
+  if (err?.response?.status === SEND_FAILED) return tPhone("error_send_failed");
+  return resolve(err);
 }
 
 const LINK_LOOK =

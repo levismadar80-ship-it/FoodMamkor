@@ -46,12 +46,12 @@ function wrap() {
 
 const claimCall = () => api.post.mock.calls.find(([url]) => url === "/producer-claim");
 
-function serve(preview, { sendFails = null } = {}) {
+function serve(preview, { sendFails = null, sendDetail = {} } = {}) {
   api.post.mockImplementation((url) => {
     if (url === "/producer-claim/preview") return Promise.resolve({ data: preview });
     if (url === "/producer-claim/phone-code") {
       return sendFails
-        ? Promise.reject(Object.assign(new Error("x"), { response: { status: sendFails, data: {} } }))
+        ? Promise.reject(Object.assign(new Error("x"), { response: { status: sendFails, data: sendDetail } }))
         : Promise.resolve({ data: { sent: "true" } });
     }
     return Promise.resolve({ data: { producer_id: "p-1", status: "draft" } });
@@ -136,5 +136,29 @@ describe("the WhatsApp-code step", () => {
     fireEvent.click(await screen.findByTestId("claim-phone-send"));
     expect(await screen.findByTestId("claim-phone-error")).toHaveTextContent(P.error_send_failed);
     expect(screen.queryByTestId("claim-phone-code")).not.toBeInTheDocument();
+  });
+
+  it("an unverified email gets the resend notice, not an error line", async () => {
+    serve(
+      { ...PREVIEW, phone_code_required: true, phone_hint: "567" },
+      { sendFails: 403, sendDetail: { detail: { code: "email_unverified", message: "x" } } },
+    );
+    wrap();
+    fireEvent.click(await screen.findByTestId("claim-phone-send"));
+    expect(await screen.findByText(C.verify_gate)).toBeInTheDocument();
+    expect(screen.queryByTestId("claim-phone-error")).not.toBeInTheDocument();
+  });
+
+  it("the daily cap shows the server's own words", async () => {
+    serve(
+      { ...PREVIEW, phone_code_required: true, phone_hint: "567" },
+      {
+        sendFails: 409,
+        sendDetail: { detail: { code: "claim_phone_code_daily_cap", message: "x", params: {} } },
+      },
+    );
+    wrap();
+    fireEvent.click(await screen.findByTestId("claim-phone-send"));
+    expect(await screen.findByTestId("claim-phone-error")).toHaveTextContent(he.error.api.claim_phone_code_daily_cap);
   });
 });

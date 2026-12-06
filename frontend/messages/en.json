@@ -496,6 +496,7 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
       "claim_no_phone": "This page has no phone number yet, so we can't send a code. Write to us and we'll connect you.",

@@ -33,7 +33,9 @@ History:  MEH-2322 (MEH-2321 chunk A, creation). MEH-2326 (chunk D): admin
           earlier /c/ code (share_links.revoke_share_codes), and so does a
           detach (producer_owner_detach).
           MEH-4370: a live short /v/ preview code claims an ownerless draft
-          too (`_claim_target`), so outreach sends one link, not two.
+          too (`_claim_target`), so outreach sends one link, not two, but
+          only with a WhatsApp code sent to the draft's phone
+          (/producer-claim/phone-code, services/claim_phone_code.py).
           MEH-4286: the admin's product create / delete (and a new rename)
           also work on an APPROVED or INACTIVE page with no owner yet (e.g. published with
           consent, «פרסום בהסכמה»); a page with an owner stays locked.
@@ -89,6 +91,8 @@ from app.services.auth_notifications import (
     notify_producer_registered,
 )
 from app.services.claim_phone_code import (  # MEH-4370
+    CODES_PER_DAY,
+    codes_sent_today,
     issue_claim_code,
     phone_hint,
     spend_claim_code,
@@ -125,8 +129,11 @@ _ALREADY_CLAIMED = "העמוד הזה כבר שויך לחשבון."
 #   publication needing the owner's own submit AND a manual admin approval
 #   (or that consent), the real owner seeing a 409 (so a hijack is loud),
 #   the 14-day expiry, and the link dying once the draft has an owner.
-#   MEH-4370: the /v/ preview code is the same kind of bearer link, sent in
-#   the same message, so it claims too (ownerless drafts only). A detach
+#   MEH-4370: the /v/ preview code claims too (ownerless drafts only), but
+#   it is NOT a bearer link for claiming: the claim also needs the WhatsApp
+#   code sent to the phone on the draft (Sapir 06/12/2026, second card), so a
+#   forwarded /v/ link alone takes nothing. Sends are capped per IP (route
+#   limiter) and per draft (CODES_PER_DAY); each code has 5 tries. A detach
 #   expires it with the /c/ codes. Accepted residual risk (Sapir 06/12/2026,
 #   «Keep as is» on the MEH-4370 decision card): a new preview link does not expire the earlier
 #   ones (producer_draft_preview), so unlike a /c/ code a /v/ code sent to the
@@ -338,6 +345,10 @@ _PHONE_CODE_WRONG = api_error_detail(
 _PHONE_CODE_NEEDED = api_error_detail(
     "claim_phone_code_needed", "הזינו את הקוד שקיבלתם בוואטסאפ."
 )
+_PHONE_CODE_DAILY_CAP = api_error_detail(
+    "claim_phone_code_daily_cap",
+    "שלחנו כבר כמה קודים לעמוד הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
+)
 _NO_PHONE = api_error_detail(
     "claim_no_phone",
     "לעמוד הזה עוד אין מספר טלפון, אז אי אפשר לשלוח קוד. כתבו לנו ונחבר אתכם.",
@@ -375,7 +386,15 @@ def send_claim_phone_code(
     producer, _ = _readable_target(db, body.token, preview_only=True)
     if not producer.phone:
         raise HTTPException(status_code=422, detail=_NO_PHONE)
-    issue_claim_code(db, producer, test_cause=bool(producer.is_test or user.is_test))
+    if codes_sent_today(db, producer) >= CODES_PER_DAY:
+        raise HTTPException(status_code=409, detail=_PHONE_CODE_DAILY_CAP)
+    if issue_claim_code(
+        db, producer, test_cause=bool(producer.is_test or user.is_test)
+    ):
+        # Same bypass event the dashboard logs (producer_me_review, MEH-2231).
+        logger.warning(
+            "producer_claim.phone_code_test_mode", producer_id=str(producer.id)
+        )
     logger.info("producer_claim.phone_code_sent", producer_id=str(producer.id))
     return {"sent": "true"}
 
@@ -566,6 +585,8 @@ def claim_producer(
         raise HTTPException(status_code=409, detail=_ALREADY_CLAIMED)
     # MEH-4370: a preview code proves the business's phone first. Checked
     # before any write: a wrong code commits only its attempt count.
+    # DO NOT write to the session above this call — spend_claim_code commits
+    # on a wrong code, which would commit that write and release the locks.
     _require_phone_code(db, producer, body.phone_code, via_preview=via_preview)
     # MEH-3137: the grower line is recorded apart, like registration (MEH-2923).
     # Raised before any write, so a 422 leaves the link claimable.
