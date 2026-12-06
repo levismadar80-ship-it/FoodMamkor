@@ -68,7 +68,7 @@ class VisitorEmail:
     title: str
     date_text: str  # e.g. "14.11.2026"
     time_text: str  # "10:00" or ""
-    place: str  # city, plus the address only for a public venue
+    place: str  # the address for a public venue or a registered visitor (MEH-4361); else the city
     host_name: str
     item_url: str
     cancel_url: str

@@ -71,6 +71,16 @@ def test_place_in_the_registrant_email(db, location_type, status, address, place
     assert registrant_message(_reg(db, ex, status), ex).place == place
 
 
+def test_waitlist_place_offer_gives_the_city_only(db):
+    from app.services.registration_waitlist import offer_next
+
+    ex = _experience(db)
+    _reg(db, ex, "waitlisted")
+    found = offer_next(db, ex)
+    assert found is not None
+    assert found[0][1].place == CITY
+
+
 def test_public_experience_page_keeps_the_city_only(client, db):
     ex = _experience(db)
     body = client.get(f"/experiences/{ex.id}").json()

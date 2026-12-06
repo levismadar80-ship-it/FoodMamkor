@@ -2163,7 +2163,7 @@ visitor confirmation with the cancel link; owner «הרשמה חדשה» with na
 phone, email and «נשארו N מקומות»; owner «ביטול הרשמה»; visitor «תזכורת:
 "…" מחר» the evening before (MEH-3312, daily job). A home experience's
 full address goes only in the emails of a **registered** visitor
-(confirmation, reminder, moved, cancelled; MEH-4361). A waitlisted visitor's
+(confirmation, reminder, moved, course and method changed; MEH-4361). A waitlisted visitor's
 emails and the public page give the city only (MEH-1417).
 
 No per-event moderation. An **approved** producer publishes and it's live;

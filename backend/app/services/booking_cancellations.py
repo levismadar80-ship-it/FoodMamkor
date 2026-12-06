@@ -100,6 +100,7 @@ def _message(
     place = (
         _event_place(item)
         if isinstance(item, Event)
+        # bool(): mypy reads the comparison as a SQL expression; at runtime it is a str.
         else experience_place(item, registered=bool(reg.status == "registered"))
     )
     past_first = _is_recurring(item) and not _is_upcoming(item)
