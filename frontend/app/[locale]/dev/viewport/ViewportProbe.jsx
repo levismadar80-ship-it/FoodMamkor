@@ -72,7 +72,8 @@ export default function ViewportProbe({ bare = false }) {
       <div ref={svh} aria-hidden="true" className="pointer-events-none absolute start-0 top-0 w-px h-[100svh]" />
       <div ref={lvh} aria-hidden="true" className="pointer-events-none absolute start-0 top-0 w-px h-[100lvh]" />
       <div ref={dvh} aria-hidden="true" className="pointer-events-none absolute start-0 top-0 w-px h-[100dvh]" />
-      {/* Same shape as IosViewportPin's probe, but visible as a red line. */}
+      {/* Same shape as IosViewportPin's probe, but visible as a red line.
+          vv-pin-exempt: the probe must stay unpinned to read where Safari really puts a bottom:0 layer. */}
       <div ref={probe} aria-hidden="true" className="pointer-events-none fixed bottom-0 inset-x-0 h-[3px] bg-error z-cookie-banner" />
 
       <div
