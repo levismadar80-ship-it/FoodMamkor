@@ -241,6 +241,14 @@ class Product(Base):
     # marked ONLY low-carb falls outside the partial index and the ?low_carb
     # EXISTS subquery seq-scans products.
     __table_args__ = (
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_products_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
         CheckConstraint(
             "price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')",
             name="products_price_unit_check",

@@ -4,8 +4,9 @@ Returns grouped matches across producers, producer-products, cities, and
 categories — capped and rate-limited so the frontend can fire on every
 keystroke without abuse.
 
-No full-text index yet — plain ILIKE is fine at this scale (~hundreds of
-producers). If this grows past ~10k rows we'd swap to pg_trgm GIN.
+Matching is plain ILIKE, fine at this scale (~hundreds of producers). pg_trgm
+is installed since MEH-1665 and serves only the spelling correction of a
+query that found nothing (services/spelling.py); exact matching is unchanged.
 
 MEH-460 Pkg 3: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 
@@ -14,6 +15,7 @@ tokenisation + variant rules live in the helper imported below, and all four
 sub-queries here share those semantics with /producers?q=.
 """
 
+from functools import partial
 from typing import Any
 
 import structlog
@@ -25,6 +27,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business  # MEH-2459
+from app.services.spelling import correct_query  # MEH-1665
 from app.models import Category, DeliveryArea, Producer, Product
 from app.rate_limit import limiter
 from app.schemas.schemas import CategoryHit, ProducerHit, ProductHit, SearchOut
@@ -35,8 +38,8 @@ from app.services.natural_search import (
     filter_condition,
     parse_query,
     product_tag_condition,
-    search_condition,
 )
+from app.services.search_service import dropdown_producers  # MEH-4366
 from app.utils.hebrew_search import token_patterns, tokenize
 from app.utils.sql import LIKE_ESCAPE
 
@@ -113,7 +116,10 @@ def smart_search(
         # the client which word the results are for.
         # MEH-4095 — then the query with one word less at a time (Algolia's
         # removeWordsIfNoResults); the same note shows «מציגים תוצאות עבור …».
-        for alternative in fallback_queries(q_clean):
+        # MEH-1665 — between the two, a misspelt word corrected to a catalog
+        # word («גבינע» → «גבינה»), shown with the same note.
+        spell = partial(correct_query, db)
+        for alternative in fallback_queries(q_clean, spell):
             corrected = _search_once(db, alternative, limit)
             if not _is_empty(corrected):
                 corrected.corrected_query = alternative
@@ -154,17 +160,8 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     # city, categories, products and delivery cities. Before, this group only
     # read name + description + tagline, so «עוגות יום הולדת» showed nothing
     # here and 2 businesses on the results page.
-    producer_cond = search_condition(db, q_clean)
-    producer_rows = (
-        db.query(Producer)
-        .filter(is_business())  # MEH-2459
-        .filter(*([producer_cond] if producer_cond is not None else []))
-        # Exact-name match first, then alphabetically. SQLite doesn't
-        # support nullslast everywhere, so we use a simple CASE.
-        .order_by((Producer.name != q_clean), Producer.name.asc())
-        .limit(limit)
-        .all()
-    )
+    # MEH-4366: the query lives in search_service, the one search seam.
+    producer_rows = dropdown_producers(db, q_clean, limit)
     producers = [
         ProducerHit(
             id=p.id,

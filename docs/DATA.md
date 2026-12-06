@@ -171,6 +171,8 @@
 
 > **MEH-4166 (2026-12-02) — the next pickup / delivery date, from the server:** `GET /producers/{id}` fills `upcoming` on every pickup point (`ProducerLocationOut`) and every delivery area (`DeliveryAreaOut`): up to three `{date, open_until}` items, `date` the Israel day, `open_until` the UTC instant after which an order no longer makes it (the row's own cutoff, else the business `order_window` when exactly one day is open, else 00:00 of that day). `services/next_handover.py` skips festivals (`hebrew_calendar.festival_days`), dates the owner closed in `special_hours` and her vacation (`product_order_menu.closed_days`); Shabbat is offered only when the owner chose it. The page is cached, so the browser takes the first item whose `open_until` is still ahead (`frontend/lib/next-delivery.js` `nextDeliveryDate`); `[]` means no date. Absent (`null`) on the list endpoint, where the browser computes it as before. One fixture (`tests/fixtures/next_handover_cases.json`) is read by pytest and vitest. No migration.
 
+> **MEH-4360 (2026-12-06) — `?allergen_free=`, for the «התאמה אישית» quiz:** `GET /producers?allergen_free=peanuts&allergen_free=sesame` keeps the businesses with at least ONE published product declared free of EVERY listed code: a filled allergen list (or «אין אלרגנים»), the code in neither `allergens` nor `may_contain` (`producer_listing.allergen_free_condition`, reading `natural_search.allergen_free_product`, MEH-4342). One product for all codes: a sesame-free bread and a peanut-free cake do not make a business safe for someone allergic to both. A product with no list never counts. Codes are `backend/app/allergens.py`; an unknown code or more than 15 is a 422 (`קוד אלרגן לא מוכר`). AND-ed with every other filter. The quiz itself (`frontend/lib/personal-match.js`) keeps its answers in `localStorage` `personal_match_v1` and only re-orders the list. No migration.
+
 > **MEH-4074 (2026-11-30) — «למתי?», order date filter:** `GET /producers?order_date=YYYY-MM-DD` (an Israel date) keeps the businesses that take site orders (`site_orders_condition`) and have at least one slot a buyer can pick that day: `services/order_date_filter.producer_ids_open_on` runs the slot engine (`product_order_slots.compute_slots`, the same rules as the order menu: windows, lead time, Shabbat, the owner's closed days, the longest product lead) for every candidate in a fixed number of queries (the delivery-price check reads every business's `delivery_areas` in one query), drops delivery slots no city can be priced for (MEH-3970) and slots at their auto-confirm cap. `tests/test_meh4074_order_date_filter.py` checks it agrees with each business's own `offered_slots` on every day of the next two weeks. A delivery filter (`has_delivery`, `delivery_city`, `delivery_cities`) asks for a delivery slot, `pickup_points` for a pickup slot, both or neither for any slot. 422 (Hebrew) for a date before today or 60 days ahead or later (the engine offers days 0..59, `SLOT_HORIZON_MAX_DAYS`). AND-ed with every other filter. Not `?delivery_days=` (weekday of the delivery areas). No migration.
 
 > **MEH-1645 (2026-07-27):** consumer delivery-day filter. `GET /producers?delivery_day=` accepts ONE canonical Hebrew day (`schemas.DELIVERY_DAYS` — the MEH-1644 vocabulary; anything else 422 `יום משלוח לא מוכר`). **v1 semantics:** only EXPLICIT `delivery_areas` rows with a matching day count — nationwide producers and day-less rows ("בתיאום מראש") are excluded from day filtering (integrity of "משלוח ביום X" over recall). With `delivery_city` the city+day must match on the SAME row — a single EXISTS (`producer_listing._delivery_day_condition`), which REPLACES the `_delivery_city_condition` (its nationwide OR-branch is deliberately dropped when a day is present; the MEH-1487 shared helper is untouched). Home UI: progressive-disclosure day-pill row beside the ActiveFilterChip (renders only while a city filter is active — never a primary chip), chip label "משלוח ל{city} · יום {day}", `?day=` deep-link (city-guarded: a day-only URL drops the day — invisible-filter guard), and a zero-result "הסרת סינון היום" suggestion above the region fallback.
@@ -287,6 +289,7 @@ producers (
   referral_source varchar(40) nullable, referral_source_other varchar(120) nullable,
   price_range,  -- MEH-1855 chunk 2 dropped the legacy alias (9849fab1637a)
   grass_fed bool, organic_certified bool, kosher,
+  kashrut_dairy varchar(5) nullable CHECK IN ('dairy','meat','parve'),  -- MEH-4367 owner-declared «חלבי · בשרי · פרווה»; shown/filtered beside verified kashrut only (c4e8a2f6b1d9)
   reservist_owned bool NOT NULL default false,  -- owner-declared «עסק של מילואימניקים»; badge only, never ranking (f1c7a2b9d4e6)
   has_delivery bool, pickup_points bool,
   -- MEH-213 location mode + MEH-1255 nationwide exclusion list
@@ -1809,6 +1812,10 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                kosher=false → kashrut_verified_at IS NULL. NEVER keys off the free-text
                                                Producer.kosher column (which no longer serializes on public ProducerListOut/
                                                DetailOut — kept only on ProducerAdminOut/OwnerOut).
+                                               MEH-4372 (MEH-4367): ?kosher_level=mehadrin («מהדרין ומעלה») and ?kashrut_dairy=dairy|meat|parve
+                                               narrow VERIFIED, unexpired kashrut only: the level reads admin-granted kashrut_badges ∩
+                                               trust_tier.MEHADRIN_AND_ABOVE {mehadrin, badatz}; the dairy mark is the owner's own
+                                               producers.kashrut_dairy (written from the dashboard in MEH-4367 chunk B; read-only until then). Any other value → 422.
                                                MEH-1259 (P0 legal — חוק תוצרת אורגנית 2005): ?organic REMOVED — it matched the
                                                self-declared organic_certified boolean (unverified). Re-add only behind an
                                                admin-verified flow. Column + owner toggle + admin checkbox kept.
@@ -2166,7 +2173,9 @@ Emails (`services/registration_emails.py`, fail-open, queued after commit):
 visitor confirmation with the cancel link; owner «הרשמה חדשה» with name,
 phone, email and «נשארו N מקומות»; owner «ביטול הרשמה»; visitor «תזכורת:
 "…" מחר» the evening before (MEH-3312, daily job). A home experience's
-address never goes in the visitor email (city only, MEH-1417).
+full address goes only in the emails of a **registered** visitor
+(confirmation, reminder, moved, course and method changed; MEH-4361). A waitlisted visitor's
+emails and the public page give the city only (MEH-1417).
 
 No per-event moderation. An **approved** producer publishes and it's live;
 a **pending** producer's events exist but are invisible to the public until
@@ -2780,6 +2789,16 @@ stays empty rather than answering from another city); an unknown spelling, a typ
 English city name is read as a plain word and can be dropped. `GET /producers?q=` does not drop
 words: it has no field to say so, and a silent swap would misreport the page.
 
+**Spelling correction — the dropdown only (MEH-1665).** Between the layout re-read and
+the word dropping, `GET /search` corrects each misspelt Hebrew word of 4+ letters that
+matches nothing on its own to the closest word in a live business's product, business or
+category name («גבינע» → «גבינה», «עזים» → «עיזים»): pg_trgm shortlists names
+(`word <% name`, threshold 0.2, GIN `ix_{products,producers,categories}_name_trgm`),
+then edit distance decides (1, or 2 from 8 letters; ties to the more common word),
+`backend/app/services/spelling.py`. The answer carries `corrected_query` like the other
+fallbacks. Exact queries are untouched, and `GET /producers?q=` does not correct, for the
+same reason it does not drop words.
+
 ### Public MCP server (`app/routers/mcp.py` — MEH-2109)
 
 ```
@@ -2807,7 +2826,7 @@ GET  /mcp               public — 405, Allow: POST (no server-sent stream)
 ```
 
 Public URL: `https://mehamakor.co.il/api/mcp` (the Next.js `/api` rewrite). The tools
-compose the catalog's own readers (`build_producers_query`, `producer_by_slug_or_raise`
+compose the catalog's own readers (`search_service.search`, which wraps `build_producers_query` — MEH-4366; `producer_by_slug_or_raise`
 + `is_business_row`), so they show exactly what the site shows. The activity tools
 (`services/mcp_activities.py`) start from each public list's own query (events feed,
 experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +

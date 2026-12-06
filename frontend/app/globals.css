@@ -226,6 +226,37 @@ html[dir="rtl"] {
   display: block;
 }
 
+/* MEH-4358: the appearance picker (components/ThemePicker.jsx). The cards
+   mark the pick with a ring round the preview, as Claude's setting does, and
+   the closed line names the current choice. All read the attribute the
+   pre-paint script set (light = no attribute), so the first frame is right;
+   aria-checked follows after hydration. */
+:root:not([data-theme]) .theme-opt[data-choice="light"],
+:root[data-theme="dark"] .theme-opt[data-choice="dark"],
+:root[data-theme="system"] .theme-opt[data-choice="system"] {
+  color: rgb(var(--ink-primary));
+  font-weight: 600;
+}
+:root:not([data-theme]) .theme-opt[data-choice="light"] .theme-card-preview,
+:root[data-theme="dark"] .theme-opt[data-choice="dark"] .theme-card-preview,
+:root[data-theme="system"] .theme-opt[data-choice="system"] .theme-card-preview {
+  border-color: rgb(var(--ink-primary));
+  box-shadow: 0 0 0 1px rgb(var(--ink-primary));
+}
+.theme-current {
+  display: none;
+}
+:root:not([data-theme]) .theme-current[data-choice="light"],
+:root[data-theme="dark"] .theme-current[data-choice="dark"],
+:root[data-theme="system"] .theme-current[data-choice="system"] {
+  display: inline;
+  font-weight: 600;
+}
+/* The automatic card: the dark page over the light one, cut on the diagonal. */
+.theme-card-preview__half {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
 html {
 
   /* MEH-1775 — THE bottom inset. Single source of truth for how much vertical

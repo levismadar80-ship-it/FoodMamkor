@@ -110,7 +110,8 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # keeps pointing at what its subscriber actually read:
 # tests/test_meh4210_consent_wording_pinned.py fails when the wording changes
 # under an unchanged key.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v1"
+# MEH-4359: v2 = the welcome email without the emoji and the «!»; same words.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v2"
 CONFIRM_TTL = timedelta(hours=48)
 
 
@@ -307,7 +308,7 @@ def _send_newsletter_welcome(email: str) -> None:
         """,
     )
     plain = (
-        "ברוכים הבאים למהמקור!\n\n"
+        "ברוכים הבאים למהמקור\n\n"
         "תודה שהצטרפתם.\n\n"
         "נכתוב כשיש משהו ששווה לספר: בית עסק חדש, אירוע קרוב או מתכון של העונה. "
         "בלי ספאם, ואפשר לבטל בכל רגע.\n\n"
@@ -315,7 +316,7 @@ def _send_newsletter_welcome(email: str) -> None:
         f"לבטל הרשמה: {unsubscribe_url}\n"
         "מהמקור — אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד."
     )
-    send_email(email, "ברוכים הבאים למהמקור 🌿", plain, html=html_body)
+    send_email(email, "ברוכים הבאים למהמקור", plain, html=html_body)
 
 
 @router.post("/newsletter/unsubscribe", status_code=200, response_model=None)
@@ -343,7 +344,7 @@ def unsubscribe_newsletter(
     )
     db.commit()
     background_tasks.add_task(sync_unsubscribe, email.lower().strip())
-    return {"detail": "הוסרת מרשימת התפוצה. 🌿"}
+    return {"detail": "הוסרת מרשימת התפוצה."}
 
 
 # ============================================================

@@ -117,6 +117,13 @@ With ~1,550 tests, a tiny per-test flake rate makes most full runs red. Review
 every new E2E assertion for these shapes (a fifth, MEH-3449, and a sixth,
 MEH-3486 · MEH-3488, added since):
 
+**A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job
+of `e2e.yml` runs every spec the PR adds or changes (at most 3) ten times (fewer for a large spec) on
+desktop and mobile, retries 0. It does not block yet; a red burn-in is a flake
+found before it lands, and the flaky rules below (MEH-4365) apply to it. To
+run it locally: `npx playwright test <spec> --project=desktop
+--project=mobile --repeat-each=10 --retries=0`.
+
 - **No wall-clock budget on a CI runner.** "X within N ms" fails on a loaded
   runner with no product change. Count frames (`requestAnimationFrame` ticks)
   or assert ordering. `manual/join.spec.ts` swipe test is the worked case.
@@ -151,11 +158,20 @@ MEH-3486 · MEH-3488, added since):
   spec's helper (`tapMarker` in `manual/_map-shared.ts`, `pickCity` in
   `flows/_pick-city.ts`); `E2EClickPreconditionGuard.test.js` holds both.
 
-**A flaky warning on staging gets a Linear card the same day.** From the
+**A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
 MEH-2972 workflow change on, a test that passes only on retry no longer fails a
 staging or nightly run; `e2e-report` prints a `::warning::` with the count
 instead. That trade only holds if every warning becomes a card — name the test
 and the line, and link the run.
+**A card is not the end: the session that sees a flake fixes it (Sapir 06/12,
+MEH-4365).** On a PR run, staging or the nightly, a test that passed only on
+retry is fixed at the root the same day by the session that saw it, unasked:
+reproduce it (`--repeat-each`, retries 0; a local copy of the CI stack when
+staging is out of reach), find the cause, fix the cause. More retries, a longer
+timeout or a skip is not a fix. A session that cannot do it asks for a fix
+thread the same day. Industry: GitHub files the issue itself and assigns the
+last author of the test (github.blog «Reducing flaky builds by 18x»);
+Atlassian's Flakinator quarantines and notifies the owning team.
 
 ---
 

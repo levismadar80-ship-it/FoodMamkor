@@ -81,7 +81,7 @@ def test_body_carries_community_block_and_link_when_url_is_set(invite_url):
     assert _producer_approved_body("מאפיית שקד", SLUG) == (
         "היי,\n"
         "\n"
-        'העסק "מאפיית שקד" אושר במהמקור! '
+        'העסק "מאפיית שקד" אושר במהמקור. '
         "עמוד העסק כבר מופיע באתר.\n"
         f"{_LINKS}"
         "\n"
@@ -107,7 +107,7 @@ def test_body_omits_the_whole_block_when_url_is_empty(invite_url):
     assert body == (
         "היי,\n"
         "\n"
-        'העסק "מאפיית שקד" אושר במהמקור! '
+        'העסק "מאפיית שקד" אושר במהמקור. '
         "עמוד העסק כבר מופיע באתר.\n"
         f"{_LINKS}"
         "\n"
