@@ -247,7 +247,6 @@ export default function ProducersClient({
     : [...baseItems, ...appendItems];
   // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
   const match = usePersonalMatch({ noMatchText: t("personal_match.no_match") });
-  const matchChips = [{ key: "personal_match", label: t(match.profile ? "personal_match.edit" : "personal_match.entry") }];
   const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
@@ -1080,6 +1079,20 @@ export default function ProducersClient({
         data-testid="producers-filter-row"
         onFocus={keepFocusedChipClear}
       >
+        {/* MEH-4360 (Sapir 6/12, placement A): the quiz chip leads the row, outside
+            the sticky «סינון» block (at 200% text the two together outgrew the
+            phone, 44-text-scale). A plain button with «סינון»'s own chip classes:
+            one control, nothing to scroll. me-2 clears the block's -ms-4. */}
+        <button
+          type="button"
+          onClick={() => match.setOpen(true)}
+          aria-haspopup="dialog"
+          data-testid="personal-match-chip"
+          className={`shrink-0 me-2 lg:me-0 inline-flex items-center whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition ${match.profile ? "bg-primary text-background border-primary" : "bg-surface text-text border-border hover:border-primary hover:text-primary"}`}
+        >
+          {t(match.profile ? "personal_match.edit" : "personal_match.entry")}
+        </button>
+        {match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
         {/* Anchor wrapper — the sheet's lg+ panel positions off it (sticky is
             positioned, so it anchors like `relative`); -start-4/-ms-4/ps-4
             paint the gutter beside it so chips pass under it, as on home.
@@ -1087,16 +1100,7 @@ export default function ProducersClient({
             `relative`: a later positioned sibling would paint OVER the sticky
             trigger while the rail scrolls. lg:z-auto keeps the lg+ anchored sheet
             panel out of a z-10 stacking context, as it was before. */}
-        <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 flex items-center gap-2 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
-          {/* MEH-4360 (Sapir 6/12, placement A): the quiz chip leads the row. */}
-          <ChipScrollRow
-            variant="toggle"
-            chips={matchChips}
-            activeKeys={{ personal_match: !!match.profile }}
-            onChipClick={() => match.setOpen(true)}
-            className="shrink-0 -mb-1"
-          />
-          {match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
+        <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
           <button
             type="button"
             onClick={() => setSheetOpen((v) => !v)}
@@ -1133,7 +1137,10 @@ export default function ProducersClient({
             itself if it ever overflows, and a line break sends the service chips
             to a second line. The micro-label is for screen readers only. */}
         {categories.length > 0 && (
-          <div className="shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="producers-category-row">
+          <div className="relative shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="producers-category-row">
+            {/* relative: the sr-only label is absolute; with no positioned ancestor
+                inside the rail it escaped the rail's clipping, and its static
+                position widened the page at 200% text (44-text-scale, MEH-4360). */}
             <p className="sr-only" data-testid="producers-category-label">{t("filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
@@ -1312,9 +1319,7 @@ export default function ProducersClient({
         <div className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined} data-testid="producers-list">
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
             {shownItems.map((p, i) => (
-              // min-w-0: a grid item may shrink below its content, as the card's own
-              // overflow-hidden allowed before this wrapper (200% text, MEH-2522).
-              <div key={p.id} className="relative min-w-0">
+              <div key={p.id} className="relative">
                 <ProducerCard
                   producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
                   imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}

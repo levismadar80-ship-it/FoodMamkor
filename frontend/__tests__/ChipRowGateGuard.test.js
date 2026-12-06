@@ -39,9 +39,6 @@ const REGISTRY = {
   "components/ProducersClient.jsx::cityRowChips": {
     exempt: "the chosen city as one chip that opens the city picker — not a filter value",
   },
-  "components/ProducersClient.jsx::matchChips": {
-    exempt: "«התאמה אישית»: one chip that opens the quiz (MEH-4360) — re-orders, never filters",
-  },
   "app/[locale]/home/HomeClient.jsx::chips": {
     exempt: "pass-through: HomeProducersGrid gates it (gatedChips, visibleAxisChips)",
   },
