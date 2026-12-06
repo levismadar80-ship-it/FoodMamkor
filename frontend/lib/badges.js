@@ -32,7 +32,7 @@
  *    diluted the badges that do. products_count itself is unchanged.)
  *
  * Priority (highest first — drives the card's max-2 truncation):
- *   verified > recommended > new > grass_fed > vegan_all > vegetarian_all > gluten_free > vegetarian > vegan > lactose_free > no_added_sugar > kosher > delivery
+ *   verified > recommended > reservist_owned (MEH-4339) > new > grass_fed > vegan_all > vegetarian_all > gluten_free > vegetarian > vegan > lactose_free > no_added_sugar > kosher > delivery
  *   (MEH-1934: the two new diet badges join the diet run, after lactose_free.
  *    They therefore outrank kosher and delivery, which is how every other diet
  *    badge already sits — consistency with the existing group, not a claim

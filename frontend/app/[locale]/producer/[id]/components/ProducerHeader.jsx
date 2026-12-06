@@ -386,7 +386,8 @@ export default function ProducerHeader({
 
   return (
     <div className="relative" data-testid="producer-header">
-      {/* Group 1 — name + single ✓מאומתת seal (richer popover in BadgeRow).
+      {/* Group 1 — name + single ✓מאומתת seal (richer popover in BadgeRow),
+          and the «עסק של מילואימניקים» pill when declared (MEH-4339).
           MEH-815: imageless profiles carry the h1 in the Tinted Masthead, so
           it is omitted here to keep the name singular. lg:pe-72 reserves the
           title row's inline-end for the absolutely-pinned actions row (pe-56
