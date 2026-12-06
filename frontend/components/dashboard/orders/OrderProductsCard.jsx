@@ -6,7 +6,8 @@
  * Purpose:  The business's products with the two switches on-site ordering
  *           needs every day: «פתוח להזמנה באתר» and «אזל כרגע».
  * Touches:  GET /producers/me/products/ordering · PUT
- *           /producers/me/products/{id}/ordering (one row per tap).
+ *           /producers/me/products/{id}/ordering (one row per tap) · PATCH
+ *           /producers/me/products/ordering (many, ProductsBulkBar.jsx).
  * Does NOT: edit a product (name, price, photo) — that stays in «עריכה»
  *           (ProductsSection.jsx). A product with no price cannot be opened
  *           for ordering; the server says so in Hebrew and the row shows it.
@@ -16,7 +17,10 @@
  *           products to open; they wait, switched on, for «שמירה», which
  *           saves each through the same per-row route; a «?» on the first
  *           «פתוח להזמנה באתר»); daily stock (27/11: «כמה ביום» per product
- *           and per size or flavour, DailyLimitField.jsx)
+ *           and per size or flavour, DailyLimitField.jsx) · MEH-4344 (one
+ *           line per product: name, a short summary and «פתוח להזמנה באתר»;
+ *           the rest under «הגדרות»; «בחירת כמה» with ProductsBulkBar.jsx;
+ *           a search above SEARCH_FROM products — Shopify's product list)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -25,13 +29,20 @@ import { CaretDown } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
+import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
 import DailyLimitField from "@/components/dashboard/orders/DailyLimitField";
 import LeadDaysField from "@/components/dashboard/orders/LeadDaysField";
+import ProductsBulkBar from "@/components/dashboard/orders/ProductsBulkBar";
+import useProductsSelection from "@/components/dashboard/orders/use-products-selection";
 import { detailToMessage } from "@/lib/errors";
 import { loadProductsOrdering, saveProductOrdering } from "@/lib/orderable-products";
 import { draftProductIds } from "@/lib/order-setup-draft";
+
+/** MEH-4344: from this many products a search box sits above the list. */
+const SEARCH_FROM = 9;
 
 /** @param {{ id: string, label: string, checked: boolean, busy: boolean, onChange: (on: boolean) => void, help?: string }} props
  *   help: the field's «?» text (MEH-3752), shown on one row only. */
@@ -68,12 +79,31 @@ export function RestockWaiting({ count }) {
 }
 
 /**
- * @param {{ product: any, onSaved: (product: any) => void, help?: string, pending?: boolean, onPending?: (on: boolean) => void, error?: string | null }} props
+ * MEH-4344: what «הגדרות» holds, said in a few words beside the name, so a
+ * closed row still shows it: sold out, a daily cap, days ahead. Nothing when
+ * none is set.
+ * @param {{ product: any }} props
+ */
+function ProductSummary({ product }) {
+  const t = useTranslations("dashboard.producer.orders.products");
+  const parts = [
+    !product.in_stock && t("chip_sold_out"),
+    typeof product.daily_limit === "number" && t("chip_limit", { n: product.daily_limit }),
+    typeof product.lead_days === "number" && t("lead_option", { n: product.lead_days }),
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return <p className="text-xs text-fg-muted" data-testid="order-product-summary">{parts.join(" · ")}</p>;
+}
+
+/**
+ * @param {{ product: any, onSaved: (product: any) => void, help?: string, pending?: boolean, onPending?: (on: boolean) => void, error?: string | null, select?: { on: boolean, toggle: () => void } | null }} props
  *   pending: a draft opens this product, not saved yet — the switch shows on
  *   and a tap takes it back, with no call. error: its draft save failed.
+ *   select: «בחירת כמה» is on — the row's checkbox (MEH-4344).
  */
-function ProductRow({ product, onSaved, help = undefined, pending = false, onPending = undefined, error = null }) {
+function ProductRow({ product, onSaved, help = undefined, pending = false, onPending = undefined, error = null, select = null }) {
   const t = useTranslations("dashboard.producer.orders");
+  const tMenu = useTranslations("account.menu"); // «הגדרות», one key for the word (messages-hygiene)
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null }} */ ({}));
   const save = async (/** @type {{ is_orderable?: boolean, in_stock?: boolean, daily_limit?: number | null, lead_days?: number | null, variant_limits?: { id: string, daily_limit: number | null }[] }} */ change) => {
     setState({ busy: true });
@@ -87,7 +117,20 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
   const key = String(product.id);
   return (
     <li className="py-2 space-y-1" data-testid="order-product">
-      <p className="font-medium text-text">{product.name}</p>
+      <div className="flex items-start gap-2">
+        {select && (
+          <Checkbox
+            checked={select.on}
+            onChange={select.toggle}
+            aria-label={t("products.select_row", { name: product.name })}
+            data-testid={`order-product-select-${key}`}
+          />
+        )}
+        <div className="min-w-0 flex-1 py-1">
+          <p className="font-medium text-text">{product.name}</p>
+          <ProductSummary product={product} />
+        </div>
+      </div>
       <SwitchLine
         id={`orderable-${key}`}
         label={t("products.orderable")}
@@ -96,17 +139,26 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
         onChange={(on) => (pending ? onPending?.(on) : save({ is_orderable: on }))}
         help={help}
       />
-      <SwitchLine
-        id={`sold-out-${key}`}
-        label={t("products.sold_out")}
-        checked={!product.in_stock}
-        busy={Boolean(state.busy)}
-        onChange={(soldOut) => save({ in_stock: !soldOut })}
-      />
       <RestockWaiting count={product.restock_waiting ?? 0} />
-      <DailyLimits product={product} busy={Boolean(state.busy)} save={save} />
-      {/* MEH-3932: how many days ahead this product must be ordered. */}
-      <LeadDaysField id={`lead-${key}`} value={product.lead_days} busy={Boolean(state.busy)} onSave={(days) => save({ lead_days: days })} />
+      {/* MEH-4344: the less daily settings fold under «הגדרות». */}
+      <details className="group/settings" data-testid={`order-product-settings-${key}`}>
+        <summary className="flex items-center gap-1 cursor-pointer list-none min-h-touch text-sm text-primary focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
+          {tMenu("settings")}
+          <CaretDown size={14} aria-hidden="true" className="transition-transform group-open/settings:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="space-y-1 ps-1">
+          <SwitchLine
+            id={`sold-out-${key}`}
+            label={t("products.sold_out")}
+            checked={!product.in_stock}
+            busy={Boolean(state.busy)}
+            onChange={(soldOut) => save({ in_stock: !soldOut })}
+          />
+          <DailyLimits product={product} busy={Boolean(state.busy)} save={save} />
+          {/* MEH-3932: how many days ahead this product must be ordered. */}
+          <LeadDaysField id={`lead-${key}`} value={product.lead_days} busy={Boolean(state.busy)} onSave={(days) => save({ lead_days: days })} />
+        </div>
+      </details>
       {(state.error || error) && <InlineMessage tone="error">{state.error || error}</InlineMessage>}
     </li>
   );
@@ -211,6 +263,53 @@ function useDraftedProducts(draft, products, replace, failedText) {
 }
 
 /**
+ * MEH-4344: above the list — the search (from SEARCH_FROM products) and
+ * «בחירת כמה» with its bar (two products or more: one needs no bulk).
+ * @param {{ products: any[], pick: ReturnType<typeof useProductsSelection>, onSaved: (products: any[], ids: string[]) => void }} props
+ */
+function ProductsTools({ products, pick, onSaved }) {
+  const t = useTranslations("dashboard.producer.orders.products");
+  const tOrganize = useTranslations("settings.products.organize"); // «סיום», shared with the organize screen
+  const many = products.length >= 2;
+  if (!many) return null;
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        {products.length >= SEARCH_FROM ? (
+          <Input
+            type="search"
+            size="sm"
+            label={t("search_label")}
+            placeholder={t("search_placeholder")}
+            value={pick.query}
+            onChange={(/** @type {any} */ e) => pick.setQuery(e.target.value)}
+            className="min-w-0 flex-1"
+            data-testid="order-products-search"
+          />
+        ) : <span />}
+        <Button
+          size="sm"
+          variant={pick.selecting ? "primary" : "outlined"}
+          aria-pressed={pick.selecting}
+          onClick={() => pick.setMode(!pick.selecting)}
+          data-testid="order-products-select-mode"
+        >
+          {pick.selecting ? tOrganize("done_cta") : t("select_many")}
+        </Button>
+      </div>
+      {pick.selecting && (
+        <ProductsBulkBar
+          selected={pick.selectedShown}
+          visible={pick.shown.map((p) => String(p.id))}
+          onSelect={pick.setSelected}
+          onSaved={onSaved}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
  * @param {{ setUp?: boolean, initial?: any[] | null, onChange?: (products: any[]) => void, onError?: () => void, draft?: Record<string, unknown> | null }} props
  *   setUp: ordering is on with a window — the card then starts folded, but
  *   only once at least one product is open for ordering (otherwise this card
@@ -250,6 +349,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
   const replace = (/** @type {any} */ saved) =>
     setProducts((old) => (old ?? []).map((p) => (p.id === saved.id ? saved : p)));
   const drafted = useDraftedProducts(draft, products, replace, t("actions.failed"));
+  const pick = useProductsSelection(products);
   const details = useRef(/** @type {HTMLDetailsElement | null} */ (null));
   // A new draft reopens a card she folded since the last one.
   useEffect(() => {
@@ -264,8 +364,18 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
         <h2 className="font-bold text-lg text-text">{t("products.title")}</h2>
         <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
+      <ProductsTools
+        products={products}
+        pick={pick}
+        onSaved={(rows, ids) => {
+          setProducts(rows);
+          // A product a draft was about to open and the bar just changed:
+          // the bar wins, «שמירה» must not undo it (MEH-4344 review).
+          ids.forEach(drafted.drop);
+        }}
+      />
       <ul className="divide-y divide-border">
-        {products.map((product, index) => (
+        {pick.shown.map((product, index) => (
           <ProductRow
             key={product.id}
             product={product}
@@ -274,9 +384,13 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
             pending={drafted.pending.includes(String(product.id))}
             onPending={(on) => !on && drafted.drop(String(product.id))}
             error={drafted.errors[String(product.id)] ?? null}
+            select={pick.selecting && products.length >= 2 ? { on: pick.selected.includes(String(product.id)), toggle: () => pick.toggle(String(product.id)) } : null}
           />
         ))}
       </ul>
+      {pick.shown.length === 0 && (
+        <p className="text-sm text-fg-muted" data-testid="order-products-search-empty">{t("products.search_empty")}</p>
+      )}
       {drafted.pending.length > 0 && (
         <Button size="sm" onClick={drafted.saveAll} loading={drafted.busy} data-testid="order-products-save">
           {t("settings.save")}

@@ -172,7 +172,7 @@
 | `SENTRY_ORG` | `next.config.js` |
 | `SENTRY_PROJECT` | `next.config.js` |
 | `SKIP_ENV_VALIDATION` | `lib/env.client.js`, `lib/env.server.js` |
-| `VERCEL_ENV` | `lib/env.client.js`, `next.config.js`, `sentry.edge.config.js` +1 |
+| `VERCEL_ENV` | `app/[locale]/dev/viewport-home/page.jsx`, `app/[locale]/dev/viewport/page.jsx`, `lib/env.client.js` +3 |
 | `VERCEL_GIT_COMMIT_REF` | `sentry.edge.config.js`, `sentry.server.config.js` |
 
 ### אתר: `process.env` בבדיקות ובכלים (`e2e/`, `__tests__/`, `scripts/`, `qa-*`, קובצי config)

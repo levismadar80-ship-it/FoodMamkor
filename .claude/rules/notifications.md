@@ -26,6 +26,12 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
 | A customer or a business owner | A summary, a record, a reminder, anything not urgent | Email only |
 | The admin | Anything | Email only |
 
+- **A buyer's «מוכנה» and «בוטלה» are WhatsApp only (MEH-4345, Sapir
+  06/12/2026).** One message per event: the WhatsApp goes to every buyer, and
+  a buyer with an account gets the email (`ready_email`, `closed_email`) only
+  when the WhatsApp cannot reach her (opted out, not set up, refused by Meta,
+  failed for good). «נשלחה» and «אושרה» keep their email.
+  `tests/test_meh4345_whatsapp_only_ready_closed.py` holds it.
 - **Admin alerts are email only.** Meta reads an internal message to the
   admin as Marketing, because it is not about the recipient's own order or
   account. `admin_update_v1` was flagged as Marketing in both wordings on
