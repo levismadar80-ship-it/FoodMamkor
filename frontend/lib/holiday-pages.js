@@ -15,8 +15,7 @@
  *           noindex, because a holiday page lives all year at one URL).
  * History:  MEH-4285 (creation, 04/12/2026).
  */
-import { HOLIDAYS, holidaysOn } from "@/lib/holidays";
-import { eveDays } from "@/lib/hebrew-holidays";
+import { HOLIDAYS, holidaysOn, holidayEveDays } from "@/lib/holidays";
 
 /**
  * Below this many businesses in the holiday's category the page still renders
@@ -102,5 +101,5 @@ export function nextHolidayDay(key, today) {
     if (!shavuotEnd) return null;
     start = holidaysOn(plusDays(shavuotEnd, 1))[key]?.start ?? null;
   }
-  return start ? plusDays(start, eveDays(key)) : null;
+  return start ? plusDays(start, holidayEveDays(key)) : null;
 }

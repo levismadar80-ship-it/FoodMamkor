@@ -254,7 +254,7 @@ class TestReserveTomorrow:
         assert len(sent) == 1
         assert "איסוף מחר " in sent[0]["body"]
         assert "איסוף היום" not in sent[0]["body"]
-        assert "ביטול בחינם עד מחר ב-" in sent[0]["body"]
+        assert "לבטל בחינם עד מחר ב-" in sent[0]["body"]
 
 
 class TestTomorrowEmails:

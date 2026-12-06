@@ -1,5 +1,7 @@
 """MEH-51: real-time trust tier computation — never stored, always computed."""
 
+# MEH-4352: "artisan-dairy" removed (06/12/2026, Sapir): not a kashrut level and
+# no body certifies it; no business held it on prod.
 VALID_BADGE_CODES = frozenset(
     {
         "rabanut",
@@ -9,7 +11,6 @@ VALID_BADGE_CODES = frozenset(
         "organic-kosher",
         "shmitta",
         "kilayim",
-        "artisan-dairy",
     }
 )
 
@@ -21,6 +22,24 @@ CERT_BADGE_CODES = frozenset({"organic-certified", "olive-oil-lab", "olive-oil-b
 
 # Every code an owner may request or an admin may grant.
 REQUESTABLE_BADGE_CODES = VALID_BADGE_CODES | CERT_BADGE_CODES
+
+# MEH-4354: who issues the document behind each code. A badge that reads as a
+# certificate needs a body that certifies it; a code with no such body is not a
+# certificate and belongs with the owner-declared badges in frontend/lib/badges.js
+# (.claude/rules/labels.md «New badge check»). tests/test_meh4354_badge_registry.py
+# fails on a code with no issuer and on an issuer for a code that is gone.
+BADGE_ISSUERS: dict[str, str] = {
+    "rabanut": "local rabbinate (הרבנות המקומית)",
+    "badatz": "a beit din tzedek kashrut body (בד״ץ)",
+    "chalak": "the kashrut body on the certificate (glatt / חלק)",
+    "mehadrin": "the kashrut body on the certificate (מהדרין)",
+    "organic-kosher": "an organic control body and a kashrut body",
+    "shmitta": "the kashrut body on the certificate (shmitta supervision)",
+    "kilayim": "the kashrut body on the certificate (kilayim supervision)",
+    "organic-certified": "an organic control body approved by the Ministry of Agriculture",
+    "olive-oil-lab": "an accredited laboratory (olive oil analysis)",
+    "olive-oil-board": "the Israel Olive Board (מועצת הזית)",
+}
 
 
 def compute_trust_tier(producer: object) -> int:

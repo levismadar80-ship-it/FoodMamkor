@@ -2,8 +2,7 @@
 MEH-2763 — the three emails of the on-site sign-up form.
 
 Purpose:  1. to the visitor: her sign-up was taken, with date, time, place,
-             who hosts it, a «לפרטים» button and a quiet «צריך לבטל?» line
-             (MEH-4357: the cancel link is never the button);
+             who hosts it and the «ביטול ההרשמה» link;
           2. to the owner: a new sign-up, with name, phone, email and
              «נשארו N מקומות» when the item has a cap;
           3. to the owner: a sign-up was cancelled.
@@ -52,16 +51,18 @@ def _shell(heading: str, rows_html: str, button_html: str = "") -> str:
     return frame(heading, rows_html, button_html)
 
 
-CANCEL_LINE = "צריך לבטל?"
+# MEH-4337 (Sapir 06/12): a sign-up email does not invite a cancel. The link
+# stays (the page behind it only cancels), as a quiet line at the end, not a
+# button.
+CANCEL_LABEL = "ביטול ההרשמה"
 
 
-def _cancel_line_html(url: str) -> str:
-    """MEH-4357: the cancel link as one quiet line, never the button. Someone
-    who signed up without an account has no other way to cancel."""
+def _quiet_link(url: str) -> str:
     e = html_escape
     return (
-        f'<br><br>\n<span style="font-size:13px;color:#5c584f;">{e(CANCEL_LINE)} '
-        f'<a href="{e(url)}" style="color:#5c584f;">{e(url)}</a></span>'
+        '<tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;">'
+        f'<a href="{e(url)}" style="color:#5c584f;text-decoration:underline;">'
+        f"{e(CANCEL_LABEL)}</a></td></tr>"
     )
 
 
@@ -102,15 +103,17 @@ def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
     body = (
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
-        + f"\n\nלפרטים: {m.item_url}\n\n"
-        f"{CANCEL_LINE} {m.cancel_url}\n\n"
+        + f"\n\nלפרטים: {m.item_url}\n"
+        f"ביטול ההרשמה: {m.cancel_url}\n\n"
         "צוות מהמקור"
     )
 
     e = html_escape
     rows_html = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in lines)
-    rows_html += _cancel_line_html(m.cancel_url)
-    html = _shell(e(subject), rows_html, _button(m.item_url, "לפרטים"))
+    rows_html += (
+        f'<br>\n<a href="{e(m.item_url)}" style="color:#2e6853;">{e(title)}</a>'
+    )
+    html = _shell(e(subject), rows_html, _quiet_link(m.cancel_url))
     return Mail(subject, body, html)
 
 
@@ -212,7 +215,7 @@ class RegistrantEmail:
     place: str
     host_name: str
     cancel_url: str  # used only by the «moved» email
-    item_url: str = ""  # MEH-4357: the reminder's «לפרטים» button
+    item_url: str = ""  # MEH-4357: the reminder links to the item's page
 
 
 def _on(date_text: str, prefix: str) -> str:
@@ -262,18 +265,18 @@ def send_registrant_moved(
     rows = [("מתי", when), ("איפה", m.place)]
     rows = [(k, v) for k, v in rows if v]
     intro = f'{host} שינה את המועד של "{title}".'
-    outro = "ההרשמה שלכם נשארת בתוקף. אם המועד החדש לא מתאים, אפשר לבטל כאן:"
+    outro = "ההרשמה שלכם נשארת בתוקף."
     body = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
-        + f"\n\n{outro}\nביטול ההרשמה: {m.cancel_url}\n\nצוות מהמקור"
+        + f"\n\n{outro}\n{CANCEL_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
         f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
     )
     rows_html += f"<br><br>\n{e(outro)}"
-    html = _shell(e(subject), rows_html, _button(m.cancel_url, "ביטול ההרשמה"))
+    html = _shell(e(subject), rows_html, _quiet_link(m.cancel_url))
     send_email(to, subject, body, html=html, test_cause=test_cause)
 
 
@@ -294,26 +297,24 @@ def send_registrant_course_changed(
     rows = [f"מפגש {i}: {when}" for i, when in enumerate(meetings, 1)]
     if m.place:
         rows.append(f"איפה: {m.place}")
-    outro = (
-        "ההרשמה שלכם לקורס נשארת בתוקף. אם המועדים החדשים לא מתאימים, אפשר לבטל כאן:"
-    )
+    outro = "ההרשמה שלכם לקורס נשארת בתוקף."
     body = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(rows)
-        + f"\n\n{outro}\nביטול ההרשמה: {m.cancel_url}\n\nצוות מהמקור"
+        + f"\n\n{outro}\n{CANCEL_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(e(r) for r in rows)
     rows_html += f"<br><br>\n{e(outro)}"
-    html = _shell(e(subject), rows_html, _button(m.cancel_url, "ביטול ההרשמה"))
+    html = _shell(e(subject), rows_html, _quiet_link(m.cancel_url))
     send_email(to, subject, body, html=html, test_cause=test_cause)
 
 
 def send_registration_reminder(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:
-    """MEH-3312: the evening before, a reminder with the time and the place.
-    MEH-4357: the cancel link is one quiet line at the end, not a request."""
+    """MEH-3312: the evening before, a reminder with the time, the place and
+    the cancel link (MEH-4337: a quiet line, not an invitation)."""
     title = _one_line(m.title)
     host = _one_line(m.host_name)
     subject = f'תזכורת: "{title}" מחר'
@@ -324,15 +325,18 @@ def send_registration_reminder(
     body = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
-        + f"\n\n{CANCEL_LINE} {m.cancel_url}\n\nצוות מהמקור"
+        + f"\n\n{CANCEL_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
         f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
     )
-    rows_html += _cancel_line_html(m.cancel_url)
-    button = _button(m.item_url, "לפרטים") if m.item_url else ""
-    html = _shell(e(subject), rows_html, button)
+    # MEH-4357: the reminder links to the item's page, as the confirmation does.
+    if m.item_url:
+        rows_html += (
+            f'<br>\n<a href="{e(m.item_url)}" style="color:#2e6853;">{e(title)}</a>'
+        )
+    html = _shell(e(subject), rows_html, _quiet_link(m.cancel_url))
     send_email(to, subject, body, html=html, test_cause=test_cause)
 
 
@@ -346,7 +350,8 @@ def send_registrant_method_changed(
     lines = [
         f'ההרשמות ל"{title}" אצל {host} כבר לא נעשות דרך מהמקור.',
         "ההרשמה שלכם נשארת בתוקף, ובית העסק רואה אותה ברשימת הנרשמים.",
-        f"לשאלות אפשר לפנות ישירות ל{host}. אם כבר לא מתאים לכם, אפשר לבטל כאן: {m.cancel_url}",
+        f"לשאלות אפשר לפנות ישירות ל{host}.",
+        f"{CANCEL_LABEL}: {m.cancel_url}",
     ]
     _send_lines(to, subject, lines, test_cause=test_cause)
 
@@ -404,20 +409,23 @@ def send_waitlist_offer(
     rows = [(k, v) for k, v in _rows(m) if k != "בית העסק"]
     intro = f'התפנה מקום ב-"{title}" אצל {host}.'
     note = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."
-    outro = "כבר לא מתאים? אפשר לצאת מרשימת ההמתנה:"
+    # MEH-4337: the way off the list stays, as a quiet line, not an invitation.
+    outro = "יציאה מרשימת ההמתנה:"
     body = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
         + f"\n\n{note}\nלהרשמה: {item_url}\n\n"
-        f"{outro}\n{m.cancel_url}\n\nצוות מהמקור"
+        f"{outro} {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
         f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
     )
-    rows_html += (
-        f"<br><br>\n{e(note)}<br><br>\n{e(outro)} "
-        f'<a href="{e(m.cancel_url)}" style="color:#2e6853;">יציאה מרשימת ההמתנה</a>'
+    rows_html += f"<br><br>\n{e(note)}"
+    quiet = (
+        '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;">'
+        f'<a href="{e(m.cancel_url)}" style="color:#5c584f;text-decoration:underline;">'
+        "יציאה מרשימת ההמתנה</a></td></tr>"
     )
-    html = _shell(e(subject), rows_html, _button(item_url, "להרשמה"))
+    html = _shell(e(subject), rows_html, _button(item_url, "להרשמה") + quiet)
     send_email(to, subject, body, html=html, test_cause=test_cause)
