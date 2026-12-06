@@ -41,6 +41,9 @@ import {
 // workflow rules name — /map and /producers are both discovery surfaces and
 // their filter IA should not diverge again.
 import FilterSheet from "@/components/FilterSheet";
+import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
+import usePersonalMatch from "@/lib/use-personal-match";
+import { orderForMatch } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useUserCity } from "@/lib/use-user-city";
@@ -242,6 +245,9 @@ export default function ProducersClient({
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
     : [...baseItems, ...appendItems];
+  // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
+  const match = usePersonalMatch();
+  const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
     key: "producers",
@@ -1079,7 +1085,16 @@ export default function ProducersClient({
             `relative`: a later positioned sibling would paint OVER the sticky
             trigger while the rail scrolls. lg:z-auto keeps the lg+ anchored sheet
             panel out of a z-10 stacking context, as it was before. */}
-        <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
+        <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 flex items-center gap-2 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
+          {/* MEH-4360 (Sapir 6/12, placement A): the quiz chip leads the row. */}
+          <ChipScrollRow
+            variant="toggle"
+            chips={[{ key: "personal_match", label: t(match.profile ? "personal_match.edit" : "personal_match.entry") }]}
+            activeKeys={{ personal_match: !!match.profile }}
+            onChipClick={() => match.setOpen(true)}
+            className="shrink-0 -mb-1"
+          />
+          <PersonalMatchSheet open={match.open} profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />
           <button
             type="button"
             onClick={() => setSheetOpen((v) => !v)}
@@ -1294,11 +1309,19 @@ export default function ProducersClient({
         // down by every page, and an empty block that moves counts as a shift.
         <div className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined} data-testid="producers-list">
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
-            {displayItems.map((p, i) => (
-              <ProducerCard
-                key={p.id} producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
-                imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}
-              />
+            {shownItems.map((p, i) => (
+              <div key={p.id} className="relative">
+                <ProducerCard
+                  producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
+                  imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}
+                />
+                {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}
+                {match.matchIds.has(p.id) && (
+                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-medium text-white" data-testid="personal-match-label">
+                    {t("personal_match.label")}
+                  </span>
+                )}
+              </div>
             ))}
           </div>
 

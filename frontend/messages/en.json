@@ -4396,6 +4396,44 @@
       "other": "Another date",
       "pick": "Pick a date",
       "clear": "Clear the date"
+    },
+    "personal_match": {
+      "entry": "Personal match",
+      "edit": "Edit your match",
+      "title": "What suits you?",
+      "intro": "Four short questions, and the results are ordered by what suits you. Your answers are kept on this device only.",
+      "q_diet": "Any diet preference?",
+      "diet": {
+        "vegan": "Vegan",
+        "vegetarian": "Vegetarian",
+        "gluten_free": "Gluten free",
+        "lactose_free": "Lactose free",
+        "no_added_sugar": "No added sugar",
+        "none": "No preference"
+      },
+      "q_allergy": "Any allergy we should know about?",
+      "allergen": {
+        "peanuts": "Peanuts",
+        "tree_nuts": "Nuts",
+        "sesame": "Sesame",
+        "eggs": "Eggs",
+        "milk": "Milk",
+        "soy": "Soy",
+        "fish": "Fish",
+        "none": "None"
+      },
+      "q_city": "Which town do you live in?",
+      "q_receive": "How would you like to receive it?",
+      "receive": {
+        "delivery": "Home delivery",
+        "pickup": "Self pickup",
+        "both": "Both"
+      },
+      "show": "Show results",
+      "clear": "Clear",
+      "close": "Close",
+      "label": "Suits you",
+      "allergen_note": "Allergen information is as declared by the business. Check with them before ordering."
     }
   },
   "reviews": {
