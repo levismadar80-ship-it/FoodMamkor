@@ -67,6 +67,7 @@ export default function HomeClient({
   initialStats = null,
   initialChipGate = null,
   initialWhatsOn = null,
+  initialHolidayShelf = null,
 }) {
   const t = useTranslations();
   const {
@@ -324,7 +325,7 @@ export default function HomeClient({
       {/* MEH-3993: the holiday shelf — around a holiday, 3–5 businesses for
           the holiday's search, with the other editorial rows. Self-hides below
           3 businesses, like «עכשיו בעונה» right after it. */}
-      <HomeHolidayShelf />
+      <HomeHolidayShelf seed={initialHolidayShelf} />
 
       {/* MEH-1287 chunk B: the editorial seasonal strip sits with the other
           editorial content — after the single "meet a producer" pick and before
