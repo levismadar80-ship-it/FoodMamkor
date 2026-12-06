@@ -129,7 +129,7 @@ def render_reservation_email(
         f"איסוף {m.pickup_day} {m.pickup_from}–{m.pickup_until}{where}.\n"
         f"{note_text}"
         f"{cancel_text}"
-        f"צוות מהמקור 🌱"
+        f"צוות מהמקור"
     )
 
     # Every value that came from a business or a user is escaped. The code,
@@ -137,7 +137,7 @@ def render_reservation_email(
     # nothing and keeps the rule simple.
     e = html_escape
     subject_html = e(subject)
-    address_html = f"<br>\n                📍&nbsp; {e(m.address)}" if m.address else ""
+    address_html = f"<br>\n                {e(m.address)}" if m.address else ""
     if m.pickup_note:
         address_html += f"<br>\n                הוראות איסוף: {e(m.pickup_note)}"
     cancel_html = (
@@ -173,7 +173,7 @@ def render_reservation_email(
           <tr><td style="padding:16px 22px 4px;">
             <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#ffffff;border:1px solid #e5dfd3;border-radius:10px;">
               <tr><td style="padding:12px 14px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">
-                🕗&nbsp; איסוף {e(m.pickup_day)} {e(m.pickup_from)}–{e(m.pickup_until)}{address_html}
+                איסוף {e(m.pickup_day)} {e(m.pickup_from)}–{e(m.pickup_until)}{address_html}
               </td></tr>
             </table>
           </td></tr>
@@ -211,7 +211,7 @@ def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> 
     subject = f"השריון ב{name} בוטל"
     line1 = f"ביטלנו את השריון שלכם לסל ב{name}. הקוד כבר לא בתוקף ואין צורך להגיע."
     line2 = "תודה שביטלתם בזמן, ככה הסל יגיע למישהו אחר."
-    body = f"{line1}\n{line2}\n\nצוות מהמקור 🌱"
+    body = f"{line1}\n{line2}\n\nצוות מהמקור"
 
     e = html_escape
     html_body = frame(
@@ -230,7 +230,7 @@ def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> Non
     line2 = "מצטערים. אולי יש סל אחר באזור:"
     link_text = "לסלים של היום"
     list_url = f"{settings.frontend_url}/rescue"
-    body = f"{line1}\n\n{line2} {link_text}\n{list_url}\n\nצוות מהמקור 🌱"
+    body = f"{line1}\n\n{line2} {link_text}\n{list_url}\n\nצוות מהמקור"
 
     e = html_escape
     html_body = frame(

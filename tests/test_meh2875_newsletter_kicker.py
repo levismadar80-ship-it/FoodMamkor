@@ -44,4 +44,4 @@ def test_logo_then_heading_and_subject_unchanged():
     logo_at = html.find('alt="מהמקור"')
     h1_at = html.find("ברוכים הבאים למהמקור")
     assert 0 <= logo_at < h1_at, "the logo no longer precedes the heading"
-    assert sent["subject"] == "ברוכים הבאים למהמקור 🌿"
+    assert sent["subject"] == "ברוכים הבאים למהמקור"
