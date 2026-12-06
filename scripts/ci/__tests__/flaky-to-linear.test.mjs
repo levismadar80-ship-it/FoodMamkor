@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { collectFlaky, run, cardTitle, dueDate, FIND_OPEN, CREATE, COMMENT, linearGql } from "../flaky-to-linear.mjs";
+import { collectFlaky, run, cardTitle, dueDate, keyInTitle, FIND_OPEN, CREATE, COMMENT, linearGql } from "../flaky-to-linear.mjs";
 
 const result = (status, message) => ({ status, ...(message ? { error: { message } } : {}) });
 const t = (projectName, status, results) => ({ projectName, status, results });
@@ -84,12 +84,15 @@ test("collectFlaky: a report with no flaky test gives no entry", () => {
   assert.deepEqual(collectFlaky({ suites: [{ specs: [{ line: 1, file: "a.spec.ts", tests: [t("m", "expected", [])] }] }] }), []);
 });
 
-function fakeLinear(openByNeedle = {}) {
+// Emulates Linear's `title: { contains }`: substring match, so a key is also
+// found inside a longer line number, as the real API would.
+function fakeLinear(openCards = [], failOn = null) {
   const calls = [];
   let n = 100;
   const gql = async (query, variables) => {
     calls.push({ query, variables });
-    if (query === FIND_OPEN) return { issues: { nodes: openByNeedle[variables.needle] ?? [] } };
+    if (failOn && JSON.stringify(variables).includes(failOn)) throw new Error("Linear API 500");
+    if (query === FIND_OPEN) return { issues: { nodes: openCards.filter((c) => c.title.includes(variables.needle)) } };
     if (query === CREATE) return { issueCreate: { success: true, issue: { identifier: `MEH-${++n}`, url: "u" } } };
     if (query === COMMENT) return { commentCreate: { success: true } };
     throw new Error("unexpected query");
@@ -101,7 +104,7 @@ const NOW = new Date("2026-12-06T12:00:00Z");
 
 test("run: an open card gets a comment, a new key gets a card due in 14 days", async () => {
   const entries = collectFlaky(REPORT);
-  const { gql, calls } = fakeLinear({ "admin-users-reviews-categories.spec.ts:399": [{ id: "x", identifier: "MEH-4335", title: "E2E flaky: admin-users-reviews-categories.spec.ts:399 [mobile] …" }] });
+  const { gql, calls } = fakeLinear([{ id: "x", identifier: "MEH-4335", title: "E2E flaky: admin-users-reviews-categories.spec.ts:399 [mobile] …" }]);
   const out = await run({ entries, gql, team: "T", runUrl: "https://run/1", now: NOW, log: () => {} });
   assert.deepEqual(out.commented, ["MEH-4335"]);
   assert.deepEqual(out.created, ["MEH-101"]);
@@ -127,6 +130,41 @@ test("run: dry (no key) calls nothing and plans every entry", async () => {
   const entries = collectFlaky(REPORT);
   const out = await run({ entries, gql: null, dry: true, log: () => {} });
   assert.deepEqual(out.planned, EXPECT.keys);
+});
+
+test("run: an open card for line 610 is not taken as the card for line 61", async () => {
+  const entries = collectFlaky(REPORT).filter((e) => e.key.endsWith(":61"));
+  assert.equal(entries.length, 1);
+  const { gql } = fakeLinear([{ id: "y", identifier: "MEH-9", title: `E2E flaky: ${entries[0].key}0 [desktop] other` }]);
+  const out = await run({ entries, gql, team: "T", now: NOW, log: () => {} });
+  assert.deepEqual(out.commented, []);
+  assert.deepEqual(out.created, ["MEH-101"]);
+});
+
+test("keyInTitle: the key must not continue with a digit", () => {
+  assert.equal(keyInTitle("a.spec.ts:39", "E2E flaky: a.spec.ts:39 [desktop] t"), true);
+  assert.equal(keyInTitle("a.spec.ts:39", "E2E flaky: a.spec.ts:399 [desktop] t"), false);
+  assert.equal(keyInTitle("a.spec.ts:39", "E2E flaky: aXspec.ts:39 t"), false);
+});
+
+test("run: a Linear error on one entry does not stop the next", async () => {
+  const entries = collectFlaky(REPORT);
+  const { gql } = fakeLinear([], EXPECT.keys[0]);
+  const out = await run({ entries, gql, team: "T", now: NOW, log: () => {} });
+  assert.deepEqual(out.failed, [EXPECT.keys[0]]);
+  assert.deepEqual(out.created, ["MEH-101"]);
+});
+
+test("linearGql: raw key in Authorization, {query, variables} in the body", async () => {
+  let seen;
+  const fetchImpl = async (url, init) => {
+    seen = { url, init };
+    return { ok: true, status: 200, json: async () => ({ data: { ok: 1 } }) };
+  };
+  assert.deepEqual(await linearGql("lin_api_k", fetchImpl)("q", { a: 1 }), { ok: 1 });
+  assert.equal(seen.url, "https://api.linear.app/graphql");
+  assert.equal(seen.init.headers.Authorization, "lin_api_k");
+  assert.deepEqual(JSON.parse(seen.init.body), { query: "q", variables: { a: 1 } });
 });
 
 test("linearGql: a GraphQL error is thrown, not swallowed", async () => {

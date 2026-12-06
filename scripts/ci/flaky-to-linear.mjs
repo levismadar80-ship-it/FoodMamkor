@@ -85,8 +85,13 @@ export function dueDate(now = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 
+export function keyInTitle(key, title) {
+  const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`${esc}(?!\\d)`).test(title);
+}
+
 export const FIND_OPEN = `query($team: ID!, $needle: String!) {
-  issues(first: 5, filter: { team: { id: { eq: $team } }, title: { contains: $needle },
+  issues(first: 25, filter: { team: { id: { eq: $team } }, title: { contains: $needle },
     state: { type: { nin: ["completed", "canceled"] } } }) { nodes { id identifier title } }
 }`;
 export const CREATE = `mutation($input: IssueCreateInput!) {
@@ -98,31 +103,41 @@ export const COMMENT = `mutation($input: CommentCreateInput!) {
 
 /** Decide and (unless dry) act. `gql(query, variables)` returns `data`. */
 export async function run({ entries, gql, team, runUrl, maxNew = 5, dry = false, log = console.log, now }) {
-  const out = { commented: [], created: [], skipped: [], planned: [] };
+  const out = { commented: [], created: [], skipped: [], planned: [], failed: [] };
   for (const e of entries) {
     if (dry) {
       out.planned.push(e.key);
       log(`dry run (no LINEAR_API_KEY): would open or comment on «${cardTitle(e)}»`);
       continue;
     }
-    const found = (await gql(FIND_OPEN, { team, needle: e.key })).issues.nodes;
-    if (found.length) {
-      const card = found[0];
-      await gql(COMMENT, { input: { issueId: card.id, body: `עדיין flaky: ${runUrl || "(no run link)"}` } });
-      out.commented.push(card.identifier);
-      log(`${e.key}: open card ${card.identifier}, comment added`);
-      continue;
+    try {
+      // `contains` also matches «a.spec.ts:399» for «a.spec.ts:39»: keep only titles
+      // where the key is not followed by another digit.
+      const found = (await gql(FIND_OPEN, { team, needle: e.key })).issues.nodes.filter((n) =>
+        keyInTitle(e.key, n.title),
+      );
+      if (found.length) {
+        const card = found[0];
+        await gql(COMMENT, { input: { issueId: card.id, body: `עדיין flaky: ${runUrl || "(no run link)"}` } });
+        out.commented.push(card.identifier);
+        log(`${e.key}: open card ${card.identifier}, comment added`);
+        continue;
+      }
+      if (out.created.length >= maxNew) {
+        out.skipped.push(e.key);
+        log(`::warning::${e.key}: not opened, ${maxNew} new cards already this run`);
+        continue;
+      }
+      const res = await gql(CREATE, {
+        input: { teamId: team, title: cardTitle(e), description: cardBody(e, runUrl), priority: 2, dueDate: dueDate(now) },
+      });
+      out.created.push(res.issueCreate.issue.identifier);
+      log(`${e.key}: opened ${res.issueCreate.issue.identifier} ${res.issueCreate.issue.url}`);
+    } catch (err) {
+      // One Linear error must not cost the remaining tests their card.
+      out.failed.push(e.key);
+      log(`::error::${e.key}: ${err.message}`);
     }
-    if (out.created.length >= maxNew) {
-      out.skipped.push(e.key);
-      log(`::warning::${e.key}: not opened, ${maxNew} new cards already this run`);
-      continue;
-    }
-    const res = await gql(CREATE, {
-      input: { teamId: team, title: cardTitle(e), description: cardBody(e, runUrl), priority: 2, dueDate: dueDate(now) },
-    });
-    out.created.push(res.issueCreate.issue.identifier);
-    log(`${e.key}: opened ${res.issueCreate.issue.identifier} ${res.issueCreate.issue.url}`);
   }
   return out;
 }
@@ -160,6 +175,7 @@ async function main() {
     dry: !key || !team,
   });
   console.log(JSON.stringify(out));
+  if (out.failed.length) process.exit(1);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

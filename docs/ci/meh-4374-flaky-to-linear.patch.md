@@ -27,9 +27,18 @@ One step in `e2e-report`, right after «Merge reports and count»:
   most 5 new cards a run (the Linear issue limit); the rest are logged.
 - **`continue-on-error: true`:** a Linear outage must not red the report job.
   The script's `::error::` line still shows on the run.
-- **New secret: `LINEAR_API_KEY`** (repository secret, a Linear personal API
-  key). Without it the step only logs what it would open. `LINEAR_TEAM_ID` is
+- **Existing secret `LINEAR_API_KEY`**, already used by `pr-reconcile.yml`
+  (a Linear personal API key, so it can create issues and comments). No new
+  secret. Without it the step only logs what it would open. A failing
+  self-test or Linear error reds this step only, not the run. `LINEAR_TEAM_ID` is
   the Mehamakor team id, written in the step (not a secret).
+
+The same PR updates `docs/ENVIRONMENT.md` (the `secrets.LINEAR_API_KEY` row
+now lists `e2e.yml`, which `tests/test_meh3598_env_map.py` checks) and
+`docs/ACCESS.md` (second use of the key).
+
+The card key is `<spec basename>:<line>`. A test that moves to another line
+while its card is open gets a second card; that is by design.
 
 The script and its self-test are in this PR (`scripts/ci/`), outside
 `.github/`.
