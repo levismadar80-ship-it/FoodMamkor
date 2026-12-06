@@ -106,10 +106,11 @@ def render_reservation_email(
     price = shekels_text(m.total_agorot)
     page_url = f"{settings.frontend_url}/producer/{m.producer_id}"
 
+    # MEH-4337 (Sapir 06/12): the email states until when a booking can be
+    # cancelled; it does not invite it («לא תוכלו להגיע? אפשר לבטל») and has
+    # no cancel button, only a quiet link at the end.
     cancel_text = (
-        f"לא תוכלו להגיע? אפשר לבטל בחינם עד {cancel_at}, "
-        f"וככה הסל יגיע למישהו אחר.\n\n"
-        f"לבטל את השריון: {page_url}\n\n"
+        f"אפשר לבטל בחינם עד {cancel_at}.\nביטול השריון: {page_url}\n\n"
         if m.cancel_until
         else "\n"
     )
@@ -142,10 +143,7 @@ def render_reservation_email(
         address_html += f"<br>\n                הוראות איסוף: {e(m.pickup_note)}"
     cancel_html = (
         f"""\
-          <tr><td style="padding:14px 22px 0;text-align:right;font-size:14px;color:#5c584f;line-height:1.6;">לא תוכלו להגיע? אפשר לבטל בחינם עד <b style="color:#1c1a17;">{e(cancel_at)}</b>, וככה הסל יגיע למישהו אחר.</td></tr>
-          <tr><td style="padding:16px 22px 24px;text-align:center;">
-            <a href="{e(page_url)}" style="display:inline-block;background:#ffffff;color:#2e6853;border:2px solid #2e6853;text-decoration:none;font-size:15px;font-weight:bold;padding:11px 28px;border-radius:10px;">לבטל את השריון</a>
-          </td></tr>
+          <tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;color:#5c584f;line-height:1.6;">אפשר לבטל בחינם עד {e(cancel_at)}. <a href="{e(page_url)}" style="color:#5c584f;text-decoration:underline;">ביטול השריון</a></td></tr>
 """
         if m.cancel_until
         else """\

@@ -35,6 +35,8 @@ import {
   Cube,
   Clock,
   HandHeart,
+  Drop,
+  Hexagon,
   Basket,
   UsersThree,
   CalendarBlank,
@@ -88,6 +90,12 @@ const CHIP_ICON_COMPONENTS = {
   cert_organic: Certificate,
   cert_olive_oil_lab: Certificate,
   cert_olive_oil_board: Certificate,
+  // MEH-4356: «בעונה» says nothing of WHAT on its own; the glyph says it
+  // (Sapir chose glyph over new words, 06/12). A plain drop for oil and a
+  // honeycomb cell for honey — no tick or seal: the badge comes from the
+  // calendar, nobody checked the business's stock.
+  in_season_oil: Drop,
+  in_season_honey: Hexagon,
 };
 
 const CHIP_ICON_SIZE = 16;

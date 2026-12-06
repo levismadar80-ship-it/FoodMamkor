@@ -92,11 +92,25 @@ describe("HomeHolidayStory (MEH-3994)", () => {
 
 import { renderToString } from "react-dom/server";
 
-describe("HomeHolidayStory server render (MEH-3994)", () => {
-  it("the server HTML is empty even with a matching story, so a clock difference cannot mismatch hydration", () => {
+// MEH-4300: the card waited for the browser and was then inserted, about 450px
+// tall, above «מה קורה» (flows/65, CLS 0.57 on a phone). The server draws it
+// now; the holiday comes from the day the layout rendered with (useNow), so
+// the server HTML and the hydration render agree (MEH-3861).
+describe("HomeHolidayStory server render (MEH-4300)", () => {
+  it("the server HTML holds the card when a story is tied to the holiday", () => {
     const html = renderToString(
       <NextIntlClientProvider locale="he" messages={messages} onError={() => {}}>
         <HomeHolidayStory stories={[STORY]} />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain('data-testid="home-holiday-story"');
+    expect(html).toContain('href="/stories/oil-press"');
+  });
+
+  it("no story for the holiday: the server HTML holds nothing", () => {
+    const html = renderToString(
+      <NextIntlClientProvider locale="he" messages={messages} onError={() => {}}>
+        <HomeHolidayStory stories={[{ ...STORY, holidayKey: "sukkot" }]} />
       </NextIntlClientProvider>,
     );
     expect(html).not.toContain("home-holiday-story");

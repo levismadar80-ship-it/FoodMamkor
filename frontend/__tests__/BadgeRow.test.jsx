@@ -29,7 +29,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 
-import BadgeRow from "@/components/BadgeRow";
+import BadgeRow, { resolveCardLabel, resolveBadgeLabel } from "@/components/BadgeRow";
 
 // Live ADR-022 contract fields (MEH-762) — the S12 chip renders from these.
 const VERIFIED_LICENSE = {
@@ -336,8 +336,8 @@ describe("BadgeRow", () => {
 // the card, and the pill is rounded-xl so a wrapped pill stays a rounded
 // rectangle. jsdom has no layout, so this pins the classes that make it
 // possible; the 200% run is in e2e/flows/44-text-scale.spec.ts.
-describe("BadgeRow — a long card label wraps inside the card (MEH-2849)", () => {
-  it("listitem, button and pill are max-w-full; the label can shrink and break", () => {
+describe("BadgeRow — a long card label stays inside the card on one line (MEH-2849 · MEH-4339)", () => {
+  it("listitem, button and pill are max-w-full; the label can shrink and is cut, not broken", () => {
     render(<BadgeRow producer={{ reservist_owned: true, verification_tier: null }} surface="card" limit={2} />);
     const button = document.querySelector('button[data-badge="reservist_owned"]');
     expect(button, "control: the reservist badge renders on the card").not.toBeNull();
@@ -346,10 +346,51 @@ describe("BadgeRow — a long card label wraps inside the card (MEH-2849)", () =
     expect(button.closest('[role="listitem"]').className.split(/\s+/)).toContain("max-w-full");
     expect(button.className.split(/\s+/)).toContain("max-w-full");
     expect(pill.className.split(/\s+/)).toContain("max-w-full");
-    expect(label.className.split(/\s+/)).toEqual(expect.arrayContaining(["min-w-0", "[overflow-wrap:anywhere]"]));
+    // MEH-4339: on a card the label is one line, cut with an ellipsis — it
+    // never breaks inside itself (it stacked letter by letter at 200%).
+    expect(label.className.split(/\s+/)).toEqual(expect.arrayContaining(["min-w-0", "truncate"]));
+    expect(label.className).not.toContain("overflow-wrap");
     expect(label.textContent.length).toBeGreaterThan(0);
     expect(pill.className.split(/\s+/)).toContain("rounded-xl");
     expect(pill.className.split(/\s+/)).not.toContain("rounded-full");
   });
 });
 
+
+// MEH-4339: «עסק של מילואימניקים» is too long for a phone card; the card shows
+// its short label, the business page and the tap note keep the full words.
+describe("BadgeRow — the reservist badge's card label (MEH-4339)", () => {
+  it("card: the short label, with the full words in the button's name", () => {
+    render(<BadgeRow producer={{ reservist_owned: true }} surface="card" limit={2} />);
+    const button = document.querySelector('button[data-badge="reservist_owned"]');
+    expect(button.textContent).toBe("מילואימניקים");
+    expect(button.getAttribute("aria-label")).toContain("עסק של מילואימניקים");
+  });
+  it("business page: the full label", () => {
+    render(<BadgeRow producer={{ reservist_owned: true }} />);
+    const button = document.querySelector('button[data-badge="reservist_owned"]');
+    expect(button.textContent).toBe("עסק של מילואימניקים");
+  });
+});
+
+// MEH-4339: a one-certificate kosher pill names the certificate; on a card it
+// uses that certificate's short name when it has one, on the page the full one.
+describe("resolveCardLabel — kashrut short names (MEH-4339)", () => {
+  // Synthetic copy: a short name on chalak is a fixture, not the real message.
+  const msgs = { "badges.chalak.label": "בשר חלק (גלאט)", "badges.chalak.short_label": "גלאט", "badges.mehadrin.label": "מהדרין" };
+  const tKashrut = Object.assign((k) => msgs[k] ?? k, { has: (k) => k in msgs });
+  const kosher = { key: "kosher", label: "כשרות מאומתת" };
+
+  it("card: the certificate's short name", () => {
+    expect(resolveCardLabel(kosher, { kashrut_badges: ["chalak"] }, tKashrut)).toBe("גלאט");
+  });
+  it("page: the certificate's full name", () => {
+    expect(resolveBadgeLabel(kosher, { kashrut_badges: ["chalak"] }, tKashrut)).toBe("בשר חלק (גלאט)");
+  });
+  it("card, no short name: the full certificate name", () => {
+    expect(resolveCardLabel(kosher, { kashrut_badges: ["mehadrin"] }, tKashrut)).toBe("מהדרין");
+  });
+  it("card, two certificates: the general label (short form if any)", () => {
+    expect(resolveCardLabel({ ...kosher, cardLabel: "כשר" }, { kashrut_badges: ["mehadrin", "chalak"] }, tKashrut)).toBe("כשר");
+  });
+});
