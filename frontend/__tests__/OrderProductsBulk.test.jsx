@@ -146,6 +146,30 @@ describe("«בחירת כמה»", () => {
     expect(screen.getByTestId(`orderable-${id(0)}`).getAttribute("aria-checked")).toBe("false");
   });
 
+  it("does not send a ticked product the search hides", async () => {
+    api.patch.mockResolvedValue({ data: { products: list(9), needs_price: [] } });
+    render(wrap(<OrderProductsCard initial={list(9)} />));
+    enterSelect();
+    tick(0); // חלה
+    tick(1); // עוגת שמרים
+    fireEvent.change(screen.getByLabelText(T.search_label), { target: { value: "עוגת" } });
+    expect(screen.getByTestId("products-bulk-count").textContent).toBe("נבחר מוצר אחד");
+    await act(async () => fireEvent.click(screen.getByTestId("products-bulk_sold_out")));
+    expect(api.patch).toHaveBeenCalledWith("/producers/me/products/ordering", { product_ids: [id(1)], in_stock: false });
+  });
+
+  it("closing a product a draft was about to open wins over the draft's «שמירה»", async () => {
+    api.patch.mockResolvedValue({ data: { products: list(2), needs_price: [] } });
+    render(wrap(<OrderProductsCard initial={list(2)} draft={{ product_ids: [id(0)] }} />));
+    expect(screen.getByTestId(`orderable-${id(0)}`).getAttribute("aria-checked")).toBe("true"); // waiting
+    expect(screen.getByTestId("order-products-save")).toBeTruthy();
+    enterSelect();
+    tick(0);
+    await act(async () => fireEvent.click(screen.getByTestId("products-bulk_close")));
+    expect(screen.getByTestId(`orderable-${id(0)}`).getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByTestId("order-products-save")).toBeNull();
+  });
+
   it("drops the ticks when she leaves it", () => {
     render(wrap(<OrderProductsCard initial={list(2)} />));
     enterSelect();

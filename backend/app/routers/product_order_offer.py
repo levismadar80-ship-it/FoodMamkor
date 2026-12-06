@@ -289,9 +289,11 @@ def patch_products_ordering(
             setattr(product, field, value)
     db.commit()
     # MEH-4000 follow-up: back in stock on an open menu → the waiting buyers.
-    for product in products:
-        db.refresh(product)
-        product_restock.take_due(db, product)
+    # Only a change that can put a product back on the menu can owe them.
+    if fields.keys() & {"in_stock", "is_orderable"}:
+        for product in products:
+            db.refresh(product)
+            product_restock.take_due(db, product)
     return {"products": _my_products(db, producer_id), "needs_price": needs_price}
 
 

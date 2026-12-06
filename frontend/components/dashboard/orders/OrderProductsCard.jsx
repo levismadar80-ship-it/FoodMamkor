@@ -264,7 +264,7 @@ function useDraftedProducts(draft, products, replace, failedText) {
 /**
  * MEH-4344: above the list — the search (from SEARCH_FROM products) and
  * «בחירת כמה» with its bar (two products or more: one needs no bulk).
- * @param {{ products: any[], pick: ReturnType<typeof useProductsSelection>, onSaved: (products: any[]) => void }} props
+ * @param {{ products: any[], pick: ReturnType<typeof useProductsSelection>, onSaved: (products: any[], ids: string[]) => void }} props
  */
 function ProductsTools({ products, pick, onSaved }) {
   const t = useTranslations("dashboard.producer.orders.products");
@@ -297,7 +297,7 @@ function ProductsTools({ products, pick, onSaved }) {
       </div>
       {pick.selecting && (
         <ProductsBulkBar
-          selected={pick.selected}
+          selected={pick.selectedShown}
           visible={pick.shown.map((p) => String(p.id))}
           onSelect={pick.setSelected}
           onSaved={onSaved}
@@ -362,7 +362,16 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
         <h2 className="font-bold text-lg text-text">{t("products.title")}</h2>
         <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
-      <ProductsTools products={products} pick={pick} onSaved={setProducts} />
+      <ProductsTools
+        products={products}
+        pick={pick}
+        onSaved={(rows, ids) => {
+          setProducts(rows);
+          // A product a draft was about to open and the bar just changed:
+          // the bar wins, «שמירה» must not undo it (MEH-4344 review).
+          ids.forEach(drafted.drop);
+        }}
+      />
       <ul className="divide-y divide-border">
         {pick.shown.map((product, index) => (
           <ProductRow
@@ -373,7 +382,7 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
             pending={drafted.pending.includes(String(product.id))}
             onPending={(on) => !on && drafted.drop(String(product.id))}
             error={drafted.errors[String(product.id)] ?? null}
-            select={pick.selecting ? { on: pick.selected.includes(String(product.id)), toggle: () => pick.toggle(String(product.id)) } : null}
+            select={pick.selecting && products.length >= 2 ? { on: pick.selected.includes(String(product.id)), toggle: () => pick.toggle(String(product.id)) } : null}
           />
         ))}
       </ul>

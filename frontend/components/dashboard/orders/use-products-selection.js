@@ -35,6 +35,10 @@ export default function useProductsSelection(products) {
     () => (products ?? []).filter((p) => nameMatches(p.name, query)),
     [products, query],
   );
+  // Only the ticks the search shows count and are sent: a product she
+  // cannot see is not changed under her (MEH-4344 review).
+  const shownIds = new Set(shown.map((p) => String(p.id)));
+  const selectedShown = selected.filter((id) => shownIds.has(id));
   const toggle = (/** @type {string} */ id) =>
     setSelected((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id]));
   const setMode = (/** @type {boolean} */ on) => {
@@ -42,5 +46,5 @@ export default function useProductsSelection(products) {
     // Leaving «בחירת כמה» drops the ticks: coming back starts clean.
     if (!on) setSelected([]);
   };
-  return { query, setQuery, shown, selecting, setMode, selected, setSelected, toggle };
+  return { query, setQuery, shown, selecting, setMode, selected, selectedShown, setSelected, toggle };
 }

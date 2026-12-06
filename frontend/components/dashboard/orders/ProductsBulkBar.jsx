@@ -37,9 +37,10 @@ const ACTIONS = [
 ];
 
 /**
- * @param {{ selected: string[], visible: string[], onSelect: (ids: string[]) => void, onSaved: (products: any[]) => void }} props
- *   selected: the ticked ids. visible: the ids the search shows now, which
- *   «בחירת הכל» ticks. onSaved: the whole list as the server answered.
+ * @param {{ selected: string[], visible: string[], onSelect: (ids: string[]) => void, onSaved: (products: any[], ids: string[]) => void }} props
+ *   selected: the ticked ids the search shows. visible: the ids the search
+ *   shows now, which «בחירת הכל» ticks. onSaved: the whole list as the
+ *   server answered, and the ids this call changed.
  */
 export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }) {
   const t = useTranslations("dashboard.producer.orders.products");
@@ -53,7 +54,7 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
     setState({ busy: true });
     try {
       const { products, needsPrice } = await saveProductsOrderingBulk(selected, change);
-      onSaved(products);
+      onSaved(products, selected);
       setState({ saved: selected.length - needsPrice.length, needsPrice: needsPrice.length });
     } catch (err) {
       setState({ error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tOrders("actions.failed") });
@@ -90,9 +91,9 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <label htmlFor="products-bulk-lead" className="text-sm text-fg-muted">{t("bulk_lead")}</label>
         <Select
           id="products-bulk-lead"
+          label={t("bulk_lead")}
           inline
           size="xs"
           className="max-w-full min-h-touch"
