@@ -79,9 +79,11 @@ def _event_place(event: Event) -> str:
     return address_line(event.location, event.city)  # type: ignore[arg-type]
 
 
-def _experience_place(ex: Experience) -> str:
-    # A home address is private (MEH-1417) — the city only.
-    if ex.location_type == "public" and ex.address:
+def experience_place(ex: Experience, registered: bool = False) -> str:
+    """A home address is private (MEH-1417): the page and a waitlisted visitor
+    get the city only. A registered visitor has to know where to come, so her
+    emails carry the full address (Sapir 06/12, MEH-4361)."""
+    if ex.address and (ex.location_type == "public" or registered):
         return address_line(ex.address, ex.city)  # type: ignore[arg-type]
     return ex.city or ""  # type: ignore[return-value]
 
@@ -95,7 +97,12 @@ def _experience_host_name(ex: Experience) -> str:
 def _message(
     reg: Registration, item: Event | Experience, host_name: str
 ) -> RegistrantEmail:
-    place = _event_place(item) if isinstance(item, Event) else _experience_place(item)
+    place = (
+        _event_place(item)
+        if isinstance(item, Event)
+        # bool(): mypy reads the comparison as a SQL expression; at runtime it is a str.
+        else experience_place(item, registered=bool(reg.status == "registered"))
+    )
     past_first = _is_recurring(item) and not _is_upcoming(item)
     day, at = item.event_date, item.event_time
     if reg.session_date is not None:  # MEH-3441: the date she booked

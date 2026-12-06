@@ -2166,7 +2166,9 @@ Emails (`services/registration_emails.py`, fail-open, queued after commit):
 visitor confirmation with the cancel link; owner «הרשמה חדשה» with name,
 phone, email and «נשארו N מקומות»; owner «ביטול הרשמה»; visitor «תזכורת:
 "…" מחר» the evening before (MEH-3312, daily job). A home experience's
-address never goes in the visitor email (city only, MEH-1417).
+full address goes only in the emails of a **registered** visitor
+(confirmation, reminder, moved, course and method changed; MEH-4361). A waitlisted visitor's
+emails and the public page give the city only (MEH-1417).
 
 No per-event moderation. An **approved** producer publishes and it's live;
 a **pending** producer's events exist but are invisible to the public until
