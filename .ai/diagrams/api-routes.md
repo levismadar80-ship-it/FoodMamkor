@@ -25,6 +25,7 @@
 >   - MEH-2716: `GET /producers`, `/producers/{id}`, `/producers/by-slug/{slug}` and `GET /users/me/favorites` carry computed `rescued_recently` («מצילים מזון» badge: a surprise bag handed or given away free in the last 30 days; always false while the rescue pilot is off).
 >   - MEH-3824: `GET /producers` takes `rescue_today` / `group_buy` / `event` / `experience` (OR between them) and returns `has_open_group_buy` / `has_upcoming_event` / `has_listed_experience`, each read from the query that kind's public list runs (`services/offer_supply.py`). Feeds the map's offer switches in «סינון».
 >   - MEH-4366: `GET /producers`, `GET /search` (producer group) and the MCP `search_businesses` tool all search through `services/search_service.py` (`search()` + `SearchFilters`, `text_condition()`). No route or response change; it is the seam a future search engine replaces.
+>   - MEH-4372: `GET /producers` takes `kosher_level=mehadrin` and `kashrut_dairy=dairy|meat|parve` (verified kashrut only); every producer output carries `kashrut_dairy` (the dashboard write lands with MEH-4367 chunk B).
 >   - MEH-1665: `GET /search` corrects a misspelt word to a catalog word when nothing matched (`services/spelling.py`, pg_trgm), answered with `corrected_query`; no new field.
 
 ## 1. Registered routers at a glance

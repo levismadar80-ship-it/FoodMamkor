@@ -51,6 +51,7 @@ from app.services.producer_queries import (
     weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
+from app.services.kashrut_filters import kashrut_detail_condition  # MEH-4372
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
@@ -1002,6 +1003,13 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
+    # MEH-4367: level / dairy — verified kashrut only (see the helper).
+    detail_cond = kashrut_detail_condition(
+        filters.get("kosher_level"), filters.get("kashrut_dairy")
+    )
+    if detail_cond is not None:
+        q = q.filter(detail_cond)
+        count_q = count_q.filter(detail_cond)
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —

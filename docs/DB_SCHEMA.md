@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-76 tables, 947 columns.
+76 tables, 948 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -70,7 +70,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 134 | products, users |
+| `producers` | 135 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1300,6 +1300,7 @@
 | `kashrut_badges` | `TEXT[]` | yes | app: `[]` |  | business |
 | `kashrut_verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `kashrut_dairy` | `VARCHAR(5)` | yes |  |  | business |
 | `custom_questions` | `TEXT[]` | yes |  |  | business |
 | `rejection_reason` | `TEXT` | yes |  |  | business |
 | `rejection_reason_code` | `VARCHAR(40)` | yes |  |  | business |
@@ -1338,6 +1339,7 @@
 - `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`
 - `producer_nationwide_requires_delivery`: `NOT (delivery_nationwide AND NOT offers_delivery)`
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
+- `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
 
 **UNIQUE**
 
