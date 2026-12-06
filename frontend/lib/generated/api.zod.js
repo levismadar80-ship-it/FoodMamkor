@@ -6863,6 +6863,7 @@ export const ListPartnerStoresPartnerStoresGetResponse = /*#__PURE__*/ zod.array
  */
 export const FillPricingCalculatorPricingAiFillPostResponse = /*#__PURE__*/ zod.object({
   "draft": /*#__PURE__*/ zod.object({
+  "answer": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "delivery": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
   "fee_pct": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
   "hourly_rate": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
@@ -6877,6 +6878,14 @@ export const FillPricingCalculatorPricingAiFillPostResponse = /*#__PURE__*/ zod.
   "waste_pct": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('MEH-4124 «ספרו במילים»: the pricing calculator\'s numbers from the\nowner\'s text. A number the text does not write is None (the screen asks\nfor it); see services/pricing_reader.py.'))
 })
+
+
+/**
+ * @summary Read Pricing Photo
+ */
+export const ReadPricingPhotoPricingAiFillImagePostResponse = /*#__PURE__*/ zod.object({
+  "text": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3751 follow-up (04/12): the text read off a post\'s photo. The\nscreen puts it in the box and reads the draft from it as from pasted\ntext; "" = the photo had no readable text.'))
 
 
 /**

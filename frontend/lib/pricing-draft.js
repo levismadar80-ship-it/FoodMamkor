@@ -5,9 +5,12 @@
  *           server's draft (POST /pricing/ai-fill) into the calculator's
  *           field values, and names what the text left out so the screen can
  *           ask for it.
+ * Related:  lib/pricing-calculator.js parseCostInput (REUSES: how a field reads).
  * Does NOT: read the text (backend/app/services/pricing_reader.py) or price
  *           (lib/pricing-calculator.js).
  */
+
+import { parseCostInput } from "@/lib/pricing-calculator";
 
 /** Draft key → calculator field. */
 const DRAFT_FIELDS = {
@@ -60,4 +63,20 @@ export function applyDraft(values, draft, example) {
 /** @param {string} field */
 function reverseKey(field) {
   return Object.keys(DRAFT_FIELDS).find((k) => DRAFT_FIELDS[/** @type {keyof typeof DRAFT_FIELDS} */ (k)] === field) ?? field;
+}
+
+/**
+ * The calculator's numbers as the server's `now` (draft keys): what a
+ * question's answer may use. An empty or unreadable field is null.
+ * @param {Record<string, string>} values
+ * @returns {Record<string, number | null>}
+ */
+export function nowFrom(values) {
+  /** @type {Record<string, number | null>} */
+  const now = {};
+  for (const [key, field] of Object.entries(DRAFT_FIELDS)) {
+    const n = parseCostInput(values[field]);
+    now[key] = String(values[field] ?? "").trim() === "" || Number.isNaN(n) ? null : n;
+  }
+  return now;
 }

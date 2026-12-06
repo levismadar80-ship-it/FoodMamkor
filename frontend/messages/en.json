@@ -5488,15 +5488,21 @@
       "ai_fill": {
         "title": "Describe it in words, or paste the message",
         "intro": "Write what things cost you and what was ordered, or paste the message you got. We put the numbers written in the text into the calculator and ask about what is missing.",
-        "label": "Your costs and order in your words",
-        "placeholder": "For example: I was asked for 200 desserts for an event. One batch costs me 115 ILS and makes 40 desserts, takes two and a half hours. Box 1.5 ILS, delivery 80.",
-        "read": "Fill the calculator",
+        "fill_label": "Your costs and order in your words",
+        "fill_placeholder": "For example: I was asked for 200 desserts for an event. One batch costs me 115 ILS and makes 40 desserts, takes two and a half hours. Box 1.5 ILS, delivery 80.",
+        "fill_send": "Fill the calculator",
         "reading": "Reading the text…",
         "failed": "We could not read the text right now. You can fill in the numbers by hand.",
         "empty": "We found no numbers for the calculator in the text. Add a few more details and try again.",
         "filled": "{count, plural, one {We filled one detail from the text} other {We filled # details from the text}}. Worth checking the numbers.",
         "missing": "For an accurate price, we still need:",
-        "missing_hint": "Those steps are open below. Percentages the text did not give stay as they were."
+        "missing_hint": "Those steps are open below. Percentages the text did not give stay as they were.",
+        "photo": "Or upload a photo of the message",
+        "photo_reading": "Reading the photo…",
+        "photo_failed": "We could not read the photo. You can paste or type the text instead.",
+        "ask_label": "A question or a fix?",
+        "ask_placeholder": "For example: delivery is actually 100. Or: what profit is usual for desserts?",
+        "ask_send": "Send"
       }
     },
     "index": {

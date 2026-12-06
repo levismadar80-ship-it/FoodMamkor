@@ -13,9 +13,9 @@ History:  MEH-3740 (creation) · MEH-3752 (a list of windows) · MEH-4057 (zones
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from app.schemas.page_fill import PageFillIn
+from app.schemas.page_fill import TEXT_MAX, PageFillIn
 
 # REUSES: schemas/page_fill.py — the same 20–6,000 characters and the same
 # stripped-text validator; the screen keeps the button off under 20.
@@ -45,6 +45,31 @@ class FormFillImageOut(BaseModel):
     text: str
 
 
+class PricingNow(BaseModel):
+    """MEH-4124: the calculator's numbers as they are, sent with a question so
+    the answer can use them. Context for the model only; nothing is stored."""
+
+    ingredients: float | None = Field(None, ge=0, le=1_000_000)
+    units: float | None = Field(None, ge=0, le=1_000_000)
+    waste_pct: float | None = Field(None, ge=0, le=100)
+    minutes: float | None = Field(None, ge=0, le=1_000_000)
+    hourly_rate: float | None = Field(None, ge=0, le=1_000_000)
+    packaging: float | None = Field(None, ge=0, le=1_000_000)
+    delivery: float | None = Field(None, ge=0, le=1_000_000)
+    quantity: float | None = Field(None, ge=0, le=1_000_000)
+    overhead_pct: float | None = Field(None, ge=0, le=1000)
+    profit_pct: float | None = Field(None, ge=0, le=1000)
+    fee_pct: float | None = Field(None, ge=0, le=100)
+
+
+class PricingFillIn(BaseModel):
+    """A description, a pasted message, a fix («המשלוח בעצם 100») or a
+    question («כמה רווח מקובל?»): so 3 characters, not the page fill's 20."""
+
+    text: str = Field(..., min_length=3, max_length=TEXT_MAX)
+    now: PricingNow | None = None
+
+
 class PricingDraft(BaseModel):
     """MEH-4124 «ספרו במילים»: the pricing calculator's numbers from the
     owner's text. A number the text does not write is None (the screen asks
@@ -62,6 +87,8 @@ class PricingDraft(BaseModel):
     profit_pct: float | None = None
     fee_pct: float | None = None
     vat: Literal["exempt", "licensed"] | None = None
+    # A short answer when the text asked a question; never changes a number.
+    answer: str | None = None
 
 
 class PricingFillOut(BaseModel):

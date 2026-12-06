@@ -44,6 +44,7 @@ from app.schemas.form_fill import (
     FormFillIn,
     FormFillOut,
     PricingDraft,
+    PricingFillIn,
     PricingFillOut,
 )
 from app.services import form_filler, pricing_reader
@@ -205,9 +206,34 @@ def _site_key() -> str:
 @limiter.limit(PRICING_SITE_CAP, key_func=_site_key)
 async def fill_pricing_calculator(
     request: Request,  # required by slowapi
-    body: FormFillIn,
+    body: PricingFillIn,
 ) -> PricingFillOut:
-    draft = await asyncio.to_thread(pricing_reader.read, body.text)
+    now = body.now.model_dump() if body.now else None
+    draft = await asyncio.to_thread(pricing_reader.read, body.text.strip(), now)
     if draft is None:
         _unavailable()
     return PricingFillOut(draft=PricingDraft(**draft))
+
+
+# MEH-4124 v2 (7/12, Sapir «אפשר לחשב מתמונה?»): «או העלו צילום של ההודעה» on
+# the pricing calculator. The photo becomes its text (the same transcribe as
+# the owner's post photo), the screen puts it in the box and reads the numbers
+# through /pricing/ai-fill, so every check stays in one place. Each read is a
+# menu-tier (Opus) call, whose site ceiling owners' menu reads share: tighter
+# than the text route, and its own site cap far under that ceiling.
+PRICING_IMAGE_SITE_CAP = "40/day"
+
+
+def _image_site_key() -> str:
+    """One key for every visitor's photo reads."""
+    return "pricing-ai-fill-image"
+
+
+@router.post("/pricing/ai-fill-image", response_model=FormFillImageOut)
+@limiter.limit("3/hour;6/day")
+@limiter.limit(PRICING_IMAGE_SITE_CAP, key_func=_image_site_key)
+async def read_pricing_photo(
+    request: Request,  # required by slowapi
+    file: UploadFile = File(...),
+) -> FormFillImageOut:
+    return await _transcribe(file)

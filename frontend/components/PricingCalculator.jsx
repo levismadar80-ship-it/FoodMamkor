@@ -31,7 +31,7 @@ import PricingStep from "@/components/pricing/PricingStep";
 import PricingResultBar from "@/components/pricing/PricingResultBar";
 import PricingSummary from "@/components/pricing/PricingSummary";
 import PricingAiFill from "@/components/pricing/PricingAiFill";
-import { applyDraft } from "@/lib/pricing-draft";
+import { applyDraft, nowFrom } from "@/lib/pricing-draft";
 import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE, VAT_RATE } from "@/lib/pricing-calculator";
 
 const VAT_PCT = Math.round(VAT_RATE * 100);
@@ -147,7 +147,7 @@ export default function PricingCalculator({ copy }) {
         onChange={(m) => setEvent(m === "event")}
         options={[{ value: "unit", label: t("mode.unit") }, { value: "event", label: t("mode.event") }]}
       />
-      <PricingAiFill key={round} t={t} onDraft={fillFromText} />
+      <PricingAiFill key={round} t={t} onDraft={fillFromText} now={nowFrom(values)} />
       {event && <div className="mt-3"><PricingField name="quantity" values={values} set={set} t={t} /></div>}
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">

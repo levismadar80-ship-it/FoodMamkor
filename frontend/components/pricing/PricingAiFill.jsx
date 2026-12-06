@@ -7,37 +7,50 @@
  *           pastes the message she was asked a price in, and the calculator
  *           fills with the numbers the text writes. What the text left out is
  *           listed as a question, and its step opens (the host does that).
- * Touches:  POST /pricing/ai-fill (public, per-IP limit; nothing is stored).
+ * Touches:  POST /pricing/ai-fill (public, per-IP limit; nothing is stored);
+ *           POST /pricing/ai-fill-image for «או העלו צילום של ההודעה» (7/12):
+ *           the photo comes back as text, goes in the box, and is read as above.
+ *           After a fill the box asks «שאלה או תיקון?» (7/12, Sapir «מה יהיה הכי
+ *           נוח»): a fix («המשלוח בעצם 100») fills that field, a question gets a
+ *           short answer under the box that changes no number. Her numbers go
+ *           with it (`now`) so the answer can use them.
  * Does NOT: decide values (lib/pricing-draft.js), read the text
  *           (backend/app/services/pricing_reader.py) or price anything.
  * Related:  components/FormFillBox.jsx (REUSES: the write → read → draft flow,
  *           the 20-character floor) · components/pricing/PricingStep.jsx
  *           (the same native <details> card).
  */
-import { useState } from "react";
-import { NotePencil } from "@phosphor-icons/react";
+import { useRef, useState } from "react";
+import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { FillPricingCalculatorPricingAiFillPostResponse as PricingFillOut } from "@/lib/generated/api.zod";
+import { shrinkMenuImage } from "@/lib/menu-image"; // REUSES: the menu photo's shrink (Vercel body cap)
+import {
+  FillPricingCalculatorPricingAiFillPostResponse as PricingFillOut,
+  ReadPricingPhotoPricingAiFillImagePostResponse as PhotoOut,
+} from "@/lib/generated/api.zod";
 
-// REUSES: FormFillBox.jsx TEXT_MIN / TEXT_MAX — the server's 20–6,000 (schemas/page_fill.py).
-const TEXT_MIN = 20;
+// The server's 3–6,000 (schemas/form_fill.py PricingFillIn): a question or a
+// fix can be a few words. TEXT_MAX REUSES page_fill's ceiling.
+const TEXT_MIN = 3;
 const TEXT_MAX = 6000;
+// REUSES: FormFillBox.jsx PHOTO_ACCEPT — what the server's magic-byte check takes.
+const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 
 /** @typedef {(k: string, v?: Record<string, string | number>) => string} T */
-/** @typedef {{ filled: number, missing: string[] }} Outcome */
+/** @typedef {{ filled: number, missing: string[], answer?: string | null }} Outcome */
 
 /**
  * The read: the draft, or a message to show. Rule 19: parsed before use.
- * @param {string} text @param {T} t
+ * @param {{ text: string, now: Record<string, number | null> }} body @param {T} t
  * @returns {Promise<{ draft?: Record<string, unknown>, error?: string }>}
  */
-async function readText(text, t) {
+async function readText(body, t) {
   try {
-    const res = await api.post("/pricing/ai-fill", { text });
+    const res = await api.post("/pricing/ai-fill", body);
     const parsed = PricingFillOut.safeParse(res.data);
     if (!parsed.success) return { error: t("ai_fill.failed") };
     return { draft: /** @type {Record<string, unknown>} */ (parsed.data.draft) };
@@ -46,11 +59,28 @@ async function readText(text, t) {
   }
 }
 
+/**
+ * A photo of the message → its text, or "" when it could not be read.
+ * @param {File} file @returns {Promise<string>}
+ */
+async function readMessagePhoto(file) {
+  try {
+    const fd = new FormData();
+    const blob = await shrinkMenuImage(file);
+    fd.append("file", blob, blob === file ? file.name : "post.jpg");
+    const parsed = PhotoOut.safeParse((await api.post("/pricing/ai-fill-image", fd)).data);
+    return parsed.success ? parsed.data.text.slice(0, TEXT_MAX) : "";
+  } catch {
+    return "";
+  }
+}
+
 /** What was filled and what is still a question. @param {{ outcome: Outcome, t: T }} props */
 function FillOutcome({ outcome, t }) {
   return (
     <div data-testid="pricing-ai-outcome" role="status" className="space-y-1 text-sm">
-      <p className="text-text">{t("ai_fill.filled", { count: outcome.filled })}</p>
+      {outcome.answer && <p data-testid="pricing-ai-answer" className="whitespace-pre-line rounded-md border border-border bg-surface p-2.5 text-text">{outcome.answer}</p>}
+      {outcome.filled > 0 && <p className="text-text">{t("ai_fill.filled", { count: outcome.filled })}</p>}
       {outcome.missing.length > 0 && (
         <>
           <p className="font-semibold text-text">{t("ai_fill.missing")}</p>
@@ -65,26 +95,51 @@ function FillOutcome({ outcome, t }) {
 }
 
 /**
- * @param {{ t: T, onDraft: (draft: Record<string, unknown>) => Outcome | null }} props
+ * @param {{ t: T, onDraft: (draft: Record<string, unknown>) => Outcome | null,
+ *   now: Record<string, number | null> }} props
  *   onDraft: applies the draft; null when the text gave nothing to fill
+ *   now: the calculator's numbers, sent so an answer can use them
  */
-export default function PricingAiFill({ t, onDraft }) {
+export default function PricingAiFill({ t, onDraft, now }) {
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const [outcome, setOutcome] = useState(/** @type {Outcome | null} */ (null));
 
-  const read = async () => {
+  const [photoReading, setPhotoReading] = useState(false);
+  // After the first answer the box is for questions and fixes.
+  const [followUp, setFollowUp] = useState(false);
+  const mode = followUp ? "ask" : "fill";
+  const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+
+  const read = async (source = text) => {
     setError("");
     setOutcome(null);
     setReading(true);
-    const { draft, error: failed } = await readText(text, t);
+    const { draft, error: failed } = await readText({ text: source, now }, t);
     setReading(false);
     if (!draft) return setError(failed ?? t("ai_fill.failed"));
-    const done = onDraft(draft);
-    // Nothing found: say so and keep the text, so she can add to it.
+    const answer = typeof draft.answer === "string" ? draft.answer : null;
+    const done = onDraft(draft) ?? (answer ? { filled: 0, missing: [] } : null);
+    // Nothing found and nothing asked: say so and keep the text to add to.
     if (!done) return setError(t("ai_fill.empty"));
-    setOutcome(done);
+    setOutcome({ ...done, answer });
+    setText(""); // the box is now for the next question or fix
+    setFollowUp(true);
+  };
+
+  // The photo's text goes in the box, where she can see and fix it, and is
+  // read at once when it is long enough; otherwise she is asked to type it.
+  const onPhoto = async (/** @type {File | undefined} */ file) => {
+    if (fileRef.current) fileRef.current.value = "";
+    if (!file) return;
+    setError("");
+    setPhotoReading(true);
+    const found = await readMessagePhoto(file);
+    setPhotoReading(false);
+    if (found) setText(found);
+    if (found.trim().length < TEXT_MIN) return setError(t("ai_fill.photo_failed"));
+    await read(found);
   };
 
   return (
@@ -98,17 +153,24 @@ export default function PricingAiFill({ t, onDraft }) {
       </summary>
       <div className="space-y-3 px-3 pb-3">
         <Textarea
-          label={t("ai_fill.label")}
-          placeholder={t("ai_fill.placeholder")}
-          rows={5}
+          label={t(`ai_fill.${mode}_label`)}
+          placeholder={t(`ai_fill.${mode}_placeholder`)}
+          rows={followUp ? 2 : 5}
           maxLength={TEXT_MAX}
           value={text}
           onChange={(/** @type {any} */ e) => setText(e.target.value)}
+          disabled={photoReading}
           data-testid="pricing-ai-text"
         />
+        <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true"
+          data-testid="pricing-ai-photo-input" onChange={(e) => onPhoto(e.target.files?.[0])} />
+        <Button type="button" variant="secondary" size="sm" loading={photoReading} disabled={photoReading || reading}
+          leadingIcon={<Camera size={16} aria-hidden="true" />} onClick={() => fileRef.current?.click()} data-testid="pricing-ai-photo">
+          {photoReading ? t("ai_fill.photo_reading") : t("ai_fill.photo")}
+        </Button>
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-        <Button onClick={read} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid="pricing-ai-read">
-          {reading ? t("ai_fill.reading") : t("ai_fill.read")}
+        <Button onClick={() => read()} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid="pricing-ai-read">
+          {reading ? t("ai_fill.reading") : t(`ai_fill.${mode}_send`)}
         </Button>
         {outcome && <FillOutcome outcome={outcome} t={t} />}
       </div>

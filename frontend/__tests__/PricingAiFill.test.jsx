@@ -19,14 +19,16 @@ const NONE = {
 };
 const DRAFT = { ...NONE, ingredients: 115.5, units: 40, minutes: 150, packaging: 1.5, delivery: 80, quantity: 250, vat: "exempt" };
 
-const apiMock = vi.hoisted(() => ({ next: /** @type {any} */ (null), post: vi.fn() }));
+const apiMock = vi.hoisted(() => ({ next: /** @type {any} */ (null), photo: /** @type {any} */ (null), post: vi.fn() }));
+vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: (f) => Promise.resolve(f) }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 
 beforeEach(() => {
   apiMock.post.mockReset();
-  apiMock.post.mockImplementation(() =>
-    apiMock.next instanceof Error ? Promise.reject(apiMock.next) : Promise.resolve({ data: { draft: apiMock.next } }),
-  );
+  apiMock.post.mockImplementation((url) => {
+    if (url === "/pricing/ai-fill-image") return apiMock.photo instanceof Error ? Promise.reject(apiMock.photo) : Promise.resolve({ data: { text: apiMock.photo } });
+    return apiMock.next instanceof Error ? Promise.reject(apiMock.next) : Promise.resolve({ data: { draft: apiMock.next } });
+  });
 });
 
 function renderCalc() {
@@ -70,10 +72,12 @@ describe("applyDraft", () => {
 });
 
 describe("PricingAiFill on the calculator", () => {
-  it("the button waits for 20 characters", () => {
+  it("the button waits for 3 characters", () => {
     renderCalc();
-    fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "קמח 20" } });
+    fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "אב" } });
     expect(screen.getByTestId("pricing-ai-read")).toBeDisabled();
+    fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "קמח 20" } });
+    expect(screen.getByTestId("pricing-ai-read")).toBeEnabled();
   });
 
   it("fills the calculator, switches to an event order, asks for the hourly rate and opens its step", async () => {
@@ -81,7 +85,10 @@ describe("PricingAiFill on the calculator", () => {
     expect(screen.getByTestId("pricing-step-labour")).not.toHaveAttribute("open");
     await fill(DRAFT);
     const outcome = await screen.findByTestId("pricing-ai-outcome");
-    expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill", { text: TEXT });
+    expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill", {
+      text: TEXT,
+      now: expect.objectContaining({ ingredients: 9, units: 1, hourly_rate: 60 }),
+    });
     expect(outcome).toHaveTextContent("מילאנו 7 פרטים מהטקסט");
     expect(within(screen.getByTestId("pricing-ai-missing")).getAllByRole("listitem").map((li) => li.textContent))
       .toEqual([he.guides.pricing_calculator.fields.hourlyRate.label]);
@@ -117,5 +124,56 @@ describe("PricingAiFill on the calculator", () => {
     renderCalc();
     await fill({ ingredients: "lots" });
     await waitFor(() => expect(screen.getByText(AI.failed)).toBeInTheDocument());
+  });
+
+  it("a photo of the message: its text goes in the box and the calculator fills from it", async () => {
+    renderCalc();
+    apiMock.photo = TEXT;
+    apiMock.next = DRAFT;
+    const file = new File(["x"], "post.png", { type: "image/png" });
+    fireEvent.change(screen.getByTestId("pricing-ai-photo-input"), { target: { files: [file] } });
+    await screen.findByTestId("pricing-ai-outcome");
+    expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill-image", expect.any(FormData));
+    expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill", { text: TEXT, now: expect.any(Object) });
+    // filled: the box is cleared for a question or a fix
+    expect(screen.getByTestId("pricing-ai-text")).toHaveValue("");
+    expect(screen.getByLabelText(AI.ask_label)).toBe(screen.getByTestId("pricing-ai-text"));
+  });
+
+  it("a photo that could not be read asks her to type, and nothing is filled", async () => {
+    renderCalc();
+    apiMock.photo = new Error("503");
+    fireEvent.change(screen.getByTestId("pricing-ai-photo-input"), { target: { files: [new File(["x"], "p.png", { type: "image/png" })] } });
+    await screen.findByText(AI.photo_failed);
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a fill the box takes a question: the answer shows, the numbers she has are sent, nothing changes", async () => {
+    renderCalc();
+    await fill(DRAFT);
+    await screen.findByTestId("pricing-ai-outcome");
+    expect(screen.getByLabelText(AI.ask_label)).toBe(screen.getByTestId("pricing-ai-text"));
+    const answer = "בקינוחים לאירועים מקובל רווח של 30 עד 50 אחוז.";
+    apiMock.next = { ...NONE, answer };
+    fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "כמה רווח מקובל?" } });
+    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    expect(await screen.findByTestId("pricing-ai-answer")).toHaveTextContent(answer);
+    expect(apiMock.post).toHaveBeenLastCalledWith("/pricing/ai-fill", {
+      text: "כמה רווח מקובל?",
+      now: expect.objectContaining({ ingredients: 115.5, quantity: 250, hourly_rate: null }),
+    });
+    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
+    expect(screen.queryByText(AI.empty)).toBeNull();
+  });
+
+  it("a fix in the follow-up box changes only that field", async () => {
+    renderCalc();
+    await fill(DRAFT);
+    await screen.findByTestId("pricing-ai-outcome");
+    apiMock.next = { ...NONE, delivery: 100 };
+    fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "המשלוח בעצם 100" } });
+    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.delivery.label })).toHaveValue("100"));
+    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
   });
 });
