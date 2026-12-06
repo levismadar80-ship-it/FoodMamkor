@@ -210,6 +210,7 @@ files = [
     "app/services/product_order_buyer_scope.py",  # MEH-4070
     "app/services/natural_search.py",  # MEH-4095
     "app/services/search_service.py",  # MEH-4366
+    "app/services/spelling.py",  # MEH-1665
     "app/services/next_handover.py",  # MEH-4166
     "app/data/regions.py",  # MEH-4095
     "app/models/product_restock.py",  # MEH-4000 follow-up

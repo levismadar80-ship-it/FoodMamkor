@@ -2780,6 +2780,16 @@ stays empty rather than answering from another city); an unknown spelling, a typ
 English city name is read as a plain word and can be dropped. `GET /producers?q=` does not drop
 words: it has no field to say so, and a silent swap would misreport the page.
 
+**Spelling correction — the dropdown only (MEH-1665).** Between the layout re-read and
+the word dropping, `GET /search` corrects each misspelt Hebrew word of 4+ letters that
+matches nothing on its own to the closest word in a live business's product, business or
+category name («גבינע» → «גבינה», «עזים» → «עיזים»): pg_trgm shortlists names
+(`word <% name`, threshold 0.2, GIN `ix_{products,producers,categories}_name_trgm`),
+then edit distance decides (1, or 2 from 8 letters; ties to the more common word),
+`backend/app/services/spelling.py`. The answer carries `corrected_query` like the other
+fallbacks. Exact queries are untouched, and `GET /producers?q=` does not correct, for the
+same reason it does not drop words.
+
 ### Public MCP server (`app/routers/mcp.py` — MEH-2109)
 
 ```
