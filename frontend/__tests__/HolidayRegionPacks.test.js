@@ -100,7 +100,7 @@ describe("a second region works through the same functions", () => {
   it("an override key from another region's pack is ignored", () => {
     const at = new Date("2026-11-20T16:00:00Z");
     expect(getActiveHoliday("chanuka", at, TEST_REGION)?.key).toBe("zz_harvest");
-    expect(getActiveHoliday("zz_harvest", at)?.key).not.toBe("zz_harvest");
+    expect(getActiveHoliday("zz_harvest", at)?.key).toBe("chanuka"); // the ZZ key is not IL's: Israel's own date wins
   });
 });
 

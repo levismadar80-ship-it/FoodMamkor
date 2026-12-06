@@ -31,7 +31,9 @@ describe("admin holiday override list (MEH-4351)", () => {
     render(<AdminSettingsPage />);
     const select = await screen.findByDisplayValue(FIELDS.holiday_purim);
     const options = [...select.querySelectorAll("option")];
-    expect(options.map((o) => o.value)).toEqual(["", ...Object.keys(HOLIDAYS)]);
+    expect(options.map((o) => o.value)).toEqual([
+      "", "rosh_hashana", "sukkot", "chanuka", "tu_bishvat", "purim", "pesach", "shavuot",
+    ]);
     expect(options.map((o) => o.textContent)).toEqual([
       FIELDS.holiday_none,
       ...Object.keys(HOLIDAYS).map((k) => FIELDS[`holiday_${k}`]),
