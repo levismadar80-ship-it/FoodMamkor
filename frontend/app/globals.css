@@ -187,16 +187,43 @@ html[dir="rtl"] {
   direction: rtl;
 }
 
-/* MEH-3927 — the site has no dark theme, so it says so.
-   `only light` is the signal Chrome's Auto Dark Theme honours: without it a
-   phone in dark mode (Chrome on Android with the "darken websites" setting,
-   some in-app browsers) inverts the cream page, the logos and the photos'
-   frames. Measured 27/11 in Chromium (forceDarkModeEnabled, the browser
-   preferring dark): the cream F5F0E8 page rendered as 29251F without this
-   line and stayed F5F0E8 with it (hex spelled without the hash: raw-color-tokens.sh scans comments). Samsung Internet's own dark mode does not reliably honour it (residual
-   risk). Guard: e2e/flows/44-light-only-color-scheme.spec.ts */
+/* MEH-4353 — light is the default; dark mode is a choice (Sapir 06/12).
+   With no choice the root still says `only light` (MEH-3927): that is the
+   signal Chrome's Auto Dark Theme honours, so a phone in dark mode does not
+   invert the cream page. A visitor who picks dark gets `dark`; one who picks
+   automatic gets `light dark`, and the colours follow the device. The
+   attribute comes from lib/prehydration-flags-inline.js before the first
+   paint; the colours from theme-colors.js.
+   Guard: e2e/flows/44-color-theme-choice.spec.ts */
 :root {
   color-scheme: only light;
+}
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* MEH-4353: an element that exists in one theme only (the header logo has a
+   light-ground and a dark-ground file). Same selectors as the colour blocks
+   in theme-colors.js. */
+.theme-dark-only {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .theme-light-only {
+    display: none;
+  }
+  :root[data-theme="system"] .theme-dark-only {
+    display: revert;
+  }
+}
+:root[data-theme="dark"] .theme-light-only {
+  display: none;
+}
+:root[data-theme="dark"] .theme-dark-only {
+  display: revert;
 }
 
 html {

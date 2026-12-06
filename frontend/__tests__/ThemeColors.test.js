@@ -114,7 +114,12 @@ describe("dark mode: the dark block carries only what changes", () => {
       }
     }
     for (const [name, hex] of Object.entries(darkTokens.colorsDarkInk)) {
-      expect(dark[`--ink-${name}`], name).toBe(themeColors.channels(hex));
+      // An ink that keeps its light value (green-50, on a dark scrim) is
+      // left out of the block, and the light :root value applies.
+      const keepsLight = hex.toLowerCase() === LIGHT[name].toLowerCase();
+      expect(dark[`--ink-${name}`], name).toBe(
+        keepsLight ? undefined : themeColors.channels(hex),
+      );
     }
     for (const [prop, value] of Object.entries(dark))
       expect(root[prop], prop).not.toBe(value);
@@ -137,6 +142,23 @@ describe("the real build emits the variables", () => {
     expect(flat).toMatch(
       /:root\[data-theme="dark"\] \{[^}]*--color-primary: 54 122 97;[^}]*--ink-primary: 111 162 132;/,
     );
+    // MEH-4353: the «system» choice reaches the same block while the device
+    // is dark. Light, the default, has no attribute and no dark block.
+    expect(flat).toMatch(
+      /@media \(prefers-color-scheme: dark\) \{ :root\[data-theme="system"\] \{[^}]*--color-background: 26 24 21;[^}]*--ink-text: 236 230 218;/,
+    );
+  });
+});
+
+describe("device dark mode uses the same values as the opt-in", () => {
+  it("the media-query block equals the data-theme=dark block", () => {
+    const out = pluginOutput();
+    const media = out[themeColors.DEVICE_DARK_MEDIA];
+    expect(Object.keys(media)).toEqual([themeColors.DEVICE_DARK_SELECTOR]);
+    expect(media[themeColors.DEVICE_DARK_SELECTOR]).toEqual(
+      out[themeColors.DARK_SELECTOR],
+    );
+    expect(Object.keys(out[themeColors.DARK_SELECTOR]).length).toBeGreaterThan(40);
   });
 });
 
@@ -164,6 +186,19 @@ describe("Tailwind routes fills and inks to their variables", () => {
   ])("%s uses the ink", (key) => {
     expect(theme[key].primary).toBe("rgb(var(--ink-primary) / <alpha-value>)");
   });
+  it.each(["borderColor", "divideColor", "ringColor", "outlineColor"])(
+    "%s: a ground token (cut-out ring, badge edge) follows the fill, text does not",
+    (key) => {
+      for (const name of themeColors.GROUND_TOKENS) {
+        expect(theme[key][name], name).toBe(
+          `rgb(var(--color-${name}) / <alpha-value>)`,
+        );
+        expect(theme.textColor[name], name).toBe(
+          `rgb(var(--ink-${name}) / <alpha-value>)`,
+        );
+      }
+    },
+  );
   it("every token, not only primary, is routed", () => {
     for (const name of Object.keys(LIGHT)) {
       expect(theme.backgroundColor[name], name).toBe(
@@ -187,12 +222,29 @@ describe("dark palette contrast (docs/DESIGN.md «Dark mode palette»)", () => {
     "surface-card",
     "surface-floating",
   ].map((name) => dark.fill[name]);
+  // Inks for dark-green grounds and photo scrims only (below): they keep
+  // their light value.
+  const ON_GREEN = ["green-50", "green-100", "background", "surface"];
   const inks = [
     "text",
     "fg-muted",
     "muted",
-    ...Object.keys(darkTokens.colorsDarkInk),
+    ...Object.keys(darkTokens.colorsDarkInk).filter((n) => !ON_GREEN.includes(n)),
   ];
+
+  it.each(ON_GREEN)(
+    "on-green ink %s stays light: 4.5:1 on the footer fill (primary-dark)",
+    (name) => {
+      expect(dark.ink[name].toLowerCase()).toBe(LIGHT[name].toLowerCase());
+      expect(contrast(dark.ink[name], dark.fill["primary-dark"])).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+  it.each(["background", "surface"])(
+    "on-green ink %s: 4.5:1 on a bg-primary band in dark mode",
+    (name) => {
+      expect(contrast(dark.ink[name], dark.fill.primary)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   it.each(inks)("ink %s is at least 4.5:1 on every dark ground", (name) => {
     for (const ground of grounds)

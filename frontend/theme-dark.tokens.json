@@ -1,7 +1,6 @@
 {
   "colorsDark": {
     "primary": "#367a61",
-    "primary-dark": "#2e6853",
     "background": "#1a1815",
     "background-alt": "#221f1b",
     "surface": "#26231f",
@@ -26,6 +25,10 @@
     "warning-200": "#5a4416"
   },
   "colorsDarkInk": {
+    "green-50": "#eaf3de",
+    "green-100": "#c8dcb3",
+    "background": "#f5f0e8",
+    "surface": "#ffffff",
     "primary": "#6fa284",
     "primary-dark": "#8cc4a5",
     "text": "#ece6da",
@@ -38,6 +41,7 @@
     "action-primary-hover": "#8cc4a5",
     "state-selected": "#8cc4a5",
     "error": "#fca5a5",
+    "danger-500": "#f87171",
     "danger-600": "#f87171",
     "danger-700": "#fca5a5",
     "danger-800": "#fecaca",

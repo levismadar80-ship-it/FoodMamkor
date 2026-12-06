@@ -74,6 +74,25 @@ const byToken = (prefix) =>
 const fillColors = byToken("color");
 const inkColors = byToken("ink");
 
+/**
+ * MEH-4353: borders, rings and outlines. Same as the ink, except the ground
+ * tokens: `ring-background` / `border-surface` is a cut-out that matches the
+ * page or card under it (an avatar ring, a badge edge), so it follows the
+ * fill and turns dark with the page. `text-background` stays an ink: it is
+ * the cream text on a green band or a photo scrim, and stays light.
+ */
+const GROUND_TOKENS = [
+  "background",
+  "background-alt",
+  "surface",
+  "surface-card",
+  "surface-floating",
+];
+const edgeColors = {
+  ...inkColors,
+  ...Object.fromEntries(GROUND_TOKENS.map((name) => [name, fillColors[name]])),
+};
+
 function declarations(values, only) {
   const out = {};
   for (const name of TOKEN_NAMES) {
@@ -98,20 +117,38 @@ function declarations(values, only) {
  */
 const DARK_SELECTOR = ':root[data-theme="dark"]';
 
+/**
+ * MEH-4353: the site is light unless the visitor chose otherwise (Sapir
+ * 06/12: light is the default). Three choices, as in Claude's own setting:
+ * light (no attribute), dark (`data-theme="dark"`, DARK_SELECTOR) and
+ * automatic (`data-theme="system"`: dark while the device is dark, which on a
+ * phone set to switch at sunset means dark at night). The attribute is set
+ * before the first paint by lib/prehydration-flags-inline.js from
+ * localStorage, and the rest is CSS, so the first frame is already right.
+ */
+const DEVICE_DARK_MEDIA = "@media (prefers-color-scheme: dark)";
+const DEVICE_DARK_SELECTOR = ':root[data-theme="system"]';
+
 /** Tailwind plugin: light values on :root, the ones that change in dark mode. */
 function themeColorVariables({ addBase }) {
   const light = themeColorValues("light");
+  const dark = declarations(themeColorValues("dark"), light);
   addBase({
     ":root": declarations(light),
-    [DARK_SELECTOR]: declarations(themeColorValues("dark"), light),
+    [DEVICE_DARK_MEDIA]: { [DEVICE_DARK_SELECTOR]: dark },
+    [DARK_SELECTOR]: dark,
   });
 }
 
 module.exports = {
   DARK_SELECTOR,
+  DEVICE_DARK_MEDIA,
+  DEVICE_DARK_SELECTOR,
   channels,
   themeColorValues,
   fillColors,
   inkColors,
+  edgeColors,
+  GROUND_TOKENS,
   themeColorVariables,
 };
