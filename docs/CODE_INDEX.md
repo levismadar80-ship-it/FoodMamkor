@@ -1098,6 +1098,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `group-buy/GroupBuyWaitlistPanel.jsx` | MEH-3592: a full group buy offers a waitlist instead of a dead end (Eventbrite: a released ticket emails the first in line). … |
 | `i18n/MergeMessagesProvider.jsx` | — אין כותרת — |
 | `i18n/RouteMessagesProvider.jsx` | — אין כותרת — |
+| `icons/FoodGlyphs.jsx` | Vendored line glyphs shared by the category icon set and the badge icons (MEH-4356): the Tabler line shell, the «שמנים» olive-oil bottle and the «דבש» hive, … |
 | `join/FeatureTip.jsx` | — אין כותרת — |
 | `join/JoinBenefits.jsx` | The «מה מקבלים» section of /join: three plain benefits and one link to the full tool list, so a business owner who is not technical sees what she gets without … |
 | `join/JoinFeatures.jsx` | — אין כותרת — |
@@ -1217,6 +1218,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
+| `[locale]/(whats-on)/HubTop.jsx` | MEH-4338: the scroll target of a navigation into /events or /experiences. |
 | `[locale]/[slug]/ProducerGone.jsx` | MEH-2534: what the URL of a DELETED business shows. The backend answers 410 for a slug held by an ownerless 'retired_slugs' tombstone (MEH-2528), so the … |
 | `[locale]/about/AboutClient.jsx` | AboutClient — consumer /about page. S8 Direction D "Feature Standfirst": editorial cream longread — hero · founder story (portrait standfirst) · cream … |
 | `[locale]/about/badges/BadgesExplainer.jsx` | BadgesExplainer — body of /about/badges (MEH-2701). |

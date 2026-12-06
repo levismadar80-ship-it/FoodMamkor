@@ -190,7 +190,8 @@ is not required by Google for these assets, and no endorsement is implied.
   21/07/2026). CC0 places the work in the public domain — no attribution is
   legally required; this entry is kept for the audit trail (MEH-683 V3).
 - **Form vendored:** reproduced as line paths on the icon family's 24 grid and
-  stroke-normalized (V4) — see `OliveOil` in `CategoryIcons.jsx`. The vector
+  stroke-normalized (V4) — see `OliveOil` in `components/icons/FoodGlyphs.jsx` (moved
+  there from `CategoryIcons.jsx` by MEH-4356 so the «בעונה» badge can share it). The vector
   source could not reach the CC sandbox (host blocked, MEH-397 + proxy 403), so
   the CC0 design was redrawn rather than byte-copied. CC0 permits this.
 
