@@ -5,7 +5,7 @@
 const tokens = require("./tailwind.tokens.json");
 // MEH-4350: token colours resolve through CSS variables (fill / ink), so dark
 // mode can swap values on `.dark`. Light values are byte-identical to the hex.
-const { fillColors, inkColors, themeColorVariables } = require("./theme-colors");
+const { fillColors, inkColors, edgeColors, themeColorVariables } = require("./theme-colors");
 
 // MEH-1831: next/font self-hosts the brand families and publishes each one as a
 // CSS variable on <html> (app/[locale]/layout.js). Every family named in a stack
@@ -149,9 +149,9 @@ module.exports = {
       // from its fill (docs/DESIGN.md «Dark mode palette»). divideColor follows
       // borderColor by Tailwind's default.
       textColor: inkColors,
-      borderColor: inkColors,
-      ringColor: inkColors,
-      outlineColor: inkColors,
+      borderColor: edgeColors,
+      ringColor: edgeColors,
+      outlineColor: edgeColors,
       fill: inkColors,
       stroke: inkColors,
       textDecorationColor: inkColors,

@@ -74,6 +74,22 @@ const byToken = (prefix) =>
 const fillColors = byToken("color");
 const inkColors = byToken("ink");
 
+/**
+ * MEH-4353: borders, rings and outlines. Same as the ink, except the page
+ * tokens: `ring-background` / `border-background` is a cut-out that matches
+ * the page under it (the business avatar over its cover, a photo frame), so
+ * it follows the fill and turns dark with the page. `text-background` stays
+ * an ink: it is the cream text on a green band or a photo scrim. `surface`
+ * is not here on purpose: `border-surface` / `ring-surface` are the white
+ * edge of a map pin (MapKey.jsx, like MapComponent's pins) and of a logo
+ * over a photo, which stay white in dark mode.
+ */
+const GROUND_TOKENS = ["background", "background-alt"];
+const edgeColors = {
+  ...inkColors,
+  ...Object.fromEntries(GROUND_TOKENS.map((name) => [name, fillColors[name]])),
+};
+
 function declarations(values, only) {
   const out = {};
   for (const name of TOKEN_NAMES) {
@@ -98,20 +114,38 @@ function declarations(values, only) {
  */
 const DARK_SELECTOR = ':root[data-theme="dark"]';
 
+/**
+ * MEH-4353: the site is light unless the visitor chose otherwise (Sapir
+ * 06/12: light is the default). Three choices, as in Claude's own setting:
+ * light (no attribute), dark (`data-theme="dark"`, DARK_SELECTOR) and
+ * automatic (`data-theme="system"`: dark while the device is dark, which on a
+ * phone set to switch at sunset means dark at night). The attribute is set
+ * before the first paint by lib/prehydration-flags-inline.js from
+ * localStorage, and the rest is CSS, so the first frame is already right.
+ */
+const DEVICE_DARK_MEDIA = "@media (prefers-color-scheme: dark)";
+const DEVICE_DARK_SELECTOR = ':root[data-theme="system"]';
+
 /** Tailwind plugin: light values on :root, the ones that change in dark mode. */
 function themeColorVariables({ addBase }) {
   const light = themeColorValues("light");
+  const dark = declarations(themeColorValues("dark"), light);
   addBase({
     ":root": declarations(light),
-    [DARK_SELECTOR]: declarations(themeColorValues("dark"), light),
+    [DEVICE_DARK_MEDIA]: { [DEVICE_DARK_SELECTOR]: dark },
+    [DARK_SELECTOR]: dark,
   });
 }
 
 module.exports = {
   DARK_SELECTOR,
+  DEVICE_DARK_MEDIA,
+  DEVICE_DARK_SELECTOR,
   channels,
   themeColorValues,
   fillColors,
   inkColors,
+  edgeColors,
+  GROUND_TOKENS,
   themeColorVariables,
 };

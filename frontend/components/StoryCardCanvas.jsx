@@ -447,7 +447,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
             type="button"
             onClick={onClose}
             aria-label={t("close")}
-            className="shrink-0 rounded-full p-1 text-muted hover:bg-gray-100 hover:text-text transition"
+            className="shrink-0 rounded-full p-1 text-muted hover:bg-background-alt hover:text-text transition"
           >
             <X size={18} aria-hidden="true" />
           </button>
