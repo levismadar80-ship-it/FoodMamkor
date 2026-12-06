@@ -34,6 +34,7 @@ const { generateMetadata: shortPage } = await import("@/app/[locale]/v/[token]/p
 
 const CODE = "Ab3dEf6hJk9m";
 const OVER_CAP = 2049; // one past the 2048 cap on the token
+const TIMEOUT_MS = 3000;
 const CLOUD = "https://res.cloudinary.com/demo/image/upload/v1/bakery.jpg";
 const meta = (token, locale = "he") =>
   shortPage({ params: Promise.resolve({ locale, token }) });
@@ -60,9 +61,10 @@ describe("draft-preview link card (MEH-4376)", () => {
     expect(card.twitter.card).toBe("summary_large_image");
     expect(card.robots).toEqual({ index: false, follow: false });
     expect(card.referrer).toBe("no-referrer");
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init, opts] = fetchMock.mock.calls[0];
     expect(String(url)).toMatch(new RegExp(`/producer-preview/${CODE}$`));
     expect(init.cache).toBe("no-store");
+    expect(opts).toEqual({ timeoutMs: TIMEOUT_MS, retries: 0 });
   });
 
   it("the old /draft-preview/<jwt> route gets the same card", async () => {
