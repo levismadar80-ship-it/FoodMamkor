@@ -64,7 +64,7 @@ export default async function GuidesIndexPage({ params }) {
   // card (client components can't read the server-only `guides` namespace).
   const tm = await getTranslations({ locale, namespace: "dashboard.producer.guides" });
   return (
-    // MEH-2827 (FinalGuides): no min-h-screen and a short bottom pad, so no
+    // MEH-2827 (FinalGuides): no min-h-svh and a short bottom pad, so no
     // empty band is left between the last card and the site footer.
     <section className="bg-background text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-2">

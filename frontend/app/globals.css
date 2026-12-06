@@ -415,7 +415,7 @@ html:not([data-from-map]) [data-from-map-only] {
 }
 html[data-home-filtered] [data-home-filter-pending] {
   display: block;
-  min-height: 100vh;
+  min-height: 100svh;
 }
 html[data-home-filtered] [data-home-filter-hide],
 html[data-home-filtered] #producers-grid ~ * {
@@ -441,7 +441,7 @@ html[data-from-map] [data-map-replaces-back] [data-history-back-only] {
    page as a later chunk and swaps it in at least 300ms after the first paint),
    so a footer in view at that moment was pushed down by the whole page: CLS
    0.41 on /recommend#share, where the browser had already scrolled to the
-   bottom. The loader's min-h-screen (MEH-2754) only helps at scroll 0; a hash
+   bottom. The loader's min-h-svh (MEH-2754) only helps at scroll 0; a hash
    link, a reload that restores the scroll, or a short page still showed it.
    A footer that is not drawn yet cannot move; it appears with the page.
    Without :has() (Safari < 15.4) the footer stays as before. */
@@ -499,11 +499,11 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   body:has([data-map-shell]) {
     padding-bottom: var(--cookie-banner-h, 0px);
   }
-  /* MEH-3343: <main> is min-h-screen so the footer never starts inside the
+  /* MEH-3343: <main> is min-h-svh so the footer never starts inside the
      first screen while a page streams (layout.js). /map has no footer and
      sizes its own shell to calc(100dvh - header), so the minimum only added
      the header's height as a scroll (measured 82px in E2E). The id selector
-     outranks the .min-h-screen utility. */
+     outranks the .min-h-svh utility. */
   #main-content:has([data-map-shell]) {
     min-height: 0;
   }

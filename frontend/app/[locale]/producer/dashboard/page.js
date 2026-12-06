@@ -348,15 +348,15 @@ export default function ProducerDashboardPage() {
     );
   }
   // Loading text only while a request is genuinely in flight (MEH-3817: all
-  // four, see firstPaintReady). min-h-screen keeps what follows the page (the
+  // four, see firstPaintReady). min-h-svh keeps what follows the page (the
   // phone's «התנתקות» row) below the screen while loading, so the page's
   // arrival does not push it down in view.
   if (!data || !(firstPaintReady || paintedOnce)) {
     return (
       // MEH-4112: data-route-loader hides the «התנתקות» row and the footer while
-      // this shows: min-h-screen kept them out of view at scroll 0 only, and a
+      // this shows: min-h-svh kept them out of view at scroll 0 only, and a
       // reload restores the scroll before the overview arrives.
-      <div className="max-w-5xl mx-auto px-4 py-16 min-h-screen text-center text-fg-muted" data-route-loader="">
+      <div className="max-w-5xl mx-auto px-4 py-16 min-h-svh text-center text-fg-muted" data-route-loader="">
         {t("loading_data")}
       </div>
     );

@@ -157,7 +157,7 @@ export default async function FaqForBusinessesPage({ params }) {
   const jsonLd = buildFaqJsonLd(t);
   return (
     <>
-    <section className="min-h-screen bg-background text-text">
+    <section className="min-h-svh bg-background text-text">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
