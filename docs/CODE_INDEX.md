@@ -1217,6 +1217,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
+| `[locale]/(whats-on)/HubTop.jsx` | MEH-4338: the scroll target of a navigation into /events or /experiences. |
 | `[locale]/[slug]/ProducerGone.jsx` | MEH-2534: what the URL of a DELETED business shows. The backend answers 410 for a slug held by an ownerless 'retired_slugs' tombstone (MEH-2528), so the … |
 | `[locale]/about/AboutClient.jsx` | AboutClient — consumer /about page. S8 Direction D "Feature Standfirst": editorial cream longread — hero · founder story (portrait standfirst) · cream … |
 | `[locale]/about/badges/BadgesExplainer.jsx` | BadgesExplainer — body of /about/badges (MEH-2701). |
