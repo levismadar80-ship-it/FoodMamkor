@@ -154,3 +154,28 @@ def test_a_detach_kills_the_preview_code(client, db):
     r = client.post(CLAIM, json=_body(code), headers=auth_header(stranger))
     assert r.status_code == 404, r.text
     assert _owner_id(db, p.id) is None
+
+
+@pytest.mark.parametrize("token", ["Q" * 12, "aaa.bbb.ccc"])
+def test_an_unknown_code_or_a_jwt_shape_gets_the_same_404(client, db, token):
+    owner = make_user(db, email="guess-4370@example.com")
+    r = client.post(CLAIM, json=_body(token), headers=auth_header(owner))
+    assert r.status_code == 404, r.text
+    assert client.post(PREVIEW, json={"token": token}).status_code == 404
+
+
+def test_new_link_request_with_a_preview_code_tells_nobody(client, db, monkeypatch):
+    # Unchanged by MEH-4370: the «send me a new link» route reads claim codes
+    # only, so a preview code notifies no admin.
+    sent = []
+    monkeypatch.setattr(
+        "app.routers.producer_claim.notify_admin_claim_link_requested",
+        lambda *a, **k: sent.append(a),
+    )
+    admin = make_user(db, role="admin")
+    p = make_producer(db, status="draft")
+    code = _preview_code(client, admin, p.id)
+    r = client.post("/producer-claim/new-link-request", json={"token": code})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"ok": True}
+    assert sent == []

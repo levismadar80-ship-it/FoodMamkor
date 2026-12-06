@@ -13,6 +13,7 @@ export const instant = false;
  *           characters> instead of /draft-preview/<~250-character JWT>, which
  *           read like phishing in a WhatsApp message. Same page, same client.
  * Touches:  nothing itself — DraftPreviewClient reads GET /producer-preview/<code>.
+ *           MEH-4370: its box links to /c/<the same code>, which claims.
  * Does NOT: decide anything: the backend resolves the code (services/share_links.py)
  *           and answers the same 404 for an unknown, expired or claim code.
  *           /draft-preview/<jwt> stays for the links sent before MEH-3896.

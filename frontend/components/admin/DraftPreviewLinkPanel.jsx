@@ -7,8 +7,9 @@ import AdminLinkPanel from "@/components/admin/AdminLinkPanel";
 
 /**
  * Module:   DraftPreviewLinkPanel
- * Purpose:  On a DRAFT business's edit page, mint the read-only link that
+ * Purpose:  On a DRAFT business's edit page, mint the preview link that
  *           shows the business its full page before it is live (MEH-3377).
+ *           MEH-4370: a short /v/ code also claims the draft (the /c/ flow).
  * Touches:  POST /admin/producers/{id}/preview-link
  *           (backend producer_draft_preview.py) — stateless, a fresh 14-day
  *           token per click, no DB write.
