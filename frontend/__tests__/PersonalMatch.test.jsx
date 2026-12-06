@@ -12,6 +12,7 @@ import PersonalMatchSheet from "@/components/PersonalMatchSheet";
 import usePersonalMatch from "@/lib/use-personal-match";
 import api from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
+import { showToast } from "@/lib/toast";
 import {
   cleanProfile,
   emptyProfile,
@@ -23,6 +24,7 @@ import {
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }) } }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 
 const p = (over) => ({ ...emptyProfile(), ...over });
 const stored = () => cleanProfile(JSON.parse(localStorage.getItem(STORAGE_KEY)));
@@ -101,7 +103,7 @@ function sheet(props = {}) {
 describe("PersonalMatchSheet", () => {
   it("shows the approved title and all four questions", () => {
     sheet();
-    expect(screen.getByRole("heading", { name: "מה מתאים לך?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "מה מתאים לכם?" })).toBeTruthy();
     for (const q of ["יש העדפה תזונתית?", "יש אלרגיה שחשוב לדעת עליה?", "באיזה יישוב אתם גרים?", "איך נוח לכם לקבל?"]) {
       expect(screen.getAllByText(q).length).toBeGreaterThan(0);
     }
@@ -192,5 +194,52 @@ describe("usePersonalMatch — the matched ids with 0 / 1 / many matches", () =>
     expect(result.current.profile).toBeNull();
     expect(result.current.matchIds.size).toBe(0);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("usePersonalMatch — «לא מצאנו עסק שמתאים לכל התשובות»", () => {
+  const NO_MATCH = he.producers.personal_match.no_match;
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(api.get).mockReset();
+    vi.mocked(showToast.info).mockReset();
+  });
+
+  it("the approved copy", () => {
+    expect(NO_MATCH).toBe("לא מצאנו עסק שמתאים לכל התשובות");
+  });
+
+  it("answers just applied, 0 matches: one toast", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [] });
+    const { result } = renderHook(() => usePersonalMatch({ noMatchText: NO_MATCH }));
+    act(() => result.current.apply(p({ diet: "vegan" })));
+    await waitFor(() => expect(showToast.info).toHaveBeenCalledWith(NO_MATCH));
+    expect(showToast.info).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers just applied, 1 match: no toast", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: [{ id: "a" }] });
+    const { result } = renderHook(() => usePersonalMatch({ noMatchText: NO_MATCH }));
+    act(() => result.current.apply(p({ diet: "vegan" })));
+    await waitFor(() => expect(result.current.matchIds.has("a")).toBe(true));
+    expect(showToast.info).not.toHaveBeenCalled();
+  });
+
+  it("stored answers on a new visit, 0 matches: no toast", async () => {
+    saveProfile(p({ diet: "vegan" }));
+    vi.mocked(api.get).mockResolvedValue({ data: [] });
+    renderHook(() => usePersonalMatch({ noMatchText: NO_MATCH }));
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    await act(async () => {});
+    expect(showToast.info).not.toHaveBeenCalled();
+  });
+
+  it("a failed read after applying: no toast (no claim without an answer)", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("network"));
+    const { result } = renderHook(() => usePersonalMatch({ noMatchText: NO_MATCH }));
+    act(() => result.current.apply(p({ diet: "vegan" })));
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    await act(async () => {});
+    expect(showToast.info).not.toHaveBeenCalled();
   });
 });

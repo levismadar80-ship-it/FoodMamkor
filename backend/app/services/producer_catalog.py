@@ -69,7 +69,10 @@ def validate_listing_filters(
         if len(allergen_free) > len(ALLERGEN_CODES) or any(
             c not in ALLERGEN_CODES for c in allergen_free
         ):
-            raise HTTPException(status_code=422, detail="קוד אלרגן לא מוכר")
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail("allergen_code_unknown", "קוד אלרגן לא מוכר"),
+            )
     # MEH-2790: the region list is bounded. The largest region in
     # frontend/data/regions.js is ~18 cities, so 40 is generous headroom while
     # still bounding a hostile caller — the same number and the same reasoning

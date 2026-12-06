@@ -82,7 +82,8 @@ def test_absent_param_filters_nothing(client, world):
 def test_unknown_code_is_422(client, bad):
     resp = client.get("/producers", params={"allergen_free": bad})
     assert resp.status_code == 422
-    assert resp.json()["detail"] == "קוד אלרגן לא מוכר"
+    assert resp.json()["detail"]["code"] == "allergen_code_unknown"
+    assert resp.json()["detail"]["message"] == "קוד אלרגן לא מוכר"
 
 
 def test_too_many_codes_is_422(client):

@@ -480,6 +480,15 @@ def allergen_free_product(code: str) -> ColumnElement[bool]:
     )
 
 
+def allergen_free_condition(codes: list[str]) -> ColumnElement[bool]:
+    """MEH-4360 — the business has at least ONE product free of every code in
+    `codes`, by the owner's own declaration (allergen_free_product per code).
+    One product for all codes: a peanut-free cake and a sesame-free bread do
+    not make a business safe for someone allergic to both. Read by the
+    listing's ?allergen_free= (producer_listing.build_producers_query)."""
+    return Producer.products.any(and_(*(allergen_free_product(c) for c in codes)))
+
+
 def product_tag_condition(group: Group) -> ColumnElement[bool] | None:
     """The product row itself carries a diet / allergen-free group's tag —
     for /search's product hits. The words' text is OR-ed in by the caller,

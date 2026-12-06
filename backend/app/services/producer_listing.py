@@ -1393,18 +1393,6 @@ def _distance_sort_origin(
     return (lat, lng)
 
 
-def allergen_free_condition(codes: list[str]) -> ColumnElement[bool]:
-    """MEH-4360 — the business has at least ONE product that is free of every
-    code in `codes`, by the owner's own declaration. One product for all codes:
-    a peanut-free cake and a sesame-free bread do not make a business safe for
-    someone allergic to both. The per-code reading (a filled list, the code in
-    neither «מכיל» nor «עלול להכיל», not a draft; NULL never counts) is
-    natural_search.allergen_free_product, the one owner of it (MEH-4342)."""
-    from app.services.natural_search import allergen_free_product
-
-    return Producer.products.any(and_(*(allergen_free_product(c) for c in codes)))
-
-
 def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], int]:
     """Run the producers list query.
 
@@ -1457,9 +1445,10 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             site_cond = site_orders_condition()
             q = q.filter(site_cond)
             count_q = count_q.filter(site_cond)
-        # MEH-4360: «התאמה אישית» — a product declared free of every asked
-        # allergen. AND-ed, like site_orders.
+        # MEH-4360: «התאמה אישית» — one product free of every asked allergen.
         if filters.get("allergen_free"):
+            from app.services.natural_search import allergen_free_condition
+
             allergen_cond = allergen_free_condition(filters["allergen_free"])
             q, count_q = q.filter(allergen_cond), count_q.filter(allergen_cond)
         # MEH-4074: «למתי?» — an open order slot that date, for the fulfilment

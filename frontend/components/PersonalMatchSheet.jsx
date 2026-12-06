@@ -36,10 +36,22 @@ import {
 /** @typedef {import("@/lib/personal-match").Profile} Profile */
 
 /**
+ * Words the site already has keep their one key (messages-hygiene guard): the
+ * allergen and diet names are the product form's, «איסוף עצמי» the map card's,
+ * «סגירה» the order sheet's. Only the quiz's own words live under
+ * producers.personal_match.
+ */
+const SHARED_DIET = new Set(["vegan", "vegetarian", "gluten_free", "lactose_free"]);
+
+/** @param {(key: string) => string} tr root translator @param {string} code */
+const allergenName = (tr, code) => tr(`settings.products.form.allergen_${code}`);
+
+/**
  * @param {{ allergens: string[], onChange: (next: string[]) => void, label: string }} props
  */
 function AllergenChoice({ allergens, onChange, label }) {
   const t = useTranslations("producers.personal_match");
+  const tr = useTranslations();
   /** @param {string} code @param {boolean} on */
   const toggle = (code, on) =>
     onChange(on ? [...allergens, code] : allergens.filter((c) => c !== code));
@@ -54,7 +66,7 @@ function AllergenChoice({ allergens, onChange, label }) {
             onChange={(e) => toggle(code, e.target.checked)}
             data-testid={`personal-match-allergen-${code}`}
           >
-            {t(`allergen.${code}`)}
+            {allergenName(tr, code)}
           </Checkbox>
         ))}
         {/* «אין» clears the rest; it is the answer when nothing is picked. */}
@@ -75,6 +87,7 @@ function AllergenChoice({ allergens, onChange, label }) {
  */
 export default function PersonalMatchSheet({ open, profile, onApply, onClose, onClear }) {
   const t = useTranslations("producers.personal_match");
+  const tr = useTranslations();
   const titleId = useId();
   // The caller mounts the sheet on each opening, so it starts from what is
   // saved, never from an abandoned draft.
@@ -83,8 +96,14 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
 
   /** @param {Partial<Profile>} patch */
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
-  const dietOptions = DIET_OPTIONS.map((v) => ({ value: v, label: t(`diet.${v || "none"}`) }));
-  const receiveOptions = RECEIVE_OPTIONS.map((v) => ({ value: v, label: t(`receive.${v}`) }));
+  const dietOptions = DIET_OPTIONS.map((v) => ({
+    value: v,
+    label: SHARED_DIET.has(v) ? tr(`settings.products.form.diet_${v}`) : t(`diet.${v || "none"}`),
+  }));
+  const receiveOptions = RECEIVE_OPTIONS.map((v) => ({
+    value: v,
+    label: v === "pickup" ? tr("map.producer_card.fulfillment.pickup") : t(`receive.${v}`),
+  }));
 
   return createPortal(
     <Dialog
@@ -102,7 +121,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
       <div className="relative pe-10">
         <Heading level={2} size={3} id={titleId}>{t("title")}</Heading>
         <IconButton
-          label={t("close")}
+          label={tr("producer.detail.order_sheet.close")}
           onClick={onClose}
           className="absolute top-0 end-0"
           data-testid="personal-match-close"

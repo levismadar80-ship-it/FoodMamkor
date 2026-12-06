@@ -12,10 +12,11 @@
  * History:  MEH-4360 (creation).
  */
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import api from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
+import { showToast } from "@/lib/toast";
 import { STORAGE_KEY, cleanProfile, matchParams, saveProfile } from "@/lib/personal-match";
 
 /** /producers' own page size; a match set past it is cut (re-order only). */
@@ -26,7 +27,7 @@ const NONE = /** @type {any[]} */ ([]);
 /** @typedef {import("@/lib/personal-match").Profile} Profile */
 
 /** @param {() => void} onChange */
-function subscribe(onChange) {
+function subscribeToAnswers(onChange) {
   globalThis.addEventListener(CHANGED, onChange);
   globalThis.addEventListener("storage", onChange);
   return () => {
@@ -36,7 +37,7 @@ function subscribe(onChange) {
 }
 
 /** The stored string: a stable snapshot, so React re-renders only on a change. */
-function readRaw() {
+function readStoredAnswers() {
   try {
     // eslint-disable-next-line no-restricted-syntax -- read after hydration (server snapshot is null): it only re-orders a list the server already sent, and the chip it marks is always there (MEH-4360)
     return globalThis.localStorage.getItem(STORAGE_KEY);
@@ -60,29 +61,46 @@ function store(next) {
   globalThis.dispatchEvent(new Event(CHANGED));
 }
 
-export default function usePersonalMatch() {
-  const raw = useSyncExternalStore(subscribe, readRaw, () => null);
+/**
+ * @param {{ noMatchText?: string }} [options] noMatchText: said once in a
+ *   toast when answers just applied match no business (a toast, so the list
+ *   does not move; a reload with the same answers says nothing).
+ */
+export default function usePersonalMatch({ noMatchText } = {}) {
+  const raw = useSyncExternalStore(subscribeToAnswers, readStoredAnswers, () => null);
   const profile = useMemo(() => parse(raw), [raw]);
   const [open, setOpen] = useState(false);
   // The answer belongs to the query it was asked for, so a stale answer is
   // never shown for new answers and nothing has to be reset in an effect.
   const [answer, setAnswer] = useState(/** @type {{ raw: string | null, items: any[] }} */ ({ raw: null, items: [] }));
+  const justApplied = useRef(false);
 
   useEffect(() => {
     if (!profile) return undefined;
     let live = true;
     api
       .get("/producers", { params: { ...matchParams(profile), limit: MATCH_LIMIT, offset: 0 } })
-      .then((res) => { if (live) setAnswer({ raw, items: Array.isArray(res.data) ? res.data : [] }); })
+      .then((res) => {
+        if (!live) return;
+        const items = Array.isArray(res.data) ? res.data : [];
+        setAnswer({ raw, items });
+        if (justApplied.current && items.length === 0 && noMatchText) showToast.info(noMatchText);
+        justApplied.current = false;
+      })
       // A failed read leaves the list in its own order; nothing is claimed.
-      .catch(() => { if (live) setAnswer({ raw, items: [] }); });
+      .catch(() => {
+        if (!live) return;
+        setAnswer({ raw, items: [] });
+        justApplied.current = false;
+      });
     return () => { live = false; };
-  }, [profile, raw]);
+  }, [profile, raw, noMatchText]);
 
   const matched = profile && answer.raw === raw ? answer.items : NONE;
   const matchIds = useMemo(() => new Set(matched.map((item) => item.id)), [matched]);
 
   const apply = useCallback((/** @type {Profile} */ next) => {
+    justApplied.current = true;
     store(next);
     setOpen(false);
     // The answers stay on this device: the event says only that they were set.

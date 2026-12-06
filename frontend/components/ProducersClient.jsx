@@ -246,7 +246,7 @@ export default function ProducersClient({
     ? (filteredItems ?? [])
     : [...baseItems, ...appendItems];
   // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
-  const match = usePersonalMatch();
+  const match = usePersonalMatch({ noMatchText: t("personal_match.no_match") });
   const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
