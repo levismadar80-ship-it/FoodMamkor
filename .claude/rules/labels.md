@@ -133,7 +133,7 @@ fails on a missing one (MEH-2740).
 
 ## New badge check (Sapir 06/12/2026, MEH-4354)
 
-Every new badge, kashrut code or certificate code answers seven questions
+Every new badge, kashrut code or certificate code answers eight questions
 before it ships, in the card and the PR body. ✱ = a machine holds it.
 
 1. **Which buyer question does it answer?** None → no badge.
@@ -155,6 +155,10 @@ before it ships, in the card and the PR body. ✱ = a machine holds it.
    ≤ 14 Hebrew / 13 English characters (`BadgeCardLabelFit.test.js`, added
    by MEH-4339, PR #5904); copy word for word (workflow rule 22). A filter waits for ≥ 5
    businesses holding the badge.
+8. **Does its icon match its category?** ✱ A badge that names a category
+   (`in_season_oil` → «שמנים») shows that category's glyph, never a new one
+   (Sapir 06/12, MEH-4356); `BadgeCategoryGlyph.test.jsx` holds it. A
+   certificate badge keeps the certificate seal.
 
 **Quarterly review** (first: March 2027, MEH-4355): how many businesses hold
 each badge. Zero holders for six months → propose removal (the MEH-4352 case:
