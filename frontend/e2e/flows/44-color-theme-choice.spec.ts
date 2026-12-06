@@ -79,6 +79,8 @@ test.describe("account sheet appearance picker", () => {
   test.use({ colorScheme: "light", viewport: { width: 390, height: 844 } });
 
   test("closed is one line; a pick repaints and is kept on reload", async ({ page }) => {
+    // The cookie banner sits over the bottom of the sheet (as in 44-text-scale).
+    await page.addInitScript(() => window.localStorage.setItem("cookieConsent", "essential"));
     await page.goto("/about", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /חשבון/ }).first().click();
     const sheet = page.getByRole("dialog");
