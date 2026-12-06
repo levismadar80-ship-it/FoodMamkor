@@ -10132,6 +10132,39 @@ export const GetMyProductsOrderingProducersMeProductsOrderingGetResponse = /*#__
 
 
 /**
+ * MEH-4344: one change to many of the caller's own products («בחירת
+ * כמה»), in one call instead of one PUT each. Every id must be one of her
+ * own non-draft products, or nothing is written (404). A product with no
+ * price is not opened for ordering; it is listed in `needs_price`.
+ * @summary Patch Products Ordering
+ */
+export const patchProductsOrderingProducersMeProductsOrderingPatchResponseNeedsPriceDefault = [];
+export const patchProductsOrderingProducersMeProductsOrderingPatchResponseProductsItemRestockWaitingDefault = 0;
+export const patchProductsOrderingProducersMeProductsOrderingPatchResponseProductsItemVariantsDefault = [];
+
+export const PatchProductsOrderingProducersMeProductsOrderingPatchResponse = /*#__PURE__*/ zod.object({
+  "needs_price": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.uuid()), patchProductsOrderingProducersMeProductsOrderingPatchResponseNeedsPriceDefault),
+  "products": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "contains_alcohol": /*#__PURE__*/ zod.boolean(),
+  "daily_limit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "has_price": /*#__PURE__*/ zod.boolean(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "in_stock": /*#__PURE__*/ zod.boolean(),
+  "is_orderable": /*#__PURE__*/ zod.boolean(),
+  "lead_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "name": /*#__PURE__*/ zod.string(),
+  "price_unit": /*#__PURE__*/ zod.enum(['unit', 'kg', '100g', 'bottle', 'box', 'pack']),
+  "restock_waiting": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), patchProductsOrderingProducersMeProductsOrderingPatchResponseProductsItemRestockWaitingDefault),
+  "variants": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "daily_limit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "name": /*#__PURE__*/ zod.string()
+})), patchProductsOrderingProducersMeProductsOrderingPatchResponseProductsItemVariantsDefault)
+}).check(/*#__PURE__*/ zod.describe('One of the owner\'s own products, as the orders tab lists it: enough\nto tell the products apart and to know a price is set.')))
+}).check(/*#__PURE__*/ zod.describe('The whole list after the change, and the products that were not opened\nbecause they have no price yet (MEH-4344).'))
+
+
+/**
  * @summary Delete My Product
  */
 export const DeleteMyProductProducersMeProductsProductIdDeleteResponse = /*#__PURE__*/ zod.void()

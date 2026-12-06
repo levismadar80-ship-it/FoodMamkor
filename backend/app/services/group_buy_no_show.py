@@ -218,8 +218,9 @@ def send_group_buy_no_show_email(
         )
     else:
         lines.append(
+            # MEH-4337: states the rule, does not invite a cancel.
             "שתי אי-הגעות בתוך 30 יום חוסמות הצטרפות לקבוצות רכישה חדשות. "
-            "אם אי אפשר להגיע, אפשר לבטל את ההצטרפות עד המועד האחרון של הקבוצה."
+            "ביטול ההצטרפות עד המועד האחרון של הקבוצה לא נחשב אי-הגעה."
         )
     body_html = "".join(
         f'<p style="margin:0 0 12px;">{html_escape(line)}</p>' for line in lines

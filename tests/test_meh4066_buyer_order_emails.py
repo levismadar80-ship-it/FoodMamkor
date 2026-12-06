@@ -147,12 +147,13 @@ def test_an_order_with_no_lines_gets_no_empty_items_heading(db, monkeypatch):
 # --- closed -------------------------------------------------------------------
 
 
-def test_a_declined_order_owes_an_account_buyer_an_email_and_the_whatsapp(db):
+def test_a_declined_order_owes_an_account_buyer_only_the_whatsapp(db):
+    """MEH-4345 (Sapir 06/12): WhatsApp only; the email is a fallback."""
     buyer = _buyer(db, "declined-4066@example.com")
     order = due_order(db, Shop(db), "pending", user_id=buyer.id)
     apply_transition(db, order, "declined", BUSINESS, "אין מלאי")
     db.commit()
-    assert ("closed_email", "email") in owed(db, order.id)
+    assert ("closed_email", "email") not in owed(db, order.id)
     assert ("closed", "whatsapp") in owed(db, order.id)
 
 
@@ -181,7 +182,8 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     start=None,
     actor=None,
 ):
-    wire = Wire(monkeypatch)
+    # MEH-4345: the email goes out only when the WhatsApp cannot reach her.
+    wire = Wire(monkeypatch, wa_outcome=outbox.whatsapp.OUTCOME_OPTED_OUT)
     shop = Shop(db)
     buyer = _buyer(db, email)
     # The business declines a pending order and cancels a confirmed one.
@@ -189,10 +191,6 @@ def _closed_mail(  # noqa: PLR0913 — one closing, spelled out
     order = due_order(db, shop, start, user_id=buyer.id)
     actor = actor or (SYSTEM if status == "expired" else BUSINESS)
     apply_transition(db, order, status, actor, note)
-    db.commit()
-    db.query(outbox.ProductOrderNotification).filter_by(
-        order_id=order.id, kind="closed", channel="whatsapp"
-    ).delete()
     db.commit()
     rows = db.query(outbox.ProductOrderNotification).filter_by(order_id=order.id).all()
     for r in rows:
@@ -304,17 +302,13 @@ def test_a_link_in_an_item_name_does_not_become_a_button(db, monkeypatch):
 # --- what the business sees ---------------------------------------------------
 
 
-def test_the_business_preview_lists_both_new_emails(db):
+def test_the_business_preview_lists_the_received_email_and_not_the_closed_one(db):
     shop = Shop(db)
     rows = {
-        (m["kind"], m["channel"]): m["text"] for m in customer_messages(shop.producer)
+        (m["kind"], m["channel"]): m["text"] for m in customer_messages(db, shop.producer)
     }
     assert ("received", "email") in rows
-    assert ("closed_email", "email") in rows
+    assert ("closed_email", "email") not in rows  # MEH-4345: a fallback only
     assert rows[("received", "email")].startswith(
         f"ההזמנה שלכם נשלחה ל{shop.producer.name}"
     )
-    assert rows[("closed_email", "email")].startswith(
-        f"{shop.producer.name} לא יכולים למלא את ההזמנה שלכם ליום "
-    )
-    assert "\nפרטים: http" in rows[("closed_email", "email")]

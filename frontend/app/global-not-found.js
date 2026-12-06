@@ -19,6 +19,7 @@
  *           path (next-intl's middleware resolves it before this renders).
  */
 
+import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import "./globals.css";
 import { Suspense } from "react";
 import { FONT_VARIABLES } from "./fonts";
@@ -54,6 +55,9 @@ export default function GlobalNotFound() {
     <html lang="he" dir="rtl" className={FONT_VARIABLES} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: HTML_LOCALE_SCRIPT }} />
+        {/* MEH-4353: the same pre-paint flags as the locale layout, so a
+            visitor who chose dark gets a dark 404 from the first frame. */}
+        <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_FLAGS_SCRIPT }} />
       </head>
       <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
         <Suspense fallback={null}>

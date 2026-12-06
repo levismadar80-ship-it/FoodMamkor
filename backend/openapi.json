@@ -23923,6 +23923,88 @@
         "title": "ProductVariantsOut",
         "type": "object"
       },
+      "ProductsOrderingBulkIn": {
+        "additionalProperties": false,
+        "description": "MEH-4344: one change to many of the owner's products at once\n(«בחירת כמה»). Each field omitted = keep; lead_days null = none. At least\none field is set.",
+        "properties": {
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "is_orderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Orderable"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_ids"
+        ],
+        "title": "ProductsOrderingBulkIn",
+        "type": "object"
+      },
+      "ProductsOrderingBulkOut": {
+        "description": "The whole list after the change, and the products that were not opened\nbecause they have no price yet (MEH-4344).",
+        "properties": {
+          "needs_price": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Needs Price",
+            "type": "array"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/MyProductOrderingOut"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "products"
+        ],
+        "title": "ProductsOrderingBulkOut",
+        "type": "object"
+      },
       "ProfileUpdate": {
         "description": "PATCH body — any subset of fields may be omitted.",
         "properties": {
@@ -43986,6 +44068,51 @@
           }
         ],
         "summary": "Get My Products Ordering",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "patch": {
+        "description": "MEH-4344: one change to many of the caller's own products («בחירת\nכמה»), in one call instead of one PUT each. Every id must be one of her\nown non-draft products, or nothing is written (404). A product with no\nprice is not opened for ordering; it is listed in `needs_price`.",
+        "operationId": "patch_products_ordering_producers_me_products_ordering_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductsOrderingBulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductsOrderingBulkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Patch Products Ordering",
         "tags": [
           "product-orders"
         ]
