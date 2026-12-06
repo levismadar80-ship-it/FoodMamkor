@@ -21,7 +21,8 @@ function height(el) {
   return el ? Math.round(el.getBoundingClientRect().height) : 0;
 }
 
-export default function ViewportProbe() {
+/** @param {{ bare?: boolean }} props  bare: panel only, floated over another page */
+export default function ViewportProbe({ bare = false }) {
   const svh = useRef(/** @type {HTMLDivElement | null} */ (null));
   const lvh = useRef(/** @type {HTMLDivElement | null} */ (null));
   const dvh = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -32,7 +33,7 @@ export default function ViewportProbe() {
     const vv = window.visualViewport;
     const read = () => {
       const nav = document.querySelector('[data-testid="bottom-nav"]');
-      const shell = document.querySelector(".vv-pin");
+      const shell = nav ? nav.closest(".vv-pin") : null;
       const root = getComputedStyle(document.documentElement);
       setRows([
         ["innerHeight", String(window.innerHeight)],
@@ -66,7 +67,7 @@ export default function ViewportProbe() {
   }, []);
 
   return (
-    <div dir="ltr" className="px-4 pt-4">
+    <div dir="ltr" className={bare ? "" : "px-4 pt-4"}>
       {/* Unit rulers: absolutely placed so they never add scroll. */}
       <div ref={svh} aria-hidden="true" className="pointer-events-none absolute start-0 top-0 w-px h-[100svh]" />
       <div ref={lvh} aria-hidden="true" className="pointer-events-none absolute start-0 top-0 w-px h-[100lvh]" />
@@ -76,7 +77,7 @@ export default function ViewportProbe() {
 
       <div
         data-testid="viewport-readout"
-        className="sticky top-20 z-cookie-banner rounded-lg bg-black/85 p-3 font-mono text-[12px] leading-5 text-white"
+        className={`${bare ? "fixed inset-x-2 pointer-events-none" : "sticky"} top-20 z-cookie-banner rounded-lg bg-black/85 p-3 font-mono text-[12px] leading-5 text-white`}
       >
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3">
@@ -86,6 +87,7 @@ export default function ViewportProbe() {
         ))}
       </div>
 
+      {!bare && (<>
       <p className="mt-4 text-sm">
         Scroll down fast, then up a little, until the bottom bar floats. Take a
         screenshot with the panel and the red line both visible.
@@ -95,6 +97,7 @@ export default function ViewportProbe() {
           row {i + 1}
         </p>
       ))}
+      </>)}
     </div>
   );
 }

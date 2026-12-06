@@ -189,6 +189,7 @@ left in v1" vs "what's planned for v2".
 |---|---|
 | `/dev/components` | Component gallery; 404 in production |
 | `/dev/viewport` | iPhone viewport readout for the bottom-nav drift (MEH-4347); 404 on the production deployment |
+| `/dev/viewport-home` | Home page with the same readout floated over it (MEH-4347); 404 on the production deployment |
 
 ---
 
