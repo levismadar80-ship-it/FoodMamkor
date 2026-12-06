@@ -47,10 +47,11 @@ const order = (over) => ({
 });
 
 const REF = { token: "t".repeat(43) };
+const onChange = vi.fn();
 const show = (over) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderStatusView order={order(over)} onChange={() => {}} refOf={() => REF} />
+      <OrderStatusView order={order(over)} onChange={onChange} refOf={() => REF} />
     </NextIntlClientProvider>,
   );
 const T = he.order_status;
@@ -119,7 +120,37 @@ describe("the dialog", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(cancel).toHaveBeenCalledWith(REF);
     expect(push).toHaveBeenCalledWith(`/producer/${SHOP}`);
-    expect(takeOrderAgain(SHOP)?.lines).toEqual([{ key: BREAD, qty: 2, name: "חלה" }]);
+    const stash = takeOrderAgain(SHOP);
+    expect(stash?.lines).toEqual([{ key: BREAD, qty: 2, name: "חלה" }]);
+    expect(stash?.reason).toBe("change");
+  });
+
+  it("confirm: the page learns the order is cancelled, and the dialog stays busy (Esc does not close it) while the menu opens", async () => {
+    const cancelled = order({ status: "cancelled", can_cancel: false });
+    cancel.mockResolvedValue(cancelled);
+    show({});
+    fireEvent.click(screen.getByTestId("order-change"));
+    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    expect(onChange).toHaveBeenCalledWith(cancelled);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    fireEvent.click(screen.getByText(T.back));
+    expect(screen.getByTestId("order-change-dialog")).toBeTruthy();
+  });
+
+  it("storage unavailable (private mode): no cancel, the dialog says why, the order stays", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    try {
+      show({});
+      fireEvent.click(screen.getByTestId("order-change"));
+      await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+      expect(cancel).not.toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+      expect(screen.getByTestId("order-change-dialog").textContent).toContain(T.change_no_storage);
+    } finally {
+      setItem.mockRestore();
+    }
   });
 
   it("a refused cancel: the reason in the dialog, nothing stashed, no navigation", async () => {
@@ -129,7 +160,8 @@ describe("the dialog", () => {
     await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
     expect(screen.getByTestId("order-change-dialog").textContent).toContain("כבר אי אפשר לבטל");
     expect(push).not.toHaveBeenCalled();
-    expect(takeOrderAgain(SHOP)).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem("meh_order_again")).toBeNull();
   });
 
   it("many lines, one deleted: every line is handed over, the deleted one by name only", async () => {
@@ -156,6 +188,8 @@ describe("the dialog", () => {
       fireEvent.click(confirm);
     });
     expect(cancel).toHaveBeenCalledTimes(1);
+    // MEH-4332 review: the second tap must not clear what the first one stashed.
+    expect(sessionStorage.getItem("meh_order_again")).not.toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByText(T.back));
     expect(screen.getByTestId("order-change-dialog")).toBeTruthy();
