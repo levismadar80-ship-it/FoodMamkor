@@ -5,7 +5,8 @@
  *           (open for ordering on the site, sold out, daily stock). The prep
  *           list moved to the server (lib/daily-stock-owner.js, 27/11).
  * Touches:  GET /producers/me/products/ordering ·
- *           PUT /producers/me/products/{id}/ordering
+ *           PUT /producers/me/products/{id}/ordering ·
+ *           PATCH /producers/me/products/ordering (many at once, MEH-4344)
  * Does NOT: change a product's price, name or unit — the product routes in
  *           producer_me.py own those. The PUT takes the whole row, so
  *           contains_alcohol is sent back unchanged; price_unit is left out
@@ -13,12 +14,13 @@
  * Related:  lib/product-orders.js (the orders, the list groups),
  *           backend/app/routers/product_order_offer.py
  * History:  MEH-3216 gaps (creation; split from product-orders.js, which is
- *           at its size limit)
+ *           at its size limit) · MEH-4344 (saveProductsOrderingBulk)
  */
 
 import api from "@/lib/api";
 import {
   GetMyProductsOrderingProducersMeProductsOrderingGetResponse,
+  PatchProductsOrderingProducersMeProductsOrderingPatchResponse,
   PutProductOrderingProducersMeProductsProductIdOrderingPutResponse,
 } from "@/lib/generated/api.zod";
 
@@ -47,3 +49,17 @@ export async function saveProductOrdering(product, change) {
   return { ...product, ...PutProductOrderingProducersMeProductsProductIdOrderingPutResponse.parse(data) };
 }
 
+
+/**
+ * MEH-4344: one change for many products at once («בחירת כמה»). The server
+ * answers with the whole list again, and the ids of products it did not open
+ * because they have no price.
+ * @param {string[]} ids
+ * @param {{ is_orderable?: boolean, in_stock?: boolean, lead_days?: number }} change
+ * @returns {Promise<{ products: any[], needsPrice: string[] }>}
+ */
+export async function saveProductsOrderingBulk(ids, change) {
+  const { data } = await api.patch("/producers/me/products/ordering", { product_ids: ids, ...change });
+  const parsed = PatchProductsOrderingProducersMeProductsOrderingPatchResponse.parse(data);
+  return { products: parsed.products, needsPrice: (parsed.needs_price ?? []).map(String) };
+}

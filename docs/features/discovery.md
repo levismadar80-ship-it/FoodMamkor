@@ -30,7 +30,7 @@
 * `frontend/app/[locale]/home/HomeHolidayShelf.jsx` · `frontend/lib/holiday-shelf-rows.js` — מדף החג בעמוד הבית. קודם בתי העסק בקטגוריה של החג (`categorySlug` ב-`frontend/lib/holidays.js`: חנוכה ← `oil`), ואז השלמה מהחיפוש רק למי שכותב את ביטוי החג כמו שהוא (`?q=` מחפש כל מילה בנפרד, ולכן מאפייה עם «שמן» ו«זיתים» נמצאה תחת «שמן זית»). פחות מ-3 → אין מדף (MEH-3993, MEH-4051). המדף נפתח 21 יום לפני החג, והרמז בלוח הבקרה 28 יום לפני. ט״ו בשבט ← `fruit` עם «פירות יבשים», ופורים ← `chocolate` עם «משלוח מנות» (MEH-4283). כשהשורות באו מהקטגוריה, הקישור במדף מוביל לעמוד החג. השורות נקראות בשרת ומגיעות עם העמוד (`frontend/lib/holiday-shelf-ssr.js`, 05/12 (MEH-4110 pattern)), כי מדף שנכנס אחרי הטעינה דחף את «מה קורה» אל מחוץ למסך בטלפון. הדפדפן קורא אותן בעצמו רק כשהקריאה בשרת נכשלה.
 * `frontend/lib/holiday-pages.js` — עמודי החגים (MEH-4285): מפתח החג ← slug באנגלית ← `/producers/holiday/<slug>`, אותה כתובת בכל שנה. העמוד קיים כל השנה לכל חג עם קטגוריה (לפסח אין): 0 בתי עסק → מצב ריק, 1–2 → הכרטיסים בלי אינדוקס (`noindex`), 3 ומעלה → באינדקס וב-sitemap. כשל רשת זורק ולא מציג מצב ריק (MEH-1754). `frontend/middleware.js` מחזיר 404 אמיתי רק ל-slug לא מוכר, בלי קריאה לשרת.
 * `backend/app/routers/search.py` · `backend/app/utils/hebrew_search.py` — ההצעות בחיפוש, וכללי ההתאמה בעברית לשני מסלולי החיפוש: תחיליות, סמיכות, ניקוד, ומקלדת בשפה הלא נכונה (`sca` → «דבש», השדה `corrected_query`; MEH-3415).
-* `backend/app/services/natural_search.py` · `backend/app/data/regions.py` — קריאת החיפוש כמשפט: עיר או אזור ← נמצא שם או שולח לשם, «משלוח» ← שולח, «איסוף עצמי» ← נקודת איסוף, מילות מילוי נשמטות, כמה מילים באנגלית. כשאין תוצאות בחלונית, מילה אחת פחות בכל פעם, בלי לוותר על המקום (MEH-4095).
+* `backend/app/services/natural_search.py` · `backend/app/data/regions.py` — קריאת החיפוש כמשפט: עיר או אזור ← נמצא שם או שולח לשם, «משלוח» ← שולח, «איסוף עצמי» ← נקודת איסוף, מילות מילוי נשמטות, כמה מילים באנגלית, מילות תזונה («טבעוני», «ללא גלוטן») ואלרגיה («בלי בוטנים») ← אותו תנאי כמו הפילטר (MEH-4342). כשאין תוצאות בחלונית, מילה אחת פחות בכל פעם, בלי לוותר על המקום (MEH-4095).
 
 **Flags.** אין.
 
@@ -50,6 +50,7 @@
 * `frontend/__tests__/HomeHolidayShelf.test.jsx` — מדף החג: קטגוריה, השלמה בביטוי שלם, כלל ה-3 (MEH-4051).
 * `frontend/__tests__/HolidayLandingPage.test.jsx` — עמוד החג: 0 / 1 / רבים, `noindex`, כשל רשת זורק, sitemap, וה-404 ב-middleware (MEH-4285).
 * `tests/test_search.py` · `tests/test_hebrew_search.py` · `tests/test_meh3415_search_layout.py` · `frontend/__tests__/HeroSearchLayoutCorrection.test.jsx` — התאמת החיפוש, כולל מקלדת הפוכה.
+* `tests/test_meh4342_diet_words_search.py` — מילות תזונה ואלרגיה בחיפוש.
 * `tests/test_meh4095_natural_search.py` · `frontend/__tests__/RegionsBackendParity.test.js` — חיפוש בשפה טבעית («משלוח שמן זית אשדוד») ושני העותקים של רשימת האזורים.
 
 **מזהי רישום שזה מכסה.** `discovery`, `delivery_areas`, `delivery_checker`, `waitlist`.

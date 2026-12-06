@@ -4218,10 +4218,6 @@
       "kilayim": {
         "label": "ללא כלאיים",
         "tooltip": "ללא הרכבה אסורה בין מינים"
-      },
-      "artisan_dairy": {
-        "label": "מוצרי חלב מהחווה",
-        "tooltip": "חלב ומוצריו ישירות מהחווה"
       }
     },
     "expiry": {
@@ -7045,7 +7041,23 @@
           "limit_invalid": "מספר שלם מ-1 עד 999, או ריק בלי הגבלה",
           "lead": "כמה זמן מראש צריך להזמין",
           "lead_none": "אין צורך להזמין מראש",
-          "lead_option": "{n, plural, one {יום אחד מראש} two {יומיים מראש} other {# ימים מראש}}"
+          "lead_option": "{n, plural, one {יום אחד מראש} two {יומיים מראש} other {# ימים מראש}}",
+          "chip_sold_out": "אזל",
+          "chip_limit": "עד {n} ליום",
+          "select_many": "בחירת כמה",
+          "select_row": "בחירת {name}",
+          "selected": "{n, plural, =0 {בחרו מוצרים כדי לשנות כמה יחד} one {נבחר מוצר אחד} two {נבחרו שני מוצרים} other {נבחרו # מוצרים}}",
+          "bulk_open": "לפתוח להזמנה",
+          "bulk_close": "לסגור להזמנה",
+          "bulk_sold_out": "אזל",
+          "bulk_in_stock": "חזר למלאי",
+          "bulk_lead": "כמה זמן מראש לכולם",
+          "bulk_lead_pick": "לבחור",
+          "bulk_saved": "{n, plural, one {מוצר אחד עודכן} two {שני מוצרים עודכנו} other {# מוצרים עודכנו}}",
+          "bulk_needs_price": "{n, plural, one {מוצר אחד לא נפתח כי אין לו מחיר} two {שני מוצרים לא נפתחו כי אין להם מחיר} other {# מוצרים לא נפתחו כי אין להם מחיר}}. מוסיפים מחיר בלשונית «עריכה».",
+          "search_label": "חיפוש מוצר",
+          "search_placeholder": "למשל: חלה",
+          "search_empty": "אין מוצר בשם הזה"
         },
         "prep": {
           "title": "מה להכין",
@@ -8682,6 +8694,7 @@
     },
     "reservist_owned": {
       "label": "עסק של מילואימניקים",
+      "short_label": "מילואימניקים",
       "tooltip": "לפי הצהרת בית העסק, אחד הבעלים משרת במילואים."
     },
     "rescue_saving": {
@@ -8694,10 +8707,12 @@
     },
     "cert_olive_oil_lab": {
       "label": "בדיקת מעבדה לשמן",
+      "short_label": "נבדק במעבדה",
       "tooltip": "לבית העסק יש בדיקת מעבדה לשמן הזית מהעונה הזו."
     },
     "cert_olive_oil_board": {
       "label": "אישור מועצת הזית",
+      "short_label": "מועצת הזית",
       "tooltip": "לבית העסק יש אישור של מועצת הזית לשמן הזית."
     },
     "in_season_oil": {

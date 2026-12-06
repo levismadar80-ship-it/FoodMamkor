@@ -43,6 +43,8 @@ vi.mock("@phosphor-icons/react", () => ({
   Barn: () => <span />,
   Medal: () => <span />,
   HandHeart: () => <span />,
+  Drop: () => <span />,
+  Hexagon: () => <span />,
   DropSlash: () => <span />,
   Cube: () => <span />,
   Clock: () => <span />,
@@ -261,34 +263,19 @@ describe("ProducerSections — owner card placement (MEH-2592)", () => {
     expect(cards[0].dataset.nested).toBeUndefined();
   });
 
-  // MEH-2693: the «עסק של מילואימניקים» line at both mount points.
-  it("reservist: with a description, the line sits inside #section-bio, before the owner card", () => {
-    const { container } = render(
+  // MEH-4339: the «עסק של מילואימניקים» pill moved from «אודות» to the
+  // header beside the name (ProducerHeaderReservistBadge.test.jsx). Neither
+  // layout of this section renders it any more, so the page shows it once.
+  it("reservist: no pill in «אודות» or in its place, with or without a description", () => {
+    const { container, unmount } = render(
       <ProducerSections {...props({ description: "תיאור", reservist_owned: true })} />,
     );
-    const lines = screen.getAllByTestId("reservist-badge-line");
-    expect(lines).toHaveLength(1);
-    expect(container.querySelector("#section-bio")).toContainElement(lines[0]);
-    const owner = screen.getByTestId("owner-card");
-    expect(lines[0].compareDocumentPosition(owner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("reservist: without a description AND without an owner card, the line still renders once", () => {
-    render(
-      <ProducerSections
-        {...props({ description: "", contact_name: "", owner_bio: "", owner_photo_url: "", reservist_owned: true })}
-      />,
-    );
-    expect(screen.queryByTestId("owner-card")).toBeNull();
-    expect(screen.getAllByTestId("reservist-badge-line")).toHaveLength(1);
-  });
-
-  it("reservist: not declared → no line in either layout", () => {
-    const { unmount } = render(<ProducerSections {...props({ description: "תיאור" })} />);
-    expect(screen.queryByTestId("reservist-badge-line")).toBeNull();
+    expect(container.querySelector('[data-badge="reservist_owned"]')).toBeNull();
     unmount();
-    render(<ProducerSections {...props({ description: "" })} />);
-    expect(screen.queryByTestId("reservist-badge-line")).toBeNull();
+    const { container: c2 } = render(
+      <ProducerSections {...props({ description: "", reservist_owned: true })} />,
+    );
+    expect(c2.querySelector('[data-badge="reservist_owned"]')).toBeNull();
   });
 });
 
