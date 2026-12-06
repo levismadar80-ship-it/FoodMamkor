@@ -8,7 +8,7 @@
 
 **קבצים מרכזיים**
 * `frontend/lib/stories.js` — הרישום: איזה סיפור קיים, איפה הקופי שלו (`stories.items.<slug>` בקבצי ההודעות), על איזה בית עסק הוא, לאיזה חג הוא שייך, והאם הוא מפורסם.
-* `frontend/app/[locale]/home/HomeHolidayStory.jsx` — הכרטיס בדף הבית.
+* `frontend/app/[locale]/home/HomeHolidayStory.jsx` — הכרטיס בדף הבית. מצויר כבר בשרת, לפי היום שהדף נבנה בו (MEH-4300).
 * `frontend/lib/use-active-holiday.js` — איזה חג פעיל: הדריסה של האדמין ב-`/holiday-mode`, ואחרת התאריך.
 * `frontend/components/GuideArticle.jsx` — `GuideBlocks`, מנוע גוף הטקסט המשותף למדריכים ולסיפורים; המבנה נבנה ב-`frontend/lib/guide-blocks.js`.
 
