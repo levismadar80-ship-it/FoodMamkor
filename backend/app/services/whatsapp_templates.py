@@ -428,6 +428,22 @@ class ProductOrderReadyV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderTomorrowV2(WhatsAppTemplate):
+    """To the buyer, the day before (MEH-4343): no cancel invitation, and the
+    pickup address in `fulfilment`. Replaces ProductOrderTomorrowV1.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_tomorrow_v2"
+    meta_category: ClassVar[str] = "UTILITY"
+    business_name: str
+    fulfilment: str
+    starts: str
+    ends: str
+    link: str
+
+
 class ProductOrderTomorrowV1(WhatsAppTemplate):
     """To the buyer, the day before.
 

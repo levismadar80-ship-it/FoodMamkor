@@ -56,6 +56,17 @@ META_BODIES: dict[str, str] = {
         "תזכורת: מחר {{1}} מ{{2}}, בשעות {{3}} עד {{4}}. "
         "לא מסתדר? אפשר לבטל כאן: {{5}}\n" + SIGNATURE
     ),
+    # MEH-4343: replaces tomorrow_v1, whose «לא מסתדר? אפשר לבטל כאן» pushed a
+    # cancel (Sapir 05/12), and names the pickup address in {{2}} like
+    # confirmed/ready. {{1}} business, {{2}} «איסוף מהכתובת …» / «משלוח»,
+    # {{3}}–{{4}} the hours, {{5}} the order link. Sent only once Meta approved it.
+    "product_order_tomorrow_v2": (
+        "שלום, תזכורת להזמנה שלכם מבית העסק {{1}} מחר.\n"
+        "אופן קבלה: {{2}}\n"
+        "בין השעות {{3}} ל-{{4}}\n"
+        "לכל פרטי ההזמנה: {{5}}\n"
+        "תודה, צוות מהמקור"
+    ),
     # MEH-3605: never submitted before 21/11 (Meta had no template by this
     # name). {{1}} business, {{2}} "HH:MM–HH:MM", {{3}} "0431 (2), 0887 (1)".
     "rescue_codes_digest_v1": (

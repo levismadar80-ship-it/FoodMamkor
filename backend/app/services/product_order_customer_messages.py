@@ -92,7 +92,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
                     order,
                     name,
                     link,
-                    place if kind in ("confirmed", "ready") else None,
+                    place if kind in ("confirmed", "ready", "day_before") else None,
                 )
             ),
         }

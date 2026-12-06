@@ -55,7 +55,7 @@ def test_the_sample_order_is_tomorrow_ten_to_twelve(client, db, flag_on):
     rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
     assert "בין השעות 10:00 ל-12:00" in rows["confirmed"]
     assert "120 ₪" in rows["confirmed"]
-    assert "בשעות 10:00 עד 12:00" in rows["day_before"]
+    assert "בין השעות 10:00 ל-12:00" in rows["day_before"]  # MEH-4343: v2
 
 
 def test_the_text_comes_from_the_bodies_the_sender_uses(client, db, flag_on, monkeypatch):
