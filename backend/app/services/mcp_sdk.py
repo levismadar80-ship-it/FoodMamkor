@@ -71,10 +71,15 @@ def _with_annotation_title(tool: dict[str, Any]) -> dict[str, Any]:
     return {**tool, "annotations": annotations}
 
 
-def _server_for(server: McpServer) -> Server[Any]:
-    tools = [
+def listed_tools(server: McpServer) -> list[types.Tool]:
+    """The tools exactly as tools/list sends them, for every server."""
+    return [
         types.Tool.model_validate(_with_annotation_title(tool)) for tool in server.tools
     ]
+
+
+def _server_for(server: McpServer) -> Server[Any]:
+    tools = listed_tools(server)
 
     async def list_tools(
         ctx: Any, params: types.PaginatedRequestParams | None

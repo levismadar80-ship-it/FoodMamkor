@@ -5,8 +5,12 @@ The Claude Connectors Directory form flagged all 10 public tools with
 client reads them, so a tool added later without one goes red here.
 """
 
+import pytest
+
+from app.services.mcp_customer_tools import CUSTOMER_SERVER
 from app.services.mcp_owner_tools import OWNER_SERVER
 from app.services.mcp_protocol import PUBLIC_SERVER
+from app.services.mcp_sdk import listed_tools
 
 
 def _listed(client, path):
@@ -20,14 +24,17 @@ def test_every_public_tool_has_its_title_in_annotations(client):
     assert len(tools) == len(PUBLIC_SERVER.tools)  # the probe saw every tool
     for tool in tools:
         assert tool["annotations"]["title"] == tool["title"], tool["name"]
-        assert tool["annotations"]["readOnlyHint"] is True, tool["name"]
+        hints = tool["annotations"]
+        assert hints["readOnlyHint"] is True, tool["name"]
+        assert hints["destructiveHint"] is False, tool["name"]
+        assert "openWorldHint" in hints, tool["name"]
 
 
-def test_owner_tools_keep_their_hints_and_gain_the_title():
-    from app.services.mcp_sdk import _with_annotation_title
-
-    for tool in OWNER_SERVER.tools:
-        out = _with_annotation_title(tool)
-        assert out["annotations"]["title"] == tool["title"]
-        for key, value in (tool.get("annotations") or {}).items():
-            assert out["annotations"][key] == value
+@pytest.mark.parametrize("server", [OWNER_SERVER, CUSTOMER_SERVER], ids=["owner", "customer"])
+def test_owner_and_customer_tools_keep_their_hints_and_gain_the_title(server):
+    # listed_tools is what _server_for serves on tools/list for every server.
+    for raw, sent in zip(server.tools, listed_tools(server), strict=True):
+        out = sent.model_dump(by_alias=True, exclude_none=True)["annotations"]
+        assert out["title"] == raw["title"], raw["name"]
+        for key, value in (raw.get("annotations") or {}).items():
+            assert out[key] == value, (raw["name"], key)
