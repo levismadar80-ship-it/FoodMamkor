@@ -1183,3 +1183,11 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     width: 40%;
   }
 }
+
+/* MEH-4059: screen-tall boxes use svh (scripts/checks/viewport-unit-guard.sh).
+   A browser older than Safari 15.4 / Chrome 108 drops an svh declaration
+   whole, which would leave <main> and the loaders with no minimum at all, so
+   it gets the old viewport height instead. */
+@supports not (min-height: 1svh) {
+  .min-h-svh { min-height: 100vh; } /* svh-fallback */
+}

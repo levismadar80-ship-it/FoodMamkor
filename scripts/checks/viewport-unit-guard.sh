@@ -13,7 +13,11 @@
 # THE RULE
 #   Under frontend/app and frontend/components: no `min-h-screen`, `h-screen`,
 #   `max-h-screen` and no `100vh`. Use `min-h-svh` / `100svh` (or `dvh` where
-#   a box must follow the toolbar on purpose). Comment lines are skipped.
+#   a box must follow the toolbar on purpose). Lines that start a comment are
+#   skipped; the middle line of a wrapped comment is not, so reword it. A line
+#   marked `svh-fallback` is the @supports fallback for old browsers
+#   (globals.css). Scope is the full-screen height only: a part of the screen
+#   (`h-[85vh]`, `min-h-[40vh]`) is not checked.
 #
 # EXCEPTIONS (whole file)
 #   frontend/app/[locale]/map/MapClient.jsx — its 100vh is on the desktop shell
@@ -31,6 +35,7 @@ PATTERN='(^|[^a-z-])(min-h|max-h|h)-screen([^a-z-]|$)|100vh'
 hits=$(grep -rnE "$PATTERN" frontend/app frontend/components \
   --include='*.js' --include='*.jsx' --include='*.css' \
   | grep -vE "$EXEMPT" \
+  | grep -v 'svh-fallback' \
   | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(//|\*|/\*|\{/\*)' || true)
 
 if [ -n "$hits" ]; then
