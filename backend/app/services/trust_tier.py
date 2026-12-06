@@ -1,5 +1,7 @@
 """MEH-51: real-time trust tier computation — never stored, always computed."""
 
+# MEH-4352: "artisan-dairy" removed (06/12/2026, Sapir): not a kashrut level and
+# no body certifies it; no business held it on prod.
 VALID_BADGE_CODES = frozenset(
     {
         "rabanut",
@@ -9,7 +11,6 @@ VALID_BADGE_CODES = frozenset(
         "organic-kosher",
         "shmitta",
         "kilayim",
-        "artisan-dairy",
     }
 )
 

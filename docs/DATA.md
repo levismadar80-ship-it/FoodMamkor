@@ -335,7 +335,7 @@ user_phone_otp_tokens (
 -- MEH-51: producer uploads cert → admin approves → badge activates
 kashrut_badge_requests (
   id uuid PK, producer_id FK,
-  badge_code varchar,           -- rabanut|badatz|chalak|mehadrin|organic-kosher|shmitta|kilayim|grass-fed|raw-dairy
+  badge_code varchar,           -- VALID_BADGE_CODES | CERT_BADGE_CODES in services/trust_tier.py (artisan-dairy removed, MEH-4352)
   cert_url text nullable,
   status varchar default 'pending',  -- pending|approved|rejected
   reviewed_by FK → users nullable,
