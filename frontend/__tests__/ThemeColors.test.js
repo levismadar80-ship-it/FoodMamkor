@@ -12,6 +12,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import postcss from "postcss";
+import tailwind from "tailwindcss";
 import resolveConfig from "tailwindcss/resolveConfig";
 import { exportDarkTokens, readMap } from "../scripts/export-dark-tokens.mjs";
 import tailwindConfig from "../tailwind.config.js";
@@ -46,6 +48,34 @@ describe("theme-dark.tokens.json follows docs/DESIGN.md", () => {
     expect(exportDarkTokens(DESIGN_MD)).toEqual(darkTokens);
   });
 
+  it("reads every hex line of each map: count checked against a plain line count", () => {
+    // An independent count of the `  key: "#hex"` lines between each map's
+    // header and the next top-level key, so a parser that drops or stops early
+    // goes red even though the committed JSON came from the same parser.
+    for (const name of ["colorsDark", "colorsDarkInk"]) {
+      const block = DESIGN_MD.split(new RegExp(`^${name}:\\r?$`, "m"))[1].split(
+        /^\S/m,
+      )[0];
+      const lines = block.match(/^ {2}[\w-]+: "#[0-9A-Fa-f]{6}"\r?$/gm) ?? [];
+      expect(lines.length, name).toBeGreaterThan(10);
+      expect(Object.keys(darkTokens[name]).length, name).toBe(lines.length);
+    }
+  });
+
+  it("reads a CRLF checkout the same as LF (Windows core.autocrlf)", () => {
+    expect(exportDarkTokens(DESIGN_MD.replace(/\n/g, "\r\n"))).toEqual(
+      darkTokens,
+    );
+  });
+
+  it("refuses a token listed twice", () => {
+    const twice = DESIGN_MD.replace(
+      '  background: "#1A1815"',
+      '  background: "#1A1815"\n  background: "#000000"',
+    );
+    expect(() => readMap(twice, "colorsDark")).toThrow(/listed twice/);
+  });
+
   it("the exporter reads a real map and refuses a malformed line", () => {
     // Control: the maps are not empty, so equality above is not two empties.
     expect(Object.keys(darkTokens.colorsDark).length).toBeGreaterThan(10);
@@ -75,9 +105,9 @@ describe("light mode: the variables carry the old hex", () => {
   });
 });
 
-describe("dark mode: .dark carries only what changes", () => {
+describe("dark mode: the dark block carries only what changes", () => {
   it("names every colorsDark fill and colorsDarkInk ink, and nothing equal to light", () => {
-    const { ".dark": dark, ":root": root } = pluginOutput();
+    const { [themeColors.DARK_SELECTOR]: dark, ":root": root } = pluginOutput();
     for (const [name, hex] of Object.entries(darkTokens.colorsDark)) {
       if (hex.toLowerCase() !== LIGHT[name].toLowerCase()) {
         expect(dark[`--color-${name}`], name).toBe(themeColors.channels(hex));
@@ -88,6 +118,25 @@ describe("dark mode: .dark carries only what changes", () => {
     }
     for (const [prop, value] of Object.entries(dark))
       expect(root[prop], prop).not.toBe(value);
+  });
+});
+
+describe("the real build emits the variables", () => {
+  // Compiles `@tailwind base` through the repo's own config: if the plugin is
+  // dropped from `plugins`, every token class points at an undefined variable
+  // and the page loses its colours, while the unit checks above stay green.
+  it("compiled base CSS carries :root light values and the dark block, even with no «dark» in content", async () => {
+    const cfg = { ...tailwindConfig, content: [{ raw: "" }] };
+    const { css } = await postcss([tailwind(cfg)]).process("@tailwind base;", {
+      from: undefined,
+    });
+    const flat = css.replace(/\s+/g, " ");
+    expect(flat).toMatch(
+      /:root \{[^}]*--color-primary: 46 104 83;[^}]*--ink-primary: 46 104 83;/,
+    );
+    expect(flat).toMatch(
+      /:root\[data-theme="dark"\] \{[^}]*--color-primary: 54 122 97;[^}]*--ink-primary: 111 162 132;/,
+    );
   });
 });
 
@@ -115,6 +164,16 @@ describe("Tailwind routes fills and inks to their variables", () => {
   ])("%s uses the ink", (key) => {
     expect(theme[key].primary).toBe("rgb(var(--ink-primary) / <alpha-value>)");
   });
+  it("every token, not only primary, is routed", () => {
+    for (const name of Object.keys(LIGHT)) {
+      expect(theme.backgroundColor[name], name).toBe(
+        `rgb(var(--color-${name}) / <alpha-value>)`,
+      );
+      expect(theme.textColor[name], name).toBe(
+        `rgb(var(--ink-${name}) / <alpha-value>)`,
+      );
+    }
+  });
   it("stock Tailwind colours are untouched", () => {
     expect(theme.textColor.white).toBe("#fff");
   });
@@ -140,14 +199,23 @@ describe("dark palette contrast (docs/DESIGN.md «Dark mode palette»)", () => {
       expect(contrast(dark.ink[name], ground)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the primary button: white label 4.5:1, boundary 3:1 against the page", () => {
-    expect(contrast(dark.fill.primary, "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    expect(
-      contrast(dark.fill.primary, dark.fill.background),
-    ).toBeGreaterThanOrEqual(3);
-    expect(
-      contrast(dark.fill["primary-dark"], "#ffffff"),
-    ).toBeGreaterThanOrEqual(4.5);
+  it.each(["primary", "green-500", "action-primary"])(
+    "button fill %s: white label 4.5:1, boundary 3:1 against the page",
+    (name) => {
+      expect(contrast(dark.fill[name], "#ffffff")).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(dark.fill[name], dark.fill.background),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each([
+    "primary-dark",
+    "green-700",
+    "action-primary-hover",
+    "state-selected",
+  ])("hover/selected fill %s keeps a white label at 4.5:1", (name) => {
+    expect(contrast(dark.fill[name], "#ffffff")).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([

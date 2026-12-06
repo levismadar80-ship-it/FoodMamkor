@@ -1,5 +1,5 @@
 // MEH-4350: every design-token colour as a CSS variable, so dark mode
-// (MEH-4348) can change a value in one place, in `.dark`, without touching a
+// (MEH-4348) can change a value in one place, the dark selector, without touching a
 // class anywhere in the app.
 //
 // Two variables per token, because in dark mode one brand green cannot be both a
@@ -9,7 +9,7 @@
 //                    fill-*, stroke-*, decoration-*, placeholder-*, caret-*
 // In light mode both carry the token's one value from tailwind.tokens.json, so
 // the rendered colour of every class is what it was before this file existed.
-// `.dark` carries the values of theme-dark.tokens.json (generated from the
+// The dark selector (DARK_SELECTOR below) carries the values of theme-dark.tokens.json (generated from the
 // `colorsDark` / `colorsDarkInk` maps in docs/DESIGN.md): a token missing from
 // colorsDark keeps its light value; a token missing from colorsDarkInk uses its
 // dark fill as ink.
@@ -88,16 +88,27 @@ function declarations(values, only) {
   return out;
 }
 
-/** Tailwind plugin: light values on :root, the ones that change on .dark. */
+/**
+ * The selector that turns dark mode on. An attribute, not a `.dark` class:
+ * Tailwind v3 only emits a plugin rule whose selector is a class when that
+ * class name appears in the scanned content, so a `.dark` block could vanish
+ * from the build without an error (measured 06/12: compiled with empty
+ * content, `.dark {…}` was missing). next-themes writes this attribute
+ * (`attribute="data-theme"`, step C).
+ */
+const DARK_SELECTOR = ':root[data-theme="dark"]';
+
+/** Tailwind plugin: light values on :root, the ones that change in dark mode. */
 function themeColorVariables({ addBase }) {
   const light = themeColorValues("light");
   addBase({
     ":root": declarations(light),
-    ".dark": declarations(themeColorValues("dark"), light),
+    [DARK_SELECTOR]: declarations(themeColorValues("dark"), light),
   });
 }
 
 module.exports = {
+  DARK_SELECTOR,
   channels,
   themeColorValues,
   fillColors,

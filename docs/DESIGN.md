@@ -383,7 +383,7 @@ a test that recomputes these pairs from the front matter.
 `frontend/theme-dark.tokens.json` from the two maps. `frontend/theme-colors.js`
 turns every colour token into two CSS variables, `--color-<token>` (fill) and
 `--ink-<token>` (ink), with light values on `:root` and the dark ones on
-`.dark`, and `frontend/tailwind.config.js` points the fill utilities and the ink
+`:root[data-theme="dark"]`, and `frontend/tailwind.config.js` points the fill utilities and the ink
 utilities at them. Class names do not change: `bg-primary` and `text-primary`
 are written as before. In CSS, use `theme("colors.x")` for a fill and
 `theme("textColor.x")` / `theme("ringColor.x")` for an ink. Guard:

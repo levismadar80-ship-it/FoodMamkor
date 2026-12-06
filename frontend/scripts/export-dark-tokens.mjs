@@ -17,9 +17,10 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 /** The `key: "#hex"` entries of one top-level front-matter map, in order. */
 export function readMap(designMd, name) {
-  const frontMatter = designMd.split(/^---$/m)[1];
+  // \r?: a Windows checkout (core.autocrlf) gives DESIGN.md CRLF line ends.
+  const frontMatter = designMd.split(/^---\r?$/m)[1];
   if (!frontMatter) throw new Error("DESIGN.md has no front matter");
-  const lines = frontMatter.split("\n");
+  const lines = frontMatter.split(/\r?\n/);
   const start = lines.findIndex((line) => line === `${name}:`);
   if (start === -1)
     throw new Error(`DESIGN.md front matter has no ${name}: map`);
@@ -30,6 +31,8 @@ export function readMap(designMd, name) {
     const entry = /^ {2}([\w-]+): "([^"]+)"$/.exec(line);
     if (!entry || !HEX.test(entry[2]))
       throw new Error(`${name}: cannot read «${line.trim()}»`);
+    if (entry[1] in map)
+      throw new Error(`${name}: ${entry[1]} is listed twice`);
     map[entry[1]] = entry[2].toLowerCase();
   }
   return map;
