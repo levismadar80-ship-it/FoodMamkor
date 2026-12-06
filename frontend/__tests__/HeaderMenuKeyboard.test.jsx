@@ -263,6 +263,17 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     fireEvent.click(radios[1]);
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("the checked appearance row follows the page's choice", async () => {
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.clear();
+    render(<Header />);
+    openWith("ArrowDown");
+    const radios = within(menu()).getAllByRole("menuitemradio");
+    fireEvent.click(radios[1]);
+    await vi.waitFor(() => expect(radios[1]).toHaveAttribute("aria-checked", "true"));
+    expect(radios[0]).toHaveAttribute("aria-checked", "false");
     document.documentElement.removeAttribute("data-theme");
     localStorage.clear();
   });

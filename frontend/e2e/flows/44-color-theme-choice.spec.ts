@@ -90,5 +90,14 @@ test.describe("account sheet appearance picker", () => {
     await expect.poll(() => readRoot(page).then((r) => r.bg)).toBe(DARK_BG);
     await page.reload({ waitUntil: "domcontentloaded" });
     expect((await readRoot(page)).bg).toBe(DARK_BG);
+    // The closed row names the choice from the first frame (CSS on the
+    // attribute): exactly one value shows, and it is «כהה».
+    await page.getByRole("button", { name: /חשבון/ }).first().click();
+    const values = page.getByRole("dialog").locator(".theme-current");
+    await expect(values.filter({ visible: true })).toHaveText(["כהה"]);
+    // The dark card's headline bar is drawn in the dark INK (cream), not the
+    // dark fill of `text`, which would vanish on the dark page.
+    const bar = page.locator('[data-theme-preview="dark"] .text-text').first();
+    await expect.poll(() => bar.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(236, 230, 218)");
   });
 });

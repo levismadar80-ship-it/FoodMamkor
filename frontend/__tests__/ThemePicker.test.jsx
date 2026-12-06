@@ -31,8 +31,7 @@ describe("ThemePicker", () => {
   it("offers the three choices under «מראה», light checked by default", () => {
     render(<ThemePicker />);
     openAll();
-    const group = screen.getByRole("radiogroup", { name: "מראה" });
-    expect(group).toBeTruthy();
+    screen.getByRole("radiogroup", { name: "מראה" }); // throws when the group lost its name
     expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["בהיר", "כהה", "אוטומטי"]);
     expect(radio("בהיר").getAttribute("aria-checked")).toBe("true");
     expect(radio("כהה").getAttribute("aria-checked")).toBe("false");

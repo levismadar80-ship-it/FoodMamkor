@@ -8,7 +8,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
-import { SEED_FILLS } from "@/lib/brand-seeds";
+import SeedMark from "@/components/brand/SeedMark";
 
 /**
  * Module:   ThemePicker
@@ -17,13 +17,15 @@ import { SEED_FILLS } from "@/lib/brand-seeds";
  *           default; automatic follows the device. One place only (Sapir
  *           06/12): the account menus. The phone sheet renders this; the
  *           desktop menu in Header.jsx shows the same three as menu rows.
+ * Reuse:    not ui/PillChoice: its options are text pills with a controlled
+ *           value, and these are page previews whose selection must be CSS
+ *           from the first frame.
  * How:      a radio group of three buttons. A pick calls applyThemeChoice,
  *           which writes localStorage and <html data-theme>, and the CSS
  *           repaints at once. Which option looks selected is CSS too
  *           (app/globals.css «theme-opt»), read from the same attribute the
  *           pre-paint script set, so the first frame already shows the right
  *           one; aria-checked follows after hydration (useThemeChoice).
- *           Two looks (Sapir 06/12):
  *           One closed line, «מראה: בהיר», that opens the three choices
  *           (Sapir 06/12: it must not take the room of the rest), each a
  *           small preview of the page as in Claude's setting; automatic is
@@ -143,7 +145,7 @@ function Chevron({ open }) {
 
 /**
  * The small page drawn on a card: Mehamakor's own home, not a generic window
- * (Sapir 06/12) — the header pill with the logo's seeds, the headline, the
+ * (Sapir 06/12) — the header pill with the real logo bloom (SeedMark), the headline, the
  * green call-to-action and two business cards with a photo. Light and dark
  * set their own colour scope (data-theme-preview); automatic lays the dark
  * one over the light one and cuts it on the diagonal. 4:3, the shape of the
@@ -160,17 +162,19 @@ function ThemePreview({ mode }) {
 }
 
 /** @param {{ scope: "light" | "dark", className?: string }} props */
+// Text bars are drawn in the INK of their token (`bg-current` under
+// `text-*`): `bg-text` would read the fill, and the dark fill of `text` is a
+// border shade that vanishes on the dark page (theme-colors.js, fill vs ink).
 function PreviewPage({ scope, className = "" }) {
   return (
     <span data-theme-preview={scope} className={`absolute inset-0 flex flex-col gap-1 bg-background p-1.5 ${className}`.trim()}>
       <span className="flex h-2.5 items-center gap-px rounded-full bg-surface px-1">
-        {SEED_FILLS.slice(0, 3).map((fill) => (
-          <span key={fill} className="block size-1 rounded-full" style={{ backgroundColor: fill }} />
-        ))}
-        <span className="ms-0.5 block h-0.5 w-3 rounded-full bg-text" />
+        <SeedMark size={7} />
+        <span className="ms-0.5 block h-0.5 w-3 rounded-full bg-current text-text" />
+        <span className="ms-auto block size-1 rounded-full border border-fg-muted" />
       </span>
-      <span className="mt-0.5 block h-1 w-4/5 rounded-full bg-text" />
-      <span className="block h-0.5 w-3/5 rounded-full bg-fg-muted/60" />
+      <span className="mt-0.5 block h-1 w-4/5 rounded-full bg-current text-text" />
+      <span className="block h-0.5 w-3/5 rounded-full bg-current text-fg-muted/60" />
       <span className="block h-1.5 w-2/5 rounded-full bg-primary" />
       <span className="mt-auto grid grid-cols-2 gap-1">
         <PreviewCard />
@@ -184,7 +188,7 @@ function PreviewCard() {
   return (
     <span className="block overflow-hidden rounded-sm bg-surface">
       <span className="block h-2.5 bg-green-100" />
-      <span className="m-0.5 block h-0.5 w-3/4 rounded-full bg-fg-muted/60" />
+      <span className="m-0.5 block h-0.5 w-3/4 rounded-full bg-current text-fg-muted/60" />
     </span>
   );
 }
