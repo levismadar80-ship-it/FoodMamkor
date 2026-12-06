@@ -73,3 +73,33 @@ describe("Admin ProducerForm — second phone (MEH-3339)", () => {
     expect(putBody()).not.toHaveProperty("secondary_phone_label");
   });
 });
+
+// MEH-4364: a label with no number made «צור עסק» look dead — the 422 lived
+// only in a 2.8 s toast at the bottom of a long form.
+describe("Admin ProducerForm — label with no number, failed save (MEH-4364)", () => {
+  const LABEL_ERROR = "לתווית של הטלפון הנוסף צריך גם מספר";
+  const submitCreate = () =>
+    fireEvent.submit(screen.getByRole("button", { name: FORM.submit_create }).closest("form"));
+
+  it("a refused create keeps the server's sentence on screen beside the button", async () => {
+    api.post.mockRejectedValue({
+      response: { status: 422, data: { detail: [{ type: "value_error", loc: ["body"], msg: `Value error, ${LABEL_ERROR}` }] } },
+    });
+    wrap(<ProducerForm />);
+    await screen.findByText(FORM.sections.basic);
+    submitCreate();
+    const box = await screen.findByTestId("producer-save-error");
+    expect(box.textContent).toBe(LABEL_ERROR);
+  });
+
+  it("a duplicate 409 shows its own panel, not the save-error line", async () => {
+    api.post.mockRejectedValue({
+      response: { status: 409, data: { detail: { code: "DUPLICATE_BUSINESS", matches: [], total: 0 } } },
+    });
+    wrap(<ProducerForm />);
+    await screen.findByText(FORM.sections.basic);
+    submitCreate();
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(screen.queryByTestId("producer-save-error")).toBeNull();
+  });
+});
