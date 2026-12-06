@@ -89,6 +89,8 @@ class SearchFilters:
     # trust
     verified: bool | None = None
     kosher: bool | None = None
+    kosher_level: str | None = None  # MEH-4367: «מהדרין ומעלה»
+    kashrut_dairy: str | None = None  # MEH-4367: dairy / meat / parve
     grass_fed: bool | None = None
     # diet
     gluten_free: bool | None = None
@@ -195,6 +197,7 @@ def build_search_document(producer: Any) -> dict[str, Any]:
         "kashrut_expires_at": _isoformat_or_none(
             getattr(producer, "kashrut_expires_at", None)
         ),
+        "kashrut_dairy": getattr(producer, "kashrut_dairy", None),  # MEH-4367
         "has_delivery": bool(getattr(producer, "offers_delivery", False)),
         "pickup_points": bool(getattr(producer, "pickup_points", False)),
         "delivery_cities": _sorted_unique(

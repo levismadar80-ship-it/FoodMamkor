@@ -287,6 +287,7 @@ producers (
   referral_source varchar(40) nullable, referral_source_other varchar(120) nullable,
   price_range,  -- MEH-1855 chunk 2 dropped the legacy alias (9849fab1637a)
   grass_fed bool, organic_certified bool, kosher,
+  kashrut_dairy varchar(5) nullable CHECK IN ('dairy','meat','parve'),  -- MEH-4367 owner-declared «חלבי · בשרי · פרווה»; shown/filtered beside verified kashrut only (c4e8a2f6b1d9)
   reservist_owned bool NOT NULL default false,  -- owner-declared «עסק של מילואימניקים»; badge only, never ranking (f1c7a2b9d4e6)
   has_delivery bool, pickup_points bool,
   -- MEH-213 location mode + MEH-1255 nationwide exclusion list
@@ -1809,6 +1810,10 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                kosher=false → kashrut_verified_at IS NULL. NEVER keys off the free-text
                                                Producer.kosher column (which no longer serializes on public ProducerListOut/
                                                DetailOut — kept only on ProducerAdminOut/OwnerOut).
+                                               MEH-4372 (MEH-4367): ?kosher_level=mehadrin («מהדרין ומעלה») and ?kashrut_dairy=dairy|meat|parve
+                                               narrow VERIFIED, unexpired kashrut only: the level reads admin-granted kashrut_badges ∩
+                                               trust_tier.MEHADRIN_AND_ABOVE {mehadrin, badatz}; the dairy mark is the owner's own
+                                               producers.kashrut_dairy (PUT /producers/me, null clears). Any other value → 422.
                                                MEH-1259 (P0 legal — חוק תוצרת אורגנית 2005): ?organic REMOVED — it matched the
                                                self-declared organic_certified boolean (unverified). Re-add only behind an
                                                admin-verified flow. Column + owner toggle + admin checkbox kept.

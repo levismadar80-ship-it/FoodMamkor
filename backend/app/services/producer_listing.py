@@ -51,6 +51,7 @@ from app.services.producer_queries import (
     weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
+from app.services.trust_tier import MEHADRIN_AND_ABOVE  # MEH-4367
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
@@ -796,6 +797,24 @@ def _kosher_condition(kosher: bool) -> ColumnElement[bool]:
     )
 
 
+def _kashrut_detail_condition(
+    kosher_level: str | None, kashrut_dairy: str | None
+) -> ColumnElement[bool] | None:
+    """MEH-4367: «מהדרין ומעלה» and «חלבי · בשרי · פרווה». Both narrow
+    VERIFIED kashrut only — each carries _kosher_condition(True), so an
+    unverified or expired business never matches, whatever it declares.
+    The level reads only admin-granted badges (kashrut_badges), never text.
+    """
+    if kosher_level is None and kashrut_dairy is None:
+        return None
+    conds = [_kosher_condition(True)]
+    if kosher_level is not None:
+        conds.append(Producer.kashrut_badges.overlap(sorted(MEHADRIN_AND_ABOVE)))
+    if kashrut_dairy is not None:
+        conds.append(Producer.kashrut_dairy == kashrut_dairy)
+    return and_(*conds)
+
+
 # MEH-1881: the Israel weekday names `order_window` is keyed by. Index-aligned
 # with schemas._ORDER_WINDOW_DAYS and with lib/order-window-status.js ORDER_DAY_KEYS, so
 # index 0 means Sunday on every axis in the codebase.
@@ -1002,6 +1021,13 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
+    # MEH-4367: level / dairy — verified kashrut only (see the helper).
+    detail_cond = _kashrut_detail_condition(
+        filters.get("kosher_level"), filters.get("kashrut_dairy")
+    )
+    if detail_cond is not None:
+        q = q.filter(detail_cond)
+        count_q = count_q.filter(detail_cond)
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —

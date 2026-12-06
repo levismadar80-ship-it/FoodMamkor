@@ -14,6 +14,12 @@ VALID_BADGE_CODES = frozenset(
     }
 )
 
+# MEH-4367: «מהדרין ומעלה» — the verified badge codes that count as mehadrin
+# or stricter (producer_listing._kosher_level_condition).
+MEHADRIN_AND_ABOVE = frozenset({"mehadrin", "badatz"})
+# MEH-4367: «חלבי · בשרי · פרווה» — producers.kashrut_dairy, owner-declared.
+KASHRUT_DAIRY_VALUES = ("dairy", "meat", "parve")
+
 # MEH-4159: certificate badges. They ride the same request table and the same
 # admin review, but each certificate keeps its own printed expiry
 # (kashrut_badge_requests.expires_on) instead of the business's one kashrut

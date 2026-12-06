@@ -621,6 +621,10 @@ class Producer(Base):
     kashrut_badges: Column[list[str]] = Column(ARRAY(Text), default=[])
     kashrut_verified_at = Column(DateTime, nullable=True)
     kashrut_expires_at = Column(DateTime, nullable=True)
+    # MEH-4367: «חלבי · בשרי · פרווה» — the business's own declaration, shown
+    # and filtered only next to verified kashrut. NULL = not said. Values:
+    # trust_tier.KASHRUT_DAIRY_VALUES; CHECK below + revision c4e8a2f6b1d9.
+    kashrut_dairy = Column(String(5), nullable=True)
     # MEH-210 Phase 2 — producer-defined WhatsApp question chips (overrides category defaults).
     custom_questions: Column[list[str]] = Column(ARRAY(Text), nullable=True)
     # MEH-283 — admin reject reason surfaced on /auth/me as producer_rejection_reason.
@@ -965,6 +969,10 @@ class Producer(Base):
         CheckConstraint(
             "cardinality(partner_stores) <= 10",
             name="producer_partner_stores_cap",
+        ),
+        CheckConstraint(
+            "kashrut_dairy IN ('dairy', 'meat', 'parve')",
+            name="producers_kashrut_dairy_check",
         ),
         # MEH-2459: the only two kinds. Mirrors migration f1a2b3c4d5e6 so a
         # bootstrapped DB (`create_all`, CI) carries the same guard as staging.

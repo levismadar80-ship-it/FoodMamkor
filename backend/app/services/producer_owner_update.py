@@ -427,6 +427,9 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-3977: «נמכר דרך חנויות אחרות» — names normalised in
         # schemas/partner_stores.py, effective state in ensure_location_mode.
         "partner_stores",
+        # MEH-4367: «המטבח שלכם» (KashrutCard). The owner's own declaration;
+        # it shows only beside admin-verified kashrut, so no re-review.
+        "kashrut_dairy",
         # MEH-2142 (MEH-1938 batch B3): `opening_hours` was REMOVED from this
         # set. Same disposition and the same standing rule as the two blocks
         # below — the column stays, `admin.py` / `producer_import.py` / the

@@ -15005,6 +15005,17 @@
             "title": "Kashrut Certs",
             "type": "array"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kashrut_expires_at": {
             "anyOf": [
               {
@@ -16166,6 +16177,22 @@
             ],
             "title": "Is Recommended"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kosher": {
             "anyOf": [
               {
@@ -17151,6 +17178,17 @@
             "title": "Kashrut Certs",
             "type": "array"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kashrut_expires_at": {
             "anyOf": [
               {
@@ -18059,6 +18097,17 @@
             },
             "title": "Kashrut Certs",
             "type": "array"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kashrut_expires_at": {
             "anyOf": [
@@ -20080,6 +20129,17 @@
             "title": "Kashrut Certs",
             "type": "array"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kashrut_expires_at": {
             "anyOf": [
               {
@@ -21879,6 +21939,22 @@
               }
             ],
             "title": "Is Recommended"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kosher": {
             "anyOf": [
@@ -41046,6 +41122,44 @@
                 }
               ],
               "title": "Kosher"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kosher_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "mehadrin",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kosher Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kashrut_dairy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "dairy",
+                    "meat",
+                    "parve"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kashrut Dairy"
             }
           },
           {

@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from datetime import date
@@ -175,6 +175,9 @@ def list_producers(
     # MEH-1259: the public ?organic query param is removed — self-declared
     # organic is no longer a filter (חוק תוצרת אורגנית 2005). See producer_listing.py.
     kosher: bool | None = None,
+    # MEH-4367: «מהדרין ומעלה» / «חלבי · בשרי · פרווה» — verified kashrut only.
+    kosher_level: Literal["mehadrin"] | None = None,
+    kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None,
     # MEH-1881: opt-in "accepting orders right NOW" filter, evaluated against the
     # declared `order_window` in Asia/Jerusalem. Deliberately NOT `opening_hours`
     # — that is when the shop is staffed; this is when the owner said she takes
@@ -284,6 +287,8 @@ def list_producers(
             experience=experience,
             verified=verified,
             kosher=kosher,
+            kosher_level=kosher_level,
+            kashrut_dairy=kashrut_dairy,
             open_for_orders_now=open_for_orders_now,  # MEH-1881
             site_orders=site_orders,  # MEH-4000
             order_date=order_date,  # MEH-4074
