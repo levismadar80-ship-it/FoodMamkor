@@ -417,7 +417,7 @@ npx playwright test             # E2E
 | 3 | is_verified = true (admin manual) | ירוק ראשי |
 | 4 | reviews_count ≥ 10 AND avg_rating ≥ 4.5 | ענבר |
 
-**Kashrut badges** — 7 קודים תקפים: `rabanut, badatz, chalak, mehadrin, organic-kosher, shmitta, kilayim` (`artisan-dairy` הוסר ב-MEH-4352). **תגי תעודה (MEH-4159):** `organic-certified, olive-oil-lab, olive-oil-board` (`CERT_BADGE_CODES` ב-`trust_tier.py`) עוברים באותה בקשה, מוצגים דרך `services/cert_badges.py` רק כל עוד `expires_on` היום או אחריו, ולא נכנסים ל-`producers.kashrut_badges`.
+**Kashrut badges** — 7 קודים תקפים: `rabanut, badatz, chalak, mehadrin, organic-kosher, shmitta, kilayim` (`artisan-dairy` הוסר ב-MEH-4352). לכל קוד יש גוף מאשר ב-`BADGE_ISSUERS` (`trust_tier.py`), והרשימה בשרת חייבת להיות זהה לזו שבאתר (`tests/test_meh4354_badge_registry.py`, `BadgeCodeRegistrySync.test.js`, MEH-4354). **תגי תעודה (MEH-4159):** `organic-certified, olive-oil-lab, olive-oil-board` (`CERT_BADGE_CODES` ב-`trust_tier.py`) עוברים באותה בקשה, מוצגים דרך `services/cert_badges.py` רק כל עוד `expires_on` היום או אחריו, ולא נכנסים ל-`producers.kashrut_badges`.
 בקשה מבית עסק → `POST /producers/me/kashrut-request`. אדמין מאשרת/דוחה ב-`/admin/kashrut`.
 **MEH-3081:** לבית עסק בלי חשבון, אדמין מצרפת את צילום התעודה שבית העסק שלח בפאנל «תעודת כשרות» בעמוד העריכה (`POST /admin/producers/{producer_id}/kashrut`): סוג, צילום ותאריך תוקף מודפס. נשמרת בקשה מאושרת, והתג והתעודה עולים לדף מיד.
 

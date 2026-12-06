@@ -33,6 +33,7 @@ def frontend_kashrut_codes(src: str) -> set[str]:
 
 
 def frontend_cert_codes(src: str) -> set[str]:
+    src = re.sub(r"//[^\n]*", "", src)  # a commented-out case is not a code
     return set(re.findall(r'hasCert\(\s*producer\s*,\s*"([a-z-]+)"\s*\)', src))
 
 

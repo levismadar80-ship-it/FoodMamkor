@@ -9,6 +9,8 @@ paths:
   - "frontend/components/FilterSheet.jsx"
   - "frontend/components/ProducerCard.jsx"
   - "frontend/__tests__/LabelScopeContract*"
+  - "frontend/components/KashrutBadgeStrip.jsx"
+  - "backend/app/services/trust_tier.py"
 ---
 
 # Label Scope Contract (MEH-1507)
@@ -142,15 +144,16 @@ before it ships, in the card and the PR body. ✱ = a machine holds it.
    goes in `BADGE_CONFIG`, never in the kashrut or certificate lists.
 4. **Is it in the right list?** ✱ Kashrut = a kashrut level a kashrut body
    gives; certificates = a document with an expiry. The server and site lists
-   must match (`tests/test_meh4354_badge_registry.py`).
+   must match (`tests/test_meh4354_badge_registry.py` in pytest, and
+   `BadgeCodeRegistrySync.test.js` in vitest, so a frontend-only PR runs it too).
 5. **Does it tell businesses apart?** Nearly every business would hold it →
    no badge (MEH-1846). No business would → wait until one needs it.
 6. **Is any word or claim off-limits?** Nutrition, «אורגני», health claims are
    checked against the standard or the law (MEH-2047, MEH-1259); the brand's
    forbidden words apply.
 7. **Does the card label fit, and did Sapir approve the words?** ✱ Card label
-   ≤ 14 Hebrew / 13 English characters (`BadgeCardLabelFit.test.js`,
-   MEH-4339); copy word for word (workflow rule 22). A filter waits for ≥ 5
+   ≤ 14 Hebrew / 13 English characters (`BadgeCardLabelFit.test.js`, added
+   by MEH-4339, PR #5904); copy word for word (workflow rule 22). A filter waits for ≥ 5
    businesses holding the badge.
 
 **Quarterly review** (first: March 2027, MEH-4355): how many businesses hold
