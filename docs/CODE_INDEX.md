@@ -313,6 +313,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/job_staleness.py` | Free replacement for the Sentry cron monitors the $0 plan does not allow. Every @heartbeat job records its last successful run; … |
 | `services/kashrut_cert_proxy.py` | Decide which kashrut certificates a public page may show, and stream one of them from Cloudinary without ever handing out its address. |
 | `services/kashrut_cert_reader.py` | Read a kashrut (or other) certificate photo with Claude and return what is printed on it — issuing body, level, business name, expiry — plus whether that name … |
+| `services/kashrut_filters.py` | The «מהדרין ומעלה» and «חלבי · בשרי · פרווה» listing conditions (?kosher_level, ?kashrut_dairy on GET /producers). |
 | `services/kashrut_grant.py` | Turn a kashrut badge on for a business, with the expiry printed on its certificate. … |
 | `services/leads_sync.py` | One snapshot of every business on the site, shaped for the leads Google Sheet, so the sheet follows the site without anyone copying status by hand (MEH-4310). |
 | `services/license_validation.py` | Single source of truth for the conditional-required check on 'producer_license_number'. … |

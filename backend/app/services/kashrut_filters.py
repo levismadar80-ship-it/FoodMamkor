@@ -7,7 +7,7 @@ Does NOT: decide what verified kashrut is: that stays
           producer_listing._kosher_condition (MEH-986, MEH-1260), which both
           conditions here carry.
 Related:  app/services/producer_listing.py (_apply_scalar_filters),
-          app/services/trust_tier.py (MEHADRIN_AND_ABOVE, KASHRUT_DAIRY_VALUES).
+          app/services/trust_tier.py (MEHADRIN_AND_ABOVE).
 History:  MEH-4372 (creation; its own module because producer_listing.py
           is at the 1,500-line cap, code-execution §16).
 """

@@ -623,7 +623,7 @@ class Producer(Base):
     kashrut_expires_at = Column(DateTime, nullable=True)
     # MEH-4367: «חלבי · בשרי · פרווה» — the business's own declaration, shown
     # and filtered only next to verified kashrut. NULL = not said. Values:
-    # trust_tier.KASHRUT_DAIRY_VALUES; CHECK below + revision c4e8a2f6b1d9.
+    # dairy | meat | parve; CHECK below + revision c4e8a2f6b1d9.
     kashrut_dairy = Column(String(5), nullable=True)
     # MEH-210 Phase 2 — producer-defined WhatsApp question chips (overrides category defaults).
     custom_questions: Column[list[str]] = Column(ARRAY(Text), nullable=True)

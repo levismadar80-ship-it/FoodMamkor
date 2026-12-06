@@ -34,6 +34,9 @@ class TestMehadrinAndAbove:
         _kosher(db, "בדץ", ["badatz", "rabanut"])
         _kosher(db, "רבנות", ["rabanut"])
         assert _names(client, kosher_level="mehadrin") == ["בדץ", "מהדרין"]
+        # The count query carries the same condition (X-Total-Count).
+        r = client.get("/producers", params={"kosher_level": "mehadrin"})
+        assert r.headers["X-Total-Count"] == "2"
 
     def test_an_unverified_or_expired_badge_never_matches(self, client, db):
         _kosher(db, "לא מאומת", ["mehadrin"], verified=False)
