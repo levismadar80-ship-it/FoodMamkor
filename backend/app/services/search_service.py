@@ -1,0 +1,208 @@
+"""
+Module:   search_service
+Purpose:  The one entry point for finding businesses: text + filters + sort in,
+          (rows, total) out. Every caller that searches or filters the public
+          business list goes through `search()`; the free-text reading the hero
+          dropdown shares with it is `text_condition()`. `build_search_document()`
+          is the one place that says what a business looks like to a search
+          engine.
+Touches:  Nothing by itself — delegates to producer_listing.build_producers_query
+          (the Postgres implementation) and natural_search.search_condition.
+Does NOT: hold any filter SQL. The conditions stay where they are
+          (producer_listing, natural_search); this module is the seam in front
+          of them.
+Related:  app/routers/producers.py (GET /producers), app/routers/search.py
+          (hero dropdown + /search), app/services/mcp_directory.py
+          (search_businesses tool).
+History:  MEH-4366 (creation, Sapir 6/12/2026: build search so a future engine
+          swap touches one layer).
+
+Why a seam and not an engine
+----------------------------
+Meilisearch and Typesense both document the same migration shape: the
+database stays the source of truth and the engine is a copy built from it
+(meilisearch.com/docs/resources/migration/postgresql_migration,
+typesense.org/docs/guide/postgres-typesense-migration-fts.html). So the
+swap needs two things to exist first: one function every search goes through
+(`search`) and one function that turns a business into the document an engine
+would index (`build_search_document`). Postgres is enough today (routers/
+search.py: plain ILIKE until ~10k rows), and a second server costs money.
+
+# DO NOT build producer search SQL anywhere else. A new filter axis is a field
+# on SearchFilters plus its condition in producer_listing; a route that calls
+# build_producers_query directly bypasses the seam an engine swap relies on.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from datetime import date
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import ColumnElement
+from sqlalchemy.orm import Session
+
+from app.models import Producer
+from app.services.natural_search import search_condition
+from app.services.producer_listing import build_producers_query, is_business
+
+
+@dataclass(frozen=True)
+class SearchFilters:
+    """Every axis GET /producers accepts, by the name build_producers_query reads.
+
+    None means "not asked". A False is a real answer on the axes that have a
+    complement (kosher=False is «not verified kosher»), so it is passed on
+    exactly as given.
+    """
+
+    # text
+    search_q: str | None = None
+    # place
+    lat: float | None = None
+    lng: float | None = None
+    radius_km: float | None = None
+    require_physical: bool = False
+    city: str | None = None
+    cities: list[str] | None = None
+    near_city: str | None = None
+    # what and how
+    category: list[int] | None = None
+    delivery_city: str | None = None
+    delivery_cities: list[str] | None = None
+    delivery_day: str | None = None
+    delivery_days: list[str] | None = None
+    has_delivery: bool | None = None
+    pickup_points: bool | None = None
+    on_site: bool | None = None
+    open_for_orders_now: bool | None = None
+    site_orders: bool | None = None
+    order_date: date | str | None = None
+    availability_state: str | None = None
+    in_season: bool | None = None
+    # offers
+    rescue_today: bool | None = None
+    group_buy: bool | None = None
+    event: bool | None = None
+    experience: bool | None = None
+    # trust
+    verified: bool | None = None
+    kosher: bool | None = None
+    grass_fed: bool | None = None
+    # diet
+    gluten_free: bool | None = None
+    vegan: bool | None = None
+    vegetarian: bool | None = None
+    vegan_all: bool | None = None
+    vegetarian_all: bool | None = None
+    lactose_free: bool | None = None
+    no_added_sugar: bool | None = None
+    low_carb: bool | None = None
+    # paging and order
+    sort: str | None = None
+    limit: int = 100
+    offset: int = 0
+    exclude: UUID | str | None = None
+
+    def as_kwargs(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
+    """The public business list for these filters: (page of rows, total)."""
+    return build_producers_query(db, **filters.as_kwargs())
+
+
+def text_condition(db: Session, text: str) -> ColumnElement[bool] | None:
+    """The free-text match /producers?q= uses, for callers that build their own
+    grouped result (the hero dropdown). None when the text reads as nothing."""
+    return search_condition(db, text)
+
+
+def dropdown_producers(db: Session, text: str, limit: int) -> list[Producer]:
+    """The hero dropdown's business group: the same text match as /producers?q=,
+    exact name first, then alphabetically (MEH-4095 moved it onto that match).
+    """
+    cond = text_condition(db, text)
+    return (
+        db.query(Producer)
+        .filter(is_business())  # MEH-2459
+        .filter(*([cond] if cond is not None else []))
+        # Exact-name match first, then alphabetically. SQLite doesn't
+        # support nullslast everywhere, so we use a simple CASE.
+        .order_by((Producer.name != text), Producer.name.asc())
+        .limit(limit)
+        .all()
+    )
+
+
+def _isoformat_or_none(value: Any) -> str | None:
+    return value.isoformat() if value else None
+
+
+def _sorted_unique(values: Any) -> list[str]:
+    return sorted({str(v) for v in values or [] if v})
+
+
+def build_search_document(producer: Any) -> dict[str, Any]:
+    """What a search engine would index for one business.
+
+    Pass a row with categories, products and delivery_areas loaded (the
+    /producers query eager-loads them); on an attached row anything else is a
+    lazy load per call. Not stored and not indexed today; it exists so an
+    engine can be fed from one definition, and so a new axis has an obvious
+    place to be added.
+
+    # DO NOT treat `verified` / `kashrut_verified` as final in an engine: the
+    # live filters also check expiry at query time (verified_current_condition,
+    # _kosher_condition). kashrut_expires_at is carried for that; `verified`
+    # is a hint only, re-read from verification_status before trusting it.
+    """
+    products = [
+        p
+        for p in (getattr(producer, "products", None) or [])
+        if not getattr(p, "is_draft", False)
+    ]
+    diet = {
+        tag: any(bool(getattr(p, column, False)) for p in products)
+        for tag, column in (
+            ("gluten_free", "is_gluten_free"),
+            ("lactose_free", "is_lactose_free"),
+            ("no_added_sugar", "is_no_added_sugar"),
+            ("vegan", "is_vegan"),
+            ("vegetarian", "is_vegetarian"),
+        )
+    }
+    # A vegan product is a vegetarian one too (MEH-1438).
+    diet["vegetarian"] = diet["vegetarian"] or diet["vegan"]
+    created_at = getattr(producer, "created_at", None)
+    return {
+        "id": str(producer.id),
+        "slug": getattr(producer, "slug", None),
+        "name": producer.name,
+        "tagline": getattr(producer, "tagline", None),
+        "description": getattr(producer, "description", None),
+        "city": getattr(producer, "city", None),
+        "categories": _sorted_unique(
+            getattr(c, "slug", None)
+            for c in getattr(producer, "categories", None) or []
+        ),
+        "products": _sorted_unique(p.name for p in products),
+        "diet": sorted(tag for tag, on in diet.items() if on),
+        "kashrut_badges": _sorted_unique(getattr(producer, "kashrut_badges", None)),
+        "kashrut_verified": getattr(producer, "kashrut_verified_at", None) is not None,
+        "kashrut_expires_at": _isoformat_or_none(getattr(producer, "kashrut_expires_at", None)),
+        "has_delivery": bool(getattr(producer, "offers_delivery", False)),
+        "pickup_points": bool(getattr(producer, "pickup_points", False)),
+        "delivery_cities": _sorted_unique(
+            getattr(a, "city", None)
+            for a in getattr(producer, "delivery_areas", None) or []
+        ),
+        "verified": getattr(producer, "verified_at", None) is not None,
+        "avg_rating": float(getattr(producer, "avg_rating", None) or 0),
+        "reviews_count": int(getattr(producer, "reviews_count", None) or 0),
+        "lat": getattr(producer, "lat", None),
+        "lng": getattr(producer, "lng", None),
+        "created_at": _isoformat_or_none(created_at),
+    }

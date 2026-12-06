@@ -4,8 +4,8 @@ Purpose:  The small public catalog reads (total count, one random business)
           and the request checks of GET /producers.
 Touches:  producers (read).
 Does NOT: build the listing query — services/producer_listing.py
-          (build_producers_query), which routers/producers.py still calls by
-          name so tests can spy on it there. Registers no routes.
+          (build_producers_query), reached through
+          services/search_service.py (MEH-4366). Registers no routes.
 Related:  backend/app/routers/producers.py (list_producers, producers_count,
           random_producer) ·
           backend/app/services/producer_listing.py (is_business,

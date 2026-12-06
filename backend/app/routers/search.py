@@ -32,8 +32,8 @@ from app.services.natural_search import (
     fallback_queries,
     filter_condition,
     parse_query,
-    search_condition,
 )
+from app.services.search_service import dropdown_producers  # MEH-4366
 from app.utils.hebrew_search import token_patterns, tokenize
 from app.utils.sql import LIKE_ESCAPE
 
@@ -140,17 +140,8 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     # city, categories, products and delivery cities. Before, this group only
     # read name + description + tagline, so «עוגות יום הולדת» showed nothing
     # here and 2 businesses on the results page.
-    producer_cond = search_condition(db, q_clean)
-    producer_rows = (
-        db.query(Producer)
-        .filter(is_business())  # MEH-2459
-        .filter(*([producer_cond] if producer_cond is not None else []))
-        # Exact-name match first, then alphabetically. SQLite doesn't
-        # support nullslast everywhere, so we use a simple CASE.
-        .order_by((Producer.name != q_clean), Producer.name.asc())
-        .limit(limit)
-        .all()
-    )
+    # MEH-4366: the query lives in search_service, the one search seam.
+    producer_rows = dropdown_producers(db, q_clean, limit)
     producers = [
         ProducerHit(
             id=p.id,
