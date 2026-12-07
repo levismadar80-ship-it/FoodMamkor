@@ -418,3 +418,24 @@ describe("MEH-4379 — a URL state is made consistent on arrival", () => {
     });
   });
 });
+
+describe("MEH-4368 — styles share one repeatable ?cuisine=", () => {
+  it("two styles on send one list, in the order of the axes", () => {
+    expect(buildChipParams({ cuisine_mizrahi: true, cuisine_asian: true })).toEqual({
+      cuisine: ["mizrahi", "asian"],
+    });
+    expect(chipStateToParams({ categoryKeys: [], cuisine_mizrahi: true, cuisine_asian: true }, [])).toEqual({
+      cuisine: ["mizrahi", "asian"],
+    });
+  });
+
+  it("one style sends a single value, and other axes ride beside it", () => {
+    expect(buildChipParams({ cuisine_italian: true, vegan: true })).toEqual({ cuisine: "italian", vegan: true });
+  });
+
+  it("the URL keeps ?cuisine_<code>=1 and reads it back", () => {
+    expect(chipsFromQuery({ cuisine_mizrahi: "1" }, ["cuisine_mizrahi", "cuisine_asian"])).toMatchObject({
+      cuisine_mizrahi: true,
+    });
+  });
+});

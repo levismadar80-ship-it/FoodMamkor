@@ -12,11 +12,11 @@
  * History:  MEH-4368 (creation).
  */
 
-// REUSES: components/ui/WeekdayChips.jsx:24-27 — the dashboard chip look.
-const CHIP =
+// The dashboard chip look, one copy: ui/WeekdayChips.jsx imports these too.
+export const CHIP =
   "inline-flex items-center justify-center min-h-touch min-w-11 rounded-full border px-3 py-2 text-sm text-text transition focus-ring";
-const ON = "border-primary bg-green-50";
-const OFF = "border-border bg-surface hover:border-primary";
+export const CHIP_ON = "border-primary bg-green-50";
+export const CHIP_OFF = "border-border bg-surface hover:border-primary";
 
 /** @typedef {{ value: string, label: string }} ToggleOption */
 
@@ -35,7 +35,7 @@ export default function ToggleChips({ labelledBy, describedBy, options, value, o
             type="button"
             aria-pressed={on}
             onClick={() => onToggle(option.value)}
-            className={`${CHIP} ${on ? ON : OFF}`}
+            className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
             data-testid={`${testIdPrefix}-${option.value}`}
           >
             {option.label}

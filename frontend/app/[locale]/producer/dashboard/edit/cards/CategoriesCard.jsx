@@ -118,8 +118,11 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
         ...(farmerAsk && { farmer_declaration_accepted: farmerConfirmed }),
       });
       // Keep the parent profile in sync so a re-render reseeds correctly.
+      const nextCategories = allCategories.filter((c) => selected.includes(c.id));
       onSave({
-        categories: allCategories.filter((c) => selected.includes(c.id)),
+        categories: nextCategories,
+        // MEH-4368: the server drops the styles with «מוצרים מוכנים».
+        ...(!nextCategories.some((c) => c.slug === CUISINE_CATEGORY_SLUG) && { cuisine_styles: [] }),
         // MEH-3137: the server just recorded the grower line, so stop asking.
         ...(farmerAsk && { farmer_declared_at: new Date().toISOString() }),
       });

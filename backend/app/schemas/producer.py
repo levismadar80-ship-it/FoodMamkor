@@ -776,7 +776,10 @@ class ProducerUpdate(BaseModel):
         if v is None:
             return []
         if isinstance(v, list):
-            return list(dict.fromkeys(v))
+            try:
+                return list(dict.fromkeys(v))
+            except TypeError:  # a list or object inside: the Literal check answers 422
+                return v
         return v
 
     @field_validator("partner_stores", mode="before")

@@ -233,3 +233,42 @@ class TestOwnerWrite:
         self._put(client, user, {"short_description": "סלטים ותבשילים לשישי"})
         db.refresh(producer)
         assert producer.cuisine_styles == ["mediterranean"]
+
+    def test_a_list_inside_the_list_is_a_422_not_a_500(self, client, db):
+        # Fable review: dict.fromkeys raised TypeError on an unhashable item.
+        _producer, user = _owner(db)
+        assert self._put(client, user, {"cuisine_styles": [["asian"]]}).status_code == 422
+        assert self._put(client, user, {"cuisine_styles": [{}]}).status_code == 422
+
+
+class TestStylesGoWithPrepared:
+    """Fable review: the picker shows only for «מוצרים מוכנים», so a business
+    that leaves that category loses its styles (no hidden ?cuisine= match)."""
+
+    @staticmethod
+    def _setup(db):
+        from tests.conftest import make_category
+
+        prepared = make_category(db, name="מוצרים מוכנים", requires_license=False)
+        honey = make_category(db, name="דבש", requires_license=False)
+        assert prepared.slug == "prepared", prepared.slug  # the control: the slug the code keys on
+        producer, user = _owner(db)
+        return prepared, honey, producer, user
+
+    def test_dropping_prepared_clears_the_styles(self, client, db):
+        prepared, honey, producer, user = self._setup(db)
+        put = TestOwnerWrite._put
+        assert put(client, user, {"category_ids": [prepared.id], "cuisine_styles": ["asian"]}).status_code == 200
+        db.refresh(producer)
+        assert producer.cuisine_styles == ["asian"]
+        assert put(client, user, {"category_ids": [honey.id]}).status_code == 200
+        db.refresh(producer)
+        assert producer.cuisine_styles == []
+
+    def test_keeping_prepared_keeps_the_styles(self, client, db):
+        prepared, honey, producer, user = self._setup(db)
+        put = TestOwnerWrite._put
+        put(client, user, {"category_ids": [prepared.id], "cuisine_styles": ["italian", "world"]})
+        assert put(client, user, {"category_ids": [honey.id, prepared.id]}).status_code == 200
+        db.refresh(producer)
+        assert producer.cuisine_styles == ["italian", "world"]
