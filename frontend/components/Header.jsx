@@ -1,6 +1,11 @@
 // @ts-check
 "use client";
 
+/**
+ * Header — the site's top bar: the logo, the main navigation, search and the
+ * account menu (with the appearance picker). Its band does not change with
+ * scroll (MEH-4059).
+ */
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
