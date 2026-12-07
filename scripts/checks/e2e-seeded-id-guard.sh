@@ -40,6 +40,9 @@
 #     (`const ID = 4; goto(\`/producers/${ID}\`)`);
 #   - an id compared in an assertion (`toEqual(["1", "4"])`) — the navigation
 #     that produced it is what gets flagged;
+#   - a request through another client (`api.get(`, `ctx.post(`) or an id in
+#     an options object (`{ params: { category: 1 } }`), and an href in a
+#     selector (`a[href="/producers/77"]`);
 #   - whether a page.route stub really covers the call: that is the reviewer's
 #     reading of the guard-ok reason.
 #
@@ -55,7 +58,9 @@ cd "$REPO_ROOT" || exit 1
 
 SCAN_DIR="${1:-frontend/e2e}"
 
-CALL_RE='(goto[A-Za-z0-9_]*|request\.(get|post|put|patch|delete|fetch)|fetch)[[:space:]]*\('
+# Literal characters are written as [.] and [(], never with a backslash: the
+# patterns reach awk through ENVIRON, and gawk and mawk treat escapes differently.
+CALL_RE='(^|[^A-Za-z0-9_])(goto[A-Za-z0-9_]*|request[.](get|post|put|patch|delete|fetch)|fetch)[[:space:]]*[(]'
 ENT='(category|categories|producer|business|event|product|recipe|order|user|city|region)'
 QUERY_RE="[?&](${ENT}(_ids?)?|id)=[0-9]+"
 PATH_RE='/(producers|categories|events|products|recipes|group-buys|rescue-bags|orders|users|businesses|cities|regions|experiences)/[0-9]+([/?#"'"'"'`]|$)'
@@ -72,7 +77,8 @@ suppressed() {
 scan() {
   find "$SCAN_DIR" -type f \( -name '*.ts' -o -name '*.mjs' -o -name '*.js' \) \
     -not -path '*/node_modules/*' -print0 2>/dev/null |
-    xargs -0 -r awk -v call="$CALL_RE" -v q="$QUERY_RE" -v p="$PATH_RE" '
+    CALL_RE="$CALL_RE" QUERY_RE="$QUERY_RE" PATH_RE="$PATH_RE" xargs -0 -r awk '
+      BEGIN { call = ENVIRON["CALL_RE"]; q = ENVIRON["QUERY_RE"]; p = ENVIRON["PATH_RE"] }
       FNR == 1 { open = 0 }
       {
         comment = ($0 ~ /^[[:space:]]*(\/\/|\*|\/\*)/)
@@ -109,6 +115,7 @@ await page.goto("/producers?page=2&limit=24");
 await fetch(`${BASE}/api/producers?producer_id=9`);
 await page.goto("/products/123abc");
 const total = 1;
+await refetch("/producers?category=1");
 FIXTURE
   # A real repo file that deep-links categories through the resolved ids must
   # stay silent (MEH-1909: one case anchored to a real file).
@@ -117,7 +124,8 @@ FIXTURE
   # call, reported where the id sits), 15 (a default argument in a goto
   # helper's signature) and 18 (fetch with producer_id). Line 2 reads resolved
   # ids, 5 is a comment, 6 is an assertion on recorded writes, 8 is covered by
-  # a reasoned guard-ok, 16 is a slug, 17 is paging, 19 is not a numeric id.
+  # a reasoned guard-ok, 16 is a slug, 17 is paging, 19 is not a numeric id,
+  # 21 is a call whose name only ends in `fetch`.
   expected="1 3 4 10 13 15 18"
   got="$(bash "${BASH_SOURCE[0]}" "$tmp" | sed -n 's/^  FAIL .*probe.spec.ts:\([0-9]*\)$/\1/p' | tr '\n' ' ' | sed 's/ $//')"
   real="$(bash "${BASH_SOURCE[0]}" "$tmp" | grep -c 'real-producers.spec.ts' || true)"
