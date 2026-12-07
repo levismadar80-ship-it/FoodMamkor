@@ -30,6 +30,10 @@ export async function generateMetadata({ params }) {
   });
 }
 
+// WhatsApp's help center page shows in the reader's language where it has one.
+const WA_HELP_QUICK_REPLIES = "https://faq.whatsapp.com/1791149784551042";
+const WA_FIRST_IMPRESSION = "https://whatsappbusiness.com/resources/resource-library/strong-first-impression-whatsapp-business-app/";
+
 const BLOCKS_STRUCTURE = [
   { type: "h3", key: "b0" },
   { type: "p", key: "b1" },
@@ -46,6 +50,10 @@ const BLOCKS_STRUCTURE = [
   { type: "p", key: "b12" },
   { type: "h3", key: "b13" },
   { type: "p", key: "b14" },
+  // Sapir 7/12: link to WhatsApp's own guides.
+  { type: "p", key: "b15" },
+  { type: "link", key: "b16", href: WA_HELP_QUICK_REPLIES },
+  { type: "link", key: "b17", href: WA_FIRST_IMPRESSION },
 ];
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "whatsapp-replies")?.readMinutes;

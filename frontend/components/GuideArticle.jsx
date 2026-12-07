@@ -26,7 +26,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import GuideCard from "@/components/GuideCard";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
-import GuideHelpLine from "@/components/GuideHelpLine";
+import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 
@@ -148,6 +148,8 @@ function renderBlock(block, i) {
           <InlineBold text={block.text} idBase={key} />
         </p>
       );
+    case "link":
+      return <GuideExternalLink key={key} href={block.href} text={block.text} />;
     case "node":
       // MEH-4124: an interactive piece inside a guide (the pricing
       // calculator), placed by the page's block outline like any other block.

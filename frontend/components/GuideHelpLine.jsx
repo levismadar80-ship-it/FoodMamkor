@@ -7,6 +7,8 @@
  *           one /contact and SupportContactSheet use.
  * Does NOT: open the support sheet — a guide is a public server page; the
  *           sheet (components/SupportContactSheet.jsx) is a dashboard dialog.
+ *           Also GuideExternalLink: a `link` block in a guide, a page outside
+ *           the site (WhatsApp's own help), opened in a new tab.
  * History:  MEH-4405 (creation).
  */
 import Link from "@/components/ui/Link";
@@ -23,6 +25,15 @@ export default function GuideHelpLine({ text, linkText }) {
       <Link href={href} target="_blank" rel="noopener noreferrer" data-testid="guide-help-whatsapp">
         {linkText}
       </Link>
+    </p>
+  );
+}
+
+/** @param {{ href: string, text: string }} props */
+export function GuideExternalLink({ href, text }) {
+  return (
+    <p className="mb-3 text-base sm:text-lg leading-[1.8]">
+      <Link href={href} target="_blank" rel="noopener noreferrer">{text}</Link>
     </p>
   );
 }
