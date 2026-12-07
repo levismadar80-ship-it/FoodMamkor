@@ -1,0 +1,116 @@
+"""MEH-4368 — «סגנון מטבח», chunk A (API).
+
+A business declares up to three styles from the closed list in
+app/cuisine_styles.py (producers.cuisine_styles); ?cuisine= keeps the
+businesses that declared ANY of the asked styles (OR within the axis).
+"""
+
+import pytest
+from sqlalchemy.exc import IntegrityError
+
+from app.cuisine_styles import CUISINE_STYLES, MAX_CUISINE_STYLES
+from app.services.search_service import build_search_document
+from tests.conftest import make_producer
+
+
+def _styled(db, name, styles):
+    p = make_producer(db, name=name, city="חיפה")
+    p.cuisine_styles = styles
+    db.commit()
+    return p
+
+
+def _get(client, *styles, **params):
+    query = [("cuisine", s) for s in styles] + list(params.items())
+    return client.get("/producers", params=query)
+
+
+def _names(client, *styles, **params):
+    r = _get(client, *styles, **params)
+    assert r.status_code == 200, r.text
+    return sorted(p["name"] for p in r.json())
+
+
+class TestRegistry:
+    def test_the_eight_approved_codes_in_order(self):
+        assert CUISINE_STYLES == (
+            "mizrahi",
+            "mediterranean",
+            "israeli_modern",
+            "yemenite",
+            "ashkenazi",
+            "asian",
+            "italian",
+            "world",
+        )
+        assert MAX_CUISINE_STYLES == 3
+
+
+class TestFilter:
+    def test_no_style_asked_leaves_the_listing_alone(self, client, db):
+        _styled(db, "מזרחי", ["mizrahi"])
+        _styled(db, "בלי", [])
+        assert _names(client) == ["בלי", "מזרחי"]
+
+    def test_one_style_keeps_only_its_businesses(self, client, db):
+        _styled(db, "מזרחי", ["mizrahi", "yemenite"])
+        _styled(db, "איטלקי", ["italian"])
+        _styled(db, "בלי", [])
+        assert _names(client, "mizrahi") == ["מזרחי"]
+        # The count query carries the same condition (X-Total-Count).
+        assert _get(client, "mizrahi").headers["X-Total-Count"] == "1"
+
+    def test_several_styles_are_or_within_the_axis(self, client, db):
+        _styled(db, "מזרחי", ["mizrahi"])
+        _styled(db, "אסייתי", ["asian", "world"])
+        _styled(db, "איטלקי", ["italian"])
+        assert _names(client, "mizrahi", "asian") == ["אסייתי", "מזרחי"]
+        assert _get(client, "mizrahi", "asian").headers["X-Total-Count"] == "2"
+
+    def test_a_business_with_two_asked_styles_appears_once(self, client, db):
+        _styled(db, "שניים", ["mizrahi", "yemenite"])
+        assert _names(client, "mizrahi", "yemenite") == ["שניים"]
+
+    def test_and_with_other_filters(self, client, db):
+        _styled(db, "מזרחי חיפה", ["mizrahi"])
+        p = _styled(db, "מזרחי תל אביב", ["mizrahi"])
+        p.city = "תל אביב"
+        db.commit()
+        assert _names(client, "mizrahi", city="חיפה") == ["מזרחי חיפה"]
+
+    def test_no_match_is_an_empty_list(self, client, db):
+        _styled(db, "מזרחי", ["mizrahi"])
+        assert _names(client, "italian") == []
+
+    def test_an_unknown_style_is_refused(self, client, db):
+        assert _get(client, "homestyle").status_code == 422
+
+
+class TestOutput:
+    def test_every_listing_row_carries_the_styles(self, client, db):
+        _styled(db, "מזרחי", ["mizrahi", "world"])
+        _styled(db, "בלי", [])
+        rows = {p["name"]: p["cuisine_styles"] for p in _get(client).json()}
+        assert rows == {"מזרחי": ["mizrahi", "world"], "בלי": []}
+
+    def test_the_detail_page_carries_them(self, client, db):
+        p = _styled(db, "מזרחי", ["yemenite"])
+        r = client.get(f"/producers/{p.id}")
+        assert r.status_code == 200, r.text
+        assert r.json()["cuisine_styles"] == ["yemenite"]
+
+    def test_the_search_document_carries_them(self, db):
+        p = _styled(db, "מזרחי", ["asian"])
+        assert build_search_document(p)["cuisine_styles"] == ["asian"]
+
+
+class TestColumn:
+    def test_a_new_business_starts_with_none(self, db):
+        assert make_producer(db, name="חדש", city="חיפה").cuisine_styles == []
+
+    def test_the_database_refuses_a_fourth_style(self, db):
+        p = make_producer(db, name="ארבעה", city="חיפה")
+        p.cuisine_styles = ["mizrahi", "asian", "italian", "world"]
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()

@@ -97,6 +97,7 @@ erDiagram
         boolean organic_certified
         string kosher
         string kashrut_dairy "MEH-4367: dairy|meat|parve, owner-declared, beside verified kashrut only"
+        string_array cuisine_styles "MEH-4368: up to 3 codes from app/cuisine_styles.py; ?cuisine="
         string facebook "nullable — MEH-296, VARCHAR(200) — producer FB page/Messenger link"
         string external_order_form "nullable — MEH-296, VARCHAR(500) — external order-form URL"
         int risk_score "nullable — MEH-509 PR3, Anthropic Haiku 0-100, fail-open NULL"

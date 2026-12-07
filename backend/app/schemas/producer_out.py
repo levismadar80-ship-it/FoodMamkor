@@ -223,6 +223,8 @@ class ProducerListOut(BaseModel):
     # adds the dashboard field and nulls it here unless kashrut is verified.
     # ?kashrut_dairy= already filters verified kashrut only.
     kashrut_dairy: str | None = None
+    # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
+    cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
     # badge_code ONLY — never a URL. The client builds
     # /producers/{id}/kashrut-cert/{badge_code} from it, and the raw
