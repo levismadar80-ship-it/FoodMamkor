@@ -37,6 +37,8 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     MagnifyingGlass: icon, SealCheck: icon, Globe: icon,
     InstagramLogo: icon, FacebookLogo: icon, TiktokLogo: icon, YoutubeLogo: icon, ArrowRight: icon, CaretDown: icon,
+    // MEH-4315: the account-menu icons Header imports now.
+    Basket: icon, Gauge: icon, Gear: icon, Heart: icon, Lock: icon, Receipt: icon, SignIn: icon, SignOut: icon, Storefront: icon,
   };
 });
 

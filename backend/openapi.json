@@ -2600,6 +2600,20 @@
         "title": "Body_read_my_post_image_producers_me_ai_fill_image_post",
         "type": "object"
       },
+      "Body_read_pricing_photo_pricing_ai_fill_image_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_read_pricing_photo_pricing_ai_fill_image_post",
+        "type": "object"
+      },
       "Body_upload_avatar_upload_avatar_post": {
         "properties": {
           "file": {
@@ -14048,6 +14062,348 @@
         "title": "PrepListOut",
         "type": "object"
       },
+      "PricingDraft": {
+        "description": "MEH-4124 «ספרו במילים»: the pricing calculator's numbers from the\nowner's text. A number the text does not write is None (the screen asks\nfor it); see services/pricing_reader.py.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct"
+          },
+          "hourly_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "overhead_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead Pct"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "profit_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Pct"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "vat": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exempt",
+                  "licensed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat"
+          },
+          "waste_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Pct"
+          }
+        },
+        "title": "PricingDraft",
+        "type": "object"
+      },
+      "PricingFillIn": {
+        "description": "A description, a pasted message, a fix («המשלוח בעצם 100») or a\nquestion («כמה רווח מקובל?»): so 3 characters, not the page fill's 20.",
+        "properties": {
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PricingNow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "maxLength": 6000,
+            "minLength": 3,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PricingFillIn",
+        "type": "object"
+      },
+      "PricingFillOut": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/PricingDraft"
+          }
+        },
+        "required": [
+          "draft"
+        ],
+        "title": "PricingFillOut",
+        "type": "object"
+      },
+      "PricingNow": {
+        "description": "MEH-4124: the calculator's numbers as they are, sent with a question so\nthe answer can use them. Context for the model only; nothing is stored.",
+        "properties": {
+          "delivery": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct"
+          },
+          "hourly_rate": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "overhead_pct": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead Pct"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "profit_pct": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Pct"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "waste_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Pct"
+          }
+        },
+        "title": "PricingNow",
+        "type": "object"
+      },
       "ProducerAdminCreate": {
         "description": "Used by admin form — pre-approved, supports all extended fields.",
         "properties": {
@@ -16177,6 +16533,22 @@
             ],
             "title": "Is Recommended"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kosher": {
             "anyOf": [
               {
@@ -16673,6 +17045,22 @@
             "title": "Name",
             "type": "string"
           },
+          "phone_code_required": {
+            "default": false,
+            "title": "Phone Code Required",
+            "type": "boolean"
+          },
+          "phone_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Hint"
+          },
           "short_description": {
             "anyOf": [
               {
@@ -16717,6 +17105,18 @@
             "default": false,
             "title": "Farmer Declaration Accepted",
             "type": "boolean"
+          },
+          "phone_code": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Code"
           },
           "terms_accepted": {
             "default": false,
@@ -21924,6 +22324,22 @@
             ],
             "title": "Is Recommended"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kosher": {
             "anyOf": [
               {
@@ -25727,6 +26143,18 @@
             "format": "date-time",
             "title": "Pickup Start",
             "type": "string"
+          },
+          "producer_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Location Id"
           },
           "qty_donated": {
             "title": "Qty Donated",
@@ -40442,6 +40870,88 @@
         ]
       }
     },
+    "/pricing/ai-fill": {
+      "post": {
+        "operationId": "fill_pricing_calculator_pricing_ai_fill_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingFillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingFillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fill Pricing Calculator",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/pricing/ai-fill-image": {
+      "post": {
+        "operationId": "read_pricing_photo_pricing_ai_fill_image_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_pricing_photo_pricing_ai_fill_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormFillImageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Pricing Photo",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producer-access-request": {
       "post": {
         "operationId": "producer_access_request_producer_access_request_post",
@@ -40571,6 +41081,51 @@
           }
         },
         "summary": "Request New Claim Link",
+        "tags": [
+          "producer-claim"
+        ]
+      }
+    },
+    "/producer-claim/phone-code": {
+      "post": {
+        "description": "MEH-4370: send the WhatsApp code that a /v/ preview code needs before\nit claims (Sapir 06/12/2026). Only for a preview code on an ownerless\ndraft; a /c/ link claims as before and gets 409 here.",
+        "operationId": "send_claim_phone_code_producer_claim_phone_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducerClaimPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Claim Phone Code",
         "tags": [
           "producer-claim"
         ]
@@ -41947,7 +42502,7 @@
     },
     "/producers/me/bio/generate": {
       "post": {
-        "description": "Generate a Hebrew ≤150-char business description via Claude Haiku.\n\nMEH-1173: accepts structured input (sells + optional area/special/\ninstagram) — the Instagram scrape is gone. Fail-open: returns\n{\"bio\": \"\"} when AI is unavailable.",
+        "description": "Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.\n\nMEH-1173: accepts structured input (sells + optional area/special/\ninstagram) — the Instagram scrape is gone. MEH-4235: adds what the site\nalready knows about the business; `instagram` is accepted and not sent\nto the model. Fail-open: returns {\"bio\": \"\"} when AI is unavailable.",
         "operationId": "generate_bio_endpoint_producers_me_bio_generate_post",
         "requestBody": {
           "content": {
@@ -48163,7 +48718,7 @@
     },
     "/upload/image": {
       "post": {
-        "description": "Upload image to Cloudinary. Validates size and real content type.\nThe free-plan gallery cap is NOT here (MEH-3220, services/gallery_cap.py).",
+        "description": "Upload image to Cloudinary. Validates size and real content type.\nThe gallery cap is NOT here: it is MAX_GALLERY_IMAGES on PUT /producers/me.",
         "operationId": "upload_image_upload_image_post",
         "requestBody": {
           "content": {

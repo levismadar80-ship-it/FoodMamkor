@@ -201,7 +201,7 @@ afterEach(() => {
 describe("the bag page — the reserve button and the confirmation", () => {
   it("the CTA says payment is AT THE COUNTER", async () => {
     await renderPage();
-    expect((await screen.findByTestId("rescue-reserve")).textContent).toBe("לשריין את הסל · משלמים בקופה");
+    expect((await screen.findByTestId("rescue-reserve")).textContent).toBe("לשריין סל · משלמים לבית העסק");
   });
 
   it("reserving swaps the button for the code, with no checkout page in between", async () => {

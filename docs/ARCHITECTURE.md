@@ -50,6 +50,7 @@ mehamakor/
 | Read endpoint map | `.ai/diagrams/api-routes.md` |
 | Check past decisions | `docs/decisions/README.md` (ADR index) |
 | See every scheduled job and when it runs (generated from code) | `docs/JOBS.md` |
+| See every automated check (CI workflow): what it checks, when it runs, whether it blocks a merge, who acts on a red | `docs/CI_CATALOG.md` |
 | See every status and who can move it | `docs/STATE_MACHINES.md` |
 | See every message the site sends, by channel | `docs/NOTIFICATIONS.md` |
 | See what talks to what, where data lives, what breaks first under load | `docs/SYSTEM_MAP.md` |
@@ -121,6 +122,7 @@ cause was that the existing thing could not be found.
 | Per-business cap on a table | `backend/app/limits.py` | `tests/test_meh3022_resource_caps.py` |
 | Env var / feature flag (`*_ENABLED`) | `docs/ENVIRONMENT.md` — generated (MEH-3598, PR #5056); owner, purpose, secret, where set: `docs/env-registry.toml` (MEH-4234) | `tests/test_meh3598_env_map.py`; `tests/test_meh4234_env_registry.py`; `scripts/check_env_drift.sh` (`.env.example`) |
 | Scheduled job (server + GitHub cron) | `docs/JOBS.md` — generated (MEH-3599, PR #5058) | `tests/test_meh3599_jobs_map.py` |
+| CI workflow (`.github/workflows/`) | `docs/CI_CATALOG.md` — generated from the workflows + `docs/ci/catalog.tsv` (MEH-4226) | `tests/test_ci_catalog.py` |
 | Email / WhatsApp / push a user receives | `docs/NOTIFICATIONS.md` — generated (MEH-3594, PR #5052) | `tests/test_meh3594_notifications_map.py` |
 | External service, store, what breaks first | `docs/SYSTEM_MAP.md` | — (reviewer question, `.claude/rules/system-map.md`) |
 | Permanent decision | `docs/decisions/README.md` | `scripts/checks/adr-citation-guard.sh` |

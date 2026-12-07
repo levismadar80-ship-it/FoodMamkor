@@ -67,6 +67,7 @@ IDENTITY_SCAN_CRON = "15 3 * * *"
 # the 1st would otherwise lose the month. The service sends once per month.
 BILLING_START_SIGNAL_CRON = "0 5 1-3 * *"  # MEH-3413
 WATCHDOG_INTERVAL_MINUTES = 5  # MEH-509
+SEMANTIC_REFRESH_INTERVAL_MINUTES = 60  # MEH-4369: business embeddings
 RESCUE_DIGEST_INTERVAL_MINUTES = 5  # MEH-2756
 PRODUCT_ORDERS_INTERVAL_MINUTES = 2  # MEH-3296: order expiry + outbox tick
 EMAIL_OUTBOX_INTERVAL_MINUTES = 1  # MEH-3535: the durable email queue
@@ -173,6 +174,9 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-4089: the nightly duplicate-business scan. Same plan limit
         # (MEH-3332).
         "identity-scan-nightly",
+        # MEH-4369: the hourly meaning-search refresh; fail-open, a missed run
+        # only delays new embeddings. Same plan limit (MEH-3332).
+        "semantic-refresh-hourly",
     }
 )
 

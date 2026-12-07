@@ -19,7 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 // LanguageToggle pulls its own next-intl/navigation deps — stub it; the sheet
 // only embeds it, it isn't part of this surface's behavior.
-vi.mock("@/components/LanguageToggle", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: () => <button type="button">lang-toggle</button>,
 }));
 

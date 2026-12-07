@@ -59,7 +59,7 @@ export default function GlobalNotFound() {
             visitor who chose dark gets a dark 404 from the first frame. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_FLAGS_SCRIPT }} />
       </head>
-      <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
+      <body className="font-body-md bg-background text-text min-h-svh flex flex-col pb-[var(--bottom-inset)]">
         <Suspense fallback={null}>
           <GlobalNotFoundContent />
         </Suspense>

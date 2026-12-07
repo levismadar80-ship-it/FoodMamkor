@@ -30,6 +30,7 @@ import {
   axisKeysFor,
   chipsForKeys,
   mapEmitsParam,
+  axisApiParam,
 } from "@/lib/filter-taxonomy";
 import {
   GATED_DIET_KEYS,
@@ -267,7 +268,10 @@ export function chipStateToParams(state, dbCategories) {
   // OR-ed with the delivery axes server-side, so both chips on = union), and
   // MEH-1438 (vegetarian).
   for (const key of MAP_PARAM_KEYS) {
-    if (state[key]) params[key] = true;
+    if (!state[key]) continue;
+    // MEH-4379: a refinement sends its own param (?kashrut_dairy=meat).
+    const [name, value] = axisApiParam(key);
+    params[name] = value;
   }
   return params;
 }

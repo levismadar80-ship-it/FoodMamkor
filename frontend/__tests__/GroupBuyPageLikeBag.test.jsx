@@ -220,4 +220,10 @@ describe("MEH-3597 — pickup time and when to pay", () => {
     const pay = await screen.findByTestId("group-buy-pay-line");
     expect(pay.textContent).toBe("group_buys.detail.pay_line");
   });
+
+  it("MEH-4320: a business with a prepay link says so before she joins", async () => {
+    fixture.producer = producer({ payment_info: { link: "https://pay.example/x", timing: "advance" } });
+    await renderPage();
+    await waitFor(() => expect(screen.getByTestId("group-buy-pay-line").textContent).toBe("group_buys.detail.pay_line_prepay"));
+  });
 });

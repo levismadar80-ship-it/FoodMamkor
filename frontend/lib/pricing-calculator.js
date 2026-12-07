@@ -2,19 +2,34 @@
 /**
  * Module:   pricing-calculator
  * Purpose:  The math behind the pricing calculator in the «איך לתמחר מוצר»
- *           guide (MEH-4124): costs in, suggested price per unit out. Same
- *           four parts the guide teaches — ingredients, packaging, the
- *           owner's time, and one percentage for fixed costs and profit
- *           (cost-plus markup, as in the guide's jam-jar example: 28₪ cost
- *           + 25% = 35₪).
+ *           guide (MEH-4124): costs in, suggested price per unit out.
+ *           v2 (6/12): waste, fixed costs and profit as two percentages,
+ *           a payment fee, VAT for עוסק מורשה, and an event order (a quantity
+ *           plus one delivery charge) — the parts the free calculators of
+ *           Craftybase, Big Cartel and Toast's bakery guide add on top of
+ *           cost-plus.
  * Touches:  nothing — a pure function.
  * Does NOT: format shekels (lib/utils.js:formatPrice) or render anything
  *           (components/PricingCalculator.jsx).
+ *
+ * The order, per unit:
+ *   cost      = (ingredients + labour) / (units × (1 − waste)) + packaging
+ *   before    = cost × (1 + overhead% + profit%)      ← the guide's «28 + 25%»
+ *               + delivery / quantity (event order only; a pass-through,
+ *               so it is not marked up)
+ *   price     = before × (1 + VAT if עוסק מורשה) / (1 − fee%)
+ *               ← card and app fees are charged on what the customer pays,
+ *                 VAT included, so she still keeps `before` (+ the VAT she
+ *                 passes on)
  */
 
 const PERCENT = 100;
 const MINUTES_PER_HOUR = 60;
 const MAX_INPUT = 1e9; // a typo like 1e308 would print «∞₪»
+/** Israel's VAT rate, 2026 (18% since 1/1/2025; the 2026 budget kept it). */
+export const VAT_RATE = 0.18;
+/** Waste and the payment fee are shares of something, so they stay below 100%. */
+const MAX_SHARE_PCT = 90;
 
 /**
  * A typed amount as a number, or NaN when it is not one. Accepts «2,5» and
@@ -45,6 +60,8 @@ function isThousands(parts) {
   const [head, ...rest] = parts;
   const last = rest[rest.length - 1].split(".")[0];
   const groups = [...rest.slice(0, -1), last];
+  // «0,500» is half, not five hundred: a thousands group never starts at 0.
+  if (/^0+$/.test(head)) return false;
   return /^\d+$/.test(head) && head.length <= GROUP && groups.every((g) => g.length === GROUP && /^\d+$/.test(g));
 }
 
@@ -54,39 +71,102 @@ function costValue(v) {
   return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_INPUT) : 0;
 }
 
+/** A share of 0–90%, as a fraction. @param {unknown} v */
+const share = (v) => Math.min(costValue(v), MAX_SHARE_PCT) / PERCENT;
+
 /** @param {number} n */
 const round2 = (n) => Math.round(n * PERCENT) / PERCENT;
 
 /**
- * Ingredients and work minutes are per batch (one tray, one pot); packaging
- * is per unit. Empty or negative inputs count as 0. Returns null while the
- * batch yield is missing, because a per-unit price needs it.
+ * @typedef {{ ingredients?: unknown, units?: unknown, wastePct?: unknown,
+ *   minutes?: unknown, hourlyRate?: unknown, packaging?: unknown,
+ *   delivery?: unknown, quantity?: unknown, overheadPct?: unknown,
+ *   profitPct?: unknown, feePct?: unknown, vat?: boolean, event?: boolean }} PricingInput
  *
- * @param {{ ingredients?: unknown, units?: unknown, packaging?: unknown,
- *           minutes?: unknown, hourlyRate?: unknown, markupPct?: unknown }} input
- * @returns {null | { costPerUnit: number, extraPerUnit: number, price: number }}
+ * @typedef {{ materials: number, labour: number, packaging: number,
+ *   overhead: number, profit: number, fee: number, vat: number }} PricingParts
+ *
+ * @typedef {{ price: number, costPerUnit: number, parts: PricingParts,
+ *   profitSharePct: number, quantity: number, total: number | null }} PricingResult
+ */
+
+/**
+ * Ingredients and work minutes are per batch (one tray, one pot); packaging
+ * is per unit; delivery is per order and counts only in an event order.
+ * Empty or negative inputs count as 0. Returns null while the batch yield is
+ * missing (a per-unit price needs it), or, in an event order, while the
+ * quantity is.
+ *
+ * `parts` add up to `price` exactly: each is rounded, and profit takes the
+ * leftover agora so the breakdown on screen never disagrees with the price.
+ *
+ * @param {PricingInput} input
+ * @returns {PricingResult | null}
  */
 export function computeUnitPrice(input) {
   const units = costValue(input.units);
   if (units === 0) return null;
-  const batchCost = costValue(input.ingredients) + (costValue(input.minutes) / MINUTES_PER_HOUR) * costValue(input.hourlyRate);
-  const costPerUnit = batchCost / units + costValue(input.packaging);
-  const price = round2(costPerUnit * (1 + costValue(input.markupPct) / PERCENT));
-  const cost = round2(costPerUnit);
+  const quantity = input.event ? Math.floor(costValue(input.quantity)) : 1;
+  if (quantity === 0) return null;
+  return priceFrom(input, units, quantity);
+}
+
+/** @param {PricingInput} input @param {number} units @param {number} quantity @returns {PricingResult} */
+function priceFrom(input, units, quantity) {
+  const sellable = units * (1 - share(input.wastePct));
+  const materials = costValue(input.ingredients) / sellable;
+  const labour = ((costValue(input.minutes) / MINUTES_PER_HOUR) * costValue(input.hourlyRate)) / sellable;
+  const packaging = costValue(input.packaging);
+  const cost = materials + labour + packaging;
+  const overhead = cost * (costValue(input.overheadPct) / PERCENT);
+  const profit = cost * (costValue(input.profitPct) / PERCENT);
+  const delivery = input.event ? costValue(input.delivery) / quantity : 0;
+  const before = cost + overhead + profit + delivery;
+  const vat = input.vat ? before * VAT_RATE : 0;
+  const price = round2((before + vat) / (1 - share(input.feePct)));
+  const parts = splitParts(price, { materials, labour, packaging: packaging + delivery, overhead, vat, fee: price - before - vat });
   return {
-    costPerUnit: cost,
-    // From the rounded figures, so cost + extra is exactly the price shown.
-    extraPerUnit: round2(price - cost),
     price,
+    costPerUnit: round2(cost + delivery),
+    parts,
+    // What share of the price the customer pays is profit (margin, not markup).
+    profitSharePct: price > 0 ? Math.round((parts.profit / price) * PERCENT) : 0,
+    quantity,
+    total: input.event ? round2(price * quantity) : null,
   };
 }
 
-/** The guide's jam-jar example, used as the calculator's starting values. */
+/**
+ * Rounded parts that add up to `price` exactly: profit takes the leftover
+ * agora; if that would make it negative (profit 0%), materials take it.
+ * @param {number} price @param {Omit<PricingParts, "profit">} raw
+ * @returns {PricingParts}
+ */
+function splitParts(price, raw) {
+  const parts = /** @type {PricingParts} */ ({ profit: 0 });
+  for (const [k, v] of Object.entries(raw)) parts[/** @type {keyof PricingParts} */ (k)] = round2(v);
+  const others = parts.materials + parts.labour + parts.packaging + parts.overhead + parts.fee + parts.vat;
+  const left = round2(price - others);
+  if (left >= 0) parts.profit = left;
+  else parts.materials = round2(parts.materials + left);
+  return parts;
+}
+
+/**
+ * The guide's jam-jar example, used as the calculator's starting values:
+ * 9 + 4 + 15 min at 60/h = 28; 10% fixed costs + 15% profit = the guide's
+ * «25% להוצאות קבועות ולרווח» → 35₪.
+ */
 export const PRICING_EXAMPLE = Object.freeze({
   ingredients: "9",
   units: "1",
-  packaging: "4",
+  wastePct: "0",
   minutes: "15",
   hourlyRate: "60",
-  markupPct: "25",
+  packaging: "4",
+  delivery: "0",
+  quantity: "100",
+  overheadPct: "10",
+  profitPct: "15",
+  feePct: "0",
 });

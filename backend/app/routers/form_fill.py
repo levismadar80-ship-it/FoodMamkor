@@ -17,7 +17,9 @@ History:  MEH-3740 (creation) · MEH-3752 (order_setup gets the owner's products
           MEH-4057 (delivery gets the cities table, to check a drafted city) ·
           04/12 (form=experience, form=group_buy: new maps, the cities table;
           POST /admin/producers/{id}/ai-fill/{form} for event and experience;
-          the post-photo reads, /ai-fill-image, owner and admin)
+          the post-photo reads, /ai-fill-image, owner and admin) ·
+          MEH-4124 v2 (POST /pricing/ai-fill: the public pricing calculator's
+          «ספרו במילים», services/pricing_reader.py)
 """
 
 import asyncio
@@ -37,8 +39,15 @@ from app.rate_limit import limiter
 from app.routers.admin_business_content import _business  # REUSES: the 404
 from app.routers.menu_import import read_upload  # REUSES: size + magic bytes
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
-from app.schemas.form_fill import FormFillImageOut, FormFillIn, FormFillOut
-from app.services import form_filler
+from app.schemas.form_fill import (
+    FormFillImageOut,
+    FormFillIn,
+    FormFillOut,
+    PricingDraft,
+    PricingFillIn,
+    PricingFillOut,
+)
+from app.services import form_filler, pricing_reader
 
 router = APIRouter(tags=["producer-management"])
 
@@ -172,4 +181,59 @@ async def admin_read_post_image(
     db: Session = Depends(get_db),
 ) -> FormFillImageOut:
     _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the text route
+    return await _transcribe(file)
+
+
+# MEH-4124 v2 (6/12): «ספרו במילים» on the pricing calculator in the public
+# guide «איך לתמחר מוצר». Public on purpose: the guide is read before an owner
+# signs up. Per IP, tighter than the owner's route, and under the site-wide
+# AI ceiling (ai_budget) like every other read. Nothing is stored.
+PRICING_DAILY_CAP = "15/day"
+# All visitors together: the public box cannot spend the fast tier the
+# owners' own fills share (ai_budget), whatever the number of IPs.
+PRICING_SITE_CAP = "300/day"
+
+
+def _site_key() -> str:
+    """One key for every visitor (slowapi calls a key_func without arguments
+    when it takes none)."""
+    return "pricing-ai-fill"
+
+
+@router.post("/pricing/ai-fill", response_model=PricingFillOut)
+@limiter.limit("5/hour")
+@limiter.limit(PRICING_DAILY_CAP)
+@limiter.limit(PRICING_SITE_CAP, key_func=_site_key)
+async def fill_pricing_calculator(
+    request: Request,  # required by slowapi
+    body: PricingFillIn,
+) -> PricingFillOut:
+    now = body.now.model_dump() if body.now else None
+    draft = await asyncio.to_thread(pricing_reader.read, body.text.strip(), now)
+    if draft is None:
+        _unavailable()
+    return PricingFillOut(draft=PricingDraft(**draft))
+
+
+# MEH-4124 v2 (7/12, Sapir «אפשר לחשב מתמונה?»): «או העלו צילום של ההודעה» on
+# the pricing calculator. The photo becomes its text (the same transcribe as
+# the owner's post photo), the screen puts it in the box and reads the numbers
+# through /pricing/ai-fill, so every check stays in one place. Each read is a
+# menu-tier (Opus) call, whose site ceiling owners' menu reads share: tighter
+# than the text route, and its own site cap far under that ceiling.
+PRICING_IMAGE_SITE_CAP = "40/day"
+
+
+def _image_site_key() -> str:
+    """One key for every visitor's photo reads."""
+    return "pricing-ai-fill-image"
+
+
+@router.post("/pricing/ai-fill-image", response_model=FormFillImageOut)
+@limiter.limit("3/hour;6/day")
+@limiter.limit(PRICING_IMAGE_SITE_CAP, key_func=_image_site_key)
+async def read_pricing_photo(
+    request: Request,  # required by slowapi
+    file: UploadFile = File(...),
+) -> FormFillImageOut:
     return await _transcribe(file)

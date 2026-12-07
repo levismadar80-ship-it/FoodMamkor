@@ -404,7 +404,7 @@ def test_parallel_wrong_guesses_get_at_most_five_comparisons(client, db, monkeyp
     code, and the sixth finds no live token and is never compared.
     """
     from app.rate_limit import limiter
-    from app.routers import producer_me_review
+    from app.services import claim_phone_code  # MEH-4370: the confirm body moved here
 
     monkeypatch.setattr(limiter, "enabled", False)
     producer, user = _setup(db)
@@ -419,7 +419,7 @@ def test_parallel_wrong_guesses_get_at_most_five_comparisons(client, db, monkeyp
         return real_matches(*a, **kw)
 
     monkeypatch.setattr(
-        producer_me_review.one_time_secret, "code_matches", slow_matches
+        claim_phone_code.one_time_secret, "code_matches", slow_matches
     )
 
     def own_session():

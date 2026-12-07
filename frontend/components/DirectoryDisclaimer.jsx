@@ -20,12 +20,15 @@
  */
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 
 export default function DirectoryDisclaimer({ className = "" }) {
   const t = useTranslations("directory.disclaimer");
+  // MEH-4380: only the brand word follows the locale («Mehamakor» on /en);
+  // the locked legal sentence itself is untouched.
+  const locale = useLocale();
   return (
     // MEH-2592: plain small grey text at the page end, no box — fine print
     // reads as fine print. The words are untouched (legal copy, see above).
@@ -33,7 +36,7 @@ export default function DirectoryDisclaimer({ className = "" }) {
       className={`text-xs text-fg-muted leading-relaxed ${className}`}
       role="note"
     >
-      <span className="font-semibold">{BRAND_NAME}</span> {t("body")}{" "}
+      <span className="font-semibold">{brandNameFor(locale)}</span> {t("body")}{" "}
       <Link href="/terms" className="underline hover:text-text inline-block max-w-full">
         {t("terms_link")}
       </Link>

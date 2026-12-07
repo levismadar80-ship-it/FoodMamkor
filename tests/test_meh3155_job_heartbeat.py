@@ -78,6 +78,9 @@ def _stub_services(monkeypatch):
     monkeypatch.setattr(auto_reply_watchdog, "run_watchdog", lambda db: {})
     monkeypatch.setattr(analytics_rollup, "run_rollup", lambda db: {})
     monkeypatch.setattr(retention_purge, "run_purge", lambda db: {})
+    from app.services import semantic_search  # MEH-4369
+
+    monkeypatch.setattr(semantic_search, "refresh_embeddings", lambda db: {})
     monkeypatch.setattr(group_buy_expiry, "expire_unfunded_group_buys", lambda db: 0)
     monkeypatch.setattr(
         group_buy_pickup_reminder, "send_pickup_reminders", lambda db: 0
@@ -148,6 +151,12 @@ JOBS = [
         "retention-purge-daily",
         "crontab",
         job_heartbeat.RETENTION_PURGE_CRON,
+    ),
+    (
+        "_run_semantic_refresh_job",
+        "semantic-refresh-hourly",
+        "interval",
+        job_heartbeat.SEMANTIC_REFRESH_INTERVAL_MINUTES,
     ),
     (
         "_run_group_buy_expiry_job",
@@ -332,6 +341,8 @@ def _registered(monkeypatch, *, flags_on: bool):
     # MEH-3630: the staging-only reset job stays out of these exact sets.
     monkeypatch.setattr(startup.settings, "railway_environment", "")
     monkeypatch.setattr(startup.settings, "rescue_bags_enabled", flags_on)
+    # MEH-4369: the semantic refresh registers only with a Gemini key.
+    monkeypatch.setattr(startup.settings, "gemini_api_key", "k" if flags_on else "")
     monkeypatch.setattr(rescue_digest, "digest_enabled", lambda: flags_on)
     from app.services import weekly_owner_summary
 
@@ -387,6 +398,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "run_order_repeats" not in triggers  # MEH-3933
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
     assert "run_image_mirror_sweep" not in triggers  # MEH-4190
+    assert "_run_semantic_refresh_job" not in triggers  # MEH-4369
     flagged = {
         "_run_watchdog_job",
         "_run_rescue_digest_job",
@@ -398,5 +410,6 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "run_order_repeats",
         "run_cloudinary_usage_check",
         "run_image_mirror_sweep",
+        "_run_semantic_refresh_job",
     }
     assert set(triggers) == {j[0] for j in JOBS} - flagged

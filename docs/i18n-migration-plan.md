@@ -269,7 +269,7 @@ Sorted descending by **file-count** (number of distinct files using the string),
 | 50 | 3 | 3 | דירוג |
 
 Three observations actionable in Wave 1/2:
-- **Rank 1 ("מהמקור" — 15 files) is the brand name.** It should be a constant `BRAND_NAME` in `lib/constants.js`, **not** a translation key. Brand stays "מהמקור" in EN UI per the existing OG metadata convention. See Q6 / §8.
+- **Rank 1 ("מהמקור" — 15 files) is the brand name.** It should be a constant `BRAND_NAME` in `lib/constants.js`, **not** a translation key. Brand stays "מהמקור" in EN UI per the existing OG metadata convention. See Q6 / §8. *(Superseded for the visible logo and the footer brand name by MEH-4380, Sapir 06/12/2026: /en shows «Mehamakor». Metadata siteName is unchanged.)*
 - **Ranks 6/7/14/17/29 are gender-paired loading states** (`טוען`/`טוענת`, `שומר`/`שומרת`, `שולחת`). Q7 decision determines whether these collapse to one feminine key or stay paired. CLAUDE.md voice rule says feminine.
 - **Ranks 22/23/35/36/37/38 are categories** (`קטגוריה`, `קטגוריות`, `בישול`, `חקלאות`, `סיור אוכל`, `תזונה`). Categories are data, not UI — they belong in DB or a categories module, translated server-side. Wave 3 covers this when producer detail lands.
 
@@ -373,7 +373,7 @@ In `app/[locale]/layout.js`, generate per-locale `<link rel="alternate" hreflang
 
 ### 6.4 OG + canonical metadata
 
-`generateMetadata({ params: { locale } })` per route returns `title` + `description` + `alternates.canonical` + `alternates.languages` per locale. Brand stays "מהמקור" in `siteName` regardless of `locale` (Q6).
+`generateMetadata({ params: { locale } })` per route returns `title` + `description` + `alternates.canonical` + `alternates.languages` per locale. Brand stays "מהמקור" in `siteName` regardless of `locale` (Q6). *(Superseded by MEH-4380, Sapir 07/12/2026: `siteName`, the home-screen title and the manifest follow the locale — «Mehamakor» on /en.)*
 
 ### 6.5 robots.txt
 
