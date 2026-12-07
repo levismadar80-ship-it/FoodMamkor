@@ -54,21 +54,29 @@ _HTML = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>מהמקור</title>
 <style>
-:root{--green:#2e6853;--cream:#F5F0E8;--ink:#1f2a24;--muted:#5b6660;--card:#fff}
-@media (prefers-color-scheme:dark){:root{--card:#1e2421;--ink:#eef0ec;--muted:#a9b3ad;--cream:#141816}}
+/* Host values first (MCP Apps hostContext.styles.variables), ours as fallback. */
+:root{--green:#2e6853;--cream:#F5F0E8;
+  --bg:var(--color-background-primary,#fff);--ink:var(--color-text-primary,#1f2a24);
+  --muted:var(--color-text-secondary,#5b6660);--line:var(--color-border-primary,rgba(46,104,83,.18));
+  --font:var(--font-sans,system-ui,-apple-system,"Segoe UI",Arial,sans-serif)}
+:root[data-theme=dark]{--cream:#24302a;--green-ink:#8cc5ad}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--cream:#24302a;--green-ink:#8cc5ad}}
 *{box-sizing:border-box}
-body{margin:0;padding:8px;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);background:transparent}
-.list{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
-.card{display:flex;gap:10px;padding:10px;border-radius:12px;background:var(--card);border:1px solid rgba(46,104,83,.18)}
-.thumb{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--cream)}
-.body{min-width:0;flex:1}
+body{margin:0;padding:4px 0 8px;font-family:var(--font);color:var(--ink);background:transparent}
+.list{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px;scrollbar-width:thin}
+.card{flex:0 0 216px;scroll-snap-align:start;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.card.one{flex-basis:100%;max-width:360px}
+.media{position:relative;overflow:hidden;aspect-ratio:4/3;width:100%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:600;color:var(--green-ink,var(--green))}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .name{margin:0;font-size:15px;font-weight:600;line-height:1.3}
-.name a{color:var(--green);text-decoration:none;cursor:pointer}
+.name a{color:var(--green-ink,var(--green));text-decoration:none;cursor:pointer}
 .name a:hover{text-decoration:underline}
-.meta{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.meta{margin:0;font-size:13px;line-height:1.35;color:var(--muted)}
+.desc{margin:2px 0 0;font-size:13px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.chip{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--cream);color:var(--green)}
-.more{display:inline-block;margin-top:10px;font-size:14px;color:var(--green);cursor:pointer;text-decoration:underline}
+.chip{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--cream);color:var(--green-ink,var(--green))}
+.more{display:inline-block;margin:4px 2px 0;font-size:14px;color:var(--green-ink,var(--green));cursor:pointer;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -100,23 +108,34 @@ body{margin:0;padding:8px;font-family:system-ui,-apple-system,"Segoe UI",Arial,s
     a.addEventListener("click", function(e){ e.preventDefault(); openLink(url); });
     return a;
   }
+  function media(b){
+    var box = el("div", "media");
+    if (typeof b.image === "string" && b.image.indexOf("https://res.cloudinary.com/") === 0){
+      var img = el("img"); img.src = b.image; img.alt = ""; img.loading = "lazy";
+      // A broken photo falls back to the initial, never an empty frame.
+      img.onerror = function(){ box.textContent = initial(b); };
+      box.appendChild(img);
+    } else {
+      box.textContent = initial(b);
+    }
+    return box;
+  }
+  function initial(b){ return String(b.name || "").trim().charAt(0); }
   function render(data){
     var list = document.getElementById("list");
     list.textContent = "";
     var results = (data && Array.isArray(data.results)) ? data.results : [];
     results.forEach(function(b){
-      var card = el("div", "card");
-      if (typeof b.image === "string" && b.image.indexOf("https://res.cloudinary.com/") === 0){
-        var img = el("img", "thumb"); img.src = b.image; img.alt = ""; img.loading = "lazy";
-        card.appendChild(img);
-      }
+      var card = el("div", results.length === 1 ? "card one" : "card");
+      card.appendChild(media(b));
       var body = el("div", "body");
       var h = el("p", "name"); h.appendChild(link(b.name || "", b.url, "")); body.appendChild(h);
       var line = [];
       if (b.city) line.push(b.city);
-      if (b.rating != null) line.push("\\u2605 " + b.rating + " (" + (b.reviews_count || 0) + " " + L.reviews + ")");
-      if (line.length) body.appendChild(el("p", "meta", line.join(" \\u00b7 ")));
+      if (b.rating != null) line.push("\u2605 " + b.rating + " (" + (b.reviews_count || 0) + " " + L.reviews + ")");
+      if (line.length) body.appendChild(el("p", "meta", line.join(" \u00b7 ")));
       if (Array.isArray(b.categories) && b.categories.length) body.appendChild(el("p", "meta", b.categories.slice(0,3).join(", ")));
+      if (b.description) body.appendChild(el("p", "desc", b.description));
       var chips = el("div", "chips");
       if (b.verification === "verified") chips.appendChild(el("span", "chip", L.verified));
       if (b.delivers) chips.appendChild(el("span", "chip", L.delivery));
@@ -132,6 +151,19 @@ body{margin:0;padding:8px;font-family:system-ui,-apple-system,"Segoe UI",Arial,s
       more.onclick = function(e){ e.preventDefault(); openLink(url); };
     }
   }
+  // The host's theme and design tokens (hostContext), so the cards look
+  // like the chat around them. Only CSS custom properties are taken.
+  function applyHost(ctx){
+    if (!ctx) return;
+    var root = document.documentElement;
+    if (ctx.theme === "dark" || ctx.theme === "light") root.setAttribute("data-theme", ctx.theme);
+    var vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === "object"){
+      Object.keys(vars).forEach(function(k){
+        if (/^--[a-z0-9-]+$/.test(k) && typeof vars[k] === "string") root.style.setProperty(k, vars[k]);
+      });
+    }
+  }
   window.addEventListener("message", function(ev){
     if (ev.source !== window.parent) return;
     var m = ev.data;
@@ -139,6 +171,7 @@ body{margin:0;padding:8px;font-family:system-ui,-apple-system,"Segoe UI",Arial,s
     if (m.id != null && pending[m.id]){ pending[m.id](m.result); delete pending[m.id]; return; }
     // A host request (ui/resource-teardown, ping) expects an answer.
     if (m.id != null && m.method){ post({jsonrpc:"2.0", id:m.id, result:{}}); return; }
+    if (m.method === "ui/notifications/host-context-changed" && m.params){ applyHost(m.params); return; }
     if (m.method === "ui/notifications/tool-result" && m.params){
       render(m.params.structuredContent);
     }
@@ -150,7 +183,10 @@ body{margin:0;padding:8px;font-family:system-ui,-apple-system,"Segoe UI",Arial,s
     appInfo:{name:"mehamakor-businesses", version:"1.0.0"},
     appCapabilities:{},
     protocolVersion:"2026-01-26"
-  }).then(function(){ notify("ui/notifications/initialized"); });
+  }).then(function(result){
+    applyHost(result && result.hostContext);
+    notify("ui/notifications/initialized");
+  });
 })();
 </script>
 </body>

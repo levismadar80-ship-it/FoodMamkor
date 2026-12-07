@@ -11,3 +11,24 @@ Harness: a host page with the view in a `sandbox="allow-scripts"` iframe
 
 Screenshots (not committed, rule MEH-3534): project files
 `ai-readiness/mcp-apps/phone.png` and `desktop.png`.
+
+## Design pass (07/12, after Sapir asked for a better design)
+
+Carousel (216 px cards, scroll-snap, next card peeks), a 4:3 photo on top of
+each card (Cloudinary only; no photo or a broken one shows the name's first
+letter on the brand cream), a two-line description, a single result shown as
+one wide card, and the host's theme and design tokens from `hostContext`
+(`theme`, `styles.variables`, also on `host-context-changed`) with the brand
+green kept for the name, chips and link.
+
+| Run | Result |
+|---|---|
+| 3 results, light, 390 | 3 cards, photo on the first, «מ» on the photo-less one, the next card peeks |
+| 3 results, host dark tokens, 390 | `data-theme=dark`, host background and text colours, lighter green for contrast |
+| 1 result, 390 | one wide card |
+| 3 results, 1280 | all 3 visible, the broken image falls back to «ג» |
+| Hostile (unchanged run) | still nothing executed, no href, no foreign image |
+
+In the sandbox the Cloudinary host is unreachable, so the photo was served by
+a Playwright route with a repo image. Screenshots in project files
+`ai-readiness/mcp-apps/` (many-light, many-dark, one-light, many-desktop).
