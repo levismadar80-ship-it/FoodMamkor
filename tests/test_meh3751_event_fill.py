@@ -83,6 +83,8 @@ def test_event_is_a_map_on_the_same_route():
         "/admin/producers/{producer_id}/ai-fill/{form}",
         "/producers/me/ai-fill-image",  # a post's photo to its text (04/12)
         "/admin/producers/{producer_id}/ai-fill-image",
+        "/pricing/ai-fill",  # MEH-4124: the public pricing calculator
+        "/pricing/ai-fill-image",
     }
     fmap = form_filler.load_map("event")
     assert len(fmap["fields"]) == 11

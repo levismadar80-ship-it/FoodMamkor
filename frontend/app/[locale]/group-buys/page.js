@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import HubFaq from "@/components/HubFaq";
 import { HUB_FAQ } from "@/lib/hub-faq";
 import GroupBuysClient from "./GroupBuysClient";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { getHubCount, hubRobots } from "@/lib/listing-supply";
 import { rescueBagsEnabled } from "@/lib/rescue";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }) {
       description: t("og_description"),
       type: "website",
       url: urlForLocalePath("/group-buys", locale),
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)], // MEH-2590: not inherited from the layout
     },

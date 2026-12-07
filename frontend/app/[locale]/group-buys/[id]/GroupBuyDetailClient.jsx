@@ -12,7 +12,7 @@ import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useTranslations, useLocale } from "next-intl";
-import { groupBuyPrepay } from "@/lib/payment-info";
+import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatEventDate } from "@/lib/format-date";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
@@ -478,7 +478,11 @@ export default function GroupBuyDetailClient({ id }) {
             {/* MEH-2999: the «יש להתחבר כדי להצטרף…» line under the button is
                 gone — the button already says «כניסה להצטרפות». */}
             {/* MEH-3597: when she pays, before she joins (Sapir 21/11). */}
-            <p className="text-xs text-fg-muted text-center" data-testid="group-buy-pay-line">{t("pay_line")}</p>
+            {/* MEH-4320: a business with a prepay link asks for payment once the
+                group is funded; say so before she joins, not after. */}
+            <p className="text-xs text-fg-muted text-center" data-testid="group-buy-pay-line">
+              {t(prepayLink(producer?.payment_info) ? "pay_line_prepay" : "pay_line")}
+            </p>
           </form>
         )}
 

@@ -119,7 +119,7 @@ export default async function OrdersGuidePage({ params }) {
   const after = (key) => <p className="text-sm leading-relaxed text-text/85">{t(key)}</p>;
 
   return (
-    <div className="min-h-screen bg-background text-text" data-testid="orders-guide-page">
+    <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
       <div className="mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 text-center">
           <SeedMark size={48} className="mx-auto mb-4" />
@@ -193,7 +193,7 @@ export default async function OrdersGuidePage({ params }) {
           <Timeline testId="orders-guide-after-steps">
             {AFTER_STEPS.map((key) => (
               <TimelineStep key={key} title={t(`after_steps.${key}.title`)} side={SOMETIMES.includes(key)} testId="orders-guide-after-step">
-                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.body`, { b: bold, ...labels })}</p>
+                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.body`, { b: bold, ...labels, ...v })}</p>
                 {key === "approved" ? <Message text={t("after_wa")} testId="orders-guide-customer-message" /> : null}
               </TimelineStep>
             ))}

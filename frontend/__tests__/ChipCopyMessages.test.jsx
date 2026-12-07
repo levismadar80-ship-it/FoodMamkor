@@ -50,7 +50,11 @@ describe("MEH-2748 — chip registries carry no words", () => {
     ["he", he],
     ["en", en],
   ])("%s.json: every labelKey axis reads a real string and has no filter_axes copy", (_, msgs) => {
-    expect(LABEL_KEY_AXES.sort()).toEqual(["event", "experience", "group_buy", "rescue_today"]);
+    // MEH-4379: the three kitchen axes read kashrut.kitchen.*, the words the
+    // business page shows beside the kashrut badge.
+    expect(LABEL_KEY_AXES.sort()).toEqual([
+      "event", "experience", "group_buy", "kashrut_dairy", "kashrut_meat", "kashrut_parve", "rescue_today",
+    ]);
     for (const key of LABEL_KEY_AXES) {
       expect(typeof at(msgs, FILTER_AXES[key].labelKey), key).toBe("string");
       expect(msgs.filter_axes[key], key).toBeUndefined();

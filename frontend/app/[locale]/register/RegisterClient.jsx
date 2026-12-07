@@ -67,7 +67,7 @@ export default function RegisterClient() {
 
 function RegisterPageFallback() {
   return (
-    <div className="min-h-[calc(100vh-200px)] flex items-center justify-center px-4 py-16">
+    <div className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
       <ButtonSpinner />
     </div>
   );
@@ -244,7 +244,7 @@ function RegisterPageBody() {
   // 0.11–0.35, load guard); a new box is drawn in place and is not a shift.
   if (authLoading || user) {
     return (
-      <div key="auth-wait" className="min-h-[calc(100vh-200px)] flex items-center justify-center px-4 py-16">
+      <div key="auth-wait" className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
         <ButtonSpinner />
       </div>
     );
@@ -255,7 +255,7 @@ function RegisterPageBody() {
     // an identical 200 ack regardless of whether the email was new or
     // already registered — same UI for both, OWASP-compliant.
     return (
-      <div className="min-h-[calc(100vh-200px)] flex items-center justify-center px-4 py-16">
+      <div className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
         {/* MEH-839: de-boxed to match the main form (RegisterClient.jsx:254) —
             cream-open, no floating white card. text-center kept: this is a
             centered confirmation (login has no equivalent screen); the parity
@@ -279,7 +279,7 @@ function RegisterPageBody() {
   }
 
   return (
-    <div key="form" className="min-h-[calc(100vh-200px)] flex flex-col bg-background lg:grid lg:grid-cols-2">
+    <div key="form" className="min-h-[calc(100svh-200px)] flex flex-col bg-background lg:grid lg:grid-cols-2">
 
       {/* Image pane — END (left) on desktop only. MEH-2568: the 30vh top band
           on phones is gone, as on /login since MEH-2397 — it pushed the first

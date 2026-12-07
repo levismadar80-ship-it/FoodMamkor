@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import MapClient from "./MapClient";
 import { fetchChipGate } from "@/lib/chip-gate-ssr";
 import { fetchProducersForSSR } from "@/lib/map-ssr-producers";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }) {
       type: "website",
       // MEH-740: per-page og:url = self (mirrors #916 terms/privacy).
       url: urlForLocalePath("/map", locale),
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       // Include the shared OG image — Next.js REPLACES (not merges) the
       // openGraph object when overridden, so we have to re-declare the

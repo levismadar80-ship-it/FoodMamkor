@@ -122,7 +122,7 @@ def render_reservation_email(
         + _prepay_text(m.prepay, m.pickup_code, price)
         + "\n"
         if m.prepay
-        else f"הקוד שלכם: {m.pickup_code}. אומרים אותו בקופה ומשלמים {price} ₪.\n"
+        else f"הקוד שלכם: {m.pickup_code}. אומרים אותו באיסוף ומשלמים {price} ₪.\n"
     )
     body = (
         f"{subject}\n\n"
@@ -157,7 +157,7 @@ def render_reservation_email(
         else _prepay_html(m.prepay, m.pickup_code, price)
         if m.prepay
         else f"""\
-            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">אומרים אותו בקופה ומשלמים <b style="color:#2e6853;">{e(price)}&nbsp;₪</b>.</div>"""
+            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">אומרים אותו באיסוף ומשלמים <b style="color:#2e6853;">{e(price)}&nbsp;₪</b>.</div>"""
     )
     html_body = frame(
         subject_html,
@@ -182,7 +182,7 @@ def render_reservation_email(
 
 
 # The bag page's «paid_confirmed» (messages/he.json), then the counter step.
-PAID_LINE = "בית העסק אישר שהתשלום התקבל, ובקופה רק אומרים את הקוד."
+PAID_LINE = "בית העסק אישר שהתשלום התקבל, ובאיסוף רק אומרים את הקוד."
 
 
 def _prepay_text(p: Prepay, code: str, price: str) -> str:
