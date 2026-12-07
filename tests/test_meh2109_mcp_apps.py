@@ -77,7 +77,8 @@ def test_the_view_is_listed_and_read_with_the_app_mime(client):
     ]
     assert view["text"].startswith("<!DOCTYPE html>")
     assert 'dir="rtl"' in view["text"]
-    # The page renders what the host sends; it reaches no origin itself.
+    # Source text on purpose: pytest runs no browser JS. The view's behaviour
+    # (hostile name/url/image) was run in Chromium for the PR, see its body.
     assert "fetch(" not in view["text"]
     assert "innerHTML" not in view["text"]
 
@@ -100,3 +101,11 @@ def test_the_customer_server_serves_the_view_its_tool_points_at():
     # It reuses the public tools, so it must also answer resources/read.
     assert CUSTOMER_SERVER.ui_resources == PUBLIC_SERVER.ui_resources
     assert mcp_apps.EXTENSION_ID in _sdk(CUSTOMER_SERVER).extensions
+
+
+def test_the_constants_are_the_sdks():
+    # mcp_apps.py does not import the SDK; it must still speak its names.
+    from mcp.server import apps as sdk_apps
+
+    assert mcp_apps.EXTENSION_ID == sdk_apps.EXTENSION_ID
+    assert mcp_apps.APP_MIME_TYPE == sdk_apps.APP_MIME_TYPE

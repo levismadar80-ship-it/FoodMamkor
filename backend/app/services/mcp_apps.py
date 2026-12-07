@@ -96,7 +96,7 @@ body{margin:0;padding:8px;font-family:system-ui,-apple-system,"Segoe UI",Arial,s
   }
   function link(text, url, cls){
     var a = el("a", cls, text);
-    a.href = url;
+    if (typeof url === "string" && url.indexOf("https://") === 0) a.href = url;
     a.addEventListener("click", function(e){ e.preventDefault(); openLink(url); });
     return a;
   }
@@ -127,7 +127,7 @@ body{margin:0;padding:8px;font-family:system-ui,-apple-system,"Segoe UI",Arial,s
     });
     var more = document.getElementById("more");
     var url = data && data.more_results_url;
-    if (typeof url === "string"){
+    if (typeof url === "string" && url.indexOf("https://") === 0){
       more.textContent = L.all; more.href = url; more.hidden = false;
       more.onclick = function(e){ e.preventDefault(); openLink(url); };
     }
@@ -137,6 +137,8 @@ body{margin:0;padding:8px;font-family:system-ui,-apple-system,"Segoe UI",Arial,s
     var m = ev.data;
     if (!m || m.jsonrpc !== "2.0") return;
     if (m.id != null && pending[m.id]){ pending[m.id](m.result); delete pending[m.id]; return; }
+    // A host request (ui/resource-teardown, ping) expects an answer.
+    if (m.id != null && m.method){ post({jsonrpc:"2.0", id:m.id, result:{}}); return; }
     if (m.method === "ui/notifications/tool-result" && m.params){
       render(m.params.structuredContent);
     }
