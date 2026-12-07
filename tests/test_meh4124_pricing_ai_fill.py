@@ -219,12 +219,32 @@ def test_a_question_gets_a_short_answer_that_changes_no_number(client, monkeypat
     assert '"ingredients": 115.5' in prompt and '"profit_pct": 15' in prompt
 
 
-def test_the_answer_is_capped():
-    long = "א" * (pricing_reader.ANSWER_MAX + 50)
+def test_the_answer_is_cut_at_a_sentence_end_within_the_cap():
+    sentence = "א" * 250 + "."
+    got = pricing_reader.draft_from(
+        _answer(answer=f"{sentence} {sentence} {sentence}"), POST
+    )["answer"]
+    assert got == f"{sentence} {sentence}"
+    assert len(got) <= pricing_reader.ANSWER_MAX
+
+
+def test_the_answer_keeps_three_sentences_and_drops_emoji_and_exclamation():
+    hostile = "מעולה! רווח של 30% מקובל 🎉. שאלה טובה? כדאי לבדוק. ועוד משפט."
     assert (
-        len(pricing_reader.draft_from(_answer(answer=long), POST)["answer"])
-        == pricing_reader.ANSWER_MAX
+        pricing_reader.draft_from(_answer(answer=hostile), POST)["answer"]
+        == "מעולה. רווח של 30% מקובל. שאלה טובה?"
     )
+
+
+def test_a_question_with_a_number_in_it_still_changes_no_field():
+    # «20» is written, so the model's profit_pct=20 would pass the text check;
+    # an answer means no number is applied.
+    text = "האם רווח של 20 אחוז מקובל?"
+    draft = pricing_reader.draft_from(
+        _answer(profit_pct=20, answer="כן, 20 אחוז הוא בטווח המקובל."), text
+    )
+    assert draft["answer"]
+    assert all(draft[k] is None for k in pricing_reader.NOW_KEYS + ("vat",))
 
 
 def test_a_now_value_out_of_range_is_422(client, monkeypatch):

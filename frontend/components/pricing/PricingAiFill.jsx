@@ -75,10 +75,18 @@ async function readMessagePhoto(file) {
   }
 }
 
+/**
+ * The draft's numbers that differ from the calculator now, and its VAT.
+ * @param {Record<string, unknown>} draft @param {Record<string, number | null>} now
+ */
+function fixedFields(draft, now) {
+  return Object.fromEntries(Object.entries(draft).filter(([k, v]) => k === "vat" || (typeof v === "number" && v !== now[k])));
+}
+
 /** What was filled and what is still a question. @param {{ outcome: Outcome, t: T }} props */
 function FillOutcome({ outcome, t }) {
   return (
-    <div data-testid="pricing-ai-outcome" role="status" className="space-y-1 text-sm">
+    <div data-testid="pricing-ai-outcome" className="space-y-1 text-sm">
       {outcome.answer && <p data-testid="pricing-ai-answer" className="whitespace-pre-line rounded-md border border-border bg-surface p-2.5 text-text">{outcome.answer}</p>}
       {outcome.filled > 0 && <p className="text-text">{t("ai_fill.filled", { count: outcome.filled })}</p>}
       {outcome.missing.length > 0 && (
@@ -120,7 +128,11 @@ export default function PricingAiFill({ t, onDraft, now }) {
     setReading(false);
     if (!draft) return setError(failed ?? t("ai_fill.failed"));
     const answer = typeof draft.answer === "string" ? draft.answer : null;
-    const done = onDraft(draft) ?? (answer ? { filled: 0, missing: [] } : null);
+    // A question changes no numbers. A fix changes only what differs from
+    // the calculator now, so a number it repeats does not land elsewhere.
+    const done = answer
+      ? { filled: 0, missing: [] }
+      : onDraft(followUp ? fixedFields(draft, now) : draft);
     // Nothing found and nothing asked: say so and keep the text to add to.
     if (!done) return setError(t("ai_fill.empty"));
     setOutcome({ ...done, answer });
@@ -172,7 +184,8 @@ export default function PricingAiFill({ t, onDraft, now }) {
         <Button onClick={() => read()} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid="pricing-ai-read">
           {reading ? t("ai_fill.reading") : t(`ai_fill.${mode}_send`)}
         </Button>
-        {outcome && <FillOutcome outcome={outcome} t={t} />}
+        {/* always mounted, so a screen reader announces what arrives in it */}
+        <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} />}</div>
       </div>
     </details>
   );
