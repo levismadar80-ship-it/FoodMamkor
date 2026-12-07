@@ -199,6 +199,7 @@ files = [
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
     "app/services/oauth_server.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
+    "app/services/mcp_owner_orders.py",  # MEH-2109 owner MCP order tools
     "app/routers/oauth.py",  # MEH-2109 owner MCP
     "app/routers/mcp_owner.py",  # MEH-2109 owner MCP
     "app/services/mcp_customer_tools.py",  # MEH-2109 customer MCP

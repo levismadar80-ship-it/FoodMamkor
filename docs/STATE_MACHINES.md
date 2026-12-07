@@ -27,6 +27,12 @@ when the line has moved.
   (`routers/product_order_owner_add.py`, `source = 'owner'`) is created
   `pending` and moved to `confirmed` by the business in the same request, so
   it never waits for an answer and has no `change_proposed`.
+  MEH-2109: the owner MCP server (`services/mcp_owner_orders.py`,
+  `POST /mcp/owner`) makes three of the business's moves, through the same
+  `services/product_order_actions.py` functions as the dashboard:
+  pending → confirmed (`confirm_order`), pending → declined
+  (`decline_order`), pending → change_proposed (`propose_order_change`). Each needs a
+  preview and a confirm token first; no new state or transition.
   One move happens off any route: when a business is taken off the site,
   `booking_cancellations.delist_business` calls
   `product_order_actions.release_unaccepted_orders`, which moves its
