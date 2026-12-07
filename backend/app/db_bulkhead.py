@@ -14,7 +14,9 @@ Related:  database.py:48-49 (pool size), database.py:119 (_release_session),
 History:  MEH-2955 (creation — local load test 11/11: 60+ concurrent requests
           froze the process until DB_POOL_TIMEOUT, and never recovered while
           traffic kept arriving); MEH-3297 (body read before the slot, with a
-          deadline and a size cap — a slow body no longer holds a slot).
+          deadline and a size cap — a slow body no longer holds a slot);
+          incident 07/12/2026 (MCP calls that never finished filled every
+          slot: an MCP cap and an MCP deadline, see MCP_PATH).
 
 Why a gate and not a bigger pool: sync endpoints and their response
 validation share anyio's default threadpool (40 tokens). In a burst every
@@ -40,11 +42,14 @@ admitted request wait up to DB_POOL_TIMEOUT for a connection.
 
 import asyncio
 import json
+import logging
 
 import anyio.to_thread
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.body_limit import MAX_BODY_BYTES
+
+log = logging.getLogger(__name__)
 
 # MEH-2955: how long a request may wait for a slot before it is shed. Long
 # enough to ride out a burst (a slot frees every few ms at normal latency),
@@ -93,6 +98,24 @@ BODY_TOO_LARGE_DETAIL = "הבקשה גדולה מדי."
 # burst of it re-creates the deadlock this gate exists to prevent.
 _BYPASS_PATHS = frozenset({"/health", "/health/liveness"})
 
+# Incident 07/12/2026: on production every POST /api/mcp hung until the client
+# gave up (40 s and more, measured), each one holding a slot. A dozen AI
+# clients at once filled the gate and the whole site answered BUSY_DETAIL
+# (Railway log: ClientDisconnect inside the MCP SDK's request.body()). Whatever
+# makes one MCP call hang, MCP may never take the site down with it:
+# - MCP_MAX_IN_FLIGHT: MCP calls inside the gate at once. One more is shed at
+#   once (503), without waiting, so it never queues ahead of a visitor.
+# - MCP_DEADLINE_SECONDS: an MCP call still running after this is cancelled
+#   and its slot freed. A tool call is one catalog read, normally well under
+#   a second. Not a hard bound on threads: a tool handler's thread is awaited
+#   by the SDK's task group before the cancel completes, and the owner /
+#   customer token lookup (run_in_threadpool) can outlive it, bounded by
+#   STATEMENT_TIMEOUT_MS and capped at MCP_MAX_IN_FLIGHT at a time.
+# DO NOT drop either to "fix" an MCP timeout: find why the call hangs.
+MCP_PATH = "/mcp"  # and every route under it: /mcp/owner, /mcp/customer, any new one
+MCP_MAX_IN_FLIGHT = 3
+MCP_DEADLINE_SECONDS = 20.0
+
 
 def gate_limit(pool_total: int, thread_tokens: int) -> int:
     """Requests allowed in flight: never more than the connections left after
@@ -133,6 +156,12 @@ class DbBulkheadMiddleware:
         # Bytes currently buffered across requests (one event loop: no lock).
         self.buffered = 0
         self.semaphore = asyncio.Semaphore(limit)
+        # Read at construction, not bound as defaults, so a test can patch them.
+        # Never the whole gate, even with a small pool.
+        self.mcp_semaphore = asyncio.Semaphore(
+            max(1, min(MCP_MAX_IN_FLIGHT, limit - 1))
+        )
+        self.mcp_deadline_seconds = MCP_DEADLINE_SECONDS
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["path"] in _BYPASS_PATHS:
@@ -212,15 +241,60 @@ class DbBulkheadMiddleware:
             raise
 
     async def _admit(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if not _is_mcp(scope["path"]):
+            await self._admit_gated(scope, receive, send, self.app)
+            return
+        # No await between the check and the acquire: one event loop, so no
+        # other request can take the last MCP place in between.
+        if self.mcp_semaphore.locked():
+            await _send_busy(send)
+            return
+        await self.mcp_semaphore.acquire()
+        try:
+            await self._admit_gated(scope, receive, send, self._with_deadline)
+        finally:
+            self.mcp_semaphore.release()
+
+    async def _admit_gated(
+        self, scope: Scope, receive: Receive, send: Send, app: ASGIApp
+    ) -> None:
         try:
             await asyncio.wait_for(self.semaphore.acquire(), self.wait_seconds)
         except TimeoutError:
             await _send_busy(send)
             return
         try:
-            await self.app(scope, receive, send)
+            await app(scope, receive, send)
         finally:
             self.semaphore.release()
+
+    async def _with_deadline(self, scope: Scope, receive: Receive, send: Send) -> None:
+        started = False
+
+        async def tracking_send(message: Message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        # asyncio.timeout, not wait_for: only OUR deadline is handled here; a
+        # TimeoutError raised by the app itself still reaches the error
+        # middleware and Sentry.
+        try:
+            async with asyncio.timeout(self.mcp_deadline_seconds) as deadline:
+                await self.app(scope, receive, tracking_send)
+        except TimeoutError:
+            if not deadline.expired():
+                raise
+            # ERROR so Sentry gets an event, not a breadcrumb (rate-limited by
+            # the before_send budget, MEH-2114).
+            log.error(
+                "mcp_deadline_exceeded after %ss path=%s",
+                self.mcp_deadline_seconds,
+                scope["path"],
+            )
+            if not started:  # a half-sent response can only be cut off
+                await _send_busy(send, close=True)
 
 
 class _BodyTooLarge(Exception):
@@ -239,6 +313,10 @@ def _content_length(scope: Scope) -> int | None:
             except ValueError:
                 return None
     return None
+
+
+def _is_mcp(path: str) -> bool:
+    return path == MCP_PATH or path.startswith(MCP_PATH + "/")
 
 
 def _has_body(scope: Scope) -> bool:

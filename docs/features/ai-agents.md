@@ -8,10 +8,13 @@
 * `POST /mcp/owner` בשרת (‏`https://mehamakor.co.il/api/mcp/owner`) — שרת MCP של בעלת העסק, אחרי חיבור OAuth 2.1: הכלי `get_my_business`, וכלי ההזמנות `list_orders`, `get_order`, `confirm_order`, `decline_order`, `propose_order_change` (כל שינוי: תצוגה מקדימה ואז אישור). השרת שמאשר: `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-*`.
 * `frontend/app/[locale]/oauth/authorize/` — ‏`/oauth/authorize`, מסך ההסכמה שבו בעלת העסק מאשרת את החיבור.
 * `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
-* `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור ואייקון.
+* `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור, אייקון, ומ-07/12 גם `tools` (שם, כותרת ותיאור של כל כלי; `tests/test_meh2109_agent_site.py` מחזיק אותו שווה לשרת).
+* `backend/app/routers/public_openapi.py` · `frontend/app/openapi.json/route.js` — ‏‎/openapi.json, מפרט OpenAPI של נתיבי הקריאה הציבוריים בלבד (רשימה סגורה), לסוכנים ולכלי API (07/12, שלב 1 של ציון ora). השומר: `tests/test_meh2109_public_openapi.py`.
+* `frontend/middleware.js` (`isAgentMcpRequest`) — ‏`/mcp` עונה לסוכן כשרת MCP ולאדם כדף התיעוד (07/12). השומר: `frontend/__tests__/MiddlewareAgentMcp.test.js`.
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
 * `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown.
+* `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown.
 * `frontend/public/.well-known/api-catalog` — קטלוג API (‏RFC 9727) שמפנה לכרטיס השרת.
 * `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786).
 
@@ -19,7 +22,8 @@
 * `backend/app/routers/mcp.py` — הנתיב וה-rate limit.
 * `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
 * `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
-* `backend/app/services/mcp_transport.py` — מה ששני השרתים בודקים ב-HTTP: ‏Origin, גרסת הפרוטוקול, טוקן Bearer, מפתח הגבלת קצב לחיבור. את הגוף קורא ה-SDK (`backend/app/services/mcp_sdk.py`).
+* `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`.
+* `backend/app/services/mcp_transport.py` — מה ששני השרתים בודקים ב-HTTP: ‏Origin, גרסת הפרוטוקול, טוקן Bearer, מפתח הגבלת קצב לחיבור. את הגוף קורא הנתיב (`request.body()`), ו-`backend/app/services/mcp_sdk.py` מעביר אותו ל-SDK, כי Sentry כבר קרא אותו לפני הנתיב (תקלה 07/12/2026).
 * `backend/app/services/mcp_directory.py` — שלושת כלי בתי העסק, מעל אותם קוראים של הקטלוג באתר.
 * `backend/app/services/mcp_orders.py` — שני כלי ההזמנה (תפריט והצעת מחיר), מעל `backend/app/services/product_order_menu_view.py` (התפריט שגיליון ההזמנה בדף העסק קורא) ו-`backend/app/services/product_order_quote.py`.
 * `backend/app/services/mcp_activities.py` — חמשת כלי הפעילות (אירועים, חוויות, רכישות קבוצתיות, שקיות הצלה, מתכונים), כל אחד מעל השאילתה של הרשימה הציבורית שלו באתר.
@@ -31,6 +35,7 @@
 * `backend/app/models/oauth.py` — הטבלה `oauth_grants`.
 * `frontend/lib/llms-txt.js` — בניית `llms.txt`; ‏`frontend/lib/llms-text.js` — הגרסה השמורה במטמון, ל-`llms.txt` ולתאומי ה-Markdown.
 * `frontend/lib/pricing-md.js` — בניית ‏/pricing.md.
+* `frontend/lib/page-md.js` — בניית תאומי הדפים ודף ה-404 ב-Markdown, מאותן הודעות שהדפים מציגים.
 * `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
 * `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.
 
@@ -40,8 +45,10 @@
 * `tests/test_meh2109_agent_site.py` — הכרטיס מצביע על השרת שעונה, הכלי בדפדפן תת-קבוצה של כלי השרת, ‏`pricing` שמור, הכרטיס ממותג, כל רשומה בקטלוגים תקינה ומצביעה על קובץ קיים.
 * `frontend/__tests__/AgentDiscovery.test.js` — תאומי ה-Markdown, כותרת ה-Link, קטלוג ה-API ו-Agentmap מפנים לדברים שקיימים.
 * `frontend/__tests__/PricingMd.test.js` — כל המספרים של המחירון, בלי שקיות כשהן כבויות.
+* `frontend/__tests__/PageMdTwins.test.js` — כל תאום הוא הדף שלו ובשפה שלו, ונתיב לא מוכר עונה 404 ב-Markdown.
 * `frontend/__tests__/WebMcpTools.test.jsx` — רישום, ביטול ברישום, קריאה לשרת.
 * `tests/test_meh2109_mcp_server.py` — הפרוטוקול, רק בתי עסק מאושרים, מגבלה של 60 בדקה.
+* `tests/test_bulkhead_mcp_cap.py` — קריאות MCP תקועות לא חוסמות את שאר האתר: עד 3 בבת אחת, ניתוק אחרי 20 שניות.
 * `tests/test_meh2109_mcp_core.py` — מה ששני השרתים עושים אותו דבר: ‏Origin, גרסה, בדיקת קלט, קריסה, שורת לוג.
 * `tests/test_owner_mcp_oauth.py` — כל החיבור מקצה לקצה: רישום, הסכמה, PKCE, רענון, ניתוק, ומה שמסיים חיבור.
 * `tests/test_owner_mcp_orders.py` — כלי ההזמנות: רק הזמנות של העסק, אסימון האישור, בלי טלפון וכתובת.

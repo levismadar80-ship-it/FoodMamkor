@@ -1,6 +1,19 @@
 {
   "linkset": [
     {
+      "anchor": "https://mehamakor.co.il/.well-known/api-catalog",
+      "item": [
+        {
+          "href": "https://mehamakor.co.il/api/mcp",
+          "title": "MCP server (read-only)"
+        },
+        {
+          "href": "https://mehamakor.co.il/api",
+          "title": "Public REST API (read-only)"
+        }
+      ]
+    },
+    {
       "anchor": "https://mehamakor.co.il/api/mcp",
       "service-desc": [
         {
@@ -14,6 +27,23 @@
           "href": "https://mehamakor.co.il/llms.txt",
           "type": "text/plain",
           "title": "When to use Mehamakor and how to call the server"
+        }
+      ]
+    },
+    {
+      "anchor": "https://mehamakor.co.il/api",
+      "service-desc": [
+        {
+          "href": "https://mehamakor.co.il/openapi.json",
+          "type": "application/vnd.oai.openapi+json",
+          "title": "OpenAPI description of the public read-only routes"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://mehamakor.co.il/llms.txt",
+          "type": "text/plain",
+          "title": "When to use Mehamakor"
         }
       ]
     }

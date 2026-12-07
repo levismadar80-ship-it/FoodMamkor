@@ -138,6 +138,12 @@ def _check_in(column: str, values: tuple[str, ...]) -> str:
     return "{} IN ({})".format(column, ", ".join(f"'{v}'" for v in values))
 
 
+# MEH-4390: a custom request («בקשה להזמנה אישית») — how many guests it is
+# for, and how many days ahead the business needs (the revision repeats them).
+CUSTOM_REQUEST_MAX_GUESTS = 500
+CUSTOM_REQUEST_DEFAULT_LEAD_DAYS = 3
+CUSTOM_REQUEST_MAX_LEAD_DAYS = 30
+
 # MEH-3216: the CHECK on business_id_number (the revision repeats it).
 BUSINESS_ID_PATTERN = "^[0-9]{9}$"
 
@@ -197,6 +203,10 @@ class ProducerOrderSettings(Base):
             f"business_id_number IS NULL OR business_id_number ~ '{BUSINESS_ID_PATTERN}'",
             name="producer_order_settings_business_id_check",
         ),
+        CheckConstraint(
+            f"custom_lead_days >= 1 AND custom_lead_days <= {CUSTOM_REQUEST_MAX_LEAD_DAYS}",
+            name="producer_order_settings_custom_lead_days_check",
+        ),
     )
 
     producer_id = Column(
@@ -250,6 +260,17 @@ class ProducerOrderSettings(Base):
     # it the business cannot switch ordering on (schemas/product_orders.py)
     # and takes_orders() answers no.
     business_id_number = Column(String(9), nullable=True)
+    # MEH-4390: the business takes custom requests («בקשה להזמנה אישית») on
+    # its page, at least `custom_lead_days` days ahead. Off by default.
+    custom_requests = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    custom_lead_days = Column(
+        SmallInteger,
+        default=CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
+        nullable=False,
+        server_default=text(str(CUSTOM_REQUEST_DEFAULT_LEAD_DAYS)),
+    )
     created_at = Column(DateTime, default=utc_now, nullable=False)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -413,6 +434,12 @@ class ProductOrder(OrderBuyerColumns, Base):
             "pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'",
             name="product_orders_pickup_code_check",
         ),
+        # MEH-4390: guests is the custom request's, and a custom request has it.
+        CheckConstraint(
+            "(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND "
+            f"{CUSTOM_REQUEST_MAX_GUESTS}) OR (NOT is_custom AND guests IS NULL)",
+            name="product_orders_custom_guests_check",
+        ),
         Index("ix_product_orders_producer_status", "producer_id", "status"),
         Index("ix_product_orders_user_id", "user_id"),
         Index("ix_product_orders_customer_phone", "customer_phone"),
@@ -522,6 +549,14 @@ class ProductOrder(OrderBuyerColumns, Base):
     # value on purpose: source == "site" gates the buyer caps and the
     # no-show block (services/product_order_create.py), which must hold here.
     via_app = Column(String(200), nullable=True)
+    # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
+    # text in `note`, priced only by a proposal the buyer accepts
+    # (services/product_order_actions.py). The photo is the buyer's own upload.
+    is_custom = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    guests = Column(SmallInteger, nullable=True)
+    inspiration_image_url = Column(String(500), nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
