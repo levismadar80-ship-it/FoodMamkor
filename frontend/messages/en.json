@@ -2111,6 +2111,7 @@
           "more_alt": "{count} more photos"
         },
         "confirm_delete": "Delete \"{name}\"? This action cannot be undone.",
+        "confirm_delete_type_name": "To delete, type the business name",
         "delete_error": "Deleting the business failed. Please try again.",
         "deleting": "Deleting…",
         "waiting_badge": "Waiting {days} business days",
