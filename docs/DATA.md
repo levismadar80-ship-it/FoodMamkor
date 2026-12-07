@@ -297,6 +297,7 @@ producers (
   price_range,  -- MEH-1855 chunk 2 dropped the legacy alias (9849fab1637a)
   grass_fed bool, organic_certified bool, kosher,
   kashrut_dairy varchar(5) nullable CHECK IN ('dairy','meat','parve'),  -- MEH-4367 owner-declared «חלבי · בשרי · פרווה»; shown/filtered beside verified kashrut only (c4e8a2f6b1d9)
+  cuisine_styles text[] NOT NULL DEFAULT '{}' CHECK cardinality <= 3,  -- MEH-4368 «סגנון מטבח»: codes from app/cuisine_styles.py, no CHECK on values; ?cuisine= (d5b9e3f7a2c4)
   reservist_owned bool NOT NULL default false,  -- owner-declared «עסק של מילואימניקים»; badge only, never ranking (f1c7a2b9d4e6)
   has_delivery bool, pickup_points bool,
   -- MEH-213 location mode + MEH-1255 nationwide exclusion list
@@ -1103,6 +1104,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-3620 (21/11/2026):** the buyer view (`POST /product-orders/status` and its two siblings) gains `review_url`: null unless the order is `handed` and the business is `approved`, then the same verified-review URL as `GET /producers/me/review-link` (one builder, `services/review_invite.py`). Read by `/order/[id]` for «כתבו ביקורת».
 
+> **MEH-4390 (07/12/2026) — custom requests («בקשה להזמנה אישית»):** migration `d2f6a8c4e1b7`, expand-only, no new table. `product_orders` gains `is_custom` (bool, default false), `guests` (SMALLINT; CHECK: 1..500 on a custom request, NULL on any other order) and `inspiration_image_url` (VARCHAR 500, nullable); `producer_order_settings` gains `custom_requests` (bool, default false) and `custom_lead_days` (SMALLINT 1..30, default 3). `PUT /producers/me/order-settings` takes both as optional fields (omitted = keep, as `time_mode`); the GET and PUT return them. New `POST /product-orders/custom` (20/hour, 404 while `PRODUCT_ORDERS_ENABLED` is off or the business has not switched `custom_requests` on, 403 for the business's own owner): `{producer_id, day, guests, text, image_url?, fulfilment, customer_name, phone, code?, delivery_city?, delivery_address?, idempotency_key}`. The same phone proof, open-order caps and idempotency as `POST /product-orders` (`services/product_order_custom.py` reuses `product_order_create`'s helpers). The day must be at least `custom_lead_days` and at most 180 Israel days ahead, not a closed date or vacation, not Shabbat or a festival for an observant business (409 + Hebrew). A photo only from a logged-in buyer, her own upload (`image_ownership.is_own_upload`, else 422). Writes an order with no lines, `estimated_total_agorot` 0, `time_coordinated` true over the day span, expiring in 48 hours; returns the buyer view and `status_token` (no-store). The business answers only with `propose-change` carrying `total_agorot` (422 without it); `confirm` on a pending custom request → 409. The buyer view and the business view carry `is_custom`, `guests`, `inspiration_image_url`. The business hears by email only (no approved WhatsApp template), in request words; an account buyer gets «הבקשה נשלחה». `GET /producers/{id}` gains `custom_request_lead_days` (int, or null when the business takes none). Deleting the buyer's account clears the photo. Test: `tests/test_meh4390_custom_requests.py`.
+
 > **MEH-4073 (01/12/2026) — a note on one dish:** new nullable column `product_order_items.note` VARCHAR(140) (migration `b6d1e4f8a2c7`, expand-only, no new table). `POST /product-orders` takes an optional `note` on each line (`OrderLineIn`, max 140 → 422, trimmed, blank → null); the buyer view and the business view return it on each line (`OrderLineOut.note`). A weekly repeat keeps each line's note in its `items` JSON. Deleting the buyer's account clears it (`release_buyer_orders`). The order emails and WhatsApp messages name no line, so they are unchanged. Test: `tests/test_meh4073_line_note.py`.
 
 > **MEH-3764 (23/11/2026):** every order line in the buyer view and the business view (`OrderLineOut`, `app/schemas/product_order_buy.py`) gains `product_id` and `variant_id` (UUID, nullable). They are the stored columns of `product_order_items`, so a product or variant deleted since reads null and the line keeps its copied name. No new column, no migration. Read by `/order/[id]` for «להזמין שוב», which puts the lines back in the cart on the business page (`frontend/lib/order-again.js`).
@@ -1829,6 +1832,9 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                MEH-4379 (MEH-4367 chunk B): the owner PUT /producers/me takes kashrut_dairy
                                                (dairy|meat|parve|null, else 422). Public ProducerListOut/DetailOut emit it only
                                                beside verified, unexpired kashrut (null otherwise); Owner/Admin outputs always do.
+                                               MEH-4368: repeatable ?cuisine=mizrahi&cuisine=asian («סגנון מטבח») keeps a business whose
+                                               producers.cuisine_styles overlaps the asked codes (OR within the axis, AND with the rest;
+                                               services/cuisine_filter.py). Codes: app/cuisine_styles.py. Unknown code → 422.
                                                MEH-1259 (P0 legal — חוק תוצרת אורגנית 2005): ?organic REMOVED — it matched the
                                                self-declared organic_certified boolean (unverified). Re-add only behind an
                                                admin-verified flow. Column + owner toggle + admin checkbox kept.
@@ -1901,6 +1907,8 @@ GET    /categories                                public
 # Producer-self (role=producer)
 GET    /producers/me                              producer
 PUT    /producers/me                              producer — MEH-3026: no licence gate (the MEH-999 gate on newly-added license-required categories and on clearing the number is gone); without a number the business stays listed, without «מאומת». MEH-4229: `images` up to MAX_GALLERY_IMAGES (20) for every plan, 21+ → 422 Hebrew; the free-plan cap of 3 (MEH-3220) is gone. MEH-3245: a changed `phone` (compared as a normalised Israeli number) resets phone_verified=false and burns open codes; the owner re-verifies from the dashboard box.
+                                                  MEH-4368: takes cuisine_styles (0–3 codes from app/cuisine_styles.py; null → [], a repeat counts
+                                                  once; a 4th or unknown code → 422). A category_ids write without «מוצרים מוכנים» clears them.
                                                   MEH-2073: notification-only admin ping when an ALREADY-APPROVED producer changes a
                                                   sensitive field — SENSITIVE_FIELDS = {phone, vegan_scope, vegetarian_scope,
                                                   gluten_free_facility, whatsapp_group (MEH-2626)} (producer_me.py; `city` left
@@ -2820,7 +2828,9 @@ text query still has 0 rows after the layout re-read, `search_service.search()`
 (`GET /producers?q=` and the MCP `search_businesses` tool; not the dropdown) ranks
 live businesses by cosine similarity between the query's Gemini embedding and each
 business's stored one (`producers.search_embedding`), keeps those at or above
-`MIN_SCORE` (top 20), and runs them through every other filter (`ids`), best first.
+`MIN_SCORE` and stand out from the rest for that query (at least one standard
+deviation above the mean score of all businesses, `_score_cutoff`; none when all score
+the same), runs them through every other filter (`ids`), and shows the best 8.
 This is not a query swap: the words asked are still the words searched, so the page
 needs no «showing results for». The zero is still logged to `search_queries` as
 typed (so the zero-result report still lists it). Off without `GEMINI_API_KEY`, on a
@@ -2832,7 +2842,9 @@ and queries together), or when nothing is close enough — then the 0 stands.
 ```
 POST /mcp               public — one JSON-RPC 2.0 message (Model Context Protocol,
                                  Streamable HTTP answered as plain JSON, stateless).
-                                 Methods: initialize · ping · tools/list · tools/call.
+                                 Methods: initialize · ping · tools/list · tools/call ·
+                                 resources/list · resources/read (the MCP Apps
+                                 card view, services/mcp_apps.py).
                                  Tools: search_businesses · get_business · list_categories ·
                                  search_events · search_experiences · search_group_buys ·
                                  search_rescue_bags · search_recipes ·
@@ -2859,6 +2871,19 @@ compose the catalog's own readers (`search_service.search`, which wraps `build_p
 (`services/mcp_activities.py`) start from each public list's own query (events feed,
 experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
 approved recipes of a live business). Details: `docs/MCP.md`.
+
+**`/mcp` for agents (07/12/2026, ora score phase 1):** `frontend/middleware.js::isAgentMcpRequest` sends a request to the site's own `/mcp` to this route when it is not a page read (any POST, or a GET whose `Accept` asks for JSON or an event stream and not HTML); a browser still gets the docs page.
+
+### Public OpenAPI (`app/routers/public_openapi.py` — MEH-2109)
+
+```
+GET /openapi-public.json   public — OpenAPI 3 of the public read-only catalog routes only
+                           (an allowlist, PUBLIC_GET_PATHS), with the schemas they reach.
+                           include_in_schema=False · 60/min per IP · Cache-Control 1 h
+```
+
+Served at `https://mehamakor.co.il/openapi.json` by `frontend/app/openapi.json/route.js`
+(JSON 503 when the API does not answer). The full internal spec at `/api/openapi.json` is unchanged.
 
 ### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
 

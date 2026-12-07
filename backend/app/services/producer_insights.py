@@ -206,7 +206,7 @@ def metric_count_between(
     """One metric over [start, end) — naive UTC, the columns' shape. Raw rows
     only (no roll-up arm), so `start` must be inside the 90-day raw retention
     (analytics_rollup.RAW_RETENTION_DAYS); the monthly owner email reads last
-    month, at most 62 days back (MEH-3194)."""
+    month and the month before it, at most 69 days back (MEH-3194, MEH-4404)."""
     model, time_col, kwargs = _metric_specs()[metric]
     kwargs = {k: v for k, v in kwargs.items() if k != "rollup_col"}
     start, end = span

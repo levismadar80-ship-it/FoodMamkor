@@ -37,7 +37,7 @@ import { heAxisCopy } from "../_axis-label";
  *           `{ items: [], total: 0 }` (page.jsx:33-48) and
  *           `fetchRatingSortEnabled` returns false (:70-76) — so the shell
  *           renders with no backend at all (the sandbox case). Every
- *           data-dependent row here deep-links a FILTER (`?category=1`…), which
+ *           data-dependent row here deep-links a FILTER (`?category=<meat>`…), which
  *           makes ProducersClient issue a CLIENT fetch on mount
  *           (ProducersClient.jsx:318-327) that `page.route` serves from the
  *           fixture below; `/api/categories` is client-fetched on every mount
@@ -413,7 +413,10 @@ async function gotoProducers(page: Page, path: string): Promise<void> {
 }
 
 /** Deep-link a filter so the client fetch runs, then wait for the fixture grid. */
-async function gotoFiltered(page: Page, path: string | (() => string) = "/producers?category=1"): Promise<Catalog> {
+async function gotoFiltered(
+  page: Page,
+  path: string | (() => string) = () => `/producers?${catQuery(CAT_MEAT)}`,
+): Promise<Catalog> {
   const catalog = await mockCatalog(page);
   // A function is read after mockCatalog has resolved the real ids.
   await gotoProducers(page, typeof path === "function" ? path() : path);
@@ -476,7 +479,8 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     const rowWidth = desktop ? row.width : row.width - 32;
     expect(Math.abs(form.width - rowWidth), "search form width vs chip line width").toBeLessThanOrEqual(2);
 
-    await gotoProducers(page, "/en/producers?category=1");
+    // The ids were resolved by the gotoFiltered above (MEH-4408: never the seed's numbers).
+    await gotoProducers(page, `/en/producers?${catQuery(CAT_MEAT)}`);
     await expect(scope(page).getByTestId("producers-category-label")).toHaveText(P_EN.filters.category_label);
     await expect(scope(page).getByTestId("producers-filters-button")).toContainText(P_EN.filters.filter_label);
   });
@@ -511,7 +515,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     page,
   }) => {
     const q = P_BADGES.name;
-    await gotoFiltered(page, `/producers?category=1&vegetarian=1&q=${encodeURIComponent(q)}`);
+    await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1&q=${encodeURIComponent(q)}`);
     const line = scope(page).getByTestId("producers-control-line");
     await expect(line).toHaveCount(1);
     await expect(line.getByTestId("producers-results-counter")).toHaveText(
@@ -546,7 +550,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     page,
   }) => {
     await mockCatalog(page, () => []);
-    await gotoProducers(page, "/producers?category=1&vegetarian=1");
+    await gotoProducers(page, `/producers?${catQuery(CAT_MEAT)}&vegetarian=1`);
     const empty = scope(page).getByTestId("producers-filter-empty");
     await expect(empty).toBeVisible(FIRST_PAINT);
     await expect(empty.getByRole("heading", { level: 2 })).toHaveText(P_HE.empty.no_match_filters);
@@ -675,7 +679,7 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
   // MT:MEH-1465:3 — a category is never a removable × tag on the control line;
   //   the exit is «הכל» or a re-tap. «נקו הכל» resets categories AND attributes.
   test("a selected category is not a × tag; «נקו הכל» resets category and attribute together", async ({ page }) => {
-    await gotoFiltered(page, "/producers?category=1&vegetarian=1");
+    await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1`);
     const line = scope(page).getByTestId("producers-control-line");
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
     await expect(line.getByRole("button", { name: G_HE.meat })).toHaveCount(0);
@@ -834,7 +838,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
 
   // MT:MEH-1547:7 (en) — «Show N more badges».
   test("/en: the «+N» button is announced in English", async ({ page }) => {
-    await gotoFiltered(page, "/en/producers?category=1");
+    await gotoFiltered(page, () => `/en/producers?${catQuery(CAT_MEAT)}`);
     const card = cardOf(page, P_BADGES);
     const hidden = CARD_BADGES.length - (await visibleBadgeCount(card));
     await expect(card.getByTestId("badge-overflow")).toHaveAttribute(

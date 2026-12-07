@@ -125,6 +125,8 @@ export default function OrderDayRow({ order }) {
           </span>
         )}
       </p>
+      {/* MEH-4389: a custom request has no lines; the sheet says what it is. */}
+      {order.is_custom && <p className="text-sm font-medium text-text" data-testid="order-day-custom">{t("custom_guests", { guests: order.guests ?? 0 })}</p>}
       <ul className="text-sm text-text">
         {order.items.map((/** @type {any} */ line, /** @type {number} */ index) => (
           <li key={`${line.name}-${index}`}>
@@ -133,7 +135,7 @@ export default function OrderDayRow({ order }) {
           </li>
         ))}
       </ul>
-      {order.note && <p className="text-sm text-fg-muted">{t("note", { note: isolate(order.note) })}</p>}
+      {order.note && <p className="text-sm text-fg-muted">{t(order.is_custom ? "custom_note" : "note", { note: isolate(order.note) })}</p>}
       {order.fulfilment === "delivery" && <DeliveryWhere order={order} />}
       {call && (
         <div className="print:hidden flex flex-wrap gap-x-4">
