@@ -28,6 +28,8 @@ const PAGES = [
   ["seasonal-calendar", "seasonal_calendar"],
   // MEH-4203: pickup points and delivery days.
   ["delivery-days", "delivery_days"],
+  // MEH-4405: WhatsApp Business ready-made replies.
+  ["whatsapp-replies", "whatsapp_replies"],
 ];
 
 /** Number of strings under body: a plain key is 1, a list is its item count. */
