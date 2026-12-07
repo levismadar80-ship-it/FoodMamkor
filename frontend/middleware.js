@@ -399,6 +399,7 @@ export default async function middleware(request) {
   } else if (segs.length === 3 && segs[0] === "producers" && segs[1] === "region") {
     // MEH-4406: /producers/region/<key> — DO NOT let this fall to the cell
     // branch below: "region" is a reserved slug there and would 404 every page.
+    // A prefetch leaves `exists` true (pass-through), like every branch here.
     exists = isPrefetch(request) || await regionOnlyPageExists(API_URL, decodeSlugParam(segs[2]), report);
   } else if (segs.length === 2 && segs[0] === "producers" && segs[1] && !isPrefetch(request)) {
     // MEH-4406: /producers/<category>, the national category page.

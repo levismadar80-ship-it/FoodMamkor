@@ -616,6 +616,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `israel-date.js` | One owner for "what calendar day is it in Israel" on the client, so a date the UI offers is a date the server will accept. |
 | `keep-focused-chip-clear.js` | MEH-2537 (home) → shared with /producers by MEH-2569: a filter rail whose «סינון» trigger is sticky at its inline-start edge. … |
 | `label-in-name.js` | WCAG 2.5.3 Label in Name (axe 'label-content-name-mismatch'). |
+| `landing-listing.js` | The two reads the MEH-4406 landing pages make — a filtered /producers listing with its total, and the category list — with the MEH-1754 failure semantics in … |
 | `launch-cohort.js` | Tag launch-window (month-1) sessions in Sentry so launch users can be filtered apart from later/random traffic in Replay. |
 | `legal-page-metadata.js` | MEH-3623: one generateMetadata for the three legal pages (privacy, terms, accessibility) — they were three copies of the same openGraph + twitter block. … |
 | `license-required-categories.js` | MEH-530: client-side copy of backend/app/constants.py LICENSE_REQUIRED_CATEGORIES (Hebrew category NAMES). |
@@ -1138,6 +1139,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `join/JoinStickyBar.jsx` | — אין כותרת — |
 | `join/ToolGuide.jsx` | The «how it works» page of one business tool under /join (/join/rescue, /join/group-buys — MEH-4316), and the blocks the orders page (/join/orders, MEH-3981) … |
 | `join/ToolGuideLink.jsx` | «איך זה עובד» on a tool's dashboard screen, opening that tool's explainer page under /join (MEH-4316: surprise bags, group buys). … |
+| `landing/LandingChipNav.jsx` | The «more pages like this» chip row at the bottom of a landing page (MEH-1204 §B internal linking), for the MEH-4406 category and region pages. … |
+| `landing/LandingListingPage.jsx` | The body shared by the MEH-4406 landing pages (a category across the country, a region): JSON-LD, breadcrumb, H1, count line, the business grid, chip rows and … |
 | `legal/LegalPage.jsx` | The shell of the three legal pages (privacy, terms, accessibility): the page heading, its date line(s), and one card per section with an h2. |
 | `offer-detail/AllergenSection.jsx` | «אלרגנים» on an offer page: what THIS business declares, or — when it declared nothing — a line that says so and tells the buyer to ask. … |
 | `offer-detail/HowSteps.jsx` | «איך זה עובד» as numbered steps, one look for every offer page (group buy, rescue bag). Airbnb draws stays and experiences from one set of listing sections; … |

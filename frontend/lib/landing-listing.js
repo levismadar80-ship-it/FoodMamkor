@@ -6,9 +6,10 @@
  *           the MEH-1754 failure semantics in one place.
  * Touches:  GET /producers, GET /categories (read-only).
  *           Also the pages' shared metadata (landingMetadata).
- * Does NOT: decide the threshold or the paths (lib/region-pages.js), and is
- *           not used by the MEH-2790 category x region route, which keeps its
- *           own copy on purpose (its header explains why).
+ * Does NOT: decide the threshold or the paths (lib/region-pages.js).
+ *           Shared on purpose by the MEH-2790 cell route and (metadata only)
+ *           the diet pages: a change to fetchListing's failure semantics
+ *           changes when THEIR pages 404 and de-index too (MEH-1754).
  * Related:  app/[locale]/producers/[category]/page.js,
  *           app/[locale]/producers/region/[region]/page.js.
  * History:  MEH-4406 (creation, 2026-12-07).
@@ -31,10 +32,11 @@ import { producerPath } from "@/lib/producer-path";
  *
  * @param {string} query  the query string without `?`, e.g. "category=7"
  * @param {number} limit
+ * @param {number} [revalidate]  seconds; siblings use SIBLING_REVALIDATE_S
  */
-export async function fetchListing(query, limit) {
+export async function fetchListing(query, limit, revalidate = 60) {
   const url = `${API_URL}/producers?${query ? `${query}&` : ""}limit=${limit}&offset=0`;
-  const res = await serverFetch(url, { next: { revalidate: 60 } });
+  const res = await serverFetch(url, { next: { revalidate } });
   if (!res.ok) {
     /** @type {Error & { status?: number }} */
     const err = new Error(`landing listing failed: ${res.status} ${res.statusText} (${query})`);
@@ -60,8 +62,13 @@ export async function fetchListing(query, limit) {
  * @param {string} query
  * @param {string} label  names the sibling in the warning
  */
+// ~24 sibling counts per page render, all from Vercel's one IP against the
+// backend's per-IP limit: cache them for an hour (a chip appearing an hour
+// late is harmless; a 429 silently dropping chips between renders is not).
+const SIBLING_REVALIDATE_S = 3600;
+
 export function siblingTotal(query, label) {
-  return fetchListing(query, 1)
+  return fetchListing(query, 1, SIBLING_REVALIDATE_S)
     .then((r) => r.total)
     .catch((err) => {
       console.warn(`[landing] sibling count failed for ${label} — chip omitted (fail-open):`, err);
