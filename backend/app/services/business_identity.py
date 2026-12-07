@@ -90,7 +90,8 @@ _SHARED_HOSTS = frozenset(
 # An ordering or link platform where the business is the FIRST PATH SEGMENT
 # (`mypips.app/sandraperot`): the host alone is every business on it. 02/12: the
 # nightly scan paired four different mypips businesses as «אותו אתר».
-_PATH_TENANT_HOSTS = frozenset({"mypips.app"})
+# MEH-4415: mypips.link is the same platform's short-link host.
+_PATH_TENANT_HOSTS = frozenset({"mypips.app", "mypips.link"})
 # MEH-3883 (02/12): a host that this many businesses use, each under a DIFFERENT
 # first path segment, is a path-tenant platform nobody listed; on it each
 # business is its path. Duplicate pages of one business share the host with the

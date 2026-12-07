@@ -79,6 +79,8 @@ _IMPORT_PATH: dict[str, ImportPath] = {
 
 _SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*://")
 # WooCommerce leaves its marks in the path; a bare custom domain proves nothing.
+_PHONE_QUERY = re.compile(r"[?&]phone=([^&#]+)")
+_MIN_PHONE_DIGITS = 9
 _WOO_PATH = re.compile(r"(^|/)(wp-content|product-category)(/|$)|[?&]post_type=product")
 
 
@@ -97,7 +99,7 @@ def _guess(platform: Platform, source_key: str | None) -> PlatformGuess:
     return PlatformGuess(platform, source_key, _IMPORT_PATH[platform])
 
 
-def _split(value: str) -> tuple[str, str]:
+def _host_and_rest(value: str) -> tuple[str, str]:
     """`https://www.Shop.co.il/a/b?x` → (`shop.co.il`, `a/b?x`)."""
     v = _SCHEME.sub("", value.strip().lower())
     host, _, rest = v.partition("/")
@@ -117,6 +119,23 @@ def _tenant(host: str, rest: str, depth: int, prefix: str = "") -> str | None:
     return f"{host}/{'/'.join(seg)}"
 
 
+def _whatsapp_key(host: str, rest: str) -> str | None:
+    """`wa.me/972501234567` or `api.whatsapp.com/send?phone=972…` → `wa.me/<digits>`.
+
+    A group invite (chat.whatsapp.com) names no business.
+    """
+    if host == "wa.me":
+        seg = _first_segments(rest, 1)
+        number = seg[0] if seg else ""
+    elif host == "api.whatsapp.com":
+        m = _PHONE_QUERY.search(rest)
+        number = m.group(1) if m else ""
+    else:
+        return None
+    digits = re.sub(r"\D", "", number)
+    return f"wa.me/{digits}" if len(digits) >= _MIN_PHONE_DIGITS else None
+
+
 def _subdomain_of(host: str, domain: str) -> bool:
     return host == domain or host.endswith("." + domain)
 
@@ -129,12 +148,17 @@ _HOSTED: list[
     (
         lambda h: h in ("wa.me", "api.whatsapp.com", "chat.whatsapp.com"),
         "whatsapp",
-        lambda h, r, v: _tenant("wa.me", r, 1),
+        lambda h, r, v: _whatsapp_key(h, r),
     ),
     (
         lambda h: _subdomain_of(h, "instagram.com"),
         "instagram",
-        lambda h, r, v: f"instagram.com/{k}" if (k := instagram_key(v)) else None,
+        # l.instagram.com is Instagram's link redirector, not a profile.
+        lambda h, r, v: (
+            f"instagram.com/{k}"
+            if h != "l.instagram.com" and (k := instagram_key(v))
+            else None
+        ),
     ),
     (
         lambda h: _subdomain_of(h, "facebook.com") or h == "fb.com",
@@ -144,7 +168,8 @@ _HOSTED: list[
     (
         lambda h: h in ("mypips.app", "mypips.link"),
         "mypips",
-        lambda h, r, v: _tenant(h, r, 1),
+        # business_identity's own key: mypips is a path-tenant host there.
+        lambda h, r, v: website_key(v),
     ),
     # yummi pages are /c/<business>: the business is the SECOND segment.
     (lambda h: h == "yummi.co.il", "yummi", lambda h, r, v: _tenant(h, r, 2, "c")),
@@ -156,7 +181,7 @@ _HOSTED: list[
     (lambda h: h.endswith(".myshopify.com"), "shopify", lambda h, r, v: h),
     (lambda h: _subdomain_of(h, "machine.co.il"), "machine", lambda h, r, v: h),
     (lambda h: _subdomain_of(h, "marketeat.co.il"), "marketeat", lambda h, r, v: h),
-    (lambda h: "rexail" in h.split("."), "rexail", lambda h, r, v: h),
+    (lambda h: _subdomain_of(h, "rexail.co.il"), "rexail", lambda h, r, v: h),
 ]
 
 
@@ -167,9 +192,10 @@ def detect_platform(url: str | None) -> PlatformGuess:
     `none`: there is nothing to import from.
     """
     value = (url or "").strip()
-    if not value:
+    # A bare `@handle` is an account name, not a link: nothing to read here.
+    if not value or value.startswith("@"):
         return _guess("none", None)
-    host, rest = _split(value)
+    host, rest = _host_and_rest(value)
     for belongs, platform, key_of in _HOSTED:
         if belongs(host):
             return _guess(platform, key_of(host, rest, value))

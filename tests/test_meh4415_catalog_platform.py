@@ -99,6 +99,43 @@ def test_detect_platform_from_the_link(url, platform, source_key, import_path):
     )
 
 
+@pytest.mark.parametrize(
+    ("url", "platform", "source_key"),
+    [
+        # Lookalike hosts are not the platform.
+        ("https://evil-mypips.app/x", "own_site", "evil-mypips.app"),
+        ("https://mypips.app.evil.com/x", "own_site", "mypips.app.evil.com"),
+        ("https://rexail.evil.com/x", "own_site", "rexail.evil.com"),
+        # WhatsApp: a phone, or nothing.
+        (
+            "https://api.whatsapp.com/send?phone=972501234567&text=hi",
+            "whatsapp",
+            "wa.me/972501234567",
+        ),
+        ("https://api.whatsapp.com/send?text=hi", "none", None),
+        ("https://chat.whatsapp.com/AbCdEf", "none", None),
+        ("https://wa.me/", "none", None),
+        # A platform's own home page names no business.
+        ("https://mypips.link", "none", None),
+        ("https://l.instagram.com/?u=https%3A%2F%2Ferez.co.il", "none", None),
+        ("https://www.instagram.com/p/abc/", "none", None),
+        # A bare handle is not a link.
+        ("@erez.bakery", "none", None),
+    ],
+)
+def test_detect_platform_edge_links(url, platform, source_key):
+    guess = detect_platform(url)
+    assert (guess.platform, guess.source_key) == (platform, source_key)
+
+
+def test_the_mypips_key_is_the_identity_key():
+    # One URL authority (workflow.md Smell #1): the duplicate scan pairs on the same key.
+    from app.services.business_identity import website_key
+
+    for url in ("https://mypips.app/sandraperot", "mypips.link/yugenbakery"):
+        assert detect_platform(url).source_key == website_key(url)
+
+
 def test_two_yummi_businesses_get_different_keys():
     # The business is the second path segment; «/c» alone would pair them all.
     a = detect_platform("https://www.yummi.co.il/c/ruthi").source_key
@@ -135,3 +172,16 @@ def test_an_owner_cannot_read_the_admin_platform_route(client, db):
         headers=auth_header(make_user(db)),
     )
     assert res.status_code == 403
+
+
+def test_the_platform_route_needs_a_login(client, db):
+    shop = _shop(db, "https://erez.co.il")
+    assert client.get(f"/admin/producers/{shop.id}/catalog-platform").status_code == 401
+
+
+def test_the_platform_route_answers_404_for_a_missing_business(client, db):
+    res = client.get(
+        "/admin/producers/00000000-0000-0000-0000-000000000000/catalog-platform",
+        headers=auth_header(make_user(db, role="admin")),
+    )
+    assert res.status_code == 404

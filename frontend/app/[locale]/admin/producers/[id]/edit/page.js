@@ -283,7 +283,7 @@ export default function EditProducerPage() {
       {/* MEH-2312: catalog import from the business's existing store → drafts
           the admin approves. Any status: Sandra's page is approved and live. */}
       {/* MEH-4415: which platform the catalog lives on, from the website link. */}
-      <AdminCatalogPlatform producerId={String(id)} />
+      <AdminCatalogPlatform key={`catalog-platform-${id}`} producerId={String(id)} />
       <AdminProductImport
         producerId={String(id)}
         onApproved={refreshProducts}
