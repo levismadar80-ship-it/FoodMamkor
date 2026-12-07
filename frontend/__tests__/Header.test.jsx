@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import Header from "@/components/Header";
 
 const mockLogout = vi.fn();
@@ -16,7 +16,7 @@ vi.mock("@/lib/auth-context", () => ({
 // useRouter comes from there too; next/navigation's router gets its own spy,
 // so a regression back to it (which drops /en) fails the push assertions.
 // Default to /about so suites don't fight the
-// homepage trust strip / transparent surface; individual tests swap to "/".
+// homepage trust strip; individual tests swap to "/".
 const pathnameRef = { current: "/about" };
 vi.mock("next/navigation", () => ({
   usePathname: () => "/about",
@@ -424,16 +424,10 @@ describe("Header", () => {
 
   // MEH-947 three-way pill surface. The surface classes live on the <nav>
   // pill — the <header> is a bare sticky wrapper (the old suite's
-  // header-level bg-transparent assertions were the stale part). The scroll
-  // listener is rAF-throttled, so these tests run rAF synchronously.
+  // header-level bg-transparent assertions were the stale part). The header
+  // has no scroll listener since MEH-4059; the scroll events fired below are
+  // there to show that a scroll changes nothing.
   describe("pill surface (MEH-947 three-way)", () => {
-    beforeEach(() => {
-      vi.stubGlobal("requestAnimationFrame", (cb) => {
-        cb();
-        return 0;
-      });
-      vi.stubGlobal("cancelAnimationFrame", () => {});
-    });
 
     // MEH-4161: the home pill is solid like inner pages. A backdrop-filter
     // inside the sticky header made iOS Safari drop the pill's content for a
@@ -456,48 +450,33 @@ describe("Header", () => {
       expect(nav.className).not.toMatch(/backdrop-blur|bg-background\/\d/);
     });
 
-    // MEH-2414: the sticky SHELL (the <header>, not the pill) — transparent
-    // only on the homepage at rest; past 60px page content bled through
-    // beside the pill and under the iOS status bar.
-    it("homepage shell at rest → transparent (hero shows through)", () => {
+    // MEH-4059 (06/12): the sticky SHELL (the <header>, not the pill) is one
+    // cream band on every page and at every scroll position. Before, the home
+    // page's band was transparent under 60px and a scroll listener switched
+    // it: the hero's top edge jumped at 60px, and after Back the band went
+    // missing until the browser's scroll event arrived (Sapir's iPhone, 06/12).
+    it.each([0, 30, 59, 60, 500, 2119])("homepage shell at scrollY %i → cream band (MEH-4059)", (y) => {
       pathnameRef.current = "/";
+      setScrollY(y);
       const { container } = render(<Header />);
-      expect(container.querySelector("header").className).not.toMatch(/\bbg-background\b/);
-    });
-
-    it("homepage shell scrolled past 60px → solid cream band", () => {
-      pathnameRef.current = "/";
-      const { container } = render(<Header />);
-      setScrollY(120);
       fireEvent.scroll(window);
-      expect(container.querySelector("header").className).toMatch(/\bbg-background\b/);
+      expect(container.querySelector("header").className).toMatch(/(^|\s)bg-background(\s|$)/);
+      setScrollY(0);
     });
 
-    // MEH-3983: on Back to a home page restored mid-list, the header still
-    // held the business page's «at the top» state. The band must be committed
-    // inside the animation frame that read the scroll, before that frame is
-    // painted, not in a later React render. Run outside act(), as the browser
-    // runs it: an update that is only scheduled is not in the DOM yet.
-    it("homepage shell: the band is in the DOM when the scroll's animation frame returns (MEH-3983)", () => {
-      pathnameRef.current = "/";
-      setScrollY(0);
-      const frames = [];
-      const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => frames.push(cb));
-      const { container } = render(<Header />);
-      // The mount's own read (at the top: no band).
-      act(() => frames.splice(0).forEach((cb) => cb(performance.now())));
-      expect(container.querySelector("header").className).not.toMatch(/\bbg-background\b/);
-      const actEnv = globalThis.IS_REACT_ACT_ENVIRONMENT;
-      globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    // What the header looks like must not wait for JS to see a scroll: it
+    // registers no scroll listener at all, on the home page or elsewhere.
+    it.each(["/", "/about"])("registers no scroll listener on %s (MEH-4059)", (path) => {
+      pathnameRef.current = path;
+      const add = vi.spyOn(window, "addEventListener");
+      const addDoc = vi.spyOn(document, "addEventListener");
       try {
-        setScrollY(2119);
-        window.dispatchEvent(new Event("scroll"));
-        expect(frames, "the scroll asked for one animation frame").toHaveLength(1);
-        frames[0](performance.now());
-        expect(container.querySelector("header").className).toMatch(/\bbg-background\b/);
+        render(<Header />);
+        const scrollListeners = [...add.mock.calls, ...addDoc.mock.calls].filter(([type]) => type === "scroll");
+        expect(scrollListeners).toEqual([]);
       } finally {
-        globalThis.IS_REACT_ACT_ENVIRONMENT = actEnv;
-        raf.mockRestore();
+        add.mockRestore();
+        addDoc.mockRestore();
       }
     });
 
