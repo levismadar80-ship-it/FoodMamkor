@@ -36,10 +36,9 @@ import { detailToMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
 import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
-import { CUSTOM_MAX_GUESTS, customDayBounds, customRequestBody, sendCustomRequest } from "@/lib/custom-request";
+import { CUSTOM_MAX_GUESTS, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, sendCustomRequest } from "@/lib/custom-request";
 
 const UNPROCESSABLE = 422;
-const TEXT_MAX = 500;
 
 /** @param {any} me @param {string[]} ways */
 function blankForm(me, ways) {
@@ -100,7 +99,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         <Input type="date" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(e) => set({ day: e.target.value })}
           helperText={t("day_hint", { day: formatDate(bounds.min, locale) })} data-testid="custom-request-day" />
         <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} data-testid="custom-request-guests" />
-        <Textarea label={t("text")} required rows={4} maxLength={TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
+        <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
         <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} />
         <WayChoice ways={ways} value={form.fulfilment} onChange={(way) => set({ fulfilment: /** @type {"pickup" | "delivery"} */ (way) })} />
         {delivery && (

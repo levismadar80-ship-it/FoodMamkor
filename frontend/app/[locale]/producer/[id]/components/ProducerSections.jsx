@@ -708,6 +708,12 @@ export default function ProducerSections({
         </section>
       )}
 
+      {/* MEH-4389: a business with no product list can still take custom
+          requests (a cake made to order): the row then stands on its own here. */}
+      {!(producer.products?.length > 0 || hasSignature) && (
+        <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
+      )}
+
       {/* MEH-3489: the way into the site chat, scoped to this business — a
           block in the page, not a floating button (MEH-1168). Sapir 20/11:
           moved up from under «שאלות נפוצות» (after delivery, near the page

@@ -16,26 +16,17 @@ import { z } from "zod";
 
 import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache";
 import serverConstants from "@/lib/server-constants.json";
 
 /** The route's own bounds, read from the backend (scripts/shared_constants.py). */
 const CUSTOM_MAX_DAYS_AHEAD = serverConstants.custom_request_max_days_ahead;
 export const CUSTOM_MAX_GUESTS = serverConstants.custom_request_max_guests;
+/** The request text shares the order note's limit (CustomRequestIn.text). */
+export const CUSTOM_TEXT_MAX = serverConstants.order_note_max;
 
 const SentRequest = z.object({ id: z.uuid(), status_token: z.string().min(20) });
-
-/**
- * `YYYY-MM-DD` plus `days` calendar days. Noon UTC, so no clock change moves
- * the date.
- * @param {string} iso
- * @param {number} days
- */
-export function addDays(iso, days) {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10); // guard-ok: date arithmetic on an Israel day pinned to noon UTC, not "today"
-}
 
 /**
  * The first and last day she may ask for, on the Israel calendar.

@@ -57,7 +57,8 @@ export default function CustomRequestPhoto({ signedIn, value, onChange }) {
           <Button type="button" variant="outlined" size="sm" onClick={() => onChange("")} data-testid="custom-request-photo-remove">{t("photo_remove")}</Button>
         </div>
       ) : (
-        <label className="inline-flex items-center gap-2 text-sm text-primary font-semibold cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-sm text-primary font-semibold cursor-pointer rounded focus-within:ring-2 focus-within:ring-primary" aria-busy={busy || undefined}>
+          {/* REUSES: components/ProductsSection.jsx:1124 — sr-only input, ring on focus-within (MEH-2033). */}
           {busy && <ButtonSpinner />}
           {t("photo_add")}
           <input type="file" accept="image/*" className="sr-only" onChange={upload} disabled={busy} data-testid="custom-request-photo-input" />

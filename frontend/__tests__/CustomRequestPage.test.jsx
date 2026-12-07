@@ -12,6 +12,8 @@ import he from "@/messages/he.json";
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
+vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 vi.mock("next/dynamic", async () => {
   const sheet = await import("@/components/public/CustomRequestSheet");
   return { default: () => sheet.default };
@@ -19,7 +21,8 @@ vi.mock("next/dynamic", async () => {
 
 import api from "@/lib/api";
 import CustomRequestRow from "@/components/public/CustomRequestRow";
-import { addDays, customDayBounds, customRequestBody } from "@/lib/custom-request";
+import { customDayBounds, customRequestBody } from "@/lib/custom-request";
+import { addDays } from "@/lib/order-date";
 import { statusView } from "@/lib/buyer-order";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -60,6 +63,29 @@ describe("the custom request form", () => {
   beforeEach(() => {
     push.mockReset();
     vi.mocked(api.post).mockReset();
+    auth.value = null;
+  });
+
+  /** @param {Record<string, string>} values */
+  const fill = (values) => {
+    for (const [id, value] of Object.entries(values)) fireEvent.change(screen.getByTestId(id), { target: { value } });
+  };
+  const open = () => {
+    render(wrap(<CustomRequestRow producer={producer()} menu={null} />));
+    fireEvent.click(screen.getByTestId("custom-request-open"));
+  };
+
+  it("a signed-in buyer with a verified phone sends with no code, and a photo can be attached", async () => {
+    auth.value = { user: { name: "דנה לוי", phone: "972501234567", phone_verified: true } };
+    vi.mocked(api.post).mockResolvedValue({ data: { id: ORDER, status_token: TOKEN } });
+    open();
+    expect(screen.getByTestId("custom-request-photo-input")).toBeTruthy();
+    fill({ "custom-request-day": customDayBounds(LEAD).min, "custom-request-guests": "8", "custom-request-text": "מגש פירות לשמונה" });
+    fireEvent.submit(screen.getByTestId("custom-request-sheet"));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders/custom")?.[1];
+    expect(sent).toMatchObject({ code: null, customer_name: "דנה לוי", guests: 8 });
+    expect(vi.mocked(api.post).mock.calls.some(([url]) => url === "/product-orders/phone-code")).toBe(false);
   });
 
   it("sends day, guests, text and the code, and lands on the status page", async () => {
@@ -105,6 +131,11 @@ describe("custom-request helpers", () => {
     // 22:30 UTC on 1 Dec is already 2 Dec in Israel.
     const bounds = customDayBounds(LEAD, new Date("2026-12-01T22:30:00Z"));
     expect(bounds).toEqual({ min: "2026-12-05", max: addDays("2026-12-02", 180) });
+  });
+
+  it("sends the city and address for a delivery", () => {
+    const body = customRequestBody({ producerId: PRODUCER, day: "2026-12-20", guests: "12", text: "מגש", fulfilment: "delivery", name: "דנה", phone: "050", city: " חיפה ", address: "הרצל 1", key: KEY });
+    expect(body).toMatchObject({ fulfilment: "delivery", delivery_city: "חיפה", delivery_address: "הרצל 1" });
   });
 
   it("sends no address for a pickup and trims what she typed", () => {
