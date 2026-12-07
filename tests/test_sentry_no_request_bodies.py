@@ -4,7 +4,8 @@ Sentry's FastAPI integration copied every JSON request body up to 10 KB into
 its error events: MCP tool arguments, form fields, search text. docs/MCP.md
 promises arguments are never logged, and that read is also what made every
 /api/mcp call hang on production. init_sentry() now sets
-`max_request_body_size="never"`.
+`max_request_body_size="never"` and `include_local_variables=False` (a stack
+frame's locals hold the parsed body too).
 
 Behaviour, not config text: the real init_sentry() runs with a transport that
 keeps events in memory, a route raises while handling a JSON body, and the
@@ -49,8 +50,8 @@ app = FastAPI()  # built after init: the integration wraps routes at creation
 
 @app.post("/boom")
 async def boom(request: Request):
-    await request.body()
-    raise RuntimeError("boom for the body test")
+    payload = await request.json()  # a local that holds what was typed
+    raise RuntimeError("boom for the body test " + str(len(payload)))
 
 with TestClient(app, raise_server_exceptions=False) as client:
     status = client.post("/boom", json={"query": os.environ["BODY_SECRET"]}).status_code

@@ -1638,7 +1638,9 @@ Stage 2b of on-site ordering adds the first routes where a **guest** writes data
 
 ## 22. Backend error reports carry no request bodies (07/12/2026)
 
-`init_sentry()` (`backend/app/sentry.py`) sets `max_request_body_size="never"`.
+`init_sentry()` (`backend/app/sentry.py`) sets `max_request_body_size="never"`
+and `include_local_variables=False` (a stack frame's local variables hold the
+parsed body as well).
 Until then the FastAPI integration copied every JSON body up to 10 KB (search
 text, form fields, MCP tool arguments) into each error event sent to Sentry.
 Debugging needs the error, the route and the stack, not what the visitor typed,
