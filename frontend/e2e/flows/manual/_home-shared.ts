@@ -598,6 +598,15 @@ export async function gotoWithFeed(
 
 export const cards = (page: Page) => scope(page).getByTestId("producer-card");
 
+/**
+ * MEH-3080: the sticky category row (the /producers row). Its lit chip is the
+ * mark of an active category, and «כל הקטגוריות» clears it — the applied-filters
+ * row carries no category tag any more.
+ */
+export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
+export const categoryAllChip = (page: Page) =>
+  categoryRow(page).getByRole("button", { name: he.producers.filters.category_all, exact: true });
+
 // ── the SSR first paint, and how these rows get out from under it ───────────
 // Read the ⚠️ block in the file header first; this is the machinery it names.
 
