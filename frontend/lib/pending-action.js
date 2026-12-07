@@ -18,6 +18,8 @@
  */
 
 const KEY = "pending_action";
+/** An intent older than this is dropped: she gave up on the sign-in. */
+export const PENDING_TTL_MS = 30 * 60 * 1000;
 
 /**
  * Store a guest's intended action before the login hand-off.
@@ -27,7 +29,7 @@ export function setPendingAction(type, producerId, data = null) {
   try {
     sessionStorage.setItem(
       KEY,
-      JSON.stringify({ type, producerId, scrollY: window.scrollY, data }),
+      JSON.stringify({ type, producerId, scrollY: window.scrollY, data, at: Date.now() }),
     );
   } catch {
     // storage unavailable (private mode) — login still works, just no auto-complete
@@ -57,6 +59,9 @@ export function consumePendingAction(type, producerId) {
     const intent = JSON.parse(raw);
     if (intent?.type !== type || intent?.producerId !== producerId) return null;
     sessionStorage.removeItem(KEY);
+    // An intent with no time (stored before the TTL existed) still counts.
+    const age = Date.now() - Number(intent.at ?? Date.now());
+    if (!(age >= 0 && age < PENDING_TTL_MS)) return null;
     return { scrollY: Number(intent.scrollY) || 0, data: intent.data ?? null };
   } catch {
     return null;

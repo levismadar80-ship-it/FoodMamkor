@@ -153,24 +153,56 @@ describe("the custom request form", () => {
     }
   });
 
-  it("back from sign-in, the form opens by itself with her draft and an upload button", () => {
-    sessionStorage.setItem("pending_action", JSON.stringify({ type: "custom_request", producerId: PRODUCER, scrollY: 0, data: { text: "מגש פירות לארבעים", guests: "40" } }));
+  /** @param {Record<string, any>} intent */
+  const backFromSignIn = (intent) => {
+    sessionStorage.setItem("pending_action", JSON.stringify({ type: "custom_request", producerId: PRODUCER, scrollY: 0, at: Date.now(), data: {}, ...intent }));
     auth.value = { user: { name: "דנה לוי" } };
-    window.scrollTo = vi.fn();
     render(wrap(<CustomRequestRow producer={producer()} />));
-    expect(screen.getByTestId("custom-request-sheet")).toBeTruthy();
-    expect(/** @type {HTMLTextAreaElement} */ (screen.getByTestId("custom-request-text")).value).toBe("מגש פירות לארבעים");
-    expect(/** @type {HTMLInputElement} */ (screen.getByTestId("custom-request-guests")).value).toBe("40");
-    expect(screen.getByTestId("custom-request-photo-input")).toBeTruthy();
-    expect(sessionStorage.getItem("pending_action")).toBeNull();
+  };
+
+  it("back from sign-in, the form opens by itself with her draft and an upload button", () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    try {
+      backFromSignIn({ scrollY: 640, data: { text: "מגש פירות לארבעים", guests: "40" } });
+      expect(screen.getByTestId("custom-request-sheet")).toBeTruthy();
+      expect(/** @type {HTMLTextAreaElement} */ (screen.getByTestId("custom-request-text")).value).toBe("מגש פירות לארבעים");
+      expect(/** @type {HTMLInputElement} */ (screen.getByTestId("custom-request-guests")).value).toBe("40");
+      expect(screen.getByTestId("custom-request-photo-input")).toBeTruthy();
+      expect(scrollTo).toHaveBeenCalledWith({ top: 640 });
+      expect(sessionStorage.getItem("pending_action")).toBeNull();
+    } finally {
+      scrollTo.mockRestore();
+      sessionStorage.clear();
+    }
+  });
+
+  it("an intent older than half an hour does not open the form", () => {
+    try {
+      backFromSignIn({ at: Date.now() - 31 * 60 * 1000 });
+      expect(screen.queryByTestId("custom-request-sheet")).toBeNull();
+    } finally {
+      sessionStorage.clear();
+    }
   });
 
   it("an intent for another business does not open this one's form", () => {
-    sessionStorage.setItem("pending_action", JSON.stringify({ type: "custom_request", producerId: "other", scrollY: 0, data: {} }));
+    try {
+      backFromSignIn({ producerId: "other" });
+      expect(screen.queryByTestId("custom-request-sheet")).toBeNull();
+    } finally {
+      sessionStorage.clear();
+    }
+  });
+
+  it("a signed-in buyer's photo uploads through /upload/image and shows with a remove button", async () => {
     auth.value = { user: { name: "דנה לוי" } };
-    render(wrap(<CustomRequestRow producer={producer()} />));
-    expect(screen.queryByTestId("custom-request-sheet")).toBeNull();
-    sessionStorage.clear();
+    vi.mocked(api.post).mockResolvedValue({ data: { url: "https://res.cloudinary.com/x/image/upload/cake.jpg" } });
+    open();
+    expect(screen.getByTestId("custom-request-photo-add").textContent).toContain("צירוף תמונה");
+    const file = new File(["x"], "cake.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByTestId("custom-request-photo-input"), { target: { files: [file] } });
+    expect(await screen.findByTestId("custom-request-photo-remove")).toBeTruthy();
+    expect(vi.mocked(api.post).mock.calls[0][0]).toBe("/upload/image");
   });
 });
 

@@ -39,10 +39,14 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
   const [draft, setDraft] = useState(/** @type {any} */ (null));
   const user = /** @type {any} */ (useOptionalAuth())?.user ?? null;
   const producerId = producer?.id;
+  const leadDays = producer?.custom_request_lead_days;
+  const shown = !hidden && leadDays !== null && leadDays !== undefined;
   // Back from the login a guest left for to attach a photo: reopen the form
   // with her draft. One-shot (lib/pending-action.js), so a re-mount can't.
   useEffect(() => {
-    if (!user || !producerId) return;
+    // Only where the row shows: a business that stopped taking requests keeps
+    // the intent unread rather than dropping her draft unseen.
+    if (!user || !producerId || !shown) return;
     const intent = consumePendingAction(CUSTOM_REQUEST_INTENT, producerId);
     if (!intent) return;
     // sessionStorage is outside React and is read only after sign-in is known,
@@ -51,9 +55,8 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
     setDraft(intent.data);
     setOpen(true);
     window.scrollTo({ top: intent.scrollY });
-  }, [user, producerId]);
-  const leadDays = producer?.custom_request_lead_days;
-  if (hidden || leadDays === null || leadDays === undefined) return null;
+  }, [user, producerId, shown]);
+  if (!shown) return null;
   const offered = menu ? fulfilmentsOffered(menu, false) : [];
   const ways = offered.length ? offered : ["pickup"];
   return (
