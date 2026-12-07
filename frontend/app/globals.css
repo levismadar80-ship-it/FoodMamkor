@@ -1003,6 +1003,19 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 :root[data-theme="dark"] .logo-glow:focus-visible svg {
   filter: drop-shadow(0 0 4px rgb(163 199 179 / 0.65)) drop-shadow(0 0 12px rgb(163 199 179 / 0.45));
 }
+/* Automatic theme on a dark device gets the same lighter glow. */
+@media (prefers-color-scheme: dark) and (hover: hover) {
+  :root[data-theme="system"] .logo-glow:hover img,
+  :root[data-theme="system"] .logo-glow:hover svg {
+    filter: drop-shadow(0 0 4px rgb(163 199 179 / 0.65)) drop-shadow(0 0 12px rgb(163 199 179 / 0.45));
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .logo-glow:focus-visible img,
+  :root[data-theme="system"] .logo-glow:focus-visible svg {
+    filter: drop-shadow(0 0 4px rgb(163 199 179 / 0.65)) drop-shadow(0 0 12px rgb(163 199 179 / 0.45));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .logo-glow img,
   .logo-glow svg {
