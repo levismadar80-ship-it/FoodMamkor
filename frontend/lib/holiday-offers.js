@@ -10,8 +10,8 @@
  */
 import { israelToday } from "@/lib/israel-date";
 
-export const OFFERS_BEFORE_DAYS = 21;
-export const OFFERS_AFTER_DAYS = 8;
+const OFFERS_BEFORE_DAYS = 21;
+const OFFERS_AFTER_DAYS = 8;
 export const OFFERS_MAX = 6;
 
 const DAY_MS = 86400000;
