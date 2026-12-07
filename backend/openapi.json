@@ -26144,6 +26144,18 @@
             "title": "Pickup Start",
             "type": "string"
           },
+          "producer_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Location Id"
+          },
           "qty_donated": {
             "title": "Qty Donated",
             "type": "integer"
