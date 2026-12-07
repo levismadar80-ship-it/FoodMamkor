@@ -992,6 +992,42 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   }
 }
 
+/* MEH-4420 (small delight 15): the footer logo's seed rain
+   (components/brand/SeedRain.jsx). A fixed layer that catches no click;
+   each seed falls past the bottom edge with a little sideways drift and
+   spin, then the layer is removed. */
+.seed-rain {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.seed-rain__seed {
+  position: absolute;
+  top: -40px;
+  animation-name: seed-rain-fall;
+  animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1);
+  animation-fill-mode: both;
+}
+@keyframes seed-rain-fall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--seed-drift, 0px), calc(100vh + 80px), 0) rotate(var(--seed-spin, 0deg));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seed-rain {
+    display: none;
+  }
+}
+
 @keyframes lightboxFadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
