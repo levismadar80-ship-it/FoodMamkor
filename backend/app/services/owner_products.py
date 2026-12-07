@@ -22,7 +22,31 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
 from app.models import Product
-from app.services.catalog_ingest import mark_owner_edits
+
+
+# MEH-4425: the columns a catalog source may write (services/catalog_ingest.py).
+# Everything else on a product (claims, allergens, kashrut, photos, groups)
+# belongs to the owner and the admin.
+SYNCED_FIELDS = frozenset(
+    {"name", "description", "price_min", "price_max", "price_unit", "in_stock"}
+)
+
+
+def mark_owner_edits(product: Product, payload: dict[str, Any]) -> None:
+    """Record which synced fields a person changed on Mehamakor (the owner,
+    or an admin through admin_product_organize), so a sync never overwrites
+    them (ADR-044 §4, «owner edits win»). Only for a product that came from a
+    source, only fields whose value really changes. A lock is never cleared
+    here; going back to «follow the source» is a later card."""
+    if product.connection_id is None:
+        return
+    changed = {
+        f for f in SYNCED_FIELDS if f in payload and payload[f] != getattr(product, f)
+    }
+    if not changed:
+        return
+    before = set(cast(list[str] | None, product.owner_edited_fields) or [])
+    product.owner_edited_fields = sorted(before | changed)  # type: ignore[assignment]
 
 
 def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:

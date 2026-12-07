@@ -16,9 +16,9 @@ from app.services.catalog_ingest import (
     IngestRefused,
     SourceItem,
     ingest_snapshot,
-    mark_owner_edits,
+    record_failure,
 )
-from app.services.owner_products import apply_product_update
+from app.services.owner_products import apply_product_update, mark_owner_edits
 from conftest import make_producer
 
 NOW = datetime(2026, 12, 8, 1, 0, tzinfo=timezone.utc)
@@ -41,7 +41,9 @@ def _conn(db, *, primary=True, status="active"):
 
 
 def _items(n=3, price="30"):
-    return [SourceItem(external_id=f"s{i}", name=f"לחם {i}", price=price) for i in range(n)]
+    return [
+        SourceItem(external_id=f"s{i}", name=f"לחם {i}", price=price) for i in range(n)
+    ]
 
 
 def _products(db, conn):
@@ -107,7 +109,10 @@ def test_a_rename_of_a_live_product_waits_for_review(db):
     c = _conn(db)
     ingest_snapshot(db, c, _items(), NOW)
     _publish(db, c)
-    renamed = [SourceItem(external_id="s0", name="חלה מתוקה", price="31"), *_items()[1:]]
+    renamed = [
+        SourceItem(external_id="s0", name="חלה מתוקה", price="31"),
+        *_items()[1:],
+    ]
     run = ingest_snapshot(db, c, renamed, NOW + timedelta(hours=1))
     p = _products(db, c)["s0"]
     assert p.name == "לחם 0" and p.price_min == Decimal("30")
@@ -117,7 +122,10 @@ def test_a_rename_of_a_live_product_waits_for_review(db):
 def test_a_draft_takes_the_source_text_until_it_is_approved(db):
     c = _conn(db)
     ingest_snapshot(db, c, _items(), NOW)
-    renamed = [SourceItem(external_id="s0", name="חלה מתוקה", price="90"), *_items()[1:]]
+    renamed = [
+        SourceItem(external_id="s0", name="חלה מתוקה", price="90"),
+        *_items()[1:],
+    ]
     ingest_snapshot(db, c, renamed, NOW + timedelta(hours=1))
     p = _products(db, c)["s0"]
     assert (p.name, p.price_min) == ("חלה מתוקה", Decimal("90"))
@@ -235,3 +243,117 @@ def test_claims_are_never_written(db):
     p = _products(db, c)["s0"]
     assert not p.is_vegan and not p.is_gluten_free and not p.contains_alcohol
     assert not p.allergens
+
+
+def test_an_item_that_comes_back_is_in_stock_again(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(4), NOW)
+    _publish(db, c)
+    ingest_snapshot(db, c, _items(4)[:3], NOW + timedelta(hours=1))
+    assert _products(db, c)["s3"].in_stock is False
+    ingest_snapshot(db, c, _items(4), NOW + timedelta(hours=2))
+    assert _products(db, c)["s3"].in_stock is True
+
+
+def test_stock_follows_the_source_even_when_the_price_waits(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    gone = [SourceItem(f"s{i}", f"לחם {i}", "90", in_stock=False) for i in range(3)]
+    ingest_snapshot(db, c, gone, NOW + timedelta(hours=1))
+    p = _products(db, c)["s0"]
+    assert p.in_stock is False and p.price_min == Decimal("30")
+
+
+def test_a_locked_bound_keeps_the_whole_price_pair(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    apply_product_update(p, {"price_max": Decimal("35")})
+    db.commit()
+    ingest_snapshot(db, c, _items(price="32"), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert (p.price_min, p.price_max) == (Decimal("30"), Decimal("35"))
+
+
+def test_a_price_range_on_a_live_product_is_not_collapsed(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    p.price_max = Decimal("40")
+    db.commit()
+    run = ingest_snapshot(db, c, _items(price="32"), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert (p.price_min, p.price_max) == (Decimal("30"), Decimal("40"))
+    assert run.items_skipped >= 1
+
+
+def test_a_unit_change_on_a_live_product_waits(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    per_kg = [SourceItem(f"s{i}", f"לחם {i}", "32", unit="kg") for i in range(3)]
+    ingest_snapshot(db, c, per_kg, NOW + timedelta(hours=1))
+    p = _products(db, c)["s0"]
+    assert (p.price_min, p.price_unit) == (Decimal("30"), "unit")
+
+
+def test_a_draft_keeps_its_price_when_the_source_drops_it(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    no_price = [SourceItem(f"s{i}", f"לחם {i}", None) for i in range(3)]
+    ingest_snapshot(db, c, no_price, NOW + timedelta(hours=1))
+    assert _products(db, c)["s0"].price_min == Decimal("30")
+
+
+def test_formatting_of_the_same_price_is_not_a_change(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    run = ingest_snapshot(db, c, _items(price="30.00"), NOW + timedelta(hours=1))
+    assert run.items_updated == 0
+
+
+def test_an_unusable_source_id_is_skipped_not_fatal(db):
+    c = _conn(db)
+    items = [
+        SourceItem("", "לחם", "30"),
+        SourceItem("x" * 201, "חלה", "30"),
+        SourceItem("ok", "פיתה", "30"),
+    ]
+    run = ingest_snapshot(db, c, items, NOW)
+    assert run.items_created == 1 and run.items_skipped == 2
+
+
+def test_a_refused_run_keeps_the_callers_pending_work(db):
+    c = _conn(db)
+    db.add(CatalogSyncRun(connection_id=c.id, started_at=NOW))
+    db.commit()
+    db.add(Product(producer_id=c.producer_id, name="ממתין", price_min=5))
+    with pytest.raises(IngestRefused):
+        ingest_snapshot(db, c, _items(), NOW)
+    db.commit()
+    assert db.query(Product).filter(Product.name == "ממתין").count() == 1
+
+
+def test_three_failed_reads_mark_the_connection_broken(db):
+    c = _conn(db)
+    for _ in range(2):
+        record_failure(db, c, "timeout", NOW)
+    assert c.status == "active" and c.failure_count == 2
+    record_failure(db, c, "timeout", NOW)
+    assert c.status == "error" and c.last_error == "timeout"
+    c.status = "active"
+    db.commit()
+    ingest_snapshot(db, c, _items(), NOW)
+    assert c.failure_count == 0 and c.last_error is None
+
+
+def test_the_shrink_guard_leaves_every_product_as_it_was(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(10), NOW)
+    before = {k: (p.source_hash, p.in_stock) for k, p in _products(db, c).items()}
+    ingest_snapshot(db, c, _items(3), NOW + timedelta(hours=1))
+    after = {k: (p.source_hash, p.in_stock) for k, p in _products(db, c).items()}
+    assert before == after

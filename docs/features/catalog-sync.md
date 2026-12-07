@@ -14,8 +14,8 @@
 
 **קבצים מרכזיים**
 * `backend/app/models/catalog_sync.py` — `catalog_connections` (מקור, הסכמה, מצב) ו-`catalog_sync_runs` (יומן ריצות).
-* `backend/app/services/catalog_ingest.py` — `ingest_snapshot`, מנגנון הקליטה, ו-`mark_owner_edits`.
-* `backend/app/services/owner_products.py` — עריכה של בעל העסק במוצר מסונכרן נרשמת ב-`owner_edited_fields`.
+* `backend/app/services/catalog_ingest.py` — `ingest_snapshot`, מנגנון הקליטה, ו-`record_failure` לקריאה שנכשלה (3 ברצף → החיבור במצב שגיאה).
+* `backend/app/services/owner_products.py` — `mark_owner_edits`: עריכה של בעל העסק או של אדמין במוצר מסונכרן נרשמת ב-`owner_edited_fields`.
 * `docs/api/catalog-v1.openapi.yaml` — טיוטת ה-API הפתוח (שלב 6).
 
 **Flags.** אין. המנגנון רדום כל עוד אין חיבור.

@@ -9,14 +9,15 @@ Touches:  products (insert drafts; price, stock and text of synced rows),
           times, status on the shrink guard).
 Does NOT: Fetch anything (each door reads its source and builds the items),
           route, schedule, or commit a partial run (one commit at the end).
+          A door whose read fails calls record_failure instead.
           Never writes kashrut, allergens, diet flags, alcohol or other
           claims (admin-approved facts). Never deletes or hides a product.
           Holds no proposals: a change that needs review is skipped and
           counted until the proposals table of phase 3.
 Related:  models/catalog_sync.py · models/catalog.py Product.connection_id ·
           services/product_import.py (the price, unit and name parsing it
-          reuses) · services/owner_products.py apply_product_update (marks
-          owner edits through mark_owner_edits) ·
+          reuses) · services/owner_products.py mark_owner_edits (the
+          locks it reads, written on a person's edit) ·
           docs/decisions/ADR-044-catalog-sync-open-api.md §4.
 History:  MEH-4425 (creation, 08/12/2026).
 """
@@ -38,11 +39,8 @@ from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.schemas.catalog import ProductCreate
 from app.services.product_import import _name_key, _parse_price, _unit
 
-# The columns a source may write. Everything else on a product (claims,
-# allergens, kashrut, photos, groups) belongs to the owner and the admin.
-SYNCED_FIELDS = frozenset(
-    {"name", "description", "price_min", "price_max", "price_unit", "in_stock"}
-)
+# Product.external_id is String(200).
+EXTERNAL_ID_MAX = 200
 # ADR-044 §4: a price move of this share or more needs review.
 PRICE_MOVE_LIMIT = Decimal("0.5")
 # ADR-044 §4: a snapshot under this share of the last good one aborts.
@@ -86,23 +84,12 @@ class _Counts:
     notes: list[str] = field(default_factory=list)
 
 
-def mark_owner_edits(product: Product, payload: dict[str, Any]) -> None:
-    """Record which synced fields a person changed on Mehamakor, so a sync
-    never overwrites them (ADR-044 §4, «owner edits win»). Only for a product
-    that came from a source; only fields whose value really changes."""
-    if product.connection_id is None:
-        return
-    changed = {
-        f for f in SYNCED_FIELDS if f in payload and payload[f] != getattr(product, f)
-    }
-    if not changed:
-        return
-    before = set(cast(list[str] | None, product.owner_edited_fields) or [])
-    product.owner_edited_fields = sorted(before | changed)  # type: ignore[assignment]
-
-
-def _check(item: SourceItem) -> _Checked | None:
-    """The owner's own product rules (ProductCreate), or None."""
+def _validated_item(item: SourceItem) -> _Checked | None:
+    """The owner's own product rules (ProductCreate), or None. An item with
+    no usable source id is refused too (the column is 200 characters)."""
+    ext = (item.external_id or "").strip()
+    if not ext or len(ext) > EXTERNAL_ID_MAX:
+        return None
     price = _parse_price(item.price)
     fields: dict[str, Any] = {"name": item.name or "", "description": item.description}
     if price is not None:
@@ -115,9 +102,14 @@ def _check(item: SourceItem) -> _Checked | None:
     return _Checked(item, ok.name, ok.description, ok.price_min, unit)
 
 
+def _amount_key(value: Any) -> str:
+    """One spelling per amount: 10, 10.0 and 10.00 hash and compare alike."""
+    return "" if value is None else str(Decimal(str(value)).quantize(Decimal("0.01")))
+
+
 def _item_hash(c: _Checked) -> str:
     raw = json.dumps(
-        [c.name, c.description, str(c.price), c.unit, c.item.in_stock],
+        [c.name, c.description, _amount_key(c.price), c.unit, c.item.in_stock],
         ensure_ascii=False,
     )
     return hashlib.sha256(raw.encode()).hexdigest()
@@ -139,11 +131,13 @@ def _open_run(db: Session, conn: CatalogConnection, now: datetime) -> CatalogSyn
     if conn.status != "active":
         raise IngestRefused(f"connection is {conn.status}")
     run = CatalogSyncRun(connection_id=conn.id, started_at=now)
-    db.add(run)
     try:
-        db.flush()
+        # A savepoint: a refusal rolls back only this insert, never the
+        # caller's own pending work.
+        with db.begin_nested():
+            db.add(run)
+            db.flush()
     except IntegrityError as err:  # uq_catalog_sync_runs_one_open
-        db.rollback()
         raise IngestRefused("a run of this connection is still open") from err
     return run
 
@@ -168,9 +162,9 @@ def _shrunk(db: Session, conn: CatalogConnection, size: int) -> bool:
     return last is not None and Decimal(size) < SHRINK_FLOOR * last
 
 
-def _price_ok(old: Any, new: Decimal | None) -> bool:
+def _price_ok(old: Any, new: Decimal) -> bool:
     """Auto-apply only a move under PRICE_MOVE_LIMIT from a known price."""
-    if new is None or old is None:
+    if old is None:
         return False
     old_d = Decimal(str(old))
     if old_d <= 0:
@@ -178,45 +172,75 @@ def _price_ok(old: Any, new: Decimal | None) -> bool:
     return abs(new - old_d) / old_d < PRICE_MOVE_LIMIT
 
 
-def _locked(product: Product) -> set[str]:
+def _edit_locks(product: Product) -> set[str]:
     return set(cast(list[str] | None, product.owner_edited_fields) or [])
 
 
-def _apply_to_draft(product: Product, c: _Checked) -> None:
-    """A draft still awaits review, so the source may rewrite it fully,
-    except what a person edited."""
-    locked = _locked(product)
-    new: dict[str, Any] = {
-        "name": c.name,
-        "description": c.description,
-        "price_min": c.price,
-        "price_max": c.price,
-        "price_unit": c.unit,
-    }
-    if c.item.in_stock is not None:
-        new["in_stock"] = c.item.in_stock
-    for f, v in new.items():
-        if f not in locked:
-            setattr(product, f, v)
-
-
-def _apply_to_live(product: Product, c: _Checked) -> bool:
-    """An approved product: price and stock only, inside the policy.
-    Returns False when the change needs review (a rename or a big move)."""
-    locked = _locked(product)
-    if "name" not in locked and _name_key(c.name) != _name_key(str(product.name)):
+def _set(product: Product, f: str, value: Any) -> bool:
+    """Write one field unless a person locked it; True when it changed."""
+    if f in _edit_locks(product) or getattr(product, f) == value:
         return False
-    price_differs = c.price is not None and (
-        product.price_min is None or Decimal(str(product.price_min)) != c.price
-    )
-    if price_differs and "price_min" not in locked:
-        if not _price_ok(product.price_min, c.price):
-            return False
-        product.price_min = c.price  # type: ignore[assignment]
-        product.price_max = c.price  # type: ignore[assignment]
-    if c.item.in_stock is not None and "in_stock" not in locked:
-        product.in_stock = c.item.in_stock  # type: ignore[assignment]
+    setattr(product, f, value)
     return True
+
+
+def _stock(product: Product, c: _Checked) -> bool:
+    """Stock follows the source on its own, whatever happens to the price.
+    An item that says nothing about stock but is present is in stock (it
+    may be back after it went missing)."""
+    wanted = True if c.item.in_stock is None else c.item.in_stock
+    return _set(product, "in_stock", wanted)
+
+
+def _price_pair_locked(product: Product) -> bool:
+    return bool({"price_min", "price_max"} & _edit_locks(product))
+
+
+def _apply_to_draft(product: Product, c: _Checked) -> bool:
+    """A draft still awaits review, so the source may rewrite it, except
+    what a person edited. A missing source price keeps the draft's price."""
+    changed = _stock(product, c)
+    for f, v in (
+        ("name", c.name),
+        ("description", c.description),
+        ("price_unit", c.unit),
+    ):
+        changed = _set(product, f, v) or changed
+    if c.price is not None and not _price_pair_locked(product):
+        changed = _set(product, "price_min", c.price) or changed
+        changed = _set(product, "price_max", c.price) or changed
+    return changed
+
+
+def _live_needs_review(product: Product, c: _Checked) -> bool:
+    """A rename, a unit change, a price range, or a 50%+ move on an approved
+    product waits for the proposals of phase 3."""
+    locked = _edit_locks(product)
+    if "name" not in locked and _name_key(c.name) != _name_key(str(product.name)):
+        return True
+    if c.price is None or _price_pair_locked(product):
+        return False
+    if _amount_key(c.price) == _amount_key(product.price_min) and _amount_key(
+        product.price_min
+    ) == _amount_key(product.price_max):
+        return False
+    if "price_unit" not in locked and c.unit != product.price_unit:
+        return True
+    if _amount_key(product.price_min) != _amount_key(product.price_max):
+        return True  # a real range collapses only by review
+    return not _price_ok(product.price_min, c.price)
+
+
+def _apply_to_live(product: Product, c: _Checked) -> tuple[bool, bool]:
+    """(changed, waits for review). Stock always; the price only inside the
+    policy and only when no bound is locked."""
+    changed = _stock(product, c)
+    if _live_needs_review(product, c):
+        return changed, True
+    if c.price is not None and not _price_pair_locked(product):
+        changed = _set(product, "price_min", c.price) or changed
+        changed = _set(product, "price_max", c.price) or changed
+    return changed, False
 
 
 def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> None:
@@ -225,12 +249,16 @@ def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> No
     if product.source_hash == digest:
         return
     if product.is_draft:
-        _apply_to_draft(product, c)
-    elif not _apply_to_live(product, c):
+        changed, waits = _apply_to_draft(product, c), False
+    else:
+        changed, waits = _apply_to_live(product, c)
+    if waits:
         counts.skipped += 1
-        return  # the hash stays, so the change is tried again next run
-    product.source_hash = digest  # type: ignore[assignment]
-    counts.updated += 1
+        # The hash stays old, so the change is tried again next run.
+    else:
+        product.source_hash = digest  # type: ignore[assignment]
+    if changed:
+        counts.updated += 1
 
 
 def _create(
@@ -281,7 +309,7 @@ def _apply(
             counts.skipped += 1  # the source repeats an id: first one wins
             continue
         present.add(item.external_id)
-        checked = _check(item)
+        checked = _validated_item(item)
         if checked is None:
             counts.skipped += 1
             continue
@@ -306,13 +334,15 @@ def _apply(
         if (
             ext not in present
             and product.in_stock
-            and "in_stock" not in _locked(product)
+            and "in_stock" not in _edit_locks(product)
         ):
             product.in_stock = False  # type: ignore[assignment]
+            # Forget the hash, so the same item coming back restores stock.
+            product.source_hash = None  # type: ignore[assignment]
             counts.updated += 1
 
 
-def _finish(
+def _close_run(
     conn: CatalogConnection,
     run: CatalogSyncRun,
     counts: _Counts,
@@ -353,16 +383,34 @@ def ingest_snapshot(
         run.error = (
             "shrink guard: the snapshot is empty or much smaller than the last good one"  # type: ignore[assignment]
         )
-        _finish(conn, run, counts, "aborted", now)
+        _close_run(conn, run, counts, "aborted", now)
         db.commit()
         return run
     if conn.is_primary:
         _apply(db, conn, items, now, counts)
     else:
         counts.skipped = len(items)
-    _finish(conn, run, counts, "ok", now)
+    _close_run(conn, run, counts, "ok", now)
     conn.last_ok_at = now  # type: ignore[assignment]
     conn.failure_count = 0  # type: ignore[assignment]
     conn.last_error = None  # type: ignore[assignment]
     db.commit()
     return run
+
+
+# MEH-4425: after this many failed reads in a row the connection shows as
+# broken (status error) until a read succeeds.
+FAILURES_BEFORE_ERROR = 3
+
+
+def record_failure(
+    db: Session, conn: CatalogConnection, error: str, now: datetime
+) -> None:
+    """A door could not read its source (or ingest_snapshot raised and the
+    door rolled back). Count it on the connection; commit."""
+    conn.failure_count = (conn.failure_count or 0) + 1  # type: ignore[assignment]
+    conn.last_error = error[:1000]  # type: ignore[assignment]
+    conn.last_run_at = now  # type: ignore[assignment]
+    if conn.failure_count >= FAILURES_BEFORE_ERROR and conn.status == "active":
+        conn.status = "error"  # type: ignore[assignment]
+    db.commit()
