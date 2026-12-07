@@ -23,6 +23,8 @@ import { contractRow, uuidFor } from "./helpers/contract-row";
 
 const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: api }));
+const serverFetch = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/server-fetch", () => ({ serverFetch }));
 
 const row = (name, extra = {}) => contractRow(ProducerSchema, { id: uuidFor(name), name, ...extra });
 const siteOrders = (n) => Array.from({ length: n }, (_, i) => row(`s${i}`, { takes_site_orders: true }));
@@ -44,7 +46,8 @@ const browserChips = (raw) =>
       chips: CHIPS_CONFIG,
       status: "ready",
       catalog: ProducersFeedSchema.parse(raw),
-      complete: catalogChipGate(raw, raw.length)?.complete,
+      // Independent of the function under test: the fixture sends every row.
+      complete: true,
     }),
   );
 
@@ -75,6 +78,17 @@ describe("MEH-4400 server and browser count the same rows", () => {
   it("no catalog, or no row that parses: null, so the chips wait for the browser", () => {
     expect(catalogChipGate(null, 0)).toBeNull();
     expect(catalogChipGate([malformed()], 1)).toBeNull();
+  });
+});
+
+describe("MEH-4400 the server pages use the parsed count", () => {
+  it("fetchChipGate (/producers, /map) does not count a row the browser drops", async () => {
+    const raw = [...siteOrders(MIN - 1), malformed(), ...plain(2)];
+    serverFetch.mockResolvedValue(new Response(JSON.stringify(raw), { headers: { "x-total-count": String(raw.length) } }));
+    const { fetchChipGate } = await import("@/lib/chip-gate-ssr");
+    const gate = await fetchChipGate(60);
+    expect(gate?.counts.site_orders).toBe(MIN - 1);
+    expect(gate?.complete).toBe(true);
   });
 });
 

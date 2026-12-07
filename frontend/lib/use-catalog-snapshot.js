@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 
 import api from "@/lib/api";
+import { catalogLengthComplete } from "@/lib/producer-filters";
 import { ProducersFeedSchema } from "@/lib/schemas";
 
 /**
@@ -51,10 +52,10 @@ export function fetchCatalogSnapshot() {
         const parsed = ProducersFeedSchema.safeParse(response.data);
         if (!parsed.success) throw new Error("malformed /producers payload");
         const total = Number(response.headers?.["x-total-count"]);
-        // MEH-4400: the rows SENT decide completeness; a row the schema drops
-        // is not a row past the page (lib/catalog-chip-gate.js, same rule).
+        // MEH-4400: the rows SENT decide completeness, by the server gate's own
+        // rule (lib/catalog-chip-gate.js): a dropped row is not a row past the page.
         const sent = Array.isArray(response.data) ? response.data.length : parsed.data.length;
-        const complete = Number.isFinite(total) ? sent >= total : undefined;
+        const complete = catalogLengthComplete(sent, total);
         return { catalog: parsed.data, complete };
       })
       .catch((error) => {
