@@ -28,7 +28,7 @@ duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} 
 duplicate	2	אגוזים
 duplicate	2	אוטומטי
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
-duplicate	2	אומרים את הקוד בקופה
+duplicate	2	אומרים את הקוד באיסוף
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן
 duplicate	2	אושרה
 duplicate	2	אזל כרגע

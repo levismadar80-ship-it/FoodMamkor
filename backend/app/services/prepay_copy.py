@@ -58,9 +58,9 @@ def buyer_pay_lines(p: Prepay, code: str, price: str) -> list[str]:
         else f"בית העסק מבקש לשלם מראש {price} ₪"
     )
     counter = (
-        "בקופה אומרים את הקוד ומשלמים את היתרה."
+        "באיסוף אומרים את הקוד ומשלמים את היתרה."
         if p.deposit
-        else "בקופה אומרים את הקוד ומקבלים את הסל."
+        else "באיסוף אומרים את הקוד ומקבלים את הסל."
     )
     return [
         f"{ask}.",
