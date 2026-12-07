@@ -49,10 +49,6 @@ function makeSeed(i) {
   };
 }
 
-function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
-
 /** @param {{ seeds: ReturnType<typeof makeSeed>[] }} props */
 function RainLayer({ seeds }) {
   return createPortal(
@@ -100,7 +96,7 @@ export function useSeedRainTaps() {
     if (recent.length > 1) e.preventDefault();
     if (recent.length < TAPS_NEEDED) return;
     taps.current = [];
-    if (prefersReducedMotion()) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     setSeeds(Array.from({ length: SEED_COUNT }, (_, i) => makeSeed(i)));
   }, []);
 
