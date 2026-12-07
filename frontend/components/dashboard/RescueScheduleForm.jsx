@@ -83,6 +83,108 @@ export function routineBody(schedule) {
   };
 }
 
+/** The first day a holiday may start (tomorrow is the strip's) and how far
+ * ahead it may end: HOLIDAY_FIRST_DAY and HOLIDAY_DAYS_AHEAD in
+ * backend/app/schemas/rescue_schedule.py. */
+const HOLIDAY_FIRST_DAY = 2;
+const HOLIDAY_DAYS_AHEAD = 120;
+
+/** @param {string} today @param {number} n */
+const dayPlus = (today, n) => israelToday(new Date(Date.parse(`${today}T12:00:00Z`) + n * DAY_MS));
+
+/**
+ * The skipped days of every point, from the first a holiday may touch,
+ * joined into runs of consecutive dates (one run = one «להחזיר»).
+ * @param {any[]} rows @param {string} today
+ * @returns {{ start: string, end: string }[]}
+ */
+export function skippedRuns(rows, today) {
+  const first = dayPlus(today, HOLIDAY_FIRST_DAY);
+  const days = [...new Set(rows.flatMap((r) => r.schedule?.skip_dates || []))].filter((d) => d >= first).sort();
+  const runs = [];
+  for (const d of days) {
+    const last = runs[runs.length - 1];
+    if (last && dayPlus(last.end, 1) === d) last.end = d;
+    else runs.push({ start: d, end: d });
+  }
+  return runs;
+}
+
+/** dd/mm of an ISO day. @param {string} d */
+const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+/** @param {{ rows: any[], today: string, onRows: (rows: any[]) => void }} props */
+function HolidayRange({ rows, today, onRows }) {
+  const t = useTranslations("rescue.schedule");
+  const min = dayPlus(today, HOLIDAY_FIRST_DAY);
+  const max = dayPlus(today, HOLIDAY_DAYS_AHEAD);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(/** @type {{ tone: "error" | "success", text: string } | null} */ (null));
+  const runs = skippedRuns(rows, today);
+
+  async function send(/** @type {string} */ from, /** @type {string} */ to, /** @type {boolean} */ skip) {
+    setBusy(true);
+    setNote(null);
+    try {
+      const res = await api.put("/producers/me/rescue/schedules/skip-range", { start: from, end: to, skip });
+      onRows(res.data);
+      if (skip) {
+        setStart("");
+        setEnd("");
+        setNote({ tone: "success", text: t("holiday_saved") });
+      }
+    } catch (err) {
+      setNote({ tone: "error", text: detailToMessage(err?.response?.data?.detail) || t("failed") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="border border-border rounded-md px-4 py-4 space-y-3" data-testid="rescue-holiday">
+      <Heading level={2}>{t("holiday_title")}</Heading>
+      <p className="font-body-sm text-sm text-fg-muted">{t(rows.length > 1 ? "holiday_help_many" : "holiday_help")}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="font-body-sm text-sm min-w-0">
+          {t("holiday_from")}
+          <Input inline size="xs" type="date" min={min} max={max} value={start} onChange={(e) => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} data-testid="rescue-holiday-from" className="w-full mt-1" />
+        </label>
+        <label className="font-body-sm text-sm min-w-0">
+          {t("holiday_to")}
+          <Input inline size="xs" type="date" min={start || min} max={max} value={end} onChange={(e) => setEnd(e.target.value)} data-testid="rescue-holiday-to" className="w-full mt-1" />
+        </label>
+      </div>
+      <Button type="button" variant="outlined" disabled={busy || !start || !end || end < start} onClick={() => send(start, end, true)} data-testid="rescue-holiday-save">
+        {t("holiday_save")}
+      </Button>
+      {note && (
+        <InlineMessage tone={note.tone} data-testid="rescue-holiday-note">
+          {note.text}
+        </InlineMessage>
+      )}
+      {runs.length > 0 && (
+        <div className="space-y-2 border-t border-border pt-3" data-testid="rescue-holiday-list">
+          <p className="font-body-sm text-sm text-text font-medium">{t("holiday_list")}</p>
+          <ul className="space-y-1">
+            {runs.map((run) => (
+              <li key={run.start} className="flex items-center justify-between gap-2" data-testid="rescue-holiday-run">
+                <span className="font-body-sm text-sm text-text" dir="ltr">
+                  {run.start === run.end ? ddmm(run.start) : `${ddmm(run.start)}–${ddmm(run.end)}`}
+                </span>
+                <Button type="button" variant="text" size="sm" disabled={busy} onClick={() => send(run.start, run.end, false)} data-testid="rescue-holiday-bring-back" className="underline">
+                  {t("holiday_bring_back")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** @param {any} row */
 const placeOf = (row) => row.label || row.address || "";
 
@@ -398,6 +500,13 @@ export default function RescueScheduleForm({ today }) {
           <li data-testid="rescue-schedule-know-skip">{t("know_skip")}</li>
         </ul>
       </section>
+      {rows.some((r) => r.schedule) && (
+        <HolidayRange
+          rows={rows}
+          today={day}
+          onRows={(next) => setRows((all) => (all || []).map((r) => next.find((n) => n.producer_location_id === r.producer_location_id) || r))}
+        />
+      )}
       {rows.map((row) => (
         <PointRoutine
           key={`${row.producer_location_id}:${copies[row.producer_location_id] || 0}`}

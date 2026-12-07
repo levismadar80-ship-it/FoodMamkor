@@ -26911,7 +26911,7 @@
               "format": "date",
               "type": "string"
             },
-            "maxItems": 16,
+            "maxItems": 122,
             "title": "Skip Dates",
             "type": "array"
           },
@@ -26956,6 +26956,32 @@
           "price_agorot"
         ],
         "title": "RescueScheduleStored",
+        "type": "object"
+      },
+      "RescueSkipRangeIn": {
+        "description": "A holiday or a vacation: skip (or bring back) every routine day from\n`start` to `end`, at every pickup point of the business that has a\nroutine.",
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "skip": {
+            "default": true,
+            "title": "Skip",
+            "type": "boolean"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "RescueSkipRangeIn",
         "type": "object"
       },
       "RescueTodayOut": {
@@ -45642,6 +45668,57 @@
           }
         ],
         "summary": "List My Schedules",
+        "tags": [
+          "rescue"
+        ]
+      }
+    },
+    "/producers/me/rescue/schedules/skip-range": {
+      "put": {
+        "description": "A holiday or a vacation: skip, or bring back, every routine day in a\nrange at every pickup point of this business, in one call. The range\nstarts the day after tomorrow at the earliest, so no bag already up is in\nit and no reservation is cancelled; tomorrow is skipped from the strip.\nAn account with no business has no points, so it gets an empty list.",
+        "operationId": "skip_my_range_producers_me_rescue_schedules_skip_range_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescueSkipRangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RescueScheduleRow"
+                  },
+                  "title": "Response Skip My Range Producers Me Rescue Schedules Skip Range Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Skip My Range",
         "tags": [
           "rescue"
         ]

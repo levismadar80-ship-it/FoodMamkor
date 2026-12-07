@@ -28,6 +28,8 @@ from sqlalchemy.orm import Session, selectinload
 from app import pricing
 from app.models.models import Producer, ProducerLocation, RescueOffer
 from app.schemas.rescue_schedule import (
+    HOLIDAY_DAYS_AHEAD,
+    HOLIDAY_FIRST_DAY,
     SKIP_DAYS_AHEAD,
     RescueScheduleIn,
     RescueScheduleStored,
@@ -252,6 +254,41 @@ def set_skip(
         skips.add(day)
     else:
         skips.discard(day)
+    routine.skip_dates = sorted(skips)
+    location.rescue_schedule = routine.model_dump(mode="json")  # type: ignore[assignment]
+    return routine
+
+
+def set_skip_range(
+    location: ProducerLocation,
+    start: date,
+    end: date,
+    *,
+    skip: bool,
+    today: date,
+) -> RescueScheduleStored | None:
+    """Skip (or bring back) every routine day from `start` to `end`, a
+    holiday or a vacation. Only the routine's weekdays are stored, so the list
+    stays short. None for a point with no routine (left untouched). Raises
+    ValueError for a range that starts before the day after tomorrow or ends
+    past HOLIDAY_DAYS_AHEAD: no bag in it can be up yet, so nothing is
+    cancelled and no reservation is touched."""
+    if start < today + timedelta(days=HOLIDAY_FIRST_DAY):
+        raise ValueError("מחר והיום מדלגים מלשונית הסלים. טווח מתחיל ממחרתיים")
+    if end > today + timedelta(days=HOLIDAY_DAYS_AHEAD):
+        raise ValueError("אפשר לקבוע חג או חופשה עד ארבעה חודשים קדימה")
+    routine = stored(location)
+    if routine is None:
+        return None
+    skips = {d for d in routine.skip_dates if d >= today}
+    day = start
+    while day <= end:
+        if routine.weekdays & weekday_bit(day):
+            if skip:
+                skips.add(day)
+            else:
+                skips.discard(day)
+        day += timedelta(days=1)
     routine.skip_dates = sorted(skips)
     location.rescue_schedule = routine.model_dump(mode="json")  # type: ignore[assignment]
     return routine

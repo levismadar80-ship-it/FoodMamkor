@@ -8754,7 +8754,16 @@
       "copy_no": "Don't copy",
       "copied": "{n, plural, one {Copied to one point.} other {Copied to # points.}} You can still change each point on its own.",
       "copy_failed": "Could not copy to: {places}.",
-      "skip_all_tomorrow": "Skip tomorrow at every point"
+      "skip_all_tomorrow": "Skip tomorrow at every point",
+      "holiday_title": "Holiday or vacation",
+      "holiday_help": "Pick a first and a last date, and no bags go up on those days. Up to four months ahead.",
+      "holiday_help_many": "Pick a first and a last date, and no bags go up on those days at any point. Up to four months ahead.",
+      "holiday_from": "From",
+      "holiday_to": "Until",
+      "holiday_save": "Skip these days",
+      "holiday_saved": "Saved. No bags go up on those days.",
+      "holiday_list": "Days you skip",
+      "holiday_bring_back": "Bring back"
     },
     "share": {
       "button": "Send to a friend",
