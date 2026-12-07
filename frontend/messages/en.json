@@ -528,6 +528,13 @@
       "rescue_paid_mark_wrong_status": "A payment can be marked only on an active reservation or a handed-over bag",
       "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only.",
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
+      "custom_request_too_soon": "This business takes custom requests at least {days} days ahead. Please pick a later day",
+      "custom_request_too_far": "You can ask up to {days} days ahead",
+      "custom_request_closed_day": "The business is closed on this day. Please pick another day",
+      "custom_request_no_delivery": "This business does not deliver. You can choose pickup",
+      "custom_request_image": "You can attach only a photo you uploaded here, after logging in",
+      "custom_request_needs_price": "A custom request is answered with a price, which the customer accepts",
+      "custom_request_proposal_total": "A custom request needs a price",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
       "product_stamp_changed": "The business replaced the photo meanwhile. Reload the page and check again.",
@@ -1129,6 +1136,26 @@
           "fri": "Friday",
           "sat": "Saturday"
         }
+      },
+      "custom_request": {
+        "row_title": "Something not on the list?",
+        "row_body": "A cake for an event, a platter or an order made to request",
+        "row_cta": "Request a custom order",
+        "title": "Custom order request from {name}",
+        "section_what": "What you'd like",
+        "section_when": "When and how you get it",
+        "section_contact": "How to reach you",
+        "day": "For which day?",
+        "day_hint": "You can ask for {day} or later. The hour is set with the business.",
+        "guests": "Number of guests",
+        "text": "What would you like to order?",
+        "text_placeholder": "For example: a chocolate birthday cake that says “Happy birthday Noa”",
+        "photo": "Example photo (optional)",
+        "photo_add": "Add a photo",
+        "photo_remove": "Remove the photo",
+        "photo_login": "Log in to add an example photo",
+        "photo_failed": "The photo did not upload. Please try again.",
+        "after_send": "The request goes without a price. The business sends you a price, and the order is set only if you accept it."
       },
       "order_cart": {
         "open_line": "You can order on the site",
@@ -4195,6 +4222,18 @@
       "image_error": "Image failed to load"
     }
   },
+  "cuisine": {
+    "styles": {
+      "mizrahi": "Mizrahi",
+      "mediterranean": "Mediterranean",
+      "israeli_modern": "Modern Israeli",
+      "yemenite": "Yemenite",
+      "ashkenazi": "Ashkenazi",
+      "asian": "Asian",
+      "italian": "Italian",
+      "world": "World cuisine"
+    }
+  },
   "kashrut": {
     "kitchen": {
       "dairy": "Dairy",
@@ -6015,6 +6054,9 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_37": {
+            "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve."
+          },
           "v1_5_34": {
             "i0": "A page for each handover day: what to pack, who collects at each pickup point, and deliveries in driving order. Open it from «All orders for…» under «What to prepare» in the «Orders» tab, and you can print it.",
             "i1": "In the «When orders are handed over» card, each pickup point can have its own hours, and customers choose a point when they order. The order card shows which point or area it belongs to. A business with one pickup place sees no change.",
@@ -6522,7 +6564,9 @@
         "saving": "Saving…",
         "saved": "Saved",
         "save_error": "Save failed. Please try again.",
-        "fetch_error": "Couldn't load categories. Refresh the page and try again."
+        "fetch_error": "Couldn't load categories. Refresh the page and try again.",
+        "cuisine_helper": "Up to 3 styles. Customers find you by them in the filters.",
+        "cuisine_limit": "You can pick up to 3. To add one, remove one."
       },
       "images": {
         "heading": "Images",
@@ -7082,7 +7126,11 @@
           "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>.",
           "auto_confirm_any": "Confirm orders automatically",
           "advanced_cta": "Advanced settings",
-          "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional."
+          "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional.",
+          "custom_requests": "Take custom requests, like an event cake or a tray to order",
+          "custom_hint": "Your business page shows a «Something not on the list?» row. A request comes without a price, and you send a price the customer accepts.",
+          "custom_lead_days": "Custom request: at least how many days ahead",
+          "custom_days": "{days, plural, one {1 day} other {# days}}"
         },
         "windows": {
           "title": "When orders are handed over",
@@ -7132,7 +7180,13 @@
           "phone": "Phone",
           "proposal_sent": "You proposed a change. Waiting for the customer.",
           "expires": "If you do not answer by {when}, the order will be cancelled.",
-          "whatsapp": "WhatsApp the customer"
+          "whatsapp": "WhatsApp the customer",
+          "custom_badge": "Custom request",
+          "custom_guests": "{guests, plural, one {Custom request for 1 guest} other {Custom request for # guests}}",
+          "custom_note": "What they asked for: {note}",
+          "custom_photo": "Inspiration photo",
+          "custom_expires": "If you don't send a price by {when}, the request is cancelled.",
+          "custom_no_price": "Waiting for your price"
         },
         "status": {
           "pending": "New",
@@ -7178,7 +7232,12 @@
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
           "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
-          "failed": "That did not work. Please try again."
+          "failed": "That did not work. Please try again.",
+          "price": "Send a price",
+          "price_title": "Send the customer a price",
+          "price_total": "Price in shekels, without delivery",
+          "price_note": "What the price includes",
+          "price_needed": "Enter a price"
         },
         "products": {
           "title": "Products",
@@ -8109,6 +8168,7 @@
       "title": "Filters",
       "close_aria": "Close filters",
       "group_diet": "Diet",
+      "group_cuisine": "Cuisine style",
       "diet_scope": "Businesses that have such products in their catalog",
       "group_quality": "Source & quality",
       "group_service": "How you get it",
@@ -9751,6 +9811,10 @@
     "change_go": "Cancel and fix",
     "change_no_storage": "We could not move the items to the menu, so the order was not cancelled. You can cancel it and order again from the menu.",
     "too_late": "This order can no longer be cancelled on the site. You can contact the business.",
+    "sent_custom": "Request sent. {business_name} will send you a price.",
+    "custom_guests": "{guests, plural, one {You asked for a custom order for one guest} other {You asked for a custom order for # guests}}",
+    "custom_text": "What you asked for: {note}",
+    "custom_photo": "The example photo you sent",
     "line": "{qty} × {name}",
     "line_note": "Note: {note}",
     "back": "Back",

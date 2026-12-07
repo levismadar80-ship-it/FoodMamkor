@@ -162,22 +162,26 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
   const [handover, setHandover] = useState("");
   // MEH-4012: the buyer's yes confirms a day order, so the hour goes with it.
   const dayOrder = Boolean(order.time_coordinated);
+  // MEH-4389: a custom request is answered with a price, and only with one.
+  const custom = Boolean(order.is_custom);
   const sameKind = slots.filter((item) => item.fulfilment === order.fulfilment);
   const submit = () => {
     const agorot = agorotFromInput(total);
+    if (custom && !(agorot > 0)) return setLocal(t("price_needed"));
     if (!slot && agorot === null) return setLocal(t("propose_needs_change"));
     setLocal(null);
     const body = { note: note.trim(), slot_start: slot || null, total_agorot: Number.isNaN(agorot) ? null : agorot };
     return run({ action: "propose-change", body: dayOrder && handover ? { ...body, handover_from: handover } : body });
   };
   return (
-    <FormDialog id="order-propose-dialog" title={t("propose_title")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
-      <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />
+    <FormDialog id="order-propose-dialog" title={t(custom ? "price_title" : "propose_title")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
+      {!custom && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />}
       {dayOrder && (
         <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-propose-handover-time" />
       )}
-      <Input label={t("propose_total")} inputMode="decimal" dir="ltr" value={total} onChange={(/** @type {any} */ e) => setTotal(e.target.value)} />
-      <Textarea label={t("propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
+      <Input label={t(custom ? "price_total" : "propose_total")} inputMode="decimal" dir="ltr" value={total} required={custom}
+        onChange={(/** @type {any} */ e) => setTotal(e.target.value)} data-testid="order-propose-total" />
+      <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
     </FormDialog>
   );
 }

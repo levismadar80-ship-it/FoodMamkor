@@ -7,8 +7,11 @@ Purpose:  Make this repo's hooks and permission rules load in Claude Code cloud
           .claude/settings.json there (measured 06/12/2026: a `DROP TABLE`
           command and `rm` ran; the same hook run by hand exits 2), and the
           harness sets CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS=0, so no
-          folder's settings are read there. User settings should be (not yet
-          measured in a fresh thread). This writes ~/.claude/settings.json
+          folder's settings are read there. Measured 07/12: user settings do
+          not load in a thread either; managed settings do, so the environment
+          setup script copies this file's output to
+          /etc/claude-code/managed-settings.json (security.md «Runtime
+          guardrails in threads»). This writes ~/.claude/settings.json
           (or <out-dir>/.claude/settings.json), generated from the repo's file:
             - every hook command points at the repo by absolute path
             - file rules with a slash (Edit(backend/app/main.py)) are re-rooted

@@ -22,9 +22,11 @@ fail-open when dependencies are missing.
   CLI. State lives outside the repo, in `/mnt/project-files/agent-guardrails/`
   (`opt-outs.txt`, one name or phone per line, `#` comments; `approvals.jsonl`;
   `sessions/`; `audit/`). A missing `opt-outs.txt` blocks every message.
-- `install_thread_settings.py` — copies `.claude/settings.json` into
-  `~/.claude/settings.json` for project threads, which read no folder
-  settings. Rules: `.claude/rules/security.md` «Runtime guardrails in threads».
+- `install_thread_settings.py` — renders `.claude/settings.json` with
+  absolute paths for project threads, which read no repository settings. The
+  environment setup script copies the output to
+  `/etc/claude-code/managed-settings.json`, the one location measured to load
+  in a thread (07/12); `~/.claude/settings.json` alone does not. Rules: `.claude/rules/security.md` «Runtime guardrails in threads».
 - Tests: `tests/test_agent_guardrails.py`.
 
 ## Requirements

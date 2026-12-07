@@ -15,6 +15,19 @@
 
 export const STORAGE_KEY = "personal_match_v1";
 
+/**
+ * The quiz shows only once the catalogue has this many published businesses
+ * (Sapir 7/12: with too few businesses the answers have little to re-order).
+ * The server sends the count with the page, so the chip is in or out of the
+ * first frame and never pops in.
+ */
+export const PERSONAL_MATCH_MIN_BUSINESSES = 100;
+
+/** @param {number} total published businesses in the whole catalogue */
+export function personalMatchOn(total) {
+  return Number(total) >= PERSONAL_MATCH_MIN_BUSINESSES;
+}
+
 /** Q1, one choice. The value is the /producers diet param, or "" for none. */
 export const DIET_OPTIONS = ["vegan", "vegetarian", "gluten_free", "lactose_free", "no_added_sugar", ""];
 /** Q2, several. Codes of backend/app/allergens.py. */
