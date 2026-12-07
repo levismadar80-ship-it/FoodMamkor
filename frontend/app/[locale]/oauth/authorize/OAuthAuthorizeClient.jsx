@@ -157,6 +157,8 @@ function Consent({ check, params }) {
 
 function SignInFirst({ check }) {
   const t = useTranslations("oauth_authorize");
+  // The customer's sign-in label is the site's shared «כניסה לחשבון».
+  const tSignIn = useTranslations("auth.register.consumer");
   const customer = isCustomer(check);
   return (
     <StatusPage
@@ -165,7 +167,7 @@ function SignInFirst({ check }) {
       body={t(customer ? "customer_login_body" : "login_body")}
       testid="oauth-login"
       primary={{
-        label: t(customer ? "customer_login_cta" : "login_cta"),
+        label: customer ? tSignIn("login_link") : t("login_cta"),
         onClick: () => window.location.assign(loginHrefBackHere()),
       }}
     />

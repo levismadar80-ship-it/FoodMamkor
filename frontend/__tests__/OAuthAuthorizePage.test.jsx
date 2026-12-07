@@ -163,7 +163,7 @@ describe("OAuth consent page", () => {
     render(<OAuthAuthorizeClient />);
     expect(await screen.findByTestId("oauth-login")).toBeTruthy();
     expect(screen.getByText("customer_login_body")).toBeTruthy();
-    expect(screen.getByText("customer_login_cta")).toBeTruthy();
+    expect(screen.getByText("login_link")).toBeTruthy();
     expect(screen.queryByText("login_body")).toBeNull();
   });
 
