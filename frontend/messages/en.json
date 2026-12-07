@@ -5974,11 +5974,11 @@
         "b8": "3. Quick replies",
         "b9": "A quick reply is a saved message with a shortcut. In a chat, type /, pick the shortcut, and you can change a word before sending. You can save up to 50, and the app already makes a few from your profile, such as hours and address. In the same place choose \"Quick replies\" and add. Five worth saving today:",
         "b10": {
-          "i0": "/prices: The full price list, with photos, is on our page: [your link]. Tell me what it's for, and I'll recommend.",
-          "i1": "/delivery: We deliver to [areas] on [days], for [price]. You can also pick up from [place].",
-          "i2": "/ahead: Best to order [X] days ahead. For holidays and weekends, [Y] days.",
-          "i3": "/allergies: We can make it [gluten-free / sugar-free / vegan]. A question about a specific ingredient? Write to me and I'll check.",
-          "i4": "/thanks: Thank you for your order. If you enjoyed it, a short review on our page helps us a lot: [your link]"
+          "i0": "**prices:** The full price list, with photos, is on our page: [your link]. Tell me what it's for, and I'll recommend.",
+          "i1": "**delivery:** We deliver to [areas] on [days], for [price]. You can also pick up from [place].",
+          "i2": "**ahead:** Best to order [X] days ahead. For holidays and weekends, [Y] days.",
+          "i3": "**allergies:** We can make it [gluten-free / sugar-free / vegan]. A question about a specific ingredient? Write to me and I'll check.",
+          "i4": "**thanks:** Thank you for your order. If you enjoyed it, a short review on our page helps us a lot: [your link]"
         },
         "b11": "What goes in the brackets",
         "b12": "Your link is in the «Tools» tab, in the «Share» tile. Write hours, areas and prices exactly as on your Mehamakor page, so a customer gets the same answer in both places. WhatsApp's menu names change a little between versions, but the three tools are always together.",
