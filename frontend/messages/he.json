@@ -8241,7 +8241,10 @@
     "empty": "עוד אין כאן בתי עסק ל{name}. בינתיים אפשר לראות את כל בתי העסק באתר.",
     "showing": "מוצגים {shown} מתוך {total} בתי עסק",
     "breadcrumb_producers": "בתי עסק",
-    "back_to_hub": "לכל בתי העסק"
+    "back_to_hub": "לכל בתי העסק",
+    "offers_heading": "לקראת {name}: אירועים וקבוצות רכישה",
+    "offers_kind_event": "אירוע",
+    "offers_kind_group_buy": "קבוצת רכישה"
   },
   "diet_pages": {
     "meta_title": "{label} — בתי עסק מקומיים",

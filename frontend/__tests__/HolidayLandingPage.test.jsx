@@ -165,7 +165,31 @@ describe("count gate — generateMetadata + page", () => {
     backend(5, { categories: [] });
     const html = await render("purim");
     expect(html).toContain('data-testid="holiday-empty"');
-    expect(serverFetch).toHaveBeenCalledTimes(1);
+    // /categories plus the events and group-buys reads of «לקראת החג»; never the listing.
+    const urls = serverFetch.mock.calls.map(([url]) => url);
+    expect(urls.some((u) => u.includes("/producers?"))).toBe(false);
+    expect(urls.filter((u) => u.endsWith("/categories"))).toHaveLength(1);
+  });
+
+  it("«לקראת החג»: an event dated in the holiday's window shows as an offer card; none → no section", async () => {
+    const { slug, key } = holidayPages()[0];
+    const day = nextHolidayDay(key, "2026-12-04");
+    backend(HOLIDAY_PAGE_MIN);
+    const listing = serverFetch.getMockImplementation();
+    serverFetch.mockImplementation(async (url) =>
+      url.includes("/events?")
+        ? { ok: true, status: 200, json: async () => [{ id: "e1", title: "סדנת סופגניות", event_date: day, producer_name: "מאפייה" }] }
+        : url.includes("/group-buys?")
+          ? { ok: true, status: 200, json: async () => [] }
+          : listing(url),
+    );
+    const html = await render(slug);
+    expect(html).toContain('data-testid="holiday-offers"');
+    expect(html).toContain("סדנת סופגניות");
+    expect(html).toContain('href="/events/e1"');
+
+    backend(HOLIDAY_PAGE_MIN); // events/group-buys answer the producers mock: no event dates
+    expect(await render(slug)).not.toContain('data-testid="holiday-offers"');
   });
 
   it("the date line carries the next festival day, formatted", async () => {

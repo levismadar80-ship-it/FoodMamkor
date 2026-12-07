@@ -35,6 +35,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { producerPath } from "@/lib/producer-path";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
+import HolidayOffers, { loadHolidayOffers } from "./HolidayOffers";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
 
 // Same opt-out as the diet and region pages (Cache Components adoption).
@@ -144,7 +145,10 @@ export default async function HolidayLandingPage({ params }) {
   // under cacheComponents needs connection(), and connection() before
   // notFound() turns the 404 into a 200 (app/[locale]/layout.js).
   await connection();
-  const day = nextHolidayDay(entry.key, israelToday());
+  const today = israelToday();
+  const day = nextHolidayDay(entry.key, today);
+  // Events and group buys around the holiday; [] when none or the read fails.
+  const offers = day ? await loadHolidayOffers(day, today) : [];
   const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "long") }) : "";
   const path = holidayPagePath(entry.slug);
   const listHref = categoryId ? `/producers?category=${categoryId}` : null;
@@ -200,6 +204,7 @@ export default async function HolidayLandingPage({ params }) {
           </Link>
         </p>
       )}
+      <HolidayOffers rows={offers} name={name} locale={locale} t={tP} />
       <p className="mt-10">
         <BackLink href="/producers" label={tP("back_to_hub")} />
       </p>

@@ -593,6 +593,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `handover-week-share.js` | The text of «הימים הקרובים»: the next pickup and delivery date of each point and zone, with its order cutoff, for a business that takes orders on WhatsApp to … |
 | `hebrew-holidays.js` | Computes the Israeli dates of the food holidays from the Hebrew calendar, for any year, so nobody has to type next year's table (MEH-3017). … |
 | `highlight-match.js` | highlightMatch(text, query) — MEH-99 Enhancement 3. |
+| `holiday-offers.js` | Which events and group buys belong on a holiday page: the ones dated from three weeks before the holiday's first day to a week after it (Hanukkah runs 8 … |
 | `holiday-pages.js` | Single owner of the holiday pages (MEH-4283 · MEH-4285): holiday key → English slug → page path, and the count below which a page is kept out of Google. … |
 | `holiday-shelf-rows.js` | The businesses on the homepage holiday shelf (MEH-4051): first the holiday's own category (chanuka → שמנים), then, to fill up to the shelf's max, businesses … |
 | `holiday-shelf-ssr.js` | Reads the homepage holiday shelf's businesses on the server, so the shelf is in the first HTML and is not inserted above «מה קורה» after the page has painted … |
@@ -1400,6 +1401,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producer/dashboard/orders/day/DaySheetClient.jsx` | The day sheet's screen: reads the accepted orders and the week's pack counts, picks the day from '?d=', and lets the owner switch between days that have … |
 | `[locale]/producer/dashboard/orders/preview/OrderPreviewClient.jsx` | The owner's business page inside the dashboard, in preview mode, with her own order menu: she picks products and opens the order form to see what a buyer sees. |
 | `[locale]/producer/dashboard/preview/PreviewClient.jsx` | — אין כותרת — |
+| `[locale]/producers/holiday/[holidaySlug]/HolidayOffers.jsx` | «לקראת {name}» on a holiday page: events and group buys dated around the holiday (lib/holiday-offers.js picks them). … |
 | `[locale]/recommend/RecommendClient.jsx` | The public form a visitor uses to recommend a business that is not on Mehamakor yet. … |
 | `[locale]/register/RegisterClient.jsx` | — אין כותרת — |
 | `[locale]/register/producer/RegisterProducerClient.jsx` | — אין כותרת — |

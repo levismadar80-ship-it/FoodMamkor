@@ -7,6 +7,7 @@
 * `frontend/app/[locale]/producers/[category]/[region]/` — קטגוריה באזור.
 * `frontend/app/[locale]/producers/diet/[dietSlug]/` — דפי תזונה.
 * `frontend/app/[locale]/producers/holiday/[holidaySlug]/` — עמוד לכל חג שיש לו קטגוריה (MEH-4285).
+  «לקראת {החג}» בעמוד החג: אירועים וקבוצות רכישה פתוחות שהתאריך שלהם מ-21 יום לפני היום הראשון של החג ועד 8 ימים אחריו, ולא לפני היום, עד 6, הקרוב קודם. אין תגית חג שנשמרת: התאריך מחליט (`frontend/lib/holiday-offers.js`, הכרטיסים ב-`frontend/app/[locale]/producers/holiday/[holidaySlug]/HolidayOffers.jsx` עם `frontend/components/ui/OfferCard.jsx`). קריאה שנכשלה מסתירה את החלק ולא את העמוד. הטסטים `frontend/__tests__/HolidayOffers.test.js` · `frontend/__tests__/HolidayLandingPage.test.jsx`.
 * `frontend/app/[locale]/` — עמוד הבית והחיפוש בגיבור.
 
 **קבצים מרכזיים**
