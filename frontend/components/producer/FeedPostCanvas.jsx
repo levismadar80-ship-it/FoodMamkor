@@ -32,6 +32,7 @@ import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 /** How far ahead a holiday offers its own moment (days). */
 const HOLIDAY_AHEAD_DAYS = 21;
@@ -264,7 +265,7 @@ export default function FeedPostCanvas({ producer }) {
               {t("download")}
             </Button>
             <Button variant="outlined" size="sm" onClick={copy} data-testid="feed-post-copy">
-              {copied ? t("copied") : t("copy")}
+              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
           </div>
           <pre dir="rtl" data-testid="feed-post-caption" className="mt-3 text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-text font-body-md text-start">
