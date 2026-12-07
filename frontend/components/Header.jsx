@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
-import { MagnifyingGlass, SealCheck } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useEventsNavGateState } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGateState } from "@/lib/use-experiences-nav-gate";
@@ -155,9 +155,8 @@ function orderedForSurface(surface, state, order) {
 export default function Header() {
   const { user, logout, loading: authLoading } = useAuth();
   const t = useTranslations();
-  // MEH-884: the trust-strip copy lives only in he.json this chunk (en → MEH-472),
-  // and request.js loads each locale's own messages with no he-fallback — so the
-  // strip is gated to Hebrew to avoid rendering the raw `nav.trust_strip` key on /en.
+  // MEH-4321: the homepage trust strip is gone — its "personal introduction" claim was
+  // no longer true. locale now only picks the /en login link below.
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -320,10 +319,6 @@ export default function Header() {
   // business existed.
   const isRegisterPage =
     pathname === "/register" || (pathname || "").startsWith("/register/");
-  // MEH-896: trust strip render gate (JS-level — desktop-only is enforced
-  // by the strip's own `hidden md:flex` below; pill top-padding compensates
-  // at md+ when this is true so total spacing matches the pre-split layout).
-  const showStrip = isHomepage && locale === "he";
 
   const isActive = (href) => {
     if (!pathname) return false;
@@ -348,24 +343,6 @@ export default function Header() {
 
   return (
     <>
-      {/* MEH-896: trust strip lives outside the sticky <header> (chunk 1, #1277)
-          so it scrolls away with the page naturally. Polish: ink is always
-          text-fg-muted on the body's cream — the prior surface-aware cream ink
-          was a holdover from when the strip sat over the hero photo, and
-          rendered cream-on-cream once the strip moved onto the body bg
-          (1.00:1 AA fail). fg-muted 5C584F on cream F5F0E8 = 7.66:1 AA pass; the black
-          text-shadow halo went with it (it only existed to rescue the cream
-          ink). Desktop-only via `hidden md:flex`; copy + gold SealCheck kept. */}
-      {showStrip && (
-        <div className="hidden md:flex justify-center px-5 sm:px-6 pt-4">
-          <p
-            className="flex items-center justify-center gap-1.5 pb-2.5 text-xs font-medium text-fg-muted"
-          >
-            <SealCheck size={16} weight="fill" className="text-accent" aria-hidden="true" />
-            {t("nav.trust_strip")}
-          </p>
-        </div>
-      )}
       <header
         ref={headerRef}
         // MEH-896: sticky lives on the pill <header> only. The trust strip
@@ -413,7 +390,7 @@ export default function Header() {
         <div
           className={[
             "relative flex flex-col items-center px-5 sm:px-6 pb-2 pointer-events-none",
-            showStrip ? "pt-4 md:pt-0" : "pt-4",
+            "pt-4",
           ].join(" ")}
         >
         <nav

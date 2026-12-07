@@ -16,7 +16,7 @@ vi.mock("@/lib/auth-context", () => ({
 // useRouter comes from there too; next/navigation's router gets its own spy,
 // so a regression back to it (which drops /en) fails the push assertions.
 // Default to /about so suites don't fight the
-// homepage trust strip; individual tests swap to "/".
+// homepage transparent surface; individual tests swap to "/".
 const pathnameRef = { current: "/about" };
 vi.mock("next/navigation", () => ({
   usePathname: () => "/about",
@@ -37,7 +37,6 @@ vi.mock("next-intl", () => {
     "nav.register": "הרשמה",
     "nav.main_label": "ניווט ראשי",
     "nav.search_label": "חיפוש",
-    "nav.trust_strip": "היכרות אישית עם כל בית עסק",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
     "nav.footer.brand_aria": "מהמקור — דף הבית",
     // he.json:25 — the aria-label LanguageToggle renders at locale "he".
@@ -82,8 +81,6 @@ vi.mock("next/image", () => ({
 
 vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
-  // MEH-884/896: homepage trust strip glyph — mounts whenever pathname="/".
-  SealCheck: (props) => <span data-testid="icon-seal" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
   // it every test in this file throws at render: a vi.mock() factory replaces
   // the WHOLE module, so an unlisted export is a hard error, not undefined.
@@ -138,6 +135,16 @@ describe("Header", () => {
     mockLogout.mockClear();
     mockPush.mockClear();
     setScrollY(0);
+  });
+
+  describe("homepage trust strip removed (MEH-4321)", () => {
+    it("renders no trust strip on the Hebrew homepage", () => {
+      pathnameRef.current = "/";
+      const { container } = render(<Header />);
+      // The old strip printed t("nav.trust_strip"); with no DICT entry the mock
+      // returns the key, so any leftover call would surface the key text here.
+      expect(container.textContent).not.toContain("trust_strip");
+    });
   });
 
   describe("logo link name (MEH-3412)", () => {

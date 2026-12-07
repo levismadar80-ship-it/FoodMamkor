@@ -18,7 +18,6 @@ import {
   Path,
   PaperPlaneTilt,
   ChatsCircle,
-  MapPin,
   Storefront,
   SealCheck,
   User,
@@ -48,7 +47,6 @@ const EXAMPLE_DATE = "5.6.2026";
 const STEPS = [
   { Icon: PaperPlaneTilt },
   { Icon: ChatsCircle },
-  { Icon: MapPin },
   { Icon: Storefront },
 ];
 const EVERYONE = [{ Icon: User }, { Icon: BookOpen }, { Icon: ChatCircleText }];
@@ -148,7 +146,7 @@ export default function AboutProcessClient() {
           <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-[48ch]">
             {t("steps.lead")}
           </p>
-          <ol data-testid="process-steps" className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <ol data-testid="process-steps" className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {STEPS.map(({ Icon }, i) => (
               // content-start (MEH-2833): the 4-up row stretches every <li> to the
               // tallest step; without it the stretch pads the seed row, and the
@@ -195,7 +193,7 @@ export default function AboutProcessClient() {
               </li>
             ))}
           </ol>
-          {/* badge aside — the optional מאומת step is explicitly separate from step 4 */}
+          {/* badge aside — the optional מאומת step is explicitly separate from the last step (step 3 since MEH-4321 dropped the visit step) */}
           <div data-testid="process-badge-aside" className="mt-8 grid grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-dashed border-accent/50 bg-accent/5 p-4">
             <SealCheck size={20} className="text-accent mt-0.5 shrink-0" aria-hidden />
             <div>
