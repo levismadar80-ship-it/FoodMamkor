@@ -1003,7 +1003,8 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
-    q, count_q = apply_declared_filters(q, count_q, filters)  # MEH-4367 kashrut, MEH-4368 cuisine
+    # MEH-4367 kashrut, MEH-4368 cuisine
+    q, count_q = apply_declared_filters(q, count_q, filters)
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —

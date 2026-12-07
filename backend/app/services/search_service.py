@@ -201,7 +201,8 @@ def build_search_document(producer: Any) -> dict[str, Any]:
             getattr(producer, "kashrut_expires_at", None)
         ),
         "kashrut_dairy": getattr(producer, "kashrut_dairy", None),  # MEH-4367
-        "cuisine_styles": list(getattr(producer, "cuisine_styles", None) or []),  # MEH-4368
+        # MEH-4368
+        "cuisine_styles": list(getattr(producer, "cuisine_styles", None) or []),
         "has_delivery": bool(getattr(producer, "offers_delivery", False)),
         "pickup_points": bool(getattr(producer, "pickup_points", False)),
         "delivery_cities": _sorted_unique(
