@@ -8,6 +8,8 @@ export const BRAND_NAME = "מהמקור";
 // MEH-4253: one exception in UI chrome — the footer © line reads
 // «מהמקור · Mehamakor» (Sapir 03/12) so the Latin name Google keys on is
 // visible text, not only JSON-LD alternateName.
+// MEH-4380: a second one — the logo lockup (components/brand/LogoLockup.jsx)
+// and the footer brand name show BRAND_NAME_LATIN on /en (Sapir 06/12).
 export const BRAND_NAME_LATIN = "Mehamakor";
 
 // MEH-2192: the site's canonical one-line description. Lived as a private
