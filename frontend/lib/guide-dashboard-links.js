@@ -75,6 +75,11 @@ export const GUIDE_DASHBOARD_LINKS = Object.freeze({
     { after: "b13", place: "order_preview" },
     { after: "b18", place: "orders_prep" },
   ],
+  // MEH-4405: the number in the contact channels, then the link the texts use.
+  "whatsapp-replies": [
+    { after: "b1", place: "contact" },
+    { after: "b12", place: "my_link" },
+  ],
 });
 
 /**
@@ -85,12 +90,13 @@ export const GUIDE_DASHBOARD_LINKS = Object.freeze({
 export const RELATED_GUIDES = Object.freeze({
   "business-story": ["product-photography", "getting-found", "customer-messages"],
   "product-photography": ["business-story", "product-pricing", "seasonal-calendar"],
-  "customer-messages": ["asking-for-reviews", "getting-found"],
+  "customer-messages": ["whatsapp-replies", "asking-for-reviews", "getting-found"],
   "asking-for-reviews": ["customer-messages", "getting-found", "business-story"],
   "product-pricing": ["product-photography", "seasonal-calendar", "getting-found"],
   "getting-found": ["asking-for-reviews", "business-story", "seasonal-calendar"],
   "seasonal-calendar": ["product-pricing", "getting-found", "product-photography"],
   "delivery-days": ["customer-messages", "product-pricing", "getting-found"],
+  "whatsapp-replies": ["customer-messages", "getting-found", "asking-for-reviews"],
 });
 
 /**
