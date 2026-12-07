@@ -71,7 +71,9 @@ def item_fields(db: Session, *, producer_id: UUID, body: RescueOfferCreate) -> d
     # Compared with the business that owns the pickup point, not with the
     # caller, so an admin acting for the business stays correct. 404, like
     # another business's pickup point (rescue_writes.publish_offer).
-    if product is None or product.producer_id != producer_id:
+    # A draft product is not public yet: its name, text and photo must not
+    # reach the bag list through an item (same filter as producer_me).
+    if product is None or product.producer_id != producer_id or product.is_draft:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="המוצר לא נמצא"
         )
@@ -80,6 +82,11 @@ def item_fields(db: Session, *, producer_id: UUID, body: RescueOfferCreate) -> d
     regular = regular_price_agorot(product)
     if regular is not None and regular > body.price_agorot:
         fields["value_min_agorot"] = fields["value_max_agorot"] = regular
+        # The struck price is THIS product's regular price, so the item is
+        # named by the product: «חצי עוגה» beside the whole cake's price would
+        # be a false struck price (review, MEH-4421). A typed name stays only
+        # where there is no struck price («2 ק״ג עגבניות» of a per-kg product).
+        fields["item_name"] = product.name[:120]
     return fields
 
 

@@ -121,6 +121,8 @@ def cancelled_days_in_reach(db: Session, location_id: Any, today: date) -> list[
             RescueOffer.date >= first,
             RescueOffer.date <= last,
             RescueOffer.status != "active",
+            # MEH-4421: a cancelled single item is not a cancelled bag day.
+            RescueOffer.item_name.is_(None),
         )
         .distinct()
         .all()
@@ -134,7 +136,11 @@ def _has_offer(db: Session, location_id: Any, day: date) -> bool:
     return (
         db.query(RescueOffer.id)
         .filter(
-            RescueOffer.producer_location_id == location_id, RescueOffer.date == day
+            RescueOffer.producer_location_id == location_id,
+            RescueOffer.date == day,
+            # MEH-4421: single items share the table; only a bag blocks the
+            # routine bag of that day.
+            RescueOffer.item_name.is_(None),
         )
         .first()
         is not None

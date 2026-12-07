@@ -8716,6 +8716,7 @@
       "allergens_count": "{count, plural, one {סומן אחד} two {סומנו שניים} other {סומנו #}}",
       "offers_title_today": "הסלים של היום",
       "cancel_offer_row": "איסוף {window} · {count, plural, one {סל אחד} two {שני סלים} other {# סלים}}",
+      "cancel_offer_row_item": "{name} · איסוף {window}",
       "cancel_offer_row_at": "{place} · איסוף {window} · {count, plural, one {סל אחד} two {שני סלים} other {# סלים}}",
       "cancel_offer_aria": "לבטל את הסל, איסוף {window}"
     },

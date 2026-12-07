@@ -22,7 +22,7 @@ import { shareOrCopyText } from "@/lib/share-link";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
-import RescueItemFields, { EMPTY_ITEM, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
+import RescueItemFields, { EMPTY_ITEM, itemIncomplete, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 
 
 /**
@@ -389,7 +389,7 @@ export default function RescueTab() {
         ...itemPayload(item),
       });
       setNotice("publish", isItem ? tItem("published") : t("published"), false);
-      if (isItem) setItem(EMPTY_ITEM);
+      setItem(EMPTY_ITEM);
       await load();
     } catch (err) {
       // MEH-2918: one email notice, not the 403 text beside it a second time.
@@ -707,6 +707,7 @@ export default function RescueTab() {
           <Button
             type="button"
             onClick={() => publish(0)}
+            disabled={itemIncomplete(item)}
             data-testid="rescue-publish-today"
             variant="primary" className="w-full"
           >
@@ -715,6 +716,7 @@ export default function RescueTab() {
           <Button
             type="button"
             onClick={() => publish(1)}
+            disabled={itemIncomplete(item)}
             data-testid="rescue-publish-tomorrow"
             variant="outlined" className="w-full"
           >
@@ -882,7 +884,10 @@ export default function RescueTab() {
               // window and how many bags it holds.
               <div key={o.id} className="flex items-center justify-between gap-3 flex-wrap" data-testid="rescue-offer-cancel-row">
                 <span className="font-body-sm text-sm text-text" data-testid="rescue-offer-cancel-label">
-                  {pointName(o)
+                  {/* MEH-4421: a single item is named, not counted in bags. */}
+                  {o.item_name
+                    ? t("cancel_offer_row_item", { name: o.item_name, window: pickupWindow(o) })
+                    : pointName(o)
                     ? t("cancel_offer_row_at", { place: pointName(o), window: pickupWindow(o), count: o.qty_total })
                     : t("cancel_offer_row", { window: pickupWindow(o), count: o.qty_total })}
                 </span>

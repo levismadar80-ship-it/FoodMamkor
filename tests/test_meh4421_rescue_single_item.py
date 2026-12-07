@@ -10,6 +10,7 @@ ready-today/single-item-plan.md) are the cases below.
 from decimal import Decimal
 
 from conftest import auth_header, make_producer
+from test_meh3247_own_uploads_only import _own_url
 from test_rescue import _offer_payload, rescue_on, shop  # noqa: F401 (fixtures)
 
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product
@@ -121,7 +122,7 @@ class TestFreeTypedItem:
         """Konditoria: a cancelled birthday cake, not on the list (Sapir 08/12)."""
         r = _post(
             client, shop, item_name="עוגת יום הולדת", item_description="שוקולד, קוטר 22, כיתוב מזל טוב",
-            item_image_url="https://res.cloudinary.com/x/cake.jpg", reason="cancelled_order",
+            item_image_url=_own_url(shop["owner"]), reason="cancelled_order",
             qty_total=1, price_agorot=6000, value_min_agorot=12000,
         )
         assert r.status_code == 201, r.text
@@ -183,3 +184,92 @@ def test_reason_check_literal_matches_the_model_and_schema():
     literal = tuple(v.strip().strip("'") for v in m.group(1).split(","))
     assert literal == RESCUE_REASONS
     assert typing.get_args(RescueReason) == RESCUE_REASONS
+
+
+def _seed_item(db, location, **over):
+    from datetime import timedelta
+
+    from app.models.models import RescueOffer
+    from app.utils.clock import israel_today, utc_now
+
+    now = utc_now()
+    fields = {
+        "producer_location_id": location.id, "date": israel_today(),
+        "qty_total": 1, "qty_left": 1, "price_agorot": 4000,
+        "pickup_start": now + timedelta(hours=1), "pickup_end": now + timedelta(hours=3),
+        "cancel_until": now + timedelta(minutes=30), "status": "active",
+        "item_name": "עוגת גבינה",
+    }
+    fields.update(over)
+    offer = RescueOffer(**fields)
+    db.add(offer)
+    db.commit()
+    db.refresh(offer)
+    return offer
+
+
+def test_db_check_refuses_an_unknown_reason(db, shop):
+    """The CHECK itself, not only its spelling in the revision."""
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+
+    with pytest.raises(IntegrityError):
+        _seed_item(db, shop["location"], reason="bogus")
+    db.rollback()
+
+
+class TestReviewFixes:
+    """Findings of the rule-5a review (MEH-4421), each red on the code before."""
+
+    def test_a_typed_name_never_rides_on_the_products_struck_price(
+        self, client, db, shop, rescue_on
+    ):
+        cake = _product(db, shop["producer"], name="עוגת גבינה שלמה",
+                        price_min=Decimal("140.00"), price_max=Decimal("140.00"))
+        r = _post(client, shop, product_id=str(cake.id), item_name="חצי עוגה בלבד",
+                  price_agorot=4000)
+        assert r.status_code == 201, r.text
+        assert r.json()["item_name"] == "עוגת גבינה שלמה"
+        assert r.json()["value_min_agorot"] == 14000
+
+    def test_a_draft_product_is_not_found(self, client, db, shop, rescue_on):
+        draft = _product(db, shop["producer"], is_draft=True)
+        r = _post(client, shop, product_id=str(draft.id), price_agorot=1000)
+        assert r.status_code == 404
+
+    def test_no_struck_price_when_the_item_costs_the_regular_price(
+        self, client, db, shop, rescue_on
+    ):
+        loaf = _product(db, shop["producer"])  # 32 ₪
+        r = _post(client, shop, product_id=str(loaf.id), price_agorot=3200)
+        assert r.status_code == 201, r.text
+        assert r.json()["value_min_agorot"] is None
+
+    def test_another_users_photo_is_refused(self, client, db, shop, rescue_on):
+        from conftest import make_user
+
+        other_owner = make_user(db, email="other-owner@example.com", role="producer")
+        r = _post(client, shop, item_name="עוגת שוקולד",
+                  item_image_url=_own_url(other_owner))
+        assert r.status_code == 403, r.text
+
+    def test_an_item_neither_blocks_nor_is_cancelled_by_the_routine(self, db, shop):
+        from app.services.rescue_routine_writes import routine_bag_to_skip
+        from app.services.rescue_schedule import _has_offer, cancelled_days_in_reach
+        from app.utils.clock import israel_today, utc_now
+
+        today = israel_today()
+        item = _seed_item(db, shop["location"])
+        assert not _has_offer(db, shop["location"].id, today)
+        item.status = "cancelled"
+        db.commit()
+        assert today not in cancelled_days_in_reach(db, shop["location"].id, today)
+        item.status = "active"
+        shop["location"].rescue_schedule = {
+            "weekdays": 127, "pickup_start": "18:00", "pickup_end": "20:00",
+            "cancel_minutes": 30, "qty": 3, "price_agorot": 1500,
+            "value_min_agorot": None, "value_max_agorot": None,
+            "paused": False, "skip_dates": [],
+        }
+        db.commit()
+        assert routine_bag_to_skip(db, shop["location"], today, utc_now(), True) is None

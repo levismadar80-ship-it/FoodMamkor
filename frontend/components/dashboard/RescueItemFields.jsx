@@ -35,16 +35,19 @@ const OTHER = "other";
 export const EMPTY_ITEM = { kind: "bag", productId: OTHER, name: "", description: "", imageUrl: "", reason: "" };
 
 /**
- * The POST fields for the item half of the form. A bag sends only a reason.
+ * The POST fields for the item half of the form. A bag sends none: its reason
+ * would be stored and never shown (review, MEH-4421).
  * @param {RescueItem} item
  */
 export function itemPayload(item) {
-  const reason = item.reason ? { reason: item.reason } : {};
-  if (item.kind !== "item") return reason;
+  if (item.kind !== "item") return {};
+  const fromList = item.productId !== OTHER;
   return {
-    ...reason,
-    ...(item.productId !== OTHER ? { product_id: item.productId } : {}),
-    ...(item.name.trim() ? { item_name: item.name.trim() } : {}),
+    ...(item.reason ? { reason: item.reason } : {}),
+    ...(fromList ? { product_id: item.productId } : {}),
+    // The name field is hidden once a product is picked, so a name typed
+    // before that is never sent: the server names the item by the product.
+    ...(!fromList && item.name.trim() ? { item_name: item.name.trim() } : {}),
     ...(item.description.trim() ? { item_description: item.description.trim() } : {}),
     ...(item.imageUrl ? { item_image_url: item.imageUrl } : {}),
   };
@@ -63,6 +66,8 @@ export default function RescueItemFields({ value, onChange }) {
     api
       .get("/producers/me/products")
       .then((r) => {
+        // Drafts are already left out by this route (producer_me, MEH-2312);
+        // the publish refuses one with 404 too (MEH-4421).
         if (alive && Array.isArray(r.data)) setProducts(r.data);
       })
       .catch(() => {});
@@ -159,6 +164,7 @@ export default function RescueItemFields({ value, onChange }) {
           </div>
         </>
       )}
+      {isItem && (
       <Select
         label={t("reason")}
         value={value.reason}
@@ -172,6 +178,17 @@ export default function RescueItemFields({ value, onChange }) {
           </option>
         ))}
       </Select>
+      )}
     </div>
   );
+}
+
+/**
+ * True when the item half cannot be published yet: «פריט אחר» needs a name
+ * (≥3 letters, as the server's MEH-555 check), or it would go out as a bag.
+ * @param {RescueItem} item
+ */
+export function itemIncomplete(item) {
+  if (item.kind !== "item" || item.productId !== OTHER) return false;
+  return (item.name.match(/[א-תa-zA-Z]/g) || []).length < 3;
 }

@@ -227,7 +227,8 @@ def _public_row(
         # photo and description stand in when the business added none.
         "item_name": offer.item_name,
         "item_description": offer.item_description
-        or (_product(offer).description if _product(offer) else None),
+        # Capped like item_description (≤200): products.description is Text.
+        or ((_product(offer).description or "")[:200] or None if _product(offer) else None),
         "item_image_url": offer.item_image_url
         or (_product(offer).image_url if _product(offer) else None),
         "reason": offer.reason,

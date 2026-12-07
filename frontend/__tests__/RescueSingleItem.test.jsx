@@ -72,13 +72,25 @@ describe("BagRow: a single item", () => {
 
 describe("itemPayload", () => {
   let itemPayload;
+  let itemIncomplete;
   let EMPTY_ITEM;
   beforeAll(async () => {
-    ({ itemPayload, EMPTY_ITEM } = await import("@/components/dashboard/RescueItemFields"));
+    ({ itemPayload, itemIncomplete, EMPTY_ITEM } = await import("@/components/dashboard/RescueItemFields"));
   });
 
-  it("a bag sends no item fields", () => {
-    expect(itemPayload({ ...EMPTY_ITEM, name: "x", description: "y", imageUrl: "z" })).toEqual({});
+  it("a bag sends no item fields, and no reason", () => {
+    expect(itemPayload({ ...EMPTY_ITEM, name: "x", description: "y", imageUrl: "z", reason: "leftover" })).toEqual({});
+  });
+
+  it("a name typed before a product was picked is not sent with the product", () => {
+    expect(itemPayload({ ...EMPTY_ITEM, kind: "item", name: "חצי עוגה", productId: "pr1" })).toEqual({ product_id: "pr1" });
+  });
+
+  it("«פריט אחר» without a name cannot be published (it would go out as a bag)", () => {
+    expect(itemIncomplete({ ...EMPTY_ITEM, kind: "item", name: "  " })).toBe(true);
+    expect(itemIncomplete({ ...EMPTY_ITEM, kind: "item", name: "עוגה" })).toBe(false);
+    expect(itemIncomplete({ ...EMPTY_ITEM, kind: "item", productId: "pr1" })).toBe(false);
+    expect(itemIncomplete(EMPTY_ITEM)).toBe(false);
   });
 
   it("an item from the product list sends the product and never a worth", () => {

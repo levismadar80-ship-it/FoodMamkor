@@ -31,7 +31,7 @@ from app.models.models import (
     RESCUE_MAX_QTY_PER_ORDER,
 )
 from app.schemas.rescue_schedule import MAX_AGOROT
-from app.schemas.schemas import _image_url_validator, _min_letters_validator
+from app.schemas.schemas import _image_url_validator, _min_letters_validator, reject_emoji
 from app.services.sanitization import sanitize_text
 
 # The wire-level status vocabularies. Spelled as Literals rather than built
@@ -39,7 +39,7 @@ from app.services.sanitization import sanitize_text
 # and tests/test_rescue_migration.py asserts the two spellings stay equal — so
 # there is one authority (the model tuples) and a guard, not two copies drifting.
 RescueOfferStatus = Literal["active", "cancelled"]
-# MEH-4421: mirrors RESCUE_REASONS (pinned by tests/test_rescue_migration.py).
+# MEH-4421: mirrors RESCUE_REASONS (pinned by tests/test_meh4421_rescue_single_item.py).
 RescueReason = Literal["cancelled_order", "leftover", "made_extra"]
 
 
@@ -104,7 +104,7 @@ class RescueOfferCreate(BaseModel):
             return None
         if not isinstance(v, str):
             return v
-        return _min_letters_validator(sanitize_text(v, max_length=200))
+        return reject_emoji(_min_letters_validator(sanitize_text(v, max_length=200)))
 
     @field_validator("item_image_url")
     @classmethod

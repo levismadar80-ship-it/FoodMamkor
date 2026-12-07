@@ -58,6 +58,7 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
+from app.services.image_ownership import assert_own_new_images  # MEH-3247 · MEH-4421
 from app.api_errors import api_error_detail  # MEH-1943
 from app.auth import (
     get_current_user,
@@ -291,6 +292,9 @@ def create_offer(
     when ORDERS are accepted, not when the door shuts. Validating against it
     would enforce the wrong rule convincingly. MEH-2646 carries the decision.
     """
+    # MEH-4421: an item's photo must be the caller's own upload (MEH-3247),
+    # as on every route that stores an image.
+    assert_own_new_images(current_user, body.item_image_url)
     offer, producer = publish_offer(
         db,
         user=current_user,
