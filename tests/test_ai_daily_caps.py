@@ -86,6 +86,10 @@ NOT_GENERATION = {
     # MEH-4124 v2: «ספרו במילים» on the public pricing calculator. No business
     # to key on (read before sign-up); per-IP 5/hour + 15/day, global ceiling.
     "app.services.pricing_reader": "public pricing calculator, per-IP + global ceiling MEH-3498",
+    # MEH-4341: a visitor's search that found nothing. No business to key on;
+    # /producers is per-IP limited, and the "search" tier of ai_budget caps
+    # it at 500 a day on top of the global "fast" ceiling.
+    "app.services.llm_query_fallback": "zero-result search, own 500/day ceiling + global fast tier",
 }
 
 # The reference route: capped per business per day since MEH-3401.

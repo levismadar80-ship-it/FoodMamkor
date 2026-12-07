@@ -15,7 +15,7 @@ Related:  app/routers/producers.py (GET /producers), app/routers/search.py
           (hero dropdown + /search), app/services/mcp_directory.py
           (search_businesses tool).
 History:  MEH-4366 (creation, Sapir 6/12/2026: build search so a future engine
-          swap touches one layer).
+          swap touches one layer); MEH-4341 (the Haiku step after meaning).
 
 Why a seam and not an engine
 ----------------------------
@@ -46,7 +46,7 @@ from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
 from app.models import Producer
-from app.services import semantic_search
+from app.services import llm_query_fallback, semantic_search
 from app.services.natural_search import search_condition
 from app.services.producer_listing import build_producers_query, is_business
 
@@ -125,17 +125,46 @@ def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
 
     A text search that matches nothing falls back to meaning (MEH-4369).
     The chain on a zero result: keyword (natural_search, layout swap) →
-    _semantic_fallback → the LLM fallback (MEH-4341, after this step).
+    _semantic_fallback → _llm_fallback (MEH-4341). Each step runs only when
+    the one before found nothing, and each fails open to the zero.
     """
     rows, total = build_producers_query(db, **filters.as_kwargs())
     if total or not (filters.search_q or "").strip():
         return rows, total
     try:
-        return _semantic_fallback(db, filters) or (rows, total)
+        hit = _semantic_fallback(db, filters)
     except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4369)
         db.rollback()
         logger.warning("[SEMANTIC] fallback failed", exc_info=True)
+        hit = None
+    if hit:
+        return hit
+    try:
+        return _llm_fallback(db, filters) or (rows, total)
+    except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4341)
+        db.rollback()
+        logger.warning("[LLM-SEARCH] fallback failed", exc_info=True)
         return rows, total
+
+
+def _llm_fallback(
+    db: Session, filters: SearchFilters
+) -> tuple[list[Producer], int] | None:
+    """The businesses the fast model's search phrases find, in phrase order,
+    through every other filter; None when the model is off or finds nothing.
+    """
+    ids = llm_query_fallback.rewrite_ids(db, filters.search_q or "")
+    if not ids:
+        return None
+    order = {pid: i for i, pid in enumerate(ids)}
+    kwargs = filters.as_kwargs()
+    # REUSES: _semantic_fallback above — the ids go back through the same query.
+    kwargs.update(search_q=None, ids=ids, limit=len(ids), offset=0)
+    rows, _ = build_producers_query(db, **kwargs)
+    if not rows:
+        return None
+    rows.sort(key=lambda p: order.get(p.id, len(order)))
+    return rows[filters.offset : filters.offset + filters.limit], len(rows)
 
 
 def _semantic_fallback(
