@@ -527,12 +527,16 @@ test.describe("manual › category cards — one row on phone and desktop (MEH-2
       );
       const box = el.getBoundingClientRect();
       const visible = cards.filter((r) => r.right > box.left + 1 && r.left < box.right - 1).length;
-      return { rows: tops.size, scrollW: el.scrollWidth, clientW: el.clientWidth, height: box.height, visible };
+      const whole = cards.filter((r) => r.left >= box.left - 1 && r.right <= box.right + 1).length;
+      return { rows: tops.size, scrollW: el.scrollWidth, clientW: el.clientWidth, height: box.height, visible, whole };
     });
     expect(m.rows, "all ten cards share one row").toBe(1);
     expect(m.scrollW, "the row overflows sideways — there is more to swipe to").toBeGreaterThan(m.clientW);
-    expect(m.height, "the row is one card tall, not a 1,400px stack").toBeLessThanOrEqual(320);
-    expect(m.visible, "two whole cards plus a peeking third are on screen").toBeGreaterThanOrEqual(3);
+    // Sapir 07/12 (Wolt-size tiles): the row was 180px with 2.5 cards in view;
+    // the 76px tiles make it ~127px with four whole cards and a fifth peeking.
+    expect(m.height, "the row is one small tile tall (76px tile + name)").toBeLessThanOrEqual(160);
+    expect(m.whole, "four whole tiles are on screen").toBeGreaterThanOrEqual(4);
+    expect(m.visible, "and a fifth peeks in as the swipe cue").toBeGreaterThanOrEqual(5);
     // Swiping reaches the tenth card: scroll the rail to its far end (RTL, so
     // the end is the most negative scrollLeft) and require the last card fully
     // inside the rail's box.
