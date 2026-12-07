@@ -43,8 +43,10 @@ import { heAxisCopy } from "../_axis-label";
  *           fixture below; `/api/categories` is client-fetched on every mount
  *           (:381-389). CI runs this same spec against a `next start` whose SSR
  *           page carries REAL catalog rows — the intercept is what keeps the
- *           filtered grid, the chip row's fixture categories, and the counter
- *           deterministic in both worlds. Nothing here asserts on the SSR
+ *           filtered grid and the counter deterministic in both worlds. The
+ *           categories intercept passes the real list through when a backend
+ *           answers (it must equal the server-drawn row, MEH-4365) and serves
+ *           the fixture when none does. Nothing here asserts on the SSR
  *           grid, on categories the fixture did not declare, or on the sort
  *           control (absent below RATING_SORT_THRESHOLD, present in CI).
  *
@@ -192,10 +194,14 @@ function icu(msg: string, count: number): string {
 // MEH-2783: the row shows the /map department GROUPS (he.map_category_chips),
 // matched by name or by the stable slug — so the fixture carries slugs, as
 // CategoryOut does. «ביצים» now sits in the dairy group («חלב וביצים»).
-// MEH-4365: the ids are the seed's (backend seed: 1 בשר, 4 חלב וגבינות,
-// 5 ביצים). In CI the server renders the row from the seed, and the browser's
-// own /categories read must return the same list, or the row changes size
-// after the paint and the load guard counts it (CLS 0.116-0.133, 07/12).
+// MEH-4365: the ids are the ones the E2E database really has. CI builds it with
+// scripts/e2e/start-local-backend.sh (fresh Postgres, `alembic upgrade head`,
+// then seed_data.py), and the category rows the migrations insert first leave
+// 1 meat · 2 fish · 4 dairy · 5 eggs (measured on that same stack, 07/12, by
+// slug). seed_data.py's order alone does not fix them (its docstring, MEH-2081).
+// In CI the server renders the row from that database, and the browser's own
+// /categories read must return the same list, or the row changes size after
+// the paint and the load guard counts it (CLS 0.116-0.133, 07/12).
 const CAT_MEAT = { id: 1, name: "בשר", slug: "meat", requires_license: false };
 const CAT_DAIRY = { id: 4, name: "חלב וגבינות", slug: "dairy", requires_license: false };
 const CAT_EGGS = { id: 5, name: "ביצים", slug: "eggs", requires_license: false };
