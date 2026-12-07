@@ -481,6 +481,20 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             ORDER_NOTE,
         ),
     ),
+    # MEH-4390: a custom request. The text is seen only by the buyer and the
+    # business, like an order note; the photo is her own upload (is_own_upload).
+    "POST /product-orders/custom": (
+        d(
+            "private",
+            "customer_name delivery_address delivery_city text",
+            ORDER_NOTE,
+        ),
+        d(
+            "not_content",
+            "image_url",
+            "the buyer's own upload, private to the business",
+        ),
+    ),
     "POST /product-orders/quote": (
         d("private", "delivery_city items.note", ORDER_NOTE),
     ),

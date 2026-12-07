@@ -116,6 +116,7 @@
     "created_at",
     "cuisine_styles",
     "custom_questions",
+    "custom_request_lead_days",
     "days_since_created",
     "delivers",
     "delivery_areas",
