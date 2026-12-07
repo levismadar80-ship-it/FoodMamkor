@@ -348,6 +348,15 @@ _LIST_PAGE = 500
 SWEEP_MAX_COPIES = 400
 # This many failures in a row means R2 or Cloudinary is down, not one image.
 SWEEP_MAX_CONSECUTIVE_FAILURES = 3
+# Deleting copies is capped per run. The copies are the backup of Cloudinary,
+# and the listing that decides what is an orphan is the input most likely to
+# be wrong at the worst moment (an account Cloudinary disabled, a paging bug):
+# a short listing reads as "most copies are orphans". Cloudflare's February
+# 2026 outage was a cleanup job acting on such an input. Ordinary nights
+# delete a handful of keys (one replaced photo is about 9); above this many,
+# the run deletes nothing and Sentry is told, and a person looks.
+SWEEP_MAX_DELETE_KEYS = 100
+SWEEP_MAX_DELETE_SHARE = 0.10
 
 
 def _stored_image_urls() -> list[str]:
@@ -430,8 +439,17 @@ def orphan_keys(keys: Iterable[str], live_paths: set[str]) -> list[str]:
     return [k for k in keys if _key_path(k) not in live_paths]
 
 
-def sweep_missing() -> tuple[int, int]:
-    """(copied, failed) this run. Never raises; problems go to Sentry."""
+def delete_limit(bucket_keys: int) -> int:
+    """The most keys one sweep may delete: SWEEP_MAX_DELETE_KEYS, or a tenth
+    of the bucket when that is more."""
+    return max(SWEEP_MAX_DELETE_KEYS, int(bucket_keys * SWEEP_MAX_DELETE_SHARE))
+
+
+def sweep_missing(*, dry_run: bool = False) -> tuple[int, int]:
+    """(copied, failed) this run. Never raises; problems go to Sentry.
+
+    `dry_run` still copies what is missing (adding is safe) but deletes
+    nothing and logs how many copies it would have deleted."""
     if not r2_configured() or not settings.cloudinary_cloud_name:
         return (0, 0)
     try:
@@ -449,6 +467,17 @@ def sweep_missing() -> tuple[int, int]:
         keys = list_bucket(client)
         # An empty listing would read as "every copy is an orphan".
         stale = set(orphan_keys(keys, live)) if live else set()
+        if len(stale) > delete_limit(len(keys)):
+            # DO NOT raise the cap to make this go away: read why the listing
+            # came back short first (SWEEP_MAX_DELETE_KEYS above).
+            _report_sweep(
+                f"refused to delete {len(stale)} of {len(keys)} copies "
+                f"(limit {delete_limit(len(keys))}); nothing deleted"
+            )
+            stale = set()
+        elif dry_run:
+            log.info("[R2-MIRROR] dry run: would delete %d copies", len(stale))
+            stale = set()
         _delete_keys(client, sorted(stale))
         log.info("[R2-MIRROR] deleted %d orphan copies", len(stale))
         check_bucket_size(sum(v for k, v in keys.items() if k not in stale))
