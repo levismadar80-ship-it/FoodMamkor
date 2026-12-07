@@ -43,7 +43,7 @@ import {
 import FilterSheet from "@/components/FilterSheet";
 import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
 import usePersonalMatch from "@/lib/use-personal-match";
-import { orderForMatch } from "@/lib/personal-match";
+import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useUserCity } from "@/lib/use-user-city";
@@ -246,7 +246,10 @@ export default function ProducersClient({
     ? (filteredItems ?? [])
     : [...baseItems, ...appendItems];
   // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
-  const match = usePersonalMatch({ noMatchText: t("personal_match.no_match") });
+  // MEH-4360 (Sapir 7/12): the quiz waits for a large enough catalogue. The
+  // server's whole-catalogue total, so the chip never appears after load.
+  const matchOn = personalMatchOn(initialTotal);
+  const match = usePersonalMatch({ noMatchText: t("personal_match.no_match"), enabled: matchOn });
   const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
@@ -1083,6 +1086,7 @@ export default function ProducersClient({
             the sticky «סינון» block (at 200% text the two together outgrew the
             phone, 44-text-scale). A plain button with «סינון»'s own chip classes:
             one control, nothing to scroll. me-2 clears the block's -ms-4. */}
+        {matchOn && (
         <button
           type="button"
           onClick={() => match.setOpen(true)}
@@ -1092,7 +1096,8 @@ export default function ProducersClient({
         >
           {t(match.profile ? "personal_match.edit" : "personal_match.entry")}
         </button>
-        {match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
+        )}
+        {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
         {/* Anchor wrapper — the sheet's lg+ panel positions off it (sticky is
             positioned, so it anchors like `relative`); -start-4/-ms-4/ps-4
             paint the gutter beside it so chips pass under it, as on home.

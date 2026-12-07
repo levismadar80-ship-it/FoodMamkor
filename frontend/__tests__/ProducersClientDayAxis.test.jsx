@@ -383,3 +383,16 @@ describe("ProducersClient delivery-day axis (MEH-1825)", () => {
     );
   });
 });
+
+// MEH-4360 (Sapir 7/12): the «התאמה אישית» chip shows only from 100 published
+// businesses; the count is the server's initialTotal, so it is in the first frame.
+describe("ProducersClient personal-match chip gate", () => {
+  it.each([
+    [29, false],
+    [99, false],
+    [100, true],
+  ])("initialTotal %i -> chip shown: %s", (total, shown) => {
+    render(<ProducersClient {...PROPS} initialTotal={total} />);
+    expect(screen.queryByTestId("personal-match-chip") !== null).toBe(shown);
+  });
+});
