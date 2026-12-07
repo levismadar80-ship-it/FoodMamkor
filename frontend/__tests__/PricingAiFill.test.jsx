@@ -176,4 +176,27 @@ describe("PricingAiFill on the calculator", () => {
     await waitFor(() => expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.delivery.label })).toHaveValue("100"));
     expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
   });
+
+  it("a question that writes a number still changes no field, even if numbers come back", async () => {
+    renderCalc();
+    await fill(DRAFT);
+    await screen.findByTestId("pricing-ai-outcome");
+    apiMock.next = { ...NONE, profit_pct: 20, answer: "כן, זה בטווח המקובל." };
+    fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "האם רווח של 20 אחוז מקובל?" } });
+    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    await screen.findByTestId("pricing-ai-answer");
+    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.profitPct.label })).toHaveValue(PRICING_EXAMPLE.profitPct);
+  });
+
+  it("a fix that repeats a number she has does not move it to another field", async () => {
+    renderCalc();
+    await fill(DRAFT);
+    await screen.findByTestId("pricing-ai-outcome");
+    // «המשלוח 100 ולא 80»: the model also returns 80, here as packaging's old value
+    apiMock.next = { ...NONE, delivery: 100, packaging: 1.5 };
+    fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "המשלוח 100 ולא 80" } });
+    fireEvent.click(screen.getByTestId("pricing-ai-read"));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.delivery.label })).toHaveValue("100"));
+    expect(await screen.findByTestId("pricing-ai-outcome")).toHaveTextContent(/מילאנו (פרט אחד|1)/);
+  });
 });
