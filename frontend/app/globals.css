@@ -1017,8 +1017,9 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   85% {
     opacity: 1;
   }
+  /* lvh: the tallest viewport, so a seed clears the screen even when Safari hides its toolbar. */
   to {
-    transform: translate3d(var(--seed-drift, 0px), calc(100vh + 80px), 0) rotate(var(--seed-spin, 0deg));
+    transform: translate3d(var(--seed-drift, 0px), calc(100lvh + 80px), 0) rotate(var(--seed-spin, 0deg));
     opacity: 0;
   }
 }
