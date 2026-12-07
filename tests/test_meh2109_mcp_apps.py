@@ -56,11 +56,12 @@ def test_discover_advertises_the_apps_extension(client):
     assert "resources" in caps
 
 
-def test_search_businesses_points_at_the_view(client):
+def test_search_and_get_business_point_at_the_view(client):
     tools = {t["name"]: t for t in _rpc(client, "tools/list")["result"]["tools"]}
-    assert tools["search_businesses"]["_meta"]["ui"]["resourceUri"] == (
-        "ui://mehamakor/businesses.html"
-    )
+    for name in ("search_businesses", "get_business"):
+        assert tools[name]["_meta"]["ui"]["resourceUri"] == (
+            "ui://mehamakor/businesses.html"
+        ), name
 
 
 def test_the_view_is_listed_and_read_with_the_app_mime(client):

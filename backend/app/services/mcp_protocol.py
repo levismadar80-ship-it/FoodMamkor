@@ -114,6 +114,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "get_business",
         "title": "Read one business",
+        "_meta": mcp_apps.TOOL_META,
         "description": (
             "Full public details of one business: products and prices, "
             "delivery areas, opening hours, contact links, page URL."

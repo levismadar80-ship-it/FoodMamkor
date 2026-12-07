@@ -28,6 +28,8 @@ LABEL_KEYS = {
     "verified": "producer.badge.verified_label",
     "all": "holiday_pages.back_to_hub",
     "reviews": "producer.detail.tabs.reviews_label",
+    "products": "producer.detail.tabs.products",
+    "full_page": "recipes.detail.producer_cta_link",
 }
 LABELS = {
     "delivery": "משלוח",
@@ -35,6 +37,8 @@ LABELS = {
     "verified": "מאומת",
     "all": "לכל בתי העסק",
     "reviews": "ביקורות",
+    "products": "מוצרים",
+    "full_page": "לעמוד המלא של {name}",
 }
 
 # Images are Cloudinary URLs; the host's sandbox blocks every other origin.
@@ -55,7 +59,7 @@ _HTML = """<!DOCTYPE html>
 <title>מהמקור</title>
 <style>
 /* Host values first (MCP Apps hostContext.styles.variables), ours as fallback. */
-:root{--green:#2e6853;--cream:#F5F0E8;
+:root{color-scheme:light dark;--green:#2e6853;--cream:#F5F0E8;
   --bg:var(--color-background-primary,#fff);--ink:var(--color-text-primary,#1f2a24);
   --muted:var(--color-text-secondary,#5b6660);--line:var(--color-border-primary,rgba(46,104,83,.18));
   --font:var(--font-sans,system-ui,-apple-system,"Segoe UI",Arial,sans-serif)}
@@ -64,7 +68,7 @@ _HTML = """<!DOCTYPE html>
 *{box-sizing:border-box}
 body{margin:0;padding:4px 0 8px;font-family:var(--font);color:var(--ink);background:transparent}
 .list{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px;scrollbar-width:thin}
-.card{flex:0 0 216px;scroll-snap-align:start;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.card{flex:0 0 216px;scroll-snap-align:start;display:flex;flex-direction:column;border-radius:var(--border-radius-lg,14px);overflow:hidden;background:var(--bg);border:1px solid var(--line)}
 .card.one{flex-basis:100%;max-width:360px}
 .media{position:relative;overflow:hidden;aspect-ratio:4/3;width:100%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:600;color:var(--green-ink,var(--green))}
 .media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -76,6 +80,14 @@ body{margin:0;padding:4px 0 8px;font-family:var(--font);color:var(--ink);backgro
 .desc{margin:2px 0 0;font-size:13px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .chip{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--cream);color:var(--green-ink,var(--green))}
+.biz{max-width:420px}
+.biz .media{aspect-ratio:16/9}
+.biz .desc{-webkit-line-clamp:4}
+.h{margin:12px 0 4px;font-size:14px;font-weight:600}
+.products{list-style:none;margin:0;padding:0}
+.products li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.products .price{flex:none;color:var(--muted)}
+.btn{display:block;margin-top:12px;padding:9px 12px;border-radius:10px;background:var(--green);color:#fff;text-align:center;text-decoration:none;font-size:14px;font-weight:600;cursor:pointer}
 .more{display:inline-block;margin:4px 2px 0;font-size:14px;color:var(--green-ink,var(--green));cursor:pointer;text-decoration:underline}
 </style>
 </head>
@@ -121,7 +133,52 @@ body{margin:0;padding:4px 0 8px;font-family:var(--font);color:var(--ink);backgro
     return box;
   }
   function initial(b){ return String(b.name || "").trim().charAt(0); }
+  function price(p){
+    if (!p || typeof p.min !== "number") return "";
+    return p.min + (p.max > p.min ? "\u2013" + p.max : "") + " \u20aa";
+  }
+  // get_business: one business, its photo, description and products.
+  function renderBusiness(b){
+    var list = document.getElementById("list");
+    list.textContent = "";
+    var card = el("div", "card one biz");
+    card.appendChild(media(b));
+    var body = el("div", "body");
+    var h = el("p", "name"); h.appendChild(link(b.name || "", b.url, "")); body.appendChild(h);
+    var line = [];
+    if (b.city) line.push(b.city);
+    if (b.rating != null) line.push("\u2605 " + b.rating + " (" + (b.reviews_count || 0) + " " + L.reviews + ")");
+    if (line.length) body.appendChild(el("p", "meta", line.join(" \u00b7 ")));
+    if (b.description) body.appendChild(el("p", "desc", b.description));
+    body.appendChild(chipsFor(b));
+    var products = Array.isArray(b.products) ? b.products.slice(0, 6) : [];
+    if (products.length){
+      body.appendChild(el("p", "h", L.products));
+      var ul = el("ul", "products");
+      products.forEach(function(p){
+        var li = el("li");
+        li.appendChild(el("span", "", p.name || ""));
+        var pr = el("span", "price", price(p.price));
+        pr.dir = "ltr";  // keeps «18–24 ₪» in order inside RTL text
+        li.appendChild(pr);
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }
+    var cta = link(L.full_page.replace("{name}", b.name || ""), b.url, "btn");
+    if (cta.href) body.appendChild(cta);
+    card.appendChild(body);
+    list.appendChild(card);
+  }
+  function chipsFor(b){
+    var chips = el("div", "chips");
+    if (b.verification === "verified") chips.appendChild(el("span", "chip", L.verified));
+    if (b.delivers || (b.delivery && b.delivery.delivers)) chips.appendChild(el("span", "chip", L.delivery));
+    if (b.offers_pickup) chips.appendChild(el("span", "chip", L.pickup));
+    return chips;
+  }
   function render(data){
+    if (data && !Array.isArray(data.results) && Array.isArray(data.products)) return renderBusiness(data);
     var list = document.getElementById("list");
     list.textContent = "";
     var results = (data && Array.isArray(data.results)) ? data.results : [];
@@ -136,10 +193,7 @@ body{margin:0;padding:4px 0 8px;font-family:var(--font);color:var(--ink);backgro
       if (line.length) body.appendChild(el("p", "meta", line.join(" \u00b7 ")));
       if (Array.isArray(b.categories) && b.categories.length) body.appendChild(el("p", "meta", b.categories.slice(0,3).join(", ")));
       if (b.description) body.appendChild(el("p", "desc", b.description));
-      var chips = el("div", "chips");
-      if (b.verification === "verified") chips.appendChild(el("span", "chip", L.verified));
-      if (b.delivers) chips.appendChild(el("span", "chip", L.delivery));
-      if (b.offers_pickup) chips.appendChild(el("span", "chip", L.pickup));
+      var chips = chipsFor(b);
       if (chips.childNodes.length) body.appendChild(chips);
       card.appendChild(body);
       list.appendChild(card);
@@ -156,7 +210,15 @@ body{margin:0;padding:4px 0 8px;font-family:var(--font);color:var(--ink);backgro
   function applyHost(ctx){
     if (!ctx) return;
     var root = document.documentElement;
-    if (ctx.theme === "dark" || ctx.theme === "light") root.setAttribute("data-theme", ctx.theme);
+    if (ctx.theme === "dark" || ctx.theme === "light"){
+      root.setAttribute("data-theme", ctx.theme);
+      // Hosts send colours as light-dark(); this picks the right half.
+      root.style.colorScheme = ctx.theme;
+    }
+    var fonts = ctx.styles && ctx.styles.css && ctx.styles.css.fonts;
+    if (typeof fonts === "string" && !document.getElementById("host-fonts")){
+      var st = el("style", "", fonts); st.id = "host-fonts"; document.head.appendChild(st);
+    }
     var vars = ctx.styles && ctx.styles.variables;
     if (vars && typeof vars === "object"){
       Object.keys(vars).forEach(function(k){

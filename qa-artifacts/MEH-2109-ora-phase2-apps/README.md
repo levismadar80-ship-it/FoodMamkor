@@ -32,3 +32,14 @@ green kept for the name, chips and link.
 In the sandbox the Cloudinary host is unreachable, so the photo was served by
 a Playwright route with a repo image. Screenshots in project files
 `ai-readiness/mcp-apps/` (many-light, many-dark, one-light, many-desktop).
+
+## Business card and host theming (07/12, approved by Sapir «מאשרת הכל תעשה את זה»)
+
+`get_business` now points at the same view; it renders one card with a 16:9
+photo, a four-line description, up to 6 products with prices («18–24 ₪», kept
+in order in RTL), and the button «לעמוד המלא של {name}» (existing he.json
+string). Theming follows the spec text of 2026-01-26 (read from
+modelcontextprotocol/ext-apps): host colours arrive as `light-dark()`, so the
+view sets `color-scheme` from `hostContext.theme`; `styles.css.fonts` is
+injected once. Runs: biz-light, biz-dark (host tokens as `light-dark()`),
+plus the earlier runs again, and the hostile run again: unchanged.

@@ -64,13 +64,17 @@ affected. Opening CORS is a separate decision, with its own card.
 
 ## Cards in the chat (MCP Apps)
 
-`search_businesses` carries `_meta.ui.resourceUri =
+`search_businesses` and `get_business` carry `_meta.ui.resourceUri =
 ui://mehamakor/businesses.html`. A host that supports the MCP Apps extension
 (`io.modelcontextprotocol/ui`, spec 2026-01-26) reads that resource
 (`resources/read`, mime `text/html;profile=mcp-app`) and shows the result as
-business cards: name (opens the business page through `ui/open-link`), city,
-rating, categories, and the verified / delivery / pickup chips, plus a link to
-all businesses. A host without it shows the JSON as before. The page is one
+a carousel of business cards (photo, or the name's first letter; name, which
+opens the business page through `ui/open-link`; city, rating, categories, a
+two-line description, the verified / delivery / pickup chips; a link to all
+businesses), or for `get_business` one card with up to 6 products and prices
+and a button to the full page. The page takes the host's theme, design tokens
+(`hostContext.styles.variables`, the spec's names) and fonts, so the cards
+match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
 constant in `backend/app/services/mcp_apps.py`: no network calls of its own,
 DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
 `_meta`). Its labels are existing `he.json` values, held equal by
