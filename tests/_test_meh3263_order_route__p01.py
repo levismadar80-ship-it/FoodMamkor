@@ -64,6 +64,20 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
             "/product-orders",
             json=valid_order_payload(shop, "2026-11-20T10:00:00Z", "123456"),
         ),
+        client.post(  # MEH-4390
+            "/product-orders/custom",
+            json={
+                "producer_id": shop.id,
+                "day": "2030-01-01",
+                "guests": 10,
+                "text": "עוגה לאירוע",
+                "fulfilment": "pickup",
+                "customer_name": "דנה לוי",
+                "phone": PHONE,
+                "code": "123456",
+                "idempotency_key": str(uuid.uuid4()),
+            },
+        ),
         client.post(
             "/product-orders/quote",
             json={

@@ -32,7 +32,12 @@ PAGE = (
 def smoke(monkeypatch):
     monkeypatch.syspath_prepend(str(CHECKS))
     sys.modules.pop("smoke_production", None)
-    return importlib.import_module("smoke_production")
+    module = importlib.import_module("smoke_production")
+    # The fake site below serves no /api/mcp; the MCP journey (#5985,
+    # mcp_journey.py) would otherwise POST to the real network and fail the
+    # board. These tests are about the page journey and --quick, not MCP.
+    monkeypatch.setattr(module.mcp_journey, "run", lambda url, add: None)
+    return module
 
 
 def fake_site(broken: set[str] = frozenset()):

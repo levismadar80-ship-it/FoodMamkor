@@ -537,7 +537,6 @@ duplicate	9	סגור
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו
 unused	about.consumer.contact.email_direct
-unused	about.consumer.story.caption1
 unused	admin.common.no_data
 unused	admin.reports.flagged.default_reason
 unused	admin.reports.flagged.removing

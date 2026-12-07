@@ -257,6 +257,10 @@ class _OrderOut(BaseModel):
     expires_at: datetime | None
     # MEH-3933: set when the order belongs to a weekly repeat.
     repeat: Literal["active", "stopped"] | None = None
+    # MEH-4390: a custom request («בקשה אישית»): no lines, priced by proposal.
+    is_custom: bool = False
+    guests: int | None = None
+    inspiration_image_url: str | None = None
 
 
 class BuyerOrderOut(_OrderOut):

@@ -111,6 +111,10 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "expires_at": _aware(order.expires_at),  # type: ignore[arg-type]
         # MEH-3933: "active" / "stopped" for an order of a weekly repeat.
         "repeat": order.repeat.state if order.repeat is not None else None,
+        # MEH-4390: a custom request, its guests and the buyer's own photo.
+        "is_custom": bool(order.is_custom),
+        "guests": order.guests,
+        "inspiration_image_url": order.inspiration_image_url,
     }
 
 
@@ -218,7 +222,10 @@ def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
     Read live, as the rescue page does (rescue_reads)."""
     if producer is None or not is_owed(order):
         return None
-    estimated = any(line.price_is_estimate for line in order.items)
+    # MEH-4390: a custom request has no price until the buyer accepts one.
+    estimated = bool(order.is_custom) or any(
+        line.price_is_estimate for line in order.items
+    )
     if estimated and order.final_total_agorot is None:
         return None
     return stored_prepay_link(producer.payment_info)

@@ -61,7 +61,7 @@ const gridProps = {
   visibleProducers: [],
   hasMore: false,
   visibleCount: 8,
-  filters: { category: "", delivery_city: "", has_delivery: false },
+  filters: { category: [], delivery_city: "", has_delivery: false },
   chips: {},
   categories: [],
   showNewUserHint: false,

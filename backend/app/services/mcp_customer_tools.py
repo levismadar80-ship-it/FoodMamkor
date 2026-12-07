@@ -25,6 +25,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.services.mcp_apps import PUBLIC_UI_RESOURCES
 from app.services.mcp_protocol import TOOLS as PUBLIC_TOOLS
 from app.services.mcp_protocol import McpServer, public_handlers
 from app.services.oauth_server import CustomerSession
@@ -59,6 +60,8 @@ CUSTOMER_SERVER = McpServer(
     tools=list(PUBLIC_TOOLS),
     handlers={name: _on_db(h) for name, h in public_handlers().items()},
     instructions=INSTRUCTIONS,
+    # MEH-2109: search_businesses carries the MCP Apps view; serve it here too.
+    ui_resources=PUBLIC_UI_RESOURCES,
     server_info={
         "name": "mehamakor-customer",
         "title": "מהמקור — ההזמנות שלי",

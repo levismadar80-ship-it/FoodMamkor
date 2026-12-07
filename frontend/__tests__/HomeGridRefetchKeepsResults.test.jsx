@@ -41,7 +41,7 @@ const props = (over) => ({
   visibleCount: 8,
   chips: {},
   categories: [],
-  filters: { category: "", delivery_city: "חיפה", has_delivery: false },
+  filters: { category: [], delivery_city: "חיפה", has_delivery: false },
   onChipNavigate: () => {},
   onLoadMore: () => {},
   onClearCategory: () => {},

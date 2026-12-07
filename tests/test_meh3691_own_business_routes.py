@@ -44,6 +44,7 @@ _TARGETS = {"producer_id", "product_id", "group_buy_id", "event_id", "experience
 # Each REFUSES route and the test that shows an owner refused on it.
 _PROOF = {
     ("POST", "/product-orders"): "test_meh3691_no_self_buying.py::test_an_owner_cannot_order_from_her_own_business",
+    ("POST", "/product-orders/custom"): "test_meh4390_custom_requests.py::test_an_owner_cannot_send_a_custom_request_to_her_own_business",
     ("POST", "/group-buys/{group_buy_id}/commit"): "test_meh3691_no_self_buying.py::test_an_owner_cannot_join_her_own_group_buy",
     ("POST", "/group-buys/{group_buy_id}/waitlist"): "test_meh3691_no_self_buying.py::test_an_owner_cannot_wait_for_a_place_in_her_own_group",
     ("POST", "/rescue/orders"): "test_meh3691_no_self_bag.py::test_an_owner_cannot_reserve_her_own_bag",

@@ -391,6 +391,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
   // MT:MEH-530:8 — editing a producer that has a licence: the field is open with the value, no toggle.
   test("the edit page opens the licence field with the stored number — no toggle", async ({ page }) => {
     await stubAdmin(page);
+    // guard-ok: id 77 is the EDIT_PRODUCER fixture; stubAdmin serves /api/admin/producers/77 and stubs every other /api call
     await page.goto("/he/admin/producers/77/edit");
     await expect(page.getByRole("heading", { name: "עריכה: מאפיית שקד" })).toBeVisible({ timeout: 15_000 });
     await expect(licenceInput(page)).toHaveValue("1234567");

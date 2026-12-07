@@ -47,11 +47,21 @@ describe("Link header on the home page", () => {
 describe("API catalog (RFC 9727) and robots.txt", () => {
   it("api-catalog is a linkset whose service-desc is the MCP card, with the linkset type", () => {
     const doc = JSON.parse(fs.readFileSync(path.join(ROOT, "public/.well-known/api-catalog"), "utf8"));
-    const [entry] = doc.linkset;
-    expect(entry.anchor).toBe("https://mehamakor.co.il/api/mcp");
+    const entry = doc.linkset.find((e) => e.anchor === "https://mehamakor.co.il/api/mcp");
+    expect(entry).toBeTruthy();
     const card = new URL(entry["service-desc"][0].href).pathname;
     expect(served(card)).toBe(true);
     expect(API_CATALOG_TYPE).toMatch(/^application\/linkset\+json; profile=/);
+  });
+
+  // MEH-2109 (ora phase 1): RFC 9727 §4.1 — the catalog's own entry comes
+  // first and lists every API as an `item`; each API's description is served.
+  it("api-catalog lists every API as an item in its first entry, each with a served description", () => {
+    const doc = JSON.parse(fs.readFileSync(path.join(ROOT, "public/.well-known/api-catalog"), "utf8"));
+    const [first, ...apis] = doc.linkset;
+    expect(first.anchor).toBe("https://mehamakor.co.il/.well-known/api-catalog");
+    expect(first.item.map((i) => i.href).sort()).toEqual(apis.map((a) => a.anchor).sort());
+    for (const api of apis) expect(served(new URL(api["service-desc"][0].href).pathname), api.anchor).toBe(true);
   });
 
   it("robots.txt points agents at the ARD catalog, which exists", () => {

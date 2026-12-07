@@ -47,7 +47,7 @@ describe("HomeProducersGrid empty state (MEH-1085 DISC-07)", () => {
     render(
       <HomeProducersGrid
         {...baseProps}
-        filters={{ category: "3", delivery_city: "", has_delivery: false }}
+        filters={{ category: ["3"], delivery_city: "", has_delivery: false }}
         onClearCategory={onClearCategory}
       />,
     );
@@ -64,7 +64,7 @@ describe("HomeProducersGrid empty state (MEH-1085 DISC-07)", () => {
     render(
       <HomeProducersGrid
         {...baseProps}
-        filters={{ category: "", delivery_city: "", has_delivery: false }}
+        filters={{ category: [], delivery_city: "", has_delivery: false }}
         onClearCategory={() => {}}
       />,
     );
@@ -83,7 +83,7 @@ describe("HomeProducersGrid region fallback (MEH-1487)", () => {
     render(
       <HomeProducersGrid
         {...baseProps}
-        filters={{ category: "", delivery_city: "אריאל", has_delivery: false }}
+        filters={{ category: [], delivery_city: "אריאל", has_delivery: false }}
         onClearCategory={() => {}}
         regionFallback={{
           regionName: "השרון",
@@ -107,7 +107,7 @@ describe("HomeProducersGrid region fallback (MEH-1487)", () => {
     render(
       <HomeProducersGrid
         {...baseProps}
-        filters={{ category: "", delivery_city: "עיר קטנה", has_delivery: false }}
+        filters={{ category: [], delivery_city: "עיר קטנה", has_delivery: false }}
         onClearCategory={() => {}}
         regionFallback={null}
       />,
@@ -125,7 +125,7 @@ describe("HomeProducersGrid region fallback (MEH-1487)", () => {
 describe("HomeProducersGrid day-zero cause-awareness (MEH-2197)", () => {
   const dayZeroProps = {
     ...baseProps,
-    filters: { category: "", delivery_city: "רעננה", has_delivery: false },
+    filters: { category: [], delivery_city: "רעננה", has_delivery: false },
     onClearCategory: () => {},
     daysActive: ["שלישי", "חמישי"],
   };
@@ -151,7 +151,7 @@ describe("HomeProducersGrid day-zero cause-awareness (MEH-2197)", () => {
     render(
       <HomeProducersGrid
         {...baseProps}
-        filters={{ category: "", delivery_city: "אריאל", has_delivery: false }}
+        filters={{ category: [], delivery_city: "אריאל", has_delivery: false }}
         onClearCategory={() => {}}
         daysActive={[]}
         regionFallback={{ regionName: "השרון", producers: [{ id: "a" }] }}
@@ -209,7 +209,7 @@ describe("HomeProducersGrid fallback day captions (MEH-2198)", () => {
     render(
       <HomeProducersGrid
         {...baseProps}
-        filters={{ category: "", delivery_city: CITY, has_delivery: false }}
+        filters={{ category: [], delivery_city: CITY, has_delivery: false }}
         onClearCategory={() => {}}
         onClearDays={() => {}}
         daysActive={daysActive}
@@ -247,7 +247,7 @@ describe("HomeProducersGrid fallback day captions (MEH-2198)", () => {
     render(
       <HomeProducersGrid
         {...baseProps}
-        filters={{ category: "", delivery_city: "Raanana", has_delivery: false }}
+        filters={{ category: [], delivery_city: "Raanana", has_delivery: false }}
         onClearCategory={() => {}}
         onClearDays={() => {}}
         daysActive={["שלישי"]}

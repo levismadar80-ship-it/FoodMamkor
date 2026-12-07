@@ -46,7 +46,11 @@ def test_initialize_echoes_a_supported_version_and_names_the_server(client):
     result = resp.json()["result"]
     assert result["protocolVersion"] == "2025-06-18"
     assert result["serverInfo"]["name"] == "mehamakor"
-    assert result["capabilities"] == {"tools": {"listChanged": False}}
+    # MEH-2109 phase 2: resources serve the MCP Apps view (mcp_apps.py).
+    assert result["capabilities"] == {
+        "tools": {"listChanged": False},
+        "resources": {"listChanged": False, "subscribe": False},
+    }
 
 
 def test_initialize_with_an_unknown_version_answers_the_newest(client):
@@ -223,7 +227,8 @@ def test_malformed_json_is_a_parse_error(client):
 
 
 def test_unknown_method_and_unknown_tool_are_json_rpc_errors(client):
-    assert _rpc(client, "resources/list")["error"]["code"] == -32601
+    # resources/* answer since the MCP Apps view (MEH-2109); prompts do not.
+    assert _rpc(client, "prompts/list")["error"]["code"] == -32601
     assert (
         _rpc(client, "tools/call", {"name": "delete_everything"})["error"]["code"]
         == -32602

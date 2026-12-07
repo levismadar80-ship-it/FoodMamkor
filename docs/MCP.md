@@ -62,6 +62,28 @@ MCP client that runs inside a web page on another origin is refused by the
 browser. Server-side connectors (claude.ai, ChatGPT, desktop clients) are not
 affected. Opening CORS is a separate decision, with its own card.
 
+## Cards in the chat (MCP Apps)
+
+`search_businesses` and `get_business` carry `_meta.ui.resourceUri =
+ui://mehamakor/businesses.html`. A host that supports the MCP Apps extension
+(`io.modelcontextprotocol/ui`, spec 2026-01-26) reads that resource
+(`resources/read`, mime `text/html;profile=mcp-app`) and shows the result as
+a carousel of business cards (photo, or the name's first letter; name, which
+opens the business page through `ui/open-link`; city, rating, categories, a
+two-line description, the verified / delivery / pickup chips; a link to all
+businesses), or for `get_business` one card with up to 6 products and prices
+and a button to the full page. The page takes the host's theme, design tokens
+(`hostContext.styles.variables`, the spec's names) and fonts, so the cards
+match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
+constant in `backend/app/services/mcp_apps.py`: no network calls of its own,
+DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
+`_meta`). Its labels are existing `he.json` values, held equal by
+`tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
+the 2026-07-28 era advertises the extension in `server/discover`, the 2025
+handshake schema has no field for it (the SDK drops it), and hosts of that
+era go by the tool's `_meta` alone. Each result also carries `image` (first
+photo or logo) for the thumbnail.
+
 ## Example
 
 ```bash
@@ -86,6 +108,19 @@ curl -s https://mehamakor.co.il/api/mcp \
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
 - No write of any kind. Writes live on the owner server below, behind OAuth.
+
+**`/mcp` answers agents too (07/12/2026).** Agent scanners probe the site's own
+`/mcp` (ora.ai: "/mcp serves an HTML page, not an MCP endpoint"). The middleware
+(`isAgentMcpRequest` in `frontend/middleware.js`) sends any POST, and any GET whose
+`Accept` asks for JSON or an event stream and not HTML, to `/api/mcp`, with the
+same visitor-IP stamp as every `/api` call. A browser still gets the docs page.
+
+**A public OpenAPI description (07/12/2026)** of the same read-only data is at
+`https://mehamakor.co.il/openapi.json` (`backend/app/routers/public_openapi.py`,
+an allowlist of public GET routes; never the admin, owner or auth routes). The
+API catalog (`/.well-known/api-catalog`) lists both as `item`s, and the home
+page's Link header carries `rel="service-desc"` to it. The server card lists
+every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_site.py`.
 
 ## Listings (where an assistant can find the server)
 
@@ -207,6 +242,12 @@ and 2,000/min per IP): ours are per connection and per IP.
   `/pricing.md` is the business price list built from the same
   `pricing.page` messages and `frontend/lib/pricing.js` numbers as
   `/join/pricing` (`frontend/lib/pricing-md.js`).
+  Any other content page has a twin at its own path plus `.md`
+  (`/about.md`, `/en/about.md`, `/map.md`, `/join/pricing.md`): an afterFiles
+  rewrite in `frontend/next.config.js` sends `/<path>.md` to
+  `frontend/app/agent-md/[...path]/route.js`, which builds it from the page's
+  own messages (`frontend/lib/page-md.js`). A `.md` path with no twin answers
+  404 with a Markdown body.
 - **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
   `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
   `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points

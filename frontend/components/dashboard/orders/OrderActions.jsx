@@ -10,7 +10,8 @@
  * Does NOT: decide legality — the server's state machine does. «הלקוח לא
  *           הגיע» shows only after the slot ended, because the server refuses
  *           it before then.
- * History:  MEH-3316 (creation; stage 4 of MEH-3216)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4389 («שליחת מחיר»
+ *           on a custom request)
  */
 
 import { useState } from "react";
@@ -40,6 +41,14 @@ export function buttonsFor(order, now) {
   const pickup = order.fulfilment === "pickup";
   switch (order.status) {
     case "pending":
+      // MEH-4389: a custom request has no price yet; the server refuses
+      // «אישור» on it, so the answer is a price the buyer accepts.
+      if (order.is_custom) {
+        return [
+          { key: "price", dialog: "propose", primary: true },
+          { key: "decline", dialog: "decline" },
+        ];
+      }
       return [
         // MEH-4012: a day order opens the dialog too, for the agreed hour.
         { key: "confirm", dialog: order.has_estimate || handoverOf(order).open ? "confirm" : null, action: "confirm", primary: true },
@@ -97,7 +106,7 @@ export default function OrderActions({ order, onChanged }) {
   const press = async (/** @type {any} */ button) => {
     if (busy) return undefined;
     setError(null);
-    if (button.dialog === "propose") {
+    if (button.dialog === "propose" && !order.is_custom) {
       setBusy(button.key);
       setSlots(await offeredSlots(order.producer_id).catch(() => []));
       setBusy(null);

@@ -18,6 +18,8 @@ import {
   emptyProfile,
   matchParams,
   orderForMatch,
+  personalMatchOn,
+  PERSONAL_MATCH_MIN_BUSINESSES,
   saveProfile,
   STORAGE_KEY,
 } from "@/lib/personal-match";
@@ -194,6 +196,32 @@ describe("usePersonalMatch — the matched ids with 0 / 1 / many matches", () =>
     expect(result.current.profile).toBeNull();
     expect(result.current.matchIds.size).toBe(0);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("the quiz waits for a large catalogue (Sapir 7/12)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(api.get).mockReset();
+  });
+
+  it.each([
+    [0, false],
+    [29, false],
+    [PERSONAL_MATCH_MIN_BUSINESSES - 1, false],
+    [PERSONAL_MATCH_MIN_BUSINESSES, true],
+    [500, true],
+  ])("%i businesses -> on=%s", (total, on) => {
+    expect(personalMatchOn(total)).toBe(on);
+  });
+
+  it("off: saved answers are kept, but not read, fetched or marked", () => {
+    saveProfile(p({ diet: "vegan" }));
+    const { result } = renderHook(() => usePersonalMatch({ enabled: false }));
+    expect(result.current.profile).toBeNull();
+    expect(result.current.matchIds.size).toBe(0);
+    expect(api.get).not.toHaveBeenCalled();
+    expect(stored()?.diet).toBe("vegan");
   });
 });
 

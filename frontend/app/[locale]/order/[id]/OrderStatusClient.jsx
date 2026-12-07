@@ -28,6 +28,7 @@ import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
+import ImageWithFallback from "@/components/ImageWithFallback";
 import Button from "@/components/ui/Button";
 import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
 import Dialog from "@/components/ui/Dialog";
@@ -77,6 +78,23 @@ function WhenLine({ start, end, kind, address, open = false }) {
 /** @param {{ order: any }} props */
 function Lines({ order }) {
   const t = useTranslations("order_status");
+  // MEH-4389: a custom request has no lines: her guests and what she asked for.
+  // Sapir 07/12: her request in one cream block, with the photo she sent.
+  if (order.is_custom) {
+    const photo = /^https:\/\//.test(order.inspiration_image_url ?? "") ? order.inspiration_image_url : null;
+    return (
+      <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3 text-sm text-text" data-testid="order-custom">
+        {photo && (
+          <ImageWithFallback src={photo} alt={t("custom_photo")} width={64} height={64} optimizeWidth={128}
+            className="h-16 w-16 shrink-0 rounded-md object-cover" data-testid="order-custom-photo" />
+        )}
+        <div className="min-w-0 space-y-1">
+          <p className="font-semibold">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
+          {order.note && <p className="whitespace-pre-line leading-relaxed">{t("custom_text", { note: isolate(order.note) })}</p>}
+        </div>
+      </div>
+    );
+  }
   return (
     <ul className="text-sm text-text space-y-0.5">
       {order.items.map((line, index) => (

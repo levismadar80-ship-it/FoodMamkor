@@ -35,7 +35,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 
 def build() -> dict[str, object]:
-    from app import allergens, constants, limits, pricing, site_pages
+    from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
     from app.models import product_order_notes, product_orders, rescue
     from app.routers import events, google_rating
     from app.schemas import (
@@ -54,6 +54,7 @@ def build() -> dict[str, object]:
         delivery_validation,
         password_policy,
         product_order_create,
+        product_order_custom,
         product_order_outbox,
         product_order_paid,
         share_links,
@@ -83,6 +84,9 @@ def build() -> dict[str, object]:
         },
         # Product allergen codes, canonical order.
         "allergen_codes": list(allergens.ALLERGEN_CODES),
+        # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
+        "cuisine_styles": list(cuisine_styles.CUISINE_STYLES),
+        "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
         # How a business takes payment (producers.payment_info).
         "payment_methods": list(schemas.PAYMENT_METHODS),
         "payment_timings": list(schemas.PAYMENT_TIMINGS),
@@ -119,6 +123,9 @@ def build() -> dict[str, object]:
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        # MEH-4389: the custom request form's guests and day bounds.
+        "custom_request_max_guests": product_orders.CUSTOM_REQUEST_MAX_GUESTS,
+        "custom_request_max_days_ahead": product_order_custom.CUSTOM_MAX_DAYS_AHEAD,
         "order_line_note_max": product_orders.LINE_NOTE_MAX,
         "order_owner_note_max": product_order_notes.OWNER_NOTE_MAX,
         "order_note_max": product_order_buy.ORDER_NOTE_MAX,

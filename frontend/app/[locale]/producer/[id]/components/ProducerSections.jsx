@@ -41,6 +41,7 @@ import RecipeCard from "@/components/public/RecipeCard";
 // MEH-1901: the full product detail (long description, per-product diet flags)
 // as an overlay — no route, no marketplace.
 import ProductSheet, { productDietKeys } from "@/components/public/ProductSheet";
+import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
@@ -678,6 +679,10 @@ export default function ProducerSections({
             </p>
           )}
 
+          {/* MEH-4389: «משהו שלא ברשימה?» after the products (Sapir 07/12),
+              only when the business takes custom requests; not on her own page. */}
+          <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
+
           {/* MEH-1901: mounted inside the products section, rendered only while
               a product is open. `position: fixed` + backdrop, so the DOM
               position has no bearing on where it paints. */}
@@ -701,6 +706,12 @@ export default function ProducerSections({
             />
           )}
         </section>
+      )}
+
+      {/* MEH-4389: a business with no product list can still take custom
+          requests (a cake made to order): the row then stands on its own here. */}
+      {!(producer.products?.length > 0 || hasSignature) && (
+        <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
       )}
 
       {/* MEH-3489: the way into the site chat, scoped to this business — a

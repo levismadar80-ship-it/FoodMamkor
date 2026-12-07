@@ -292,6 +292,9 @@ def load_between(
             ProductOrder.status.in_(statuses),
             ProductOrder.slot_start >= first,
             ProductOrder.slot_start <= last,
+            # MEH-4390: a custom request is for a day, not a slot: it takes
+            # no seat from the business's cap per slot.
+            ProductOrder.is_custom.is_(False),
         )
         .group_by(
             ProductOrder.slot_start,

@@ -62,13 +62,15 @@ function store(next) {
 }
 
 /**
- * @param {{ noMatchText?: string }} [options] noMatchText: said once in a
- *   toast when answers just applied match no business (a toast, so the list
- *   does not move; a reload with the same answers says nothing).
+ * @param {{ noMatchText?: string, enabled?: boolean }} [options] noMatchText: said
+ *   once in a toast when answers just applied match no business (a toast, so
+ *   the list does not move; a reload with the same answers says nothing).
+ *   enabled: false while the catalogue is below the quiz gate (personalMatchOn).
  */
-export default function usePersonalMatch({ noMatchText } = {}) {
+export default function usePersonalMatch({ noMatchText, enabled = true } = {}) {
   const raw = useSyncExternalStore(subscribeToAnswers, readStoredAnswers, () => null);
-  const profile = useMemo(() => parse(raw), [raw]);
+  // Off (too few businesses): stored answers are kept but neither read nor applied.
+  const profile = useMemo(() => (enabled ? parse(raw) : null), [raw, enabled]);
   const [open, setOpen] = useState(false);
   // The answer belongs to the query it was asked for, so a stale answer is
   // never shown for new answers and nothing has to be reset in an effect.

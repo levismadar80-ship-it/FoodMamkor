@@ -360,7 +360,7 @@ jobs:
           key: playwright-${{ runner.os }}-chromium-${{ hashFiles('frontend/package-lock.json') }}
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
         working-directory: frontend
 
       - name: Install Playwright (Chromium only)
@@ -759,7 +759,7 @@ jobs:
 
       - name: Install frontend dependencies
         if: steps.select.outputs.specs != ''
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
         working-directory: frontend
 
       - name: Install Playwright (Chromium only)
@@ -909,7 +909,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
         working-directory: frontend
 
       # One directory per shard (no merge-multiple), so a missing shard can be
@@ -1242,7 +1242,7 @@ jobs:
           key: playwright-${{ runner.os }}-webkit-${{ hashFiles('frontend/package-lock.json') }}
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
         working-directory: frontend
 
       # MEH-3153 webkit deps: runs on a cache hit too. The cache holds the
@@ -1449,7 +1449,7 @@ jobs:
           key: playwright-${{ runner.os }}-webkit-${{ hashFiles('frontend/package-lock.json') }}
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
         working-directory: frontend
 
       # MEH-3153 webkit deps: runs on a cache hit too. The cache holds the

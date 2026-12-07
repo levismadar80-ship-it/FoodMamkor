@@ -214,6 +214,8 @@ class TestSourceConstants:
             ("KashrutBadgeRequest", "cert_url"),
             # MEH-3377: the consent screenshot, an audit record.
             ("Producer", "consent_screenshot_url"),
+            # MEH-4390: the buyer's photo on a custom request.
+            ("ProductOrder", "inspiration_image_url"),
         ]
 
     def test_array_sources_is_two_specific_columns(self):
@@ -223,10 +225,11 @@ class TestSourceConstants:
             ("HomeProduct", "images"),
         ]
 
-    def test_total_source_count_is_fifteen(self):
+    def test_total_source_count_is_sixteen(self):
         # MEH-3247: 10 scalar + 2 array = 12 (was 8). MEH-3377: +1 scalar.
         # MEH-3611: +1 scalar (the business logo). MEH-4254: +1 (stamp photo).
-        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 15
+        # MEH-4390: +1 (a custom request's photo).
+        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 16
 
 
 class TestAddScalarUrls:

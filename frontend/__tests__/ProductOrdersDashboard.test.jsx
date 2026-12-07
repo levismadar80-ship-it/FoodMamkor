@@ -222,6 +222,9 @@ describe("settings body", () => {
       business_id_number: "512345678",
       horizon_days: 14,
       time_mode: "slots",
+      // MEH-4389: off unless switched on, with the server's default 3 days.
+      custom_requests: false,
+      custom_lead_days: 3,
     });
   });
   it("auto-confirm without a cap, or a junk amount, is stopped before the request", () => {

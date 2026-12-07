@@ -36,6 +36,17 @@ uses at 256 dimensions for the same job. 256 is a Matryoshka cut: Google
 documents that cut vectors must be normalised before a dot product, which
 _unit_vector() does.
 
+Which businesses count as close
+-------------------------------
+Gemini publishes no score scale, and on staging (07/12) every business scored
+above a fixed 0.55 for every query. So the cut is relative to each query: a
+business is kept when it stands out from the catalog for that text (at least
+one standard deviation above the mean score, and above MIN_SCORE). The spread
+is measured over the whole catalog, before the SQL filters run, so a city or
+diet filter can still leave 0 when the best matches are elsewhere; rank()
+returns every business past the cut (up to RANK_CAP) so the filters see more
+than the TOP_K that is shown.
+
 Fail-open: no key, a network error, a bad response or the daily cap → rank()
 returns [] and the search answers exactly as it did before this module.
 """
@@ -79,10 +90,19 @@ REFRESH_PER_RUN = 300
 # (a zero-result search stays zero, a stale vector waits a day).
 DAILY_CALL_CAP = 1000
 # How many ranked businesses go back to the SQL filters, and the weakest
-# similarity that still counts as a match. MIN_SCORE is a starting value, to be
-# tuned on staging against the zero-result report (/admin/analytics).
-TOP_K = 20
+# similarity that still counts as a match. Measured on staging 07/12: every
+# business scored above 0.55 for every query, so a fixed floor alone kept the
+# whole catalog. Gemini publishes no score scale, so the cut is relative to
+# the query: a business is kept only when it stands out from the rest, at
+# least OUTLIER_SIGMAS standard deviations above the mean score of all
+# businesses for that text (MEH-4369).
+TOP_K = 8
+# How many past the cut go to the SQL filters, before TOP_K is shown.
+RANK_CAP = 50
 MIN_SCORE = 0.55
+OUTLIER_SIGMAS = 1.0
+# Below this many scored businesses the spread says nothing; the floor alone.
+_MIN_FOR_SPREAD = 5
 _DOC_MAX_CHARS = 2000
 _QUERY_CACHE_SIZE = 512
 
@@ -269,9 +289,9 @@ def _dot(a: tuple[float, ...], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b))
 
 
-def rank(db: Session, text: str, top_k: int = TOP_K) -> list[tuple[Any, float]]:
-    """Live businesses by similarity to `text`, best first, at least MIN_SCORE.
-    [] when the fallback is off or nothing is close enough."""
+def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float]]:
+    """Live businesses that stand out for `text` (_score_cutoff), best first.
+    [] when the fallback is off or nothing stands out."""
     if not gemini_available() or not (text or "").strip():
         return []
     # The network call first, so no DB read is waiting on it.
@@ -288,9 +308,33 @@ def rank(db: Session, text: str, top_k: int = TOP_K) -> list[tuple[Any, float]]:
         for pid, vec in stored
         if isinstance(vec, list) and len(vec) == DIMENSIONS
     ]
-    scored = [s for s in scored if s[1] >= MIN_SCORE]
-    scored.sort(key=lambda s: s[1], reverse=True)
-    return scored[:top_k]
+    cut = _score_cutoff([score for _, score in scored])
+    kept = sorted((s for s in scored if s[1] >= cut), key=lambda s: s[1], reverse=True)
+    if scored:
+        # Scores only, never the text: what tuning the cut needs (MEH-4369).
+        best = max(score for _, score in scored)
+        logger.info(
+            "[SEMANTIC] scored=%d best=%.3f cut=%.3f kept=%d",
+            len(scored),
+            best,
+            cut,
+            min(len(kept), top_k),
+        )
+    return kept[:top_k]
+
+
+def _score_cutoff(scores: list[float]) -> float:
+    """The weakest score kept for one query: MIN_SCORE, raised to
+    mean + OUTLIER_SIGMAS × standard deviation once there are enough scores
+    for the spread to mean something."""
+    if len(scores) < _MIN_FOR_SPREAD:
+        return MIN_SCORE
+    mean = sum(scores) / len(scores)
+    spread = math.sqrt(sum((s - mean) ** 2 for s in scores) / len(scores))
+    if spread < 1e-9:
+        # Every business equally close: nothing stands out, the 0 stays.
+        return math.inf
+    return max(MIN_SCORE, mean + OUTLIER_SIGMAS * spread)
 
 
 def _reset_for_tests() -> None:

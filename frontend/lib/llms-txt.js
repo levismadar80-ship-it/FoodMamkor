@@ -29,7 +29,7 @@ const oneLine = (s) => String(s || "").replace(/\s+/g, " ").trim();
  * @returns {string}
  */
 export function buildLlmsTxt(producers) {
-  const parts = [COPY.title, "", SITE_DESCRIPTION, `\n${COPY.pages}`, `\n${COPY.whenToUse}`];
+  const parts = [COPY.title, "", SITE_DESCRIPTION, `\n${COPY.pages}`, `\n${COPY.whenToUse}`, `\n${COPY.agentInstructions}`];
   const rows = (producers || [])
     .filter((p) => p && p.name && (p.slug || p.id))
     .map((p) => {

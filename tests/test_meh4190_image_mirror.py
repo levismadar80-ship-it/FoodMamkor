@@ -298,10 +298,10 @@ def sweep(monkeypatch):
     reports = []
     monkeypatch.setattr(image_mirror, "_report_sweep", reports.append)
 
-    def run(stored, s3):
+    def run(stored, s3, **kwargs):
         monkeypatch.setattr(image_mirror, "_stored_image_urls", lambda: stored)
         monkeypatch.setattr(image_mirror, "_client", lambda: s3)
-        return image_mirror.sweep_missing()
+        return image_mirror.sweep_missing(**kwargs)
 
     run.reports = reports
     return run
@@ -357,6 +357,84 @@ def test_sweep_never_prunes_on_an_empty_listing(sweep):
     s3 = FakeS3(existing={DONE, f"4x3/w320/{PATH}"})
     assert sweep([], s3) == (0, 0)
     assert s3.deleted == []
+
+
+def _bucket_of(n_images):
+    """n_images originals, each with its done marker and one copy: 2n keys."""
+    paths = [PATH.replace("cd.jpg", f"img{i}.jpg") for i in range(n_images)]
+    keys = {f"done/v1/{p}" for p in paths} | {f"4x3/w320/{p}" for p in paths}
+    urls = [URL.replace("cd.jpg", f"img{i}.jpg") for i in range(n_images)]
+    return urls, keys
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_short_listing_deletes_nothing_and_is_reported(sweep):
+    # Cloudinary lists 1 image of 300 (account disabled, a paging bug): 598 of
+    # the 600 keys look like orphans. They are the backup; none is deleted.
+    urls, keys = _bucket_of(300)
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:1], s3)
+    assert s3.deleted == []
+    assert sweep.reports == [
+        "refused to delete 598 of 600 copies (limit 100); nothing deleted"
+    ]
+
+
+@pytest.mark.usefixtures("r2")
+def test_deletes_up_to_the_limit_and_not_one_more(monkeypatch, sweep):
+    monkeypatch.setattr(image_mirror, "SWEEP_MAX_DELETE_KEYS", 4)
+    urls, keys = _bucket_of(10)  # 20 keys: the limit is max(4, 2) = 4
+    s3 = FakeS3(existing=keys)
+    sweep(urls[2:], s3)  # 2 images gone = 4 keys: at the limit, deleted
+    assert len(s3.deleted) == 4
+    assert sweep.reports == []
+    s3 = FakeS3(existing=keys)
+    sweep(urls[3:], s3)  # 3 images gone = 6 keys: over it, nothing deleted
+    assert s3.deleted == []
+    assert len(sweep.reports) == 1
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_dry_run_deletes_nothing(monkeypatch):
+    monkeypatch.setattr(image_mirror, "check_bucket_size", lambda size: None)
+    urls, keys = _bucket_of(10)
+    s3 = FakeS3(existing=keys)
+    monkeypatch.setattr(image_mirror, "_stored_image_urls", lambda: urls[1:])
+    monkeypatch.setattr(image_mirror, "_client", lambda: s3)
+    image_mirror.sweep_missing(dry_run=True)
+    assert s3.deleted == []
+    image_mirror.sweep_missing()
+    assert len(s3.deleted) == 2  # the control: the same input deletes when not dry
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_dry_run_over_the_limit_reports_nothing_and_deletes_nothing(sweep):
+    urls, keys = _bucket_of(300)
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:1], s3, dry_run=True)
+    assert s3.deleted == []
+    assert sweep.reports == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_an_explicit_max_delete_is_the_way_out_of_a_refusal(sweep):
+    # The nightly refusal repeats; one run with a checked number clears it.
+    urls, keys = _bucket_of(300)
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:100], s3, max_delete=400)
+    assert len(s3.deleted) == 400
+    assert sweep.reports == []
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:100], s3, max_delete=399)  # one short: refused as before
+    assert s3.deleted == []
+    assert len(sweep.reports) == 1
+
+
+def test_the_limit_grows_with_the_bucket():
+    assert image_mirror.delete_limit(0) == image_mirror.SWEEP_MAX_DELETE_KEYS
+    assert image_mirror.delete_limit(5_000) == 500
+    assert image_mirror.delete_limit(1_009) == image_mirror.SWEEP_MAX_DELETE_KEYS
+    assert image_mirror.delete_limit(1_019) == 101
 
 
 @pytest.mark.usefixtures("r2")

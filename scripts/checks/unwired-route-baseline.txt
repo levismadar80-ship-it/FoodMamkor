@@ -5,6 +5,7 @@
 #
 # --- the scanner misses a call built from a variable; DETAIL is the real caller
 GET	/producers/by-slug/{_}	scanner-miss	frontend/app/[locale]/[slug]/page.js
+GET	/openapi-public.json	scanner-miss	frontend/app/openapi.json/route.js
 POST	/delivery-waitlist/unsubscribe	scanner-miss	frontend/app/[locale]/delivery-waitlist/unsubscribe/UnsubscribeClient.jsx
 GET	/producers/{_}/kashrut-cert/{_}	scanner-miss	frontend/components/KashrutBadgeStrip.jsx
 POST	/newsletter/unsubscribe	scanner-miss	frontend/app/[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx

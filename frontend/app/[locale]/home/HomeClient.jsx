@@ -90,7 +90,7 @@ export default function HomeClient({
     // same way MEH-1684 dropped `scrollToProducers` from this list.
     handleRemoveChip, handleToggleChip, handleClearChips,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
-    handleClearCategory, handleLoadMore,
+    handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();
@@ -271,6 +271,7 @@ export default function HomeClient({
         onToggleFilterSheet={toggleFilterSheet}
         onCloseFilterSheet={closeFilterSheet}
         onClearCategory={handleClearCategory}
+        onCategorySelect={handleCategorySelect}
         onClearLocation={handleClearLocation}
         onLoadMore={handleLoadMore}
         onSurprise={handleSurprise}

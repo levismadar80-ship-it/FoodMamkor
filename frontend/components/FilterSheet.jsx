@@ -67,7 +67,9 @@ import { SwitchTrack } from "@/components/ui/Switch";
 // then «מקור ואיכות»; the map-only offer switches close the sheet. Booking,
 // Wolt and Airbnb all open their filter panels on the fulfilment / booking
 // questions and leave promotions to the end.
-const GROUP_ORDER = ["service", "ordering", "diet", "quality", "offers"];
+// MEH-4368: «סגנון מטבח» follows diet: both answer «what food», and a style
+// pill is the same compact form as a diet pill.
+const GROUP_ORDER = ["service", "ordering", "diet", "cuisine", "quality", "offers"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
 // ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
@@ -493,6 +495,15 @@ export default function FilterSheet({
                   </div>
                 )}
               </>
+            ) : group === "cuisine" ? (
+              /* MEH-4368: the style pills, in the diet group's 2-col grid. No
+                 scope line: a style is the business's own declaration, and
+                 the heading already says what the pills are. Each style
+                 renders only once a business in the catalog declared it
+                 (gateMin 1), so the group heading never stands alone. */
+              <div className="grid grid-cols-2 gap-1.5 lg:gap-1" data-testid="filter-group-cuisine">
+                {groupChips.map((chip) => renderDietPill(chip))}
+              </div>
             ) : (
             /* MEH-1507: the quality + service groups stay full-width ROWS —
                 leading icon + label at the inline-start, a Switch at the

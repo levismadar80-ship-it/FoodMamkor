@@ -34,6 +34,7 @@ from mcp.shared.exceptions import MCPError
 from starlette.responses import Response
 from starlette.types import Message, Receive, Scope, Send
 
+from app.services.mcp_apps import APP_MIME_TYPE, EXTENSION_ID
 from app.services.mcp_protocol import (
     INTERNAL_ERROR,
     INVALID_PARAMS,
@@ -117,14 +118,53 @@ def _server_for(server: McpServer) -> Server[Any]:
             raise MCPError(INTERNAL_ERROR, "Internal error") from exc
 
     info = server.server_info
-    return Server(
+    built: Server[Any] = Server(
         info["name"],
         version=info["version"],
         title=info.get("title"),
         instructions=server.instructions,
         on_list_tools=list_tools,
         on_call_tool=call,
+        **_ui_handlers(server),
     )
+    if server.ui_resources:
+        built.extensions[EXTENSION_ID] = {"mimeTypes": [APP_MIME_TYPE]}
+    return built
+
+
+def _ui_handlers(server: McpServer) -> dict[str, Any]:
+    """MEH-2109: resources/list and resources/read for the MCP Apps views
+    (services/mcp_apps.py). A server without views lists no resources."""
+    if not server.ui_resources:
+        return {}
+    listed = [
+        types.Resource(
+            uri=uri, name=uri.rsplit("/", 1)[-1], mime_type=APP_MIME_TYPE, _meta=meta
+        )
+        for uri, (_, meta) in server.ui_resources.items()
+    ]
+
+    async def list_resources(
+        ctx: Any, params: types.PaginatedRequestParams | None
+    ) -> types.ListResourcesResult:
+        return types.ListResourcesResult(resources=listed)
+
+    async def read_resource(
+        ctx: Any, params: types.ReadResourceRequestParams
+    ) -> types.ReadResourceResult:
+        entry = server.ui_resources.get(str(params.uri))
+        if entry is None:
+            raise MCPError(INVALID_PARAMS, f"Unknown resource: {params.uri!r}")
+        html, meta = entry
+        return types.ReadResourceResult(
+            contents=[
+                types.TextResourceContents(
+                    uri=str(params.uri), mime_type=APP_MIME_TYPE, text=html, _meta=meta
+                )
+            ]
+        )
+
+    return {"on_list_resources": list_resources, "on_read_resource": read_resource}
 
 
 # One SDK server per McpServer, built on first use. Keyed by id because

@@ -331,6 +331,15 @@ const nextConfig = {
         source: "/.well-known/oauth-authorization-server",
         destination: `${target}/.well-known/oauth-authorization-server`,
       },
+      // MEH-2109: `/<page>.md` (and `/en/<page>.md`) is the page's Markdown
+      // twin for AI agents (app/agent-md/[...path]/route.js). An afterFiles
+      // rewrite, so the real files /index.md, /llms.md, /pricing.md answer
+      // first; the middleware matcher skips dotted paths, so locale routing
+      // never sees these.
+      {
+        source: "/:path(.+)\\.md",
+        destination: "/agent-md/:path",
+      },
     ];
   },
 };

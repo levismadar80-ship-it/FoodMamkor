@@ -99,7 +99,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies (npm ci)
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
         working-directory: frontend
 
       # Spec: --audit-level=high, NO --omit=dev. Dev-tool CVEs (e.g. glob

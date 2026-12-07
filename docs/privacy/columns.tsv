@@ -423,6 +423,8 @@ producer_order_settings.auto_confirm_slot_cap	business	a business's order settin
 producer_order_settings.business_id_number	business	a business's order settings
 producer_order_settings.cancel_cutoff_hours	business	a business's order settings
 producer_order_settings.created_at	business	a business's order settings
+producer_order_settings.custom_lead_days	business	a business's order settings
+producer_order_settings.custom_requests	business	a business's order settings
 producer_order_settings.enabled	business	a business's order settings
 producer_order_settings.lead_time_hours	business	a business's order settings
 producer_order_settings.min_order_agorot	business	a business's order settings
@@ -515,6 +517,7 @@ producers.contact_email	identity	email of the business's contact person
 producers.contact_name	identity	name of the business's contact person
 producers.coverage_cta_enabled	business	a business page
 producers.created_at	business	a business page
+producers.cuisine_styles	business	a business page (MEH-4368: «סגנון מטבח»)
 producers.custom_questions	business	a business page
 producers.declaration_version	business	a business page
 producers.declared_at	business	a business page
@@ -678,6 +681,9 @@ product_orders.estimated_total_agorot	orders	an order from a business
 product_orders.expires_at	orders	an order from a business
 product_orders.final_total_agorot	orders	an order from a business
 product_orders.fulfilment	orders	an order from a business
+product_orders.guests	orders	an order from a business
+product_orders.inspiration_image_url	orders	an order from a business
+product_orders.is_custom	orders	an order from a business
 product_orders.pickup_location_id	orders	which pickup point an order is for
 product_orders.delivery_zone_name	orders	which delivery zone an order is for
 product_orders.place_label	orders	the pickup point or zone text kept on an order (MEH-4180); the street only for an exact point

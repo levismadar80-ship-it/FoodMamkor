@@ -117,3 +117,16 @@ def test_card_names_the_registry_entry_and_the_version_the_server_reports():
     card = json.loads(CARD.read_text(encoding="utf-8"))
     assert card["name"] == "io.github.levismadar80-ship-it/mehamakor"
     assert card["version"] == SERVER_INFO["version"]
+
+
+def test_card_lists_every_tool_the_public_server_has():
+    """MEH-2109 (ora phase 1): the card's tools[] is the server's tool list,
+    name, title and description, in the server's order."""
+    from app.services.mcp_protocol import TOOLS
+
+    card = json.loads(CARD.read_text(encoding="utf-8"))
+    expected = [
+        {"name": t["name"], "title": t["title"], "description": t["description"]}
+        for t in TOOLS
+    ]
+    assert card["tools"] == expected

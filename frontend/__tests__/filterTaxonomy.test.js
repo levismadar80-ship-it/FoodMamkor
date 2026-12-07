@@ -52,7 +52,7 @@ const ALL_KEYS = Object.keys(FILTER_AXES);
 const SURFACES = ["home", "producers", "map"];
 const SCOPES = ["business", "any-product", "facility"];
 const EVIDENCE = ["self-declared", "admin-verified", "system"];
-const GROUPS = ["offers", "happenings", "diet", "quality", "service", "ordering"]; // MEH-3824: the two map-only offer groups; MEH-4222: «איך מזמינים»
+const GROUPS = ["offers", "happenings", "diet", "cuisine", "quality", "service", "ordering"]; // MEH-4368: «סגנון מטבח» // MEH-3824: the two map-only offer groups; MEH-4222: «איך מזמינים»
 
 describe("MEH-2130 — axis declarations are complete and well-formed", () => {
   it("every axis declares label, scope, evidence, group and surfaces", () => {
@@ -415,6 +415,27 @@ describe("MEH-4379 — a URL state is made consistent on arrival", () => {
   it("the /map reader goes through it", () => {
     expect(chipsFromQuery(new URLSearchParams("kashrut_parve=1"), ["kosher", "kashrut_parve"])).toEqual({
       kashrut_parve: true, kosher: true,
+    });
+  });
+});
+
+describe("MEH-4368 — styles share one repeatable ?cuisine=", () => {
+  it("two styles on send one list, in the order of the axes", () => {
+    expect(buildChipParams({ cuisine_mizrahi: true, cuisine_asian: true })).toEqual({
+      cuisine: ["mizrahi", "asian"],
+    });
+    expect(chipStateToParams({ categoryKeys: [], cuisine_mizrahi: true, cuisine_asian: true }, [])).toEqual({
+      cuisine: ["mizrahi", "asian"],
+    });
+  });
+
+  it("one style sends a single value, and other axes ride beside it", () => {
+    expect(buildChipParams({ cuisine_italian: true, vegan: true })).toEqual({ cuisine: "italian", vegan: true });
+  });
+
+  it("the URL keeps ?cuisine_<code>=1 and reads it back", () => {
+    expect(chipsFromQuery({ cuisine_mizrahi: "1" }, ["cuisine_mizrahi", "cuisine_asian"])).toMatchObject({
+      cuisine_mizrahi: true,
     });
   });
 });
