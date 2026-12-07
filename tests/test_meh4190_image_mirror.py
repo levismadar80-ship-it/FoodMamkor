@@ -298,10 +298,10 @@ def sweep(monkeypatch):
     reports = []
     monkeypatch.setattr(image_mirror, "_report_sweep", reports.append)
 
-    def run(stored, s3):
+    def run(stored, s3, **kwargs):
         monkeypatch.setattr(image_mirror, "_stored_image_urls", lambda: stored)
         monkeypatch.setattr(image_mirror, "_client", lambda: s3)
-        return image_mirror.sweep_missing()
+        return image_mirror.sweep_missing(**kwargs)
 
     run.reports = reports
     return run
@@ -407,9 +407,34 @@ def test_a_dry_run_deletes_nothing(monkeypatch):
     assert len(s3.deleted) == 2  # the control: the same input deletes when not dry
 
 
+@pytest.mark.usefixtures("r2")
+def test_a_dry_run_over_the_limit_reports_nothing_and_deletes_nothing(sweep):
+    urls, keys = _bucket_of(300)
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:1], s3, dry_run=True)
+    assert s3.deleted == []
+    assert sweep.reports == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_an_explicit_max_delete_is_the_way_out_of_a_refusal(sweep):
+    # The nightly refusal repeats; one run with a checked number clears it.
+    urls, keys = _bucket_of(300)
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:100], s3, max_delete=400)
+    assert len(s3.deleted) == 400
+    assert sweep.reports == []
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:100], s3, max_delete=399)  # one short: refused as before
+    assert s3.deleted == []
+    assert len(sweep.reports) == 1
+
+
 def test_the_limit_grows_with_the_bucket():
     assert image_mirror.delete_limit(0) == image_mirror.SWEEP_MAX_DELETE_KEYS
     assert image_mirror.delete_limit(5_000) == 500
+    assert image_mirror.delete_limit(1_009) == image_mirror.SWEEP_MAX_DELETE_KEYS
+    assert image_mirror.delete_limit(1_019) == 101
 
 
 @pytest.mark.usefixtures("r2")
