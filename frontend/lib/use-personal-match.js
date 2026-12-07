@@ -62,9 +62,10 @@ function store(next) {
 }
 
 /**
- * @param {{ noMatchText?: string }} [options] noMatchText: said once in a
- *   toast when answers just applied match no business (a toast, so the list
- *   does not move; a reload with the same answers says nothing).
+ * @param {{ noMatchText?: string, enabled?: boolean }} [options] noMatchText: said
+ *   once in a toast when answers just applied match no business (a toast, so
+ *   the list does not move; a reload with the same answers says nothing).
+ *   enabled: false while the catalogue is below the quiz gate (personalMatchOn).
  */
 export default function usePersonalMatch({ noMatchText, enabled = true } = {}) {
   const raw = useSyncExternalStore(subscribeToAnswers, readStoredAnswers, () => null);
