@@ -337,6 +337,29 @@ erDiagram
         timestamp created_at
     }
 
+    producer_order_destinations {
+        uuid id PK
+        uuid producer_id FK "CASCADE (MEH-4424, ADR-045)"
+        string channel "whatsapp email"
+        string address "unique per business+channel while not removed"
+        int step "1 now, 2 backup at the 4h reminder"
+        uuid pickup_location_id FK "CASCADE; only that point's orders"
+        uuid staff_id FK "CASCADE; a staff member's own"
+        timestamp verified_at
+        int failures
+        timestamp paused_at
+        timestamp removed_at "soft delete"
+    }
+
+    product_order_destination_deliveries {
+        uuid id PK
+        uuid order_id FK "CASCADE"
+        uuid destination_id FK "CASCADE"
+        string kind "new_order buyer_cancelled"
+        string outcome "pending sent failed skipped"
+        timestamp send_after
+    }
+
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
@@ -923,6 +946,9 @@ erDiagram
     users ||--o{ product_restock_requests : "CASCADE"
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
+    producers ||--o{ producer_order_destinations : "extra order destinations (MEH-4424)"
+    product_orders ||--o{ product_order_destination_deliveries : "messages owed to a destination, once per kind (MEH-4424)"
+    producer_order_destinations ||--o{ product_order_destination_deliveries : "delivers"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
     products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"

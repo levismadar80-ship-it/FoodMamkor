@@ -1458,3 +1458,5 @@ import app.models.product_restock  # noqa: E402,F401
 import app.models.product_order_notes  # noqa: E402,F401
 import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
 import app.models.holiday_campaigns  # noqa: E402,F401
+# MEH-4424: a business's extra order destinations (ADR-045), own module.
+import app.models.order_destinations  # noqa: E402,F401
