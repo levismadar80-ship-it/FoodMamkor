@@ -53,7 +53,7 @@ dev = [
     "pytest-rerunfailures>=16.7",
     "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
-    "ruff>=0.17.6,<0.18",  # held: 0.17 enables new default rules (1,601 findings); upgrade is its own card
+    "ruff>=0.15.20,<0.16",  # held: 0.17 enables new default rules (1,601 findings); upgrade is its own card
     "schemathesis>=4.33.4",
 ]
 
