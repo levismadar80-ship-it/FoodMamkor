@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app.services.billing_summary import Month, summarize
 from app.services.product_order_month import month_product_orders
 from app.services.producer_insights import metric_count_between
+from app.services.weekly_owner_summary import MIN_VIEWS
 from app.utils.clock import ISRAEL_TZ
 from app.utils.money import shekels_text
 
@@ -50,10 +51,9 @@ HEBREW_MONTHS = (
 )
 
 
-# MEH-4404: a month with no booking and no click is shown only from this many
-# views; below it the email keeps its plain «הכול עדיין נכון?» subject.
-# REUSES: backend/app/services/weekly_owner_summary.py MIN_VIEWS (MEH-3476).
-MIN_VIEWS = 5
+# MEH-4404: a month with no booking and no click is shown only from MIN_VIEWS
+# views (imported: one threshold for the weekly and the monthly email,
+# MEH-3476); below it the email keeps its plain «הכול עדיין נכון?» subject.
 # MEH-4404: a row is compared with the month before only when BOTH months have
 # at least this many, so «3 לעומת 1» never reads as a trend.
 MIN_COMPARE = 5

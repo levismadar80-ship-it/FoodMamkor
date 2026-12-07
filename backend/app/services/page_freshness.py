@@ -234,7 +234,8 @@ def _lead(db: Session, producer_id: Any, name: str, now: datetime) -> MonthLead:
             "[PAGE-FRESHNESS] producer_id=%s numbers failed", producer_id, exc_info=True
         )
         return MonthLead()
-    before = _month_before(db, producer_id, month)
+    # A thin month shows no block, so it needs no month before (MEH-4404).
+    before = None if monthly.thin(n) else _month_before(db, producer_id, month)
     return MonthLead(
         subject=monthly.subject(name, month, n),
         block=monthly.block(name, month, n, before),

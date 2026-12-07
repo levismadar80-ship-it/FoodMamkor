@@ -16,6 +16,7 @@ from datetime import timedelta, timezone
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import text
 from test_page_freshness import NOW, _business, _naive
 
 from app.models import (
@@ -318,17 +319,37 @@ class TestEmailMonthBefore:
     def test_month_before_failure_keeps_the_block(self, db, sent, monkeypatch):
         p, _ = _business(db, name="גבינות הגליל")
         _views(db, p, 6)
+        _views(db, p, 8, at=BEFORE_LAST)
         real = fmn.month_numbers
+        raised = []
 
         def flaky(db_, producer_id, month):
             if month == LAST.previous():
-                raise RuntimeError("analytics down")
+                raised.append(month)
+                # A real failed statement, so the rollback path is exercised.
+                db_.execute(text("SELECT * FROM no_such_table_meh4404"))
             return real(db_, producer_id, month)
 
         monkeypatch.setattr(fmn, "month_numbers", flaky)
         assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
+        assert raised == [LAST.previous()]
         assert "צפיות בעמוד: 6\n" in sent[0]["body"]
         assert "לעומת" not in sent[0]["body"]
+        # The session is usable after the rollback.
+        assert db.execute(text("SELECT 1")).scalar() == 1
+
+    def test_thin_month_reads_no_month_before(self, db, sent, monkeypatch):
+        _business(db, name="גבינות הגליל")
+        real = fmn.month_numbers
+        months = []
+
+        def spy(db_, producer_id, month):
+            months.append(month)
+            return real(db_, producer_id, month)
+
+        monkeypatch.setattr(fmn, "month_numbers", spy)
+        pf.send_freshness_emails(db, now=NOW)
+        assert months == [LAST]
 
     def test_thin_month_is_the_plain_email(self, db, sent):
         p, _ = _business(db, name="גבינות הגליל")
