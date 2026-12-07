@@ -9,6 +9,7 @@ import Input from "@/components/ui/Input";
 import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
 import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
+import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 
 /** @param {Record<string, any>} props */
 export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, setStep, setStepError, t }) {
@@ -32,11 +33,11 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           data-testid="register-story-tagline"
           value={form.short_description}
           onChange={set("short_description")}
-          maxLength={160}
+          maxLength={TAGLINE_MAX}
           placeholder={t("auth.register.producer.fields.tagline_placeholder")}
           dir="rtl"
         />
-        <p className="text-xs text-fg-muted mt-1">{form.short_description.length}/160</p>
+        <p className="text-xs text-fg-muted mt-1">{form.short_description.length}/{TAGLINE_MAX}</p>
       </div>
 
       {/* MEH-860: copy-only reassurance card — frames the magazine thesis
@@ -72,6 +73,8 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           onChange={set("description")}
           disabled={descriptionDisabled}
           placeholder={descriptionPlaceholder}
+          // MEH-4229: the dashboard box holds DESC_MAX, so registration does too.
+          maxLength={DESC_MAX}
           rows={6}
           className="w-full border rounded-sm ps-3 pe-3 py-2 text-start min-h-[9rem] md:min-h-[12rem] disabled:bg-green-50 disabled:text-fg-muted disabled:cursor-not-allowed focus-ring"
           dir="rtl"

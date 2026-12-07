@@ -318,6 +318,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "Google OAuth client secret for the code exchange (MEH-3690)."
 
+[vars.GEMINI_API_KEY]
+owner = "api"
+integration = "gemini"
+secret = true
+status = "active"
+set_in = ["railway:api:staging"]
+purpose = "Gemini embeddings for the meaning-based search fallback (MEH-4369). Free tier, no-billing project."
+
 [vars.GOOGLE_PLACES_API_KEY]
 owner = "api"
 integration = "google-maps"
