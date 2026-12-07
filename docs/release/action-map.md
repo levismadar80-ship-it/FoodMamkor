@@ -342,7 +342,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 267 | PUT | `/admin/producers/{producer_id}/google-place-id` | `google_rating.put_google_place_id` | admin | `tests/test_meh2582_google_place_partial_put.py:19` | GAP | — | 7 |
 | 268 | GET | `/search` | `search.smart_search` | anonymous | `tests/test_admin_product_import.py:194` | n/a | e2e-mock `frontend/e2e/visual/badge-overflow-collision.spec.ts:88` | 1 |
 | 269 | POST | `/mcp` | `mcp.mcp_post` | anonymous | `tests/test_meh2109_mcp_activities.py:33` | n/a | — | 4 |
-| 270 | GET | `/mcp` | `mcp.mcp_get` | anonymous | weak `tests/test_meh2109_mcp_server.py:293` (only error-path calls) | n/a | — | 3 |
+| 270 | GET | `/mcp` | `mcp.mcp_get` | anonymous | weak `tests/test_bulkhead_mcp_cap.py:45` (no success asserted) | n/a | — | 3 |
 | 271 | GET | `/openapi-public.json` | `public_openapi.public_openapi` | anonymous | `tests/test_meh2109_public_openapi.py:10` | n/a | — | 1 |
 | 272 | GET | `/.well-known/oauth-protected-resource/api/mcp/owner` | `oauth.protected_resource` | anonymous | `tests/test_owner_mcp_oauth.py:117` | n/a | — | 4 |
 | 273 | GET | `/.well-known/oauth-protected-resource` | `oauth.protected_resource` | anonymous | GAP | n/a | — | 8 |
@@ -354,7 +354,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 279 | POST | `/oauth/authorize/deny` | `oauth.authorize_deny` | anonymous | weak `tests/test_owner_mcp_oauth.py:329` (no success asserted) | n/a | — | 9 |
 | 280 | POST | `/oauth/token` | `oauth.oauth_token` | anonymous | `tests/test_meh2109_customer_connection_ends.py:56` | n/a | — | 7 |
 | 281 | POST | `/oauth/revoke` | `oauth.oauth_revoke` | anonymous | `tests/test_owner_mcp_oauth.py:551` | n/a | — | 9 |
-| 282 | POST | `/mcp/owner` | `mcp_owner.mcp_owner_post` | anonymous | `tests/test_meh2109_customer_grant_schema.py:83` | n/a | — | 4 |
+| 282 | POST | `/mcp/owner` | `mcp_owner.mcp_owner_post` | anonymous | `tests/test_bulkhead_mcp_cap.py:83` | n/a | — | 4 |
 | 283 | GET | `/mcp/owner` | `mcp_owner.mcp_owner_get` | anonymous | GAP | n/a | — | 5 |
 | 284 | POST | `/mcp/customer` | `mcp_customer.mcp_customer_post` | anonymous | `tests/test_meh2109_mcp_core.py:202` | n/a | — | 4 |
 | 285 | GET | `/mcp/customer` | `mcp_customer.mcp_customer_get` | anonymous | GAP | n/a | — | 5 |
