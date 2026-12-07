@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-76 tables, 951 columns.
+76 tables, 956 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -61,7 +61,7 @@
 | `producer_locations` | 19 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
-| `producer_order_settings` | 15 | producers |
+| `producer_order_settings` | 17 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
 | `producer_recipe_products` | 2 | producer_recipes, products |
@@ -76,7 +76,7 @@
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 41 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 44 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 7 | products |
@@ -1001,12 +1001,15 @@
 | `time_mode` | `VARCHAR(10)` | NOT NULL | server: `'slots'`<br>app: `'slots'` |  | business |
 | `horizon_days` | `SMALLINT` | NOT NULL | server: `14`<br>app: `14` |  | business |
 | `business_id_number` | `VARCHAR(9)` | yes |  |  | business |
+| `custom_requests` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `custom_lead_days` | `SMALLINT` | NOT NULL | server: `3`<br>app: `3` |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **CHECK**
 
 - `producer_order_settings_business_id_check`: `business_id_number IS NULL OR business_id_number ~ '^[0-9]{9}$'`
+- `producer_order_settings_custom_lead_days_check`: `custom_lead_days >= 1 AND custom_lead_days <= 30`
 - `producer_order_settings_cutoff_check`: `cancel_cutoff_hours >= 0 AND cancel_cutoff_hours <= 168`
 - `producer_order_settings_horizon_check`: `horizon_days >= 14 AND horizon_days <= 60`
 - `producer_order_settings_lead_time_check`: `lead_time_hours >= 0 AND lead_time_hours <= 168`
@@ -1522,6 +1525,9 @@
 | `paid_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `source` | `VARCHAR(10)` | NOT NULL | server: `'site'`<br>app: `'site'` |  | not-personal |
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
+| `is_custom` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
+| `guests` | `SMALLINT` | yes |  |  | orders |
+| `inspiration_image_url` | `VARCHAR(500)` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
@@ -1536,6 +1542,7 @@
 **CHECK**
 
 - `product_orders_amounts_check`: `estimated_total_agorot >= 0 AND delivery_fee_agorot >= 0 AND (final_total_agorot IS NULL OR final_total_agorot >= 0)`
+- `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
 - `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
 - `product_orders_handover_check`: `(handover_start IS NULL AND handover_end IS NULL) OR (handover_start IS NOT NULL AND handover_end > handover_start)`
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
