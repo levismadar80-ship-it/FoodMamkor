@@ -6,7 +6,7 @@ Purpose:  The one owner of "what does a unit cost in this group buy" (slk
           else the group price lowered by the highest tier the committed units
           reached. `next_tier` says how many more units unlock the next price.
 Touches:  nothing — pure functions over a GroupBuy-like object.
-Does NOT: validate tiers (schemas/group_buy_tiers.py), freeze the price at the
+Does NOT: validate tiers on write (stage B adds the writer), freeze the price at the
           deadline, or decide when payment opens.
 Related:  backend/app/models/events.py GroupBuy.price_tiers /
           final_price_per_unit (revision 46f93af4b4ae) ·
@@ -16,8 +16,11 @@ Related:  backend/app/models/events.py GroupBuy.price_tiers /
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, TypedDict
+
+
+_CENT = Decimal("0.01")
 
 
 class NextTier(TypedDict):
@@ -33,10 +36,14 @@ def tiers_of(group_buy: Any) -> list[tuple[int, Decimal]]:
         try:
             units = int(row["min_units"])
             price = Decimal(str(row["price"]))
+            if not price.is_finite() or units <= 0 or price <= 0:
+                continue
+            # Two places, half-up — the ledger's rounding — so the ledger and
+            # the refund note can never read two different prices.
+            price = price.quantize(_CENT, rounding=ROUND_HALF_UP)
         except (KeyError, TypeError, ValueError, ArithmeticError):
             continue
-        if units > 0 and price > 0:
-            out.append((units, price))
+        out.append((units, price))
     return sorted(out)
 
 

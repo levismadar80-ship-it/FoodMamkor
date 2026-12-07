@@ -141,3 +141,71 @@ def test_ledger_reads_the_frozen_price_over_the_tiers(db):
         db, tiers=[{"min_units": 4, "price": "80.00"}], final=Decimal("85.00")
     )
     assert rows == [8500, 25500]
+
+
+def test_a_non_finite_stored_price_is_skipped_not_raised():
+    gb = _gb(
+        tiers=[{"min_units": 2, "price": "NaN"}, {"min_units": 3, "price": "Infinity"}]
+    )
+    assert tiers_of(gb) == []
+    assert unit_price(gb, 10) == Decimal("90.00")
+
+
+def test_a_three_place_price_rounds_half_up_like_the_ledger():
+    gb = _gb(tiers=[{"min_units": 2, "price": "80.005"}])
+    assert unit_price(gb, 2) == Decimal("80.01")
+
+
+def test_ledger_one_unit_below_the_tier_keeps_the_group_price(db):
+    assert _fulfilled_rows(db, tiers=[{"min_units": 5, "price": "80.00"}]) == [
+        9000,
+        27000,
+    ]
+
+
+# ── refunds: the whole group's units decide the price, not the leaver's ──
+
+import app.services.prepay_refunds as refunds  # noqa: E402
+from conftest import auth_header  # noqa: E402
+from test_meh3897_prepay_emails import ADVANCE, _group  # noqa: E402
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture
+def refund_notes(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        refunds, "send_email", lambda to, s, b, **kw: sent.append((to, s, b))
+    )
+    return sent
+
+
+def test_refund_on_leave_reads_the_tier_the_whole_group_reached(
+    client, db, refund_notes
+):
+    # Members commit 1 and 2 units = 3 in all; the tier is at 3 units. The
+    # leaver alone (2 units) would not reach it — the group does.
+    gb, _owner, (_a, b) = _group(db, members=2, min_participants=1, info=ADVANCE)
+    gb.price_tiers = [{"min_units": 3, "price": "80.00"}]
+    db.commit()
+    r = client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(b))
+    assert r.status_code == 200, r.text
+    ((_to, _subject, body),) = refund_notes
+    assert "• קוד 1001: 160 ₪" in body  # 2 × 80 ₪, not 2 × 90 ₪
+
+
+def test_refund_on_cancel_reads_the_frozen_price(client, db, refund_notes):
+    gb, owner, _users = _group(db, info=ADVANCE)
+    gb.price_tiers = [{"min_units": 3, "price": "80.00"}]
+    gb.final_price_per_unit = Decimal("85.00")
+    db.commit()
+    r = client.patch(
+        f"/group-buys/{gb.id}/status",
+        json={"status": "cancelled", "expected_status": "funded"},
+        headers=auth_header(owner),
+    )
+    assert r.status_code == 200, r.text
+    ((_to, _subject, body),) = refund_notes
+    assert "• קוד 1000: 85 ₪" in body
+    assert "• קוד 1001: 170 ₪" in body

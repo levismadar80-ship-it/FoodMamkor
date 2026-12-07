@@ -12,9 +12,9 @@ buys more units). Expand-only (ADR-007). Approved by Sapir 08/12/2026 00:20
 - group_buys.price_tiers: JSONB NULL. Up to 3 lower prices, each reached when
   the group's committed units reach its min_units:
   [{"min_units": int >= 2, "price": "12.50"}, …], min_units strictly rising,
-  price strictly falling and below price_per_unit_group. Validated by
-  schemas/group_buy_tiers.py on every write; the CHECK holds only that the
-  value is an array.
+  price strictly falling and below price_per_unit_group. Validated by the
+  stage-B write path (none writes it yet); the CHECK holds only that the
+  value is an array, and services/group_buy_pricing.py skips a bad row.
 - group_buys.final_price_per_unit: NUMERIC(10,2) NULL. The price per unit
   frozen once at the deadline (the industry rule: everyone pays the lowest
   price the group reached when it closes, and nobody pays before). Ledger and

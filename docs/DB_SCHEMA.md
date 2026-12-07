@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-76 tables, 956 columns.
+76 tables, 958 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -42,7 +42,7 @@
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
 | `group_buy_waitlist` | 6 | group_buys, users |
-| `group_buys` | 27 | producer_locations, producers |
+| `group_buys` | 29 | producer_locations, producers |
 | `holiday_campaigns` | 12 | users |
 | `home_product_ratings` | 7 | home_product_whatsapp_clicks, home_products, users |
 | `home_product_whatsapp_clicks` | 7 | home_products, users |
@@ -578,7 +578,14 @@
 | `funded_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `below_goal_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `refunded_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `price_tiers` | `JSONB` | yes |  |  | business |
+| `final_price_per_unit` | `NUMERIC(10, 2)` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+
+**CHECK**
+
+- `group_buys_final_price_check`: `final_price_per_unit IS NULL OR final_price_per_unit > 0`
+- `group_buys_price_tiers_check`: `price_tiers IS NULL OR jsonb_typeof(price_tiers) = 'array'`
 
 **Indexes**
 

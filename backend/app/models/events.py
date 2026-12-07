@@ -395,13 +395,26 @@ class GroupBuy(Base):
     below_goal_notified_at = Column(DateTime, nullable=True)
     refunded_notified_at = Column(DateTime, nullable=True)
     # slk item 2 (revision 46f93af4b4ae): up to 3 lower prices by committed
-    # units, [{"min_units", "price"}], validated by schemas/group_buy_tiers.py.
+    # units, [{"min_units", "price"}], validated by the stage-B writer.
     # NULL = no tiers. Read only through services/group_buy_pricing.py.
     price_tiers = Column(JSONB, nullable=True)
     # The price per unit frozen once at the deadline; NULL until then (and for
     # every group without tiers). Never recomputed after it is set.
     final_price_per_unit = Column(Numeric(10, 2), nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
+
+    # Mirrors of the CHECKs in revision 46f93af4b4ae, so create_all (tests)
+    # and DB_SCHEMA.md carry them too.
+    __table_args__ = (
+        CheckConstraint(
+            "price_tiers IS NULL OR jsonb_typeof(price_tiers) = 'array'",
+            name="group_buys_price_tiers_check",
+        ),
+        CheckConstraint(
+            "final_price_per_unit IS NULL OR final_price_per_unit > 0",
+            name="group_buys_final_price_check",
+        ),
+    )
 
     # MEH-2503: passive_deletes defers to the DB ON DELETE CASCADE. Without it
     # db.delete(producer) tried to NULL the NOT NULL producer_id → 500 on
