@@ -542,6 +542,23 @@ describe("OffersCard — only the promises the business can keep (MEH-4423)", ()
     expect(values()).not.toContain("pickup_discount");
   });
 
+  it("zone rows alone count as delivery; a stand alone counts as a place", () => {
+    renderIntl(
+      <OffersCard
+        profile={{ offers_delivery: false, delivery_areas: [{ city: "חיפה" }], locations: [] }}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(values()).toContain("free_delivery_above");
+  });
+
+  it("a market stand with no delivery is offered the pickup discount only", () => {
+    renderIntl(
+      <OffersCard profile={{ offers_delivery: false, locations: [{ kind: "market_stand" }] }} onSave={vi.fn()} />,
+    );
+    expect(values()).toEqual(["", "gift_above", "first_order", "pickup_discount", "custom"]);
+  });
+
   it("a saved offer of a type she can no longer keep stays in the select", () => {
     const profile = {
       offers_delivery: false,
