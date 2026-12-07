@@ -1,7 +1,7 @@
 # Mehamakor — Project Context
 
 **Single source of truth for AI assistants and human contributors.**
-**Last reviewed:** 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
+**Last reviewed:** 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
 
 > Tool-specific files (`CLAUDE.md`, the Claude project instructions in [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), IDE-specific configs) are thin pointers to this file. When they disagree with this file, this file wins (see Truth Hierarchy below).
 
