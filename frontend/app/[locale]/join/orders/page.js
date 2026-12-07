@@ -119,7 +119,7 @@ export default async function OrdersGuidePage({ params }) {
   const after = (key) => <p className="text-sm leading-relaxed text-text/85">{t(key)}</p>;
 
   return (
-    <div className="min-h-screen bg-background text-text" data-testid="orders-guide-page">
+    <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
       <div className="mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 text-center">
           <SeedMark size={48} className="mx-auto mb-4" />

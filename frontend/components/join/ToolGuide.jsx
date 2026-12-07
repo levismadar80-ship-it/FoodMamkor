@@ -247,7 +247,7 @@ export default async function ToolGuide({ locale, ns, testId, ctaHref, answers, 
     body: (key) => (t.has(key) ? <p className="text-sm leading-relaxed text-text/85">{t(key)}</p> : null),
   };
   return (
-    <div className="min-h-screen bg-background text-text" data-testid={testId}>
+    <div className="min-h-svh bg-background text-text" data-testid={testId}>
       <div className="mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <GuideHeader ctx={ctx} eyebrow={tBusiness("eyebrow")} />
         <Answers ctx={ctx} answers={answers} />

@@ -130,7 +130,7 @@ export default async function PricingPage({ params }) {
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
   return (
-    <div className="min-h-screen bg-background text-text" data-testid="pricing-page">
+    <div className="min-h-svh bg-background text-text" data-testid="pricing-page">
       <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 text-center sm:mb-10">
           <SeedMark size={56} className="mx-auto mb-4" />

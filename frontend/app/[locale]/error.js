@@ -21,7 +21,7 @@ export default function GlobalError({ error, reset }) {
   }, [error]);
 
   return (
-    <main className="min-h-[calc(100vh-200px)] flex items-center justify-center px-4 py-16">
+    <main className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
       <div className="text-center max-w-md">
         <Link href="/" className="inline-block mb-8" tabIndex={-1} aria-hidden="true">
           {/* MEH-4380: the lockup in the page's language (Hebrew images incl.

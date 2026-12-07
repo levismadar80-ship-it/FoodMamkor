@@ -66,7 +66,7 @@ export default function StatusPage({
   return (
     // A <div>, not <main>: every caller already sits inside #main-content.
     <div
-      className="min-h-[calc(100vh-200px)] flex items-center justify-center px-4 py-16"
+      className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16"
       data-testid={testid}
     >
       <div className="text-center max-w-md w-full" data-testid="status-page">

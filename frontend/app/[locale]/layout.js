@@ -318,7 +318,7 @@ export default async function LocaleLayout({ children, params }) {
           `--bottom-inset` (globals.css, under `html`) now owns that sum. It
           still evaluates to exactly 5rem when the banner is absent, which is
           what the old class said — so this is a superset, not a re-spacing. */}
-      <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
+      <body className="font-body-md bg-background text-text min-h-svh flex flex-col pb-[var(--bottom-inset)]">
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-skip-link focus:bg-primary focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
           {tSweep("skip_to_main")}
         </a>
@@ -349,13 +349,13 @@ export default async function LocaleLayout({ children, params }) {
                 {/* MEH-735: tabIndex=-1 + focus:outline-none make <main> a
                     programmatic focus target for the skip-to-content link
                     (layout.js:199) without a full-width focus ring. */}
-                {/* MEH-3343: min-h-screen — the footer never starts inside the
+                {/* MEH-3343: min-h-svh — the footer never starts inside the
                     first screen. While a page streams or hydrates its main is
                     short, the footer sat in view, and when the content arrived
                     it jumped below the fold: 1.58 CLS on a business page
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
-                <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen focus:outline-none"><VerifyBanner />{children}</main>
+                <main id="main-content" tabIndex={-1} className="flex-1 min-h-svh focus:outline-none"><VerifyBanner />{children}</main>
                 <FooterSlot year={israelYearOf(await renderTimeIso())} />
                 <BottomNav />
                 <Toaster />

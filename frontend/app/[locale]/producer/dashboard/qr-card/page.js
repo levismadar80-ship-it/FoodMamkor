@@ -107,7 +107,7 @@ export default function QrCardPage() {
   const a4 = format !== "a6";
 
   return (
-    <main className="min-h-screen bg-surface" data-testid="business-qr-card-print">
+    <main className="min-h-svh bg-surface" data-testid="business-qr-card-print">
       {/* MEH-3557: the body keeps a bottom padding for the phone nav (68px),
           and it prints too: an A4 layout that fills the page then spills onto a
           second sheet. Zeroed for print on this page only. */}
