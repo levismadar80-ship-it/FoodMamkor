@@ -95,13 +95,14 @@ async function resolveHolidayPage(slug) {
  * @param {string} key @param {string} locale
  */
 async function pageWords(key, locale) {
-  const [tH, tP] = await Promise.all([
+  const [tH, tP, tType] = await Promise.all([
     getTranslations({ locale, namespace: "holidays" }),
     getTranslations({ locale, namespace: "holiday_pages" }),
+    getTranslations({ locale, namespace: "home.whats_on.type" }),
   ]);
   const name = tH(`${key}.name`);
   const heading = tH.has(`${key}.shelf_heading`) ? tH(`${key}.shelf_heading`) : name;
-  return { tH, tP, name, heading, tagline: tH(`${key}.tagline`) };
+  return { tH, tP, tType, name, heading, tagline: tH(`${key}.tagline`) };
 }
 
 export async function generateMetadata({ params }) {
@@ -139,7 +140,7 @@ export default async function HolidayLandingPage({ params }) {
   const resolved = await resolveHolidayPage(holidaySlug);
   if (!resolved) notFound();
   const { entry, items, total, categoryId } = resolved;
-  const { tH, tP, name, heading, tagline } = await pageWords(entry.key, locale);
+  const { tH, tP, tType, name, heading, tagline } = await pageWords(entry.key, locale);
   // The holiday's next occurrence, from the Israel day of the request (this
   // year's while it is still on). Read after every 404 decision: a clock read
   // under cacheComponents needs connection(), and connection() before
@@ -204,7 +205,7 @@ export default async function HolidayLandingPage({ params }) {
           </Link>
         </p>
       )}
-      <HolidayOffers rows={offers} name={name} locale={locale} t={tP} />
+      <HolidayOffers rows={offers} name={name} locale={locale} t={tP} tType={tType} />
       <p className="mt-10">
         <BackLink href="/producers" label={tP("back_to_hub")} />
       </p>

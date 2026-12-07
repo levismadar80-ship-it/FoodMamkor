@@ -17,7 +17,7 @@ import { formatDate } from "@/lib/format-date";
 import { holidayWindow, pickHolidayOffers } from "@/lib/holiday-offers";
 
 /** @param {string} url */
-async function readList(url) {
+async function readOfferRows(url) {
   try {
     const res = await serverFetch(url, { next: { revalidate: 300 } });
     if (!res.ok) return [];
@@ -35,17 +35,19 @@ async function readList(url) {
 export async function loadHolidayOffers(holidayDay, today) {
   const window = holidayWindow(holidayDay);
   const [events, groupBuys] = await Promise.all([
-    readList(`${API_URL}/events?from_date=${window.from}&to_date=${window.to}`),
-    readList(`${API_URL}/group-buys?status=open`),
+    readOfferRows(`${API_URL}/events?from_date=${window.from}&to_date=${window.to}`),
+    readOfferRows(`${API_URL}/group-buys?status=open`),
   ]);
   return pickHolidayOffers(events, groupBuys, window, today);
 }
 
 /**
+ * tType: the home «what's on» type labels (home.whats_on.type), reused.
  * @param {{ rows: ReturnType<typeof pickHolidayOffers>, name: string, locale: string,
- *   t: (key: string, values?: Record<string, string>) => string }} props
+ *   t: (key: string, values?: Record<string, string>) => string,
+ *   tType: (key: string) => string }} props
  */
-export default function HolidayOffers({ rows, name, locale, t }) {
+export default function HolidayOffers({ rows, name, locale, t, tType }) {
   if (rows.length === 0) return null;
   return (
     <section className="mt-10" data-testid="holiday-offers" aria-labelledby="holiday-offers-heading">
@@ -58,7 +60,7 @@ export default function HolidayOffers({ rows, name, locale, t }) {
             testId="holiday-offer"
             title={row.title}
             lines={row.business ? <span className="text-sm text-fg-muted">{row.business}</span> : null}
-            bandStart={t(row.kind === "event" ? "offers_kind_event" : "offers_kind_group_buy")}
+            bandStart={tType(row.kind === "event" ? "event" : "group_buy")}
             bandEnd={formatDate(row.day, locale, "long")}
           />
         ))}

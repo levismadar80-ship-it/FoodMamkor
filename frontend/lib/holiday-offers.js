@@ -9,18 +9,12 @@
  * Related:  lib/holiday-pages.js (nextHolidayDay) · lib/israel-date.js.
  */
 import { israelToday } from "@/lib/israel-date";
+import { plusDays } from "@/lib/holiday-pages";
 
 const OFFERS_BEFORE_DAYS = 21;
 const OFFERS_AFTER_DAYS = 8;
 export const OFFERS_MAX = 6;
 
-const DAY_MS = 86400000;
-
-/** @param {string} isoDay @param {number} n */
-function plusDays(isoDay, n) {
-  // guard-ok: a stored calendar day plus n, not a clock read.
-  return new Date(Date.parse(`${isoDay}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
-}
 
 /**
  * @param {string} holidayDay first day "YYYY-MM-DD"

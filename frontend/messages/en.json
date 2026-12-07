@@ -8309,9 +8309,7 @@
     "showing": "Showing {shown} of {total} businesses",
     "breadcrumb_producers": "Businesses",
     "back_to_hub": "All businesses",
-    "offers_heading": "Ahead of {name}: events and group buys",
-    "offers_kind_event": "Event",
-    "offers_kind_group_buy": "Group buy"
+    "offers_heading": "Ahead of {name}: events and group buys"
   },
   "diet_pages": {
     "meta_title": "{label} — local food businesses",
