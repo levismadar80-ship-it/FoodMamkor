@@ -38,13 +38,23 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.37 (07/12): merge train 9: custom order requests (MEH-4389/4390, one
+  // line, approved by Sapir word for word 07/12 21:28 UTC), «סגנון מטבח»
+  // (MEH-4368), home category tiles and sticky bar (MEH-3080), agent discovery
+  // files and MCP Apps cards (MEH-2109), the monthly email comparison
+  // (MEH-4404), and more.
+  { version: "1.5.37", key: "v1_5_37", date: "2026-12-07", items: 1 },
   // 1.5.36 (06/12): merge train 7 (#5944): the owner orders page in four tabs
   // (MEH-4375), the «התאמה אישית» quiz and allergen-free filter (MEH-4360),
   // the appearance picker (MEH-4358), a misspelt search word corrected
   // (MEH-1665), kashrut level and dairy filters on the API (MEH-4372), emails
   // without emoji or «!» (MEH-4359), plus the header that stays still on
-  // scroll (#5952). Each PR declared «Whats-new: none» or tier ג׳ and the
-  // pending list is empty, so items: 0.
+  // scroll (#5952), and merge train 8: meaning-based search fallback
+  // (MEH-4369), the /v/ link that also claims a draft (MEH-4370), English
+  // logo and site name on /en (MEH-4380), the kashrut filter UI (MEH-4379),
+  // pricing calculator v2 and its AI helper (MEH-4124), and more. Each PR
+  // declared «Whats-new: none» or tier ג׳ and the pending list is empty, so
+  // items: 0.
   { version: "1.5.36", key: "v1_5_36", date: "2026-12-06", items: 0 },
   // 1.5.35 (06/12): the owner and customer MCP servers on the official SDK,
   // the customer one behind MCP_CUSTOMER_ENABLED (off) (MEH-2109), the light

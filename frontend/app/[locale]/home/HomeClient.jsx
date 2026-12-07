@@ -90,7 +90,7 @@ export default function HomeClient({
     // same way MEH-1684 dropped `scrollToProducers` from this list.
     handleRemoveChip, handleToggleChip, handleClearChips,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
-    handleClearCategory, handleLoadMore,
+    handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();
@@ -154,7 +154,7 @@ export default function HomeClient({
             cosmetics (schemas.py) and the narrow licensing claim belongs on
             the badge (ADR-022), not on a blanket band. The lead is now a
             structural fact below TRUST_COUNT_THRESHOLD (25) and a count at
-            or above it. home.hero.subtitle and nav.trust_strip are UNCHANGED
+            or above it. home.hero.subtitle was UNCHANGED (nav.trust_strip removed in MEH-4321)
             — the duplication is closed from this side only.
           - The /stats COUNT line is DEMOTED to a quiet secondary line, shown
             only at >= 5 (showStatsCounter). The MEH-521 "מתחילות עכשיו" <5
@@ -271,6 +271,7 @@ export default function HomeClient({
         onToggleFilterSheet={toggleFilterSheet}
         onCloseFilterSheet={closeFilterSheet}
         onClearCategory={handleClearCategory}
+        onCategorySelect={handleCategorySelect}
         onClearLocation={handleClearLocation}
         onLoadMore={handleLoadMore}
         onSurprise={handleSurprise}

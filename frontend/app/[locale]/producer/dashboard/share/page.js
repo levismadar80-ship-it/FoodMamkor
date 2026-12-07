@@ -72,7 +72,8 @@ function useShareData({ user, authLoading }) {
 function MyLink({ profile }) {
   const t = useTranslations("dashboard.producer");
   if (!profile.slug) return null;
-  if (producerCompleteness(profile).missing.length === 0) return <VanityLinkCard slug={profile.slug} />;
+  if (producerCompleteness(profile).missing.length === 0)
+    return <VanityLinkCard slug={profile.slug} takesOrders={Boolean(profile.takes_site_orders)} />;
   return (
     <div data-testid="share-locked-hint" className="bg-surface border border-border rounded-lg p-5 flex items-center gap-3">
       <LockSimple size={18} className="text-fg-muted shrink-0" aria-hidden="true" />

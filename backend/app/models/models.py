@@ -23,6 +23,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     SmallInteger,
     String,
     Text,
@@ -31,7 +32,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import relationship, validates
+from sqlalchemy.orm import deferred, relationship, validates
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
@@ -615,6 +616,15 @@ class Producer(Base):
     # a3f1c9d2e4b7. Exposed public read-only via ProducerDetailOut (MEH-1291
     # Chunk B).
     updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=func.now())
+    # MEH-4369: meaning-based search fallback (services/semantic_search.py).
+    # 256 normalised floats from gemini-embedding-001, and the hash of the
+    # text + model they were made from. Deferred: the listing query never
+    # loads ~5 KB per row it does not use. Written only by
+    # refresh_embeddings with updated_at held, so an embedding is never read
+    # as a business edit.
+    # DO NOT write these through the ORM session — onupdate bumps updated_at.
+    search_embedding = deferred(Column(JSON, nullable=True))
+    search_embedding_hash = deferred(Column(String(64), nullable=True))
     # MEH-51: trust ladder + kashrut badges
     phone_verified = Column(Boolean, default=False)
     ambassador = Column(Boolean, default=False)
@@ -625,6 +635,15 @@ class Producer(Base):
     # and filtered only next to verified kashrut. NULL = not said. Values:
     # dairy | meat | parve; CHECK below + revision c4e8a2f6b1d9.
     kashrut_dairy = Column(String(5), nullable=True)
+    # MEH-4368: «סגנון מטבח» — up to MAX_CUISINE_STYLES codes from the closed
+    # list in app/cuisine_styles.py (no CHECK on values; cap CHECK below +
+    # revision d5b9e3f7a2c4). Empty = not said. Filtered by ?cuisine=.
+    cuisine_styles: Column[list[str]] = Column(
+        ARRAY(Text),
+        nullable=False,
+        default=[],
+        server_default=text("'{}'::text[]"),
+    )
     # MEH-210 Phase 2 — producer-defined WhatsApp question chips (overrides category defaults).
     custom_questions: Column[list[str]] = Column(ARRAY(Text), nullable=True)
     # MEH-283 — admin reject reason surfaced on /auth/me as producer_rejection_reason.
@@ -973,6 +992,10 @@ class Producer(Base):
         CheckConstraint(
             "kashrut_dairy IN ('dairy', 'meat', 'parve')",
             name="producers_kashrut_dairy_check",
+        ),
+        CheckConstraint(
+            "cardinality(cuisine_styles) <= 3",
+            name="producer_cuisine_styles_cap",
         ),
         # MEH-2459: the only two kinds. Mirrors migration f1a2b3c4d5e6 so a
         # bootstrapped DB (`create_all`, CI) carries the same guard as staging.

@@ -24,6 +24,7 @@ import {
   BRAND_SAME_AS,
   CANONICAL_SENTENCE,
   SITE_DESCRIPTION,
+  brandNameFor,
 } from "./constants";
 import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
@@ -729,6 +730,16 @@ export function buildOrganizationNode() {
     // the value is the /about signature, never a second spelling.
     // MEH-3323: two founders — schema.org `founder` takes an array.
     founder: FOUNDERS.map(({ name }) => ({ "@type": "Person", name })),
+    // MEH-2109 (ora phase 1, "Organization schema completeness"): how to reach
+    // us, and the country only. Mehamakor has no storefront, so no street
+    // address (Sapir 07/12: country only until she says otherwise).
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      url: `${SITE_URL}/contact`,
+      availableLanguage: ["he", "en"],
+    },
+    address: { "@type": "PostalAddress", addressCountry: "IL" },
   };
 }
 
@@ -808,7 +819,7 @@ export function buildProducerMetadata(producer, locale = "he") {
       images: [{ url: img || siteOgImageUrl(locale), width: 1200, height: 630 }],
       type: "website",
       locale: "he_IL",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
     },
     // MEH-1062 (SEO-05): entity-specific Twitter/X card. Reuses the same
     // OG-transformed image + producer name so the card shows the producer,

@@ -114,8 +114,8 @@ MEH-3614 — restore from git, [media-archive.md](../../docs/media-archive.md)).
 ## E2E flake prevention — four shapes that kept staging red (MEH-2972)
 
 With ~1,550 tests, a tiny per-test flake rate makes most full runs red. Review
-every new E2E assertion for these shapes (a fifth, MEH-3449, and a sixth,
-MEH-3486 · MEH-3488, added since):
+every new E2E assertion for these shapes (a fifth, MEH-3449, a sixth,
+MEH-3486 · MEH-3488, and a seventh, MEH-4408, added since):
 
 **A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job
 of `e2e.yml` runs every spec the PR adds or changes (at most 3) ten times (fewer for a large spec) on
@@ -157,6 +157,17 @@ run it locally: `npx playwright test <spec> --project=desktop
   rescued it, so only WebKit went red). Use the
   spec's helper (`tapMarker` in `manual/_map-shared.ts`, `pickCity` in
   `flows/_pick-city.ts`); `E2EClickPreconditionGuard.test.js` holds both.
+
+- **A seeded row's id is read at run time, never copied from the CI seed
+  (MEH-4408).** CI's database is fresh, so its ids follow the seed's order;
+  staging's grew by hand and numbers the same rows differently. On 07/12
+  `?category=1&category=4` (meat and dairy in CI) went red on staging only,
+  where dairy is 2 (#5964, fixed by #5980). Take the id by slug or name from
+  the API (`resolveCategoryIds` + `catQuery` in `manual/producers.spec.ts`), or
+  from the row the test created. `scripts/checks/e2e-seeded-id-guard.sh` fails
+  a navigation or request in `frontend/e2e/` with a numeric id of a seeded
+  entity; a call that only a `page.route` stub answers takes `guard-ok:
+  <reason>`. It cannot see an id held in a constant.
 
 **A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
 MEH-2972 workflow change on, a test that passes only on retry no longer fails a
@@ -362,6 +373,14 @@ tip. When it has a success or failure for every heavy leg this stack enforces
 (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
 jobs skip and `CI gate` reads them from that run. Otherwise every leg runs, as
 before. Workflow rule 46: open as a draft, then mark ready once.
+**Since MEH-4226 such an event waits for the code run instead of running beside
+it.** When a leg is missing, the reuse step waits (up to 35 minutes, `Paths
+filter` timeout 45) for the runs of the same commit that were created before
+it, and stops as soon as every leg has a result. A label or body run no longer
+cancels the one before it: it waits in the queue. If the PR head moves while it
+waits, it stops red on that old commit; the new push's run decides. Private
+mode never waits (one runner). **E2E skips on a draft PR (MEH-4226):**
+`ready_for_review` starts the suite, so on a draft no `E2E gate` is posted.
 **A run started while the PR was a draft does not overwrite the ready verdict
 (MEH-4178).** Its legs skip on the draft payload, and the queue can finish it
 after the `ready_for_review` run (other concurrency group, MEH-1653). When the

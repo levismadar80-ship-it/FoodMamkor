@@ -40,7 +40,7 @@ async def mcp_post(request: Request, db: Session = Depends(get_db)) -> Response:
     refusal = transport_refusal(request)
     if refusal is not None:
         return refusal
-    return serve(request, PUBLIC_SERVER, db)
+    return await serve(request, PUBLIC_SERVER, db)
 
 
 @router.get("/mcp", response_model=None)

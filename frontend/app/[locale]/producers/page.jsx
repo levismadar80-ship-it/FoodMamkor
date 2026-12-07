@@ -9,7 +9,7 @@ import { serverFetch } from "@/lib/server-fetch";
 import { slimCardList } from "@/lib/delivery-fee";
 import { fetchChipGate } from "@/lib/chip-gate-ssr";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { RATING_SORT_THRESHOLD, isRatingSortEnabled } from "@/lib/rating-gate";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -149,7 +149,7 @@ export async function generateMetadata(props) {
       description,
       type: "website",
       url: alternates.canonical,
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },

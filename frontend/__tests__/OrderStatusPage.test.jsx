@@ -5,7 +5,7 @@
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -136,7 +136,7 @@ describe("what each status shows", () => {
     expect(when).toContain("09:00");
     expect(when.endsWith(" · \u2068הרצל 12, רחובות\u2069")).toBe(true);
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
-    expect(screen.getByText("אומרים את הקוד בקופה")).toBeTruthy();
+    expect(screen.getByText("אומרים את הקוד באיסוף")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
   });
 
@@ -355,5 +355,30 @@ describe("a note on a dish (MEH-4073)", () => {
   it("the buyer sees her note under that dish", () => {
     show(order({ items: [{ name: "חלה", qty: 2, note: "בלי שומשום", unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }] }));
     expect(screen.getByTestId("order-line-note").textContent).toBe("הערה: ⁨בלי שומשום⁩");
+  });
+});
+
+describe("a custom request (MEH-4389)", () => {
+  const custom = (over = {}) => order({ items: [], estimated_total_agorot: 0, is_custom: true, guests: 40, note: "עוגת שוקולד ליום הולדת", time_coordinated: true, ...over });
+
+  it("while pending: says a price is coming, shows guests and the request, and no amount", () => {
+    show(custom());
+    expect(screen.getByTestId("order-headline").textContent).toContain("ישלחו לכם מחיר");
+    expect(screen.getByTestId("order-custom").textContent).toContain("ל-40 מוזמנים");
+    expect(screen.getByTestId("order-custom").textContent).toContain("עוגת שוקולד ליום הולדת");
+    expect(document.body.textContent).not.toContain("₪");
+  });
+
+  it("shows the photo she sent, and none for a URL that is not https", () => {
+    show(custom({ inspiration_image_url: "https://res.cloudinary.com/demo/image/upload/cake.jpg" }));
+    expect(screen.getByTestId("order-custom-photo").getAttribute("alt")).toBe("התמונה ששלחתם לדוגמה");
+    cleanup();
+    show(custom({ inspiration_image_url: "http://example.com/cake.jpg" }));
+    expect(screen.queryByTestId("order-custom-photo")).toBeNull();
+  });
+
+  it("once she accepted a price: shows that amount", () => {
+    show(custom({ status: "confirmed", final_total_agorot: 32000 }));
+    expect(document.body.textContent).toContain("320 ₪");
   });
 });

@@ -24,7 +24,8 @@ import type { Route } from "@playwright/test";
  *           use-admin-producers.js,use-reject-flow.js} · components/StoryCardCanvas.jsx ·
  *           flows/20-admin-recipes-queue (the seeded tab-switch counterpart) ·
  *           manual/admin-producers-decisions.spec.ts (12b — the 422 auto-open).
- * History:  MEH-1249 chunk 12d.
+ * History:  MEH-1249 chunk 12d. MEH-4374 (06/12): openRecipes names what
+ *           still says «בטעינה…» and what the list read did, when it fails.
  *
  * ─── The route interception, against the MEH-1968 three conditions ────────
  *
@@ -135,6 +136,26 @@ const rec = (r: Route, writes?: Rec[]) => {
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Flaky once on 06/12 (run 47708836025, shard 3/4): «בטעינה…» stayed 20 s after the
+// title rendered, and the cause could not be reproduced locally (550 runs).
+// The list reads are logged per page so a failure in openRecipes can say
+// whether the GET /admin/recipes was sent, answered or failed, and when.
+const recipeReads = new WeakMap<Page, string[]>();
+const isRecipeList = (url: string) => /\/api\/admin\/recipes\/?$/.test(new URL(url).pathname);
+function logRecipeReads(page: Page): void {
+  const t0 = Date.now();
+  const log: string[] = [];
+  recipeReads.set(page, log);
+  const at = () => `+${Date.now() - t0}ms`;
+  page.on("request", (rq) => { if (isRecipeList(rq.url())) log.push(`${at()} sent ${new URL(rq.url()).search}`); });
+  page.on("requestfinished", async (rq) => {
+    if (!isRecipeList(rq.url())) return;
+    const status = await rq.response().then((r) => r?.status() ?? "?", () => "?");
+    log.push(`${at()} answered ${status}`);
+  });
+  page.on("requestfailed", (rq) => { if (isRecipeList(rq.url())) log.push(`${at()} failed ${rq.failure()?.errorText ?? "?"}`); });
+}
+
 type StubOpts = {
   recipes?: Recipe[];
   rows?: Row[];
@@ -155,6 +176,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   // out), and an explicit `pendingModeration` pins it.
   const recipesAwaitingReview = () => opts.pendingModeration ?? recipes.filter((x) => x.moderation_status === "pending").length;
 
+  logRecipeReads(page);
   await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
   await page.route("**/auth/me", (r) => json(r, ADMIN));
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
@@ -247,7 +269,27 @@ const posts = (writes: Rec[], tail: string) => writes.filter((w) => w.method ===
 async function openRecipes(page: Page): Promise<void> {
   await page.goto("/admin/recipes");
   await expect(page.getByTestId("admin-recipes-title"), "control: the recipes page never rendered").toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("בטעינה…", { exact: true })).toHaveCount(0);
+  const loading = page.getByText("בטעינה…", { exact: true });
+  try {
+    await expect(loading).toHaveCount(0);
+  } catch (err) {
+    // Same assertion, same timeout; on failure the message also names each
+    // element still loading (hidden or shown, and where) and the list reads.
+    // Rethrows below, always with the original message first.
+    const where = await loading.evaluateAll((els) =>
+      els.map((e) => {
+        const chain: string[] = [];
+        for (let n: Element | null = e.parentElement; n && chain.length < 8; n = n.parentElement) {
+          const id = n.getAttribute("data-testid");
+          chain.push(n.tagName.toLowerCase() + (id ? `[${id}]` : ""));
+        }
+        const shown = (e.parentElement as HTMLElement | null)?.checkVisibility?.() ?? !e.closest("[hidden]");
+        return `${shown ? "shown" : "hidden"} ${chain.join("<")}`;
+      }),
+    ).catch((e: Error) => [`(could not read the page: ${e.message.split("\n")[0]})`]);
+    const reads = recipeReads.get(page) ?? [];
+    throw new Error(`${(err as Error).message}\nstill «בטעינה…»: ${where.join(" | ") || "none"}\nGET /admin/recipes: ${reads.join(" · ") || "never sent"}`);
+  }
 }
 
 const rowOf = (page: Page, name: string) => page.locator("tbody tr").filter({ has: page.getByText(name, { exact: true }) });
@@ -520,6 +562,8 @@ test.describe("approvals queue — delete dialog", () => {
     await openKebab(page, name);
     await item(page, "מחקו").click();
     await expect(deleteDialog(page)).toBeVisible();
+    // MEH-4224: «מחקו» stays locked until the business's name is typed.
+    await deleteDialog(page).getByTestId("producer-delete-name").fill(name);
   }
 
   // MT:MEH-530:31 — «ביטול» and Escape close without a DELETE; Escape is ignored mid-delete.

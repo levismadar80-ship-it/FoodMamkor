@@ -16,6 +16,7 @@ from datetime import timedelta, timezone
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import text
 from test_page_freshness import NOW, _business, _naive
 
 from app.models import (
@@ -169,7 +170,10 @@ class TestCopy:
             "כך נראה אוקטובר בעמוד של גבינות במהמקור:\nצפיות בעמוד: 12\n\n"
         )
         assert fmn.subject("גבינות", self.OCT, n) == "גבינות באוקטובר: 12 צפיות בעמוד"
-        assert fmn.subject("גבינות", self.OCT, ZERO | {"profile_views": 1}) == (
+        # MEH-4404: one view alone is a thin month — no subject of its own.
+        assert fmn.subject("גבינות", self.OCT, ZERO | {"profile_views": 1}) is None
+        one_view_one_click = ZERO | {"profile_views": 1, "whatsapp_clicks": 1}
+        assert fmn.subject("גבינות", self.OCT, one_view_one_click) == (
             "גבינות באוקטובר: צפייה אחת בעמוד"
         )
 
@@ -238,3 +242,118 @@ class TestEmail:
         monkeypatch.setattr(fmn, "month_numbers", boom)
         assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
         assert sent[0]["subject"] == "העמוד של גבינות הגליל במהמקור: הכול עדיין נכון?"
+
+
+class TestThinMonth:
+    """MEH-4404: no block when the month has fewer than MIN_VIEWS views and
+    no booking or click — only measured numbers, and not too few."""
+
+    OCT = Month(2026, 10)
+
+    def test_four_views_alone_is_no_block(self):
+        n = ZERO | {"profile_views": fmn.MIN_VIEWS - 1}
+        assert fmn.block("גבינות", self.OCT, n) == ""
+        assert fmn.subject("גבינות", self.OCT, n) is None
+
+    def test_five_views_alone_is_a_block(self):
+        n = ZERO | {"profile_views": fmn.MIN_VIEWS}
+        assert fmn.block("גבינות", self.OCT, n).splitlines()[1] == "צפיות בעמוד: 5"
+
+    @pytest.mark.parametrize("key", ["bookings", "whatsapp_clicks", "contact_clicks"])
+    def test_one_click_or_booking_shows_few_views(self, key):
+        n = ZERO | {"profile_views": 2, key: 1}
+        assert "צפיות בעמוד: 2" in fmn.block("גבינות", self.OCT, n)
+
+
+class TestMonthBefore:
+    """MEH-4404: views and WhatsApp rows carry the month before, only when
+    both months have at least MIN_COMPARE of that metric."""
+
+    OCT = Month(2026, 10)
+    NOW = ZERO | {"profile_views": 40, "whatsapp_clicks": 6, "contact_clicks": 7}
+    BEFORE = ZERO | {"profile_views": 25, "whatsapp_clicks": 5, "contact_clicks": 9}
+
+    def test_many_rows_compared(self):
+        lines = fmn.block("גבינות", self.OCT, self.NOW, self.BEFORE).splitlines()
+        assert lines[1:4] == [
+            "צפיות בעמוד: 40 (לעומת 25 בספטמבר)",
+            "קליקים בוואטסאפ: 6 (לעומת 5 בספטמבר)",
+            # Contact clicks are not compared (card scope).
+            "קליקים על טלפון, אתר ועוד: 7",
+        ]
+
+    def test_one_row_compared(self):
+        n = ZERO | {"profile_views": 12}
+        out = fmn.block("גבינות", self.OCT, n, ZERO | {"profile_views": 30})
+        assert out.splitlines()[1] == "צפיות בעמוד: 12 (לעומת 30 בספטמבר)"
+
+    @pytest.mark.parametrize("now,then", [(40, 4), (4, 40), (40, 0)])
+    def test_too_few_on_either_side_is_not_compared(self, now, then):
+        n = ZERO | {"profile_views": now, "whatsapp_clicks": 1}
+        before = ZERO | {"profile_views": then}
+        out = fmn.block("גבינות", self.OCT, n, before)
+        assert f"צפיות בעמוד: {now}\n" in out
+        assert "לעומת" not in out
+
+    def test_no_month_before_is_not_compared(self):
+        assert "לעומת" not in fmn.block("גבינות", self.OCT, self.NOW, None)
+
+    def test_january_names_december(self):
+        out = fmn.block("גבינות", Month(2027, 1), self.NOW, self.BEFORE)
+        assert "(לעומת 25 בדצמבר)" in out
+
+    def test_thin_month_hides_the_comparison_too(self):
+        n = ZERO | {"profile_views": 3}
+        assert fmn.block("גבינות", self.OCT, n, self.BEFORE) == ""
+
+
+class TestEmailMonthBefore:
+    def test_email_compares_with_the_month_before(self, db, sent):
+        p, _ = _business(db, name="גבינות הגליל")
+        _views(db, p, 6)
+        _views(db, p, 8, at=BEFORE_LAST)
+        assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
+        before = fmn.month_name(LAST.previous())
+        assert f"צפיות בעמוד: 6 (לעומת 8 ב{before})\n" in sent[0]["body"]
+
+    def test_month_before_failure_keeps_the_block(self, db, sent, monkeypatch):
+        p, _ = _business(db, name="גבינות הגליל")
+        _views(db, p, 6)
+        _views(db, p, 8, at=BEFORE_LAST)
+        real = fmn.month_numbers
+        raised = []
+
+        def flaky(db_, producer_id, month):
+            if month == LAST.previous():
+                raised.append(month)
+                # A real failed statement, so the rollback path is exercised.
+                db_.execute(text("SELECT * FROM no_such_table_meh4404"))
+            return real(db_, producer_id, month)
+
+        monkeypatch.setattr(fmn, "month_numbers", flaky)
+        assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
+        assert raised == [LAST.previous()]
+        assert "צפיות בעמוד: 6\n" in sent[0]["body"]
+        assert "לעומת" not in sent[0]["body"]
+        # The session is usable after the rollback.
+        assert db.execute(text("SELECT 1")).scalar() == 1
+
+    def test_thin_month_reads_no_month_before(self, db, sent, monkeypatch):
+        _business(db, name="גבינות הגליל")
+        real = fmn.month_numbers
+        months = []
+
+        def spy(db_, producer_id, month):
+            months.append(month)
+            return real(db_, producer_id, month)
+
+        monkeypatch.setattr(fmn, "month_numbers", spy)
+        pf.send_freshness_emails(db, now=NOW)
+        assert months == [LAST]
+
+    def test_thin_month_is_the_plain_email(self, db, sent):
+        p, _ = _business(db, name="גבינות הגליל")
+        _views(db, p, 2)
+        pf.send_freshness_emails(db, now=NOW)
+        assert sent[0]["subject"] == "העמוד של גבינות הגליל במהמקור: הכול עדיין נכון?"
+        assert "צפיות" not in sent[0]["body"]

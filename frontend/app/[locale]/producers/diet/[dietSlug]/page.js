@@ -21,7 +21,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildDietPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import {
   BACKED_DIET_PAGES,
@@ -184,7 +184,7 @@ export async function generateMetadata({ params }) {
       description,
       type: "website",
       url: urlForLocalePath(path, locale),
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },

@@ -19,7 +19,7 @@ describe("MEH-3343 layout-shift reservations", () => {
     const src = readFileSync(join(__dirname, "../app/[locale]/layout.js"), "utf8");
     const main = src.match(/<main id="main-content"[^>]*className="([^"]*)"/);
     expect(main, "the <main id=main-content> element").not.toBeNull();
-    expect(main[1].split(/\s+/)).toContain("min-h-screen");
+    expect(main[1].split(/\s+/)).toContain("min-h-svh");
   });
 
   it("/map drops that minimum: its shell sizes itself, and the minimum only added a scroll", () => {

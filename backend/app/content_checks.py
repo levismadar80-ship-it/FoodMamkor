@@ -310,6 +310,22 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /chat": (
         d("private", "messages.content", "a visitor's conversation with the site chat"),
     ),
+    # MEH-4124: the pricing calculator's text box; nothing is stored or shown
+    # to anyone else, the reply goes back to the visitor who wrote it.
+    "POST /pricing/ai-fill": (
+        d(
+            "private",
+            "text",
+            "a visitor's costs for her own calculator, not stored",
+        ),
+    ),
+    "POST /pricing/ai-fill-image": (
+        d(
+            "private",
+            "<file>",
+            "a visitor's photo read to text for her calculator, not stored",
+        ),
+    ),
     # ── events, workshops, recipes, group buys ──────────────────────────
     "POST /events": (
         d(
@@ -463,6 +479,20 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "customer_name delivery_address delivery_city delivery_zone_name "
             "items.note note",
             ORDER_NOTE,
+        ),
+    ),
+    # MEH-4390: a custom request. The text is seen only by the buyer and the
+    # business, like an order note; the photo is her own upload (is_own_upload).
+    "POST /product-orders/custom": (
+        d(
+            "private",
+            "customer_name delivery_address delivery_city text",
+            ORDER_NOTE,
+        ),
+        d(
+            "not_content",
+            "image_url",
+            "the buyer's own upload, private to the business",
         ),
     ),
     "POST /product-orders/quote": (

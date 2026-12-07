@@ -118,11 +118,11 @@ export default async function ExperienceDetailPage(props) {
   return (
     <>
       {experience && <ExperienceJsonLd experience={experience} locale={params.locale} />}
-      {/* MEH-2754: min-h-screen keeps the footer below the fold while the
+      {/* MEH-2754: min-h-svh keeps the footer below the fold while the
           fallback shows, so swapping in the page shifts nothing in view. */}
       <Suspense
         fallback={
-          <div className="max-w-3xl mx-auto px-4 py-16 text-center text-fg-muted min-h-screen" data-testid="page-suspense-fallback">
+          <div className="max-w-3xl mx-auto px-4 py-16 text-center text-fg-muted min-h-svh" data-testid="page-suspense-fallback">
             {t("loading")}
           </div>
         }

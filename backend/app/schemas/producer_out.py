@@ -8,8 +8,8 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
-from datetime import date, datetime
-from typing import Any, Literal, Self
+from datetime import date, datetime, timezone
+from typing import Any, ClassVar, Literal, Self
 from uuid import UUID
 from pydantic import (
     ModelWrapValidatorHandler,
@@ -18,7 +18,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from app.utils.clock import israel_today
+from app.utils.clock import israel_today, utc_now
 from app.schemas.catalog import (
     CategoryOut,
     DeliveryAreaOut,
@@ -219,10 +219,14 @@ class ProducerListOut(BaseModel):
     kashrut_badges: list[str] = []
     kashrut_verified_at: datetime | None = None
     kashrut_expires_at: datetime | None = None
-    # MEH-4372: «חלבי · בשרי · פרווה». Nothing writes it yet; MEH-4367 chunk B
-    # adds the dashboard field and nulls it here unless kashrut is verified.
-    # ?kashrut_dairy= already filters verified kashrut only.
+    # MEH-4372 / MEH-4379: «חלבי · בשרי · פרווה», the owner's own declaration.
+    # Public outputs carry it only beside verified, unexpired kashrut
+    # (_gate_kashrut_dairy below), the same rule as ?kashrut_dairy=; the
+    # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
     kashrut_dairy: str | None = None
+    _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
+    # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
+    cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
     # badge_code ONLY — never a URL. The client builds
     # /producers/{id}/kashrut-cert/{badge_code} from it, and the raw
@@ -358,6 +362,25 @@ class ProducerListOut(BaseModel):
             )
             self.availability_state = "accepting_orders"
             self.vacation_until = None
+        return self
+
+    @model_validator(mode="after")
+    def _gate_kashrut_dairy(self) -> Self:
+        # MEH-4379 (חוק איסור הונאה בכשרות, MEH-986): a dairy / meat / parve
+        # mark next to no verified kashrut would read as a kashrut claim. Same
+        # predicate as producer_listing._kosher_condition(True): verified, and
+        # no expiry or an expiry still ahead (naive UTC, like the columns).
+        if self._KASHRUT_DAIRY_RAW:
+            return self
+        expires = self.kashrut_expires_at
+        if expires is not None and expires.tzinfo is not None:
+            # An aware value is converted to UTC, not just stripped.
+            expires = expires.astimezone(timezone.utc).replace(tzinfo=None)
+        verified = self.kashrut_verified_at is not None and (
+            expires is None or expires > utc_now()
+        )
+        if not verified:
+            self.kashrut_dairy = None
         return self
 
     @model_validator(mode="wrap")
@@ -507,6 +530,10 @@ class ProducerDetailOut(ProducerListOut):
     # on purpose: it is the link the business hands its customers, and the
     # group-buy page reads it from here (shown only on advance / deposit).
     payment_info: dict[str, Any] | None = None
+    # MEH-4390: the business takes custom requests («לבקשת הזמנה אישית»),
+    # and how many days ahead a request must be. None = it does not. Set by
+    # the business page route only (product_order_custom.custom_request_lead_days).
+    custom_request_lead_days: int | None = None
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = None
     # MEH-1490: admin-mapped Google Maps Place ID. Exposed on read so the admin
@@ -591,6 +618,8 @@ class DraftTwinOut(BaseModel):
 
 
 class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
+    # MEH-4379: the admin sees the owner's raw mark, verified or not.
+    _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
     # MEH-2110: the review queue's SLA surface. Both fields are admin-only —
     # deliberately NOT on ProducerDetailOut/ListOut, matching the
     # producer_license_number privacy precedent (MEH-530): when a business was
@@ -786,6 +815,8 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
 # producer-side frontend consumers (the RiskBadge lives only in the
 # admin table, AdminProducersTable.jsx:181).
 class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
+    # MEH-4379: she sees and edits her own mark, verified or not.
+    _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
     # MEH-986 ch3b: free-text kosher re-declared — removed from public
     # ProducerListOut but the owner still sees her own value (mirrors the
     # producer_license_number/address owner-private precedent below).

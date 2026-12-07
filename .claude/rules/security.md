@@ -133,6 +133,66 @@ The deny stays broad on purpose (Sapir, MEH-514 option א): one friction case in
 
 ---
 
+## Runtime guardrails in threads (MEH-4377, Sapir 06/12/2026)
+
+**Project threads read no folder settings** (the harness sets
+`CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS=0` and starts in the directory that
+holds the checkouts). Measured 06/12: an `echo "… DROP TABLE …"` and an `rm`
+ran in a thread; the same hook fed by hand exited 2. So every hook and deny
+above was inactive in threads until this section.
+
+- **Loading (measured 07/12).** Anthropic's docs say project threads never
+  run a repository's hooks or permission rules
+  (code.claude.com/docs/en/claude-projects, «What threads pick up from your
+  repositories»), and measured: `~/.claude/settings.json` does not load in a
+  thread either. What loads is the **managed settings file**. The setup script
+  of the cloud environment «sapir domains» (set in the environment, not in
+  this repo) runs `.claude/hooks/install_thread_settings.py` and copies its
+  output to `/etc/claude-code/managed-settings.json`, logging to
+  `/root/guardrails-setup.log`. Measured 07/12 13:24 UTC in a fresh thread:
+  `echo "… DROP TABLE …"` was blocked, the audit hook fired, and the hook's
+  `session_id` equals `CLAUDE_CODE_SESSION_ID`. The Stop build-and-test hook
+  is left out (a full build on every turn end; a red-first test, rule 5,
+  could never end a turn). The file is written when a container is built, so
+  a change to `.claude/settings.json` reaches threads started after it is on
+  the branch the thread clones. A thread whose container predates 07/12 13:24
+  has no hooks: check with `ls /etc/claude-code/managed-settings.json`.
+- **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a
+  social post, a chat message typed or pasted in Chrome, or a Cloudinary
+  delete/move runs only when (1) no opted-out business is named
+  (`opt-outs.txt`, also with a Hebrew prefix such as «למשק»), (2) the text has
+  no emoji, no «!», none of three brand words (rule ids yatzran, home-cooking,
+  marketplace: a second copy of part of `brand-lexicon-guard.sh`'s list, with
+  no sync test yet), and a `/v/` link carries a `/c/` link, and (3) the exact
+  text or id is in the approvals ledger from the last 48 h. An email's every
+  visible text field (`body`, `forwardText`, `htmlBody`) and its subject
+  (`approve --subject`) are matched; a forward with no text of its own needs
+  the ref `forward:<messageId>`. Attachments are not checked. A whole message (email, post,
+  `wa.me?text=`) must equal an approved text; typing, `form_input` or a
+  script string of 12+ characters on a messaging site must be part of one;
+  shorter typing is a contact search and gets the opt-out check and the
+  emoji/«!» rules only. Chrome typing is free only on the hosts in
+  `SAFE_HOSTS` (Mehamakor, localhost, Linear, GitHub, Google Docs/Drive,
+  Cloudinary, Vercel, Railway, claude.ai) as recorded at `navigate`; every
+  other site, a tab never navigated in this session, and a tab after
+  `back`/`forward` count as able to send. A click that moves a safe tab to
+  another site is not seen until the next `navigate`. An approval holds
+  only for its kind (message, post, ref), and a Cloudinary ref names the
+  operation and both ends (`move-folder:a->b`). A `draftId` send is refused:
+  send the text itself.
+- **Recording an approval** is `agent_guardrails.py approve` with Sapir's
+  message id and her words, run only after she approved that exact text. For
+  a message it also requires that `hebrew-human-comments` ran in the same
+  session (`mehamakor-instagram-posts` for a post), Sapir's rule of 06/12.
+- **Audit log**: one line per tool call, secrets redacted, in
+  `agent-guardrails/audit/` of the project files.
+- State lives in `/mnt/project-files/agent-guardrails/` (the repo is public:
+  never put opt-out names or approvals in it). A hook bounds slips, not an
+  adversary: hand-editing the ledger is visible in the audit log, and is a
+  rule-32 violation.
+
+---
+
 If you genuinely need one of these, run it yourself in Git Bash —
 the hook only governs Claude Code tool calls, not your own terminal.
 

@@ -35,8 +35,11 @@ search.py: plain ILIKE until ~10k rows), and a second server costs money.
 
 from __future__ import annotations
 
+import logging
+
 from dataclasses import asdict, dataclass
 from datetime import date
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
@@ -44,8 +47,11 @@ from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
 from app.models import Producer
+from app.services import semantic_search
 from app.services.natural_search import search_condition
 from app.services.producer_listing import build_producers_query, is_business
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -102,19 +108,59 @@ class SearchFilters:
     no_added_sugar: bool | None = None
     low_carb: bool | None = None
     allergen_free: list[str] | None = None  # MEH-4360
+    cuisine: Sequence[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
     # paging and order
     sort: str | None = None
     limit: int = 100
     offset: int = 0
     exclude: UUID | str | None = None
+    # MEH-4369: internal — only these businesses. Set by the meaning-based
+    # fallback, never read from a request.
+    ids: list[UUID] | None = None
 
     def as_kwargs(self) -> dict[str, Any]:
         return asdict(self)
 
 
 def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
-    """The public business list for these filters: (page of rows, total)."""
-    return build_producers_query(db, **filters.as_kwargs())
+    """The public business list for these filters: (page of rows, total).
+
+    A text search that matches nothing falls back to meaning (MEH-4369).
+    The chain on a zero result: keyword (natural_search, layout swap) →
+    _semantic_fallback → the LLM fallback (MEH-4341, after this step).
+    """
+    rows, total = build_producers_query(db, **filters.as_kwargs())
+    if total or not (filters.search_q or "").strip():
+        return rows, total
+    try:
+        return _semantic_fallback(db, filters) or (rows, total)
+    except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4369)
+        db.rollback()
+        logger.warning("[SEMANTIC] fallback failed", exc_info=True)
+        return rows, total
+
+
+def _semantic_fallback(
+    db: Session, filters: SearchFilters
+) -> tuple[list[Producer], int] | None:
+    """The businesses closest in meaning to the text that pass every other
+    filter, best first; None when the fallback is off or finds nothing.
+
+    The page is cut in Python because the order is the similarity, which SQL
+    does not have; at most semantic_search.RANK_CAP ids, so one query; TOP_K are shown.
+    """
+    ranked = semantic_search.rank(db, filters.search_q or "")
+    if not ranked:
+        return None
+    score = {pid: s for pid, s in ranked}
+    kwargs = filters.as_kwargs()
+    kwargs.update(search_q=None, ids=list(score), limit=len(score), offset=0)
+    rows, _ = build_producers_query(db, **kwargs)
+    if not rows:
+        return None
+    rows.sort(key=lambda p: score.get(p.id, 0.0), reverse=True)
+    rows = rows[: semantic_search.TOP_K]  # cut after the filters, not before
+    return rows[filters.offset : filters.offset + filters.limit], len(rows)
 
 
 def text_condition(db: Session, text: str) -> ColumnElement[bool] | None:
@@ -199,6 +245,8 @@ def build_search_document(producer: Any) -> dict[str, Any]:
             getattr(producer, "kashrut_expires_at", None)
         ),
         "kashrut_dairy": getattr(producer, "kashrut_dairy", None),  # MEH-4367
+        # MEH-4368
+        "cuisine_styles": list(getattr(producer, "cuisine_styles", None) or []),
         "has_delivery": bool(getattr(producer, "offers_delivery", False)),
         "pickup_points": bool(getattr(producer, "pickup_points", False)),
         "delivery_cities": _sorted_unique(
