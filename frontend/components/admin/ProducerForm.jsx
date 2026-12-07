@@ -8,6 +8,8 @@ import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
 import AdminPhotoGrid from "@/components/admin/AdminPhotoGrid";
 import AdminLogoField from "@/components/admin/AdminLogoField";
 import AdminOwnerStoryFields from "@/components/admin/AdminOwnerStoryFields";
+import AdminDescriptionFields from "@/components/admin/AdminDescriptionFields";
+import { GALLERY_MAX } from "@/lib/business-text-limits";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
@@ -297,6 +299,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const formRef = useRef(/** @type {HTMLFormElement | null} */ (null));
   const dupKey = [form.phone, form.secondary_phone, form.contact_email, form.instagram, form.website, form.facebook].join("|");
   const [blockedByUnsaved, setBlockedByUnsaved] = useState(false);
+  // MEH-4364: a failed save stays on screen beside the button. The toast alone
+  // lasted 2.8 s at the bottom of a long form, so «צור עסק» looked dead.
+  // REUSES: app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx errorMsg
+  const [saveError, setSaveError] = useState(/** @type {string | null} */ (null));
   // Once every section is saved the note goes, and a section edited after
   // that brings it back only on the next press of save.
   useEffect(() => {
@@ -395,7 +401,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = ""; // the same file can be picked again after a failure
-    gallery.upload(files);
+    gallery.upload(files.slice(0, Math.max(0, GALLERY_MAX - (form.images?.length ?? 0)))); // MEH-4229
   };
 
   const removeImage = (url) => {
@@ -407,6 +413,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     // MEH-3883: read-and-clear, so only the «create anyway» send carries it.
     const allowDuplicate = allowDuplicateRef.current;
     allowDuplicateRef.current = false;
+    setSaveError(null);
     // MEH-3915: a save leaves the page, so edits waiting in a section with
     // its own «שמירה» (delivery, order window, payment) would be lost unseen.
     if (unsavedSections.length) {
@@ -538,10 +545,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         const found = duplicateMatchesOf(err);
         setDup(found && { ...found, key: dupKey });
         if (found) return;
-        showToast.error(
+        const message =
           detailToMessage(err.response?.data?.detail, makeDeliveryCodeResolver(tDelivery)) ||
-            t("producers.form.errors.save"),
-        );
+          t("producers.form.errors.save");
+        setSaveError(message);
+        showToast.error(message);
       },
     );
   };
@@ -1133,20 +1141,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
 
       <Section title={t("producers.form.sections.description_price")}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="md:col-span-2">
-            <Input
-              label={t("producers.form.fields.short_description")}
-              value={form.short_description}
-              onChange={(e) => update("short_description", e.target.value)}
-            />
-          </div>
-          <Field label={t("producers.form.fields.description_full")} full>
-            <textarea
-              value={form.description}
-              onChange={(e) => update("description", e.target.value)}
-              className={`${inputClass} h-28 resize-none`}
-            />
-          </Field>
+          {/* MEH-4229: same caps and counters as the owner's dashboard. */}
+          <AdminDescriptionFields tagline={form.short_description} description={form.description} onChange={update} />
           <Input
             label={t("producers.form.fields.top_product")}
             value={form.top_product_name}
@@ -1194,7 +1190,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           multiple
           aria-label={t("producers.form.sections.images")}
           onChange={handleImageUpload}
-          disabled={gallery.busy}
+          disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
           className="text-sm w-full max-w-full"
         />
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}
@@ -1299,6 +1295,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         <InlineMessage data-testid="unsaved-sections-error">
           {t("producers.form.errors.unsaved_sections", { sections: unsavedSections.join(", ") })}
         </InlineMessage>
+      )}
+      {saveError && (
+        <InlineMessage data-testid="producer-save-error">{saveError}</InlineMessage>
       )}
       <div className="flex gap-3">
         <Button

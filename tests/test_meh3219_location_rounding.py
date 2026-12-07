@@ -27,13 +27,14 @@ def test_round_coord(raw, rounded):
 
 def test_producer_list_queries_with_the_rounded_point(client, monkeypatch):
     seen: dict[str, Any] = {}
-    real = producers_router.build_producers_query
+    real = producers_router.search_businesses
 
-    def spy(db, **kwargs):
-        seen.update(lat=kwargs.get("lat"), lng=kwargs.get("lng"))
-        return real(db, **kwargs)
+    # MEH-4366: the route searches through search_service.
+    def spy(db, filters):
+        seen.update(lat=filters.lat, lng=filters.lng)
+        return real(db, filters)
 
-    monkeypatch.setattr(producers_router, "build_producers_query", spy)
+    monkeypatch.setattr(producers_router, "search_businesses", spy)
     r = client.get("/producers", params={"lat": 32.085312, "lng": 34.781799})
     assert r.status_code == 200
     assert seen == {"lat": 32.09, "lng": 34.78}

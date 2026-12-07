@@ -343,10 +343,9 @@ describe("MEH-1692 — positive guards (surfaces that must NOT change)", () => {
     expect(he.home.hero.subtitle).toBe("ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.");
   });
 
-  it("nav.trust_strip value is untouched in he.json", () => {
-    // MEH-2305 (24.10) changed it on purpose: Sapir does not commit to a call
-    // with every business. This guard still pins it against accidental edits.
-    expect(he.nav.trust_strip).toBe("היכרות אישית עם כל בית עסק");
+  it("nav.trust_strip is gone from he.json (MEH-4321: the claim is no longer true)", () => {
+    // Config shape, not behaviour: the Header test below proves nothing renders it.
+    expect(he.nav).not.toHaveProperty("trust_strip");
   });
 });
 

@@ -128,7 +128,6 @@ frontend/components/FadeInSection.jsx
 frontend/components/FavoriteButton.jsx
 frontend/components/FilterSheet.jsx
 frontend/components/FridayDeliveryStrip.jsx
-frontend/components/Header.jsx
 frontend/components/HeroSearch.jsx
 frontend/components/HolidayIcon.jsx
 frontend/components/ImageGallery.jsx

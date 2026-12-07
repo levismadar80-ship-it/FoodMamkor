@@ -43,8 +43,10 @@ import { heAxisCopy } from "../_axis-label";
  *           fixture below; `/api/categories` is client-fetched on every mount
  *           (:381-389). CI runs this same spec against a `next start` whose SSR
  *           page carries REAL catalog rows — the intercept is what keeps the
- *           filtered grid, the chip row's fixture categories, and the counter
- *           deterministic in both worlds. Nothing here asserts on the SSR
+ *           filtered grid and the counter deterministic in both worlds. The
+ *           categories intercept passes the real list through when a backend
+ *           answers (it must equal the server-drawn row, MEH-4365) and serves
+ *           the fixture when none does. Nothing here asserts on the SSR
  *           grid, on categories the fixture did not declare, or on the sort
  *           control (absent below RATING_SORT_THRESHOLD, present in CI).
  *
@@ -192,9 +194,21 @@ function icu(msg: string, count: number): string {
 // MEH-2783: the row shows the /map department GROUPS (he.map_category_chips),
 // matched by name or by the stable slug — so the fixture carries slugs, as
 // CategoryOut does. «ביצים» now sits in the dairy group («חלב וביצים»).
+// MEH-4365: the ids are the ones the E2E database really has. CI builds it with
+// scripts/e2e/start-local-backend.sh (fresh Postgres, `alembic upgrade head`,
+// then seed_data.py), and the category rows the migrations insert first leave
+// 1 meat · 2 fish · 4 dairy · 5 eggs (measured on that same stack, 07/12, by
+// slug). seed_data.py's order alone does not fix them (its docstring, MEH-2081).
+// In CI the server renders the row from that database, and the browser's own
+// /categories read must return the same list, or the row changes size after
+// the paint and the load guard counts it (CLS 0.116-0.133, 07/12).
+// Those numbers are only the fallback: staging's database numbers the same
+// slugs differently (dairy 2, 07/12 staging run 47799731322), so every test
+// reads the real ids by slug first (resolveCategoryIds) and builds its deep
+// links from them. The fixture ids stand where no backend answers.
 const CAT_MEAT = { id: 1, name: "בשר", slug: "meat", requires_license: false };
-const CAT_DAIRY = { id: 2, name: "חלב וגבינות", slug: "dairy", requires_license: false };
-const CAT_EGGS = { id: 3, name: "ביצים", slug: "eggs", requires_license: false };
+const CAT_DAIRY = { id: 4, name: "חלב וגבינות", slug: "dairy", requires_license: false };
+const CAT_EGGS = { id: 5, name: "ביצים", slug: "eggs", requires_license: false };
 const G_HE = he.map_category_chips;
 const DAIRY_TINT = "rgb(59, 114, 173)"; // #3b72ad, CATEGORY_CHIPS dairy iconColor
 const CATEGORIES = [CAT_MEAT, CAT_DAIRY, CAT_EGGS];
@@ -323,12 +337,47 @@ test.beforeAll(() => {
 });
 
 // ── helpers ─────────────────────────────────────────────────────────────────
-type Catalog = { seen: URL[] };
+type Catalog = { seen: URL[]; servedCategories: Promise<number> };
+
+/** MEH-4365: point the fixture ids at the server's own, by slug. Once per
+ *  worker; a page with no backend behind it keeps the fixture ids. */
+let idsResolved = false;
+async function resolveCategoryIds(page: Page): Promise<void> {
+  if (idsResolved) return;
+  idsResolved = true;
+  const res = await page.request.get("/api/categories").catch(() => null);
+  const body = res?.ok() ? await res.json().catch(() => null) : null;
+  if (!Array.isArray(body)) return;
+  for (const cat of CATEGORIES) {
+    const real = body.find((c: { slug?: string }) => c?.slug === cat.slug);
+    if (real && typeof real.id === "number") cat.id = real.id;
+  }
+}
+
+/** `?category=<meat>&category=<dairy>` from the resolved ids. */
+const catQuery = (...cats: { id: number }[]): string => cats.map((c) => `category=${c.id}`).join("&");
 
 /** Intercept the two client endpoints. `list` may be a function to vary per call. */
 async function mockCatalog(page: Page, list: Producer[] | ((u: URL) => Producer[]) = PRODUCERS): Promise<Catalog> {
+  await resolveCategoryIds(page);
   const seen: URL[] = [];
-  await page.route("**/api/categories**", (route: Route) => route.fulfill({ json: CATEGORIES }));
+  // MEH-4365: the browser's /categories read returns what the server rendered
+  // the row from. Where a backend answers (CI), that is the real list, passed
+  // through; where none does (the sandbox, whose server render fails open to
+  // no row), the fixture. A stub that disagreed with the server changed the
+  // row's size after the paint, and the load guard failed the test on it.
+  let markServed: (n: number) => void = () => {};
+  const servedCategories = new Promise<number>((r) => { markServed = r; });
+  await page.route("**/api/categories**", async (route: Route) => {
+    const real = await route.fetch().catch(() => null);
+    const body = real?.ok() ? await real.json().catch(() => null) : null;
+    if (Array.isArray(body) && body.length > 0) {
+      markServed(body.length);
+      return route.fulfill({ response: real!, json: body });
+    }
+    markServed(CATEGORIES.length);
+    return route.fulfill({ json: CATEGORIES });
+  });
   await page.route("**/api/producers**", (route: Route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/producers/count")) {
@@ -351,7 +400,7 @@ async function mockCatalog(page: Page, list: Producer[] | ((u: URL) => Producer[
     const body = typeof list === "function" ? list(url) : list;
     return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
   });
-  return { seen };
+  return { seen, servedCategories };
 }
 
 async function gotoProducers(page: Page, path: string): Promise<void> {
@@ -364,9 +413,10 @@ async function gotoProducers(page: Page, path: string): Promise<void> {
 }
 
 /** Deep-link a filter so the client fetch runs, then wait for the fixture grid. */
-async function gotoFiltered(page: Page, path = "/producers?category=1"): Promise<Catalog> {
+async function gotoFiltered(page: Page, path: string | (() => string) = "/producers?category=1"): Promise<Catalog> {
   const catalog = await mockCatalog(page);
-  await gotoProducers(page, path);
+  // A function is read after mockCatalog has resolved the real ids.
+  await gotoProducers(page, typeof path === "function" ? path() : path);
   await expect(scope(page).getByTestId("producers-grid")).toBeVisible(FIRST_PAINT);
   await expect(scope(page).getByTestId("producer-card")).toHaveCount(PRODUCERS.length);
   return catalog;
@@ -518,12 +568,14 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
   test("search with no match → tapping an empty-state category drops the search and shows that category", async ({
     page,
   }) => {
-    const { seen } = await mockCatalog(page, (u) => (u.searchParams.get("q") ? [] : PRODUCERS));
+    const { seen, servedCategories } = await mockCatalog(page, (u) => (u.searchParams.get("q") ? [] : PRODUCERS));
     await gotoProducers(page, `/producers?q=${encodeURIComponent("משק הכרמל")}`);
     const empty = scope(page).getByTestId("producers-filter-empty");
     await expect(empty).toBeVisible(FIRST_PAINT);
     const chips = empty.getByTestId("producers-empty-category");
-    await expect(chips).toHaveCount(CATEGORIES.length);
+    // Every category the page was given is an escape chip: the seed's list in
+    // CI, the fixture where no backend answers (MEH-4365).
+    await expect(chips).toHaveCount(await servedCategories);
 
     await chips.filter({ hasText: CAT_DAIRY.name }).click();
     await expect.poll(() => query(page).toString()).toBe(`category=${CAT_DAIRY.id}`);
@@ -585,10 +637,10 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
   //   (__tests__/ProducersClientCategoryAxis.test.jsx:259).
   // MT:MEH-1465:4 — a deep link hydrates the category selected and the list
   //   filtered (the mount fetch carries the id).
-  test("deep link ?category=1&category=2 hydrates BOTH chips selected, fetches the union, and ghosts «הכל»", async ({
+  test("deep link ?category=<meat>&category=<dairy> hydrates BOTH chips selected, fetches the union, and ghosts «הכל»", async ({
     page,
   }) => {
-    const { seen } = await gotoFiltered(page, "/producers?category=1&category=2");
+    const { seen } = await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT, CAT_DAIRY)}`);
     await expect(categoryChip(page, G_HE.meat)).toHaveAttribute("aria-pressed", "true");
     await expect(categoryChip(page, G_HE.dairy)).toHaveAttribute("aria-pressed", "true");
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "false");
@@ -596,21 +648,21 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
     // #4043 renamed bg-white → the bg-surface token (same #fff).
     await expect(allChip(page)).toHaveClass(/\bbg-surface\b/);
     await expect(allChip(page)).toHaveClass(/\btext-muted\b/);
-    const union = seen.filter((u) => u.searchParams.getAll("category").join() === "1,2");
+    const union = seen.filter((u) => u.searchParams.getAll("category").join() === `${CAT_MEAT.id},${CAT_DAIRY.id}`);
     expect(union.length, "the mount fetch must carry both ids as repeated ?category=").toBeGreaterThanOrEqual(1);
-    expect(query(page).getAll("category")).toEqual(["1", "2"]);
+    expect(query(page).getAll("category")).toEqual([String(CAT_MEAT.id), String(CAT_DAIRY.id)]);
   });
 
   // MT:MEH-1465:2 — re-tapping a selected category removes ONLY it (the URL
   //   loses only that id); «הכל» clears the whole set.
   test("re-tapping a selected category drops only its id; «הכל» clears the set", async ({ page }) => {
-    const { seen } = await gotoFiltered(page, "/producers?category=1&category=2");
+    const { seen } = await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT, CAT_DAIRY)}`);
     await categoryChip(page, G_HE.dairy).click();
-    await expect.poll(() => query(page).getAll("category")).toEqual(["1"]);
+    await expect.poll(() => query(page).getAll("category")).toEqual([String(CAT_MEAT.id)]);
     await expect(categoryChip(page, G_HE.meat)).toHaveAttribute("aria-pressed", "true");
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "false");
     await expect
-      .poll(() => seen.some((u) => u.searchParams.getAll("category").join() === "1"), {
+      .poll(() => seen.some((u) => u.searchParams.getAll("category").join() === String(CAT_MEAT.id)), {
         message: "a refetch with only the remaining id",
       })
       .toBe(true);
@@ -654,7 +706,7 @@ test.describe("manual › category glyph tint (MEH-1452)", () => {
   test("selected «בשר» carries #c04040 as ring + glyph; «ביצים» presses the «חלב וביצים» group in its colour; «הכל» has no glyph", async ({
     page,
   }) => {
-    await gotoFiltered(page, "/producers?category=1&category=3");
+    await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT, CAT_EGGS)}`);
     const meat = categoryChip(page, G_HE.meat);
     await expect(meat).toHaveCSS("border-top-color", MEAT_TINT);
     const meatGlyph = meat.locator("span[aria-hidden]");
@@ -663,8 +715,8 @@ test.describe("manual › category glyph tint (MEH-1452)", () => {
     // The label stays neutral — the tint is on the glyph, not the text.
     await expect(meat).not.toHaveCSS("color", MEAT_TINT);
 
-    // MEH-2783: «ביצים» (id 3) has no chip of its own any more — it belongs to
-    // the dairy group, so a ?category=3 deep link presses «חלב וביצים», whose
+    // MEH-2783: «ביצים» (id 5) has no chip of its own any more — it belongs to
+    // the dairy group, so a ?category=5 deep link presses «חלב וביצים», whose
     // ring is the group colour (CATEGORY_CHIPS dairy iconColor #3b72ad).
     const dairy = categoryChip(page, G_HE.dairy);
     await expect(dairy).toHaveAttribute("aria-pressed", "true");

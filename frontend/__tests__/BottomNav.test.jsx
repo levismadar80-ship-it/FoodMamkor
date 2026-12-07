@@ -225,11 +225,11 @@ describe("BottomNav", () => {
     expect(current).toEqual([]);
   });
 
-  // MEH-3983: the scroll listener's effect is cleaned up and run again
-  // (StrictMode does it on mount). The cleanup cancelled the pending frame but
-  // left its handle set, so the new listener saw a frame "in flight" forever
-  // and the pill never went compact. Frames run from a queue, as in a browser.
-  it("goes compact on a scroll down after its scroll effect ran twice (StrictMode)", () => {
+  // MEH-4059 (Sapir 06/12): the pill is one size with its labels shown at
+  // every scroll position. MEH-1014 minimized it on a scroll down (h-12, the
+  // labels collapsed), which on her iPhone read as the tab bar losing its
+  // labels. Frames run from a queue, as in a browser.
+  it("keeps its size and its labels after a long scroll down (MEH-4059)", () => {
     const frames = new Map();
     let id = 0;
     const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
@@ -246,7 +246,7 @@ describe("BottomNav", () => {
       });
     try {
       Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
-      // jsdom lays nothing out: give the page room to scroll (clampY reads it).
+      // jsdom lays nothing out: give the page room to scroll.
       Object.defineProperty(document.documentElement, "scrollHeight", { value: 5000, configurable: true });
       render(
         <StrictMode>
@@ -254,17 +254,36 @@ describe("BottomNav", () => {
         </StrictMode>,
       );
       flush();
+      const nav = screen.getByTestId("bottom-nav");
+      const before = { nav: nav.className, label: screen.getByText("מפה").parentElement.className };
       for (const y of [200, 400, 600]) {
         window.scrollY = y;
         window.dispatchEvent(new Event("scroll"));
         flush();
       }
-      expect(screen.getByTestId("bottom-nav").className).toMatch(/\bh-12\b/);
+      expect(nav.className).toBe(before.nav);
+      expect(nav.className).toMatch(/(^|\s)h-14(\s|$)/);
+      const labelWrap = screen.getByText("מפה").parentElement;
+      expect(labelWrap.className).toBe(before.label);
+      expect(labelWrap.className).not.toMatch(/opacity-0|max-h-0/);
     } finally {
       raf.mockRestore();
       caf.mockRestore();
       window.scrollY = 0;
       delete document.documentElement.scrollHeight;
+    }
+  });
+
+  it("registers no scroll listener (MEH-4059)", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const addDoc = vi.spyOn(document, "addEventListener");
+    try {
+      render(<BottomNav />);
+      const scrollListeners = [...add.mock.calls, ...addDoc.mock.calls].filter(([type]) => type === "scroll");
+      expect(scrollListeners).toEqual([]);
+    } finally {
+      add.mockRestore();
+      addDoc.mockRestore();
     }
   });
 

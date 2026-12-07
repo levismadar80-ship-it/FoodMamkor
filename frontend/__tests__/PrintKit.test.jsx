@@ -136,3 +136,30 @@ describe("print kit", () => {
     expect(ringed).toHaveLength(rings);
   });
 });
+
+// MEH-4386: a business that takes site orders prints «סרקו להזמנה» on every
+// layout; one that does not keeps «סרקו לעמוד שלנו במהמקור». Discrimination:
+// drop the `cta_orders` swap in the page → the orders case goes red; swap for
+// every business → the no-orders case goes red.
+describe("print kit — the CTA follows site orders (MEH-4386)", () => {
+  beforeEach(() => {
+    delete producer.takes_site_orders;
+  });
+
+  it("a business that takes site orders prints «סרקו להזמנה» on the A6 card and the poster", async () => {
+    producer.takes_site_orders = true;
+    await renderPage();
+    const card = screen.getByTestId("print-kit-a6");
+    expect(card.textContent).toContain(he.qr_card.cta_orders);
+    expect(card.textContent).not.toContain(he.qr_card.cta);
+    pick("poster");
+    expect(screen.getByTestId("print-kit-poster").textContent).toContain(he.qr_card.cta_orders);
+  });
+
+  it("a business without site orders keeps «סרקו לעמוד שלנו במהמקור»", async () => {
+    await renderPage();
+    const card = screen.getByTestId("print-kit-a6");
+    expect(card.textContent).toContain(he.qr_card.cta);
+    expect(card.textContent).not.toContain(he.qr_card.cta_orders);
+  });
+});

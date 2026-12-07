@@ -66,6 +66,8 @@ erDiagram
         boolean coverage_cta_enabled "NOT NULL, server_default true — MEH-1677; the business's opt-out for the coverage-request CTA. No toggle UI ships with it (MEH-1676)"
         string slug UK "nullable"
         string google_place_id "nullable — MEH-1490 admin map; only Google datum stored"
+        json search_embedding "nullable, deferred — MEH-4369 256 floats (gemini-embedding-001) for the meaning-based search fallback"
+        string search_embedding_hash "nullable VARCHAR(64), deferred — MEH-4369 sha256 of text+model+size"
         string video_provider "nullable — MEH-339 youtube|instagram|facebook; with video_id = the approved video"
         string video_status "NOT NULL default unchecked — MEH-339 liveness, phase 2 not built (ok|broken hides it)"
         uuid top_product_id FK "nullable — MEH-2137, FK products.id ON DELETE SET NULL; featured-product vote by IDENTITY. NULL when the legacy top_product_name matched two products or none — deliberately not guessed"
@@ -96,6 +98,7 @@ erDiagram
         boolean reservist_owned "NOT NULL default false — owner-declared «עסק של מילואימניקים», badge only (migration f1c7a2b9d4e6)"
         boolean organic_certified
         string kosher
+        string kashrut_dairy "MEH-4367: dairy|meat|parve, owner-declared, beside verified kashrut only"
         string facebook "nullable — MEH-296, VARCHAR(200) — producer FB page/Messenger link"
         string external_order_form "nullable — MEH-296, VARCHAR(500) — external order-form URL"
         int risk_score "nullable — MEH-509 PR3, Anthropic Haiku 0-100, fail-open NULL"

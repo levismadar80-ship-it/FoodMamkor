@@ -22,7 +22,7 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
 }));
-vi.mock("@/components/LanguageToggle", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: () => <button type="button">lang-toggle</button>,
 }));
 

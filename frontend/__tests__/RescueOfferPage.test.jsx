@@ -138,6 +138,25 @@ beforeEach(() => {
 });
 
 describe("RescueOfferPage — an available bag", () => {
+  it("MEH-4320: a business that takes payment ahead is not described as «לא משלמים עכשיו»", async () => {
+    await renderWith(offer({ producer: { ...offer().producer, prepay_link: "https://pay.example/x", prepay_timing: "advance" } }));
+    expect(screen.getByText(lookup("rescue.offer_page.how_1_prepay"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3_prepay"))).toBeTruthy();
+    expect(screen.queryByText(lookup("rescue.offer_page.how_1"))).toBeNull();
+  });
+
+  it("MEH-4320: a deposit says a deposit, and the rest at pickup", async () => {
+    await renderWith(offer({ producer: { ...offer().producer, prepay_link: "https://pay.example/x", prepay_timing: "deposit" } }));
+    expect(screen.getByText(lookup("rescue.offer_page.how_1_deposit"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3_deposit"))).toBeTruthy();
+  });
+
+  it("MEH-4320: no link — pay at pickup, as before", async () => {
+    await renderWith(offer());
+    expect(screen.getByText(lookup("rescue.offer_page.how_1"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3"))).toBeTruthy();
+  });
+
   it("shows price, struck worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
     await renderWith(offer());
     expect(fetchOffer).toHaveBeenCalledWith("o1");

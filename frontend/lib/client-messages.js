@@ -52,7 +52,7 @@ export const SERVER_ONLY_NAMESPACES = [
  * this, every page shipped the whole catalog (~77 KB gzipped on home, most of
  * it read by other pages).
  */
-export const CORE_NAMESPACES = ["a11y", "account", "auth", "chat", "contact_cta", "error", "errors", "footer", "join", "location", "modals", "my_orders", "nav", "pricing", "privacy", "producer", "producers", "share", "share_page", "sweep_tail", "terms"];
+export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "chat", "contact_cta", "error", "errors", "footer", "join", "location", "modals", "my_orders", "nav", "pricing", "privacy", "producer", "producers", "share", "share_page", "sweep_tail", "terms"];
 
 /**
  * MEH-4088: what each route adds over CORE_NAMESPACES, keyed by its folder
@@ -66,7 +66,7 @@ export const CORE_NAMESPACES = ["a11y", "account", "auth", "chat", "contact_cta"
  * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
-  "(whats-on)": ["category_names", "common", "events", "experiences", "favorites", "filter_axes", "map", "map_category_chips", "search"],
+  "(whats-on)": ["category_names", "common", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "search"],
   "/": ["badges", "category_names", "common", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "[slug]": [
     "badges",
@@ -117,8 +117,8 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/product-pricing": ["google_profile", "settings"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings"],
   "account-deleted": ["account_deleted"],
-  "c/[token]": ["claim"],
-  "claim": ["claim"],
+  "c/[token]": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
+  "claim": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
@@ -168,11 +168,11 @@ export const ROUTE_NAMESPACES = {
   "experiences/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "registration", "report"],
   "favorites": ["badges", "category_names", "common", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "phone_verify", "process", "recipes", "rescue", "trust"],
   "freshness/confirm": ["page_freshness"],
-  "group-buys": ["category_names", "common", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "map_category_chips", "process", "rescue", "search"],
+  "group-buys": ["category_names", "common", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue", "search"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "report", "settings", "whatsapp"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "category_names", "common", "filter_axes", "filters", "group_buys", "map", "map_category_chips", "opening_hours", "process", "rescue", "search"],
+  "map": ["badges", "category_names", "common", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "process", "rescue", "search"],
   "my-orders": ["common", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],

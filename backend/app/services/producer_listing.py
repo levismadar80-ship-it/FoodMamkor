@@ -51,6 +51,8 @@ from app.services.producer_queries import (
     weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
+from app.services.kashrut_filters import apply_kashrut_detail  # MEH-4372
+from app.services.listing_extra_filters import apply_extra_filters
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
@@ -1002,6 +1004,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
+    q, count_q = apply_kashrut_detail(q, count_q, filters)  # MEH-4367: verified only
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —
@@ -1404,9 +1407,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     canonical Hebrew day; explicit-row matching only), delivery_days (MEH-2036 —
     OR-list of the same vocabulary; WINS over delivery_day when both are
     present), has_delivery, verified, kosher, city, near_city (MEH-2602),
-    grass_fed,
-    gluten_free, vegan, vegetarian, lactose_free,
-    no_added_sugar, low_carb (MEH-1934), sort, search_q, limit, offset, exclude.
+    grass_fed, gluten_free, vegan, vegetarian, lactose_free, no_added_sugar,
+    low_carb (MEH-1934), allergen_free (MEH-4360), sort, search_q, limit,
+    offset, exclude, ids (MEH-4369).
     (MEH-1259: `organic` removed — the public ?organic filter is gone.)
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
@@ -1442,8 +1445,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.
         if filters.get("site_orders"):
             site_cond = site_orders_condition()
-            q = q.filter(site_cond)
-            count_q = count_q.filter(site_cond)
+            q, count_q = q.filter(site_cond), count_q.filter(site_cond)
         # MEH-4074: «למתי?» — an open order slot that date, for the fulfilment
         # the rest of the request asked for (services/order_date_filter.py).
         if filters.get("order_date"):
@@ -1453,10 +1455,10 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         # (OR within the group, AND with every other filter).
         offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])
         if offer_cond is not None:
-            q = q.filter(offer_cond)
-            count_q = count_q.filter(offer_cond)
+            q, count_q = q.filter(offer_cond), count_q.filter(offer_cond)
         q, count_q = _apply_search_filter(db, q, count_q, text, geo_search=geo_search)
 
+        q, count_q = apply_extra_filters(q, count_q, filters)  # MEH-4360, MEH-4369
         # MEH-102 — exclude a specific producer (used by similar-producers widget).
         if exclude is not None:
             q = q.filter(Producer.id != exclude)

@@ -2,6 +2,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
 // The seven Phase-1 items, served by the stub (MEH-2954: test data).
 import { ADMIN_REVIEW_CHECKLIST_ITEMS } from "../_admin-review-checklist-items";
+import { ADMIN_ORDER_SETTINGS_DEFAULTS } from "../_admin-order-settings";
 
 /**
  * Spec:     manual/admin-settings-licence-actions — MEH-1249 chunk 12c
@@ -208,8 +209,13 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   // MEH-3524: the edit page mounts the alcohol panel, which reads order-settings.
   // Unstubbed, that read reaches the backend with the fake token, 401s, the refresh
   // fails and the app signs out mid-test: «שמרו שינויים» detaches before the click
-  // (staging run 44834035186). 404 = on-site ordering off → the panel renders nothing.
-  await page.route((u) => /\/api\/admin\/producers\/[^/]+\/order-settings\/?$/.test(u.pathname), (r) => json(r, { detail: "לא נמצא" }, 404));
+  // (staging run 44834035186).
+  // MEH-3872: answered as staging and production answer it (on-site ordering on,
+  // a business that never saved settings). The 404 it had (ordering off) made the
+  // 156 px panel vanish ~1 s after load; when that landed after the expiry field
+  // was scrolled to, the form moved and the load guard read CLS 0.218 (3 of 180
+  // local runs). Ordering is on wherever the admin edit page is used (_admin-order-settings.ts).
+  await page.route((u) => /\/api\/admin\/producers\/[^/]+\/order-settings\/?$/.test(u.pathname), (r) => json(r, ADMIN_ORDER_SETTINGS_DEFAULTS));
   // MEH-4022 (#5518): the edit page now mounts AdminOrdersOnBehalfPanel, which reads
   // orders-on-behalf. Unstubbed it 401s with the fake token and signs the admin out
   // mid-test, the same failure as above. 404 = the panel hides itself.

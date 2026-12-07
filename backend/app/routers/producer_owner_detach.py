@@ -136,6 +136,9 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # still holds the link. A new owner gets a new link (or an invite). A
     # legacy /claim/<JWT> link cannot be expired here; it lives to its exp.
     revoke_share_codes(db, producer_id=producer.id, scope="producer_claim")  # type: ignore[arg-type]
+    # MEH-4370: a /v/ preview code claims an ownerless draft too, so it dies
+    # here for the same reason.
+    revoke_share_codes(db, producer_id=producer.id, scope="draft_preview")  # type: ignore[arg-type]
 
     email, name, business = owner.email, owner.name, producer.name
     test_cause = bool(producer.is_test or owner.is_test)

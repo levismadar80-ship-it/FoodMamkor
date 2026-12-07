@@ -82,7 +82,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 - Only live businesses: `producer_listing.is_business()` (approved, a business
   and not an organizer, not a test row). `get_business` checks a loaded row with
   `is_business_row()`, because the page's by-slug lookup serves a test row.
-- The same readers as the site (`build_producers_query`,
+- The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
 - No write of any kind. Writes live on the owner server below, behind OAuth.
@@ -95,7 +95,10 @@ curl -s https://mehamakor.co.il/api/mcp \
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
-What each directory reads off the server itself: a `title` on every tool and
+What each directory reads off the server itself: a `title` on every tool, the
+same title again as `annotations.title` (the Claude directory form flags a tool
+without it; added at the edge in `backend/app/services/mcp_sdk.py`,
+`tests/test_meh4362_mcp_annotation_titles.py`, MEH-4362), and
 all of `readOnlyHint` / `destructiveHint` / `openWorldHint` set explicitly
 (`tests/test_meh2109_mcp_activities.py` holds it); tool descriptions with no
 instructions to the model; errors the model can act on. Anthropic's traffic
@@ -141,6 +144,13 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
   trailing space, is now refused where the handler used to strip it.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
+* **Load (incident 07/12/2026).** At most 3 MCP calls run at once across the
+  three servers; one more answers 503 with `Retry-After: 2` at once. A call
+  still running after 20 s is cancelled, answered with the same 503 if nothing
+  was sent yet, and logged at ERROR as `mcp_deadline_exceeded`
+  (`MCP_MAX_IN_FLIGHT` / `MCP_DEADLINE_SECONDS` in `backend/app/db_bulkhead.py`).
+  Before this, hung MCP calls filled the whole server's gate and the site
+  answered 503.
 
 **Built on the official `mcp` SDK (2.x, since 04/12/2026).** The SDK speaks
 the protocol: initialize, tools/list, tools/call, ping, errors, and both the
@@ -226,6 +236,48 @@ asks. The public server above is untouched and stays anonymous.
   `https://mehamakor.co.il/api/mcp/owner`. Claude finds the sign-in itself.
 - **ChatGPT:** Settings → Connectors (developer mode) → the same URL.
 
+## Owner tools
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `get_my_business` | `business:read` | name, page URL, live or not, dashboard link |
+| `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
+| `get_order` | `business:read` | one order: items, totals, slot, notes, proposal |
+| `confirm_order` | `business:write` | confirm, optionally with a final total |
+| `decline_order` | `business:write` | decline, with an optional note to the customer |
+| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
+
+The order tools answer only when ordering is switched on
+(`product_orders_enabled()`), and run the same moves as the dashboard
+(`services/product_order_actions.py`), so the customer gets the same message.
+
+- **Every write is preview, then confirm.** The first call returns what will
+  happen and a `confirm_token`; only a second call with `confirm: true` and that
+  token applies it. The token is an HMAC (app secret, prefix
+  `mcp-owner-confirm:`) over the connection, the order, the move, its arguments
+  and the order's status and `updated_at`, and lives 15 minutes. So an app
+  cannot apply a move the owner did not see, a token cannot be reused on
+  another order or move, and it dies when the order changes underneath it. MCP
+  hints are advice to the client, not a guarantee; this makes the confirmation
+  step something the server holds.
+- **No phone and no street address.** An AI app gets the customer's name and
+  city, not her phone or address; those stay in the dashboard
+  (`dashboard_url` in every answer). The owner rarely needs them in a chat, and
+  a chat transcript is a place they would otherwise be copied to. Free text
+  is passed as written (the customer's note, an item note, the owner's own
+  note), so a number a customer typed there reaches the app; the instructions
+  tell it to treat that text as data.
+- **What is previewed is what is applied.** The preview returns `will_apply`,
+  the exact arguments the token is bound to. Agorot must be whole numbers as
+  sent (no `"6000"`, no `true`), and `slot_start` must carry a UTC offset,
+  because a bare time would be read as UTC and reach the customer two or three
+  hours off.
+- **The token is checked under the move's own locks** (business, then order),
+  so the order cannot change between the check and the move. A failure inside
+  the move rolls back and comes back as a tool error, never a 500.
+- **No `producer_id` argument**, as for every owner tool: the business comes
+  from the connection.
+
 ## What ends a connection
 
 Checked on every call, so a stolen token dies with its cause:
@@ -264,6 +316,16 @@ no business.
 
 ## Decisions and why
 
+- **The route reads the body; the SDK gets it replayed (outage 07/12/2026).**
+  sentry-sdk's FastAPI integration reads the request body before the route
+  runs. The SDK used to read it again from the raw ASGI `receive`, which had
+  nothing left, so on production (Sentry on) every MCP call hung until the
+  client gave up, holding a bulkhead slot, and `/api/mcp` answered 503
+  «עמוס». `serve()` now awaits `request.body()` (Starlette caches it) and
+  `_SdkResponse` hands it to the SDK as the first `receive` message
+  (`services/mcp_sdk.py`). `tests/test_mcp_sentry_body_replay.py` runs the
+  real route with Sentry on, in its own interpreter. Same family:
+  getsentry/sentry-python#1573.
 - **No clients table.** A dynamically registered `client_id` carries its own
   name and redirect URIs, HMAC-signed with the app secret (purpose prefix
   `oauth-dcr:`); a CIMD client is read from its URL. Nothing is stored until an
@@ -304,5 +366,7 @@ no business.
 | `backend/app/services/oauth_server.py` | codes, PKCE, tokens, the owner check on every call |
 | `backend/app/services/oauth_clients.py` | CIMD, dynamic registration, the allowlists |
 | `backend/app/services/mcp_owner_tools.py` | the owner tools (`get_my_business` in chunk A) |
+| `backend/app/services/mcp_owner_orders.py` | the order tools, preview-and-confirm |
 | `frontend/app/[locale]/oauth/authorize/` | the consent page |
 | `tests/test_owner_mcp_oauth.py` | the whole connection, end to end |
+| `tests/test_owner_mcp_orders.py` | the order tools: ownership, the confirm token, no phone |

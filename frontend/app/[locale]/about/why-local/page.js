@@ -17,7 +17,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import EditorialPhoto from "@/components/EditorialPhoto";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { siteOgImageUrl } from "@/lib/og-site-image";
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }) {
       description: t("og_description"),
       type: "article",
       url: urlForLocalePath("/about/why-local", locale),
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },
@@ -92,7 +92,7 @@ export default async function WhyLocalPage({ params }) {
 
   return (
     <>
-    <section className="min-h-screen bg-background text-text">
+    <section className="min-h-svh bg-background text-text">
       <article data-testid="why-local-article" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
           <h1 className="font-headline-lg mb-5 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">

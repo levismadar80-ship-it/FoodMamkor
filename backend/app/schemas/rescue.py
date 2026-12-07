@@ -449,6 +449,9 @@ class RescueOwnerOfferOut(BaseModel):
     """
 
     id: UUID
+    # Which pickup point the bag is at, so a business with several branches
+    # can tell two bags of the same day apart on its dashboard.
+    producer_location_id: UUID | None = None
     date: date_type  # MEH-3702
     qty_total: int
     qty_left: int
