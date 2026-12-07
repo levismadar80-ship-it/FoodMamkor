@@ -848,7 +848,9 @@ export default function RescueTab() {
                 className="border border-border rounded-md px-4 py-3 space-y-3 bg-surface-card"
               >
                 <p id={`rescue-offer-cancel-title-${o.id}`} className="font-body-sm text-base font-bold text-text">
-                  {t(bagDay(o.date, day) === "tomorrow" ? "cancel_offer_title_tomorrow" : "cancel_offer_title")}
+                  {o.item_name
+                    ? t(bagDay(o.date, day) === "tomorrow" ? "cancel_item_title_tomorrow" : "cancel_item_title")
+                    : t(bagDay(o.date, day) === "tomorrow" ? "cancel_offer_title_tomorrow" : "cancel_offer_title")}
                 </p>
                 <p className="font-body-sm text-sm text-text">
                   {open === 0
@@ -898,11 +900,11 @@ export default function RescueTab() {
                     clearNotice();
                     setAskingOffer(o.id);
                   }}
-                  aria-label={t("cancel_offer_aria", { window: pickupWindow(o) })}
+                  aria-label={o.item_name ? t("cancel_item_aria", { name: o.item_name, window: pickupWindow(o) }) : t("cancel_offer_aria", { window: pickupWindow(o) })}
                   data-testid="rescue-offer-cancel"
                   className="underline"
                 >
-                  {t("cancel_offer")}
+                  {t(o.item_name ? "cancel_item" : "cancel_offer")}
                 </Button>
               </div>
             );

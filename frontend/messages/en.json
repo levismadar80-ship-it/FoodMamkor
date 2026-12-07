@@ -8707,6 +8707,10 @@
       "pickup_note_pointer": "Pickup instructions, such as which entrance to use, go next to the address. They show on the bag page and in the buyer's email.",
       "pickup_note_pointer_link": "Edit locations",
       "cancel_offer": "Cancel the bag",
+      "cancel_item": "Cancel the item",
+      "cancel_item_title": "Cancel today's item?",
+      "cancel_item_title_tomorrow": "Cancel tomorrow's item?",
+      "cancel_item_aria": "Cancel {name}, pickup {window}",
       "cancel_offer_title": "Cancel today's bag?",
       "cancel_offer_none": "Nobody has reserved yet.",
       "cancel_offer_one": "There is one active reservation. We'll email them that the bag was cancelled.",
@@ -8761,6 +8765,9 @@
       "how_1": "Reserve here. Nothing to pay now.",
       "how_2": "Come during pickup hours and give the code you'll get.",
       "how_3": "Pay the business and take your bag.",
+      "how_3_item": "Pay the business and take the item.",
+      "how_3_prepay_item": "Take the item. If you haven't paid through the link yet, pay the business.",
+      "how_3_deposit_item": "Pay the business the balance and take the item.",
       "how_1_prepay": "Reserve here, and pay in advance through the business's link.",
       "how_1_deposit": "Reserve here, and pay a deposit through the business's link.",
       "how_3_prepay": "Take your bag. If you haven't paid through the link yet, pay the business.",
@@ -10142,7 +10149,8 @@
   "hub_faq": {
     "list_link": "Frequently asked questions",
     "detail_groupBuys": "More questions: cancelling, pickup, payment",
-    "detail_rescue": "More questions: what's inside, cancelling, pickup"
+    "detail_rescue": "More questions: what's inside, cancelling, pickup",
+    "detail_rescue_item": "More questions: cancelling, pickup, payment"
   },
   "time_of_day": {
     "hour": "hour",

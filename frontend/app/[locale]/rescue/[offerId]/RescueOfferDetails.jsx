@@ -29,10 +29,11 @@ const PREPAY_STEPS = {
   deposit: ["how_1_deposit", "how_2", "how_3_deposit"],
 };
 
-/** @param {any} producer @returns {string[]} */
-function rescueHowSteps(producer) {
-  if (!producer?.prepay_link) return HOW_STEPS;
-  return PREPAY_STEPS[producer.prepay_timing] ?? HOW_STEPS;
+/** @param {any} producer @param {boolean} [isItem] @returns {string[]} */
+function rescueHowSteps(producer, isItem = false) {
+  const steps = !producer?.prepay_link ? HOW_STEPS : PREPAY_STEPS[producer.prepay_timing] ?? HOW_STEPS;
+  // MEH-4421: a single item is taken, not «הסל» — only the last step names it.
+  return isItem ? steps.map((key) => (key.startsWith("how_3") ? `${key}_item` : key)) : steps;
 }
 
 /**
@@ -131,7 +132,7 @@ export default function RescueOfferDetails({ offer }) {
       <section aria-labelledby="rescue-how">
         <SectionHeading size="content" id="rescue-how" className="mb-3">{t("offer_page.how_title")}</SectionHeading>
         <ol className="grid gap-3">
-          {rescueHowSteps(p).map((key, i) => (
+          {rescueHowSteps(p, isItem).map((key, i) => (
             <li key={key} className="flex items-start gap-3 text-base text-text">
               <span aria-hidden="true" className="w-7 h-7 rounded-full bg-green-50 text-primary font-bold grid place-items-center shrink-0 numeric">
                 {i + 1}
@@ -151,7 +152,7 @@ export default function RescueOfferDetails({ offer }) {
       </section>
 
       {/* MEH-3949: the rest of the questions live on the hub page. */}
-      <HubFaqLink hub="rescue" variant="detail" className="px-5 py-4" />
+      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-4" />
     </div>
   );
 }

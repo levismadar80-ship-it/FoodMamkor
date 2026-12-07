@@ -125,3 +125,13 @@ describe("MapRescueRow: a single item", () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe("HubFaqLink on a single-item page", () => {
+  it("does not offer «מה בסל»", async () => {
+    const { default: HubFaqLink } = await import("@/components/HubFaqLink");
+    wrap(<HubFaqLink hub="rescue" variant="detail" item />);
+    const text = screen.getByTestId("hub-faq-link-detail").textContent;
+    expect(text).not.toContain("מה בסל");
+    expect(text).toBe(he.hub_faq.detail_rescue_item);
+  });
+});
