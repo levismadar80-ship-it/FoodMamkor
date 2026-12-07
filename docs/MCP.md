@@ -179,6 +179,13 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
   trailing space, is now refused where the handler used to strip it.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
+* **Load (incident 07/12/2026).** At most 3 MCP calls run at once across the
+  three servers; one more answers 503 with `Retry-After: 2` at once. A call
+  still running after 20 s is cancelled, answered with the same 503 if nothing
+  was sent yet, and logged at ERROR as `mcp_deadline_exceeded`
+  (`MCP_MAX_IN_FLIGHT` / `MCP_DEADLINE_SECONDS` in `backend/app/db_bulkhead.py`).
+  Before this, hung MCP calls filled the whole server's gate and the site
+  answered 503.
 
 **Built on the official `mcp` SDK (2.x, since 04/12/2026).** The SDK speaks
 the protocol: initialize, tools/list, tools/call, ping, errors, and both the
@@ -350,6 +357,16 @@ no business.
 
 ## Decisions and why
 
+- **The route reads the body; the SDK gets it replayed (outage 07/12/2026).**
+  sentry-sdk's FastAPI integration reads the request body before the route
+  runs. The SDK used to read it again from the raw ASGI `receive`, which had
+  nothing left, so on production (Sentry on) every MCP call hung until the
+  client gave up, holding a bulkhead slot, and `/api/mcp` answered 503
+  «עמוס». `serve()` now awaits `request.body()` (Starlette caches it) and
+  `_SdkResponse` hands it to the SDK as the first `receive` message
+  (`services/mcp_sdk.py`). `tests/test_mcp_sentry_body_replay.py` runs the
+  real route with Sentry on, in its own interpreter. Same family:
+  getsentry/sentry-python#1573.
 - **No clients table.** A dynamically registered `client_id` carries its own
   name and redirect URIs, HMAC-signed with the app secret (purpose prefix
   `oauth-dcr:`); a CIMD client is read from its URL. Nothing is stored until an
