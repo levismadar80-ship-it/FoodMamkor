@@ -27,11 +27,12 @@ import anyio
 import mcp_types as types
 from mcp_types.version import SUPPORTED_PROTOCOL_VERSIONS
 from fastapi import Request
+from starlette.requests import ClientDisconnect
 from mcp.server.lowlevel.server import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.shared.exceptions import MCPError
 from starlette.responses import Response
-from starlette.types import Receive, Scope, Send
+from starlette.types import Message, Receive, Scope, Send
 
 from app.services.mcp_protocol import (
     INTERNAL_ERROR,
@@ -144,13 +145,33 @@ def _sdk(server: McpServer) -> Server[Any]:
 
 
 class _SdkResponse(Response):
-    """Hands the raw ASGI request to a fresh stateless SDK manager."""
+    """Hands the ASGI request to a fresh stateless SDK manager, with the body
+    the route already read replayed as the first `receive` message."""
 
-    def __init__(self, server: Server[Any]) -> None:
+    def __init__(self, server: Server[Any], body: bytes) -> None:
         super().__init__()
         self._server = server
+        self._body = body
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
+        # When anything upstream already consumed it — on production that is
+        # sentry-sdk's FastAPI integration, which reads the JSON body for its
+        # event — the SDK's read waited for a message that never comes, until
+        # the client hung up, holding its bulkhead slot the whole time. The
+        # body is read once by the route (Starlette caches it on the Request)
+        # and replayed here; later reads fall through to the real `receive`
+        # (a disconnect). Starlette's documented pattern for a body that has
+        # to be read twice.
+        replayed = False
+
+        async def replay() -> Message:
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": self._body, "more_body": False}
+            return await receive()
+
         manager = StreamableHTTPSessionManager(
             app=self._server,
             json_response=True,
@@ -158,15 +179,21 @@ class _SdkResponse(Response):
             max_request_body_size=MAX_BODY_BYTES,
         )
         async with manager.run():
-            await manager.handle_request(scope, receive, send)
+            await manager.handle_request(scope, replay, send)
         # Starlette's Response.__call__ runs the attached background tasks
         # (FastAPI puts its dependency cleanup there); this override must too.
         if self.background is not None:
             await self.background()
 
 
-def serve(request: Request, server: McpServer, ctx: Any) -> Response:
+async def serve(request: Request, server: McpServer, ctx: Any) -> Response:
     """The response that answers this MCP request. `ctx` is what the server's
     tool handlers receive (the DB session, or an owner / customer context)."""
     setattr(request.state, _CTX_KEY, ctx)
-    return _SdkResponse(_sdk(server))
+    try:
+        body = await request.body()
+    except ClientDisconnect:
+        # The caller already hung up: nobody reads the answer. A quiet 400,
+        # not a 500 and a Sentry event per abandoned call.
+        return Response(status_code=400)
+    return _SdkResponse(_sdk(server), body)
