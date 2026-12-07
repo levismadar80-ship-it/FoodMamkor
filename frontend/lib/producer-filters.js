@@ -37,6 +37,7 @@ import {
 // a second one written for this ticket. See openNowChipVisible below for why
 // the client is allowed to read a clock here at all.
 import { getOrderWindowStatus } from "@/lib/order-window-status";
+import { CATALOG_PAGE_MAX, catalogLengthComplete } from "@/lib/catalog-complete";
 
 // The HOME row. MEH-2130: `pickup_points` joins it here — the pair
 // משלוח + איסוף עצמי now reads the same on home, /producers and /map.
@@ -229,12 +230,11 @@ export function visibleGatedDietKeys(producers = [], chips = {}) {
 }
 
 /**
- * The largest page GET /producers returns (backend `limit` le=100,
- * producers.py:221). Only a FALLBACK for completeness: a caller that has the
- * response's X-Total-Count passes `complete` explicitly (use-catalog-snapshot
- * does), so this copy of the backend constant decides nothing there.
+ * The largest page GET /producers returns (lib/catalog-complete.js, MEH-4400).
+ * Only a FALLBACK for completeness: a caller that has the response's
+ * X-Total-Count passes `complete` explicitly (use-catalog-snapshot does).
  */
-const CATALOG_SNAPSHOT_MAX = 100;
+const CATALOG_SNAPSHOT_MAX = CATALOG_PAGE_MAX;
 
 /**
  * One count gate, one rule, for a snapshot and for the server's counts alike.
@@ -271,10 +271,7 @@ export function gatedAxisCounts(catalog, total) {
     if (typeof counts_toward !== "function") continue;
     counts[key] = catalog.filter((p) => p && counts_toward(p)).length;
   }
-  // A missing header reads as 0 through Number(); only a real total decides.
-  const known = Number.isFinite(total) && Number(total) > 0;
-  const complete = known ? catalog.length >= Number(total) : catalog.length < CATALOG_SNAPSHOT_MAX;
-  return { counts, complete };
+  return { counts, complete: catalogLengthComplete(catalog.length, total) };
 }
 
 /**
