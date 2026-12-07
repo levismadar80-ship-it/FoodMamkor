@@ -97,9 +97,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
  *     full answer; the disclosure gave a cut copy («+ עוד 44»).
  *   - The whole block is closed by default; the caption is the toggle.
  *   - (20/11) The block left the contact card: it is its own page section
- *     («שאלות נפוצות», #section-faq) mounted by ProducerSections right under
- *     «משלוחים». The delivery question is not asked when that section exists
- *     — it sits directly above. No outer toggle; each question opens alone.
+ *     («שאלות נפוצות», #section-faq), under «משלוחים» until 07/12; since
+ *     MEH-4410 right after «מוצרים», above the assistant's box
+ *     (BusinessQuestions). The delivery question is still not asked when the
+ *     delivery section exists — it is on the page and is the answer. No outer
+ *     toggle; each question opens alone.
  *   - (20/11) The escalation row «שאלה אחרת? צרו איתנו קשר» → gone. It
  *     opened the primary CTA's own channel, so it repeated the button too;
  *     the button and the channel icons below already are "contact us". This

@@ -1,6 +1,15 @@
 // @ts-check
 "use client";
 
+/**
+ * Module:   BusinessQuestions
+ * Purpose:  The business page's one question block: «שאלות נפוצות», then the
+ *           AI assistant's box right under it, right after «מוצרים».
+ * Does NOT: answer questions or open the chat itself — WhatsAppQuestionChips
+ *           and BusinessChatPrompt do, each behind its own gate.
+ * History:  MEH-4410 (creation, Sapir 07/12).
+ */
+
 import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
 import BusinessChatPrompt from "./BusinessChatPrompt";
 
