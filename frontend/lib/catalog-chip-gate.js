@@ -13,7 +13,8 @@
  *           server only, and with five site-ordering businesses at a minimum of
  *           five, «הזמנה במהמקור» was drawn and then removed.
  */
-import { catalogLengthComplete, gatedAxisCounts } from "@/lib/producer-filters";
+import { catalogLengthComplete } from "@/lib/catalog-complete";
+import { gatedAxisCounts } from "@/lib/producer-filters";
 import { ProducersFeedSchema } from "@/lib/schemas";
 
 /**

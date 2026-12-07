@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 
 import api from "@/lib/api";
-import { catalogLengthComplete } from "@/lib/producer-filters";
+import { catalogLengthComplete } from "@/lib/catalog-complete";
 import { ProducersFeedSchema } from "@/lib/schemas";
 
 /**

@@ -37,6 +37,7 @@ import {
 // a second one written for this ticket. See openNowChipVisible below for why
 // the client is allowed to read a clock here at all.
 import { getOrderWindowStatus } from "@/lib/order-window-status";
+import { CATALOG_PAGE_MAX, catalogLengthComplete } from "@/lib/catalog-complete";
 
 // The HOME row. MEH-2130: `pickup_points` joins it here — the pair
 // משלוח + איסוף עצמי now reads the same on home, /producers and /map.
@@ -229,12 +230,11 @@ export function visibleGatedDietKeys(producers = [], chips = {}) {
 }
 
 /**
- * The largest page GET /producers returns (backend `limit` le=100,
- * producers.py:221). Only a FALLBACK for completeness: a caller that has the
- * response's X-Total-Count passes `complete` explicitly (use-catalog-snapshot
- * does), so this copy of the backend constant decides nothing there.
+ * The largest page GET /producers returns (lib/catalog-complete.js, MEH-4400).
+ * Only a FALLBACK for completeness: a caller that has the response's
+ * X-Total-Count passes `complete` explicitly (use-catalog-snapshot does).
  */
-const CATALOG_SNAPSHOT_MAX = 100;
+const CATALOG_SNAPSHOT_MAX = CATALOG_PAGE_MAX;
 
 /**
  * One count gate, one rule, for a snapshot and for the server's counts alike.
@@ -272,20 +272,6 @@ export function gatedAxisCounts(catalog, total) {
     counts[key] = catalog.filter((p) => p && counts_toward(p)).length;
   }
   return { counts, complete: catalogLengthComplete(catalog.length, total) };
-}
-
-/**
- * Is a GET /producers response of `sent` rows the whole catalog? MEH-4400:
- * exported so lib/catalog-chip-gate.js can ask it about the rows the server
- * SENT while counting the rows the browser's schema keeps.
- * @param {number} sent
- * @param {number} [total] the response's X-Total-Count.
- * @returns {boolean}
- */
-export function catalogLengthComplete(sent, total) {
-  // A missing header reads as 0 through Number(); only a real total decides.
-  const known = Number.isFinite(total) && Number(total) > 0;
-  return known ? sent >= Number(total) : sent < CATALOG_SNAPSHOT_MAX;
 }
 
 /**
