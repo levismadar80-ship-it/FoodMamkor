@@ -276,8 +276,8 @@ async function producerExists(url) {
 // set, so a visitor cannot pre-load them either.
 const EDGE_PROXY_SECRET = process.env.EDGE_PROXY_SECRET || "";
 
-export function apiPassThrough(request) {
-  if (!EDGE_PROXY_SECRET) return NextResponse.next();
+/** The request headers with the visitor IP and the shared secret stamped on. */
+function edgeStampedHeaders(request) {
   const headers = new Headers(request.headers);
   headers.delete("x-edge-secret");
   headers.delete("x-edge-client-ip");
@@ -288,12 +288,39 @@ export function apiPassThrough(request) {
   ).trim();
   headers.set("x-edge-secret", EDGE_PROXY_SECRET);
   if (visitorIp) headers.set("x-edge-client-ip", visitorIp);
-  return NextResponse.next({ request: { headers } });
+  return headers;
+}
+
+export function apiPassThrough(request) {
+  if (!EDGE_PROXY_SECRET) return NextResponse.next();
+  return NextResponse.next({ request: { headers: edgeStampedHeaders(request) } });
+}
+
+// MEH-2109 (ora phase 1): /mcp is the docs page for a person and the MCP
+// server for an agent. Agent scanners probe /mcp itself (ora: "/mcp serves an
+// HTML page, not an MCP endpoint"), so a request that is not a page read goes
+// to the same backend route as /api/mcp. A browser always asks for text/html,
+// so a person still gets the page.
+export function isAgentMcpRequest(request) {
+  if (request.nextUrl.pathname !== "/mcp") return false;
+  // HEAD stays on the page: the MCP route answers GET and POST only.
+  if (request.method === "HEAD") return false;
+  if (request.method !== "GET") return true;
+  const accept = request.headers.get("accept") || "";
+  return !accept.includes("text/html") && /application\/json|text\/event-stream/.test(accept);
+}
+
+/** The /api/mcp route, with the same visitor-IP stamp as any /api call. */
+function agentMcpRewrite(request) {
+  const url = new URL("/api/mcp", request.url);
+  if (!EDGE_PROXY_SECRET) return NextResponse.rewrite(url);
+  return NextResponse.rewrite(url, { request: { headers: edgeStampedHeaders(request) } });
 }
 
 export default async function middleware(request) {
   // MEH-2298: API calls never reach locale routing or the slug check.
   if (request.nextUrl.pathname.startsWith("/api/")) return apiPassThrough(request);
+  if (isAgentMcpRequest(request)) return agentMcpRewrite(request);
 
   const intlResponse = intlMiddleware(request);
   // next-intl issued a redirect (locale negotiation) — never existence-check it.

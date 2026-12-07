@@ -51,7 +51,7 @@ from app.services.producer_queries import (
     weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
-from app.services.kashrut_filters import apply_kashrut_detail  # MEH-4372
+from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
 from app.services.listing_extra_filters import apply_extra_filters
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
@@ -1004,7 +1004,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
-    q, count_q = apply_kashrut_detail(q, count_q, filters)  # MEH-4367: verified only
+    q, count_q = apply_declared_filters(q, count_q, filters)  # MEH-4367, MEH-4368
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —
