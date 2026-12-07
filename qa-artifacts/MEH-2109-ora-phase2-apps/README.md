@@ -43,3 +43,20 @@ modelcontextprotocol/ext-apps): host colours arrive as `light-dark()`, so the
 view sets `color-scheme` from `hostContext.theme`; `styles.css.fonts` is
 injected once. Runs: biz-light, biz-dark (host tokens as `light-dark()`),
 plus the earlier runs again, and the hostile run again: unchanged.
+
+## Claude's MCP Apps design guidelines applied (07/12, Sapir «מאשרת את הכל תבדוק ותעשה מה שצריך לגבי שאר המדריכים»)
+
+Source: https://claude.com/docs/connectors/building/mcp-apps/design-guidelines (read 07/12).
+
+| Guideline | Change |
+|---|---|
+| Carousel: 3–8 items, image + title + up to 3 lines of metadata + 1 optional CTA | at most 8 cards; the categories line dropped (city·rating, 2-line description, chips) |
+| Inline card: at most 4–5 data points, 2 actions | business card shows 3 products, one button |
+| Tap targets 44 × 44 pt | the button and «לכל בתי העסק» are 44 px tall |
+| Safe areas (`hostContext.safeAreaInsets`) | applied as body padding and carousel `scroll-padding` (RTL: start = right) |
+| Skeletons, not spinners, while loading | 3 skeleton cards until the result arrives; no animation under reduced motion |
+| Typography: three sizes, two weights | 15 / 13 / 12 px, 400 / 600 |
+| Declare display modes in `ui/initialize` | `availableDisplayModes: ["inline"]` (fullscreen is the separate map task) |
+| Text alternatives | photo alt = business name |
+
+Runs: skeleton, many-mobile-safe (insets 16/24), and every earlier run again; the hostile run is unchanged.
