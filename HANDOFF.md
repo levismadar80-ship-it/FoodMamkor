@@ -4,14 +4,6 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
-## 2026-12-06 — מצב כהה ובהיר (PR #5910, #5914, #5921, #5932)
-
-**שורה אחת:** ‏כל צבע הוא משתנה CSS מ-`frontend/theme-colors.js`; ‏`<html data-theme>` ריק = בהיר, `dark` = כהה, `system` = לפי המכשיר. הבורר (`frontend/components/ThemePicker.jsx`) נמצא רק בתפריטי החשבון.
-
-**מה צריך לדעת לפני עבודה:** ‏`bg-*` קורא את המילוי ו-`text-*` את הדיו, שני משתנים שונים לאותו טוקן. בתצוגה מקדימה שצריכה מצב משלה משתמשים ב-`data-theme-preview="light|dark"`. צבע hex קשיח לא מתחלף במצב כהה.
-
-**הצעד הבא:** ‏לעבור על הצבעים הקשיחים שנשארו בהירים (המפה, הצ'אט, כרטיס הסיפור, דפי שגיאה), אם ספיר תרצה.
-
 ## 2026-12-04 — ימי משלוח ונקודות איסוף: בדיקה לכל תפקיד והשקה (PR #5793, #5810)
 
 **שורה אחת:** ‏ארבעה ספקים לכל תפקיד (`frontend/e2e/flows/60-…63-delivery-days-*.spec.ts`) רצים על seed מקומי (`backend/scripts/seed_delivery_days_demo.py`, נטען ב-`scripts/e2e/start-local-backend.sh`). משלוח בשעות המשותפות נושא את שם האזור ב-`place_label`. ההשקה ממתינה כשלוש שורות ב-`docs/release/whats-new-pending.md`.
