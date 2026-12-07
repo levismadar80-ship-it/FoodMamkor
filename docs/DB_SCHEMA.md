@@ -1295,6 +1295,8 @@
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
 | `last_active_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | on update: `now()` |  | business |
+| `search_embedding` | `JSON` | yes |  |  | not-personal |
+| `search_embedding_hash` | `VARCHAR(64)` | yes |  |  | not-personal |
 | `phone_verified` | `BOOLEAN` | yes | app: `False` |  | business |
 | `ambassador` | `BOOLEAN` | yes | app: `False` |  | business |
 | `kashrut_badges` | `TEXT[]` | yes | app: `[]` |  | business |

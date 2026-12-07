@@ -23,7 +23,8 @@ This page links to those and does not repeat their numbers.
    │  sign-in                      ▼            ├─▶ Resend      (email)
    └──────────▶ Google / Apple   Postgres       ├─▶ WhatsApp Cloud API (Meta)
                                  (Railway)      ├─▶ Cloudinary  (signed upload, delete)
-                                                └─▶ Google Places (rating, owner's profile tool)
+                                                ├─▶ Google Places (rating, owner's profile tool)
+                                                └─▶ Gemini API  (search embeddings, free tier)
                     WhatsApp ──webhook──▶ backend (delivery receipts, opt-out)
                     Resend   ──webhook──▶ backend (delivered, bounced, clicked → email_events)
                     Leads Google Sheet (Apps Script, every 30 min) ──GET /internal/leads-sync──▶ backend
@@ -63,6 +64,7 @@ This page links to those and does not repeat their numbers.
 | Backend | Google OAuth token endpoint | swaps the one-time code from our own Google button for an ID token (`POST /auth/google/code`, MEH-3690); needs `GOOGLE_CLIENT_SECRET` | Google sign-in fails with a message (502, or 503 without the secret); email and Apple sign-in are unaffected |
 | Backend | Google Places | a business's Google rating | the rating line disappears |
 | Backend | Google Places | the owner's «הפרופיל שלכם בגוגל» tool (MEH-3641): search, link check, live comparison; only the place_id is stored; 10/hour per route | the tool says «לא זמין» (503); nothing else depends on it |
+| Backend | Gemini API (`gemini-embedding-001`, free tier, MEH-4369) | hourly: an embedding of each changed business page; on a text search with 0 results: one embedding of the query (cached; 1,000 Gemini requests per Israel day, refresh included) | the meaning-based fallback is off; a 0-result search stays 0 |
 | AI assistants (any MCP client: Claude, ChatGPT and others) | Backend, `POST /mcp` via `https://mehamakor.co.il/api/mcp` (MEH-2109) | read-only search of the approved businesses, one business, the categories, and their events, experiences, open group buys, rescue bags and recipes, a business's order menu and a price quote (protocol by the official SDK, `services/mcp_sdk.py`; tools in `services/mcp_protocol.py`, `services/mcp_directory.py`, `services/mcp_activities.py`, `services/mcp_orders.py`); 60/min per IP | the assistant gets no answer from us; nothing else depends on it |
 | AI apps a business owner connected (Claude, ChatGPT) | Backend, `POST /mcp/owner` via `https://mehamakor.co.il/api/mcp/owner`, after OAuth 2.1 (`/oauth/*`, `/.well-known/oauth-*`) | the owner MCP server: only the connected owner's own business (`services/mcp_owner_tools.py`); token checked against the owner on every call (`services/oauth_server.py`); 120/min per connection (keyed on the token hash, since every owner's calls share the vendor's IPs); at most 10 connected apps per business | the owner's assistant cannot reach her page; the site and dashboard are unaffected |
 | AI apps a customer connected to her account (Claude, ChatGPT) | Backend, `POST /mcp/customer` via `https://mehamakor.co.il/api/mcp/customer`, after the same OAuth 2.1 server (customer `resource`) | the customer MCP server (`services/mcp_customer_tools.py`, MEH-2109): her own account only; token checked on every call; 120/min per connection; at most 10 apps per customer; off unless `MCP_CUSTOMER_ENABLED` | the customer's assistant cannot reach her account; the site is unaffected |
@@ -85,6 +87,7 @@ This page links to those and does not repeat their numbers.
 |---|---|---|
 | Accounts, businesses, products, events, workshops, sign-ups, reviews, bags, group buys, billing ledger | Postgres | the only system of record |
 | Passwords | Postgres, bcrypt hash | never logged |
+| Search embeddings of each business page (MEH-4369) | Postgres, `producers.search_embedding` (+ `search_embedding_hash`) | derived from the public page text only; rebuilt hourly when the text changes; the query text is sent to Gemini, nothing else about the visitor |
 | A business's delivery zones (MEH-3484) | Postgres, `producers.delivery_zones` (the zone) + `delivery_areas.zone_name` (which cities) | each zone's days, minimum, fee and free-delivery threshold are copied onto its cities' `delivery_areas` rows by `services/delivery_zones.py`, the one writer, so every reader of a city row is unchanged |
 | Admin audit log (who changed what, when, from which IP) | Postgres, `admin_audit_log` | append-only: one INSERT per successful change by an admin account, scheduled in `auth.get_current_user` and written by `services/admin_audit.py`; no update or delete in the code. Reduced before/after only, no names or contact details (MEH-3306) |
 | An admin's passkeys and recovery codes (MEH-3305) | Postgres, `admin_passkeys` + `admin_recovery_codes` | public keys only (the private key never leaves her device); recovery codes as hashes, shown once; both go with the account |

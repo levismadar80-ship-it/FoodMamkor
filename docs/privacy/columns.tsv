@@ -606,6 +606,8 @@ producers.resubmitted_at	business	a business page
 producers.reviews_count	business	a business page
 producers.risk_reasoning	business	a business page
 producers.risk_score	business	a business page
+producers.search_embedding	not-personal	numbers derived from the public business page text (MEH-4369)
+producers.search_embedding_hash	not-personal	hash of the public business page text (MEH-4369)
 producers.secondary_phone	business	a business page
 producers.secondary_phone_label	business	a business page
 producers.short_description	business	a business page

@@ -250,6 +250,11 @@ producers (
   -- MEH-1490: admin-mapped Google Maps Place ID. The ONLY Google datum stored —
   -- rating/userRatingCount are live-fetched (never persisted; ToS §3.2.3(b)).
   google_place_id varchar(300) nullable,
+  -- MEH-4369: meaning-based search fallback (services/semantic_search.py).
+  -- 256 normalised floats from gemini-embedding-001 + sha256 of the text, model
+  -- and size they came from. Written only by the hourly refresh, updated_at held.
+  -- Deferred on the model; never in an API response. Revision c4e8a2f6b913.
+  search_embedding json nullable, search_embedding_hash varchar(64) nullable,
   contact_name, top_product_name,
   -- MEH-2137 expand step: the featured-product vote by IDENTITY. top_product_name
   -- is a free-text string, so the dashboard picked the featured product by name
@@ -2801,6 +2806,18 @@ then edit distance decides (1, or 2 from 8 letters; ties to the more common word
 `backend/app/services/spelling.py`. The answer carries `corrected_query` like the other
 fallbacks. Exact queries are untouched, and `GET /producers?q=` does not correct, for the
 same reason it does not drop words.
+
+**Meaning when no word matches (MEH-4369, `services/semantic_search.py`).** When a
+text query still has 0 rows after the layout re-read, `search_service.search()`
+(`GET /producers?q=` and the MCP `search_businesses` tool; not the dropdown) ranks
+live businesses by cosine similarity between the query's Gemini embedding and each
+business's stored one (`producers.search_embedding`), keeps those at or above
+`MIN_SCORE` (top 20), and runs them through every other filter (`ids`), best first.
+This is not a query swap: the words asked are still the words searched, so the page
+needs no «showing results for». The zero is still logged to `search_queries` as
+typed (so the zero-result report still lists it). Off without `GEMINI_API_KEY`, on a
+failed call or any error, past 1,000 Gemini requests per Israel day (refresh batches
+and queries together), or when nothing is close enough — then the 0 stands.
 
 ### Public MCP server (`app/routers/mcp.py` — MEH-2109)
 
