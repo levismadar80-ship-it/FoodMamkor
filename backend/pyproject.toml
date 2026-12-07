@@ -125,6 +125,7 @@ pytest_add_cli_args_test_selection = [
     "../../tests/test_meh3180_billing_state.py",
     "../../tests/test_meh3181_billing_summary.py",
     "../../tests/test_meh3208_ledger_outlives_business.py",
+    "../../tests/test_meh4320_product_order_ledger.py",
     "../../tests/test_meh3295_properties.py",
     "../../tests/test_meh3295_auth_tokens.py",
 ]
