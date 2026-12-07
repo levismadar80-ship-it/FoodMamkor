@@ -31,6 +31,7 @@ import {
   defaultsForKeys,
   gatedAxisKeys,
   FILTER_AXES,
+  axisApiParam,
 } from "@/lib/filter-taxonomy";
 // MEH-2131: the SHIPPED Asia/Jerusalem order-window evaluator (MEH-1546), not
 // a second one written for this ticket. See openNowChipVisible below for why
@@ -414,7 +415,10 @@ export function buildChipParams(chips, overrides = {}) {
   const c = { ...chips, ...overrides };
   const p = {};
   for (const key of PRODUCERS_KEYS) {
-    if (c[key]) p[key] = true;
+    if (!c[key]) continue;
+    // MEH-4379: a refinement sends its own param (?kosher_level=mehadrin).
+    const [name, value] = axisApiParam(key);
+    p[name] = value;
   }
   return p;
 }

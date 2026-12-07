@@ -40,6 +40,7 @@ import {
 // surface's own axes. A second copy would be the two-mechanisms smell the
 // workflow rules name — /map and /producers are both discovery surfaces and
 // their filter IA should not diverge again.
+import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
 import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
 import usePersonalMatch from "@/lib/use-personal-match";
@@ -77,7 +78,7 @@ function initChipsFromParams(searchParams) {
   for (const chip of CHIPS_CONFIG) {
     if (searchParams.get(chip.key) === "1") result[chip.key] = true;
   }
-  return result;
+  return normalizeAxisState(result); // MEH-4379
 }
 
 function initDaysFromParams(searchParams) {
@@ -534,7 +535,7 @@ export default function ProducersClient({
   }, []);
 
   const toggleChip = (key) => {
-    const next = { ...chips, [key]: !chips[key] };
+    const next = applyAxisToggle(chips, key); // MEH-4379
     setChips(next);
     syncUrl(next, cityFilter, searchQ, categoryFilter);
     fetchFiltered(next, cityFilter, searchQ, categoryFilter);
