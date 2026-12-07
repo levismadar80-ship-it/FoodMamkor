@@ -10,7 +10,8 @@ Does NOT: carry `alcohol_licensed` on the owner's update shape — only an admin
 Related:  app/routers/product_orders.py (the three routes),
           app/models/product_orders.py (the bounds these mirror)
 History:  MEH-3218 (creation; stage 1 of MEH-3216); MEH-3262 (slot_minutes,
-          lead_time_hours); MEH-4012 (time_mode, horizon_days)
+          lead_time_hours); MEH-4012 (time_mode, horizon_days); MEH-4390 (custom_requests,
+          custom_lead_days)
 """
 
 import re
@@ -25,6 +26,8 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_CUTOFF_HOURS,
     PRODUCT_ORDER_MAX_LEAD_HOURS,
     PRODUCT_ORDER_SLOT_MINUTES,
+    CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
+    CUSTOM_REQUEST_MAX_LEAD_DAYS,
 )
 
 # Upper bounds that exist only so a typo cannot store nonsense: 500 orders in
@@ -81,6 +84,12 @@ class ProducerOrderSettingsIn(BaseModel):
         PRODUCT_ORDER_HORIZON_MIN_DAYS,
         ge=PRODUCT_ORDER_HORIZON_MIN_DAYS,
         le=PRODUCT_ORDER_HORIZON_MAX_DAYS,
+    )
+    # MEH-4390: custom requests («בקשה אישית»). Optional like the two above,
+    # for the same reason: a form from before them leaves them as saved.
+    custom_requests: bool = False
+    custom_lead_days: int = Field(
+        CUSTOM_REQUEST_DEFAULT_LEAD_DAYS, ge=1, le=CUSTOM_REQUEST_MAX_LEAD_DAYS
     )
     # MEH-3216: «מספר עוסק או ח״פ». Required in the body like the rest, so an
     # older client cannot clear it by leaving it out; null or blank = none.
@@ -144,5 +153,7 @@ class ProducerOrderSettingsOut(BaseModel):
     lead_time_hours: int
     time_mode: str = "slots"
     horizon_days: int = PRODUCT_ORDER_HORIZON_MIN_DAYS
+    custom_requests: bool = False
+    custom_lead_days: int = CUSTOM_REQUEST_DEFAULT_LEAD_DAYS
     alcohol_licensed: bool
     business_id_number: str | None

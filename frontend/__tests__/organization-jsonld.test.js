@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildLlmsTxt } from "@/lib/llms-txt";
@@ -110,6 +110,18 @@ describe("Organization JSON-LD (MEH-2192)", () => {
     // a founder, or a constant edit that forgets the copy, reds here.
     const [first, second] = org.founder.map((p) => p.name);
     expect(he.about.signature.name).toBe(`${first} ו${second}`);
+  });
+
+  // MEH-2109 (ora phase 1): contactPoint names the contact page this app
+  // serves; the address is the country only, never a street (no storefront).
+  it("has a contactPoint pointing at the served /contact page and a country-only address", () => {
+    const org = buildOrganizationNode();
+    expect(org.contactPoint["@type"]).toBe("ContactPoint");
+    const contactPath = new URL(org.contactPoint.url).pathname;
+    expect(contactPath).toBe("/contact");
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    expect(existsSync(path.join(here, "..", "app", "[locale]", "contact", "page.js"))).toBe(true);
+    expect(org.address).toEqual({ "@type": "PostalAddress", addressCountry: "IL" });
   });
 
   it("is NOT typed as LocalBusiness — this is a directory, not a storefront", () => {
