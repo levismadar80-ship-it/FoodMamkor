@@ -54,7 +54,7 @@ META_BODIES: dict[str, str] = {
     ),
     "product_order_tomorrow_v1": (
         "תזכורת: מחר {{1}} מ{{2}}, בשעות {{3}} עד {{4}}. "
-        "לכל פרטי ההזמנה: {{5}}\n" + SIGNATURE
+        "לא מסתדר? אפשר לבטל כאן: {{5}}\n" + SIGNATURE
     ),
     # MEH-4157: names the pickup place, like ready_v1. Submitted 08/12/2026
     # (Sapir «תגיש»); the outbox moves to it once Meta approves it.
