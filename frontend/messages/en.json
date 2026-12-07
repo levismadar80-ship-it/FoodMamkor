@@ -5938,7 +5938,7 @@
         "b14": "5. Orders on WhatsApp only",
         "b15": "Even without site orders it is worth setting up points and days, so customers know when and where to pick up.",
         "b16": {
-          "i0": "For each pickup point, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
+          "i0": "For each pickup point or stand, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
           "i1": "Your business page will show the next pickup at each point. With more than one point, customers can choose a point and a day before they tap WhatsApp, and the message reaches you with the details, for example «I'd like to order for pickup at “Port market” on Tuesday 8.12».",
           "i2": "In the «Tools» tab, on the «Share» tile, there is «Share the coming days»: a ready message with this week's days and places. Send it to a group or post it as a status."
         },
