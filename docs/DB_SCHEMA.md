@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-78 tables, 988 columns.
+78 tables, 989 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -81,7 +81,7 @@
 | `product_orders` | 44 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
-| `product_variants` | 7 | products |
+| `product_variants` | 8 | products |
 | `products` | 41 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
@@ -281,7 +281,6 @@
 
 **Indexes**
 
-- `ix_catalog_connections_producer_id` (producer_id)
 - `uq_catalog_connections_primary` UNIQUE (producer_id) WHERE `is_primary AND status <> 'revoked'`
 
 ### `catalog_sync_runs`
@@ -309,6 +308,7 @@
 **Indexes**
 
 - `ix_catalog_sync_runs_connection_started` (connection_id, started_at)
+- `uq_catalog_sync_runs_one_open` UNIQUE (connection_id) WHERE `finished_at IS NULL`
 
 ### `categories`
 
@@ -1681,6 +1681,7 @@
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
+| `external_id` | `VARCHAR(200)` | yes |  |  | business |
 
 **CHECK**
 
@@ -1690,6 +1691,7 @@
 **Indexes**
 
 - `ix_product_variants_product_id` (product_id)
+- `uq_product_variants_external` UNIQUE (product_id, external_id) WHERE `external_id IS NOT NULL`
 
 ### `products`
 

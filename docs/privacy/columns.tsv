@@ -994,3 +994,4 @@ products.external_id	business	a product a business lists: where it was synced fr
 products.source_hash	business	a product a business lists: where it was synced from (MEH-4422)
 products.owner_edited_fields	business	a product a business lists: where it was synced from (MEH-4422)
 products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
+product_variants.external_id	business	a product a business lists: where it was synced from (MEH-4422)

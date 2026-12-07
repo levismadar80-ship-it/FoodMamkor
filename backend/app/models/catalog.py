@@ -331,6 +331,15 @@ class ProductVariant(Base):
             name="product_variants_daily_limit_check",
         ),
         Index("ix_product_variants_product_id", "product_id"),
+        # MEH-4422: a synced variant's id in its source (ADR-044 §7,
+        # variant_external_id in docs/api/catalog-v1.openapi.yaml).
+        Index(
+            "uq_product_variants_external",
+            "product_id",
+            "external_id",
+            unique=True,
+            postgresql_where=text("external_id IS NOT NULL"),
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -348,6 +357,8 @@ class ProductVariant(Base):
     # Daily stock of this size or flavour alone; NULL = only the product's
     # own limit (if any) applies. services/product_daily_stock.py.
     daily_limit = Column(SmallInteger, nullable=True)
+    # MEH-4422: the variant's id in the catalog source; NULL = not synced.
+    external_id = Column(String(200), nullable=True)
 
     product = relationship("Product", back_populates="variants")
 

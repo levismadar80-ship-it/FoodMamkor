@@ -1461,6 +1461,3 @@ import app.models.product_restock  # noqa: E402,F401
 import app.models.product_order_notes  # noqa: E402,F401
 import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
 import app.models.holiday_campaigns  # noqa: E402,F401
-
-# MEH-4422: catalog-sync connections and runs (own module, same reason).
-import app.models.catalog_sync  # noqa: E402,F401

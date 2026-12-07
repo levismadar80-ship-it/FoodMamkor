@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4422 PR)
 """
 Module:    models/catalog_sync
 Purpose:   Where a business's catalog comes from (a connection: a sheet, a CSV,
@@ -9,27 +10,14 @@ Does NOT:  Read or write any source, or change a product (the ingest service
            products (phase 3) or outside integrators' OAuth clients (phase 6).
 Related:   alembic/versions/*_meh4422_catalog_sync.py (the schema) ·
            models/catalog.py Product.connection_id / external_id ·
-           limits.py MAX_CATALOG_CONNECTIONS ·
            docs/decisions/ADR-044-catalog-sync-open-api.md §4 (change policy), §7.
 History:   MEH-4422 (creation, 08/12/2026; Sapir: «מאשרת מה שתחליט»).
 """
 
 import uuid
 
-from sqlalchemy import (
-    Boolean,
-    CheckConstraint,
-    Column,
-    DateTime,
-    ForeignKey,
-    Index,
-    Integer,
-    String,
-    Text,
-    UniqueConstraint,
-    func,
-    text,
-)
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey
+from sqlalchemy import Index, Integer, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
@@ -42,10 +30,15 @@ RUN_OUTCOMES = ("ok", "aborted", "error")
 class CatalogConnection(Base):
     """One catalog source of one business.
 
-    active → paused (the owner pauses) → active; active → error (reads keep
+    active → paused (the owner pauses, or a run stops at the shrink guard of
+    ADR-044 §4) → active (the owner resumes); active → error (reads keep
     failing, `failure_count`) → active (a read succeeds); any → revoked (the
     owner disconnects; the row stays as history, its products keep their
-    values). At most one connection per business is the primary source.
+    values; connecting the same source again reactivates this row, because
+    uq_catalog_connections_source includes revoked rows). At most one live
+    connection per business is the primary source. A merge of two pages
+    (services/draft_merge_policy.py LEFT_TABLES) drops the other page's
+    connections, so its moved products stop syncing until reconnected.
     """
 
     __tablename__ = "catalog_connections"
@@ -76,7 +69,6 @@ class CatalogConnection(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     kind = Column(String(20), nullable=False)
     # The link as the owner gave it; `source_key` is its normalized form
@@ -123,6 +115,14 @@ class CatalogSyncRun(Base):
             name="ck_catalog_sync_runs_counts",
         ),
         Index("ix_catalog_sync_runs_connection_started", "connection_id", "started_at"),
+        # One open run per connection: a second scheduler job cannot start a
+        # parallel run of the same source.
+        Index(
+            "uq_catalog_sync_runs_one_open",
+            "connection_id",
+            unique=True,
+            postgresql_where=text("finished_at IS NULL"),
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

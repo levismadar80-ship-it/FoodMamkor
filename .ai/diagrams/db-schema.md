@@ -436,6 +436,7 @@ erDiagram
         uuid connection_id FK "CASCADE"
         string outcome "NULL while running, ok, aborted, error"
         int items_seen "plus created, updated, skipped"
+        timestamptz finished_at "NULL while running; one open run per connection"
     }
 
     product_tags {
@@ -455,6 +456,7 @@ erDiagram
         boolean in_stock "default true"
         int position "order on the page"
         smallint daily_limit "daily stock 27/11: units per pickup day, NULL = no limit, CHECK 1..999"
+        string external_id "MEH-4422: id in the source; unique per product"
     }
 
     product_order_events {

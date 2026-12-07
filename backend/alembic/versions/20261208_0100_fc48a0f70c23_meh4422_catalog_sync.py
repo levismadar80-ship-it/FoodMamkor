@@ -97,9 +97,6 @@ def upgrade() -> None:
         ),
     )
     op.create_index(
-        "ix_catalog_connections_producer_id", "catalog_connections", ["producer_id"]
-    )
-    op.create_index(
         "uq_catalog_connections_primary",
         "catalog_connections",
         ["producer_id"],
@@ -154,6 +151,13 @@ def upgrade() -> None:
         "catalog_sync_runs",
         ["connection_id", "started_at"],
     )
+    op.create_index(
+        "uq_catalog_sync_runs_one_open",
+        "catalog_sync_runs",
+        ["connection_id"],
+        unique=True,
+        postgresql_where=sa.text("finished_at IS NULL"),
+    )
     op.add_column(
         "products",
         sa.Column(
@@ -192,24 +196,35 @@ def upgrade() -> None:
             "connection_id IS NOT NULL AND external_id IS NOT NULL"
         ),
     )
+    op.add_column(
+        "product_variants",
+        sa.Column("external_id", sa.String(length=200), nullable=True),
+    )
+    op.create_index(
+        "uq_product_variants_external",
+        "product_variants",
+        ["product_id", "external_id"],
+        unique=True,
+        postgresql_where=sa.text("external_id IS NOT NULL"),
+    )
     op.execute("SET LOCAL lock_timeout TO DEFAULT")
 
 
 def downgrade() -> None:
     op.execute("SET LOCAL lock_timeout = '5s'")
+    op.drop_index("uq_product_variants_external", table_name="product_variants")
+    op.drop_column("product_variants", "external_id")
     op.drop_index("uq_products_connection_external", table_name="products")
     op.drop_column("products", "source_seen_at")
     op.drop_column("products", "owner_edited_fields")
     op.drop_column("products", "source_hash")
     op.drop_column("products", "external_id")
     op.drop_column("products", "connection_id")
+    op.drop_index("uq_catalog_sync_runs_one_open", table_name="catalog_sync_runs")
     op.drop_index(
         "ix_catalog_sync_runs_connection_started", table_name="catalog_sync_runs"
     )
     op.drop_table("catalog_sync_runs")
     op.drop_index("uq_catalog_connections_primary", table_name="catalog_connections")
-    op.drop_index(
-        "ix_catalog_connections_producer_id", table_name="catalog_connections"
-    )
     op.drop_table("catalog_connections")
     op.execute("SET LOCAL lock_timeout TO DEFAULT")
