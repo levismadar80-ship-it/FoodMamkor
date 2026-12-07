@@ -1,11 +1,6 @@
 # Scheduled failure alert — a failed unattended run opens an issue for Sapir
 
-> **Pending.** Prepared 07/12/2026. A new file,
-> `.github/workflows/scheduled-failure-alert.yml`. `.github/**` is
-> permission-denied to Claude Code, so the Chrome keeper thread creates it
-> through the GitHub web editor on this PR's branch from the prepared copy in
-> the project files (`ci-patches/scheduled-failure-alert/`) and checks the
-> sha256 below. Sapir approved it on 07/12/2026.
+> **Applied 07/12/2026.** Committed through the GitHub web editor by the Chrome keeper thread from the prepared copy in the project files; sha256 of every file checked against the values below after the commit. Sapir approved it on 07/12/2026.
 
 ## Why
 
