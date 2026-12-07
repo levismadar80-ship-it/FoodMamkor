@@ -26,7 +26,8 @@
  *           added to e2e/webkit-core.txt. MEH-4167: the pixel check above.
  *           MEH-3983: recorder started before the click (a replayed old frame
  *           read as a flash); the header band it then caught is fixed in
- *           components/Header.jsx. MEH-4363: Back waits until the recorder
+ *           components/Header.jsx (MEH-4059: the band no longer depends on
+ *           scroll at all). MEH-4363: Back waits until the recorder
  *           holds a frame of the business page. Waiting for its h1 only
  *           (DOM commit) let Back run before that page reached the screen,
  *           and list → business page → list read as a flash (5 of 80 local
