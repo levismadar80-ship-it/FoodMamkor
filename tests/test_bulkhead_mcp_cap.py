@@ -58,7 +58,7 @@ def test_hung_mcp_calls_leave_room_for_visitors():
 
 
 def test_a_hung_mcp_call_is_cut_off_and_frees_its_slot(monkeypatch):
-    monkeypatch.setattr(db_bulkhead, "MCP_DEADLINE_SECONDS", 0.2, raising=False)
+    monkeypatch.setattr(db_bulkhead, "MCP_DEADLINE_SECONDS", 0.2)
 
     async def run():
         hang = asyncio.Event()
@@ -85,3 +85,40 @@ def test_a_normal_mcp_call_is_untouched():
     r = asyncio.run(run())
     assert r.status_code == 200
     assert r.text == "ok"
+
+
+def test_a_call_cut_off_after_its_answer_started_is_not_answered_twice(monkeypatch):
+    monkeypatch.setattr(db_bulkhead, "MCP_DEADLINE_SECONDS", 0.2)
+    starts = []
+
+    async def app(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await asyncio.Event().wait()  # started, then hangs mid-body
+
+    async def send(message):
+        if message["type"] == "http.response.start":
+            starts.append(message["status"])
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def run():
+        gate = DbBulkheadMiddleware(app, limit=LIMIT)
+        scope = {
+            "type": "http",
+            "path": "/mcp/customer",
+            "method": "GET",
+            "headers": [],
+        }
+        await asyncio.wait_for(gate(scope, receive, send), 5)
+        return gate
+
+    gate = asyncio.run(run())
+    assert starts == [200]
+    assert gate.semaphore._value == LIMIT
+    assert gate.mcp_semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
+
+
+def test_a_small_gate_always_keeps_a_place_for_visitors():
+    gate = DbBulkheadMiddleware(_app(asyncio.Event()), limit=2)
+    assert gate.mcp_semaphore._value == 1
