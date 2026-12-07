@@ -98,7 +98,7 @@ function GapCard({ gap }) {
   return (
     <li className="overflow-hidden rounded-lg border border-border bg-surface-card" data-testid="presence-gap" data-fill={gap.fill}>
       <div className="flex items-start gap-3 px-4 py-3">
-        <WarningCircle size={22} weight="fill" className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />
+        <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />
         <p><span className="sr-only">{t("missing_label")}: </span>{t(`gap.${gap.question}`)}</p>
       </div>
       <div className="flex items-start gap-3 bg-primary/5 px-4 py-3">
