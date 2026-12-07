@@ -367,6 +367,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/pickup_schedule.py` | Keep a location's pickup schedule consistent after a write: a branch holds no pickup days or cutoff, and the stored cutoff is a day and a time together or … |
 | `services/prepay_copy.py` | How a bag paid ahead through the business's own link (MEH-3895) is described in the reservation emails: the buyer's code email and its reminder, and the … |
 | `services/prepay_refunds.py` | When money may have been paid ahead through the business's own link (MEH-3895) and the thing it paid for is gone, the business is told what to return: a … |
+| `services/pricing_reader.py` | «ספרו במילים» on the pricing calculator (MEH-4124, 6/12): an owner writes her costs in her own words, or pastes the post she was asked for a price on, and … |
 | `services/producer_approval.py` | What approving a business page does to its row: slug guard and minting, the approvable-state check, applying the approved state and persisting it with … |
 | `services/producer_catalog.py` | The small public catalog reads (total count, one random business) and the request checks of GET /producers. |
 | `services/producer_detail.py` | Load one public business page (by slug or by id) and build the ProducerDetailOut it answers with. |
@@ -680,6 +681,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `prepare-upload.js` | Shrink a big phone photo in the browser before it is uploaded, so a business owner never meets «תמונה גדולה מדי» for an ordinary camera shot (3–8 MB). … |
 | `preview-mode.js` | Tell the business-page tree that it is being rendered as the OWNER'S PREVIEW rather than as the live public page. |
 | `pricing-calculator.js` | The math behind the pricing calculator in the «איך לתמחר מוצר» guide (MEH-4124): costs in, suggested price per unit out. … |
+| `pricing-draft.js` | «ספרו במילים» on the pricing calculator (MEH-4124 v2): turns the server's draft (POST /pricing/ai-fill) into the calculator's field values, and names what the … |
 | `pricing-md.js` | The text of /pricing.md: the public price list for businesses in plain Markdown, so an AI agent can read the tiers, fees and limits without scraping the HTML … |
 | `pricing.js` | The one place the site reads its prices from — subscription, booking commissions (with and without a subscription), the results threshold and the notice … |
 | `producer-completeness.js` | Single source of truth for the producer-completeness check used by the admin producers list. … |
@@ -1132,6 +1134,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `owner-assistant/OwnerAssistantPanel.jsx` | The conversation inside the owner's dashboard assistant: her messages, the answers (with links to the right screen or card), questions to tap for the screen … |
 | `owner-assistant/OwnerAssistantPhotoCard.jsx` | The card a product photo opens in the dashboard assistant (MEH-4013): each photo with the suggested name and description to edit and an empty price she must … |
 | `owner-assistant/OwnerAssistantText.jsx` | One owner-assistant answer, with the dashboard screens, edit cards and site pages it names turned into links. |
+| `pricing/PricingAiFill.jsx` | «ספרו במילים או הדביקו את ההודעה» on the pricing calculator (MEH-4124 v2): the owner writes her costs in her own words, or pastes the message she was asked a … |
 | `pricing/PricingResultBar.jsx` | The live price of the pricing calculator (MEH-4124 v2), in a compact bar that sticks to the bottom of the calculator: price per unit, and in an event order … |
 | `pricing/PricingStep.jsx` | One numbered step of the pricing calculator (MEH-4124 v2): a native <details> card whose closed row shows the step's values in one line, so five steps fit on … |
 | `pricing/PricingSummary.jsx` | Where the price goes (MEH-4124 v2): one row per part of the price, the share that is really profit, and a button that copies a ready quote for a customer … |

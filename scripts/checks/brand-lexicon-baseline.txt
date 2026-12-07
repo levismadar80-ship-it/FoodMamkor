@@ -72,6 +72,8 @@
 #   tax authority's name for a VAT-registered business, set against «עוסק פטור»
 #   in the pricing calculator's VAT choice. A legal term, not a verification tier
 #   (ADR-022: legal surfaces may keep it); the two he.json «מורשה» lines are those.
+#   The two pricing_reader.py lines are the same tax term: one in the prompt to
+#   the model, one in the check that her text says it.
 #
 #   02/12/2026 (MEH-4148): admin_digest.py «ממתינים לאישור שלך» is the section
 #   title of the admin's own morning email, addressed to Sapir by name, and
@@ -89,6 +91,8 @@ backend/app/services/onboarding_followup.py	singular-address	 שלך
 backend/app/services/onboarding_followup.py	singular-address	 שלך
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
+backend/app/services/pricing_reader.py	licensed-term	מורשה
+backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/producer_risk.py	marketplace	marketplace
 frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
 frontend/messages/en.json	marketplace	marketplace
