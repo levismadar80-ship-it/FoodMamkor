@@ -8605,8 +8605,9 @@ export const MyBillingSummaryProducersMeBillingSummaryGetResponse = /*#__PURE__*
  * Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.
  *
  * MEH-1173: accepts structured input (sells + optional area/special/
- * instagram) — the Instagram scrape is gone. Fail-open: returns
- * {"bio": ""} when AI is unavailable.
+ * instagram) — the Instagram scrape is gone. MEH-4235: adds what the site
+ * already knows about the business; `instagram` is accepted and not sent
+ * to the model. Fail-open: returns {"bio": ""} when AI is unavailable.
  * @summary Generate Bio Endpoint
  */
 export const GenerateBioEndpointProducersMeBioGeneratePostResponse = /*#__PURE__*/ zod.unknown()
