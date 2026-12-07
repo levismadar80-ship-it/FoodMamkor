@@ -147,6 +147,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/product_organize.py` | The owner sets the order of her products and sorts them into groups (MEH-3055) — the two things the public page then shows as "her order" and as group chips. |
 | `routers/product_restock.py` | «לעדכן אותי» routes (MEH-4000 follow-up, Sapir 29/11): a signed-in buyer asks for, or cancels, one email when a sold-out product is back; … |
 | `routers/product_variants.py` | The owner (or an admin) replaces one product's list of sizes or flavours, in the order the page shows them. |
+| `routers/public_openapi.py` | GET /openapi-public.json — an OpenAPI 3 description of the public, read-only catalog routes only, served to agents at https://mehamakor.co.il/openapi.json … |
 | `routers/registrations.py` | MEH-2763 — on-site sign-ups for events and experiences («איך נרשמים?» = טופס הרשמה באתר). |
 | `routers/report_info.py` | "מצאתן טעות בפרטים?" — let a visitor report wrong info on a producer page. v1 emails the admin; no DB row, no auth (MEH-1443). |
 | `routers/reports.py` | A signed-in visitor reports a business (MEH-1266) or one of its items — a recipe, an experience, an event or a group buy (MEH-4182) — and the admin works the … |

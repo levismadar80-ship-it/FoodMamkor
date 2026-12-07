@@ -729,6 +729,16 @@ export function buildOrganizationNode() {
     // the value is the /about signature, never a second spelling.
     // MEH-3323: two founders — schema.org `founder` takes an array.
     founder: FOUNDERS.map(({ name }) => ({ "@type": "Person", name })),
+    // MEH-2109 (ora phase 1, "Organization schema completeness"): how to reach
+    // us, and the country only. Mehamakor has no storefront, so no street
+    // address (Sapir 07/12: country only until she says otherwise).
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      url: `${SITE_URL}/contact`,
+      availableLanguage: ["he", "en"],
+    },
+    address: { "@type": "PostalAddress", addressCountry: "IL" },
   };
 }
 

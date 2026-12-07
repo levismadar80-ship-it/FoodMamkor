@@ -187,6 +187,7 @@ files = [
     "app/schemas/producer_video.py",  # MEH-339
     "app/services/producer_video.py",  # MEH-339
     "app/routers/mcp.py",  # MEH-2109
+    "app/routers/public_openapi.py",  # MEH-2109 (ora phase 1)
     "app/services/mcp_directory.py",  # MEH-2109
     "app/services/mcp_protocol.py",  # MEH-2109
     "app/services/mcp_transport.py",  # MEH-2109

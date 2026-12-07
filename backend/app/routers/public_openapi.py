@@ -1,0 +1,116 @@
+"""
+Module:   public_openapi (router)
+Purpose:  GET /openapi-public.json — an OpenAPI 3 description of the public,
+          read-only catalog routes only, served to agents at
+          https://mehamakor.co.il/openapi.json (frontend/app/openapi.json/
+          route.js). Built from the app's own schema, so it cannot drift from
+          the routes it describes.
+Touches:  the app's generated schema (request.app.openapi()); no DB.
+Does NOT: describe admin, owner, auth or write routes (an allowlist, not a
+          denylist: a new route is private until it is named here), or
+          appear in the app's own schema (include_in_schema=False, so the
+          contract snapshot does not move).
+Related:  frontend/public/.well-known/api-catalog · docs/MCP.md · ora.ai
+          agent-readiness scan of 07/12/2026 ("No OpenAPI/Swagger
+          specification found").
+History:  MEH-2109 (ora score phase 1, 07/12/2026).
+"""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+
+from app.rate_limit import limiter
+
+router = APIRouter(tags=["meta"])
+
+PUBLIC_API_BASE = "https://mehamakor.co.il/api"
+
+# GET only, no login, the same readers the pages use. Order = the order in the
+# published spec. /search is left out: it can call the AI provider.
+PUBLIC_GET_PATHS: tuple[str, ...] = (
+    "/producers",
+    "/producers/by-slug/{slug}",
+    "/producers/{producer_id}/order-menu",
+    "/categories",
+    "/events/upcoming",
+    "/experiences",
+    "/group-buys",
+    "/rescue/offers",
+    "/producers/{slug}/recipes",
+    "/producers/{slug}/recipes/{recipe_id}",
+)
+
+_REF_PREFIX = "#/components/schemas/"
+
+
+def _refs(node: Any) -> set[str]:
+    """Every component schema name a node points at, directly."""
+    found: set[str] = set()
+    if isinstance(node, dict):
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref.startswith(_REF_PREFIX):
+            found.add(ref[len(_REF_PREFIX) :])
+        for value in node.values():
+            found |= _refs(value)
+    elif isinstance(node, list):
+        for value in node:
+            found |= _refs(value)
+    return found
+
+
+def build_public_spec(full: dict[str, Any]) -> dict[str, Any]:
+    """The public subset of `full`: allowlisted GETs plus the schemas they reach."""
+    paths: dict[str, Any] = {}
+    for path in PUBLIC_GET_PATHS:
+        operation = full.get("paths", {}).get(path, {}).get("get")
+        if operation is None:
+            continue
+        operation = copy.deepcopy(operation)
+        operation.pop("security", None)
+        # Handler docstrings are notes for developers, not public copy.
+        operation.pop("description", None)
+        paths[path] = {"get": operation}
+
+    all_schemas = full.get("components", {}).get("schemas", {})
+    wanted: set[str] = set()
+    queue = list(_refs(paths))
+    while queue:
+        name = queue.pop()
+        if name in wanted or name not in all_schemas:
+            continue
+        wanted.add(name)
+        queue.extend(_refs(all_schemas[name]))
+
+    return {
+        "openapi": full.get("openapi", "3.1.0"),
+        "info": {
+            "title": "Mehamakor public API",
+            "version": "1.0.0",
+            "description": (
+                "Read-only catalog of approved local food businesses in Israel: "
+                "businesses, order menus, categories, events, experiences, group "
+                "buys, rescue bags and recipes. No login. Text is Hebrew. For AI "
+                "assistants the same data is an MCP server at "
+                "https://mehamakor.co.il/api/mcp."
+            ),
+            "contact": {"url": "https://mehamakor.co.il/mcp"},
+        },
+        "servers": [{"url": PUBLIC_API_BASE}],
+        "externalDocs": {"url": "https://mehamakor.co.il/llms.txt"},
+        "paths": paths,
+        "components": {"schemas": {name: all_schemas[name] for name in sorted(wanted)}},
+    }
+
+
+@router.get("/openapi-public.json", include_in_schema=False)
+# REUSES: backend/app/routers/mcp.py:33 — per-IP limit on a public read.
+@limiter.limit("60/minute")
+def public_openapi(request: Request) -> JSONResponse:
+    """The public spec; the app caches its own schema, so this is cheap."""
+    spec = build_public_spec(request.app.openapi())
+    return JSONResponse(spec, headers={"Cache-Control": "public, max-age=3600"})

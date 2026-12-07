@@ -87,6 +87,19 @@ curl -s https://mehamakor.co.il/api/mcp \
   more than the page does. A search is logged like a site search.
 - No write of any kind. Writes live on the owner server below, behind OAuth.
 
+**`/mcp` answers agents too (07/12/2026).** Agent scanners probe the site's own
+`/mcp` (ora.ai: "/mcp serves an HTML page, not an MCP endpoint"). The middleware
+(`isAgentMcpRequest` in `frontend/middleware.js`) sends any POST, and any GET whose
+`Accept` asks for JSON or an event stream and not HTML, to `/api/mcp`, with the
+same visitor-IP stamp as every `/api` call. A browser still gets the docs page.
+
+**A public OpenAPI description (07/12/2026)** of the same read-only data is at
+`https://mehamakor.co.il/openapi.json` (`backend/app/routers/public_openapi.py`,
+an allowlist of public GET routes; never the admin, owner or auth routes). The
+API catalog (`/.well-known/api-catalog`) lists both as `item`s, and the home
+page's Link header carries `rel="service-desc"` to it. The server card lists
+every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_site.py`.
+
 ## Listings (where an assistant can find the server)
 
 | Directory | State | How |
