@@ -59,7 +59,14 @@ concurrency:
   # Each action class cancels only its own kind, so a label toggle can never
   # cancel a synchronize run (cancelled maps to FAIL in the aggregator).
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
-  cancel-in-progress: true
+  # MEH-4226: a label or body run no longer cancels the one before it. Such a
+  # run may now wait (up to 35 min) for the code run of its commit, and a
+  # cancelled waiter posts a red CI gate on the live head. With
+  # cancel-in-progress off, GitHub keeps one running + one pending per bucket
+  # and a newer pending run replaces the older pending one, which never started
+  # and so posts nothing. Code runs (the `code` and `ready_for_review` buckets)
+  # still cancel their older run, as before.
+  cancel-in-progress: ${{ !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
 
 jobs:
   branch-name-gate:
@@ -225,7 +232,9 @@ jobs:
   changes:
     name: Paths filter
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    # MEH-4226: 45, not 5 — on a label or body event the reuse step may wait up
+    # to 35 minutes for the code run of the same commit (see that step).
+    timeout-minutes: 45
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
@@ -299,6 +308,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
           THIS_RUN_ID: ${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PRIVATE_MODE: ${{ vars.CI_MODE == 'private' || github.event.repository.private }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
@@ -333,15 +344,63 @@ jobs:
                 R_FRONTEND_VITEST: leg("Frontend unit tests (vitest)"),
                 R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)") }' <<<"$jobs"
           }
-          prior=$(lookup) || no_reuse "::warning::Reuse lookup failed — running every leg here."
-          echo "Earlier results for $HEAD_SHA on this base: $prior"
           need=()
           if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY); fi
           if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_BUILD R_AI_SCAN R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST); fi
           if [ "$DEPS" = "true" ]; then need+=(R_PIP_AUDIT); fi
-          for k in "${need[@]}"; do
-            [ "$(jq -r --arg k "$k" '.[$k]' <<<"$prior")" = "missing" ] && no_reuse "No earlier result for $k on this commit and base — running every leg here."
-          done
+          first_missing() {
+            for k in "${need[@]}"; do
+              [ "$(jq -r --arg k "$k" '.[$k]' <<<"$prior")" = "missing" ] && { echo "$k"; return; }
+            done
+          }
+          # MEH-4226: a label or body edit usually lands while the code run of
+          # the same commit is still going (measured 02–03/12: 130 such runs found
+          # nothing to reuse and ran every heavy leg beside the code run). So wait
+          # for the EARLIER runs of this commit (created before this one, so two
+          # waiting runs never wait for each other), re-reading the results each
+          # time one of them ends, and stop as soon as every leg has one. If the
+          # PR head moves meanwhile, this run tests a commit nobody will merge: it
+          # stops red on that old commit and the new push's run decides. Private
+          # mode never waits: its one self-hosted runner would be held by this
+          # job while the run it waits for needs that same runner. A lookup
+          # error or 35 minutes → every leg runs here, as before.
+          wait_and_relookup() {
+            local mine busy last=-1 polls=0 head_now
+            mine=$(gh api "repos/$GH_REPO/actions/runs/$THIS_RUN_ID" --jq '.created_at | fromdate') || return 1
+            while [ "$polls" -lt 35 ]; do
+              busy=$(gh api "repos/$GH_REPO/actions/workflows/pr-checks.yml/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+                --jq "[.workflow_runs[] | select(.id != $THIS_RUN_ID and .status != \"completed\" and (.created_at | fromdate) < $mine)] | length") || return 1
+              if [ "$busy" != "$last" ] && [ "$last" != "-1" ]; then
+                prior=$(lookup) || return 1
+                [ -z "$(first_missing)" ] && return 0
+              fi
+              [ "$busy" = "0" ] && return 0
+              last=$busy
+              if [ $((polls % 3)) = 0 ]; then
+                head_now=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha') || return 1
+                [ "$head_now" != "$HEAD_SHA" ] && return 2
+              fi
+              echo "Waiting for $busy earlier run(s) of $HEAD_SHA…"
+              polls=$((polls + 1))
+              sleep 60
+            done
+            return 1
+          }
+          prior=$(lookup) || no_reuse "::warning::Reuse lookup failed — running every leg here."
+          echo "Earlier results for $HEAD_SHA on this base: $prior"
+          if [ -n "$(first_missing)" ]; then
+            [ "$PRIVATE_MODE" = "true" ] && no_reuse "Private mode: no wait (one runner) — running every leg here."
+            wait_and_relookup; rc=$?
+            if [ "$rc" = "2" ]; then
+              echo "::error::The PR head moved past $HEAD_SHA while this run waited; the newer push's run is the one that counts."
+              exit 1
+            fi
+            [ "$rc" = "0" ] || no_reuse "::warning::Earlier run did not finish in 35 minutes (or a lookup error) — running every leg here."
+            prior=$(lookup) || no_reuse "::warning::Reuse lookup failed — running every leg here."
+            echo "Earlier results after waiting: $prior"
+          fi
+          k=$(first_missing)
+          [ -n "$k" ] && no_reuse "::warning::No earlier result for $k on this commit and base — running every leg here."
           echo "reuse=true" >> "$GITHUB_OUTPUT"
           echo "prior=$prior" >> "$GITHUB_OUTPUT"
 
