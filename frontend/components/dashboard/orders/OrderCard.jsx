@@ -25,6 +25,7 @@ import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
 import Link from "@/components/ui/Link";
+import ImageWithFallback from "@/components/ImageWithFallback";
 import { getWhatsAppHref } from "@/lib/utils";
 import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
@@ -41,6 +42,7 @@ import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 
 const HTTPS = /^https:\/\//;
+const THUMB_PX = 64;
 
 /**
  * MEH-4389: a custom request has no lines: what was asked, for how many, and
@@ -49,17 +51,22 @@ const HTTPS = /^https:\/\//;
  */
 function CustomRequestLines({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
+  // Only an https URL becomes a link (the server stores the buyer's own upload).
+  const photo = HTTPS.test(order.inspiration_image_url ?? "") ? order.inspiration_image_url : null;
+  // MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): the request in one cream block,
+  // her photo as a thumbnail she can open, not a text link to guess at.
   return (
-    <div className="text-sm text-text space-y-0.5" data-testid="order-custom">
-      <p className="font-medium">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
-      {order.note && <p data-testid="order-custom-note">{t("custom_note", { note: isolate(order.note) })}</p>}
-      {/* Only an https URL becomes a link (the server stores the buyer's own upload). */}
-      {HTTPS.test(order.inspiration_image_url ?? "") && (
-        <Link href={order.inspiration_image_url} target="_blank" rel="noopener noreferrer nofollow"
-          className="inline-flex items-center min-h-touch" data-testid="order-custom-photo">
-          {t("custom_photo")}
+    <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3" data-testid="order-custom">
+      {photo && (
+        <Link href={photo} target="_blank" rel="noopener noreferrer nofollow"
+          className="shrink-0 overflow-hidden rounded-md" aria-label={t("custom_photo")} data-testid="order-custom-photo">
+          <ImageWithFallback src={photo} alt={t("custom_photo")} width={THUMB_PX} height={THUMB_PX} optimizeWidth={THUMB_PX * 2} className="h-16 w-16 object-cover" />
         </Link>
       )}
+      <div className="min-w-0 space-y-1 text-sm text-text">
+        <p className="font-semibold">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
+        {order.note && <p className="whitespace-pre-line leading-relaxed" data-testid="order-custom-note">{t("custom_note", { note: isolate(order.note) })}</p>}
+      </div>
     </div>
   );
 }
@@ -96,11 +103,16 @@ function OrderFacts({ order }) {
   const proposed = order.is_custom && order.status === "change_proposed" ? order.proposal?.total_agorot ?? null : null;
   return (
     <div className="text-sm text-fg-muted space-y-1">
-      <p className="font-medium text-text" data-testid="order-total">
-        {unpriced
-          ? t("custom_no_price")
-          : t("total", { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
-      </p>
+      {/* MEH-4389: the one thing she has to do, in a warm strip of its own. */}
+      {unpriced ? (
+        <p className="inline-flex rounded-md bg-warning-50 px-2.5 py-1 font-semibold text-warning-800" data-testid="order-total">
+          {t("custom_no_price")}
+        </p>
+      ) : (
+        <p className="font-medium text-text" data-testid="order-total">
+          {t("total", { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
+        </p>
+      )}
       {fee > 0 && <p>{t("delivery_fee", { fee: shekelsText(fee) })}</p>}
       {order.has_estimate && !order.is_custom && (order.final_total_agorot ?? null) === null && (
         <p>{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</p>

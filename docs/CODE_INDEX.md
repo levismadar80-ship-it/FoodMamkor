@@ -541,6 +541,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `cookie-banner-height-inline.js` | Publish the cookie banner's height as --cookie-banner-h on <html> while the banner is being parsed, so /map reserves the banner's strip from the first paint … |
 | `cookie-consent.js` | Cookie-consent storage contract — the ONE place that knows the localStorage key, the accepted values and the event name (MEH-2394 reviewer note: the … |
 | `css-url.js` | A quoted, escaped CSS 'url()' for an inline background-image. The picture can be an owner-supplied URL; … |
+| `custom-request.js` | What the custom request form needs that is not a screen: the days she may pick, the request body, and the send call. |
 | `customer-message-steps.js` | Groups the messages a customer gets about an order into the steps of the order, in the order they happen, so «מה הלקוחות מקבלים» reads as a timeline: the … |
 | `daily-stock-owner.js` | The owner's side of daily stock: read the week's prep list («מה להכין») and name its days. |
 | `daily-stock.js` | Daily stock on the buyer's side: how many of a product or variant are left on each offered day (the menu's 'stock' rows), the most she can pick, the «נשארו N» … |
@@ -1179,6 +1180,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `producer/WhatsNewRow.jsx` | The fixed «מה חדש במהמקור» row above «צריכים עזרה?» on the dashboard home — the permanent way into the release archive, with a dot while the newest release is … |
 | `producer/feed-post-draw.js` | <reference path="../../types/browser-globals.d.ts" /> |
 | `producer/print-kit/PrintKitLayouts.jsx` | The four things a business prints from /producer/dashboard/qr-card: the A6 card, an A4 poster, a folded table sign and a sheet of 12 round stickers. … |
+| `public/CustomRequestPhoto.jsx` | The optional photo of a custom request («תמונה לדוגמה»). A signed-in buyer uploads it; … |
+| `public/CustomRequestRow.jsx` | «משהו שלא ברשימה?» after the business page's products: the way into a custom request (an event cake, a tray for 40), shown only when the business takes them … |
+| `public/CustomRequestSheet.jsx` | The custom request form («בקשה להזמנה אישית»): which day, how many guests, what she wants in her words, an optional photo, pickup or delivery, her name and … |
 | `public/NotAPartyLine.jsx` | One line under a buy / reserve / sign-up button that names who the customer is dealing with, and says Mehamakor is not the seller. |
 | `public/OrderBar.jsx` | The bar at the bottom of a business page once the buyer picked at least one product: «להזמנה · {count} פריטים · {total} ₪», which opens the order sheet. … |
 | `public/OrderSheet.jsx` | The order request itself, opened from the order bar: how she gets it, when, her name and phone (proved by a WhatsApp code, unless it is her verified account … |
