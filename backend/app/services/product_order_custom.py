@@ -79,7 +79,7 @@ IMAGE_DETAIL = api_error_detail(
 )
 
 
-def too_soon_detail(days: int) -> dict[str, Any]:
+def custom_request_too_soon_detail(days: int) -> dict[str, Any]:
     return api_error_detail(
         "custom_request_too_soon",
         "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
@@ -114,7 +114,7 @@ def _check_day(producer: Producer, row: ProducerOrderSettings, day: date) -> Non
     today = israel_today()
     lead = int(row.custom_lead_days)
     if day < today + timedelta(days=lead):
-        raise _conflict(too_soon_detail(lead))
+        raise _conflict(custom_request_too_soon_detail(lead))
     if day > today + timedelta(days=CUSTOM_MAX_DAYS_AHEAD):
         raise _conflict(TOO_FAR_DETAIL)
     if closed_days(producer).covers(day):

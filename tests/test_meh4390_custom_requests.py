@@ -140,7 +140,7 @@ def test_a_day_sooner_than_the_lead_is_refused_and_the_boundary_is_open(
     soon = (israel_today() + timedelta(days=3)).isoformat()
     refused = _send(client, shop, sent, day=soon)
     assert refused.status_code == 409
-    assert refused.json()["detail"] == custom.too_soon_detail(4)
+    assert refused.json()["detail"] == custom.custom_request_too_soon_detail(4)
 
     edge = (israel_today() + timedelta(days=4)).isoformat()
     assert _send(client, shop, sent, day=edge).status_code == 201
