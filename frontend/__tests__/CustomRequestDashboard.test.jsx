@@ -83,6 +83,12 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
     expect(link.getAttribute("target")).toBe("_blank");
   });
 
+  it("shows the buyer's photo as a picture inside that link, named for a screen reader", () => {
+    render(wrap(<ul><OrderCard order={order({ inspiration_image_url: PHOTO })} onChanged={() => {}} /></ul>));
+    const img = screen.getByTestId("order-custom-photo").querySelector("img");
+    expect(img?.getAttribute("alt")).toBe("תמונה לדוגמה");
+  });
+
   it("a photo URL that is not https is not a link", () => {
     render(wrap(<ul><OrderCard order={order({ inspiration_image_url: "javascript:alert(1)" })} onChanged={() => {}} /></ul>));
     expect(screen.queryByTestId("order-custom-photo")).toBeNull();

@@ -36,7 +36,7 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
   const offered = menu ? fulfilmentsOffered(menu, false) : [];
   const ways = offered.length ? offered : ["pickup"];
   return (
-    <div className="mt-6 rounded-xl border border-border bg-surface p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="custom-request-row">
+    <div className="mt-6 rounded-lg border border-border bg-surface p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="custom-request-row">
       <div>
         <p className="font-semibold text-text">{t("row_title")}</p>
         <p className="text-sm text-fg-muted">{t("row_body")}</p>

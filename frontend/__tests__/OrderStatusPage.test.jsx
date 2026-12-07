@@ -5,7 +5,7 @@
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -367,6 +367,14 @@ describe("a custom request (MEH-4389)", () => {
     expect(screen.getByTestId("order-custom").textContent).toContain("ל-40 מוזמנים");
     expect(screen.getByTestId("order-custom").textContent).toContain("עוגת שוקולד ליום הולדת");
     expect(document.body.textContent).not.toContain("₪");
+  });
+
+  it("shows the photo she sent, and none for a URL that is not https", () => {
+    show(custom({ inspiration_image_url: "https://res.cloudinary.com/demo/image/upload/cake.jpg" }));
+    expect(screen.getByTestId("order-custom-photo").getAttribute("alt")).toBe("התמונה ששלחתם לדוגמה");
+    cleanup();
+    show(custom({ inspiration_image_url: "http://example.com/cake.jpg" }));
+    expect(screen.queryByTestId("order-custom-photo")).toBeNull();
   });
 
   it("once she accepted a price: shows that amount", () => {

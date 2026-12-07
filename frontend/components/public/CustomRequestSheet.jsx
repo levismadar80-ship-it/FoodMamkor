@@ -55,6 +55,25 @@ function blankForm(me, ways) {
 /**
  * @param {{ producer: any, leadDays: number, ways: string[], onClose: () => void }} props
  */
+/**
+ * One numbered part of the form (MEH-4389). A real fieldset, so a screen
+ * reader names the group before its fields.
+ * @param {{ n: number, title: string, testId: string, children: import("react").ReactNode }} props
+ */
+function FormPart({ n, title, testId, children }) {
+  return (
+    <div className="border-t border-border-subtle pt-5 first:border-t-0 first:pt-0">
+      <fieldset className="space-y-4" data-testid={testId}>
+        <legend className="flex items-center gap-2 text-base font-semibold text-text">
+          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-background">{n}</span>
+          {title}
+        </legend>
+        {children}
+      </fieldset>
+    </div>
+  );
+}
+
 export default function CustomRequestSheet({ producer, leadDays, ways, onClose }) {
   const t = useTranslations("producer.detail.custom_request");
   const ts = useTranslations("producer.detail.order_sheet");
@@ -95,21 +114,29 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      <div className="space-y-4">
-        <Input type="date" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(e) => set({ day: e.target.value })}
-          helperText={t("day_hint", { day: formatDate(bounds.min, locale) })} data-testid="custom-request-day" />
-        <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} data-testid="custom-request-guests" />
-        <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
-        <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} />
-        <WayChoice ways={ways} value={form.fulfilment} onChange={(way) => set({ fulfilment: /** @type {"pickup" | "delivery"} */ (way) })} />
-        {delivery && (
-          <>
-            <Input label={ts("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="custom-request-city" />
-            <Input label={ts("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="custom-request-address" />
-          </>
-        )}
-        <Input label={ts("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="custom-request-name" />
-        <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
+      {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three numbered parts in the
+          order she thinks of them: what, when and how, then who. */}
+      <div className="space-y-6">
+        <FormPart n={1} title={t("section_what")} testId="custom-request-section-what">
+          <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
+          <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} className="max-w-40" data-testid="custom-request-guests" />
+          <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} />
+        </FormPart>
+        <FormPart n={2} title={t("section_when")} testId="custom-request-section-when">
+          <Input type="date" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(e) => set({ day: e.target.value })}
+            helperText={t("day_hint", { day: formatDate(bounds.min, locale) })} data-testid="custom-request-day" />
+          <WayChoice ways={ways} value={form.fulfilment} onChange={(way) => set({ fulfilment: /** @type {"pickup" | "delivery"} */ (way) })} />
+          {delivery && (
+            <>
+              <Input label={ts("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="custom-request-city" />
+              <Input label={ts("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="custom-request-address" />
+            </>
+          )}
+        </FormPart>
+        <FormPart n={3} title={t("section_contact")} testId="custom-request-section-contact">
+          <Input label={ts("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="custom-request-name" />
+          <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
+        </FormPart>
       </div>
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
       <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle">
