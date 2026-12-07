@@ -74,6 +74,15 @@
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
     },
+    "business-type-check": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-08",
+      "audit_verdict": "review_needed",
+      "notes": "Authored internally (MEH-4423). Prose only: a persona walkthrough of a feature against docs/business-types.md. No scripts, no shell, no network, no env reads.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
     "bolder": {
       "source": "pbakaus/impeccable",
       "author_verified": false,
