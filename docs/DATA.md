@@ -2859,6 +2859,19 @@ compose the catalog's own readers (`search_service.search`, which wraps `build_p
 experiences listing, open group-buy tab, `rescue_reads.public_offers`, published +
 approved recipes of a live business). Details: `docs/MCP.md`.
 
+**`/mcp` for agents (07/12/2026, ora score phase 1):** `frontend/middleware.js::isAgentMcpRequest` sends a request to the site's own `/mcp` to this route when it is not a page read (any POST, or a GET whose `Accept` asks for JSON or an event stream and not HTML); a browser still gets the docs page.
+
+### Public OpenAPI (`app/routers/public_openapi.py` — MEH-2109)
+
+```
+GET /openapi-public.json   public — OpenAPI 3 of the public read-only catalog routes only
+                           (an allowlist, PUBLIC_GET_PATHS), with the schemas they reach.
+                           include_in_schema=False · 60/min per IP · Cache-Control 1 h
+```
+
+Served at `https://mehamakor.co.il/openapi.json` by `frontend/app/openapi.json/route.js`
+(JSON 503 when the API does not answer). The full internal spec at `/api/openapi.json` is unchanged.
+
 ### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
 
 A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grants`
