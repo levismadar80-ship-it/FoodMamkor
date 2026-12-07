@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent / "backend"
-SECRET = "visitor-typed-this-0712"
+TYPED_TEXT = "example-visitor-typed-this-0712"
 
 SCRIPT = r"""
 import json, os
@@ -54,15 +54,15 @@ async def boom(request: Request):
     raise RuntimeError("boom for the body test " + str(len(payload)))
 
 with TestClient(app, raise_server_exceptions=False) as client:
-    status = client.post("/boom", json={"query": os.environ["BODY_SECRET"]}).status_code
+    status = client.post("/boom", json={"query": os.environ["BODY_MARKER"]}).status_code
 sentry_sdk.flush()
 errors = [e for e in events if e.get("exception")]
 print(json.dumps({
     "status": status,
     "errors": len(errors),
     "data": [e.get("request", {}).get("data") for e in errors],
-    "secret_seen": any(
-        os.environ["BODY_SECRET"] in json.dumps(e, default=str) for e in errors
+    "marker_seen": any(
+        os.environ["BODY_MARKER"] in json.dumps(e, default=str) for e in errors
     ),
 }))
 """
@@ -75,7 +75,7 @@ def _run() -> dict:
         "ENV": "production",
         "PYTHONPATH": str(BACKEND),
         # Not in argv: Sentry copies sys.argv into every event's extra.
-        "BODY_SECRET": SECRET,
+        "BODY_MARKER": TYPED_TEXT,
     }
     out = subprocess.run(
         [sys.executable, "-c", SCRIPT],
@@ -97,4 +97,4 @@ def test_error_event_carries_no_request_body():
     assert result["errors"] == 1, result
     # The SDK leaves an empty value plus a «removed by config» note in _meta.
     assert not result["data"][0], result
-    assert result["secret_seen"] is False
+    assert result["marker_seen"] is False
