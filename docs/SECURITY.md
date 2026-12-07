@@ -1383,6 +1383,15 @@ persistence daemon (`gh-token-monitor.plist` / `.service`).
 
 **Baseline audit (MEH-572, 14 May 2026) — RESULT: CLEAN.**
 
+**Install scripts off in CI and on Vercel (MEH-4250, December 2026).** The
+attack ran as an npm `postinstall` loader. Every workflow `npm ci` and the
+Vercel `installCommand` (`frontend/vercel.json`) run
+`npm ci --ignore-scripts && npm run postinstall`: no dependency's lifecycle
+script runs, only the repo's own. The six packages that ship one (`esbuild`,
+`@swc/core`, `unrs-resolver`, `@parcel/watcher`, `core-js`, `fsevents`) work
+without it. Patch doc: `docs/ci/npm-ignore-scripts.patch.md`. A new `npm ci`
+in a workflow must carry the flag too.
+
 | Surface | Check | Result |
 |---|---|---|
 | `frontend/package-lock.json` | 11 compromised scopes + 13 unscoped names | 0 hits |
