@@ -22,6 +22,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
+import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -44,9 +45,8 @@ import IconButton from "@/components/ui/IconButton";
 // scripts/checks/length-cap-sync-guard.sh (MEH-1393).
 // MEH-4014: 150 → 750 (Google Business Profile's description cap). Admin-built
 // pages run 400–1,000 chars, and the 150 box cut them on the owner's first
-// edit (משק 24, 29/11).
-const DESC_MAX = 750;
-const TAGLINE_MAX = 160;
+// edit (משק 24, 29/11). MEH-4229: both caps live in lib/business-text-limits.js,
+// shared with the admin form and registration.
 const HIGHLIGHT_MS = 2500;
 
 // The inline 3-question assist form. Bundled state passed as one `assist`

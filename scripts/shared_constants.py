@@ -65,6 +65,9 @@ def build() -> dict[str, object]:
         # Which categories ask for a manufacturer licence / a grower declaration.
         "license_required_categories": list(constants.LICENSE_REQUIRED_CATEGORIES),
         "farmer_declaration_categories": list(constants.FARMER_DECLARATION_CATEGORIES),
+        "max_gallery_images": limits.MAX_GALLERY_IMAGES,
+        "business_description_max": limits.BUSINESS_DESCRIPTION_MAX,
+        "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),

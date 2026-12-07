@@ -361,7 +361,7 @@ def generate_bio_endpoint(
     body: BioGenerateIn,
     user: User = Depends(_mark_bio),
 ) -> dict[str, Any]:
-    """Generate a Hebrew ≤150-char business description via Claude Haiku.
+    """Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.
 
     MEH-1173: accepts structured input (sells + optional area/special/
     instagram) — the Instagram scrape is gone. Fail-open: returns

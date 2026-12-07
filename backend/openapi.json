@@ -42502,7 +42502,7 @@
     },
     "/producers/me/bio/generate": {
       "post": {
-        "description": "Generate a Hebrew ≤150-char business description via Claude Haiku.\n\nMEH-1173: accepts structured input (sells + optional area/special/\ninstagram) — the Instagram scrape is gone. Fail-open: returns\n{\"bio\": \"\"} when AI is unavailable.",
+        "description": "Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.\n\nMEH-1173: accepts structured input (sells + optional area/special/\ninstagram) — the Instagram scrape is gone. Fail-open: returns\n{\"bio\": \"\"} when AI is unavailable.",
         "operationId": "generate_bio_endpoint_producers_me_bio_generate_post",
         "requestBody": {
           "content": {
@@ -48718,7 +48718,7 @@
     },
     "/upload/image": {
       "post": {
-        "description": "Upload image to Cloudinary. Validates size and real content type.\nThe free-plan gallery cap is NOT here (MEH-3220, services/gallery_cap.py).",
+        "description": "Upload image to Cloudinary. Validates size and real content type.\nThe gallery cap is NOT here: it is MAX_GALLERY_IMAGES on PUT /producers/me.",
         "operationId": "upload_image_upload_image_post",
         "requestBody": {
           "content": {
