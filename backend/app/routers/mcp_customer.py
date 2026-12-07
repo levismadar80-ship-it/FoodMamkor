@@ -60,7 +60,9 @@ async def mcp_customer_post(
     )
     if session is None:
         return _customer_unauthorized(invalid=True)
-    return await serve(request, CUSTOMER_SERVER, CustomerContext(db=db, session=session))
+    return await serve(
+        request, CUSTOMER_SERVER, CustomerContext(db=db, session=session)
+    )
 
 
 @router.get("/mcp/customer", response_model=None)
