@@ -7,6 +7,8 @@ is preview-then-confirm.
 
 import uuid
 
+import re
+
 import pytest
 
 from app.models.product_orders import ProductOrder, ProductOrderEvent
@@ -275,7 +277,10 @@ def test_a_malformed_token_is_refused_not_a_crash(client, db, flag_on, bad):
     if isinstance(bad, str):
         bad = bad.replace("{now}", str(int(mcp_owner_orders.time.time())))
     args = {"order_id": str(order.id), "confirm": True, "confirm_token": bad}
-    assert "preview" in _error(_call(client, token, "confirm_order", args))
+    # The input schema (maxLength, type) refuses some before the handler does;
+    # either way it is a refusal the AI app can act on, never a crash.
+    error = _error(_call(client, token, "confirm_order", args))
+    assert "preview" in error or "confirm_token" in error
     assert _status(db, order) == "pending"
 
 
@@ -295,30 +300,21 @@ def test_a_slot_without_offset_or_a_total_as_text_is_refused(client, db, flag_on
     shop, token = _shop_and_token(client, db)
     order = stored_order(db, shop)
     oid = str(order.id)
-    assert "offset" in _error(
-        _call(
-            client,
-            token,
-            "propose_order_change",
-            {"order_id": oid, "slot_start": "2026-12-06T10:00:00"},
-        )
+    naive_slot = {
+        "order_id": oid,
+        "slot_start": "2026-12-06T10:00:00",
+        "note": "שעה אחרת",
+    }
+    assert "offset" in _error(_call(client, token, "propose_order_change", naive_slot))
+    # The input schema refuses a non-integer before the handler does; either
+    # message is a refusal the AI app can act on.
+    whole = re.compile(r"whole number|not of type .*integer")
+    text_total = {"order_id": oid, "total_agorot": "6000", "note": "מחיר אחר"}
+    assert whole.search(
+        _error(_call(client, token, "propose_order_change", text_total))
     )
-    assert "whole number" in _error(
-        _call(
-            client,
-            token,
-            "propose_order_change",
-            {"order_id": oid, "total_agorot": "6000"},
-        )
-    )
-    assert "whole number" in _error(
-        _call(
-            client,
-            token,
-            "confirm_order",
-            {"order_id": oid, "final_total_agorot": True},
-        )
-    )
+    bool_total = {"order_id": oid, "final_total_agorot": True}
+    assert whole.search(_error(_call(client, token, "confirm_order", bool_total)))
 
 
 def test_an_unexpected_failure_rolls_back_and_is_a_tool_error(

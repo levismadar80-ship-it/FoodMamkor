@@ -49,6 +49,7 @@ from app.schemas.product_order_buy import (
     NoteIn,
     ProposeChangeIn,
 )
+from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.services import product_order_actions as actions
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
@@ -514,7 +515,11 @@ ORDER_TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "order_id": _ORDER_ID,
-                "final_total_agorot": {"type": "integer", "minimum": 0},
+                "final_total_agorot": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_MIN_ORDER_AGOROT,
+                },
                 **_CONFIRM,
             },
             "required": ["order_id"],
@@ -554,7 +559,11 @@ ORDER_TOOLS: list[dict[str, Any]] = [
                     "maxLength": 40,
                     "description": "ISO 8601 with a time zone offset.",
                 },
-                "total_agorot": {"type": "integer", "minimum": 0},
+                "total_agorot": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_MIN_ORDER_AGOROT,
+                },
                 "note": _NOTE,
                 **_CONFIRM,
             },
