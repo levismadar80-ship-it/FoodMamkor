@@ -103,5 +103,6 @@
  "has_producer_license": true,
  "verification_tier": "verified",
  "verified_at": null,
- "verification_doc_type": null
+ "verification_doc_type": null,
+ "cuisine_styles": []
 }

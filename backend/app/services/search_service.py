@@ -39,6 +39,7 @@ import logging
 
 from dataclasses import asdict, dataclass
 from datetime import date
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
@@ -107,6 +108,7 @@ class SearchFilters:
     no_added_sugar: bool | None = None
     low_carb: bool | None = None
     allergen_free: list[str] | None = None  # MEH-4360
+    cuisine: Sequence[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
     # paging and order
     sort: str | None = None
     limit: int = 100
@@ -145,7 +147,7 @@ def _semantic_fallback(
     filter, best first; None when the fallback is off or finds nothing.
 
     The page is cut in Python because the order is the similarity, which SQL
-    does not have; at most semantic_search.TOP_K rows, so one query.
+    does not have; at most semantic_search.RANK_CAP ids, so one query; TOP_K are shown.
     """
     ranked = semantic_search.rank(db, filters.search_q or "")
     if not ranked:
@@ -157,6 +159,7 @@ def _semantic_fallback(
     if not rows:
         return None
     rows.sort(key=lambda p: score.get(p.id, 0.0), reverse=True)
+    rows = rows[: semantic_search.TOP_K]  # cut after the filters, not before
     return rows[filters.offset : filters.offset + filters.limit], len(rows)
 
 
@@ -242,6 +245,8 @@ def build_search_document(producer: Any) -> dict[str, Any]:
             getattr(producer, "kashrut_expires_at", None)
         ),
         "kashrut_dairy": getattr(producer, "kashrut_dairy", None),  # MEH-4367
+        # MEH-4368
+        "cuisine_styles": list(getattr(producer, "cuisine_styles", None) or []),
         "has_delivery": bool(getattr(producer, "offers_delivery", False)),
         "pickup_points": bool(getattr(producer, "pickup_points", False)),
         "delivery_cities": _sorted_unique(
