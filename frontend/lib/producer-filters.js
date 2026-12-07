@@ -271,10 +271,21 @@ export function gatedAxisCounts(catalog, total) {
     if (typeof counts_toward !== "function") continue;
     counts[key] = catalog.filter((p) => p && counts_toward(p)).length;
   }
+  return { counts, complete: catalogLengthComplete(catalog.length, total) };
+}
+
+/**
+ * Is a GET /producers response of `sent` rows the whole catalog? MEH-4400:
+ * exported so lib/catalog-chip-gate.js can ask it about the rows the server
+ * SENT while counting the rows the browser's schema keeps.
+ * @param {number} sent
+ * @param {number} [total] the response's X-Total-Count.
+ * @returns {boolean}
+ */
+export function catalogLengthComplete(sent, total) {
   // A missing header reads as 0 through Number(); only a real total decides.
   const known = Number.isFinite(total) && Number(total) > 0;
-  const complete = known ? catalog.length >= Number(total) : catalog.length < CATALOG_SNAPSHOT_MAX;
-  return { counts, complete };
+  return known ? sent >= Number(total) : sent < CATALOG_SNAPSHOT_MAX;
 }
 
 /**
