@@ -46,11 +46,15 @@ def upgrade() -> None:
         "rescue_offers",
         sa.Column("product_id", postgresql.UUID(as_uuid=True), nullable=True),
     )
-    op.add_column("rescue_offers", sa.Column("item_name", sa.String(120), nullable=True))
+    op.add_column(
+        "rescue_offers", sa.Column("item_name", sa.String(120), nullable=True)
+    )
     op.add_column(
         "rescue_offers", sa.Column("item_description", sa.String(200), nullable=True)
     )
-    op.add_column("rescue_offers", sa.Column("item_image_url", sa.Text(), nullable=True))
+    op.add_column(
+        "rescue_offers", sa.Column("item_image_url", sa.Text(), nullable=True)
+    )
     op.add_column("rescue_offers", sa.Column("reason", sa.String(20), nullable=True))
     op.create_foreign_key(
         "rescue_offers_product_id_fkey",
@@ -80,10 +84,14 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint("rescue_offers_item_product_check", "rescue_offers", type_="check")
+    op.drop_constraint(
+        "rescue_offers_item_product_check", "rescue_offers", type_="check"
+    )
     op.drop_constraint("rescue_offers_reason_check", "rescue_offers", type_="check")
     op.drop_index("ix_rescue_offers_product_id", table_name="rescue_offers")
-    op.drop_constraint("rescue_offers_product_id_fkey", "rescue_offers", type_="foreignkey")
+    op.drop_constraint(
+        "rescue_offers_product_id_fkey", "rescue_offers", type_="foreignkey"
+    )
     op.drop_column("rescue_offers", "reason")
     op.drop_column("rescue_offers", "item_image_url")
     op.drop_column("rescue_offers", "item_description")

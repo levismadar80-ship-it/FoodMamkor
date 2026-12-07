@@ -31,7 +31,11 @@ from app.models.models import (
     RESCUE_MAX_QTY_PER_ORDER,
 )
 from app.schemas.rescue_schedule import MAX_AGOROT
-from app.schemas.schemas import _image_url_validator, _min_letters_validator, reject_emoji
+from app.schemas.schemas import (
+    _image_url_validator,
+    _min_letters_validator,
+    reject_emoji,
+)
 from app.services.sanitization import sanitize_text
 
 # The wire-level status vocabularies. Spelled as Literals rather than built

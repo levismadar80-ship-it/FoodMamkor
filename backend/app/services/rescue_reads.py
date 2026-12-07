@@ -228,7 +228,11 @@ def _public_row(
         "item_name": offer.item_name,
         "item_description": offer.item_description
         # Capped like item_description (≤200): products.description is Text.
-        or ((_product(offer).description or "")[:200] or None if _product(offer) else None),
+        or (
+            (_product(offer).description or "")[:200] or None
+            if _product(offer)
+            else None
+        ),
         "item_image_url": offer.item_image_url
         or (_product(offer).image_url if _product(offer) else None),
         "reason": offer.reason,

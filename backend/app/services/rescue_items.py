@@ -16,7 +16,6 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -34,8 +33,8 @@ def regular_price_agorot(product: Product) -> int | None:
     price the item is usually sold at (Supreme Court, 6.2.23), so in every
     unclear case there is none rather than a guess.
     """
-    low = product.price_min
-    high = product.price_max
+    low: Any = product.price_min
+    high: Any = product.price_max
     if low is None or (high is not None and Decimal(high) != Decimal(low)):
         return None
     if product.price_unit not in (None, "unit", "bottle", "box", "pack"):
@@ -46,7 +45,9 @@ def regular_price_agorot(product: Product) -> int | None:
     return int((Decimal(low) * 100).to_integral_value())
 
 
-def item_fields(db: Session, *, producer_id: UUID, body: RescueOfferCreate) -> dict[str, Any]:
+def item_fields(
+    db: Session, *, producer_id: Any, body: RescueOfferCreate
+) -> dict[str, Any]:
     """The item columns of a new offer, and the worth the server allows.
 
     A bag passes its worth through untouched. For an item the client's worth
@@ -91,7 +92,7 @@ def item_fields(db: Session, *, producer_id: UUID, body: RescueOfferCreate) -> d
 
 
 def check_point_day_room(
-    db: Session, *, location_id: UUID, day: date, is_item: bool
+    db: Session, *, location_id: Any, day: date, is_item: bool
 ) -> None:
     """One active bag per point per day, plus up to
     RESCUE_MAX_ITEMS_PER_POINT_DAY active items. Called under the publish
