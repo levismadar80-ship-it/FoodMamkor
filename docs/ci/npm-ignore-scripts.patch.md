@@ -1,11 +1,6 @@
 # npm install scripts off in CI and on Vercel (`npm ci --ignore-scripts`)
 
-> **Pending.** Prepared 07/12/2026. The six workflow files and
-> `frontend/vercel.json` are permission-denied to Claude Code (security.md
-> «`permissions.deny` is tool × path»), so the Chrome keeper thread commits
-> them through the GitHub web editor onto this PR's branch, from the prepared
-> copies in the project files (`ci-patches/npm-ignore-scripts/`), and checks
-> the sha256 below. Sapir approved the change on 07/12/2026.
+> **Applied 07/12/2026.** Committed through the GitHub web editor by the Chrome keeper thread from the prepared copy in the project files; sha256 of every file checked against the values below after the commit. Sapir approved it on 07/12/2026.
 
 ## Why
 
